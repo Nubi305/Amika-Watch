@@ -84,6 +84,8 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     private var waiting: [Int: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)] = [:]
     private var resumedTasks: Set<Int> = []  // started from resume data (ModelTransportError.ended reads a refusal)
     private var finishEvents: [String: () -> Void] = [:]
+    /// Sessions whose events ended before handleEvents was waiting for them (swiftui-pro round 2). Under `lock`.
+    private var eventsEndedEarly: Set<String> = []
     private var _allowsCellular = false
     var allowsCellular: Bool {
         get { lock.withLock { _allowsCellular } }
@@ -118,8 +120,17 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     /// AmikaPhoneApp's `.backgroundTask(.urlSession(...))`: iOS relaunched the app for one session's events.
     func handleEvents(_ identifier: String) async {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            lock.withLock { finishEvents[identifier] = { done.resume() } }
             // Both sessions exist since `shared` was made, so their events arrive and end with urlSessionDidFinishEvents.
+            // Those may already have ended (swiftui-pro round 2): then this returns at once, not never. A second call for
+            // the same session lets the first one go rather than leak it.
+            let (endedEarly, earlier) = lock.withLock { () -> (Bool, (() -> Void)?) in
+                if eventsEndedEarly.remove(identifier) != nil { return (true, nil) }
+                let earlier = finishEvents.removeValue(forKey: identifier)
+                finishEvents[identifier] = { done.resume() }
+                return (false, earlier)
+            }
+            earlier?()
+            if endedEarly { done.resume() }
         }
     }
 
@@ -135,7 +146,15 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         for session in [wifiSession!, cellularSession!] {
             if let running = await session.allTasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) {
                 return try await withCheckedThrowingContinuation { continuation in
-                    lock.withLock { waiting[running.taskIdentifier] = (continuation, 0, progress) }
+                    // It may have ended between the look above and now, with no one waiting (swiftui-pro round 2: this then
+                    // waited forever). Its file is recorded under the same lock, so either it is here or its callback finds us.
+                    let early = lock.withLock { () -> Result<ModelTransfer, ModelTransportError>? in
+                        if let landedMeanwhile = landed.take() { return landedMeanwhile }
+                        guard running.state == .running || running.state == .suspended else { return .failure(.network) }
+                        waiting[running.taskIdentifier] = (continuation, 0, progress)
+                        return nil
+                    }
+                    if let early { continuation.resume(with: early.mapError { $0 as Error }) }
                 }
             }
         }
@@ -237,7 +256,11 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
         let done = lock.withLock { () -> (() -> Void)? in
             guard let id = session.configuration.identifier else { return nil }
-            return finishEvents.removeValue(forKey: id)
+            guard let waiter = finishEvents.removeValue(forKey: id) else {
+                eventsEndedEarly.insert(id)  // handleEvents comes after: it returns at once
+                return nil
+            }
+            return waiter
         }
         DispatchQueue.main.async { done?() }
     }

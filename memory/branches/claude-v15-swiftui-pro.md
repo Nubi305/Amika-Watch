@@ -42,3 +42,15 @@ Why: the lead's cross-session request: 'Announce only once per NEW card (keyed b
 A Bash call that runs past 600 s is moved to the background and keeps running (`b0k0csczj`, output under the session's tasks folder). It reports: 'the maximum for a foreground command'. Do not start a second copy while it runs; read its output file.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L822 tool"],"by":["claude-code"]} -->
+
+## D-3203 swiftui-pro round 1: crisis card announced once per reply at queued priority
+Decision: the crisis card is announced through CrisisAnnouncer once per reply key, at queued (.low) priority. On iPhone Chat and Home the key is the ChatLine id, so a line seen in both places announces once. On the Watch, lastCare's didSet sets a new key. A card with no key is never announced. Reopening Chat, Home or the Watch screens does not repeat it.
+Why: the lead's round 1 review (should-fix: the crisis card was announced again on reopened screens).
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L939 agent","4d16afd1:L960 tool"],"by":["claude-code"]} -->
+
+## D-3204 swiftui-pro round 2: repeating timers get a 10% tolerance
+Decision: Watch and iPhone repeating timers that drive no animation or voice get tolerance of 10% of their interval (PhoneModel ticker 0.05, PhoneMind idleTimer 6, PhoneAlwaysListening 0.05, Watch LabView 0.1, HealthKitManager 6, AlwaysListeningEngine 0.05). The approval ring, Live2D and LiteVoice timers stay exact. The Lab's 1 s tick now writes the observed wake value only when it changes.
+Why: swiftui-pro round 2 audit: the Lab tick wrote the observed `wake` every second, and the repeating timers had no tolerance.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1006 agent","4d16afd1:L1007 agent","4d16afd1:L1017 agent"],"by":["claude-code"]} -->

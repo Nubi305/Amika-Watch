@@ -76,9 +76,7 @@ enum CrisisAnnouncer {
 
     static func announceOnce(_ title: String, key: String?) {
         guard let key, announced.insert(key).inserted else { return }
-        var words = AttributedString(title)
-        words.accessibilitySpeechAnnouncementPriority = .low  // queued: spoken after the current speech
-        AccessibilityNotification.Announcement(words).post()
+        Announce.queued(title)  // queued: spoken after the current speech
     }
 }
 

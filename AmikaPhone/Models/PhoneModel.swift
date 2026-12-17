@@ -161,6 +161,7 @@ final class PhoneModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
         }
+        ticker?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") { seedCrisisForUITest() }

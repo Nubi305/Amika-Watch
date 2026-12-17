@@ -45,6 +45,15 @@ public enum TalkMode: String, Codable, Sendable, CaseIterable {
         case .voiceChat: "Tap once to start. She listens again after each answer. Tap to interrupt her."
         }
     }
+
+    /// The hold area's VoiceOver hint (swiftui-pro round 2): VoiceOver activates it with a double-tap, which is a tap
+    /// (`TalkInput.tap`: it starts listening, and a second one sends), never a hold.
+    public var voiceOverHint: String {
+        switch self {
+        case .holdToTalk: "Double-tap to talk, double-tap again to send."
+        case .tapToTalk, .voiceChat: detail
+        }
+    }
 }
 
 /// What the user did (touches) or what happened (mic silence, her reply ended).

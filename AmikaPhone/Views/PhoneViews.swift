@@ -95,6 +95,7 @@ struct HomeView: View {
             }
             look.finish(answer: answer)
             if model.lastLook?.text != answer { lookLine = HomeLine(fromAmika: true, text: answer, at: Date()) }
+            Announce.queued(answer)  // the answer shows out of focus: VoiceOver hears it (swiftui-pro round 2)
         }
     }
 
@@ -212,6 +213,13 @@ struct ChatView: View {
             .safeAreaBar(edge: .bottom) { ChatComposer(model: model) }
             .amikaScreenBackground()
             .navigationTitle("Chat")
+            // With her voice off, VoiceOver hears her reply when it lands (swiftui-pro round 2): nothing else says she
+            // answered. Only a line that just came, never one loaded from history; with her voice on she says it herself.
+            .onChange(of: model.chat.last?.id) {
+                guard !model.settings.voice, let line = model.chat.last, line.fromAmika,
+                      abs(line.at.timeIntervalSinceNow) < 30 else { return }
+                Announce.queued("Amika: \(line.text)")
+            }
         }
     }
 }
@@ -404,6 +412,7 @@ struct CameraView: View {
                         Task {
                             answer = await model.lookNow().description
                             looking = false
+                            Announce.queued(answer)  // shown in the card above, out of focus (swiftui-pro round 2)
                         }
                     }
                     .disabled(looking)

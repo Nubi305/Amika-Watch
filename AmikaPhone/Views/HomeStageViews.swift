@@ -114,8 +114,11 @@ private struct HomeFace: View {
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                 model.wiring.talkTapped()
             }
-            .accessibilityHint(canHold ? "Hold on her to talk" : "")
-            .accessibilityAction(named: "Talk") { if canHold { model.wiring.talkTapped() } }
+            // Offered only when it works (swiftui-pro round 2): with hold off (Always Listening on) "Talk" did nothing.
+            .accessibilityHint(canHold ? "Swipe up or down for Talk" : "")
+            .accessibilityActions {
+                if canHold { Button("Talk") { model.wiring.talkTapped() } }
+            }
             .onChange(of: model.petState, initial: true) { model.publishPet() }
     }
 }
@@ -459,8 +462,13 @@ final class LookPreviewCamera {
     private let queue = DispatchQueue(label: "amika.look.preview")
     @ObservationIgnored private(set) var device: AVCaptureDevice?
     var session: AVCaptureSession { box.session }
+    /// Bumped by every start and stop (swiftui-pro round 2): a start that resumes from the permission prompt after the
+    /// window closed (its stop ran meanwhile) starts nothing, so the camera never runs with no window showing.
+    @ObservationIgnored private var generation = 0
 
     func start(_ side: CameraSide) async {
+        generation += 1
+        let mine = generation
         let position: AVCaptureDevice.Position = side == .front ? .front : .back
         // No camera (the simulator): say so without asking for a permission that could not be used.
         guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
@@ -480,6 +488,8 @@ final class LookPreviewCamera {
             availability = .noCamera
             return
         }
+        // The last check before the session's queue: stop() queues after this on the same serial queue.
+        guard generation == mine, !Task.isCancelled else { return }
         availability = .starting
         let box = box, queue = queue
         let started: Bool = await withCheckedContinuation { done in
@@ -495,11 +505,13 @@ final class LookPreviewCamera {
                 done.resume(returning: ok)
             }
         }
+        guard generation == mine else { return }  // stopped while it started: stop()'s own state stands
         self.device = started ? device : nil
         availability = started ? .running : .noCamera
     }
 
     func stop() async {
+        generation += 1
         let box = box, queue = queue
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             queue.async {

@@ -9,6 +9,8 @@ import AmikaCore
 struct StreamingTextView<Below: View>: View {
     let text: StreamingText
     var minHeight: Double = 0
+    /// With her voice off, VoiceOver hears her words once they are whole (swiftui-pro round 2): nothing else says so.
+    var announcesWhenFinal = false
     @ViewBuilder var below: () -> Below
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Her words grow with the person's text size like every other Watch text (swiftui-pro round 1; was a fixed 15 pt).
@@ -50,6 +52,9 @@ struct StreamingTextView<Below: View>: View {
         .frame(minHeight: minHeight)
         .defaultScrollAnchor(.bottom)
         .focusable()  // the Crown scrolls this text
+        .onChange(of: text.isFinal) { _, whole in
+            if whole, announcesWhenFinal { Announce.queued("Amika: \(text.text)") }
+        }
     }
 }
 

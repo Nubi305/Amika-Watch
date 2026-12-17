@@ -177,6 +177,7 @@ final class WatchViewModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        ticker?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         wireAlwaysListening()
         WatchResilience.shared.attach(self)  // resilience: network, retry queue, crash marker (SPEC_STATUS 2.9)
         startScreens()  // watch-screens: last Look, volume, storage check

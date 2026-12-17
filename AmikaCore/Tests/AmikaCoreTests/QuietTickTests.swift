@@ -70,3 +70,22 @@ struct MindProgressStepTests {
         #expect(!MindProgressStep.moved(from: 10, to: 10, total: 0))
     }
 }
+
+@Suite("Hold to Talk with VoiceOver: the hint says what a double-tap does")
+struct TalkVoiceOverHintTests {
+    @Test func holdModeHintNamesTheDoubleTapNotTheHold() {
+        #expect(TalkMode.holdToTalk.voiceOverHint == "Double-tap to talk, double-tap again to send.")
+        #expect(!TalkMode.holdToTalk.voiceOverHint.localizedCaseInsensitiveContains("hold"))
+    }
+
+    @Test func aDoubleTapInHoldModeStartsThenSends() {
+        var c = TalkModeController(mode: .holdToTalk)
+        #expect(c.handle(.tap, talk: .idle, now: 0).action == .startListening)
+        #expect(c.handle(.tap, talk: .listening(startedAt: 0), now: 1).action == .sendTurn)
+    }
+
+    @Test func otherModesKeepTheirDetail() {
+        #expect(TalkMode.tapToTalk.voiceOverHint == TalkMode.tapToTalk.detail)
+        #expect(TalkMode.voiceChat.voiceOverHint == TalkMode.voiceChat.detail)
+    }
+}
