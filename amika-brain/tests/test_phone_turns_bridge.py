@@ -12,14 +12,16 @@ def test_recall_through_the_bridge_is_recall_in_her_brain(mac):
     env = mac()
     with env.client as client:
         assert talk(client, "My name is Sam and my dog is called Max.").status_code == 200
-        assert settled(env.store, {"turns": 1, "facts": 2})
+        # crisis-reach (d), D-469: a turn's facts are learned once the next turn's crisis verdict settles clear
+        assert talk(client, "Thanks.").status_code == 200
+        assert settled(env.store, {"turns": 2, "facts": 2})
         for message in ("What's my dog's name?", "Hello", ""):
             mine = env.store.recall(message, env.brain.max_turns)
             got = client.post("/brain/recall", json={"text": message}, headers=AUTH).json()
             assert got["source"] == "brain"
             assert (tuple(got["facts"]), tuple(got["moments"]), got["block"]) == (mine.facts, mine.moments, mine.block())
         assert got["core"] == ["His name is Sam."]
-    assert len(env.mind.calls) == 1  # recall asked no model
+    assert len(env.mind.calls) == 2  # recall asked no model (the two calls are the two turns)
 
 
 def test_a_turn_filed_through_the_bridge_is_recalled_by_the_macs_brain_on_the_next_turn(mac):
