@@ -125,7 +125,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log
-      - name: The upload rules, offline (check_ipa.py, appstore_check.py)
+      - name: The upload rules, offline (check_ipa.py, appstore_check.py, store_check.py)
         run: |
           set -euo pipefail
           mkdir -p build/check/Payload
@@ -135,6 +135,8 @@ jobs:
           status=0
           python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           python3 .github/scripts/appstore_check.py build/check.ipa | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          # The App Store pre-check (ship-27); --export-answer-pending: D-1610 leaves the export answer to the account holder.
+          python3 tools/store_check.py build/check.ipa --export-answer-pending | tee -a "$GITHUB_STEP_SUMMARY" || status=1
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - name: Archive log on failure
@@ -247,6 +249,7 @@ jobs:
           (cd build/check && zip -qry ../check.ipa Payload)
           python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json | tee -a "$GITHUB_STEP_SUMMARY"
           python3 .github/scripts/appstore_check.py build/check.ipa | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/store_check.py build/check.ipa --export-answer-pending | tee -a "$GITHUB_STEP_SUMMARY"
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

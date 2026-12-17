@@ -139,6 +139,17 @@ jobs:
           path: Amika-unsigned.ipa
           retention-days: 30
           if-no-files-found: error
+      # The App Store pre-check (ship-27, tools/store_check.py): privacy manifests, purpose strings, entitlements, repo-only
+      # files, export compliance, bundle IDs and the App Group, no analytics or crash SDK. After the upload, so a
+      # failing .ipa can still be read; the job fails on an ERROR line, and publish needs this job.
+      # --export-answer-pending: D-1610 leaves ITSAppUsesNonExemptEncryption to the account holder.
+      - name: Store pre-check (store_check.py)
+        run: |
+          set -o pipefail
+          { echo "### Store pre-check (store_check.py)"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/store_check.py Amika-unsigned.ipa --export-answer-pending | tee -a "$GITHUB_STEP_SUMMARY"; status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $status
       - name: Archive log on failure
         if: failure()
         run: |

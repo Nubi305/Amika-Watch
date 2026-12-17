@@ -142,9 +142,22 @@ def test_two_xcode_legs_and_only_todays_decides():
 
 def test_the_inventory_runs_alone_on_both_images():
     inventory = COMPILE["jobs"]["inventory"]
-    assert inventory["if"] == "${{ inputs.inventory }}"
+    assert inventory["if"] == "${{ inputs.inventory && !inputs.store_check_run }}"
     assert inventory["strategy"]["matrix"]["runner"] == ["macos-15", "macos-26"]
     script = step_named(inventory, "Xcodes and SDKs")["run"]
     assert "xcodebuild -showsdks" in script and 'DEVELOPER_DIR="$x/Contents/Developer"' in script
     for name in ("plan", "core-mac"):
-        assert COMPILE["jobs"][name]["if"] == "${{ !inputs.inventory }}"
+        assert COMPILE["jobs"][name]["if"] == "${{ !inputs.inventory && !inputs.store_check_run }}"
+
+
+def test_store_check_runs_alone_on_linux_on_an_ipa_runs_artifact():
+    job = COMPILE["jobs"]["store-check"]
+    assert job["if"] == "${{ inputs.store_check_run }}" and job["runs-on"].startswith("ubuntu")
+    assert job["permissions"] == {"contents": "read", "actions": "read"}
+    which = step_named(job, "Which run")
+    assert "${{" not in which["run"] and "grep -Eq '^[0-9]+$'" in which["run"]
+    download = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/download-artifact"))
+    assert download["with"]["name"] == "Amika-unsigned-ipa" and download["with"]["run-id"] == "${{ inputs.store_check_run }}"
+    assert job["steps"].index(which) < job["steps"].index(download)
+    check = step_named(job, "Store pre-check")
+    assert "set -o pipefail" in check["run"] and "tools/store_check.py build/ipa/Amika-unsigned.ipa" in check["run"]
