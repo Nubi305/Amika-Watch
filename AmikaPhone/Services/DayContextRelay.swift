@@ -187,7 +187,17 @@ final class DayContextRelay {
     private func refreshCalendar(asked: Bool = false) async {
         guard let model, let settings else { return }
         let started = gate.epoch
-        switch CalendarContext.plan(settings: settings, source: calendarSource, now: Date()) {
+        // EventKit's query is synchronous and can take a while on a full calendar: off the main thread, so a calendar
+        // change does not hitch the screen (swiftui-pro round 3, A15).
+        let source = calendarSource
+        let plan = await Task.detached(priority: .utility) {
+            CalendarContext.plan(settings: settings, source: source, now: Date())
+        }.value
+        // Turned off or wiped while it read: keep nothing from the read (`.off` only clears, which is always right).
+        if plan != .off {
+            guard keeps(\.calendarContext, since: started) else { return }
+        }
+        switch plan {
         case .off:
             calendarLine = nil
             clearWatch()

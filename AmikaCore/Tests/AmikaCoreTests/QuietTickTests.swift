@@ -89,3 +89,17 @@ struct TalkVoiceOverHintTests {
         #expect(TalkMode.voiceChat.voiceOverHint == TalkMode.voiceChat.detail)
     }
 }
+
+@Suite("A moment on the Watch: its sheet keeps the push it was opened with")
+struct MomentSheetIdentityTests {
+    @Test("A moment's identity is its push id, so a resent push for the same moment keeps its sheet")
+    func identityIsThePushId() {
+        let first = MomentPush(id: "m1", kind: .stress, allowed: true, reason: "", text: "a", timestamp: 1)
+        var resent = first
+        resent.text = "b"
+        resent.timestamp = 2
+        #expect(first.id == "m1")
+        #expect(resent.id == first.id)
+        #expect(MomentPush(id: "m2", kind: .stress, allowed: true, reason: "", text: "a", timestamp: 1).id != first.id)
+    }
+}

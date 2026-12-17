@@ -939,6 +939,8 @@ final class PhoneModel {
     @ObservationIgnored var petDigestAt = Date()
     @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
     @ObservationIgnored var petActivityContent: PetActivityContent?
+    /// The last Live Activity update or end sent; the next waits for it, so they land in order (swiftui-pro round 3).
+    @ObservationIgnored var petActivityChain: Task<Void, Never>?
 
     // MARK: - v1.5 streaming (streaming piece; logic in the extension at the end of this file)
 

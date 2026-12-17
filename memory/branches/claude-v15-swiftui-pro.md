@@ -64,3 +64,10 @@ Compile 50114728557 on claude/v15-swiftui-pro at 261635c: core-mac success; appl
 Full gate on the swiftui-pro round 2 merge: 3438 Swift tests in 634 suites passed after 129.169 seconds with 1 known issue; ALL PASSED, exit 0. Round 2 covered 15 fixes (wake-mic race, download and camera hangs, quiet polls, VoiceOver announcements and hints, AX layouts).
 
 <!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1335 tool","4d16afd1:L1351 agent"],"by":["claude-code"]} -->
+
+## F-general-3200 Contrast failures on named elements vary between runs on the same code
+Replaces F-general-97201.
+
+Voice & Listening in dark: 0, 5, 0 named contrast failures across three runs; download screen at the largest size: 2, 2, 0. Each failure placed was text behind the top bar or the Demo Mode banner when audited, because the audit scrolls the page itself. 'Keep downloaded model files' failed at 21:1 while fully in view and was not explained. Again on swiftui-pro runs 50114728557 and 50132019832 (2026-12-17): MindDownloadUITests/testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit failed at the largest size on named contrast flags for 'Keep downloaded model files' (measured 21.00:1) and 'Amika's mind is a 2.5 GB download.' (20.24:1). No change on that branch touched the card or the Demo Mode banner.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

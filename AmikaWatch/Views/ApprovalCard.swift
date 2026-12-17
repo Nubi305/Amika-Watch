@@ -260,6 +260,9 @@ struct ApprovalCardView: View {
     /// The ring grows with the text size so "Hold" stays inside it, up to what a 40 mm row has room for beside Deny
     /// (swiftui-pro round 2; was a fixed 60 pt).
     @ScaledMetric(relativeTo: .caption) private var ringSize: CGFloat = 60
+    /// VoiceOver moves to the title when a card comes up: the cover is modal, and focus left on Home under it read
+    /// nothing a double-tap could reach (swiftui-pro round 3, B22).
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -270,6 +273,8 @@ struct ApprovalCardView: View {
                     // Whole (swiftui-pro round 2): a line cap inside a scroll view only hid words at large text sizes.
                     Text(approval.title).font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($titleFocused)
                     Text(approval.detail).font(.footnote).foregroundStyle(.secondary)  // whole: what is offered for Approve is read
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -296,6 +301,7 @@ struct ApprovalCardView: View {
             }
         }
         .padding(8)
+        .task(id: approval.id) { titleFocused = true }  // each new card, not each redraw
     }
 
     private var ring: some View {

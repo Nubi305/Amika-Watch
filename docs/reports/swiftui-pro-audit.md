@@ -33,8 +33,8 @@ Fixed in round 1 is marked **R1**.
 | A11 | AmikaPhone/Views/HandsUndoButton.swift:15 | Bound a periodic timeline | battery | 1 Hz ticking for as long as Chat shows her last line, long after Undo's 10 s | `.explicit([deadline])`, or remove the view after the window | Agent; round 2 (beside the errands worker's files) |
 | A12 | AmikaPhone/Models/PhoneModel.swift:161 (0.5 s), :1590 (100 ms turn door) | Event-driven over polling; tolerance | battery | Wake-ups while the audio session holds the app in the background | Tolerance now; events later | Agent |
 | A13 | Shared/AliveAvatar.swift:202-206 | Read environment-like system state from an observed source | wrong frame rate | Turning on Low Power does not slow her face until something else redraws | Low Power in the environment, from PhoneResilience's observer | Agent |
-| A14 | AmikaComplication/AmikaComplication.swift:24-28, AmikaWidgets/AmikaWidgets.swift:83-87, Shared/DayStore.swift:21 | Timeline reload budget | battery | About 24 forced reloads a day per kind, plus a calendar reload even when nothing changed | `.after(now + 6h)`; reload DayStore only on a change; relevance when replies wait | Agent |
-| A15 | AmikaPhone/Services/DayContextRelay.swift:27-35 | No synchronous store queries on main | hitch | A hitch on every `EKEventStoreChanged` | `events(matching:)` off main | Agent |
+| A14 | AmikaComplication/AmikaComplication.swift:24-28, AmikaWidgets/AmikaWidgets.swift:83-87, Shared/DayStore.swift:21 | Timeline reload budget | battery | About 24 forced reloads a day per kind, plus a calendar reload even when nothing changed | `.after(now + 6h)`; reload DayStore only on a change; relevance when replies wait | R3 in part: DayStore reloads only on a change; the hourly policy is the spec (17.7) |
+| A15 | AmikaPhone/Services/DayContextRelay.swift:27-35 | No synchronous store queries on main | hitch | A hitch on every `EKEventStoreChanged` | `events(matching:)` off main | R3 |
 | A16 | Shared/ArtPackDisplay.swift:141-149 | Decode images before first draw | hitch | A hitch on her first words after a pack lands | `preparingForDisplay()` off main when the library loads | Agent |
 | A17 | Shared/AliveBodyView.swift:67-90 (owned by alive-body) | No per-frame allocation | frame time | Sprite lists rebuilt up to 60 times a second | Cache per (manifest, pose) | Agent; for alive-body |
 
@@ -61,9 +61,9 @@ Fixed in round 1 is marked **R1**.
 | B17 | AmikaWatch/Views/WatchViews.swift:77,106,108 | same | Dynamic Type | Watch Home: her line capped at 2, the date cut to 1 line even in the stacked fallback | Larger caps at AX sizes | **R2** in part: her line gets twice the lines at accessibility sizes; the date stays one line |
 | B18 | Whole project | Respect Increase Contrast | contrast | Increase Contrast changes nothing; secondary text and chip tints stay as they are | A high-contrast palette from `colorSchemeContrast`, added to the AmikaCore contrast proof | Agent; a design round |
 | B19 | WatchViews.swift:86,172, WatchScreens.swift:80 | Instructions go in hints, not labels | VoiceOver | "Talk, double-tap to talk to Amika" is long and repeated | Label "Talk" plus a hint. About 15 UI-test lookups use these labels: they change with it | Agent; deferred |
-| B20 | AmikaComplication/AmikaComplication.swift:59-66,100-106 | No meaning by colour alone | colour | On tinted faces, replies and approvals look the same | A glyph for approvals | Agent |
+| B20 | AmikaComplication/AmikaComplication.swift:59-66,100-106 | No meaning by colour alone | colour | On tinted faces, replies and approvals look the same | A glyph for approvals | R3 |
 | B21 | AmikaCore Live2DSwitch.swift:70-110, AmikaPhone/Pet/Live2DStage.swift:51 | Respect Reduce Motion | motion | Live2D idle motion runs under Reduce Motion (only with Live2D on) | `?still=1` and no mouth timer | Agent |
-| B22 | AmikaWatch/Views/ApprovalCard.swift:229 | A modal moves focus to itself | VoiceOver | The approval cover is modal, but focus stays where it was | `@AccessibilityFocusState` on its title | Agent; round 2 |
+| B22 | AmikaWatch/Views/ApprovalCard.swift:229 | A modal moves focus to itself | VoiceOver | The approval cover is modal, but focus stays where it was | `@AccessibilityFocusState` on its title | R3 |
 
 ## C. Rare hangs, races and wrong UI
 
@@ -75,13 +75,13 @@ Fixed in round 1 is marked **R1**.
 | C4 | AmikaPhone/Views/HomeStageViews.swift:462-498 | Check for cancellation after each await | battery, privacy | The camera can start after its window closed (green dot) | `Task.isCancelled` checks and a generation counter | **R2**: a generation counter; a start that resumes after its stop starts nothing |
 | C5 | AmikaPhone/Services/PhoneHands.swift:76-78, PhoneHandsAlarmKit.swift:44 (errands worker's files) | No permission prompt from the background | wrong UI, stalled turn | A Watch question about the calendar, with the iPhone in a pocket, can wait on a prompt nobody sees | Foreground guard and a fixed line | Agent; for the errands worker |
 | C6 | AmikaPhone/Services/PhoneNeedsYou.swift:184, HelpersRow.swift:42 | One sheet route at the root; present on active | wrong UI | "Open on iPhone" can do nothing when another sheet is up | Root `.sheet(item:)` with a pending value | Agent |
-| C7 | AmikaWatch/Views/MorningView.swift:71-75, AmikaPhone/Views/MemoryViews.swift:1141 | `.sheet(item:)` for optional content | wrong UI | The moment sheet goes blank mid-dismiss; it is hosted off screen when Talk is pushed | `.sheet(item:)` at Home's root | Agent |
-| C8 | AmikaPhone/Pet/PhonePet.swift:97-107 | Order matters: no detached tasks per update | stale UI | Lock Screen face stuck on "talking" | One ordered stream | Agent |
-| C9 | AmikaWatch/Views/WatchScreens.swift:57,132 | One navigation source of truth | wrong UI | Digest pushed twice | `NavigationStack(path:)` | Agent |
+| C7 | AmikaWatch/Views/MorningView.swift:71-75, AmikaPhone/Views/MemoryViews.swift:1141 | `.sheet(item:)` for optional content | wrong UI | The moment sheet goes blank mid-dismiss; it is hosted off screen when Talk is pushed | `.sheet(item:)` at Home's root | R3 |
+| C8 | AmikaPhone/Pet/PhonePet.swift:97-107 | Order matters: no detached tasks per update | stale UI | Lock Screen face stuck on "talking" | One ordered stream | R3 |
+| C9 | AmikaWatch/Views/WatchScreens.swift:57,132 | One navigation source of truth | wrong UI | Digest pushed twice | `NavigationStack(path:)` | R3 |
 | C10 | AmikaWatch/Services/SpeechRouteGuard.swift:83-86 | Alert bindings honour their setter | wrong UI | A system-dismissed alert leaves `asking` true | Setter calls `stopTapped()` | Agent. Not done: whether SwiftUI clears the binding before or after a button's action runs is not documented, so the setter could stop her voice before Continue |
 | C11 | AmikaPhone/Services/PhoneMind.swift:117 | Invalidate a timer on its own thread | low | none felt | Invalidate on main | Agent |
-| C12 | AmikaPhone/Services/DeviceDiagnostics.swift:25-45 | Lock shared writes | low | none felt | Lock in `keep` | Agent |
-| C13 | AmikaPhone/Services/LiteAmika.swift:164 | Cancel a timeout task when the result comes | low | none felt | Keep and cancel the task | Agent |
+| C12 | AmikaPhone/Services/DeviceDiagnostics.swift:25-45 | Lock shared writes | low | none felt | Lock in `keep` | R3 |
+| C13 | AmikaPhone/Services/LiteAmika.swift:164 | Cancel a timeout task when the result comes | low | none felt | Keep and cancel the task | R3 |
 
 ## D. Deprecated APIs (iOS 26/27, watchOS 26/27)
 
@@ -134,3 +134,23 @@ AmikaComplication/AmikaComplication.swift:64,103. Also `String(format:)` in one 
   the same code). Round 2 did not touch that card (ModelDownloadViews.swift) or the Demo Mode banner above it. The
   probe's 31-minute stop came during MindDownloadUITests' second test, so SparksUITests, StreamingUITests and
   PhoneHomeUITests never started. Re-probed: that one test plus the three classes that never started.
+  Re-probe run 50132019832 on d4facb3c (50128893142 before it was cancelled after waiting for a runner): the build
+  succeeded; PhoneHomeUITests 6 of 6 and SparksUITests 2 of 2 passed; StreamingUITests started and was cut by the
+  31-minute stop. The mind-ask test failed again at the largest size, on two named contrast flags, 'Amika's mind is
+  a 2.5 GB download.' and 'Keep downloaded model files', which the audit rules measured at 20.24:1 and 21.00:1. Same
+  as F-general-97201 (pre-existing, on a card no round touched). StreamingUITests goes into round 3's probe.
+- **Round 3** (9 findings, A14 in part). C8: the Live Activity's updates and its end wait for the one before, so
+  the Lock Screen cannot be left on "talking" after a turn ended. C9: the Watch's Digest and Settings buttons go
+  through `model.route`, the one path the swipes and "Open Digest" use, so a tap during a swipe cannot push the Digest
+  twice. C7: the Watch's moment sheet and the iPhone's learned-card forget sheet are `.sheet(item:)` and keep their
+  content while they slide away (`MomentPush` is now Identifiable, by its push id, tested in AmikaCore). A14 in part:
+  the Watch's calendar line reloads the complication only when the events changed (the hourly timeline is the spec,
+  17.7, and stays). A15: EventKit's query runs off the main thread, and a read finished after Calendar was turned
+  off keeps nothing. B22: VoiceOver goes to an approval's title (a heading) when its card comes up. B20: on the
+  complications an approval count carries a hand glyph, so a tinted face does not tell it from replies by colour
+  alone. C12: MetricKit's payloads are kept under the lock that start() holds. C13: Lite's 10-second recognition
+  timeout is cancelled when the answer comes.
+  Left: C6 (needs one sheet route at the iPhone's root, a structural change), C11 (a timer invalidated in deinit;
+  nothing felt, and a main-thread hop from deinit fights Swift 6's checks), A10, A13, A16 and B21 (Live2DStage,
+  AliveAvatar and ArtPackDisplay are in alive-body's commits), B18 (a design round). Faster or lighter is
+  **not measured**.
