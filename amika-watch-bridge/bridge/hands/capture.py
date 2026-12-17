@@ -60,7 +60,10 @@ def prune(ctx: ToolContext, where: Path) -> None:
 def forget(ctx: ToolContext) -> None:
     """Delete All: every capture deleted (a memo still recording is stopped first, by stop_memo's own hook)."""
     stop_memo(ctx)
-    shutil.rmtree(captures(ctx), ignore_errors=True)
+    try:
+        shutil.rmtree(captures(ctx))
+    except FileNotFoundError:
+        pass  # nothing captured: nothing to delete (any other error is Delete All's to report)
 
 
 def stamp(ctx: ToolContext) -> str:

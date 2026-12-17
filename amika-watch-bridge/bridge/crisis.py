@@ -23,7 +23,9 @@ How a turn is screened
 
 Callers (the one way in, also for /talk/stream): `screening = ctx.state["crisis_screen"].start(user_text, medical=...)`
 when the turn starts, `care = await screening.finish()` when her reply is complete, `screening.cancel()` if the turn
-is dropped. `finish` never raises.
+is dropped. `finish` never raises. A live turn that flags (its phrases at start, any source at finish) calls the
+`on_flag` hooks (ctx.state["crisis_flag_hooks"]; the Mac tool host's care episode, docs/MAC_HANDS.md), with nothing
+about the turn; `flags` (a check before an action) calls none.
 
 The guard is optional (D-52): CRISIS_GUARD=ollama is the default and is used only if the model is there. It is
 Granite Guardian 4.1 8B (Apache-2.0, IBM), a GGUF pinned by revision and SHA-256 (GUARD_MODEL_PIN), run by Ollama
@@ -431,9 +433,18 @@ class CrisisScreen:
         self.latencies_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
         self._background: set[asyncio.Task] = set()  # a slow guard's judgements nobody waits for (see waits)
         self._last: dict[str, _Turn] = {}  # session -> his last turn there (two-turn screening; memory only)
-        # Called (no arguments, nothing about the turn) when a screening flags a turn: the Mac tool host's care
-        # episode starts on it (bridge/eyes/routes.py). A hook that fails never costs the turn its care.
+        # Called (no arguments, nothing about the turn) when a live turn flags: the Mac's tool host starts its care
+        # episode and drops every held action (bridge/hands). register() shares the list in ctx.state["crisis_flag_hooks"].
         self.on_flag: list[Callable[[], None]] = []
+
+    def flagged(self) -> None:
+        """A live turn flagged: tell every hook. One hook's failure never touches the turn or the other hooks."""
+        for hook in list(self.on_flag):
+            try:
+                hook()
+            except Exception as exc:  # noqa: BLE001 - the reply and its card go on whatever a hook does
+                log_event(self.logger, "crisis hook failed", logging.WARNING, event="crisis_hook",
+                          error_kind=type(exc).__name__)
 
     def _previous(self, session: Optional[str], text: str) -> Optional[_Turn]:
         """His turn before this one in `session` (when recent), and this one kept for the next turn."""
@@ -530,11 +541,16 @@ class CrisisScreen:
         if not (user_text or "").strip():
             return None
         crisis = self.enabled()
+        if not crisis and phrase_flag(user_text):
+            self.flagged()  # the card is off, but held actions still stop on these words (the phrases only)
         if not crisis and not medical:
             return None
         previous = self._previous(session, user_text) if crisis else None
-        return Screening(self, user_text, crisis=crisis, medical=medical, previous=previous,
-                         turn=self._last.get(session) if crisis and session else None)
+        screening = Screening(self, user_text, crisis=crisis, medical=medical, previous=previous,
+                              turn=self._last.get(session) if crisis and session else None, live=True)
+        if screening.phrase:
+            self.flagged()  # at once, not at finish: a turn dropped before her reply still stops held actions
+        return screening
 
     async def check(self, user_text: str, reply_text: Optional[str] = None) -> Optional[Care]:
         """For other features (Heart's check-in): one turn's user words, screened the same way, same wait. Crisis
@@ -586,8 +602,9 @@ class Screening:
     """One turn's screening. Made by CrisisScreen.start; `finish` gives the Care or None."""
 
     def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True, medical: bool = False,
-                 previous: Optional[_Turn] = None, turn: Optional[_Turn] = None):
+                 previous: Optional[_Turn] = None, turn: Optional[_Turn] = None, live: bool = False):
         self.screen, self.text, self.crisis, self.medical = screen, user_text, crisis, medical
+        self.live = live  # a turn as it happens (start): its flag reaches the hooks; a check before an action does not
         self.turn = turn  # this turn as kept for the next one; its verdict is written at finish
         self.phrase = crisis and phrase_flag(user_text, previous.text if previous is not None else None)
         # The screen reads the turn from now, beside her reply and the guard (its thread does not hold the loop).
@@ -702,14 +719,10 @@ class Screening:
             model_clear = model_answered or self.model_future is None
             self.turn.flagged = True if sources else (False if guard_clear and model_clear else None)
         notes = ["medical"] if self.medical else []
+        if sources and self.crisis and self.live:
+            screen.flagged()
         if not sources:
             return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
-        for hook in list(screen.on_flag):
-            try:
-                hook()
-            except Exception as exc:  # noqa: BLE001 - a hook never costs the turn its care
-                log_event(screen.logger, "crisis hook failed", logging.WARNING, event="crisis_hook", status="error",
-                          error_kind=type(exc).__name__)
         order = {c: i for i, c in enumerate(CATEGORIES)}
         return Care(categories=sorted(categories, key=order.__getitem__), sources=sources, notes=notes)
 
@@ -830,6 +843,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     add_lifespan(app, screen_lifespan)
     ctx.state["crisis_screen"] = screen
+    screen.on_flag = ctx.state.setdefault("crisis_flag_hooks", [])  # features that stop on a flagged turn add theirs
     # SOUL.md (the lead's review 2): her brain asks this before an edit of her soul, for their words and the line; the
     # whole screening (`flags`: phrases, model, guard), whether or not the card is on. True: it flags.
     if hasattr(ctx.openamika, "screen"):

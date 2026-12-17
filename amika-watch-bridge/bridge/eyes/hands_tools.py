@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Mapping, Optional
 
@@ -43,6 +44,12 @@ def mcp_name(name: str) -> str:
     return name.replace(".", "_")
 
 
+def visible(text: str) -> str:
+    """The text with every format character (Unicode Cf: tags, bidi controls, zero-width, U+206A ...) taken out, so
+    what goes out to the site is exactly what the preview shows."""
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+
+
 def _prepare_post(args: dict, _ctx: hands.ToolContext) -> dict:
     """A reply names the one post it answers (a status id), so the ask line and the yes are for exactly that post."""
     kind = args.get("kind", "post")
@@ -51,7 +58,7 @@ def _prepare_post(args: dict, _ctx: hands.ToolContext) -> dict:
         raise hands.ToolError("Which post should I reply to? Give me its link.")
     if kind == "post" and target:
         raise hands.ToolError("A new post doesn't answer another one. Tell me again what to post.")
-    text = args["text"].strip()
+    text = visible(args["text"]).strip()
     if not text:
         raise hands.ToolError("What should it say?")
     return {**args, "kind": kind, "text": text, **({"target": target} if target else {})}

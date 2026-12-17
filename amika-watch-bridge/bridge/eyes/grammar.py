@@ -96,14 +96,16 @@ def _original(text: str, lowered: str) -> str:
 
 
 def _tail(text: str, lowered: str) -> str:
-    """What they dictated, as typed to the end (normalise dropped its closing "!" or "?"): the occurrence of
-    `lowered` that only punctuation follows, so "Post on X: on" gives "on", not "on X: on"."""
-    folded = text.lower().replace("\u2019", "'")
-    i = folded.find(lowered)
-    while i >= 0:
-        if not folded[i + len(lowered):].strip(" \t\n.,!?;:'\")"):
-            return text[i:].strip()
-        i = folded.find(lowered, i + 1)
+    """What they dictated, in their own case, to the end (normalise dropped its closing "!" or "?"): the stretch of
+    `text` matching `lowered` word by word that only punctuation follows, so "Post on X: on" gives "on", not
+    "on X: on", and "Post on X: Hi  There" keeps "Hi  There"."""
+    words = lowered.split()
+    if not words:
+        return lowered
+    body = r"[\s\W]+".join(re.escape(w).replace("'", "['\u2019]") for w in words)
+    for m in re.finditer(r"(?=(" + body + r"))", text, flags=re.IGNORECASE):
+        if not text[m.start() + len(m.group(1)):].strip(" \t\n.,!?;:'\")\u2019"):
+            return text[m.start():].strip()
     return lowered
 
 

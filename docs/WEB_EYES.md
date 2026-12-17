@@ -60,8 +60,11 @@ digest it got are kept on the Bridge, so a call another caller put on hold is ne
 - **Crisis.** A flagged turn runs no tool, drops every held call on every device and starts the host's care episode
   (an hour, renewed by each flag): no post or reply runs or is held in it, and she says a fixed line ("I'll leave that
   for now. I'm here with you."), never her model's. The turn's words and every string argument (a post's text above
-  all) are screened (`crisis.held_for_care`); a flag from the full screen on any route (`CrisisScreen.on_flag`) or the
-  phrase backstop on any /talk turn starts the episode too.
+  all) are screened (`crisis.held_for_care`): a flag there holds that call only and starts no care, since it may be
+  someone else's words. A flagged turn of theirs on any route (/talk, /live, /brain/screen ...), card on or off, starts
+  the episode through the hook mac-hands registers on `CrisisScreen.on_flag`; web-eyes adds none of its own.
+- **What a post shows is what is sent.** Format characters (Unicode Cf: tag characters, bidi controls, zero-width
+  marks, U+206A ...) are taken out of a post's text before the preview, so nothing invisible reaches X.
 - **No credentials anywhere.** Their passwords go to the sites in her browser's window; the cookies stay in
   `~/Library/Application Support/Amika/browser` on the Mac (owner-only), never in git, logs, CI or backups.
 - **Private addresses.** `web.read` and the feeds fetch public addresses only (`bridge/eyes/fetch.py`): each hop

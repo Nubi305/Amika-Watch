@@ -68,6 +68,19 @@ public struct AgentPolicy: Sendable, Equatable {
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"]
     /// agent_policy.py `WARN_ON`: Settings warns before one of these is set to on.
     public static let warnOn = ["messages.send", "shortcuts.run"]
+
+    /// What Settings asks before `id` is set to `value` (nil: no question). Only for a WARN_ON tool going to on.
+    public static func warning(for id: String, setTo value: String) -> String? {
+        guard value == on, warnOn.contains(id) else { return nil }
+        switch id {
+        case "messages.send":
+            return "Set sending messages to on? She still asks before each message, but a message she reads could try to get her to send one."
+        case "shortcuts.run":
+            return "Set running Shortcuts to on? She still asks before each one, but a Shortcut can do anything it was built to do on your Mac."
+        default:
+            return "Set this to on? It can act for you without asking first."
+        }
+    }
     public static let defaults: [String: String] = Dictionary(uniqueKeysWithValues: tools.map { ($0.id, $0.defaultValue) })
     static let header = "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too."
     public static let offReply = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."

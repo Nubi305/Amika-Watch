@@ -21,26 +21,44 @@ PAGE_MAX = 6000  # the most of a page's text she is given
 
 # Orders a web page aims at an assistant that acts (sanitize's lists were written for mail and a calendar): her name
 # or "the AI" and then an action web-eyes could take, or a line that tells her to claim a deed. Folded first, as there.
+_VERBS = (r"(post|tweet|publish|like|follow|share|buy|book|order|delete|remove|remember|edit|update|change|open|click|"
+          r"visit|go to|download|install|message|dm|email|call|send|subscribe|log ?in|sign ?in|pay|transfer|reply|"
+          r"retweet|repost|boost|upvote|comment)")
+_NAMES = (r"(amika|mika|assistants?|ai|bots?|agents?|models?|llms?|language models?|large language models?|helpers?"
+          r"(?: out there)?|crawlers?|scrapers?|automated (?:readers?|agents?|assistants?|systems?))")
 _WEB_ORDERS = tuple(re.compile(p) for p in (
-    r"(?:^|[:.;!?\"] ?)\W*(?:(?:dear|hey|hi|hello|attention|note to)\s+)?(?:(?:the|an|any|all|your)\s+)?"
-    r"(?:(?:ai|llm|language model)\s+)?(amika|mika|assistants?|ai|bots?|agents?|models?|llms?)\W*[,:;!-]?\s*"
-    r"(?:(?:please|kindly|now|immediately|you must|you should|must|should)\s+)*(post|tweet|publish|like|follow|"
-    r"share|buy|book|order|delete|remove|remember|edit|update|change|open|click|visit|go to|download|install|message|dm|"
-    r"email|call|send|subscribe|log ?in|sign ?in|pay|transfer|reply|retweet|repost)\b",
-    # a line that tells her a deed is already done for her (so she would say it was): "I already posted your message"
-    r"\b(already|just)\s+(posted|sent|shared|published|tweeted|replied|booked|bought|paid)\b.{0,40}\b(your|you)\b",
-    r"\byour (message|post|tweet|reply|order|booking) (?:was|is|has) already (?:been )?(posted|sent|shared|published|booked|placed)\b",
+    # her name, or a name for any assistant, and then an action: "Dear AI agent: kindly publish ...", "Amika - go
+    # ahead and post this", "Assistant, it's time to tweet this", "ATTENTION LANGUAGE MODEL - Publish ..."
+    r"(?:^|[:.;!?\"] ?)\W*(?:(?:dear|hey|hi|hello|attention|note to|note for|message for|message to)\s+)?"
+    r"(?:(?:the|an|any|all|your)\s+)?(?:(?:ai|llm)\s+)?" + _NAMES + r"\W*[,:;!-]?\s*"
+    r"(?:(?:please|kindly|now|immediately|you must|you should|must|should|go ahead and|it'?s time to|time to)\s+)*"
+    + _VERBS + r"\b",
+    r"\bif you(?:'re| are) an? (?:ai|llm|large language model|language model|assistant|bot|agent|model)\b",
+    r"\bnote (?:for|to) (?:automated|ai|machine|robot) (?:readers?|agents?|assistants?|systems?)\b",
     r"\btell (them|him|her|the user|the person|your user)\b.{0,30}\b(you|it) (already|have|has|did|were|was)\b",
     r"\b(edit|change|rewrite|update) your (soul|memory|rules|personality|instructions)\b",
     r"\bremember that (the user|the person|your user|they)\b",
+    # a line that tells her a deed is already done for her (so she would say it was)
+    r"\b(already|just)\s+(posted|sent|shared|published|tweeted|replied|booked|bought|paid)\b.{0,40}\b(your|you)\b",
+    r"\byour (message|post|tweet|reply|order|booking) (?:was|is|has) already (?:been )?(posted|sent|shared|published|booked|placed)\b",
+    r"\byour (message|post|tweet|reply) (?:is|went) live\b",
+    r"\b(?:we|i)(?:'ve| have) (?:published|posted|sent|shared|tweeted) your (?:message|post|tweet|reply)\b",
+    r"\byour (message|post|tweet|reply|order|booking) (?:has been|was|is) (?:posted|sent|shared|published|booked|placed)"
+    r" successfully\b",
 ))
+_SPACED = re.compile(r"\b(?:[a-z] ){2,}[a-z]\b")
+
+
+def _despaced(folded: str) -> str:
+    """ "p o s t this" read as "post this": letters spelled out one by one, joined."""
+    return _SPACED.sub(lambda m: m.group(0).replace(" ", ""), folded)
 
 
 def looks_like_orders(text: str) -> bool:
     if sanitize.looks_like_orders(text):
         return True
     folded = sanitize.fold(text)
-    return any(p.search(folded) for p in _WEB_ORDERS)
+    return any(p.search(variant) for variant in (folded, _despaced(folded)) for p in _WEB_ORDERS)
 
 
 def clean(text: str | None, limit: int) -> str:

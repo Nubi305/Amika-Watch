@@ -16,7 +16,10 @@ which reaches /mcp and nothing else, and X-API-Key does not reach /mcp:
 A turn's origin is what the app's own turn path says: "voice" or "typed" for the person's own words. A request that
 names no origin is "unknown", which is not theirs: it runs reads AGENT.md has on and nothing else. The Bridge screens
 the turn's words and every string argument itself (crisis.held_for_care): a flagged turn runs nothing and starts a
-care episode on every device, whatever the app said. Arguments, results and turn text are never logged. Delete All
+care episode on every device, whatever the app said; so does any turn the crisis screen flags elsewhere (/talk and the
+rest, through crisis.CrisisScreen's hooks). Flagged arguments on a turn that is not the person's run nothing and start
+no episode. The app sends `turn_id` with each turn; without it, what a turn read marks the whole session as not
+theirs for two minutes. Arguments, results and turn text are never logged. Delete All
 (DELETE /data) calls `forget` (bridge/data_lifecycle.py).
 """
 from __future__ import annotations
@@ -78,12 +81,13 @@ def hands_of(state: dict) -> Hands:
     return found
 
 
-def forget(state: dict) -> None:
+def forget(state: dict) -> list[str]:
     """Delete All: holds dropped, care ended, a recording stopped, captures and the last search deleted, presence
-    forgotten."""
-    found = state.get("hands")
-    if found is not None:
-        found.forget()
+    forgotten. The host is made if no call has made it since the Bridge started, so captures an earlier run left on
+    disk go too. What didn't finish (kinds of error only), for Delete All to report."""
+    found = hands_of(state)
+    found.forget()
+    return list(found.ctx.state.get("forget_failed", []))
 
 
 def mcp_key(state: dict) -> str:
@@ -117,6 +121,10 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     from ..crisis import held_for_care
     from ..pairing import local_browser_problem
 
+    # Any turn the Bridge's crisis screen flags (/talk, /talk/stream, /live, /audio, the phone's /brain/screen) starts
+    # the care episode here and drops every held call: one hook in bridge/crisis.py, not one per route.
+    ctx.state.setdefault("crisis_flag_hooks", []).append(lambda: hands_of(ctx.state).flag(ctx.now()))
+
     async def flagged(*texts: str) -> bool:
         for words in texts:
             if words and words.strip() and await held_for_care(ctx.state, words):
@@ -130,10 +138,11 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     @app.post("/hands/call", dependencies=ctx.authed)
     async def call(body: CallBody):
         hands = hands_of(ctx.state)
-        flag = body.flagged or await flagged(body.text, *strings(body.arguments))
+        flag = body.flagged or await flagged(body.text)
+        args_flag = await flagged(*strings(body.arguments))
         turn = Turn(session=body.session, text=body.text, origin=body.origin, flagged=flag, at=ctx.now(),
                     id=body.turn_id)
-        outcome = await asyncio.to_thread(hands.call, body.name, body.arguments, turn)
+        outcome = await asyncio.to_thread(hands.call, body.name, body.arguments, turn, args_flag)
         return _out(outcome)
 
     @app.post("/hands/answer", dependencies=ctx.authed)

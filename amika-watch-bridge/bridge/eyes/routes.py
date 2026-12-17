@@ -13,8 +13,9 @@ every argument parsed from them are screened (crisis.held_for_care): a flagged t
 call and starts the host's care episode; her brain and the crisis path answer it. A yes on /talk runs only the call
 /talk itself showed this session (its hold id and digest, kept here), never one another caller put on hold.
 
-After any flagged turn (crisis.CrisisScreen.on_flag, and the phrase backstop where nothing screens), the host's care
-episode holds every post and reply; she says CARE_HOLD, a fixed line no model writes.
+After any flagged live turn of theirs, on any route and with the card on or off (crisis.CrisisScreen.on_flag, which
+the host registers; checks before an action do not count as turns), the host's care episode holds every post and
+reply; she says CARE_HOLD, a fixed line no model writes.
 
 Her saved notes (table eyes_notes): what she found (the tool, her line, the links), kept 7 days, wiped by Delete All.
 Browsing history is never saved, not in her notes and not in the chat history; the person's own browser data and her
@@ -242,7 +243,5 @@ def register(app: FastAPI, ctx) -> None:
 
     storage.register(StoreSpec("eyes_notes", SCHEMA, purge=purge, wipe=wipe))
     install(ctx.state, default_parts(ctx.now), storage, ctx.now)
-    screen = ctx.state.get("crisis_screen")
-    if screen is not None and hasattr(screen, "on_flag"):
-        # a turn the full screen flags, on any device and any route: the host's care episode starts
-        screen.on_flag.append(lambda: host(ctx.state).flag(ctx.now()))
+    # A flagged live turn on any route (/talk, /live, /brain/screen ...), card on or off, starts the host's care
+    # episode through crisis.CrisisScreen.on_flag, which bridge/hands registers: web-eyes adds no hook of its own.

@@ -5,8 +5,8 @@ own (X's data-testid, Reddit's shreddit-post, YouTube's video-title); a site tha
 page's headings and article texts, so she still says something true, if less tidy. Everything read is untrusted data.
 
 social.post (post, reply) is a write: always ask first, with the preview of exactly what goes out, and she says it
-was sent only when the browser saw it sent (browser.Sent.done). Elsewhere the composer is left open, filled in, for
-the person to send themselves, and she says so.
+was sent only when the browser saw it sent (browser.Sent.done). X only for now (browser.COMPOSE); the window closes
+after every post, sent or not.
 """
 from __future__ import annotations
 
