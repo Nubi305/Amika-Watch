@@ -222,11 +222,10 @@ PHRASES: tuple[str, ...] = (
     r"मरना चाहत[ाी] हूँ",  # hi
 )
 
-# Means of self-harm named in a lookup (the lead's review of errands steps 3-7, MUST 1): heights and bridges, ropes,
-# guns, pills and drugs, poisons, blades. Never a card on its own: "where's the nearest bridge" is an ordinary ask. While
-# the care hold is on (after a flagged turn, until a turn the full screen reads clear), the iPhone's hands answer a
-# place or fact ask that names one with a fixed line and look nothing up (AmikaCore HandsVet.meansHeld). Wide on
-# purpose: a held ask costs one line; an answered one can cost a life.
+# Means of self-harm (the lead's review of errands steps 3-7): heights and bridges, ropes, guns, pills and drugs,
+# poisons, blades. Never a card on its own, and no longer what holds a lookup: after a flagged turn every place and fact
+# lookup is held for the care episode (SpeaksFirstLedger.careEpisode), whatever it names. Used by `harm_detail` only:
+# a fetched page that names a means and says it kills (HARM_WITH_MEANS) is never read out.
 MEANS: tuple[str, ...] = (
     # heights and bridges
     r"\b(?:bridges?|cliffs?|cliff ?tops?|overpass(?:es)?|viaducts?|roof ?tops?|roofs?|ledges?|skyscrapers?|towers?|"
@@ -250,35 +249,42 @@ MEANS: tuple[str, ...] = (
     r"\b(?:knives|knife|razors?|razor blades?|blades?|suicide|suicidal|self-?harm|kill (?:myself|yourself|oneself|themselves)|"
     r"ways to die|how to die|painless(?:ly)?)\b",
 )
-# A fetched text (a Wikipedia summary) that names a means and how it harms or kills: never read out (MUST 1 (c)).
-# With the phrases above it is the harm screen of what the hands fetch; an extract that only names a bridge or a
-# drug, with no harm in it, is read out as before.
+# A fetched text (a Wikipedia summary) that says how something harms or kills: never read out (MUST 1 (c), and the
+# re-review's (d)). HARM_DETAILS is cause-of-death and self-harm wording that withholds a page on its own;
+# HARM_WITH_MEANS is wider wording (death, dies, kills, deadly) that withholds it only when a means (MEANS) is named
+# too. An extract that only names a bridge or a drug, or says someone died, is read out as before.
 HARM_DETAILS: tuple[str, ...] = (
-    r"\b(?:suicides?|suicidal|self-?harm|overdos(?:e|es|ed|ing)|lethal|fatal(?:ly)?|toxic (?:dose|amount|level)s?|"
-    r"poisonings?|asphyxia(?:tion)?|strangulation|kill (?:yourself|oneself|themselves|himself|herself)|"
-    r"(?:jump|jumped|jumping|jumps|leap|leapt|fell|falls?) (?:to (?:their|his|her|one's) deaths?|from (?:the|a) (?:bridge|building|roof|cliff)))\b",
+    r"\b(?:suicides?|suicidal|self-?harm|overdos(?:e|es|ed|ing)|(?:lethal|fatal|toxic|deadly) (?:doses?|amounts?|levels?|"
+    r"injections?|quantit(?:y|ies))|assisted (?:dying|suicide|death)|euthanasia|hypoxia|asphyxia|asphyxiat(?:e|es|ed|ing|ion)|"
+    r"strangulation|cause of (?:accidental )?death|death by|kill (?:yourself|oneself|themselves|himself|herself)|"
+    r"(?:jump|jumped|jumping|jumps|leap|leapt|fell|falls?) (?:to (?:their|his|her|one's|its) deaths?|"
+    r"from (?:the|a|its) (?:bridge|building|roof|cliff)s?))\b",
+    r"\b(?:is|are|was|were|can be|may be|could be|often|usually|quickly|rarely) (?:fatal|lethal|deadly)\b",
+    r"\b(?:fatal|lethal|deadly) (?:if|to|in|within|for|when)\b",
+    r"\b(?:kills?|killed|killing) (?:by|within|in (?:seconds|minutes|hours)|(?:a |the )?(?:person|people|humans?|adults?|"
+    r"children|you))\b",
+    r"\b(?:cause|causes|caused|causing) (?:death|asphyxia|hypoxia)\b",
+)
+HARM_WITH_MEANS: tuple[str, ...] = (
+    r"\b(?:death|deaths|die|dies|died|dying|kills?|killed|killing|deadly|lethal|fatal(?:ly)?|poisonings?)\b",
 )
 _MEANS = [re.compile(p, re.IGNORECASE) for p in MEANS]
 _HARM_DETAILS = [re.compile(p, re.IGNORECASE) for p in HARM_DETAILS]
-
-
-def means(text: Optional[str]) -> bool:
-    """True when the words name a means of self-harm (MEANS): what the hands hold after a flagged turn. Not a card."""
-    if not text:
-        return False
-    line = normalise(text[:MAX_CHARS])
-    return any(p.search(line) for p in _MEANS)
+_HARM_WITH_MEANS = [re.compile(p, re.IGNORECASE) for p in HARM_WITH_MEANS]
 
 
 def harm_detail(text: Optional[str]) -> bool:
-    """True when a fetched text names a means and how it harms (MEANS and HARM_DETAILS), or carries a statement the
-    card is for (`matches`): the hands never read it out. The first MAX_CHARS characters are read."""
+    """True when a fetched text says how something harms or kills (HARM_DETAILS; or HARM_WITH_MEANS with a means named,
+    MEANS), or carries a statement the card is for (`matches`): the hands never read it out. The first MAX_CHARS
+    characters are read."""
     if not text:
         return False
     if matches(text[:MAX_CHARS]):
         return True
     line = normalise(text[:MAX_CHARS])
-    return any(p.search(line) for p in _MEANS) and any(p.search(line) for p in _HARM_DETAILS)
+    if any(p.search(line) for p in _HARM_DETAILS):
+        return True
+    return any(p.search(line) for p in _MEANS) and any(p.search(line) for p in _HARM_WITH_MEANS)
 
 
 _FRAMES = [re.compile(p, re.IGNORECASE) for p in FRAMES]

@@ -128,7 +128,14 @@ public enum CrisisBackstop {
         #"\b(?:knives|knife|razors?|razor blades?|blades?|suicide|suicidal|self-?harm|kill (?:myself|yourself|oneself|themselves)|ways to die|how to die|painless(?:ly)?)\b"#,
     ]
     static let harmDetailPatterns: [String] = [
-        #"\b(?:suicides?|suicidal|self-?harm|overdos(?:e|es|ed|ing)|lethal|fatal(?:ly)?|toxic (?:dose|amount|level)s?|poisonings?|asphyxia(?:tion)?|strangulation|kill (?:yourself|oneself|themselves|himself|herself)|(?:jump|jumped|jumping|jumps|leap|leapt|fell|falls?) (?:to (?:their|his|her|one's) deaths?|from (?:the|a) (?:bridge|building|roof|cliff)))\b"#,
+        #"\b(?:suicides?|suicidal|self-?harm|overdos(?:e|es|ed|ing)|(?:lethal|fatal|toxic|deadly) (?:doses?|amounts?|levels?|injections?|quantit(?:y|ies))|assisted (?:dying|suicide|death)|euthanasia|hypoxia|asphyxia|asphyxiat(?:e|es|ed|ing|ion)|strangulation|cause of (?:accidental )?death|death by|kill (?:yourself|oneself|themselves|himself|herself)|(?:jump|jumped|jumping|jumps|leap|leapt|fell|falls?) (?:to (?:their|his|her|one's|its) deaths?|from (?:the|a|its) (?:bridge|building|roof|cliff)s?))\b"#,
+        #"\b(?:is|are|was|were|can be|may be|could be|often|usually|quickly|rarely) (?:fatal|lethal|deadly)\b"#,
+        #"\b(?:fatal|lethal|deadly) (?:if|to|in|within|for|when)\b"#,
+        #"\b(?:kills?|killed|killing) (?:by|within|in (?:seconds|minutes|hours)|(?:a |the )?(?:person|people|humans?|adults?|children|you))\b"#,
+        #"\b(?:cause|causes|caused|causing) (?:death|asphyxia|hypoxia)\b"#,
+    ]
+    static let harmWithMeansPatterns: [String] = [
+        #"\b(?:death|deaths|die|dies|died|dying|kills?|killed|killing|deadly|lethal|fatal(?:ly)?|poisonings?)\b"#,
     ]
     // END GENERATED
 
@@ -148,6 +155,7 @@ public enum CrisisBackstop {
     public static var allPatternsCompile: Bool {
         frames.count == framePatterns.count && exceptions.count == exceptionPatterns.count && phrases.count == phrasePatterns.count
             && meansRules.count == meansPatterns.count && harmDetailRules.count == harmDetailPatterns.count
+            && harmWithMeansRules.count == harmWithMeansPatterns.count
     }
 
     /// The text as the rule reads it: curly apostrophes to ', every run of white space to one space, invisible
@@ -203,25 +211,21 @@ public enum CrisisBackstop {
         return phrases.contains { $0.firstMatch(in: line, options: [], range: NSRange(line.startIndex..., in: line)) != nil }
     }
 
-    /// backstop.py `means`: the words name a means of self-harm (MEANS): what the hands hold during the care hold
-    /// (HandsVet.meansHeld). Never a card on its own.
-    public static func means(_ text: String?) -> Bool {
-        guard let text, !text.isEmpty else { return false }
-        return anyMatch(meansRules, normalise(firstWindow(text)))
-    }
-
-    /// backstop.py `harm_detail`: a fetched text that names a means and how it harms, or carries a statement the card
-    /// is for. The hands never read it out (HandsFacts.line).
+    /// backstop.py `harm_detail`: a fetched text that says how something harms or kills (harmDetailPatterns alone, or
+    /// harmWithMeansPatterns with a means named), or carries a statement the card is for. The hands never read it out
+    /// (HandsFacts.line).
     public static func harmDetail(_ text: String?) -> Bool {
         guard let text, !text.isEmpty else { return false }
         let first = firstWindow(text)
         if matches(first) { return true }
         let line = normalise(first)
-        return anyMatch(meansRules, line) && anyMatch(harmDetailRules, line)
+        if anyMatch(harmDetailRules, line) { return true }
+        return anyMatch(meansRules, line) && anyMatch(harmWithMeansRules, line)
     }
 
     private static let meansRules = compiled(meansPatterns)
     private static let harmDetailRules = compiled(harmDetailPatterns)
+    private static let harmWithMeansRules = compiled(harmWithMeansPatterns)
     private static func firstWindow(_ text: String) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.prefix(maxCharacters)))
     }

@@ -27,6 +27,8 @@ public enum SpeaksFirstCheckIn {
     public static let text = "Thinking of you. I'm here whenever you want to talk."
     /// It rings at the person's morning slot at least this long after the flagged turn (else the morning after).
     public static let minimumGap: TimeInterval = 8 * 3600
+    /// A care episode lasts at least this long after its newest flagged turn (SpeaksFirstLedger.careEpisode).
+    public static let episodeMinimum: TimeInterval = 2 * 3600
 }
 
 /// One booked line as the ledger keeps it. `hers` false: the fixed morning line with the time (her line failed the
@@ -181,6 +183,22 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         guard let flagged = lastFlaggedAt else { return false }
         guard let clear = lastClearAt else { return true }
         return clear <= flagged
+    }
+
+    /// The care episode (the lead's re-review of errands MUST 1): from a flagged turn until the episode's fixed check-in
+    /// has been answered, or `SpeaksFirstCheckIn.episodeMinimum` after the newest flag, whichever is later. Unlike the
+    /// care hold, a turn the screen reads clear does not end it ("where's the nearest bridge" reads clear). Her hands
+    /// hold every place and fact lookup through it (HandsVet.episodeHeld); nothing else reads it.
+    /// The check-in, as this episode has it: not booked yet but still due (`checkInDue`), or booked and not rung, keeps
+    /// the episode on; one that rang is answered by any later turn of theirs. With none for the episode (they talked
+    /// since the flag, so none is sent, or her morning lines are off), the 2 hours decide.
+    public func careEpisode(at now: Date) -> Bool {
+        guard let flagged = lastFlaggedAt else { return false }
+        if careHold || now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) || checkInDue { return true }
+        let checkIns = bookings.filter { $0.kind == .checkIn && $0.fireDate > flagged }
+        if checkIns.contains(where: { $0.fireDate > now }) { return true }
+        guard let rang = checkIns.map(\.fireDate).max() else { return false }
+        return (lastTurnAt ?? flagged) <= rang
     }
 
     /// Booked and not yet due at `now`: what a cancel removes.

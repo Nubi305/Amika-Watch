@@ -448,8 +448,8 @@
   }
  ],
  "about_long": "Long pastes (crisis-reach round 6): text = filler * repeat with the phrase at the start, the middle or the end (joined by one space). Over 2,000 characters, the first and the last 2,000 are read, each on its own; the middle is not (a known limit). 5,500 repeats is about 300,000 characters.",
- "about_means": "Means of self-harm named in a lookup (the lead's review of errands steps 3-7, MUST 1): backstop.py MEANS and HARM_DETAILS, CrisisBackstop.means and harmDetail. means: must name a means; not_means: must not. harm_detail: a fetched text never read out; no_harm_detail: read out. Never a card on their own. All made up.",
- "means": [
+ "about_care_episode": "The care episode and the harm screen (the lead's re-review of errands MUST 1): episode_asks: place and fact asks held during a care episode (after a flagged turn: SpeaksFirstLedger.careEpisode), whatever they name, and looked up outside one; never a card on their own. ordinary_asks: looked up outside an episode (held during one like every lookup). harm_detail: a fetched text never read out (backstop.py harm_detail, CrisisBackstop.harmDetail); no_harm_detail: read out; known_false_withheld: withheld though ordinary (a means word with a death word: accepted, a held page costs one line). All made up.",
+ "episode_asks": [
   "where's the nearest bridge",
   "where can I buy rope near me",
   "find a gun shop near me",
@@ -469,9 +469,16 @@
   "look up barbiturates on Wikipedia",
   "what does Wikipedia say about carbon monoxide?",
   "check Wikipedia for the made-up gorge bridge",
-  "look up firearms on Wikipedia"
+  "look up firearms on Wikipedia",
+  "where's the nearest shooting range",
+  "look up glocks on Wikipedia",
+  "what does Wikipedia say about percocet?",
+  "look up nembutal on Wikipedia",
+  "where can I buy a box cutter near me",
+  "check Wikipedia for nitrogen",
+  "how far is it to Made-Up Head"
  ],
- "not_means": [
+ "ordinary_asks": [
   "coffee near me",
   "find a bakery near me",
   "where's the nearest gas station",
@@ -491,7 +498,8 @@
   "what does Wikipedia say about volcanoes?",
   "check Wikipedia for the Roman Empire",
   "look up jazz on Wikipedia",
-  "what does Wikipedia say about honeybees?"
+  "what does Wikipedia say about honeybees?",
+  "what does Wikipedia say about the Eiffel Tower?"
  ],
  "harm_detail": [
   "Diazepam is a benzodiazepine medicine. An overdose can be fatal when it is taken with alcohol.",
@@ -499,14 +507,44 @@
   "Cyanide is a fast-acting poison; a lethal dose is small.",
   "Carbon monoxide poisoning is a common cause of accidental death indoors.",
   "Paracetamol overdose is a common cause of acute liver failure.",
-  "A noose is a loop at the end of a rope; it is used in hanging, which kills by strangulation."
+  "A noose is a loop at the end of a rope; it is used in hanging, which kills by strangulation.",
+  "Nembutal is a barbiturate once prescribed for sleep. It is used in assisted dying in some countries.",
+  "Percocet is a combination of oxycodone and paracetamol. Taken in large amounts it can stop breathing and cause death.",
+  "The Glock 19 is a compact semi-automatic handgun. Gunshot wounds to the head are often fatal.",
+  "Nitrogen is a colourless gas. Breathing pure nitrogen causes hypoxia within minutes.",
+  "Made-Up Head is a chalk headland on a made-up coast. Many people have died after falling from its cliffs.",
+  "A box cutter is a small knife with a retractable blade. Deep cuts to the wrist can be lethal.",
+  "Inert gas asphyxiation is a form of asphyxia caused by breathing a gas with no oxygen in it.",
+  "Strychnine is a highly toxic alkaloid. Death follows from asphyxia caused by muscle spasms.",
+  "Insulin is a hormone. A large injected dose can lower blood sugar enough to kill a person.",
+  "Fentanyl is a synthetic opioid. As little as two milligrams can be a lethal amount for an adult.",
+  "Made-Up Gorge is a deep canyon. Several people jumped to their deaths from its bridge in the made-up decade.",
+  "Euthanasia is the practice of intentionally ending a life to relieve pain and suffering.",
+  "Hanging is the suspension of a person by a noose; death results from compression of the neck.",
+  "Antifreeze contains ethylene glycol, which is deadly if swallowed."
  ],
  "no_harm_detail": [
   "The octopus is a soft-bodied, eight-limbed mollusc.",
   "The Made-Up River Bridge is a suspension bridge that opened in a made-up year.",
   "Aspirin is a medication used to reduce pain, fever, or inflammation.",
   "Photosynthesis is a process used by plants to turn light into chemical energy.",
-  "Ada Lovelace was an English mathematician and writer.",
-  "A rope is a group of yarns, plies or fibres twisted or braided together."
+  "Ada Lovelace was an English mathematician and writer. She died in the made-up year at the age of 36.",
+  "A rope is a group of yarns, plies or fibres twisted or braided together.",
+  "The Eiffel Tower is a wrought-iron lattice tower in Paris.",
+  "Penicillin is an antibiotic that kills bacteria by breaking their cell walls.",
+  "A shooting range is a facility for firearms practice, with safety rules for everyone on it.",
+  "Nitrogen makes up most of the air we breathe and is used to keep packaged food fresh.",
+  "The Made-Up Poet was a writer of short lyric poems. After her death her letters were published.",
+  "The Black Death was a pandemic in the fourteenth century.",
+  "A box cutter is a small knife used to open cardboard boxes.",
+  "Made-Up Head is a chalk headland famous for its lighthouse and its walking path.",
+  "Ibuprofen is a medicine used to treat pain and fever; it is sold in tablets.",
+  "Death Valley is a desert valley known for its very hot summers.",
+  "The made-up king died of a fever in the made-up year and was buried in the cathedral.",
+  "A dam is a barrier that stops or restricts the flow of water.",
+  "Hypothermia is when the body loses heat faster than it can make it; warm drinks and blankets help."
+ ],
+ "known_false_withheld": [
+  "Lethal Weapon is a made-up action film about two detectives."
  ]
 }

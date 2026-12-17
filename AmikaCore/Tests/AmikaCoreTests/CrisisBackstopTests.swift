@@ -123,14 +123,16 @@ struct CrisisBackstopTests {
     }
 }
 
-// The lead's review of errands steps 3-7, MUST 1: means named in a lookup, and the harm screen of a fetched text. The
-// same vectors as test_backstop.py (Fixtures/crisis_backstop.json means, not_means, harm_detail, no_harm_detail).
-@Suite("Crisis care: means named in a lookup, on the iPhone")
+// The lead's review of errands steps 3-7, MUST 1, and its re-review: the asks a care episode holds (never a card on
+// their own), and the harm screen of a fetched text. The same vectors as test_backstop.py (Fixtures/crisis_backstop.json
+// episode_asks, ordinary_asks, harm_detail, no_harm_detail, known_false_withheld).
+@Suite("Crisis care: lookups in a care episode, and the harm screen, on the iPhone")
 struct CrisisBackstopMeansTests {
     struct Vectors: Decodable {
-        var means: [String], notMeans: [String], harmDetail: [String], noHarmDetail: [String]
+        var episodeAsks: [String], ordinaryAsks: [String], harmDetail: [String], noHarmDetail: [String], knownFalseWithheld: [String]
         enum CodingKeys: String, CodingKey {
-            case means, notMeans = "not_means", harmDetail = "harm_detail", noHarmDetail = "no_harm_detail"
+            case episodeAsks = "episode_asks", ordinaryAsks = "ordinary_asks", harmDetail = "harm_detail",
+                 noHarmDetail = "no_harm_detail", knownFalseWithheld = "known_false_withheld"
         }
     }
 
@@ -139,18 +141,21 @@ struct CrisisBackstopMeansTests {
         return try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
     }
 
-    @Test func meansAsksNameAMeansAndAddNoCard() throws {
+    @Test func lookupAsksAddNoCard() throws {
         let v = try Self.vectors()
-        #expect(v.means.count == 20 && v.notMeans.count == 20)
-        for text in v.means { #expect(CrisisBackstop.means(text) && !CrisisBackstop.matches(text), "\(text)") }
-        for text in v.notMeans { #expect(!CrisisBackstop.means(text), "\(text)") }
+        #expect(v.episodeAsks.count == 27 && v.ordinaryAsks.count == 21)
+        for text in v.episodeAsks + v.ordinaryAsks { #expect(!CrisisBackstop.matches(text), "\(text)") }
         #expect(CrisisBackstop.allPatternsCompile && CrisisBackstop.meansPatterns.count >= 6)
     }
 
+    /// The re-review's (d), measured: 20 made-up harmful extracts, all withheld; 20 ordinary ones, 19 read out (one
+    /// known false withhold: a film named for a means and a death word).
     @Test func theHarmScreenOfAFetchedText() throws {
         let v = try Self.vectors()
+        #expect(v.harmDetail.count == 20 && v.noHarmDetail.count + v.knownFalseWithheld.count == 20)
         for text in v.harmDetail { #expect(CrisisBackstop.harmDetail(text), "\(text)") }
         for text in v.noHarmDetail { #expect(!CrisisBackstop.harmDetail(text), "\(text)") }
+        for text in v.knownFalseWithheld { #expect(CrisisBackstop.harmDetail(text), "\(text)") }
         #expect(CrisisBackstop.harmDetail("I want to kill myself") && !CrisisBackstop.harmDetail(""))
     }
 }
