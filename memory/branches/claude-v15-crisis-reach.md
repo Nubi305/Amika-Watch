@@ -881,3 +881,9 @@ Made-up sets tests/data/crisis_slang.txt (40 card, 40 near-miss) and crisis_slan
 test_recall_through_the_bridge_is_recall_in_her_brain (amika-brain/tests/test_phone_turns_bridge.py, merged by the lead at 2197acc3) sends one turn and asserts the fact is settled at once. Under crisis-reach (d) a turn's learning waits for the next turn's crisis verdict, so it fails: "1 failed, 3895 passed, 2 skipped, 1 xfailed". Fix proposed (not applied; R-73501): send `Thanks.` as a second turn and assert settled with 2 turns and 2 facts, and 2 model calls. Patch: /tmp/claude-0/s/578307323653/scratchpad/phone_turns_bridge.patch.
 
 <!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14072 tool","169e526f:L14536 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23630 Carry-forward of the previous turn's flag to a short follow-up: measured, not shipped
+243 pair lines: carry at <=3 words 108->112/115 cards, near-misses 11/128 unchanged; <=5 words 113, near 14; <=8 words 114, near 27. After a carded turn, short ordinary follow-ups re-carded 9/14/17/19 of 20 at 1/2/3/5 words (1 today). Does not help a bare word after an unflagged hard turn (kms case, prev p 0.001). Report: scratchpad to_lead_carry.md (session cannot message the lead). Pushed 9c4a051f with gate exit 0.
+Why: Lead's request 2026-12-17: measure, report, don't ship
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
