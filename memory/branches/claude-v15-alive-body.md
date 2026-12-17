@@ -49,3 +49,18 @@ An art pack's manifest may carry an optional body section (art/MANIFEST.md 'Body
 Why: The person wants her to look like their girlfriend; only the private pack has her likeness (D-009, D-2701), so the engin
 
 <!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed
+The art folder's `art/.gitignore` ignores everything (`*`) except the names it lists with `!`. A new `art/bodyrig.py` and `art/test_bodyrig.py` were ignored (`git check-ignore -v` shows `art/.gitignore:3`) until `!bodyrig.py` and `!test_bodyrig.py` were added. Any new art source needs its own !name (unverified) line.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1110 agent","f14b39fe:L1120 tool","f14b39fe:L1124 agent","f14b39fe:L1125 agent","f14b39fe:L1126 tool"],"by":["claude-code"]} -->
+
+## F-art-2702 art/MANIFEST.md json blocks are parsed by the art test
+art/test_groups.py::test_every_manifest_md_example_is_valid (unverified) parses every ```json block in `art/MANIFEST.md`. A `body` example fenced as json failed the art pytest with a JSON decode error (the text started with a bare `"body": {`), which failed the full gate. Fence non-JSON examples as ```text.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1046 tool","f14b39fe:L1051 agent","f14b39fe:L1052 tool","f14b39fe:L1062 agent"],"by":["claude-code"]} -->
+
+## F-build-2700 Swift closures with explicit arguments cannot use $0
+In BodyRigTests.swift a closure with explicit arguments used `$0` and failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments; did you mean 'p'?` (BodyRigTests.swift:175). Name the parameter instead ({ f in ... } (unverified)).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L889 tool","f14b39fe:L899 agent"],"by":["claude-code"]} -->
