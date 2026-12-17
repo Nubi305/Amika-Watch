@@ -95,3 +95,9 @@ Private (D-009). rig/gesture3.py: RIFE (tools/kit.py) makes quarter-step frames 
 Why: Independent drawings flickered in shading; this is the working recipe for every gesture
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-17 FLUX.2 Klein 4B re-poses her whole figure naturally on CPU (~5.5 min); arm-only inpainting never looked real
+Private (D-009). rig/klein_pose.py, with her straight full-body picture (768x1152) as the only reference image and an edit prompt ('Make her stand with both hands on her hips ... Keep everything else exactly the same: the same girl, face, hair with the cherry blossom clip, top, skirt, shoes, style, background'), 4 steps, guidance 1.0, seed 608. On 4 CPU cores: text encoder 69 s (then freed), denoise 259 s (about 100 s per step), total 329 s. RAM is fine on 15 GB because the weights are memory-mapped. The result is a coherent hands-on-hips figure: arms in proportion, hands at the waist with fingers forward, natural elbows and shoulders, the same outfit and hair clip, the face close to hers and in the same anime style. Why the arm-only paths failed: inpainting or warping arms onto a frozen body can't move the shoulders, torso, hair and light with the pose, so it reads as pasted, whatever the anatomy guide.
+Why: The person rejected every arm-only approach ('something is still off', 'they don't look real'); the whole-figure edit is
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
