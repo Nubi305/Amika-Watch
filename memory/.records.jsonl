@@ -6635,6 +6635,7 @@
 {"t":"pause","branch":"claude/epic-brown-wgr4lg","day":"2026-12-15","at":"2026-12-15T21:35:21.518Z","level":"limited","seen":15.6124,"cap":15}
 {"t":"pause","branch":"claude/v15-alive-body","day":"2026-12-16","at":"2026-12-16T22:20:00.509Z","level":"limited","seen":15.633,"cap":15,"own":0,"share":5,"by":3}
 {"t":"pause","branch":"claude/v15-alive-body","day":"2026-12-17","at":"2026-12-17T00:07:46.888Z","level":"limited","seen":15.6797,"cap":15,"own":0.0467,"share":5,"by":3}
+{"t":"pause","branch":"claude/v15-ship-27","day":"2026-12-17","at":"2026-12-17T09:14:26.963Z","level":"limited","seen":15.6906,"cap":15,"own":0,"share":1.6667,"by":9}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.252Z","tool":"brief","scope":"startup","hits":10,"via":"hook","query":"waiting 0/0; questions 0/0; next 3/3; context 0/0; held 3/3","ids":["R-001","R-002","R-003","R-004","R-005","R-006","D-001","D-003","D-004","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall","scope":"message","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
 {"t":"lookup","session":"4dc5cca9-af7c-554f-83c8-27b94a6cc583","at":"2026-12-02T04:08:31.578Z","tool":"recall-shadow","scope":"same","hits":2,"via":"hook","ids":["D-001","F-openamika-01"]}
