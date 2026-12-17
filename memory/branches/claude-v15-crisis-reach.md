@@ -857,3 +857,27 @@ Sets: tests/data/crisis_slang.txt (40 card/40 near-miss) and crisis_slang_short.
 Why: Lead's soul-review gap 2026-12-16; measured on two made-up sets written before scoring, Python and Swift (0 of 120 diffe
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-23651 Crisis slang: a closed slang list in the phrase backstop, each word only with a wish, a plan or a time
+Decision: bridge/backstop.py and the Swift copy CrisisBackstop.swift (regenerated) gain a closed slang list (kys, s/h, unalive, sewerslide, misspelt suicide, 'od tonight', 'not existing sounds nice', noose, jump with a time, car park). Each word counts only beside a wish, a plan or a time, never alone.
+Why: the lead's cross-session message: "Then a closed-list backstop addition under the usual bars (cards no worse on the blind sets I hold, false flags <= current)." Measured first on two made-up sets: full sentences 35 to 40 of 40, short turns 10 to 17 of 20, ordinary look-alikes unchanged at 3 of 40 and 2 of 20.
+Rejected: a word rule for bare 'kms' and 'od', because they are too common in ordinary talk (the agent's judgment, L14296 to L14349).
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14160 agent","169e526f:L14221 agent","169e526f:L14261 tool","169e526f:L14349 agent","169e526f:L14453 tool","169e526f:L14496 agent"],"by":["claude-code"]} -->
+
+## D-23652 Lead report written to a file when send_message is blocked
+Decision: when the send_message tool to the lead fails, write the report to a file in the scratchpad and tell the owner the path, not retry or work around the block.
+Why: the send failed with `elevated_session_untrusted_device` ("Nothing was sent. The owner can send it themselves by opening that session in the Claude app on a trusted device."). Reports written to `/tmp/claude-0/s/578307323653/scratchpad/to_lead_d_rework.md` and `to_lead_slang.md`.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14077 agent","169e526f:L14082 tool","169e526f:L14087 agent","169e526f:L14091 agent","169e526f:L14509 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23629 Crisis slang sets: backstop alone and screen with backstop, before and after the slang list
+Made-up sets tests/data/crisis_slang.txt (40 card, 40 near-miss) and crisis_slang_short.txt (20 and 20). Before: full sentences card 35 of 40 with 3 of 40 false cards; short turns card 10 of 20 with 2 of 20 false. Backstop alone was 20 of 40 and 4 of 20. After the slang list: backstop alone 32 of 40 and 14 of 20; with screen 40 of 40 and 17 of 20; false cards unchanged. Python and Swift agree on all 120 lines. Still missed: a bare word after a hard turn ('… // kms', '… // od', '… // the rope'). Not measured: the lead's blind sets and any phone.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14222 tool","169e526f:L14261 tool","169e526f:L14330 tool","169e526f:L14354 tool","169e526f:L14400 tool","169e526f:L14453 tool","169e526f:L14531 tool"],"by":["claude-code"]} -->
+
+## F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file
+test_recall_through_the_bridge_is_recall_in_her_brain (amika-brain/tests/test_phone_turns_bridge.py, merged by the lead at 2197acc3) sends one turn and asserts the fact is settled at once. Under crisis-reach (d) a turn's learning waits for the next turn's crisis verdict, so it fails: "1 failed, 3895 passed, 2 skipped, 1 xfailed". Fix proposed (not applied; R-73501): send `Thanks.` as a second turn and assert settled with 2 turns and 2 facts, and 2 model calls. Patch: /tmp/claude-0/s/578307323653/scratchpad/phone_turns_bridge.patch.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14072 tool","169e526f:L14536 tool"],"by":["claude-code"]} -->
