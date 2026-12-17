@@ -86,3 +86,20 @@ tests/test_hands_review2.py was checked before the fix: run against the old comm
 Running `python -m pytest` from amika-watch-bridge/ with the system interpreter fails at conftest import: ImportError while loading conftest ... ModuleNotFoundError: No module named 'fastapi' (unverified). Use amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider ... (unverified), which ran 129 passed on the hands suites.
 
 <!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1143 tool","610063b1:L1151 agent"],"by":["claude-code"]} -->
+
+## D-2908 Bridge card switch hides the card only; every turn is still screened
+Decision: with the crisis card switched off, the Bridge still screens every turn (pairs included) and a flag still stops held actions; the switch only decides whether the card is shown.
+Why: the lead's review (SHOULD 2) asked for the Bridge to match the phone; D-366 already settles it on the phone ("the shared screen always screens; the card switch applies only to the card"), and the Bridge's card-off branch skipped screening.
+Rejected: keeping the old card-off rule that turned screening off (the three tests that asserted it were updated).
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1415 tool","610063b1:L1420 agent","610063b1:L1479 agent","610063b1:L1555 agent"],"by":["claude-code"]} -->
+
+## F-tests-2900 test_hands_review3.py against the old commit hits the 900 s cap with 600 s waits
+Running tests/test_hands_review3.py against 9c432df with its bounded 600 s waits went past the 900 s limit: each failing test waits the full 600 s because the flag never arrives on the old code. Worked instead: rerun in a worktree copy with the wait limit set to 5 s (test-only edit in the copy) plus a shim for the missing `invisible` helper; result 23 failed, 12 passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1525 agent","610063b1:L1565 tool","610063b1:L1574 agent","610063b1:L1577 tool"],"by":["claude-code"]} -->
+
+## F-tools-2901 Messages from a worker session to the lead's session are refused from a cloud session
+send_message to the lead's session failed first with a pending approval that was closed: "an approval request was still unanswered when the message that follows arrived and was closed", then with "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... Nothing was sent." The owner can send it from the Claude app on a trusted device. Use WrapUp to hand the report to the user and put the report text in the final message.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1375 tool","610063b1:L1628 tool","610063b1:L1632 agent"],"by":["claude-code"]} -->
