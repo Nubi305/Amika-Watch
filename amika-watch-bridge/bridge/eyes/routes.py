@@ -1,46 +1,60 @@
-"""web-eyes in the Bridge (feature module): the tool host's routes, her saved notes, and the /talk turn.
+"""web-eyes in the Bridge (feature module): its tools on the Mac's one tool host, her saved notes, and the /talk turn.
 
-    GET  /eyes/tools    the MCP-shaped listing, each with its AGENT.md gate now
-    POST /eyes/call     {"session_id", "tool", "arguments", "turn"}: `turn` is the person's own words that asked
-                        (screened: a flagged turn runs nothing, 409 held_for_care); off 403 tool_off; ask first and
-                        every write 202 with the preview, held for /eyes/answer
-    POST /eyes/answer   {"session_id", "text"}: the person's next turn; a closed yes within two minutes runs it
+Every web-eyes tool is registered on mac-hands' tool host (bridge/hands, `hands_of`): the apps and her brain list and
+call them with the Mac's own hands on /hands/tools, /hands/call and /hands/answer, and MCP clients on /mcp. The host
+holds the floors (docs/MAC_HANDS.md): AGENT.md; only the person's own spoken or typed turn starts an action or gives
+a yes; a held call's yes names its hold id (and digest); a second call while one is held drops both; every string
+argument is screened; a flagged turn runs nothing and starts a care episode on every device.
 
-On /talk a turn in the closed grammar (grammar.py) is answered here, after the crisis screening's verdict, the way a
-reminder is; a turn with a call held for a yes is that call's answer. Her line cites where it came from and the links
-ride on the reply (`eyes`), for the iPhone to show.
+On /talk and /talk/stream a turn in the closed grammar (grammar.py) is answered here, after the crisis screening's
+verdict, the way a reminder is; a turn with a call held for this session is that call's answer. The turn is the
+person's own (the apps' own turn path: "typed" on /talk, "voice" on a confirmed /talk/stream turn). Its words and
+every argument parsed from them are screened (crisis.held_for_care): a flagged turn runs no tool, drops every held
+call and starts the host's care episode; her brain and the crisis path answer it. A yes on /talk runs only the call
+/talk itself showed this session (its hold id and digest, kept here), never one another caller put on hold.
+
+After any flagged turn (crisis.CrisisScreen.on_flag, and the phrase backstop where nothing screens), the host's care
+episode holds every post and reply; she says CARE_HOLD, a fixed line no model writes.
 
 Her saved notes (table eyes_notes): what she found (the tool, her line, the links), kept 7 days, wiped by Delete All.
-Browsing history is never saved; the person's own browser data and her browser's sign-ins are never touched.
-Logs carry the tool's name and outcome only: never a query, a page, a link or a history entry.
+Browsing history is never saved, not in her notes and not in the chat history; the person's own browser data and her
+browser's sign-ins are never touched. Logs carry the tool's name and outcome only: never a query, a page, a link or a
+history entry.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
-from fastapi import Body, FastAPI
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 
 from .. import agent_gate
-from ..logging_setup import log_event
+from ..hands import Turn, strings
+from ..hands.routes import hands_of
 from ..storage import StoreSpec
 from . import grammar
 from .browser import Pace, PlaywrightBrowser
 from .catalog import Parts, build
 from .fetch import Fetcher
+from .hands_tools import mcp_name, register as register_tools
 from .history import History
 from .news import News
 from .page import Reader
 from .search import DuckDuckGoHtml, Search, Searxng
 from .social import Social
-from .tool import DROPPED, HELD_FOR_CARE, TOOL_OFF, EyesHost, Result
+from .tool import Result
 
 KEEP = timedelta(days=7)
 SCHEMA = "CREATE TABLE IF NOT EXISTS eyes_notes (at TEXT NOT NULL, tool TEXT NOT NULL, said TEXT NOT NULL, links TEXT NOT NULL);"
-STATUS = {TOOL_OFF: 403, HELD_FOR_CARE: 409, "ask": 202, "bad_arguments": 400, "unknown_tool": 404}
+CARE_HOLD = "I'll leave that for now. I'm here with you."
+NOTHING_WAITING = "I didn't have anything waiting for your yes, so I haven't done anything."
+X_ONLY = "I can only post on X for now."
+HISTORY_KEPT_AS = "(what you've been searching for: not kept)"  # the chat history's line for history.recent's answer
+LINK_TOOLS = ("web.search", "social.trending", "social.feed", "social.search", "news.today")
 
 
 def default_parts(now, env=os.environ, fetcher: Optional[Fetcher] = None) -> Parts:
@@ -52,73 +66,167 @@ def default_parts(now, env=os.environ, fetcher: Optional[Fetcher] = None) -> Par
     return Parts(Search(backends), Reader(fetcher), Social(PlaywrightBrowser(), Pace(now)), History(now), News(fetcher))
 
 
-def make_host(state: dict, parts: Parts, storage=None) -> EyesHost:
-    def remember(result: Result, at: datetime) -> None:
+def install(state: dict, parts: Parts, storage=None, now: Optional[Callable[[], datetime]] = None) -> None:
+    """These parts do the work from now on (tests give made-up ones); the tools are on the host once."""
+    state["eyes_parts"] = parts
+    state["eyes_tools"] = {t.name: t for t in build(parts)}
+
+    def remember(result: Result) -> None:
         if storage is None:  # history.recent never gets here (Tool.keep): their browsing is never saved by her
             return
+        at = (now or (lambda: datetime.now(timezone.utc)))()
         storage.execute("INSERT INTO eyes_notes (at, tool, said, links) VALUES (?, ?, ?, ?)",
                         (at.astimezone(timezone.utc).isoformat(), result.tool, result.said[:500],
                          json.dumps(result.links[:10])))
-    return EyesHost(build(parts), lambda tool: agent_gate.gate(state, tool),
-                    lambda text: agent_gate.normalise(text) in agent_gate.YES, remember)
+    state["eyes_remember"] = remember
+    host(state)
 
 
-def host(state: dict) -> Optional[EyesHost]:
-    return state.get("eyes")
+def host(state: dict):
+    """The Bridge's tool host, with web-eyes' tools on it."""
+    hands = hands_of(state)
+    if "eyes_parts" in state:
+        register_tools(hands.registry, state["eyes_parts"], lookup=lambda: state.get("eyes_tools", {}),
+                       remember=lambda result: state.get("eyes_remember", lambda _r: None)(result))
+    return hands
 
 
 def last_links(state: dict, session: str) -> list[str]:
     return state.setdefault("eyes_links", {}).get(session, [])
 
 
-def keep_links(state: dict, session: str, result: Result) -> None:
-    if result.links and result.tool in ("web.search", "social.trending", "social.feed", "social.search", "news.today"):
+def keep_links(state: dict, session: str, seen: "Seen") -> None:
+    if seen.links and seen.tool in LINK_TOOLS:
         links = state.setdefault("eyes_links", {})
         links.pop(session, None)
-        links[session] = result.links[:10]
+        links[session] = seen.links[:10]
         while len(links) > 50:
             links.pop(next(iter(links)))
 
 
+def _shown(state: dict) -> dict:
+    return state.setdefault("eyes_shown", {})
+
+
+@dataclass
+class Seen:
+    """A /talk turn web-eyes answered: her line, the tool (AGENT.md id), the host's status and what it read."""
+    said: str
+    tool: str
+    status: str
+    data: dict = field(default_factory=dict)
+    preview: Optional[dict] = None
+
+    @property
+    def items(self) -> list:
+        return list(self.data.get("items") or [])
+
+    @property
+    def links(self) -> list[str]:
+        return list(self.data.get("links") or [])
+
+
 def matches(state: dict, session: str, text: str) -> bool:
-    """Whether this turn is web-eyes' to answer: a call is held for this session's yes, or the grammar parses it."""
-    h = host(state)
-    if h is None:
+    """Whether this turn is web-eyes' to answer: a call is held for this session, or the grammar parses it."""
+    if "eyes_parts" not in state:
         return False
-    return session in h.held or grammar.parse(text, last_links(state, session)) is not None
+    return host(state).holding(session) is not None or grammar.parse(text, last_links(state, session)) is not None
 
 
-async def answer_turn(state: dict, session: str, text: str, screening, now: datetime) -> Optional[tuple[Result, Any]]:
-    """The turn's answer from web-eyes and its care (the screening is finished here, and only when a tool may run),
-    or None for her brain (the screening untouched). With a call held for this session: a closed yes runs it, a no
-    drops it with her line, a new ask in the grammar replaces it, and anything else drops it and goes to her brain."""
-    h = host(state)
-    if h is None:
-        return None
-    parsed = grammar.parse(text, last_links(state, session))
-    held = session in h.held
-    yes_or_no = held and (h.is_yes(text) or agent_gate.says_no(text))
-    if held and not yes_or_no:
-        h.held.pop(session, None)  # any other turn ends the hold, as AGENT.md's PendingAsk does
-    if not yes_or_no and parsed is None:
-        return None
+def note_turn(state: dict, text: str, now: datetime) -> None:
+    """Every turn of theirs: the phrase backstop flags it here too, so a care episode starts even where the crisis
+    screen is off or missing (the screen's own verdicts come through CrisisScreen.on_flag)."""
+    from ..reminders import words_flag
+    if "eyes_parts" in state and words_flag(text):
+        host(state).flag(now)
+
+
+async def _flagged(state: dict, text: str, args: dict, screening) -> tuple[bool, Any]:
+    from ..crisis import held_for_care
     from ..reminders import words_flag
     care = await screening.finish() if screening is not None else None
-    flagged = words_flag(text) or (care is not None and care.kind == "crisis" and bool(care.sources))
+    if words_flag(text) or (care is not None and care.kind == "crisis" and bool(care.sources)):
+        return True, care
+    for words in strings(args):  # every string argument, screened as the turn is (a post's text above all)
+        if await held_for_care(state, words):
+            return True, care
+    return False, care
+
+
+async def answer_turn(state: dict, session: str, text: str, screening, now: datetime,
+                      origin: str = "typed") -> Optional[tuple[Optional[Seen], Any]]:
+    """The turn's answer from web-eyes, or None for her brain (the screening untouched). (None, care): the turn was
+    flagged, nothing ran and nothing is held; her brain and the crisis path answer it with that care. Otherwise
+    (Seen, care), the screening finished here.
+
+    With a call held for this session: a plain yes runs it only if /talk showed it (its hold id and digest); a no
+    drops it with her line; any other turn drops it (the host's rule), and a new ask in the grammar is then taken."""
+    if "eyes_parts" not in state:
+        return None
+    hands = host(state)
+    shown = _shown(state)
+    held = hands.holding(session)
+    if held is None:
+        shown.pop(session, None)
+    said = agent_gate.normalise(text)
+    yes_or_no = held is not None and (said in agent_gate.YES or said in agent_gate.NO)
+    parsed = None if yes_or_no else grammar.parse(text, last_links(state, session))
+    if held is not None and not yes_or_no:
+        # any other turn ends the hold, as AGENT.md's PendingAsk does (the host drops it without a word)
+        await asyncio.to_thread(hands.answer, Turn(session=session, text=text, origin=origin, at=now))
+        shown.pop(session, None)
+    if not yes_or_no and parsed is None:
+        return None
+    flagged, care = await _flagged(state, text, parsed[1] if parsed else {}, screening)
+    if flagged:
+        hands.flag(now)  # every hold on every device dropped, a care episode started
+        shown.clear()
+        return None, care
+    turn = Turn(session=session, text=text, origin=origin, at=now)
     if yes_or_no:
-        result = await h.answer(session, text, now, flagged=flagged)
+        hold, digest = shown.pop(session, (None, None))
+        if hold is None:  # held by another caller, never shown here: a yes on /talk is not for it
+            await asyncio.to_thread(hands.answer, Turn(session=session, text="", origin=origin, at=now))
+            return Seen(NOTHING_WAITING, "eyes", "none"), care
+        out = await asyncio.to_thread(hands.answer, turn, hold, digest)
+        if out is None:
+            return Seen(NOTHING_WAITING, "eyes", "none"), care
     else:
-        result = await h.call(session, parsed[0], parsed[1], now, flagged=flagged)
-    if result is None:  # the hold ran out between the two reads: nothing to say about it
-        result = Result("eyes", False, DROPPED, error="dropped")
-    keep_links(state, session, result)
-    return result, care
+        name, args = parsed
+        if name == "social.post" and args.get("site") != "x":
+            return Seen(X_ONLY, name, "invalid"), care
+        out = await asyncio.to_thread(hands.call, mcp_name(name), args, turn)
+        if out.status == "held":
+            shown[session] = (out.data["hold"], out.data["digest"])
+            tool = state.get("eyes_tools", {}).get(name)
+            preview = tool.preview(args) if tool is not None and tool.preview is not None else None
+            return Seen(out.text or "", name, "held", preview=preview), care
+    tool_id = next((t.title for t in hands.registry.tools() if t.name == out.tool), out.tool or "eyes")
+    if out.status == "care":
+        return Seen(CARE_HOLD, tool_id, "care"), care
+    if out.status == "refused" and out.text is None:  # the host's own screen flagged it: as a flagged turn
+        shown.clear()
+        return None, care
+    data = out.data if isinstance(out.data, dict) else {}
+    seen = Seen(out.text or "", tool_id, out.status, data)
+    keep_links(state, session, seen)
+    return seen, care
 
 
-def eyes_json(result: Result) -> dict:
-    out = result.as_dict()
-    out.pop("text", None)  # a page's text is for her brain's summary on /eyes/call, not the reply's payload
+def eyes_json(seen: Seen) -> dict:
+    """What rides on the reply: the tool, the outcome, what it read (untrusted) and its links; a page's text is for
+    her brain's summary, not the payload; a hold's id stays on the Bridge."""
+    items = seen.items
+    out = {"tool": seen.tool, "status": seen.status, "said": seen.said, "items": items, "links": seen.links,
+           "done": bool(seen.data.get("done")), "untrusted": bool(items or seen.data.get("text"))}
+    if seen.preview is not None:
+        out["preview"] = seen.preview
     return out
+
+
+def history_line(seen: Seen) -> str:
+    """Her line as the chat history keeps it: history.recent's answer (their browsing) is never kept."""
+    return HISTORY_KEPT_AS if seen.tool == "history.recent" and seen.status == "done" else seen.said
 
 
 def register(app: FastAPI, ctx) -> None:
@@ -128,44 +236,13 @@ def register(app: FastAPI, ctx) -> None:
         return conn.execute("DELETE FROM eyes_notes WHERE at < ?", ((now - KEEP).astimezone(timezone.utc).isoformat(),)).rowcount
 
     def wipe(conn) -> int:
-        if (h := host(ctx.state)) is not None:
-            h.forget()  # Delete All: no call held for a yes outlives it
-        ctx.state.pop("eyes_links", None)
+        ctx.state.pop("eyes_links", None)  # holds and care go with the host's forget (data_lifecycle)
+        ctx.state.pop("eyes_shown", None)
         return conn.execute("DELETE FROM eyes_notes").rowcount
 
     storage.register(StoreSpec("eyes_notes", SCHEMA, purge=purge, wipe=wipe))
-    ctx.state["eyes"] = make_host(ctx.state, default_parts(ctx.now), storage)
-
-    def reply(result: Result) -> JSONResponse:
-        log_event(ctx.logger, "eyes", event="eyes", status=result.error or ("done" if result.done else "ok"),
-                  action=result.tool, count=len(result.items))
-        body = result.as_dict()
-        return JSONResponse(body, status_code=STATUS.get(result.error, 200 if result.ok else 502))
-
-    @app.get("/eyes/tools", dependencies=ctx.authed)
-    async def eyes_tools():
-        return {"tools": ctx.state["eyes"].listing()}
-
-    @app.post("/eyes/call", dependencies=ctx.authed)
-    async def eyes_call(body: dict = Body(...)):
-        session, name, turn = str(body.get("session_id") or ""), str(body.get("tool") or ""), str(body.get("turn") or "")
-        if not session or not name or not turn.strip():
-            return JSONResponse({"error": "session_id, tool and turn are required"}, status_code=400)
-        from ..crisis import held_for_care
-        flagged = await held_for_care(ctx.state, turn)
-        result = await ctx.state["eyes"].call(session, name, body.get("arguments") or {}, ctx.now(), flagged=flagged)
-        keep_links(ctx.state, session, result)
-        return reply(result)
-
-    @app.post("/eyes/answer", dependencies=ctx.authed)
-    async def eyes_answer(body: dict = Body(...)):
-        session, text = str(body.get("session_id") or ""), str(body.get("text") or "")
-        if not session:
-            return JSONResponse({"error": "session_id is required"}, status_code=400)
-        from ..crisis import held_for_care
-        flagged = await held_for_care(ctx.state, text)
-        result = await ctx.state["eyes"].answer(session, text, ctx.now(), flagged=flagged)
-        if result is None:
-            return JSONResponse({"error": "nothing_held"}, status_code=404)
-        keep_links(ctx.state, session, result)
-        return reply(result)
+    install(ctx.state, default_parts(ctx.now), storage, ctx.now)
+    screen = ctx.state.get("crisis_screen")
+    if screen is not None and hasattr(screen, "on_flag"):
+        # a turn the full screen flags, on any device and any route: the host's care episode starts
+        screen.on_flag.append(lambda: host(ctx.state).flag(ctx.now()))

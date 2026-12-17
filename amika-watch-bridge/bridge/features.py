@@ -58,6 +58,7 @@ FEATURES: list[str] = [
     "bridge.avatar",  # GET /avatar-state
     "bridge.feedback",  # POST /feedback, kept 30 days
     "bridge.data_lifecycle",  # DELETE /data, daily 03:00 purge, backup reminder
+    "bridge.hands.routes",  # the Mac tool host: /hands/tools, /hands/call, /hands/answer, /hands/presence, /mcp
     "bridge.gpu_guard",  # bridge-ops: heavy routes wait while the GPU is too hot or full (spec 17.4); inside LAN-only
     "bridge.ops",  # GET /debug, LAN-only guard, file permissions, API key reload
     "bridge.discovery",  # Bonjour _amika._tcp
@@ -92,5 +93,5 @@ FEATURES.append("bridge.day_context")  # calendar, weather, home in her context 
 FEATURES.append("bridge.journal")
 FEATURES.append("bridge.postcard")
 FEATURES.append("bridge.presence")  # GET /presence/clips, /presence/clip/{id}: her acknowledgments (docs/PRESENCE.md)
-FEATURES.append("bridge.eyes.routes")  # web-eyes: /eyes/tools, /eyes/call, /eyes/answer; search, pages, sites (docs/WEB_EYES.md)
+FEATURES.append("bridge.eyes.routes")  # web-eyes: search, pages, sites, news on the Mac tool host and /talk (docs/WEB_EYES.md)
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

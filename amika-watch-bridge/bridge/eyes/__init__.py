@@ -7,4 +7,4 @@ recent searches from Safari and Chrome, ask first) and news.today (public RSS an
 Each is a tool.Tool (name, JSON schema, AGENT.md id, run function), the shape the mac-hands tool host lists over
 MCP; routes.py serves them on the Bridge and answers the closed grammar (grammar.py) on /talk.
 """
-from .tool import EyesHost, Item, Result, Tool  # noqa: F401
+from .tool import Item, Result, Tool  # noqa: F401

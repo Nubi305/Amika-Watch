@@ -2,7 +2,7 @@
 
 Closed: a turn matches only when the whole of it (after "Amika", "please", "can you" and the like) is one of these
 shapes; anything else is talk for her brain. `parse(text)` gives (tool, arguments) or None. Only the person's own turn
-is parsed: text read from a page never is (tool.EyesHost refuses calls whose origin is not the person).
+is parsed: text read from a page never is (the tool host, bridge/hands, takes actions only from the person).
 """
 from __future__ import annotations
 
@@ -96,9 +96,15 @@ def _original(text: str, lowered: str) -> str:
 
 
 def _tail(text: str, lowered: str) -> str:
-    """What they dictated, as typed to the end (normalise dropped its closing "!" or "?")."""
-    i = text.lower().replace("\u2019", "'").find(lowered)
-    return text[i:].strip() if i >= 0 else lowered
+    """What they dictated, as typed to the end (normalise dropped its closing "!" or "?"): the occurrence of
+    `lowered` that only punctuation follows, so "Post on X: on" gives "on", not "on X: on"."""
+    folded = text.lower().replace("\u2019", "'")
+    i = folded.find(lowered)
+    while i >= 0:
+        if not folded[i + len(lowered):].strip(" \t\n.,!?;:'\")"):
+            return text[i:].strip()
+        i = folded.find(lowered, i + 1)
+    return lowered
 
 
 def _status_id(url: str) -> str:

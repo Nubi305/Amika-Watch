@@ -193,8 +193,10 @@ class Social:
         return Result("social.search", True, f"On {NAMES[site]}: {headline(items)}.", items=items, done=True)
 
     def preview(self, args: dict) -> dict:
-        return {"site": NAMES.get(args.get("site", ""), args.get("site", "")), "kind": args.get("kind", "post"),
-                "text": args.get("text", ""), "target": args.get("target", "")}
+        site, target = args.get("site", ""), args.get("target", "")
+        link = f"https://x.com/i/status/{target}" if site == "x" and target else target
+        return {"site": NAMES.get(site, site), "kind": args.get("kind", "post"), "text": args.get("text", ""),
+                "target": target, "target_link": link}
 
     async def post(self, args: dict) -> Result:
         site, kind, text, target = args["site"], args.get("kind", "post"), args["text"], args.get("target", "")
@@ -205,8 +207,8 @@ class Social:
                           error="browser_unavailable")
         if sent.done:
             return Result("social.post", True, f"Sent on {NAMES[site]}.", done=True)
-        if sent.opened:
-            return Result("social.post", True, f"I opened it on {NAMES[site]}, filled in, in my browser on your Mac. "
-                                               "It isn't sent: press send there when you're ready.", done=False)
+        if sent.detail == "not confirmed":  # pressed, never seen to go: it may or may not be there
+            return Result("social.post", False, f"I couldn't see it go through on {NAMES[site]}, so I can't say it was "
+                                                "sent. Have a look there before we try again.", error="not_confirmed")
         return Result("social.post", False, f"I couldn't do that on {NAMES[site]}. Nothing was sent.",
                       error=sent.detail or "not_sent")

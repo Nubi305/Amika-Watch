@@ -720,8 +720,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   The sites change their pages: a reader that stops finding its marks falls back to the page's headings and articles.
 - **Instagram is not read yet:** the spec guard against DM sources (check_guards.py non_goals, spec 16.16) refuses
   its name in the Bridge's code, so web-eyes reads X, Reddit and YouTube only until the lead decides.
-- **Posting:** only X confirms a post (her browser sees the composer close); elsewhere she opens it filled in and you
-  press send. She never says it was sent unless the site showed it.
+- **Posting is on X only:** her browser sees X's composer close when a post goes. Reddit has no such sign here, and
+  a composer left open for you would be a window nobody closes, so posting there waits. She never says it was sent
+  unless the site showed it, and closes the window after every post.
+- **Links on the reply:** what she found and its links ride on the reply (`eyes`), but the iPhone and Watch apps do
+  not show them yet, so she does not say she sent them anywhere.
+- **The DNS-rebinding fix is checked with fakes:** the fetcher connects to the address it checked (Host and TLS name
+  kept); a real HTTPS site reached that way, on the Mac, is not run here.
 - **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
   (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
 

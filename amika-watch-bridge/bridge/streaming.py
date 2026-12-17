@@ -269,8 +269,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     async def eyes_reply(text: str, session_id: str, seen) -> AsyncIterator[tuple[str, dict]]:
         """web-eyes: her line from what the tool did, as one sentence; what she looked at rides on `done` (`eyes`)."""
         remember(session_id, "user", text)
-        remember(session_id, "amika", seen.said)
-        log_event(logger, "eyes", event="eyes", session_id=session_id, action=seen.tool, status=seen.error or "ok",
+        remember(session_id, "amika", eyes_routes.history_line(seen))  # history.recent's answer is never kept
+        log_event(logger, "eyes", event="eyes", session_id=session_id, action=seen.tool, status=seen.status,
                   count=len(seen.items))
         yield "text", {"delta": seen.said}
         yield "status", {"phase": "speaking", "detail": ""}
@@ -338,8 +338,10 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 with contextlib.suppress(Exception):
                     screening.cancel()
             return
-        # web-eyes (bridge/eyes/routes.py), as on /talk: only on his confirmed end (a listen-ahead turn runs no tool),
-        # after the screening's verdict (a flagged turn runs none).
+        # web-eyes (bridge/eyes/routes.py), as on /talk: only on their confirmed end (a listen-ahead turn runs no
+        # tool), after the screening's verdict (a flagged turn runs none, and starts the tool host's care episode).
+        if look is None:
+            eyes_routes.note_turn(ctx.state, text, ctx.now())
         seen = None
         if look is None and asked is None and held is None and said_no is None and eyes_routes.matches(ctx.state, session_id, text):
             if not await confirmed():
@@ -348,19 +350,21 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                         screening.cancel()
                 return
             try:
-                seen = await eyes_routes.answer_turn(ctx.state, session_id, text, screening, ctx.now())
+                answered = await eyes_routes.answer_turn(ctx.state, session_id, text, screening, ctx.now(),
+                                                         origin="voice")
             except Exception as exc:  # never a tool on a screening that could not finish
-                seen = None
+                answered = None
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
-            if seen is not None:
-                vetted, vetted_care = True, seen[1]
+            if answered is not None:
+                seen, vetted_care = answered  # seen None: flagged, nothing ran; her brain and the crisis path answer
+                vetted = True
         # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
         streamed = hasattr(client, "talk_stream") and asked is None and seen is None
         if look is not None:
             source = look(line)
         elif seen is not None:
-            source = eyes_reply(text, session_id, seen[0])
+            source = eyes_reply(text, session_id, seen)
         elif asked is not None:
             source = reminder_reply(text, session_id, asked)
         else:

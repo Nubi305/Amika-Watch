@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from bridge import agent_gate
+from bridge.hands.catalog import MAC_TOOLS
 from conftest import NOW
 from test_approvals import TS, FakeBrain, brain, brain_status, make_app  # noqa: F401  (fixtures)
 from test_look_turn import BRIGHT
@@ -228,18 +229,27 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
     elif tool == "openamika.jobs":
         r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
         assert r.status_code == 403
-    elif tool in EYES_ARGS:  # web-eyes (bridge/eyes/): the route and the /talk turn both refuse, and nothing is read
+    elif tool in {t.policy for t in MAC_TOOLS}:  # the Mac's hands (bridge/hands): every tool of that id, off
+        for hand in (t for t in MAC_TOOLS if t.policy == tool and not t.stops):
+            args = {k: ("x" if v.get("type") == "string" else 1) for k, v in hand.input_schema["properties"].items()
+                    if k in hand.input_schema.get("required", [])}
+            got = client.post("/hands/call", json={"name": hand.name, "arguments": args}, headers=auth).json()
+            assert (got["status"], got["text"]) == ("off", agent_gate.OFF_REPLY), hand.name
+            assert hand.name not in [t["name"] for t in client.get("/hands/tools", headers=auth).json()["tools"]]
+    elif tool in EYES_ARGS:  # web-eyes (bridge/eyes/) on the same host: the route and the /talk turn refuse, nothing read
         from bridge.eyes.browser import FakeBrowser
-        from bridge.eyes.routes import make_host
+        from bridge.eyes.routes import install
         from eyes_fakes import SOCIAL_PAGES, FakeSearch, fake_parts
         state = client.app.state.ctx.state
         search, browser = FakeSearch(), FakeBrowser(SOCIAL_PAGES)
-        state["eyes"] = make_host(state, fake_parts(tmp_path, search=search, browser=browser, seen=(seen := [])), None)
-        r = client.post("/eyes/call", json={"session_id": "s1", "tool": tool, "arguments": EYES_ARGS[tool], "turn": "made-up ask"},
-                        headers=auth)
-        assert r.status_code == 403 and r.json()["error"] == "tool_off"
+        install(state, fake_parts(tmp_path, search=search, browser=browser, seen=(seen := [])))
+        name = tool.replace(".", "_")
+        got = client.post("/hands/call", json={"name": name, "arguments": EYES_ARGS[tool], "origin": "voice",
+                                               "text": "made-up ask"}, headers=auth).json()
+        assert (got["status"], got["text"]) == ("off", agent_gate.OFF_REPLY)
+        assert name not in [t["name"] for t in client.get("/hands/tools", headers=auth).json()["tools"]]
         assert not search.queries and not browser.visited and not browser.sent and not seen
-        assert not state["eyes"].held
+        assert state["hands"].holding("phone") is None
     else:
         pytest.fail(f"{tool} is shown on the Mac with no check here")
 

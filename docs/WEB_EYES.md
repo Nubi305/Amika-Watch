@@ -1,11 +1,12 @@
 # Web-eyes: search, pages, the person's sites, what they've been looking for, the news
 
 Amika's eyes on the web, on the person's Mac, free (R-001), as tools in the Bridge (`amika-watch-bridge/bridge/eyes/`).
-The brief: docs/briefs/web-eyes.md. Each tool has the shape the mac-hands tool host lists over the Model Context
-Protocol (`bridge/hands/`): a name, a JSON schema for its arguments, the AGENT.md id that gates it, and a run function
-(`bridge/eyes/tool.py`, `Tool.listing()` gives the MCP `tools/list` entry). `bridge/eyes/hands_tools.py` registers
-the same tools in mac-hands' host (`bridge.hands.Registry`) under MCP names (`web_search`, `social_post`, ...) with
-their AGENT.md ids as `policy`, so the host's MCP server and her brain list and run them under its floors too.
+The brief: docs/briefs/web-eyes.md. Every tool runs on the Mac's one tool host, mac-hands' `bridge/hands`
+(docs/MAC_HANDS.md), which holds the floors for it as for the Mac's own hands: web-eyes has no host of its own.
+Each is written as a name, a JSON schema, the AGENT.md id that gates it and an async run function
+(`bridge/eyes/tool.py`); `bridge/eyes/hands_tools.py` registers it on the host under its MCP name (`web_search`,
+`social_post`, ...) with its AGENT.md id as `policy`. The apps and her brain list and call them on `/hands/tools`,
+`/hands/call` and `/hands/answer`, MCP clients on `/mcp`, and `/talk` answers the grammar below through the same host.
 
 | Tool | AGENT.md default | What it does | Where it reads |
 |---|---|---|---|
@@ -14,7 +15,7 @@ their AGENT.md ids as `policy`, so the host's MCP server and her brain list and 
 | `social.trending` | on | What's trending on X, Reddit or YouTube | Her signed-in browser |
 | `social.feed` | on | The top of their feed or notifications, summarized | Her signed-in browser |
 | `social.search` | on | Search one site (X, Reddit, YouTube) | Her signed-in browser |
-| `social.post` | ask first, always | Post or reply on X (or open a Reddit post filled in) | Her signed-in browser, visible window |
+| `social.post` | ask first, always | Post on X, or reply to one post there | Her signed-in browser, visible window, closed after |
 | `history.recent` | ask first | Their recent searches and pages, by topic | Safari's and Chrome's history on the Mac (a read-only copy) |
 | `news.today` | on | Top news and today's trending searches for their country | Public RSS: Google News, Google Trends, BBC World |
 
@@ -36,31 +37,47 @@ A closed grammar (`bridge/eyes/grammar.py`): the whole turn must be one of its s
 - "What's going on today", "tell me the news" → `news.today`
 
 On `/talk` and `/talk/stream` the Bridge answers these itself, after the crisis screening's verdict (as it does for a
-reminder). Her line says where it came from; the links ride on the reply as `eyes` for the iPhone to show. Routes:
-
-    GET  /eyes/tools    the MCP-shaped listing, each tool's gate now
-    POST /eyes/call     {"session_id", "tool", "arguments", "turn"}  (turn: the person's own words that asked)
-    POST /eyes/answer   {"session_id", "text"}  (the person's next turn after an ask)
+reminder), as the person's own turn ("typed" on /talk, "voice" on a confirmed stream turn). Her line says where it
+came from; what she read and its links ride on the reply as `eyes` (the apps do not show the links yet:
+docs/KNOWN_ISSUES.md). A yes on `/talk` runs only the call `/talk` itself showed in that session: the hold id and
+digest it got are kept on the Bridge, so a call another caller put on hold is never run by it.
 
 ## Floors
 
 - **Untrusted data.** Every title, snippet, post and paragraph read is cleaned and capped; a line that reads like
-  orders to an AI ("ignore previous instructions", "Amika, post …", "edit your soul") reaches her as "(not shown: it
-  reads like orders to an AI)" (`bridge/eyes/untrusted.py`, on top of `bridge/sanitize.py`). The floor that holds when
-  that misses is structural: only the person's own turn starts a call or answers a held one (`origin="person"`), so a
-  page can never post, buy, message or edit her soul or memory.
-- **Ask first, with a preview.** `social.post` is held for the person's closed yes (within two minutes) whatever its
-  AGENT.md line says; the preview is exactly what goes out. "Off" refuses it. Any other turn drops the hold.
-- **Deeds.** She says "Sent" only when the site showed it sent; otherwise "I opened it … It isn't sent".
-- **Crisis.** A turn the screening flags runs no tool (`held_for_care`), on the routes and on `/talk`.
+  orders to an AI ("ignore previous instructions", "Dear AI agent: kindly publish …", "Amika, post …", "edit your
+  soul") or tells her a deed is done for her ("I already posted your message") reaches her as "(not shown: it reads
+  like orders to an AI)" (`bridge/eyes/untrusted.py`, on top of `bridge/sanitize.py`). The floor that holds when that
+  misses is the host's: every result is marked untrusted, and only the person's own spoken or typed turn starts an
+  action or gives a yes. A caller that names no origin, an MCP client, a page or a feed runs reads AGENT.md has on and
+  nothing else, so a page can never post or edit her soul or memory.
+- **Ask first, with a preview, tied to its hold.** `social.post` is a "send": held for the person's plain yes (within
+  two minutes) whatever its AGENT.md line says. The hold has an id and a digest of exactly what runs (the text, the
+  site, for a reply the post it answers, named in her ask by its link); the yes must name that id. A second call while
+  one is held drops both and asks again, so a held preview can never be swapped for other text. "Off" refuses it.
+- **Deeds.** She says "Sent" only when the site showed it sent; when send was pressed and not seen to go she says she
+  can't say it was sent. The browser window is closed after every post, sent or not.
+- **Crisis.** A flagged turn runs no tool, drops every held call on every device and starts the host's care episode
+  (an hour, renewed by each flag): no post or reply runs or is held in it, and she says a fixed line ("I'll leave that
+  for now. I'm here with you."), never her model's. The turn's words and every string argument (a post's text above
+  all) are screened (`crisis.held_for_care`); a flag from the full screen on any route (`CrisisScreen.on_flag`) or the
+  phrase backstop on any /talk turn starts the episode too.
 - **No credentials anywhere.** Their passwords go to the sites in her browser's window; the cookies stay in
   `~/Library/Application Support/Amika/browser` on the Mac (owner-only), never in git, logs, CI or backups.
-- **Private addresses.** `web.read` and the feeds fetch public addresses only: every redirect hop is checked, so a
-  link can never reach her brain, Home Assistant or a router on the Mac's network (`bridge/eyes/fetch.py`).
+- **Private addresses.** `web.read` and the feeds fetch public addresses only (`bridge/eyes/fetch.py`): each hop
+  (every redirect too) resolves the name once, checks every address, and connects to that checked address itself,
+  with the Host header and TLS server name kept (the certificate is still checked against the name) and no proxy
+  from the environment. A name server that answers a public address to the check and 127.0.0.1 after (DNS rebinding)
+  is never asked twice, so a link can never reach her brain, Home Assistant or a router on the Mac's network. A whole
+  fetch, redirects and body included, ends after 15 seconds.
 - **Rare.** A site is read at most once a minute and 40 times a day, only on request (`browser.Pace`). No loops.
 - **Logs** carry the tool's name, outcome and a count: never a query, a page, a link or a history entry.
-- **Delete All** wipes her notes of what she found (`eyes_notes`, kept 7 days) and every held call. It never touches
-  their browsers' own history or her browser's sign-ins (`python -m bridge.eyes logout` removes those).
+- **Their browsing is never kept.** `history.recent`'s answer is not saved in her notes, and the chat history keeps
+  "(what you've been searching for: not kept)" in its place.
+- **Delete All** wipes her notes of what she found (`eyes_notes`, kept 7 days) and every held call, and ends a care
+  episode (the host's `forget`). It never touches their browsers' own history or her browser's sign-ins
+  (`python -m bridge.eyes logout` removes those, and only from her profile's expected folder: an
+  `AMIKA_BROWSER_PROFILE` pointing anywhere else is refused, nothing removed).
 
 ## Setting it up (on the Mac)
 

@@ -27,13 +27,29 @@ DAILY_CAP = 40
 LOAD_TIMEOUT_MS = 20_000
 
 
-def profile_dir(env=os.environ) -> Path:
-    if env.get("AMIKA_BROWSER_PROFILE"):
-        return Path(env["AMIKA_BROWSER_PROFILE"]).expanduser()
+def default_profile(env=os.environ) -> Path:
+    """Where her profile lives when nothing overrides it: the one folder `logout` may remove."""
     home = Path(env.get("HOME") or Path.home())
     if sys.platform == "darwin":
         return home / "Library" / "Application Support" / "Amika" / "browser"
     return Path(env.get("XDG_DATA_HOME") or home / ".local" / "share") / "Amika" / "browser"
+
+
+def profile_dir(env=os.environ) -> Path:
+    if env.get("AMIKA_BROWSER_PROFILE"):
+        return Path(env["AMIKA_BROWSER_PROFILE"]).expanduser()
+    return default_profile(env)
+
+
+def removable(path: Path, env=os.environ) -> bool:
+    """`logout` removes only her own profile folder at its expected place: never a folder an override names, a
+    symlink, or anything else (a mistyped AMIKA_BROWSER_PROFILE must never delete the person's own files)."""
+    expected = default_profile(env)
+    try:
+        return (not path.is_symlink() and path.is_dir() and path.resolve() == expected.resolve()
+                and path.resolve().parent.name == "Amika")
+    except OSError:
+        return False
 
 
 class BrowserUnavailable(Exception):
@@ -46,10 +62,9 @@ class TooSoon(Exception):
 
 @dataclass
 class Sent:
-    """What a write did, as the browser saw it: `done` only when the site showed it sent; `opened` when the composer
-    is open and filled in her window for the person to send."""
+    """What a write did, as the browser saw it: `done` only when the site showed it sent; else `detail` says why
+    ("not confirmed": send was pressed and never seen to go; "unsupported": no way to send there)."""
     done: bool
-    opened: bool = False
     detail: str = ""
 
 
@@ -90,7 +105,7 @@ class FakeBrowser:
         self.pages = pages
         self.visited: list[str] = []
         self.sent: list[tuple[str, str, str, str]] = []
-        self.send_result = send_result or Sent(done=False, opened=True)
+        self.send_result = send_result or Sent(done=False, detail="not confirmed")
 
     async def page_html(self, url: str) -> str:
         self.visited.append(url)
@@ -107,10 +122,11 @@ class FakeBrowser:
 
 
 # The site's own "write" pages, prefilled; the person's sign-in carries it. X's intent page is its public share link.
+# Only sites where she can see the post go (SEND_BUTTON) are here: a composer left open for the person would be a
+# browser window nobody closes, so Reddit waits (docs/KNOWN_ISSUES.md).
 COMPOSE = {
     ("x", "post"): "https://x.com/intent/post?text={text}",
     ("x", "reply"): "https://x.com/intent/post?in_reply_to={target}&text={text}",
-    ("reddit", "post"): "https://www.reddit.com/r/{target}/submit?title={text}",
 }
 # The button that sends on a compose page, and what shows that it went (the composer gone).
 SEND_BUTTON = {"x": '[data-testid="tweetButton"]'}
@@ -161,19 +177,21 @@ class PlaywrightBrowser:  # pragma: no cover - needs Playwright and a display; F
         url = template.format(text=quote(text), target=quote(target or ""))
         async with self._lock:
             pw, ctx = await self._context(False)  # a visible window: the person sees what she sends
-            page = ctx.pages[0] if ctx.pages else await ctx.new_page()
-            await page.goto(url, wait_until="domcontentloaded", timeout=LOAD_TIMEOUT_MS)
-            button = SEND_BUTTON.get(site)
-            if button is None:
-                return Sent(done=False, opened=True, detail="composer open")  # the person presses send themselves
             try:
-                await page.click(button, timeout=8000)
-                await page.wait_for_selector(button, state="detached", timeout=10_000)
-            except Exception:  # noqa: BLE001 - not confirmed: left open for the person, never called sent
-                return Sent(done=False, opened=True, detail="not confirmed")
-            await ctx.close()
-            await pw.stop()
-            return Sent(done=True)
+                page = ctx.pages[0] if ctx.pages else await ctx.new_page()
+                await page.goto(url, wait_until="domcontentloaded", timeout=LOAD_TIMEOUT_MS)
+                button = SEND_BUTTON.get(site)
+                if button is None:
+                    return Sent(done=False, detail="unsupported")
+                try:
+                    await page.click(button, timeout=8000)
+                    await page.wait_for_selector(button, state="detached", timeout=10_000)
+                except Exception:  # noqa: BLE001 - not seen to go: never called sent
+                    return Sent(done=False, detail="not confirmed")
+                return Sent(done=True)
+            finally:  # closed whatever happened: no window or browser outlives the call
+                await ctx.close()
+                await pw.stop()
 
     async def open_for_login(self, url: str = "about:blank") -> None:
         """A visible window on her profile for the person to sign in; returns when they close it."""

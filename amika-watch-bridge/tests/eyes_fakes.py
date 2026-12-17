@@ -56,11 +56,19 @@ ROUTES: dict[str, tuple[int, str, str]] = {
 REDIRECTS = {"https://moved.example/a": "https://news.example/article", "https://moved.example/inside": "http://sneaky.example/admin"}
 
 
-def transport(seen: list[str] | None = None) -> httpx.MockTransport:
+def logical_url(request: httpx.Request) -> str:
+    """The URL as the page's own (the fetcher connects to the checked address and keeps the name in Host)."""
+    return f"{request.url.scheme}://{request.headers['host']}{request.url.raw_path.decode()}"
+
+
+def transport(seen: list[str] | None = None, connected: list[str] | None = None) -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
-        url = str(request.url).split("?")[0]
+        full = logical_url(request)
+        url = full.split("?")[0]
         if seen is not None:
-            seen.append(str(request.url))
+            seen.append(full)
+        if connected is not None:
+            connected.append(request.url.host)
         if url in REDIRECTS:
             return httpx.Response(302, headers={"location": REDIRECTS[url]})
         if url not in ROUTES:

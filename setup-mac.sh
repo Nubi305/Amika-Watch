@@ -1089,8 +1089,11 @@ browser_on() {
 browser_off() {
     step "Her browser (Playwright, for your sites)"
     bpy="$BRIDGE_DIR/.venv/bin/python"
-    [ -x "$bpy" ] && (cd "$BRIDGE_DIR" && "$bpy" -m bridge.eyes logout) >> "$LOG_DIR/setup.log" 2>&1 || true
-    say "ok       her browser's sign-ins are removed from this Mac"
+    if [ -x "$bpy" ] && (cd "$BRIDGE_DIR" && "$bpy" -m bridge.eyes logout) >> "$LOG_DIR/setup.log" 2>&1; then
+        say "ok       her browser's sign-ins are removed from this Mac"
+    else
+        say "warn     her browser's sign-ins were not removed (setup.log says why)"
+    fi
 }
 if [ "$CHECK" = 0 ]; then
     case "$WEB_SEARCH" in on) searxng_on ;; off) searxng_off ;; esac

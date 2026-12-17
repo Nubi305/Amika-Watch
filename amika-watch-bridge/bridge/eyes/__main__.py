@@ -6,7 +6,7 @@ import asyncio
 import shutil
 import sys
 
-from .browser import PlaywrightBrowser, profile_dir
+from .browser import PlaywrightBrowser, profile_dir, removable
 
 
 def main(argv: list[str]) -> int:
@@ -20,8 +20,13 @@ def main(argv: list[str]) -> int:
         return 0
     if command == "logout":
         path = profile_dir()
-        if path.exists():
-            shutil.rmtree(path)
+        if not path.exists():
+            print("Her browser has no sign-ins on this Mac.")
+            return 0
+        if not removable(path):
+            print(f"I won't remove {path}: it isn't her browser's folder where I expect it. Nothing was removed.")
+            return 1
+        shutil.rmtree(path)
         print("Her browser's sign-ins are removed from this Mac.")
         return 0
     print(__doc__)

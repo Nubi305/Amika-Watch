@@ -170,6 +170,7 @@ def build() -> dict[str, object]:
         "agent_cases.json": {"tools": [list(t) for t in agent_policy.TOOLS], "cases": agent,
                              "enforced": {k: list(v) for k, v in agent_policy.ENFORCED.items()},
                              "ask_as_off": {k: list(v) for k, v in agent_policy.ASK_AS_OFF.items()},
+                             "warn_on": list(agent_policy.WARN_ON),
                              "may_run": [[g, a, agent_policy.may_run(g, a)] for g, a in MAY_RUN]},
     }
 

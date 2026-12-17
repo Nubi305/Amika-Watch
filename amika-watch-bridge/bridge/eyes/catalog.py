@@ -34,7 +34,7 @@ def build(parts: Parts) -> list[Tool]:
             return Result("web.search", True, f'Nothing came up for "{query}".', done=True)
         names = [i.title for i in items[:3]]
         said = (f'For "{query}" I found {names[0]}' + (f", {names[1]}" if len(names) > 1 else "")
-                + (f" and {names[2]}" if len(names) > 2 else "") + ". I've sent the links to your phone.")
+                + (f" and {names[2]}" if len(names) > 2 else "") + ".")
         return Result("web.search", True, said, items=items, done=True)
 
     return [
@@ -56,11 +56,13 @@ def build(parts: Parts) -> list[Tool]:
         Tool("social.search", "Search one site (X, Reddit, YouTube) in her logged-in browser.",
              {"type": "object", "properties": {"site": _SITE, "query": {"type": "string", "maxLength": 300}},
               "required": ["query"], "additionalProperties": False}, "social.search", parts.social.search),
-        Tool("social.post", "Post or reply on a site. Always ask first, with a preview of exactly what goes out.",
-             {"type": "object", "properties": {"site": {"type": "string", "enum": ["x", "reddit"]},
+        Tool("social.post", "Post, or reply to one post, on X. Always ask first, with a preview of exactly what goes "
+             "out and which post it answers.",
+             {"type": "object", "properties": {"site": {"type": "string", "enum": ["x"]},
                                                "kind": {"type": "string", "enum": ["post", "reply"]},
-                                               "text": {"type": "string", "maxLength": 1000},
-                                               "target": {"type": "string", "maxLength": 200}},
+                                               "text": {"type": "string", "minLength": 1, "maxLength": 1000},
+                                               "target": {"type": "string", "pattern": "^[0-9]{1,25}$",
+                                                          "maxLength": 25}},
               "required": ["site", "text"], "additionalProperties": False}, "social.post", parts.social.post,
              writes=True, preview=parts.social.preview),
         Tool("history.recent", "The person's recent searches and pages from Safari and Chrome on the Mac, by topic. "

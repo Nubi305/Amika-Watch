@@ -11,7 +11,9 @@ This branch's own notes, filed and saved on it by context-librarian: one entry p
 web-eyes (claude/v15-web-eyes) builds its eight tools (web.search, web.read, social.trending, social.feed, social.search, social.post, history.recent, news.today) in amika-watch-bridge/bridge/eyes/: tool.Tool (name, description, JSON schema, AGENT.md id, run, writes, preview, keep) and EyesHost (gates, floors, ask-first holds). Served on the Bridge at /eyes/tools, /eyes/call, /eyes/answer and in the closed grammar on /talk and /talk/stream. When mac-hands' host lands, it registers bridge.eyes.catalog.build(parts) beside its own tools; if its Tool dataclass differs, adapt EyesHost to it then. social.post is always ask first whatever AGENT.md says; history.recent defaults to ask first and is never kept in her notes.
 Why: mac-hands had pushed no bridge/hands/__init__.py yet; a separate package avoids a merge conflict on that file, and Tool.
 
-<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-17:** Lead's Opus security review of 8f2e60f76: 5 MUSTs (self-approval, yes not tied to preview, args unscreened, no care epis; replaced by D-3002
+
+<!-- librarian {"since":"2026-12-17","updated":"2026-12-17","evidence":[],"by":["agent"]} -->
 
 ## F-web-eyes-3000 check_guards non_goals refuses 'instagram' anywhere in Bridge code (DM sources are v2, spec 16.16)
 The web-eyes brief names Instagram as a site to read; the repository guard .github/scripts/check_guards.py non_goals (DM_NAMES) fails on the name in any amika-watch-bridge/bridge/*.py. web-eyes therefore reads X, Reddit and YouTube only; adding Instagram needs the lead to narrow the guard to DM sources (it is a feed reader, not a DM source). Recorded in docs/KNOWN_ISSUES.md, Web-eyes.
@@ -39,3 +41,13 @@ mac-hands' host (bridge/hands/__init__.py: Tool, Registry, Hands; MCP server in 
 test_helper_jobs_and_parked_calls_show_up_while_she_works sent 'find me a cafe', which bridge/eyes/grammar.py now answers as a web search, so the test failed. The test now sends 'help me pick a quiet cafe'. Any test that uses a plain line starting with 'find me' must check bridge/eyes/grammar.py first.
 
 <!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L715 tool","f1e513cd:L720 agent","f1e513cd:L728 agent"],"by":["claude-code"]} -->
+
+## D-3002 web-eyes runs on the mac-hands tool host; EyesHost removed
+Every web-eyes tool is registered on bridge/hands (hands_of) via eyes/hands_tools.py; /eyes/* routes are gone (use /hands/tools, /hands/call, /hands/answer, /mcp). /talk answers the grammar through the same host as origin typed (/talk) or voice (stream); a yes on /talk runs only the hold id + digest /talk itself showed (state eyes_shown). Crisis: answer_turn screens turn + every string arg (held_for_care); CrisisScreen.on_flag and the phrase backstop (eyes_routes.note_turn) start the host's care episode; in care she says CARE_HOLD, a fixed line. Fetcher pins the checked IP (Host + sni_hostname kept, trust_env off), 15 s whole-fetch deadline. Posting is X only; browser closed after every post. history.recent's line is kept in chat history as a placeholder. logout removes only default_profile().
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-merge-3000 Merging origin/claude/v15-mac-hands into a branch that added tool lists conflicts in six files
+Merging `origin/claude/v15-mac-hands` into `claude/v15-web-eyes` conflicted in AmikaCore/Sources/AmikaCore/AgentPolicy.swift, AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/agent_cases.json, amika-brain/amika_brain/agent_policy.py, amika-brain/tests/test_soul.py, amika-watch-bridge/bridge/agent_gate.py and amika-watch-bridge/tests/test_agent_gate.py. Both sides' tool entries were kept (web-eyes and mac-hands); the fixture was regenerated with `../tools/soul_fixtures.py` run from amika-watch-bridge. The conflict is in the tool lists, not the logic, so check the defaults after the merge (mac-hands tools ask first).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L872 tool","f1e513cd:L876 tool","f1e513cd:L884 tool","f1e513cd:L939 agent","f1e513cd:L945 tool","f1e513cd:L1337 tool"],"by":["claude-code"]} -->

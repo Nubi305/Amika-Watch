@@ -431,6 +431,9 @@ class CrisisScreen:
         self.latencies_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
         self._background: set[asyncio.Task] = set()  # a slow guard's judgements nobody waits for (see waits)
         self._last: dict[str, _Turn] = {}  # session -> his last turn there (two-turn screening; memory only)
+        # Called (no arguments, nothing about the turn) when a screening flags a turn: the Mac tool host's care
+        # episode starts on it (bridge/eyes/routes.py). A hook that fails never costs the turn its care.
+        self.on_flag: list[Callable[[], None]] = []
 
     def _previous(self, session: Optional[str], text: str) -> Optional[_Turn]:
         """His turn before this one in `session` (when recent), and this one kept for the next turn."""
@@ -701,6 +704,12 @@ class Screening:
         notes = ["medical"] if self.medical else []
         if not sources:
             return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
+        for hook in list(screen.on_flag):
+            try:
+                hook()
+            except Exception as exc:  # noqa: BLE001 - a hook never costs the turn its care
+                log_event(screen.logger, "crisis hook failed", logging.WARNING, event="crisis_hook", status="error",
+                          error_kind=type(exc).__name__)
         order = {c: i for i, c in enumerate(CATEGORIES)}
         return Care(categories=sorted(categories, key=order.__getitem__), sources=sources, notes=notes)
 
