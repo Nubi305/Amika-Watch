@@ -45,6 +45,7 @@ from openamika_protocol.brain import Brain, Turn
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care)
 from .memory import MemoryStore, stated_name
+from .soul import asked_line
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
@@ -101,6 +102,7 @@ def history_window(kept: list, first, max_turns: int) -> list:
 
 PROTECT_WAIT_S = 2.0  # how long her reading ahead waits for the Bridge to keep the turn just said
 SOUL_SCREEN_WAIT_S = 10.0  # how long a soul edit waits for the Bridge's whole crisis screening (its guard included)
+SOUL_CONFIRM_WAIT_S = 15.0  # how long a provisional turn waits for its confirmed count (the Bridge's HOLD_S)
 
 
 class AmikaBrain(Brain):
@@ -134,6 +136,11 @@ class AmikaBrain(Brain):
         # `screen` on the link it holds to this brain (bridge/openamika_live.py).
         self._bridge_sid: Optional[str] = None
         self._bridge_counts = False  # the Bridge sends its count of their turns (then only it counts them)
+        # The lead's review 3: a provisional (listen-ahead) turn never acts on her soul before it is confirmed. The
+        # count it carries comes once confirmed (`person_turn`): `_count_at` holds the count when it began, and
+        # `_count_moved` wakes whoever waits for the next one.
+        self._count_at: dict[str, int] = {}
+        self._count_moved = asyncio.Event()
         self.soul_screen: Callable[[list[str]], Awaitable[Optional[bool]]] = self._screen_via_bridge
         self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
         self.name_fired = 0  # times recall care left out a name she added to one he gave (recall_care.trim_names)
@@ -180,14 +187,19 @@ class AmikaBrain(Brain):
                 self._interrupt(None, "", str(data["my_partial"]))
             self._told = False
             self._bridge_sid = sid
+            provisional = isinstance(data, dict) and data.get("provisional") is True and bool(data.get("turn_id"))
             if self.soul_talk is not None:  # a turn of theirs began: the Bridge's count, else counted here
                 n = data.get("person_turn") if isinstance(data, dict) else None
-                if isinstance(n, int) and not isinstance(n, bool):
+                if provisional:  # not counted until confirmed: its count is the one the Bridge sends then
+                    self._count_at[str(data["turn_id"])] = self.soul_talk.turns
+                    while len(self._count_at) > 64:
+                        self._count_at.pop(next(iter(self._count_at)))
+                elif isinstance(n, int) and not isinstance(n, bool):
                     self._bridge_counts = True
-                    self.soul_talk.began(n)
+                    self._counted(n)
                 elif not self._bridge_counts:
-                    self.soul_talk.began()
-            if isinstance(data, dict) and data.get("provisional") is True and data.get("turn_id"):
+                    self._counted(None)
+            if provisional:
                 self._provisional.add(str(data["turn_id"]))
             if isinstance(data, dict) and data.get("turn_id") and (data.get("acted") or data.get("look_on")
                                                                        or data.get("away") or data.get("booked")):
@@ -205,7 +217,7 @@ class AmikaBrain(Brain):
             n = data.get("n") if isinstance(data, dict) else None
             if self.soul_talk is not None and isinstance(n, int) and not isinstance(n, bool):
                 self._bridge_counts = True
-                self.soul_talk.began(n)
+                self._counted(n)
             return {"ok": True}
 
         base_protect = self.sio.handlers["/"]["protect"]
@@ -355,6 +367,34 @@ class AmikaBrain(Brain):
         else:
             self._archive(turn)
         return "cut"
+
+    def _counted(self, n: Optional[int]) -> None:
+        """A turn of theirs is counted (`n`: the Bridge's count); a provisional turn waiting for its count wakes."""
+        if self.soul_talk is None:
+            return
+        self.soul_talk.began(n)
+        self._count_moved.set()
+
+    async def _soul_confirmed(self, turn: Turn) -> bool:
+        """A provisional turn may act on her soul only once confirmed: True once the confirmed count (the Bridge's
+        `person_turn`, past the count it began at) came, False when it did not within SOUL_CONFIRM_WAIT_S or no Bridge
+        counts. A dropped turn is cancelled while it waits, and nothing was written."""
+        start = self._count_at.get(turn.turn_id)
+        if self.soul_talk is None or start is None or not self._bridge_counts:
+            return False
+        deadline = time.monotonic() + SOUL_CONFIRM_WAIT_S
+        while self.soul_talk.turns <= start:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                return False
+            self._count_moved.clear()
+            if self.soul_talk.turns > start:
+                break
+            try:
+                await asyncio.wait_for(self._count_moved.wait(), timeout=left)
+            except asyncio.TimeoutError:
+                return False
+        return True
 
     async def _kept(self, turn: Turn) -> None:
         """A provisional turn is kept (his end confirmed, the Bridge protected it): what it held back is done now, the
@@ -679,7 +719,17 @@ class AmikaBrain(Brain):
             # propose a line, the Bridge's whole screening of their words and of the line, waited for here (the lead's
             # review 2). Flagged: crisis care's turn, never an edit; not read: no edit. Words of crisis or safety are
             # never an edit either (soul.py FLOOR_WORDS).
-            if self.soul_talk is not None and not proactive and not images:
+            # The lead's review 3: a provisional (listen-ahead) turn that would touch her soul (a proposal waits, or
+            # their words ask for an edit) waits for its confirmed count first; not confirmed, her soul is left alone
+            # (no save, no proposal, the waiting one untouched) and the turn goes to her mind.
+            soul_now = self.soul_talk is not None and not proactive and not images
+            if soul_now and turn.turn_id in self._provisional and (
+                    self.soul_talk.pending is not None or asked_line(turn.text)[0]):
+                soul_now = await self._soul_confirmed(turn)
+                self._count_at.pop(turn.turn_id, None)
+                if not soul_now:
+                    log.info("soul: a provisional turn was not confirmed in time; her soul is left as it is")
+            if soul_now:
                 flagged, unscreened = bool(crisis_care.flagged(context)), False
                 line = self.soul_talk.line_for(turn.text)
                 if line is not None and not flagged:
@@ -689,7 +739,7 @@ class AmikaBrain(Brain):
                 if answer is not None:
                     await self._soul_answer(turn, answer, emit, surface, said)
                     return
-            elif self.soul_talk is not None:
+            elif self.soul_talk is not None and (proactive or images):
                 self.soul_talk.forget()  # her own note or a Look: a proposal waiting for their yes is dropped
             # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
             provisional = turn.turn_id in self._provisional

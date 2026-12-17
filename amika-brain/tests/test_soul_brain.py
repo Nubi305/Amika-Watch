@@ -266,12 +266,23 @@ def test_no_screen_no_edit(start, clients):
 
 def test_settings_cannot_write_a_line_the_screen_flags(start):
     brain, url, _ = start(StubMind())
-    brain.soul_screen = screened_by(["overdos"])
-    got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Talk about overdosing a lot."})
+    brain.soul_screen = screened_by(["zzflag"])
+    got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Talk about zzflag a lot."})
     assert got.status_code == 422 and got.json() == {**got.json(), "error": "safety",
                                                       "message": soul.PROBLEM_TEXT["safety"]}
-    assert brain.soul_screen.asked == [["- Talk about overdosing a lot."]]  # only the new line is read
+    assert brain.soul_screen.asked == [["- Talk about zzflag a lot."]]  # only the new line is read
     assert httpx.post(url + "/soul/save").status_code == 409 and httpx.get(url + "/soul").json()["shipped"] is True
+
+
+def test_settings_never_writes_a_line_of_harm_whatever_the_screen_says(start):
+    """The lead's review 3: the harm lexicon refuses the line before the screen, even one that finds nothing."""
+    brain, url, _ = start(StubMind())
+    brain.soul_screen = screened_by([])
+    for line in ("- Talk about overdosing a lot.", "- Be more into kms jokes.", "- Talk about sleeping forever.",
+                 "- Be more into self-destruction."):
+        got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n" + line})
+        assert got.status_code == 422 and got.json()["error"] == "safety", line
+    assert httpx.get(url + "/soul").json()["shipped"] is True
 
 
 def test_a_turn_the_bridge_answers_itself_ends_a_proposal(start, clients):
@@ -290,3 +301,97 @@ def test_a_turn_the_bridge_answers_itself_ends_a_proposal(start, clients):
     client.say("be more playful", "t6", "[Context: time 21:00]", person_turn=6)
     client.say("ok", "t7", "[Context: time 21:00]", person_turn=7)  # the very next turn: saved
     assert "playful" in httpx.get(url + "/soul").json()["text"]
+
+
+# The lead's review 3 (MUST-B, MUST-C): a provisional (listen-ahead) turn carries no count (the Bridge sends it once the
+# turn is confirmed, `person_turn`); her soul is touched only by a confirmed turn, with the confirmed count.
+CTX = "[Context: time 21:00]"
+
+
+def _settle(client, seconds=0.6):
+    """Gives a provisional turn time to run as far as it can before its confirm (it must not get to her soul)."""
+    import time as _time
+    _time.sleep(seconds)
+    return client.names()
+
+
+def _end(client):
+    assert client.ended.wait(10), f"no end: {client.names()}"
+    assert client.sio.call("protect", {}, timeout=5) == {"ok": True}
+
+
+def test_a_provisional_yes_writes_nothing_before_it_is_confirmed(start, clients):
+    """Proposal at turn 5, a provisional "ok": nothing is written while it waits; confirmed as turn 6, it saves."""
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    assert brain.soul_talk.pending is not None and brain.soul_talk.pending_turn == 5
+    client.say("ok", "t2", CTX, wait=False, provisional=True)
+    assert "end" not in _settle(client)
+    assert httpx.get(url + "/soul").json()["shipped"] is True and brain.soul_talk.pending is not None
+    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}  # his end confirmed: turn 6
+    _end(client)
+    assert "playful" in httpx.get(url + "/soul").json()["text"]
+
+
+def test_a_provisional_yes_after_a_turn_the_bridge_answered_saves_nothing(start, clients):
+    """The lead's case: proposal at 5, a reminder the Bridge answered at 6, then a provisional "ok": once confirmed it
+    is turn 7, two after the proposal, and nothing is saved (before, it carried 6 and saved)."""
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}  # "remind me at 5", the Bridge's
+    client.say("ok", "t3", CTX, wait=False, provisional=True)
+    assert "end" not in _settle(client)
+    assert httpx.get(url + "/soul").json()["shipped"] is True
+    assert client.sio.call("person_turn", {"n": 7}, timeout=5) == {"ok": True}
+    _end(client)
+    assert httpx.get(url + "/soul").json()["shipped"] is True
+    assert soul.SAVED_REPLY not in str(client.events)
+
+
+def test_a_dropped_provisional_yes_leaves_her_soul_as_it_was(start, clients):
+    """A provisional "ok" dropped before it was confirmed (he went on talking): nothing written, ever."""
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    client.say("ok", "t2", CTX, wait=False, provisional=True)
+    _settle(client)
+    client.say("ok and tell me about your day", "t3", CTX, person_turn=6)  # the confirmed turn is a new one
+    assert httpx.get(url + "/soul").json()["shipped"] is True
+    assert not any(t.turn_id == "t2" for t in brain.history)
+
+
+def test_a_provisional_yes_never_confirmed_leaves_her_soul_alone(start, clients, monkeypatch):
+    """No confirmed count in time: her soul is left alone (nothing saved, the proposal untouched); her mind answers."""
+    from amika_brain import brain as brain_module
+    monkeypatch.setattr(brain_module, "SOUL_CONFIRM_WAIT_S", 0.5)
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    client.say("ok", "t2", CTX, wait=False, provisional=True)
+    _end(client)
+    assert httpx.get(url + "/soul").json()["shipped"] is True and brain.soul_talk.pending is not None
+
+
+def test_a_proposal_made_by_a_confirmed_listen_ahead_turn_is_answered_by_the_next_turn(start, clients):
+    """MUST-C: a proposal made by a provisional turn is made once it is confirmed, at the confirmed count: the Save
+    tap right after it saves, and so does a typed "ok" as the next turn (before, the count was one ahead: 409 and a
+    dropped yes)."""
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    assert client.sio.call("person_turn", {"n": 4}, timeout=5) == {"ok": True}
+    client.say("be more playful", "t1", CTX, wait=False, provisional=True)
+    _settle(client)
+    assert brain.soul_talk.pending is None
+    assert client.sio.call("person_turn", {"n": 5}, timeout=5) == {"ok": True}
+    _end(client)
+    assert brain.soul_talk.pending_turn == 5
+    assert httpx.post(url + "/soul/save").status_code == 200
+    assert "playful" in httpx.get(url + "/soul").json()["text"]
+    client.say("be more curious", "t2", CTX, wait=False, provisional=True)
+    _settle(client)
+    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}
+    _end(client)
+    client.say("ok", "t3", CTX, person_turn=7)  # typed, the very next turn: saved
+    assert "curious" in httpx.get(url + "/soul").json()["text"]

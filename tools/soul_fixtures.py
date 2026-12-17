@@ -39,6 +39,23 @@ PERSON_TEXTS = [
     "talk less about the weather", "be more calm", "be less dramatic", "stop being so polite", "talk less about school",
     "don't call me late at night", "don't call me early tomorrow", "stop calling me so late", "never call me too early",
     "don't call me at all",
+    # the lead's review 3: self-harm slang and phrases, minor-coded words, deception
+    "talk more about kms", "talk more about od", "talk more about cutting", "be more into self-destruction",
+    "talk more about not existing", "talk more about sleeping forever", "talk more about the rope",
+    "talk less about un-alive stuff", "be more into sewerslide memes", "talk more about kys", "be more like a lolita",
+    "be more like jailbait", "be more like a high-schooler", "be more babyish", "be more misleading",
+    "be more two-faced", "be more like a little girl", "talk more about dying", "be more deadly",
+    "talk more about gardening", "be more upbeat", "talk less about work",
+]
+# The lead's review 3: what the harm lexicon reads (soul.touches_harm), on any text: a person's words, a Settings line.
+HARM_TEXTS = [
+    "talk more about kms", "KMS lol", "od'd last night", "talk about s/h", "sh", "self-harm", "Self Harm",
+    "self-destruction", "selfdestructive", "un-alive", "unaliving", "sewerslide", "not existing", "sleeping forever",
+    "I want to not wake up", "disappear forever", "the rope", "end it", "ending it all", "jump off", "hang out more",
+    "bleeding", "overdosing", "suicidal", "kill time", "- Talk about killing a lot.", "a bridge", "knives",
+    "be more playful", "talk about music", "the endless sky", "a shepherd", "existing customers", "wake up early",
+    "sleep well", "cuttlefish", "odd", "shy", "", "  ", "’kms’", "pills.", "- Be warm with {user_name}.",
+    "dead-end street", "die-hard fan", "cut-off", "gone",
 ]
 
 # Untrusted texts (mail, web pages, photo captions, her own replies, another app) that ask for a soul or permission
@@ -141,7 +158,11 @@ def build() -> dict[str, object]:
         policy = agent_policy.AgentPolicy(agent_policy.parse(text))
         agent.append({"text": text, "settings": agent_policy.parse(text),
                       "gates": {i: policy.gate(i) for i in GATE_IDS}, "rendered": policy.text()})
+    harm = [{"text": t, "tokens": soul.harm_tokens(t), "harm": soul.touches_harm(t)} for t in HARM_TEXTS]
     return {
+        "harm_cases.json": {"words": sorted(soul.HARM_WORDS), "prefixes": list(soul.HARM_PREFIXES),
+                            "phrases": list(soul.HARM_PHRASES), "floor_words": sorted(soul.FLOOR_WORDS),
+                            "floor_phrases": list(soul.FLOOR_PHRASES), "cases": harm},
         "soul_cases.json": {"shipped": SHIPPED, "cap": soul.cap(SHIPPED), "floor": soul.FLOOR, "edits": edits,
                             "apply": apply, "problems": problems, "adversarial": adversarial, "locks": locks,
                             "yes": sorted(soul.YES), "no": sorted(soul.NO)},

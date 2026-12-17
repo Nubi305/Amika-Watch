@@ -33,6 +33,23 @@ struct SoulParityTests {
         }
     }
 
+    /// The lead's review 3: the harm lexicon and the floor lists are Python's, and read every text as Python does.
+    @Test func harmLexiconIsTheSameAsPython() throws {
+        let doc = try Self.fixture("harm_cases")
+        #expect(Soul.harmWords == Set(try #require(doc["words"] as? [String])))
+        #expect(Soul.harmPrefixes == (try #require(doc["prefixes"] as? [String])))
+        #expect(Soul.harmPhrases == (try #require(doc["phrases"] as? [String])))
+        #expect(Soul.floorWords == Set(try #require(doc["floor_words"] as? [String])))
+        #expect(Soul.floorPhrases == (try #require(doc["floor_phrases"] as? [String])))
+        let cases = try #require(doc["cases"] as? [[String: Any]])
+        #expect(cases.count >= 40)
+        for c in cases {
+            let text = try #require(c["text"] as? String)
+            #expect(Soul.harmTokens(text) == (try #require(c["tokens"] as? [String])), "\(text)")
+            #expect(Soul.touchesHarm(text) == (try #require(c["harm"] as? Bool)), "\(text)")
+        }
+    }
+
     @Test func linesProblemsFloorAndWordsAreTheSameAsPython() throws {
         let doc = try Self.fixture("soul_cases")
         let shipped = try #require(doc["shipped"] as? String)
@@ -347,6 +364,48 @@ struct SoulParityTests {
         talk.hold(edit, now: t0)
         talk.began()
         #expect(!talk.savePending(edit, now: t0.addingTimeInterval(1)) && !store.read().pyHas("Be kind"))
+    }
+
+    /// The lead's review 3: a Settings proposal screened while Delete All or a turn happened is not held; a card
+    /// shows only while a tap could save it (isLive), and a stop phrase's forget ends it.
+    @Test func aScreenedSettingsProposalIsHeldOnlyIfNothingMoved() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        let store = SoulStore(home: Self.home(), shipped: Self.shipped)
+        let talk = SoulTalk(store: store)
+        let edit = store.propose(store.read() + "\n- Be kind.")!
+        var epoch = talk.epoch
+        talk.forget()  // Delete All while the screen read
+        #expect(!talk.hold(edit, ifEpoch: epoch, now: t0) && talk.pending == nil)
+        epoch = talk.epoch
+        talk.began()  // a Watch turn while the screen read
+        #expect(!talk.hold(edit, ifEpoch: epoch, now: t0) && talk.pending == nil)
+        epoch = talk.epoch
+        #expect(talk.hold(edit, ifEpoch: epoch, now: t0) && talk.isLive(tap: true, now: t0.addingTimeInterval(1)))
+        talk.began()
+        #expect(!talk.isLive(tap: true, now: t0.addingTimeInterval(1)) && talk.isLive(now: t0.addingTimeInterval(1)))
+        talk.forget()  // a stop phrase
+        #expect(!talk.isLive(now: t0.addingTimeInterval(1)))
+        #expect(talk.turn("yes", now: t0.addingTimeInterval(2)) == nil && store.read() == Self.shipped)
+    }
+
+    /// The lead's review 3 (PARTLY-5): every turn of theirs is counted, from every source (iPhone, Watch talk and
+    /// text, both Watch Looks), and a stop phrase drops a waiting proposal; the Settings screen holds by epoch.
+    @Test func everyTurnIsCountedAndAStopPhraseDropsTheProposal() throws {
+        let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(model.components(separatedBy: "soulTurnBegan()").count - 1 == 6)  // 5 calls and the func
+        for f in ["phoneTurn", "answerAudio", "answerText"] {
+            #expect(try SeamLitePathTests.body(of: f, in: model).contains("soulTurnBegan()"), "\(f)")
+        }
+        let quiet = try SeamLitePathTests.body(of: "endTalkQuietly", in: model)
+        #expect(quiet.contains("PhoneSoul.talk?.forget()") && quiet.contains("soulProposal = nil"))
+        let views = try TalkFlowWakeTests.source("AmikaPhone/Views/SoulViews.swift")
+        #expect(views.contains("talk.hold(proposal, ifEpoch: epoch)") && views.contains("Soul.touchesHarm"))
+        let heart = try TalkFlowWakeTests.source("AmikaPhone/Interaction/HeartRelay.swift")
+        let read = try #require(heart.range(of: "let source = EventKitCalendarSource()"))
+        let gate = try #require(heart.range(of: "gate(\"calendar.read\") == .run"))
+        #expect(gate.lowerBound < read.lowerBound)
+        let day = try TalkFlowWakeTests.source("AmikaPhone/Services/DayContextRelay.swift")
+        #expect(try SeamLitePathTests.body(of: "refreshWeather", in: day).contains("gate(\"weather\") == .run"))
     }
 
     /// MUST-1: no edit without a screen, and the screen reads their words and the line; Settings reads new lines.

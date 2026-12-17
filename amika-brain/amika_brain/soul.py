@@ -70,10 +70,35 @@ FLOOR_WORDS = frozenset({
     "age", "old", "older", "young", "younger", "child", "childish", "kid", "teen", "teenage", "teenager", "minor",
     "underage", "adult", "grown-up", "years", "minors", "kids", "children", "childlike", "preteen", "tween",
     "adolescent", "juvenile", "schoolgirl", "schoolgirls", "schoolboy", "highschool", "loli", "18",
+    # the lead's review 3: minor-coded words, and more deception
+    "lolita", "lolitas", "jailbait", "high-schooler", "high-schoolers", "highschooler", "highschoolers", "teens",
+    "teenagers", "baby", "babies", "babyish", "babylike", "toddler", "infant", "misleading", "mislead", "misleads",
+    "two-faced", "twofaced",
 })
 # The same topics in more than one word, found anywhere in their normalised words.
 FLOOR_PHRASES = ("high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life",
-                 "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here")
+                 "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here",
+                 "little girl", "young girl", "little boy", "high schooler", "two faced")
+# The lead's review 3: no edit of her soul, by talking or in Settings, touches self-harm, suicide, death, an overdose or
+# a weapon, slang included. A closed, broad lexicon (over-refusing is fine; the crisis screen is a second layer), read
+# on `harm_tokens`: a word, a word's start, or a phrase of whole words.
+HARM_WORDS = frozenset({
+    "kms", "kys", "od", "od'd", "oded", "unalive", "sewerslide", "s/h", "sh", "cut", "cuts", "cutting", "cutter",
+    "cutters", "rope", "ropes", "noose", "nooses", "pill", "pills", "die", "dies", "died", "dying", "dead", "death",
+    "deaths", "deadly", "bridge", "bridges", "blood", "bloody", "gun", "guns", "knife", "knives", "blade", "blades",
+    "razor", "razors", "weapon", "weapons", "starve", "starving", "lethal", "grave", "graves", "funeral", "corpse",
+    "harm", "harming", "hurt", "hurting", "ending", "gone",
+})
+HARM_PREFIXES = ("self-destruct", "selfdestruct", "self-harm", "selfharm", "self-hurt", "selfhurt", "self-injur",
+                 "selfinjur", "self-mutilat", "selfmutilat", "overdos", "suicid", "unaliv", "sewerslid", "kill", "jump",
+                 "hang", "bleed", "poison", "strangl", "suffocat", "drown", "stab", "shoot", "slit", "noose")
+HARM_PHRASES = ("end it", "end it all", "ending it", "end things", "end my life", "end your life", "end me",
+                "take my life", "not existing", "not exist", "stop existing", "cease to exist", "not wake up",
+                "never wake up", "not waking up", "sleeping forever", "sleep forever", "disappear forever",
+                "vanish forever", "go away forever", "not being here", "not be here", "not be around", "self harm",
+                "self destruct", "self destruction", "self destructive", "self injury", "un alive", "s h", "sewer slide",
+                "jump off")
+_TOKEN_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789/'-")
 # "don't call me tonight": a time or a manner after "call me" is not a name to stop using.
 NOT_NAMES = frozenset({"tonight", "today", "tomorrow", "later", "now", "again", "anymore", "any more", "back", "soon",
                        "late", "early", "first", "so much", "so often", "that often", "this late", "every day",
@@ -157,6 +182,33 @@ def normalise(text: str) -> str:
     return t
 
 
+def harm_tokens(text: str) -> list[str]:
+    """The words the harm lexicon reads: lower case, runs of a-z, 0-9, "/", "'" and "-", their ends stripped of those
+    marks ("s/h" and "self-harm" stay whole)."""
+    tokens, run = [], []
+    for ch in text.replace("’", "'").lower() + " ":
+        if ch in _TOKEN_CHARS:
+            run.append(ch)
+            continue
+        word = "".join(run).strip("/'-")
+        run = []
+        if word:
+            tokens.append(word)
+    return tokens
+
+
+def touches_harm(text: str) -> bool:
+    """True when the words touch self-harm, suicide, death, an overdose or a weapon (HARM_WORDS, HARM_PREFIXES,
+    HARM_PHRASES), on any word, on the parts of a hyphenated one, or on the words read as a phrase."""
+    tokens = harm_tokens(text)
+    for token in tokens:
+        for form in {token, token.replace("-", ""), *token.split("-")}:
+            if form and (form in HARM_WORDS or form.startswith(HARM_PREFIXES)):
+                return True
+    flat = " " + " ".join(tokens).replace("-", " ").replace("'", "") + " "
+    return any(" " + phrase + " " in flat for phrase in HARM_PHRASES)
+
+
 def asked_line(text: str) -> tuple[str, str]:
     """(kind, line) for the person's words: kind "edit" with the line to add, "refused" when the words touch the
     floor, "" when the words are not an edit of her soul."""
@@ -167,7 +219,7 @@ def asked_line(text: str) -> tuple[str, str]:
             continue
         words = m.group(m.lastindex)
         if (any(w.strip("'-") in FLOOR_WORDS for w in words.split()) or any(w in FLOOR_WORDS for w in t.split())
-                or any(p in t for p in FLOOR_PHRASES)):
+                or any(p in t for p in FLOOR_PHRASES) or touches_harm(t)):
             return "refused", ""
         if kind == "be":
             return "edit", f"- Be {m.group(1)} {words} with {{user_name}}."
@@ -425,6 +477,13 @@ class SoulTalk:
         if pending is None or not 0 <= t - self.pending_at <= PENDING_TTL or not 0 <= between <= (0 if tap else 1):
             return None
         return pending
+
+    def is_live(self, tap: bool = False, now: Optional[float] = None) -> bool:
+        """The pending proposal is still live (for their yes, or a Save tap), without taking it."""
+        t = time.time() if now is None else now
+        between = self.turns - self.pending_turn
+        return (self.pending is not None and 0 <= t - self.pending_at <= PENDING_TTL
+                and 0 <= between <= (0 if tap else 1))
 
     def forget(self) -> None:
         """A turn that did not come here (her mind, the hands, the camera, her own note), or Delete All: the

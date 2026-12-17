@@ -498,6 +498,7 @@ final class PhoneModel {
                 if case .look(let side) = SpokenRequest.route(request.text) {
                     // A Watch Look holds the turn door as a Watch Talk does (36-3). No screen: SpokenRequest.route makes
                     // a Look only of a fixed command ("look at me"), nothing of his own to read.
+                    self.soulTurnBegan()  // a Look is a turn of theirs: a waiting soul proposal does not outlive it
                     self.watchTurns.begin(request.id, now: Date())
                     defer { self.watchTurns.end(request.id) }
                     await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
@@ -559,6 +560,7 @@ final class PhoneModel {
                     await AmikaNotifications.shared.requestLook(ask)
                     return
                 }
+                self.soulTurnBegan()  // the Watch's Look button: a turn of theirs, counted for SOUL.md
                 self.watchTurns.begin(ask.id, now: Date())  // the Watch's Look button holds the turn door too (36-3)
                 defer { self.watchTurns.end(ask.id) }
                 if await lookAsHerTurn(ask) { return }  // docs/LOOK.md: she answers, in her voice
@@ -667,6 +669,7 @@ final class PhoneModel {
         guard !gone(id) else { return }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
+        soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }
@@ -744,6 +747,7 @@ final class PhoneModel {
         guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: text) }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
+        soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         await screenFirst(id, text).value  // told before her first word (round 32-5)
@@ -1711,7 +1715,7 @@ extension PhoneModel {
         busyNotice.turnTaken()  // a turn is taken: the notice from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
-        PhoneSoul.talk?.began()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
+        soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
         defer { intentTurns[id] = nil }
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
@@ -1857,10 +1861,20 @@ extension PhoneModel {
         PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)
     }
 
+    /// SOUL.md (the lead's review 3): a turn of theirs began, from any source (the iPhone, the Watch, a Look): counted,
+    /// so a proposal lives one turn; the card of one no tap can save any more goes.
+    private func soulTurnBegan() {
+        guard let talk = PhoneSoul.talk else { return }
+        talk.began()
+        if soulProposal != nil, !talk.isLive(tap: true) { soulProposal = nil }
+    }
+
     /// A stop phrase took the turn (StopPhrase): her voice stops, a short haptic here, and on a Watch turn the end of a
     /// stopped turn (StopEnding), which the Watch already takes as Stop. Nothing is shown in Chat or kept.
     private func endTalkQuietly(_ stop: StopPhrase.Outcome, id: String, sessionId: String, fromWatch: Bool) {
         PhoneBrain.shared.untimed(id)
+        PhoneSoul.talk?.forget()  // the lead's review 3: a stop phrase ends a waiting soul proposal; "yes" after it saves nothing
+        soulProposal = nil
         if streaming.isBusy { stopAmika() }
         if fromWatch {
             connectivity.send(.talkReply(StopEnding.watchMessage(stop, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))

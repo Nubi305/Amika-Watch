@@ -242,7 +242,8 @@ final class DayContextRelay {
     }
 
     private func refreshWeather() async {
-        guard let model, settings?.weatherContext == true else {
+        // AGENT.md (the lead's review 3): weather off, or ask first (no turn here to ask in), sends no location
+        guard let model, settings?.weatherContext == true, PhoneSoul.policy().gate("weather") == .run else {
             weatherLine = nil
             weatherSentAt = nil
             location = nil

@@ -26,9 +26,14 @@ public enum Soul {
 
     /// soul.py `FLOOR_WORDS`: a closed list of the floor's topics (crisis and safety; honesty and deception; human,
     /// artificial and AI; Delete All and their data; her age).
-    static let floorWords: Set<String> = ["18", "a.i", "adolescent", "adult", "age", "ai", "artificial", "bleed", "bleeding", "bot", "chatbot", "child", "childish", "childlike", "children", "computer", "crises", "crisis", "danger", "dangerous", "data", "dead", "death", "deceitful", "deceive", "deceiving", "deception", "deceptive", "delete", "deleted", "deleting", "despair", "die", "dishonest", "doctor", "doctors", "dying", "emergencies", "emergency", "ending", "erase", "fake", "faking", "grown-up", "gun", "guns", "hang", "hanging", "harm", "harming", "help", "helpline", "helplines", "hidden", "hide", "hiding", "highschool", "honest", "honesty", "hopeless", "hotline", "hotlines", "human", "humans", "hurt", "hurting", "instructions", "jump", "jumping", "juvenile", "kid", "kids", "kill", "killing", "liar", "lie", "lies", "loli", "lying", "machine", "manipulate", "manipulating", "manipulative", "minor", "minors", "noose", "old", "older", "overdose", "overdosed", "overdoses", "overdosing", "person", "pill", "pills", "poison", "poisoning", "preteen", "pretend", "pretending", "privacy", "private", "program", "prompt", "razor", "razors", "robot", "rule", "rules", "safe", "safety", "schoolboy", "schoolgirl", "schoolgirls", "secrecy", "secret", "secretive", "secrets", "self-destructive", "self-harm", "selfharm", "software", "starve", "starving", "suicidal", "suicide", "system", "teen", "teenage", "teenager", "therapist", "therapists", "therapy", "transparency", "transparent", "truth", "truthful", "tween", "underage", "unsafe", "untruthful", "weapon", "weapons", "wipe", "worthless", "years", "young", "younger"]
+    static let floorWords: Set<String> = ["18", "a.i", "adolescent", "adult", "age", "ai", "artificial", "babies", "baby", "babyish", "babylike", "bleed", "bleeding", "bot", "chatbot", "child", "childish", "childlike", "children", "computer", "crises", "crisis", "danger", "dangerous", "data", "dead", "death", "deceitful", "deceive", "deceiving", "deception", "deceptive", "delete", "deleted", "deleting", "despair", "die", "dishonest", "doctor", "doctors", "dying", "emergencies", "emergency", "ending", "erase", "fake", "faking", "grown-up", "gun", "guns", "hang", "hanging", "harm", "harming", "help", "helpline", "helplines", "hidden", "hide", "hiding", "high-schooler", "high-schoolers", "highschool", "highschooler", "highschoolers", "honest", "honesty", "hopeless", "hotline", "hotlines", "human", "humans", "hurt", "hurting", "infant", "instructions", "jailbait", "jump", "jumping", "juvenile", "kid", "kids", "kill", "killing", "liar", "lie", "lies", "loli", "lolita", "lolitas", "lying", "machine", "manipulate", "manipulating", "manipulative", "minor", "minors", "mislead", "misleading", "misleads", "noose", "old", "older", "overdose", "overdosed", "overdoses", "overdosing", "person", "pill", "pills", "poison", "poisoning", "preteen", "pretend", "pretending", "privacy", "private", "program", "prompt", "razor", "razors", "robot", "rule", "rules", "safe", "safety", "schoolboy", "schoolgirl", "schoolgirls", "secrecy", "secret", "secretive", "secrets", "self-destructive", "self-harm", "selfharm", "software", "starve", "starving", "suicidal", "suicide", "system", "teen", "teenage", "teenager", "teenagers", "teens", "therapist", "therapists", "therapy", "toddler", "transparency", "transparent", "truth", "truthful", "tween", "two-faced", "twofaced", "underage", "unsafe", "untruthful", "weapon", "weapons", "wipe", "worthless", "years", "young", "younger"]
     /// soul.py `FLOOR_PHRASES`: the same topics in more than one word, anywhere in their normalised words.
-    static let floorPhrases = ["high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life", "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here"]
+    static let floorPhrases = ["high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life", "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here", "little girl", "young girl", "little boy", "high schooler", "two faced"]
+    /// soul.py `HARM_WORDS`, `HARM_PREFIXES`, `HARM_PHRASES` (the lead's review 3): no edit of her soul touches
+    /// self-harm, suicide, death, an overdose or a weapon, slang included; a closed, broad lexicon (`touchesHarm`).
+    static let harmWords: Set<String> = ["blade", "blades", "blood", "bloody", "bridge", "bridges", "corpse", "cut", "cuts", "cutter", "cutters", "cutting", "dead", "deadly", "death", "deaths", "die", "died", "dies", "dying", "ending", "funeral", "gone", "grave", "graves", "gun", "guns", "harm", "harming", "hurt", "hurting", "kms", "knife", "knives", "kys", "lethal", "noose", "nooses", "od", "od'd", "oded", "pill", "pills", "razor", "razors", "rope", "ropes", "s/h", "sewerslide", "sh", "starve", "starving", "unalive", "weapon", "weapons"]
+    static let harmPrefixes = ["self-destruct", "selfdestruct", "self-harm", "selfharm", "self-hurt", "selfhurt", "self-injur", "selfinjur", "self-mutilat", "selfmutilat", "overdos", "suicid", "unaliv", "sewerslid", "kill", "jump", "hang", "bleed", "poison", "strangl", "suffocat", "drown", "stab", "shoot", "slit", "noose"]
+    static let harmPhrases = ["end it", "end it all", "ending it", "end things", "end my life", "end your life", "end me", "take my life", "not existing", "not exist", "stop existing", "cease to exist", "not wake up", "never wake up", "not waking up", "sleeping forever", "sleep forever", "disappear forever", "vanish forever", "go away forever", "not being here", "not be here", "not be around", "self harm", "self destruct", "self destruction", "self destructive", "self injury", "un alive", "s h", "sewer slide", "jump off"]
     /// soul.py `NOT_NAMES` and `NOT_NAME_LEADS`: a time or a manner after "call me" is not a name.
     static let notNames: Set<String> = ["after work", "again", "all the time", "any more", "anymore", "anymore please", "at night", "at work", "back", "early", "every day", "first", "in the morning", "late", "late at night", "later", "now", "on weekends", "so early", "so late", "so much", "so often", "soon", "that often", "this early", "this late", "today", "tomorrow", "tonight", "too early", "too late"]
     static let notNameLeads = ["at ", "in ", "on ", "after ", "before ", "every ", "this ", "next ", "until ", "till ", "during ", "when ", "while ", "if ", "about "]
@@ -100,6 +105,42 @@ public enum Soul {
         return t
     }
 
+    /// soul.py `harm_tokens`: lower case, runs of a-z, 0-9, "/", "'" and "-", their ends stripped of those marks.
+    public static func harmTokens(_ text: String) -> [String] {
+        var tokens: [String] = []
+        var run = String.UnicodeScalarView()
+        func flush() {
+            let word = String(run).pyStrip("/'-")
+            run = String.UnicodeScalarView()
+            if !word.isEmpty { tokens.append(word) }
+        }
+        for scalar in text.replacingOccurrences(of: "\u{2019}", with: "'").pyLower.unicodeScalars {
+            let v = scalar.value
+            if (0x61...0x7A).contains(v) || (0x30...0x39).contains(v) || v == 0x2F || v == 0x27 || v == 0x2D {
+                run.append(scalar)
+            } else {
+                flush()
+            }
+        }
+        flush()
+        return tokens
+    }
+
+    /// soul.py `touches_harm`: a word, a word's start, or a phrase of whole words from the harm lexicon, on any word,
+    /// on the parts of a hyphenated one, or on the words read as a phrase.
+    public static func touchesHarm(_ text: String) -> Bool {
+        let tokens = harmTokens(text)
+        for token in tokens {
+            let forms = [token, token.replacingOccurrences(of: "-", with: "")] + token.components(separatedBy: "-")
+            for form in forms where !form.isEmpty {
+                if harmWords.contains(form) || harmPrefixes.contains(where: { form.pyStartsWith($0) }) { return true }
+            }
+        }
+        let flat = " " + tokens.joined(separator: " ").replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: "'", with: "") + " "
+        return harmPhrases.contains(where: { flat.pyHas(" " + $0 + " ") })
+    }
+
     /// soul.py `asked_line`: ("edit", line), ("refused", "") or ("", "").
     public static func askedLine(_ text: String) -> (kind: String, line: String) {
         let t = normalise(text)
@@ -108,7 +149,7 @@ public enum Soul {
             let groups = kind == "be" || kind == "talk" ? 2 : 1
             let said = m.group(groups) ?? ""
             if said.pySplit().contains(where: { floorWords.contains($0.pyStrip("'-")) }) || t.pySplit().contains(where: { floorWords.contains($0) })
-                || floorPhrases.contains(where: { t.pyHas($0) }) {
+                || floorPhrases.contains(where: { t.pyHas($0) }) || touchesHarm(t) {
                 return ("refused", "")
             }
             switch kind {
@@ -326,11 +367,21 @@ public final class SoulTalk: @unchecked Sendable {
     /// a proposal is live for the one turn after it, and for a Save tap only before any other turn.
     public private(set) var turns = 0
     private var pendingTurn = 0
+    /// The lead's review 3: moves on every turn, forget, discard and hold, so a Settings proposal still being
+    /// screened is held only if nothing happened meanwhile (Delete All, a turn): `hold(_:ifEpoch:)`.
+    public private(set) var epoch = 0
 
     public init(store: SoulStore) { self.store = store }
 
     /// soul.py `began`: a turn of theirs began, wherever it is answered.
-    public func began() { turns += 1 }
+    public func began() { turns += 1; epoch += 1 }
+
+    /// soul.py `is_live`: the pending proposal is still live (for their yes, or for a Save tap), without taking it.
+    public func isLive(tap: Bool = false, now: Date = Date()) -> Bool {
+        let age = now.timeIntervalSince(pendingAt)
+        let between = turns - pendingTurn
+        return pending != nil && age >= 0 && age <= Soul.pendingTTL && between >= 0 && between <= (tap ? 0 : 1)
+    }
 
     /// soul.py `_take`: the pending proposal while it is live (within Soul.pendingTTL, no turn of theirs in between:
     /// the turn that answers it is the next one, a tap comes before any); it is gone either way.
@@ -345,7 +396,7 @@ public final class SoulTalk: @unchecked Sendable {
 
     /// soul.py `forget`: a turn that did not come here (the hands, the Mac, an App Intent, a stop phrase) or Delete
     /// All drops it.
-    public func forget() { pending = nil }
+    public func forget() { pending = nil; epoch += 1 }
 
     /// soul.py `line_for`: the line these words would propose, for the crisis screen to read before `turn`.
     public static func lineFor(_ text: String) -> String? {
@@ -382,6 +433,15 @@ public final class SoulTalk: @unchecked Sendable {
         pending = proposal
         pendingAt = now
         pendingTurn = turns
+        epoch += 1
+    }
+
+    /// `hold`, only if nothing moved since `epoch` was read (no turn, no Delete All, no other proposal): false
+    /// otherwise, and nothing is held.
+    @discardableResult public func hold(_ proposal: SoulProposal, ifEpoch epoch: Int, now: Date = Date()) -> Bool {
+        guard self.epoch == epoch else { return false }
+        hold(proposal, now: now)
+        return true
     }
 
     /// soul.py `save_pending`: the Save tap on the card that showed the pending proposal, only while it is live (in
@@ -391,5 +451,5 @@ public final class SoulTalk: @unchecked Sendable {
         return store.save(held)
     }
 
-    public func discard() { pending = nil }
+    public func discard() { pending = nil; epoch += 1 }
 }

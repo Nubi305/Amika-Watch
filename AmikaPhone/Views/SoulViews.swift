@@ -127,15 +127,25 @@ struct SoulScreen: View {
             return
         }
         // The lead's review 2: no line the crisis screen flags is ever written. Its new lines are screened first.
+        // The lead's review 3: a line touching self-harm, suicide, death, an overdose or a weapon is refused by the
+        // lexicon first (Soul.touchesHarm, as on the Mac), whatever the screen would say.
         let fresh = Soul.newLines(store.read(), text), screen = PhoneCrisisScreen.shared
+        guard !fresh.contains(where: Soul.touchesHarm) else {
+            note = Soul.problemText["safety"] ?? "This can't be saved."
+            return
+        }
+        let epoch = talk.epoch  // Delete All or a turn while the screen reads: nothing is held after it
         Task {
             let flagged = await Task.detached { fresh.contains { screen.flags($0) } }.value
             guard !flagged else {
                 note = Soul.problemText["safety"] ?? "This can't be saved."
                 return
             }
+            guard talk.hold(proposal, ifEpoch: epoch) else {
+                note = "Nothing was held: something changed while it was being checked. Try again."
+                return
+            }
             note = ""
-            talk.hold(proposal)
             model.soulProposal = proposal
         }
     }

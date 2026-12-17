@@ -417,12 +417,14 @@ class LiveOpenAmika:
         """The brain `message` for a turn. When she was cut off mid-reply, her last words ride along once
         (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where. `image`: a
         Look's photo for amika-brain (base64 JPEG, this message only; docs/LOOK.md)."""
-        payload = {"text": text, "turn_id": turn.turn_id, "context": context_line, "channel": "", "voice": True,
-                   "person_turn": self.person_turns}
+        payload = {"text": text, "turn_id": turn.turn_id, "context": context_line, "channel": "", "voice": True}
         if image:
             payload["image"] = image
         if provisional:  # listen-ahead: her brain marks no follow-up before `protect`, and a drop leaves no trace
             payload["provisional"] = True
+        else:  # a provisional turn is not counted yet: its count comes once it is confirmed (`person_turn`), so a
+            # soul proposal is answered by the confirmed count, never the one before it (the lead's review 3)
+            payload["person_turn"] = self.person_turns
         if self._interrupted_partial:
             payload["my_partial"], self._interrupted_partial = self._interrupted_partial, ""
         return payload

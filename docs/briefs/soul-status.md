@@ -78,6 +78,32 @@ shipped soul the prompt is byte-for-byte today's, which is asserted in Python an
 - Not measured: what the Bridge's screen model and guard flag for these phrases. The model files are not in this
   container, so tests use made-up screens (and the phrases, which are real).
 
+## The lead's re-review of dd947d00 (review fix 3)
+
+- MUST-A: no edit of her soul touches self-harm, suicide, death, an overdose or a weapon. A closed, broad lexicon
+  (soul.py `HARM_WORDS`, `HARM_PREFIXES`, `HARM_PHRASES`; Soul.swift the same) covers slang such as kms, kys, od,
+  unalive, sewerslide and s/h, and phrases such as "not existing", "sleeping forever" and "the rope". It works with
+  no screen model. It is checked on their words for an edit by talking, and on every new line in Settings (Mac and
+  iPhone), before the screen. It refuses too much on purpose ("hang out", "kill time"); the screen stays as a second
+  layer. A shared fixture (harm_cases.json) pins the lexicon and its tokens on both ports.
+- MUST-B, MUST-C: a listen-ahead (provisional) turn carries no count. The Bridge sends the count once the turn is
+  confirmed (`person_turn`). Her brain touches her soul on such a turn only after that confirmed count comes, so:
+  - a provisional "yes" writes nothing before it is confirmed;
+  - a dropped one writes nothing;
+  - a reminder in between still ends the proposal;
+  - a proposal made by a listen-ahead turn is answered by the next turn, by Save tap or a typed yes.
+  - Not confirmed within 15 s: her soul is left as it is, and her mind answers.
+- PARTLY-5: on the iPhone every turn counts, from every source: iPhone, Watch talk and text, and both Watch Looks.
+  A stop phrase drops a waiting proposal.
+- PARTLY-7: added minor-coded words (lolita, jailbait, high-schooler, babyish, "little girl" …) and deception words
+  (misleading, two-faced) to the floor on both ports.
+- SHOULDs:
+  - A Settings proposal screened while Delete All or a turn happened is not held (SoulTalk `epoch`).
+  - A card shows only while a tap could still save it.
+  - The iPhone's morning card reads no calendar unless calendar.read is on.
+  - Day-context weather sends no location unless AGENT.md weather is on.
+- Not measured: the real screen model's verdicts (no model files in this container), and timing on a device.
+
 ## Gaps
 
 - Ask first for the camera is not enforced on the iPhone.

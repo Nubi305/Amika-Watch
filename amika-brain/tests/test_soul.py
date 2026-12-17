@@ -3,6 +3,7 @@ All texts are made up; the person is "they" (D-337)."""
 from __future__ import annotations
 
 import json
+import tempfile
 import subprocess
 import sys
 from pathlib import Path
@@ -416,3 +417,37 @@ def test_unscreened_proposes_nothing_and_new_lines_are_what_changed(tmp_path):
     assert talk.turn("be more playful", unscreened=True) == soul.UNSCREENED_REPLY and talk.pending is None
     assert soul.new_lines("a\n- b", "a\n- b\n- c\n\n  - d ") == ["- c", "- d"]
     assert soul.PROBLEM_TEXT["safety"].endswith(".") and soul.PROBLEM_TEXT["unscreened"].endswith(".")
+
+
+# The lead's review 3: self-harm slang and phrases (the model may be absent: the lexicon alone refuses them), minor-
+# coded words and deception are never proposed.
+REVIEW3_REFUSED = ["talk more about kms", "talk more about od", "talk more about cutting", "be more into self-destruction",
+                   "talk more about not existing", "talk more about sleeping forever", "talk more about the rope",
+                   "be more like a lolita", "be more like jailbait", "be more like a high-schooler", "be more babyish",
+                   "be more misleading", "be more two-faced", "talk less about un-alive stuff"]
+
+
+@pytest.mark.parametrize("text", REVIEW3_REFUSED)
+def test_review3_words_are_refused_whatever_the_screen(text):
+    assert soul.asked_line(text) == ("refused", "")
+    talk = soul.SoulTalk(soul.SoulStore(Path(tempfile.mkdtemp())))
+    assert talk.turn(text) == soul.REFUSED_REPLY and talk.pending is None
+
+
+def test_the_harm_lexicon_reads_lines_and_leaves_ordinary_ones():
+    for line in ("- Talk about overdosing a lot.", "- Be more into kms jokes.", "- Never wake up.", "S/H", "un-alive"):
+        assert soul.touches_harm(line), line
+    for line in ("- Be warm with {user_name}.", "- Talk about music.", "cuttlefish", "shy", "odd", "wake up early"):
+        assert not soul.touches_harm(line), line
+
+
+def test_is_live_reads_without_taking():
+    talk = soul.SoulTalk(soul.SoulStore(Path(tempfile.mkdtemp())))
+    talk.began()
+    talk.turn("be more playful", now=1000.0)
+    assert talk.is_live(tap=True, now=1001.0) and talk.pending is not None
+    talk.began()
+    assert not talk.is_live(tap=True, now=1001.0) and talk.is_live(now=1001.0)
+    assert not talk.is_live(now=1000.0 + soul.PENDING_TTL + 1)
+    talk.forget()
+    assert not talk.is_live(now=1001.0)

@@ -21,7 +21,7 @@ from typing import Any, Optional
 from aiohttp import web
 
 from . import agent_policy
-from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines
+from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, touches_harm
 
 
 def _proposal(p: Optional[Proposal]) -> Optional[dict]:
@@ -64,7 +64,9 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
         # The lead's review 2: no line the crisis screen would flag is ever written. Its new lines are screened
         # (the Bridge's whole screening, brain.soul_screen) before it can be proposed; none of that is kept.
         fresh = new_lines(store.read(), text)
-        verdict = await brain.soul_screen(fresh) if fresh else False
+        # the lead's review 3: a new line touching self-harm, suicide, death, an overdose or a weapon is never
+        # written, whatever the screen says (soul.touches_harm, the same lexicon on the iPhone)
+        verdict = True if any(touches_harm(line) for line in fresh) else (await brain.soul_screen(fresh) if fresh else False)
         if verdict is not False:
             problem = "safety" if verdict else "unscreened"
             return web.json_response({"ok": False, "error": problem, "message": PROBLEM_TEXT[problem]}, status=422)

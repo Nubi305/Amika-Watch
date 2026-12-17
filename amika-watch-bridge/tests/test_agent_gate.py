@@ -254,6 +254,8 @@ def test_the_live_link_tells_the_count_and_answers_her_brains_screen(make_client
     assert live.person_turn() == 1 and live.person_turn() == 2  # not linked: counted, nothing sent
     from bridge.openamika_live import _Turn
     assert live._message("hi", _Turn("t1", 0.0), "")["person_turn"] == 2
+    # the lead's review 3: a provisional turn carries no count; its count is told once it is confirmed
+    assert "person_turn" not in live._message("hi", _Turn("t2", 0.0), "", provisional=True)
     assert asyncio.run(live._screen_for_brain({"text": "be more playful"})) == {"screened": False}  # no screen yet
 
     async def broken(_text):
