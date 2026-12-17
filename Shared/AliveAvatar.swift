@@ -225,11 +225,34 @@ final class AliveDirectorBox {
 }
 
 /// Reduce Motion, Always On (luminance reduced), Low Power: from the environment and the system.
+/// And care (a crisis episode: AliveCareSource), so every face and body keeps the calm idle through it.
 struct AliveEnvironment {
+    @MainActor
     static func conditions(reduceMotion: Bool, luminanceReduced: Bool) -> AliveConditions {
         AliveConditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
-                        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+                        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, care: AliveCareSource.now)
     }
+}
+
+/// Whether a crisis episode holds now, for her face and body (AliveConditions.care: no clips, no cues, only the calm
+/// idle). Each app gives its reading: the iPhone its speaks-first ledger's care hold (set as a turn is screened, at
+/// its start), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
+/// `refresh()` reads it again at the next frame (a turn was just screened). No reading (the Watch): never care.
+@MainActor
+enum AliveCareSource {
+    static var reading: (@MainActor () -> Bool)?
+    private static var cached = false
+    private static var readAt = Date.distantPast
+
+    static var now: Bool {
+        if Date().timeIntervalSince(readAt) >= 1 || Date() < readAt {
+            cached = reading?() ?? false
+            readAt = Date()
+        }
+        return cached
+    }
+
+    static func refresh() { readAt = .distantPast }
 }
 
 /// The drawn Amika, alive.

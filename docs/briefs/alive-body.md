@@ -175,3 +175,20 @@ better"). The arm-sprite `gestures` from the first step-5 pass are gone; in thei
 
 Not measured: frame time. Not tested here: the app code (the feathered head, the Chat cues) compiles only on the
 lead's Compile. Waits on the lead: the Compile at this sha, and a pack with clips.
+
+## Step 5c (the lead's review of steps 4–5b)
+
+1. Care in the apps: `AliveEnvironment.conditions` passes `care` from `AliveCareSource`. On the iPhone it reads
+   `AliveConditions.care(ledger:)`, which is `SpeaksFirstLedger.careHold` (the review named `careEpisode`, which does
+   not exist on this branch or the lead's; `careHold` is the same span: from a flagged turn until one read in full and
+   clear), refreshed after each screening. On the Mac it reads her last reply's care notice. Tested with the real
+   ledger (BodyClipTests `careFromTheRealLedgerStopsEveryClipAndCue`).
+2. Clip memory: `ClipFrameCache` (AmikaCore, the cap tested) behind `AliveClipCache` in the apps: the frame drawn and
+   3 ahead, played frames dropped, 64 MB, emptied when a clip ends, on reload and on a memory warning. A frame that
+   fails to decode holds the last good one. `ArtPack.manifest(target:)` drops a clip whose frames the pack lacks.
+3. The head on a clip blends by angle and neck point (Swift and art/bodyrig.py), keeping its size.
+4. A skinned arm's layer is clipped to `ArmSkin.reach` before its shader runs.
+5. Thinking cues the chin only after 1.5 s of thought.
+
+Not measured: frame time (the simulator has no pack with clips or skinned arms, so the probe draws the vector body).
+The app code compiles only on the Compile dispatched for this step.

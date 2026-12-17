@@ -147,7 +147,10 @@ struct BodyClipTests {
 
     @Test func touchesThanksAndThinkingBringTheirClips() {
         #expect(Self.starts(Self.play(.idle, seconds: 4, touches: [1])).map(\.name) == [.chest])
-        #expect(Self.starts(Self.play(.idle, seconds: 6, states: [(1, .thinking)])).map(\.name) == [.chin])
+        let thinking = Self.starts(Self.play(.idle, seconds: 6, states: [(1, .thinking)]))
+        #expect(thinking.map(\.name) == [.chin] && abs(thinking[0].t - (1 + BodyLife.thinkingCueAfter)) < 0.05)
+        // A short think (an answer in a second) brings nothing.
+        #expect(Self.play(.idle, seconds: 6, states: [(1, .thinking), (2, .talking)]).allSatisfy { $0.frame.body.clip == nil })
         #expect(Self.starts(Self.play(seconds: 4, cues: [(1, .dontKnow)])).map(\.name) == [.shrug])
         #expect(Self.starts(Self.play(seconds: 4, cues: [(1, .playful)])).map(\.name) == [.hips])
     }
@@ -168,6 +171,28 @@ struct BodyClipTests {
         director.cue(.greeting, at: 0.5)
         #expect(director.frame(at: 0.6, state: .talking).body.clip?.name == .wave)
         #expect(director.frame(at: 1.0, state: .talking, conditions: AliveConditions(care: true)).body.clip == nil)
+    }
+
+    @Test func careFromTheRealLedgerStopsEveryClipAndCue() {
+        // The iPhone's ledger as a flagged turn leaves it, then as a clear one does.
+        var ledger = SpeaksFirstLedger()
+        let t0 = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        ledger.turnEnded(.flagged, at: t0)
+        #expect(AliveConditions.care(ledger: ledger))
+        let held = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger))
+        let frames = Self.play(.idle, seconds: 8, cues: [(1, .greeting), (2, .thanked)], touches: [3],
+                               states: [(4, .thinking)], conditions: held)
+        #expect(frames.allSatisfy { $0.frame.body.clip == nil && $0.frame.body.fidget == nil })
+        ledger.turnEnded(.clear, at: t0.addingTimeInterval(60))
+        #expect(!AliveConditions.care(ledger: ledger))
+        let clear = AliveConditions(hour: 15, care: AliveConditions.care(ledger: ledger))
+        #expect(Self.starts(Self.play(seconds: 4, cues: [(1, .greeting)], conditions: clear)).map(\.name) == [.wave])
+        // A cue given in care does not wait for care to lift.
+        var director = AliveDirector(seed: 5, start: 0)
+        director.clipLengths = [.wave: 2]
+        director.cue(.greeting, at: 0)
+        _ = director.frame(at: 0.1, state: .talking, conditions: held)
+        #expect(director.frame(at: 0.2, state: .talking, conditions: clear).body.clip == nil)
     }
 
     @Test func aClipHoldsHerWeightWhereItWas() {
@@ -244,6 +269,9 @@ struct BodyClipTests {
         #expect(top.allSatisfy { $0.opacity > 0 && $0.transform == top.first!.transform })
         #expect(top.first?.feather == AliveManifest.BodyClip.defaultFeather && top.dropFirst().allSatisfy { $0.feather == 0 })
         #expect(list.count == idle.count + 1)
+        // The app's clip cache is told the same frame the list draws.
+        let shown = try #require(m.playingClipFrame(for: f))
+        #expect(shown.clip == "chest" && shown.files[shown.index] == "c_chest_3.png")
         // Her neck sits on the frame's neck point; her head keeps its own tilt, plus the frame's angle.
         let head = top.first!.transform
         let at = head.apply(neck)
@@ -267,9 +295,93 @@ struct BodyClipTests {
         #expect(wave.first { $0.file == "head.png" }?.feather == 10)
         // Over, or a clip the pack does not draw: the idle body as it is.
         f.body.clip = ClipNow(name: .chest, elapsed: 0.6)
-        #expect(m.bodyDrawList(for: f) == idle)
+        #expect(m.bodyDrawList(for: f) == idle && m.playingClipFrame(for: f) == nil)
         f.body.clip = ClipNow(name: .shrug, elapsed: 0.2)
         #expect(m.bodyDrawList(for: f) == idle)
+    }
+
+    @Test func herHeadKeepsItsSizeAllTheWayOntoAClip() throws {
+        // Mixing the matrices would shrink her head part way through a turn (cos 22.5° at half of 45°); the angle mixes.
+        var m = try BodyRigFramesTests.manifest()
+        m.clips?[1].neckTrack[0].angle = 45
+        var f = AliveDirector.still(.talking)
+        let idle = try #require(m.bodyDrawList(for: f)?.first { $0.file == "head.png" }).transform.lengthScale
+        for e in [0.5, 1.5, 2.5] {
+            f.body.clip = ClipNow(name: .chest, elapsed: e / 24)
+            let head = try #require(m.bodyDrawList(for: f)?.first { $0.file == "head.png" })
+            #expect(abs(head.transform.lengthScale - idle) < 1e-9)
+        }
+    }
+
+    @Test func clipFramesStayWithinTheCap() {
+        // 240 frames of 10 MB each against a 64 MB cap: never more than the cap, played frames gone, a few ahead.
+        var cache = ClipFrameCache<String>(capBytes: 64 * 1024 * 1024, ahead: 3)
+        let files = (0..<240).map { "f\($0).png" }
+        var loads = 0
+        for i in 0..<240 {
+            let shown = cache.frame(clip: "wave", index: i, files: files) { name in loads += 1; return (name, 10 * 1024 * 1024) }
+            #expect(shown == files[i])
+            #expect(cache.bytes <= cache.capBytes && cache.indices.first == i && cache.indices.count <= 4)
+        }
+        #expect(loads == 240)   // each frame decoded once
+        // A frame bigger than the cap still shows, alone.
+        var small = ClipFrameCache<String>(capBytes: 15, ahead: 3)
+        #expect(small.frame(clip: "a", index: 0, files: ["x", "y"]) { ($0, 20) } == "x" && small.indices == [0])
+        // A frame that will not decode keeps the last good one; another clip, or clear(), empties it.
+        var held = ClipFrameCache<String>(ahead: 1)
+        _ = held.frame(clip: "chin", index: 0, files: ["a", "b", "c"]) { $0 == "b" ? nil : ($0, 1) }
+        #expect(held.frame(clip: "chin", index: 1, files: ["a", "b", "c"]) { $0 == "b" ? nil : ($0, 1) } == "a")
+        #expect(held.frame(clip: "hips", index: 0, files: ["h"]) { _ in nil } == nil && held.bytes == 0)
+        held.clear()
+        #expect(held.clip == nil && held.indices.isEmpty)
+    }
+
+    @Test func aPackKeepsOnlyClipsWhoseFramesItHas() throws {
+        let m = try BodyRigFramesTests.manifest()
+        let kept = m.keepingClips { $0.hasPrefix("c_chest") }
+        #expect(kept.clips?.map(\.name) == ["chest"] && kept.clipLengths.keys.sorted { $0.rawValue < $1.rawValue } == [.chest])
+        // Through the store, as the apps load it.
+        let store = ArtPackStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("clips-\(UUID().uuidString)"))
+        defer { store.deleteAll() }
+        var manifest = m
+        manifest.target = "watch-41"
+        let json = try JSONEncoder().encode(manifest)
+        let names = ["base.png"] + (1...4).map { "c_chest_\($0).png" } + ["c_wave_1.png"]
+        let files = [ArtPackTests.file("manifest.json", String(decoding: json, as: UTF8.self))]
+            + names.map { ArtPackTests.file($0, "made-up \($0)") }
+        let target = ArtPackIndex.Target(method: "layers", files: files.map(\.0))
+        let version = ArtPackTests.version("clips")
+        for (file, data) in files { try store.stage(version: version, target: "watch-41", file: file, data: data) }
+        try store.commit(version: version, targets: ["watch-41": target])
+        let loaded = try #require(store.manifest(target: "watch-41"))
+        #expect(loaded.clips?.map(\.name) == ["chest"])
+    }
+
+    @Test func aSkinnedArmIsDrawnOnlyWhereItCanReach() throws {
+        let m = try BodyRigFramesTests.manifest()
+        let rig = try #require(m.body)
+        var part = try #require(rig.parts.first { $0.bone == "arm_right" })
+        // The painting: a box around her right arm's joints (the fixture's part is a small stand-in).
+        let js = ["shoulder_right", "elbow_right", "wrist_right"].compactMap { rig.joints[$0] }
+        part.x = (js.map(\.x).min() ?? 0) - 30
+        part.y = (js.map(\.y).min() ?? 0) - 10
+        part.width = (js.map(\.x).max() ?? 0) + 30 - part.x
+        part.height = (js.map(\.y).max() ?? 0) + 30 - part.y
+        let arm = try #require(rig.armSkin(for: part))
+        var f = AliveDirector.still(.idle)
+        f.body.handRight = ArmPose.hairTuck.targets.right
+        f.body.torsoRoll = 1.6
+        f.body.hipX = 4
+        let bones = try #require(rig.armBones(for: part, joints: BodyJoints.posed(f)))
+        let reach = rig.armReach(for: part, bones: bones)
+        // Every painted pixel, bent, lands inside the box; the box is far smaller than the canvas.
+        for y in stride(from: part.y + 0.5, to: part.y + part.height, by: 1) {
+            for x in stride(from: part.x + 0.5, to: part.x + part.width, by: 1) {
+                let q = arm.forward(VPoint(x, y), bones)
+                #expect(q.x >= reach.x && q.y >= reach.y && q.x <= reach.x + reach.width && q.y <= reach.y + reach.height)
+            }
+        }
+        #expect(reach.width * reach.height < 0.25 * m.canvas.width * m.canvas.height)
     }
 
     @Test func herPaintedArmOnlySways() throws {

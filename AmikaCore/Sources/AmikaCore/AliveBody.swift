@@ -265,6 +265,7 @@ public struct BodyLife: Sendable, Equatable {
     private var nextClipAllowed: TimeInterval
     private var cued: (cue: BodyCue, at: TimeInterval)?
     private var lastState: PetState?
+    private var thinkingSince: TimeInterval?
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
     public var clipLengths: [BodyClipName: TimeInterval] = [:]
     private var started: TimeInterval?
@@ -315,6 +316,7 @@ public struct BodyLife: Sendable, Equatable {
         fidget = nil
         clip = nil
         cued = nil
+        thinkingSince = nil
         last = nil
         lastHeadX = nil; lastHipX = nil; lastHandLX = nil; lastHandRX = nil
     }
@@ -352,6 +354,9 @@ public struct BodyLife: Sendable, Equatable {
     /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
     public static let clipEvery: ClosedRange<Double> = 20...40
     public static let cueWait: TimeInterval = 3
+    /// Thinking brings her hand to her chin only once she has thought this long (a turn's crisis verdict is in by
+    /// then; a care turn plays nothing).
+    public static let thinkingCueAfter: TimeInterval = 1.5
 
     /// A weight shift that a move rides on (POSE_RULES.md: every gesture rides a weight shift): to `side` (else the
     /// other leg), held until the move ends. A clip holds the weight where it is instead (it starts and ends on the
@@ -416,7 +421,15 @@ public struct BodyLife: Sendable, Equatable {
 
         // Clips (BodyClip.swift): a cue (a greeting, a touch, thanks, thinking...) plays one the pack draws, at most
         // one every 20–40 s, none in a care turn. Thinking is a cue of its own as she starts it.
-        if state == .thinking, let before = lastState, before != .thinking { cue(.thinking, at: t) }
+        if state == .thinking {
+            if thinkingSince == nil { thinkingSince = lastState == nil ? -.infinity : t }
+            if let since = thinkingSince, since.isFinite, t - since >= Self.thinkingCueAfter {
+                cue(.thinking, at: t)
+                thinkingSince = .infinity   // once a thought
+            }
+        } else {
+            thinkingSince = nil
+        }
         lastState = state
         if clipNow(at: t) == nil { clip = nil }
         if let c = cued, care || t - c.at > Self.cueWait || t < c.at { cued = nil }

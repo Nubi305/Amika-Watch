@@ -171,10 +171,87 @@ extension AliveManifest {
         clips?.first { $0.name == name.rawValue }
     }
 
+    /// The clips whose every frame `exists` (a pack's kept files, checked as it loads): a clip with a missing frame
+    /// is left out whole rather than shown with a hole.
+    public func keepingClips(whereFilesExist exists: (String) -> Bool) -> AliveManifest {
+        var m = self
+        m.clips = clips.map { $0.filter { $0.frames.allSatisfy { exists($0.file) } } }
+        return m
+    }
+
+    /// The clip frame `frame` shows (bodyDrawList draws it over the canvas): the clip's name, the frame's index and
+    /// all its frames' files, for the app's ClipFrameCache. nil: no clip plays.
+    public func playingClipFrame(for frame: AliveFrame) -> (clip: String, index: Int, files: [String])? {
+        guard body != nil, let now = frame.body.clip, let c = clip(now.name), let shown = c.play(elapsed: now.elapsed) else {
+            return nil
+        }
+        return (c.name, shown.frame, c.frames.map(\.file))
+    }
+
     /// How long each of the pack's clips plays (the director picks only among these).
     public var clipLengths: [BodyClipName: TimeInterval] {
         var out: [BodyClipName: TimeInterval] = [:]
         for c in clips ?? [] { if let n = BodyClipName(rawValue: c.name) { out[n] = c.length } }
         return out
     }
+}
+
+/// The decoded frames of the clip that plays, kept within a byte cap (the lead's review: a clip is up to 240
+/// full-canvas frames and must never sit in memory whole). Each draw asks for one frame: it and the next `ahead` are
+/// decoded and kept (the next first to go when over the cap), frames already played are dropped, and another clip
+/// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never flips to the
+/// drawn body for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
+/// tested on Linux; `Value` is the platform's image.
+public struct ClipFrameCache<Value> {
+    public let capBytes: Int
+    public let ahead: Int
+    public private(set) var clip: String?
+    private var kept: [Int: (value: Value, bytes: Int)] = [:]
+    private var lastGood: (index: Int, value: Value)?
+
+    public static var defaultCap: Int { 64 * 1024 * 1024 }
+
+    public init(capBytes: Int = Self.defaultCap, ahead: Int = 3) {
+        (self.capBytes, self.ahead) = (capBytes, max(0, ahead))
+    }
+
+    /// What it holds now, bytes.
+    public var bytes: Int { kept.values.reduce(0) { $0 + $1.bytes } }
+    /// The frames it holds (tests).
+    public var indices: [Int] { kept.keys.sorted() }
+
+    /// Frame `index` of clip `name` (whose frames are `files`), decoding with `load` (the image and its decoded bytes,
+    /// or nil when the file will not decode). nil only when no frame of this clip has decoded yet.
+    public mutating func frame(clip name: String, index: Int, files: [String],
+                               load: (String) -> (value: Value, bytes: Int)?) -> Value? {
+        if name != clip { clear(); clip = name }
+        guard index >= 0, index < files.count else { return lastGood?.value }
+        for i in kept.keys where i < index { kept[i] = nil }   // played
+        let wanted = Array(index...min(files.count - 1, index + ahead))
+        for i in wanted where kept[i] == nil {
+            guard let loaded = load(files[i]) else { continue }
+            // Room for the frame: the furthest ahead go first; the frame being drawn always gets in.
+            while bytes + loaded.bytes > capBytes, let far = kept.keys.filter({ $0 > i }).max() ?? (i == index ? kept.keys.max() : nil) {
+                kept[far] = nil
+            }
+            if bytes + loaded.bytes > capBytes && i != index { break }
+            kept[i] = loaded
+        }
+        if let now = kept[index]?.value { lastGood = (index, now); return now }
+        return lastGood?.value
+    }
+
+    /// Everything goes (a clip ended, a memory warning).
+    public mutating func clear() {
+        kept.removeAll()
+        lastGood = nil
+        clip = nil
+    }
+}
+
+extension AliveConditions {
+    /// Whether her face and body keep care now, from the speaks-first ledger the iPhone keeps: from a turn the crisis
+    /// screen flagged until one read in full and clear (SpeaksFirstLedger.careHold). While it holds: no clips, no
+    /// cues, the calm idle only.
+    public static func care(ledger: SpeaksFirstLedger) -> Bool { ledger.careHold }
 }

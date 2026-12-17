@@ -133,8 +133,18 @@ gesture, drawn arm sprites included ("they don't look real"), and approved her w
   teased (hair tuck or hands on hips); playful (hands on hips); thinking or asking you back (hand at chin); "I don't
   know" (shrug). Words come from her reply and what was said before it (`BodyCue.of`, English, whole words);
   thinking from her state; a touch from `attend`. The iPhone and the Mac cue from each new reply in Chat.
-- At most one every 20–40 s; a cue waits at most 3 s; none in a care turn; none as a calm still (Reduce Motion,
-  Always On, Low Power).
+- At most one every 20–40 s; a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
+  Thinking cues the chin only once she has thought for 1.5 s, once per think.
+- Care: no clip and no cue while care holds, only the calm idle. On the iPhone it is read from the speaks-first ledger
+  (`AliveConditions.care(ledger:)`: `SpeaksFirstLedger.careHold`, from a flagged turn until one read in full and
+  clear), refreshed at each screening; on the Mac, from her last reply in Chat carrying a care notice
+  (`AliveCareSource`).
+- Memory: a clip's frames are decoded a few ahead and dropped once played, in their own cache, at most 64 MB
+  (`ClipFrameCache`, `AliveClipCache`), emptied when the clip ends, when the art reloads and on a memory warning. A
+  frame that will not decode leaves the last good one showing. A pack whose clip is missing a frame file loses that
+  clip whole as it loads (`keepingClips`).
+- On a clip her head is blended by its angle and neck point (never by matrix entries), so it keeps its size.
+- A skinned arm's shader runs only on the box the arm can reach this frame (`ArmSkin.reach`), not the whole screen.
 - Her painted (skinned) arms keep to small sways: shoulder −6…+4°, elbow 0…10° as drawn. Bigger moves are clips.
 
 Tested on Linux in AmikaCore (BodyClipTests, BodyRigFramesTests) and art/test_bodyrig.py, with made-up frames only.

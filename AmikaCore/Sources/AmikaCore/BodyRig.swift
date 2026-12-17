@@ -362,20 +362,18 @@ extension AliveManifest {
         return out
     }
 
-    /// Her head's transform on a clip frame: her live head as it is (turn, tilt, nod, about her neck), its neck put on
-    /// the frame's neck point and turned by its angle; mixed with the idle head by how solid the clip is.
+    /// Her head's transform on a clip frame: her live head as it is (turn, tilt, nod, about her neck, its size kept),
+    /// its neck moved toward the frame's neck point and turned toward its angle, both by how solid the clip is (an
+    /// angle and a point mixed, never the matrix's entries, so she never shrinks part way).
     static func headOnClip(_ idle: VTransform, rig: BodyRig, _ clip: BodyClip, shown: (frame: Int, opacity: Double),
                            canvas: Canvas) -> VTransform {
         guard let neck = rig.joint("neck"), shown.frame < clip.neckTrack.count else { return idle }
         let n = clip.neckTrack[shown.frame]
         let at = VPoint(n.x * canvas.width / clip.canvas.width, n.y * canvas.height / clip.canvas.height)
         let liveNeck = idle.apply(neck)
-        let onClip = idle.then(.translation(-liveNeck.x, -liveNeck.y)).then(.rotation(n.angle))
-            .then(.translation(at.x, at.y))
         let k = shown.opacity
-        return VTransform(a: idle.a + (onClip.a - idle.a) * k, b: idle.b + (onClip.b - idle.b) * k,
-                          c: idle.c + (onClip.c - idle.c) * k, d: idle.d + (onClip.d - idle.d) * k,
-                          tx: idle.tx + (onClip.tx - idle.tx) * k, ty: idle.ty + (onClip.ty - idle.ty) * k)
+        let to = liveNeck.mix(at, k)
+        return idle.then(.translation(-liveNeck.x, -liveNeck.y)).then(.rotation(n.angle * k)).then(.translation(to.x, to.y))
     }
 }
 

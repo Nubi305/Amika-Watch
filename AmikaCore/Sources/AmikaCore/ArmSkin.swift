@@ -221,6 +221,12 @@ extension AliveManifest.BodyRig {
         return ArmSkin(side: side, shoulder: s, elbow: e, wrist: w)
     }
 
+    /// Where a skinned arm can be drawn this frame, canvas pixels: every pixel is a blend of its three bones' moves, so
+    /// it lies within the box around the painting moved by each bone (the shader's work is limited to it).
+    public func armReach(for part: Part, bones: ArmSkin.Bones) -> VRect {
+        ArmSkin.reach(of: VRect(x: part.x, y: part.y, width: part.width, height: part.height), bones: bones)
+    }
+
     /// A skinned arm's bones this frame: the torso as the drawn upper body, the joints at the pose's angles.
     public func armBones(for part: Part, joints posed: BodyJoints) -> ArmSkin.Bones? {
         guard let skin = armSkin(for: part) else { return nil }
@@ -231,5 +237,17 @@ extension AliveManifest.BodyRig {
         // Drawn, the painted arm keeps to small sways (the lead, step 5: big moves are whole-figure clips).
         return skin.bones(torso: torso, shoulderDeg: ArmSkin.clamp(a.shoulder, ArmSkin.swayShoulder),
                           elbowDeg: ArmSkin.clamp(a.elbow, ArmSkin.swayElbow))
+    }
+}
+
+extension ArmSkin {
+    /// The box a painting in `rect` can reach bent by `bones`, canvas pixels (BodyRig.armReach).
+    public static func reach(of rect: VRect, bones: Bones) -> VRect {
+        let corners = [VPoint(rect.x, rect.y), VPoint(rect.x + rect.width, rect.y), VPoint(rect.x, rect.y + rect.height),
+                       VPoint(rect.x + rect.width, rect.y + rect.height)]
+        let moved = bones.all.flatMap { b in corners.map { b.apply($0) } }
+        let xs = moved.map(\.x), ys = moved.map(\.y)
+        let (x0, y0) = ((xs.min() ?? 0).rounded(.down) - 1, (ys.min() ?? 0).rounded(.down) - 1)
+        return VRect(x: x0, y: y0, width: (xs.max() ?? 0).rounded(.up) + 1 - x0, height: (ys.max() ?? 0).rounded(.up) + 1 - y0)
     }
 }

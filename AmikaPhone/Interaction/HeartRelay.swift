@@ -166,6 +166,7 @@ enum SpeaksFirstPhone {
     /// is not counted (the door's tell counts the turn).
     static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
         book.turnEnded(reading, at: date, counted: false)
+        AliveCareSource.refresh()  // her face and body keep care from this frame
     }
 
     private static var doorClock = SpeaksFirstDoorClock()
@@ -179,6 +180,7 @@ enum SpeaksFirstPhone {
         let at = doorClock.time(turnId, now: now)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
+        AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
     }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).

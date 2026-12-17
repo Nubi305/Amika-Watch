@@ -14,6 +14,8 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   shy, puts her hands on her hips when playful, a hand at her chin when thinking or asking back, and shrugs at "I
   don't know". Her own live face stays on top and keeps talking. At most one every 20–40 s, never in care or with
   Reduce Motion. Her painted arms keep to small sways. Tested with made-up frames; frame time not measured.
+- While the crisis screen's care holds (the iPhone's speaks-first ledger; on the Mac, a reply with a care notice) she
+  makes no gesture, only the calm idle. A clip's frames are decoded a few at a time within 64 MB, never kept whole.
 
 ### Her full body (docs/briefs/alive-body.md, step 1)
 - Settings > Appearance on the iPhone, and Settings on the Mac, have "Show her full body" (off until the person has

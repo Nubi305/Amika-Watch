@@ -4,6 +4,9 @@
 // keeps the bust (AmikaAvatar) exactly as before.
 import SwiftUI
 import AmikaCore
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The person's switch for her full body. Off by default until the lead and the person have seen the preview.
 enum FullBodySwitch {
@@ -72,7 +75,9 @@ struct AliveBodyView: View {
                                   reduceMotion: alive.still || AliveDebug.testing)
             // Her own art when the pack has a body (art/MANIFEST.md "Body", D-2701); else the drawn body.
             let sprites = BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: alive)
-            let oldSprites = alive.outgoing.flatMap { BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: $0) }
+            let oldSprites = alive.outgoing.flatMap {
+                BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: $0, ownsClipCache: false)
+            }
             let scene = BodyFigure.scene(alive, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced)
             // Emotion change: the old look under the new one while it fades in (AliveFrame.outgoing, as AliveFace).
             let old = alive.outgoing.map { BodyFigure.scene($0, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced) }
@@ -123,11 +128,22 @@ enum BodySprites {
         let draw: AliveManifest.BodyDraw
     }
 
+    /// `ownsClipCache`: this frame is the one shown (not the outgoing look under a fade), so a clip that has ended
+    /// empties the clip cache.
     @MainActor
-    static func resolve(art: AliveArtSet?, frame: AliveFrame) -> [Item]? {
+    static func resolve(art: AliveArtSet?, frame: AliveFrame, ownsClipCache: Bool = true) -> [Item]? {
         guard let art, let list = art.manifest.bodyDrawList(for: frame) else { return nil }
+        let playing = art.manifest.playingClipFrame(for: frame)
+        if playing == nil, ownsClipCache { AliveClipCache.clear() }
         var items: [Item] = []
         for draw in list {
+            // A clip frame from a pack: through the clip cache (a few frames ahead, the played ones dropped, a cap).
+            if let playing, case .pack(let folder) = art.source, draw.file == playing.files[playing.index] {
+                guard let image = AliveClipCache.frame(clip: playing.clip, index: playing.index, files: playing.files,
+                                                       folder: folder) else { return nil }
+                items.append(Item(image: Image(platformImage: image), draw: draw))
+                continue
+            }
             // A missing image would leave a hole in her: draw the vector body instead.
             guard let image = art.image(draw.file) else { return nil }
             items.append(Item(image: image, draw: draw))
@@ -157,6 +173,12 @@ enum BodySprites {
             if let skin = item.draw.skin, let uniforms = skin.arm.shaderUniforms(skin.bones, view: toView) {
                 var outer = context
                 outer.opacity = context.opacity * item.draw.opacity
+                // Only where the arm can reach this frame (ArmSkin.reach): the shader runs on that box, not the screen.
+                let reach = ArmSkin.reach(of: r, bones: skin.bones)
+                let p0 = toView.apply(VPoint(reach.x, reach.y))
+                let p1 = toView.apply(VPoint(reach.x + reach.width, reach.y + reach.height))
+                outer.clip(to: Path(CGRect(x: min(p0.x, p1.x), y: min(p0.y, p1.y), width: abs(p1.x - p0.x),
+                                           height: abs(p1.y - p0.y))))
                 outer.drawLayer { layer in
                     layer.addFilter(.layerShader(ShaderLibrary.amikaArmSkin(.floatArray(uniforms)), maxSampleOffset: size))
                     var painted = layer
@@ -188,6 +210,47 @@ enum BodySprites {
                 layer.draw(item.image, in: rect)
             }
         }
+    }
+}
+
+/// The playing clip's decoded frames (ClipFrameCache, AmikaCore): never the whole clip, at most 64 MB, emptied when
+/// the clip ends (BodySprites.resolve), when the art reloads and on a memory warning. Clip frames never go into
+/// AliveImageCache, which keeps everything it has decoded.
+@MainActor
+enum AliveClipCache {
+    private static var cache = ClipFrameCache<AmikaPlatformImage>()
+    private static var watching = false
+
+    static func frame(clip: String, index: Int, files: [String], folder: URL) -> AmikaPlatformImage? {
+        watchMemory()
+        return cache.frame(clip: clip, index: index, files: files) { file in
+            guard let image = AmikaPlatformImage(contentsOfFile: folder.appendingPathComponent(file).path) else { return nil }
+            #if canImport(UIKit)
+            // Decoded now, not on the first draw: the bytes counted are the bytes held.
+            let ready = image.preparingForDisplay() ?? image
+            let pixels = (ready.cgImage?.width ?? 0) * (ready.cgImage?.height ?? 0)
+            return (ready, max(1, pixels) * 4)
+            #else
+            let rep = image.representations.first
+            let pixels = (rep?.pixelsWide ?? Int(image.size.width)) * (rep?.pixelsHigh ?? Int(image.size.height))
+            return (image, max(1, pixels) * 4)
+            #endif
+        }
+    }
+
+    static func clear() {
+        if cache.clip != nil { cache.clear() }
+    }
+
+    private static func watchMemory() {
+        guard !watching else { return }
+        watching = true
+        #if canImport(UIKit) && !os(watchOS)
+        _ = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil,
+                                                   queue: .main) { @Sendable _ in
+            MainActor.assumeIsolated { AliveClipCache.clear() }
+        }
+        #endif
     }
 }
 

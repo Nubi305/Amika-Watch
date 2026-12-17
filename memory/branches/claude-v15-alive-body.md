@@ -21,7 +21,7 @@ After any change to the body drawing, `restSnapshotMatchesTheCommittedOne` fails
 ## F-tests-2701 Editing sources while check_all runs makes that gate run invalid
 An AmikaCore source edit made while `bash .github/scripts/check_all.sh` was running made that run invalid. Fix: stop the run (TaskStop on task b9p1f03vf), run the targeted tests, then start a clean gate run.
 
-<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L470 tool","f14b39fe:L476 agent","f14b39fe:L477 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L470 tool","f14b39fe:L476 agent","f14b39fe:L477 agent"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-2700 `swift test --filter "Alive body"` runs no tests; filter by the type name
 Tried: `swift test --filter "Alive body"` (the suite's display name with a space). Result: `Test run with 0 tests in 0 suites passed after 0.001 seconds.` Worked: `swift test --filter AliveBodyTests` (type name) ran the suite.
@@ -155,3 +155,30 @@ Supersedes the arm-sprite part of D-2710. Manifest 'clips': name (wave, chest, h
 Decoding a manifest with `clips` fails validate() with `missing("clips")` when no `body` is set, so the clips must be attached after the body. Tried: putting `clips` in the same JSON as the body in BodyRigFramesTests.manifest(); 8 tests failed with `Caught error: missing("clips")`. Worked: decode the body first, then decode the clips array into m.clips and call validate().
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3009 tool","f14b39fe:L3017 agent","f14b39fe:L3018 tool"],"by":["claude-code"]} -->
+
+## D-2712 Alive clip frames are decoded per draw within a byte cap; a missing clip frame holds the last good frame
+Decision: clips are not held in memory whole. Each draw decodes the current frame plus the next few into a byte-capped cache, drops frames already played, and clears on a clip change or memory warning. A frame that will not decode keeps the last good frame. ArtPack drops any clip whose frames are missing on load.
+Why: the lead's review: "a clip is up to 240 full-canvas frames and must never sit in memory whole"; "A missing clip frame flips the whole figure to the vector body for that frame: hold the last good frame instead, and have ArtPack check that referenced files exist on load."
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3196 agent","f14b39fe:L3302 agent","f14b39fe:L3309 agent"],"by":["claude-code"]} -->
+
+## F-art-2706 No symbol `careEpisode` exists; the care state is the ledger's careHold
+The lead's review asked for care in the apps via a `careEpisode`. A search of both the worker branch and origin/claude/epic-brown-wgr4lg found no such symbol. The ledger's care state is SpeaksFirstLedger.careHold (unverified) (AmikaCore/Sources/AmikaCore/SpeaksFirst.swift), read by AmikaPhone/Interaction/HeartRelay.swift through `book.ledger.careHold`, and the book is `SpeaksFirstPhone.book` (SpeaksFirstBook). Use careHold for the alive-body care source.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3221 agent","f14b39fe:L3222 tool","f14b39fe:L3236 agent","f14b39fe:L3237 agent","f14b39fe:L3238 tool","f14b39fe:L3241 agent"],"by":["claude-code"]} -->
+
+## F-tools-2703 A merge of the lead branch is refused while memory/.records.jsonl has local changes
+Tried: `git merge --no-edit origin/claude/epic-brown-wgr4lg` on the worker branch. Error: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting. Merge with strategy ort failed." Worked: commit the memory/ folder first (git add memory && git commit -m "Notes: alive-body [skip ci]" (unverified)), then run the merge; it completed cleanly.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3210 tool","f14b39fe:L3215 agent","f14b39fe:L3216 tool"],"by":["claude-code"]} -->
+
+## D-2713 Alive-body step 5c: care, clip cache, head blend, arm reach (lead's review)
+Care for the body comes from SpeaksFirstLedger.careHold on the iPhone (the review's careEpisode does not exist), refreshed at screening via AliveCareSource; the Mac reads its last reply's care notice. Clip frames go through ClipFrameCache (AmikaCore, 64 MB, frame + 3 ahead, played dropped, last good held) behind AliveClipCache, emptied at clip end, reload and memory warning; ArtPack drops clips missing a frame file. The head on a clip blends by angle and neck point. A skinned arm's layer is clipped to ArmSkin.reach. Thinking cues the chin after 1.5 s.
+Why: The lead's Opus review of steps 4-5b: MUST care in apps, MUST bounded clip memory, MUST a Compile.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-build-2703 AmikaCore swift test filter accepts alternation
+Run from AmikaCore/ on Linux after `export PATH=/opt/swift/usr/bin:$PATH`: `swift test --filter "BodyClip|BodyRig|ArmSkin|Alive|ArtPack"` ran 161 tests in 21 suites and all passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3568 tool"],"by":["claude-code"]} -->

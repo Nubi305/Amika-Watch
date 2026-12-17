@@ -517,17 +517,18 @@ def play_clip(clip: dict, elapsed: float):
 
 
 def head_on_clip(idle, rig: dict, clip: dict, shown, canvas: dict):
-    """Her live head on a clip frame (AliveManifest.headOnClip): its neck on the frame's neck point, turned by its
-    angle, mixed with the idle head by how solid the clip is."""
+    """Her live head on a clip frame (AliveManifest.headOnClip): its neck moved toward the frame's neck point and
+    turned toward its angle, both by how solid the clip is."""
     neck = _pt(rig["joints"], "neck")
     if neck is None or shown[0] >= len(clip["neck_track"]):
         return tuple(idle)
     n = clip["neck_track"][shown[0]]
     at = (n["x"] * canvas["width"] / clip["canvas"]["width"], n["y"] * canvas["height"] / clip["canvas"]["height"])
     live = apply(idle, neck)
-    on_clip = then(then(then(tuple(idle), translation(-live[0], -live[1])), rotation(n["angle"])), translation(*at))
     k = shown[1]
-    return tuple(i + (o - i) * k for i, o in zip(idle, on_clip))
+    to = (live[0] + (at[0] - live[0]) * k, live[1] + (at[1] - live[1]) * k)
+    # An angle and a point mixed, never the matrix entries: her head keeps its size all the way.
+    return then(then(then(tuple(idle), translation(-live[0], -live[1])), rotation(n["angle"] * k)), translation(*to))
 
 
 def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
