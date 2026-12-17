@@ -77,8 +77,8 @@ run on an iPhone or Watch: HealthKit's sheet, Shortcuts opening, and the Contact
 
 ### Steps 5 and 6 (the lead's addition, same floors and bars)
 
-5. "Share to Amika", `share.receive` (on; "ask first" works as off, as there is no turn to ask in: `ASK_AS_OFF`
-   phone, so Settings does not offer it). New target `AmikaShare` (app extension, **new bundle ID
+5. "Share to Amika", `share.receive` (on; "ask first" is refused, as there is no turn to ask in: `ASK_AS_OFF`
+   phone, so Settings does not offer it and AGENT.md keeps it as off). New target `AmikaShare` (app extension, **new bundle ID
    `$(AMIKA_BUNDLE_PREFIX).amikawatch.share`**, the same App Group `group.$(AMIKA_BUNDLE_PREFIX).amikawatch`), embedded
    in the iPhone app (project.yml). It writes a photo, an http(s) link or text into the App Group's `ShareInbox`
    folder (AmikaCore `ShareInbox`); the app takes each item once when it comes to the front
@@ -98,3 +98,20 @@ run on an iPhone or Watch: HealthKit's sheet, Shortcuts opening, and the Contact
 
 Not built: the Mac-brain and Lite paths do not get the shared note (her own mind's paths do). Not measured: the
 share sheet, the extension's memory use with a large photo, and the intents in Siri, on a device.
+
+### The lead's review of 050f522 (fixed in one commit)
+
+- Merged `claude/v15-errands`: Shortcuts and Health lines go through errands' `finish` as answers (HandsErrandResult),
+  not the failed slot.
+- MUST 1: a compose reply that names contacts is said with the names and filed without them
+  (`HandsCompose.severalHistory`; "Ready to send" names no one).
+- MUST 2: a turn with shared data is withheld from learning at keep, after a relaunch and after a cut
+  (`BrainLearner.withholdExchange`); only the person's own words are learned. The Mac is filed `ShareInbox.filedReply`,
+  not her reply. Her own turns table on the iPhone still keeps her reply text as conversation history.
+- MUST 3: the iPhone's Health string names sleep, steps and heart rate, read when asked, staying on this iPhone
+  (test_health_strings.py). The Watch does send its latest heart rate, steps and workout to the Mac with Health Context
+  on (HeartRelay, /health-context), so its string says that instead of dropping "your PC".
+- SHOULDs: shortcuts.run is held in a care episode, also a held one answered yes; App Intent turns never create an
+  ask-first hold (`AgentHands.askInAmikaLine`); the Share extension makes an ImageIO thumbnail (2048 px) rather than a
+  full decode (memory on a device: not measured); "ask first" for share.receive is kept as off in AGENT.md; docs
+  (TESTFLIGHT_RULES five bundles, TESTFLIGHT_DAY the four extra IDs, PRIVACY).

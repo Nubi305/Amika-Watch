@@ -8,7 +8,7 @@ no secret; `ipa.yml` runs `appstore_check.py` on every free build too (it report
 
 **On a real archive:** TestFlight run 47630574319 (rehearsal job, macos-26, commit 5e5a0e6, no secret) archived the
 app as for the App Store with signing off; check_ipa and appstore_check passed every offline rule. It saw the
-required-reason APIs below in all four bundles (DiskSpace in the iPhone app only), found each one declared in that
+required-reason APIs below in all four bundles it had then (DiskSpace in the iPhone app only), found each one declared in that
 bundle's manifest, and found none in llama.framework. The upload itself: not measured.
 
 Read 2026-12-06. Apple's documentation pages are drawn by JavaScript; they were read through their JSON form
@@ -38,14 +38,17 @@ named below without an Apple page comes from Apple's developer forums and is mar
 
 ### Which required-reason APIs the code uses, and the reasons declared
 
-The manifests are `Config/Privacy/<target>/PrivacyInfo.xcprivacy`, one for each of the four shipped bundles; project.yml
-copies each into its bundle. AmikaCore and Shared are linked into all four, so all four declare what they use.
+The manifests are `Config/Privacy/<target>/PrivacyInfo.xcprivacy`, one for each of the five shipped bundles (the iPhone
+app, the Watch app, the Watch faces, the widgets and the Share extension); project.yml copies each into its bundle.
+AmikaCore is linked into all five and Shared into the first four (the Share extension takes only PetStore.swift and
+AmikaLog.swift), so all five declare what they use. The Share extension (added after run 47630574319) is not yet read
+on an archive: not measured.
 
 | Category | Where in the code | Reason (Apple's words, shortened) | In |
 |---|---|---|---|
-| UserDefaults | settings across the app; the App Group store shared with the widgets (Shared/PetStore.swift) | CA92.1 this app only; 1C8F.1 the same App Group | all four |
-| SystemBootTime | `ProcessInfo.systemUptime` for elapsed times (PhonePocket, PhoneDeviceDay, HoldToTalk, TurnVerdicts, MemoryStore) | 35F9.1 elapsed time between events in the app | all four |
-| FileTimestamp | `modificationDate` of the art pack's staging folders in the app's own container (ArtPack.swift) | C617.1 files inside the app's container | all four |
+| UserDefaults | settings across the app; the App Group store shared with the widgets (Shared/PetStore.swift) | CA92.1 this app only; 1C8F.1 the same App Group | all five |
+| SystemBootTime | `ProcessInfo.systemUptime` for elapsed times (PhonePocket, PhoneDeviceDay, HoldToTalk, TurnVerdicts, MemoryStore) | 35F9.1 elapsed time between events in the app | all five |
+| FileTimestamp | `modificationDate` of the art pack's staging folders in the app's own container (ArtPack.swift) | C617.1 files inside the app's container | all five |
 | DiskSpace | `volumeAvailableCapacityForImportantUsage`: Setup shows the free space before her mind's download, and the storage check says when the iPhone is nearly full (PhoneSetup, PhoneResilience) | E174.1 room to write files; 85F4.1 shown to the user | the iPhone app |
 | ActiveKeyboards | not used | | none |
 
@@ -140,7 +143,7 @@ type, a document type that opens it (Viewer, Owner) and `LSSupportsOpeningDocume
 | `com.apple.developer.healthkit` | iPhone, Watch | the HealthKit capability (Xcode, or automatic signing) | yes (supported-capabilities table) |
 | `com.apple.developer.healthkit.access` | iPhone, Watch | HealthKit capability and its checkboxes; no request form | as HealthKit |
 | `com.apple.developer.healthkit.background-delivery` | Watch | Apple's page does not say; most likely the HealthKit capability's checkbox: **not confirmed** | not confirmed |
-| `com.apple.security.application-groups` | all four | the App Groups capability, the group ID registered (automatic signing registers it); group names are unique across Apple, so whether a paid team can register `group.com.amika26698.amikawatch` after a free team did is **not measured** | yes |
+| `com.apple.security.application-groups` | all five | the App Groups capability, the group ID registered (automatic signing registers it); group names are unique across Apple, so whether a paid team can register `group.com.amika26698.amikawatch` after a free team did is **not measured** | yes |
 | `com.apple.developer.kernel.increased-memory-limit` | iPhone | no capability row and no request form on Apple's pages; not on the managed-capability list, so most likely self-serve: **not confirmed** | not listed (F-phone-07) |
 | `com.apple.developer.kernel.extended-virtual-addressing` | not used | the capability in Xcode | no |
 | background inference (`com.apple.developer.background-tasks.continued-processing.gpu`, F-phone-07) | not used today | the "Background GPU Access" capability; no approval needed, and background GPU is iPad-only today, per an Apple engineer in the forums: **not confirmed on an Apple page** | not listed |

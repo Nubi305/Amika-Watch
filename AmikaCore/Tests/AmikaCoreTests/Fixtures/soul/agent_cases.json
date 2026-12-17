@@ -407,6 +407,57 @@
     "unknown": "refuse"
    },
    "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\n"
+  },
+  {
+   "text": "share.receive: ask first\nshortcuts.run: ask first",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on",
+    "shortcuts.run": "ask first",
+    "health.read": "ask first",
+    "contacts.read": "ask first",
+    "share.receive": "off"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "shortcuts.run": "ask",
+    "health.read": "ask",
+    "contacts.read": "ask",
+    "share.receive": "refuse",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: off\n"
   }
  ],
  "enforced": {

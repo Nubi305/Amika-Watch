@@ -53,7 +53,9 @@ Rejected: not stated.
 Step 5: the AmikaShare extension (bundle ID <prefix>.amikawatch.share, same App Group) writes a photo, an http(s) link or text into the App Group's ShareInbox folder; the app takes each item once on coming to the front and deletes it. share.receive is on/off only on the phone (ASK_AS_OFF phone: no turn to ask in). A photo goes through Look (paired Mac only). A link or text goes into her context line as UNTRUSTED data for 30 minutes on her own mind's paths only, newest item only, never as turn text, so neither the hands nor SOUL.md see it; her learn call skips such a turn unless a closed 'remember that'. DeleteAll.Store.shareInbox. Rejected: putting shared text into a turn (the hands would read it). Step 6: AmikaIntentKind remember, listAdd, whatsNext; IntentDoor.plan composes 'Remember that X' (refused if Hands.intent takes it), 'Add X to my [L] list' (only if HandsLists.order reads exactly that add) and the fixed calendar read; all go through PhoneIntentDoor.run with source .intent.
 Why: The lead's steps 5 and 6: shared data and a Shortcut's text must never start an action or edit her soul
 
-<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-17:** The 'remember that' exception (learnsFrom) that let a shared-data turn teach her memory was removed by the lead's MUST 2
+
+<!-- librarian {"since":"2026-12-17","updated":"2026-12-17","evidence":[],"by":["agent","claude-code"]} -->
 
 ## F-build-2801 AmikaShare extension sources: PetStore.swift and AmikaLog.swift must be listed in project.yml
 The AmikaShare target takes Shared/PetStore.swift (for PetStore.groupID; it depends on AmikaCore's PetState, QuietHours and AppGroupResolver) and Shared/AmikaLog.swift (its os.Logger calls in ShareViewController.swift), plus its privacy manifest. Nothing else of Shared is listed. lint_plists.py passes with that list.
@@ -74,3 +76,35 @@ Tried: IntentActionsTests failed 4 issues: `plan(.remember, words: "remember tha
 `python3 -m pytest -q tests/test_soul.py` in amika-brain/ failed with `ModuleNotFoundError: No module named 'aiohttp'`; the bridge's agent tests failed with `from fastapi.testclient import TestClient` / `ModuleNotFoundError: No module named 'fastapi'`. The .github/scripts tests (test_appstore_check.py, test_check_guards.py) and `python3 tools/soul_fixtures.py --check` do run outside the venvs (164 passed in 127.05s for the script tests). Let the gate cover the venv suites.
 
 <!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1155 tool"],"by":["claude-code"]} -->
+
+## D-2804 Shared data never reaches her memory's learn call
+Decision: on a turn that carried shared data (a link or text in her context), her learn call never queues or reads that exchange, at the turn's end, after a cut, or after a relaunch (BrainLearner.withholdExchange). The person's own words on that turn are learned as usual. The Mac gets a content-free reply line for that turn. The 'remember that' exception is gone.
+Why: the lead's review of 050f522, MUST 2 (quoted in the ShareLearnTests.swift header: shared data never reaches her memory).
+Rejected: learning a shared-data turn when the person says 'remember that' (learnsFrom), removed with its test.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1731 agent","5a4b1d65:L1738 agent","5a4b1d65:L1748 agent","5a4b1d65:L1778 agent","5a4b1d65:L1792 tool"],"by":["claude-code"]} -->
+
+## D-2805 Names read from contacts are said back, never filed in her history
+Decision: when a contact lookup finds several matches, she says the names so the person can pick; that line is name-free in her history and is never filed with a contact's name (the history reaches the Mac). Fewer than two plain names gives the name-free line.
+Why: the lead's review of 050f522, MUST 1 (code comment in HandsCompose.swift: no name read from their contacts is filed in her history, because it reaches the Mac).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1629 agent","5a4b1d65:L1658 agent","5a4b1d65:L1690 agent"],"by":["claude-code"]} -->
+
+## D-2806 Shortcuts and Health lines are errand results, not refusals
+Decision: HandsShortcuts.result(_:) and PhoneHealth.result return an errand result: an opened Shortcut or a read is acted (filed as said, with the read's numbers not filed); only a failed open or read is refused.
+Why: the lead's review of 050f522 (SHOULD 2): a successful line came back through act's 'failed' slot, so the turn read as refused and the raw text was filed as her own words.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1624 tool","5a4b1d65:L1639 agent"],"by":["claude-code"]} -->
+
+## F-ci-2801 Preflight test counts shipped targets; a fifth target makes it five
+After AmikaShare became a fifth shipped target, test_the_preflight_finds_each_way_a_privacy_manifest_can_be_missing in .github/scripts/test_testflight_workflow.py failed: `assert [None, None, None, None, None] == [None, None, None, None]`. Fixed by making the test expect five; the pytest then passed (21 passed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1482 tool","5a4b1d65:L1494 tool","5a4b1d65:L1514 tool"],"by":["claude-code"]} -->
+
+## D-2807 hands-more review fixes: shared turns withheld from learning; ask first refused for share.receive; intent turns never ho
+A turn with shared data (ShareInbox) is withheld from BrainLearner at keep (withholdExchange: learnOwed of the person's own words only, never her reply), across relaunch and cut; the Mac is filed ShareInbox.filedReply, never her reply. Rejected: a 'remember that' exception (learnsFrom), since the person's own words are learned anyway. AGENT.md: 'ask first' for phone ASK_AS_OFF tools (share.receive) is kept as off on parse, init and set, in agent_policy.py _kept and AgentPolicy.kept. An App Intent's turn never creates an ask-first hold (AgentHands.gate notTheirs: askInAmikaLine). shortcuts.run is held in a care episode (HandsVet.episodeHeld, shortcutHeldLine), also a held reply answered yes (AgentHands.episodeHeld). The iPhone Health string names only sleep, steps and heart rate and says it stays on this iPhone; the Watch's keeps 'your PC' because HeartRelay forwards Watch health_update to /health-context with Health Context on.
+Why: Lead's Opus review of 050f522 (MUST 1-3, SHOULDs)
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

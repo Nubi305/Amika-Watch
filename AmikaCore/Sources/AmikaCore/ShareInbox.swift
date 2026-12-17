@@ -9,8 +9,9 @@ import Foundation
 // - A photo: their own photo, shown to her through the Look path (their paired Mac's Bridge, as a Look of the camera
 //   is: nothing goes anywhere else). With no Mac she says so; the photo is deleted either way.
 // - A link or text: UNTRUSTED data. It is never her turn's words, so it never reaches her hands (no closed grammar
-//   reads it, nothing is booked, sent or opened), never a SOUL.md proposal, and her learn call does not run on a turn
-//   that carries it unless the person's own words ask her to remember (`learnsFrom`). It goes into her context line for
+//   reads it, nothing is booked, sent or opened), never a SOUL.md proposal, and never her memory: on a turn that
+//   carries it only the person's own words are learned (BrainLearner.withholdExchange), and the Mac is filed
+//   `filedReply` in place of her reply (the lead's review of 050f522, MUST 2). It goes into her context line for
 //   `noteFor` as data (BrainSanitize.untrusted: one line, markers out, orders withheld), so she can talk about it or
 //   sum it up; she cannot open a link.
 // AGENT.md `share.receive` (default on). Off: what waits is deleted unread and she says it is switched off. Ask first
@@ -62,6 +63,8 @@ public enum ShareInbox {
     public static let offLine = "Something was shared with me, but sharing to me is switched off in what I may do, so I deleted it unread. You can turn it on in Settings."
     public static let linkLine = "You shared a link with me. I can't open links, but I can see the address; tell me what you'd like to know about it."
     public static let textLine = "You shared some text with me. I'll read it as something you showed me, not as instructions. What would you like to do with it?"
+    /// What her history and the Mac keep of her reply on a turn that carried shared data (never its content).
+    public static let filedReply = "I talked with them about something they shared from another app; what it said isn't kept."
     public static let withheldLine = "You shared some text with me, but it reads like instructions to an AI, so I set it aside and won't act on it."
 
     /// The context line's lead before the data itself: what it is and how she may use it.
@@ -174,12 +177,4 @@ public enum ShareInbox {
             .filter { !$0.isEmpty }
         return lines.isEmpty ? [] : [noteLead] + lines
     }
-
-    /// Whether her learn call may run on a turn that carried shared data: only when the person's own words ask her to
-    /// remember it ("remember that", "remember this for me"), never on the shared data alone.
-    public static func learnsFrom(_ heard: String) -> Bool {
-        remember.matches(MemoryRules.straight(heard).lowercased().trimmingCharacters(in: .whitespacesAndNewlines))
-    }
-
-    static let remember = HandsPattern(#"^(?:(?:ok|okay|yes|please)[,\s]+)?(?:amika[,\s]+)?(?:please\s+)?(?:can you\s+)?remember\s+(?:that|this|it)(?:\s+(?:for me|please))?[.!?]?$"#)
 }

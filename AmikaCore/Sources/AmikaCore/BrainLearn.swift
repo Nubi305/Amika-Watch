@@ -164,6 +164,19 @@ public actor BrainLearner {
     /// Turns taken back as the turn before a flagged one (round 11): their own end, if it comes later, learns nothing.
     private var pairedOut: [String] = []
 
+    /// Share to Amika (hands-more; the lead's review of 050f522, MUST 2): turns that carried shared data in her
+    /// context. Her reply may hold it, so her learn call never reads the exchange; only his own words are learned.
+    private var withheld: [String] = []
+
+    /// A turn that carried shared data: his own words are learned now, at its keep (owed no more, so a relaunch
+    /// before its end queues nothing: `learnOwedAtLaunch`), and its exchange is never queued, at its end or a cut.
+    /// A crisis verdict that comes later still takes back what his words taught her (the take-back record).
+    public func withholdExchange(_ turnId: String) {
+        withheld = Array((withheld + [turnId]).suffix(16))
+        if learnsHisWords { _ = try? store.learnOwed(turnId: turnId) } else { try? store.clearOwed(turnId: turnId) }
+        queue.removeAll { $0.turnId == turnId }
+    }
+
     /// Her turn ended and its reply went out: `kept` is the turn her session kept (nil when she said nothing), `verdict`
     /// the turn's one crisis verdict. A kept Talk that was not flagged is queued, and the learn call is asked after
     /// `idle` of quiet.
@@ -219,6 +232,7 @@ public actor BrainLearner {
         // What his words state, at the turn's own time (a crisis pair takes it back by that time), now that the
         // verdict is in. A failed write learns nothing more, as a failed keep.
         if learnsHisWords { _ = try? store.learnOwed(turnId: kept.turnId) }  // owed since its keep (round 8)
+        guard !withheld.contains(kept.turnId) else { return }  // shared data in her context: his words only
         queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: kept.reply))
         if queue.count > LearnQueueFile.cap {
             counts.droppedOverCap += queue.count - LearnQueueFile.cap
@@ -255,7 +269,7 @@ public actor BrainLearner {
             }
         } else if store.canTakeBack(turnId: turnId, source: "mind") {
             counts.takenBack += (try? store.takeBack(turnId: turnId, source: "mind")) ?? 0
-            if let kept, kept.kind == "talk" { queue.append(Exchange(turnId: turnId, user: kept.text, reply: reply)) }
+            if let kept, kept.kind == "talk", !withheld.contains(turnId) { queue.append(Exchange(turnId: turnId, user: kept.text, reply: reply)) }
         }
         if !queue.isEmpty { learnLater() }
     }

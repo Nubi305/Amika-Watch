@@ -49,6 +49,9 @@ public struct AgentPolicy: Sendable, Equatable {
     /// agent_policy.py `ASK_AS_OFF["phone"]`: no turn of theirs to ask in (a share arrives from another app), so "ask
     /// first" works as off and Settings does not offer it.
     public static let askAsOffPhone = ["share.receive"]
+    /// agent_policy.py `_kept`: "ask first" is refused for the phone's ask-as-off tools: written or read, it is kept as
+    /// off, so AGENT.md, Settings and the gate say the same thing (the lead's review of hands-more 5-6).
+    static func kept(_ key: String, _ value: String) -> String { value == ask && askAsOffPhone.contains(key) ? off : value }
     public static let defaults: [String: String] = Dictionary(uniqueKeysWithValues: tools.map { ($0.id, $0.defaultValue) })
     static let header = "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too."
     public static let offReply = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."
@@ -57,7 +60,7 @@ public struct AgentPolicy: Sendable, Equatable {
 
     public init(settings: [String: String] = [:]) {
         var s = AgentPolicy.defaults
-        for (k, v) in settings where s[k] != nil && AgentPolicy.values.contains(v) { s[k] = v }
+        for (k, v) in settings where s[k] != nil && AgentPolicy.values.contains(v) { s[k] = AgentPolicy.kept(k, v) }
         self.settings = s
     }
 
@@ -72,7 +75,7 @@ public struct AgentPolicy: Sendable, Equatable {
             guard !line.isEmpty, !line.pyStartsWith("#"), let colon = line.firstIndex(of: ":") else { continue }
             let key = String(line[..<colon]).pyStrip().pyLower
             let value = String(line[line.index(after: colon)...]).pyStrip().pyLower.pySplit().joined(separator: " ")
-            if found[key] != nil, values.contains(value) { found[key] = value }
+            if found[key] != nil, values.contains(value) { found[key] = kept(key, value) }
         }
         return found
     }
@@ -104,7 +107,7 @@ public struct AgentPolicy: Sendable, Equatable {
 
     @discardableResult public mutating func set(_ tool: String, _ value: String) -> Bool {
         guard settings[tool] != nil, AgentPolicy.values.contains(value) else { return false }
-        settings[tool] = value
+        settings[tool] = AgentPolicy.kept(tool, value)
         return true
     }
 

@@ -6,6 +6,7 @@
 // Nothing here goes over the network; nothing is logged but the outcome's kind.
 // NOT MEASURED: the share sheet on a real iPhone, and how large a photo another app hands over.
 import AmikaCore
+import ImageIO
 import UIKit
 import UniformTypeIdentifiers
 
@@ -74,16 +75,24 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    /// The photo as a JPEG no larger than `photoSide` on its longest side.
+    /// The photo as a JPEG no larger than `photoSide` on its longest side. The lead's review of hands-more 5-6: ImageIO
+    /// makes the 2048 px thumbnail straight from the file's bytes (with its orientation applied), so the full image is
+    /// never decoded: a full UIImage decode of a 48 MP photo is 100-195 MB (the lead's figure), too much for a share extension. Its
+    /// memory on a device: not measured.
     static func jpeg(_ data: Data) -> Data? {
-        guard let image = UIImage(data: data) else { return nil }
-        let longest = max(image.size.width, image.size.height)
-        let scale = longest > photoSide ? photoSide / longest : 1
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let drawn = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-        return drawn.jpegData(compressionQuality: 0.8)
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        else { return nil }
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceShouldCacheImmediately: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: Int(photoSide)]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(out as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil)
+        else { return nil }
+        // no metadata is copied: the thumbnail carries none (no location, no camera), only its pixels
+        CGImageDestinationAddImage(destination, thumbnail, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        return CGImageDestinationFinalize(destination) ? out as Data : nil
     }
 
     private static func load(_ provider: NSItemProvider, _ type: UTType) async -> Data? {

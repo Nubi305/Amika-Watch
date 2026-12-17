@@ -64,6 +64,13 @@ ENFORCED = {
 ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ("share.receive",)}
 LABELS = {tool: label for tool, _, label in TOOLS}
 
+
+def _kept(key: str, value: str) -> str:
+    """The value a tool keeps. The lead's review of hands-more 5-6: "ask first" is refused for the phone's ASK_AS_OFF
+    tools (a share arrives from another app, with no turn of theirs to ask in): written or read, it is kept as off, so
+    the file, Settings and the gate say the same thing."""
+    return OFF if value == ASK and key in ASK_AS_OFF["phone"] else value
+
 HEADER = ("# What Amika may do\n"
           "# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.")
 
@@ -84,7 +91,7 @@ def parse(text: str) -> dict[str, str]:
         key = key.strip().lower()
         value = " ".join(value.strip().lower().split())
         if key in DEFAULTS and value in VALUES:
-            found[key] = value
+            found[key] = _kept(key, value)
     return found
 
 
@@ -106,7 +113,7 @@ def may_run(gate: str, approved: Optional[bool] = None) -> bool:
 class AgentPolicy:
     def __init__(self, settings: Optional[dict[str, str]] = None, path: Optional[Path] = None):
         self.settings = dict(DEFAULTS)
-        self.settings.update({k: v for k, v in (settings or {}).items() if k in DEFAULTS and v in VALUES})
+        self.settings.update({k: _kept(k, v) for k, v in (settings or {}).items() if k in DEFAULTS and v in VALUES})
         self.path = path
 
     @classmethod
@@ -142,7 +149,7 @@ class AgentPolicy:
         """One tool's setting, written to the file; False for an unknown tool or value."""
         if tool not in DEFAULTS or value not in VALUES:
             return False
-        self.settings[tool] = value
+        self.settings[tool] = _kept(tool, value)
         self.write()
         return True
 

@@ -78,11 +78,31 @@ public enum AgentHands {
 
     /// calendar.add's "ask first" is her read-back: the event is added only on their yes to it (HandsAfter), so it is
     /// not asked twice; off refuses the read-back and the add alike.
-    public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy) -> (now: HandsReply, held: HandsReply?) {
+    /// `notTheirs`: an App Intent's turn (Siri, Shortcuts, an automation). The lead's review of hands-more 5-6, SHOULD:
+    /// such a turn never creates a hold (a background automation must not leave "Run your X shortcut?" waiting for the
+    /// person's next bare "yes"); she says `askInAmikaLine` and nothing waits.
+    public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy,
+                            notTheirs: Bool = false) -> (now: HandsReply, held: HandsReply?) {
         let gates = tools(reply, intent: intent).map { gate(tool: $0, policy: policy) }
         if gates.contains(.refuse) { return (HandsReply(text: AgentPolicy.offReply), nil) }
-        if gates.contains(.ask) { return (HandsReply(text: askLine(for: reply)), reply) }
+        if gates.contains(.ask) { return notTheirs ? (HandsReply(text: askInAmikaLine), nil) : (HandsReply(text: askLine(for: reply)), reply) }
         return (reply, nil)
+    }
+
+    /// Ask first, on an App Intent's turn: nothing is held; the person asks in Amika, where their yes is theirs.
+    public static let askInAmikaLine = "I ask before I do that. Ask me in Amika and say yes there."
+
+    /// The care episode holds what the reply would run (HandsVet.episodeHeld's tools: a shortcut, a place or fact
+    /// lookup), even when it was held for ask first before the episode began: her fixed held line, nothing done.
+    public static func episodeHeld(_ reply: HandsReply, careEpisode: Bool) -> HandsReply? {
+        guard careEpisode else { return nil }
+        let used = tools(reply, intent: nil)
+        let line = used.contains("shortcuts.run") ? HandsVet.shortcutHeldLine
+            : used.contains("places") || used.contains("facts") ? HandsVet.heldLine : nil
+        guard let line else { return nil }
+        var held = HandsReply(text: line)
+        held.careHeld = true
+        return held
     }
 
     /// Her question for ask first: a shortcut is named ("Run your Morning shortcut?"), the rest ask plainly.

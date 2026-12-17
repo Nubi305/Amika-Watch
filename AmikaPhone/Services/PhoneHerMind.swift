@@ -223,16 +223,20 @@ final class PhoneHerMind {
 
     /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
     /// flagged it (BrainLearner.turnEnded).
-    /// `learns` false (Share to Amika: the turn carried shared data and their words did not ask her to remember it):
-    /// nothing of it is learned, but a flagged turn still reaches the learner as it is, so the turn before goes too.
-    func replied(_ kept: BrainKeptTurn?, learns: Bool = true, verdict: CareNotice?) async {
-        await learner?.turnEnded(learns || verdict?.kind == "crisis" ? kept : nil, verdict: verdict)
+    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {
+        await learner?.turnEnded(kept, verdict: verdict)
     }
 
     /// Round 10: the Watch's Stop came after her turn ended here; her session cut it to `kept` (nil: forgotten). Her
     /// learn call gets only that (BrainLearner.heardCut).
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {
         await learner?.heardCut(turnId, kept: kept)
+    }
+
+    /// Share to Amika: the turn carried shared data in her context; only their own words are learned
+    /// (BrainLearner.withholdExchange), called at its keep.
+    func withholdExchange(_ turnId: String) async {
+        await learner?.withholdExchange(turnId)
     }
 
     /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
@@ -280,8 +284,9 @@ final class PhoneHerMind {
     func takeBack() { lettingGo = false }
     func prepareIfReady() {}
     func heard() async {}
-    func replied(_ kept: BrainKeptTurn?, learns: Bool = true, verdict: CareNotice?) async {}
+    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
+    func withholdExchange(_ turnId: String) async {}
     /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
     func memory() -> MemoryStore? {
         if store == nil, !lettingGo {

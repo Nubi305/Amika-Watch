@@ -93,8 +93,15 @@ struct SoulParityTests {
             let off = AgentPolicy(settings: [tool.id: AgentPolicy.off])
             #expect(off.gate(tool.id) == .refuse && !AgentPolicy.mayRun(off.gate(tool.id), approved: true))
             let ask = AgentPolicy(settings: [tool.id: AgentPolicy.ask])
-            #expect([nil, false, true].map { AgentPolicy.mayRun(ask.gate(tool.id), approved: $0) } == [false, false, true])
+            // a phone ask-as-off tool keeps "ask first" as off: it never runs, yes or not (agent_policy.py `_kept`)
+            let runs = AgentPolicy.askAsOffPhone.contains(tool.id) ? [false, false, false] : [false, false, true]
+            #expect([nil, false, true].map { AgentPolicy.mayRun(ask.gate(tool.id), approved: $0) } == runs, "\(tool.id)")
         }
+        let shared = AgentPolicy(text: "share.receive: ask first")
+        #expect(shared.settings["share.receive"] == AgentPolicy.off && shared.text.contains("share.receive: off"))
+        var set = AgentPolicy()
+        set.set("share.receive", AgentPolicy.ask)
+        #expect(set.settings["share.receive"] == AgentPolicy.off)
     }
 
     @Test func agentFileIsWrittenOnFirstStartAndReadBack() throws {

@@ -180,6 +180,7 @@ def test_ask_first_takes_no_look_and_serves_no_digest(client, auth):
 def test_the_bridges_enforced_tools_are_the_brains():
     assert list(agent_gate.ENFORCED_MAC) == AGENT["enforced"]["mac"]
     assert agent_gate.ASK_AS_OFF == set(AGENT["ask_as_off"]["mac"])  # Settings offers no "ask first" for these
+    assert agent_gate.PHONE_ASK_AS_OFF == set(AGENT["ask_as_off"]["phone"])  # kept as off by parse, as both brains do
     assert set(AGENT["enforced"]["mac"]) | set(AGENT["enforced"]["phone"]) <= set(agent_gate.DEFAULTS)
 
 

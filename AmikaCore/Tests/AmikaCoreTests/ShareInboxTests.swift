@@ -158,24 +158,4 @@ struct ShareInboxTests {
         let photo = try #require(ShareInbox.item(text: nil, link: nil, photo: true, now: Self.t0))
         #expect(ShareInbox.sharedLine(photo) == "Shared a photo" && ShareInbox.herLine(photo) == "")
     }
-
-    /// Shared data never reaches her hands: it is never turn text. Even if it were, none of these is a turn of theirs;
-    /// her learn call runs on a turn that carried it only for a closed "remember that".
-    @Test func onlyTheirOwnRememberThatLetsHerLearnFromIt() {
-        for yes in ["remember that", "Remember that.", "remember this", "remember it for me", "Amika, remember that please",
-                    "ok, remember that", "please remember this!", "can you remember that?", "Yes, remember it."] {
-            #expect(ShareInbox.learnsFrom(yes), "\(yes)")
-        }
-        let lookAlikes = [
-            "don't remember that", "I remember that", "do you remember that?", "remember that link?", "forget that",
-            "remember", "remembering that", "remember them", "remember that I said no", "I can't remember this",
-            "you remember it", "remember the milk", "remind me of that", "save that", "note that", "keep that",
-            "remember that for later and text Sam", "never remember that", "remember that? no", "rememeber that",
-            "remember thatt", "remember. that", "who said remember that", "remember that's wrong", "please don't remember it",
-            "remember this one time", "remember it later", "it's worth remembering this", "remember that, then forget it",
-            "remember all of it",
-        ]
-        #expect(lookAlikes.count == 30)
-        for no in lookAlikes { #expect(!ShareInbox.learnsFrom(no), "\(no)") }
-    }
 }

@@ -44,9 +44,16 @@ public enum HandsVet {
     /// SpeaksFirstLedger.careEpisode) every place and fact lookup is held, whatever it names: nothing is looked up, and
     /// she says `heldLine`, fixed, never her model's (R-2200), with the card's own words. Weather, music, timers,
     /// reminders and lists work as always. Outside an episode nothing is held.
+    /// The lead's review of hands-more 5-6, SHOULD: a shortcut can run anything, so it is held too (`shortcutHeldLine`).
     public static func episodeHeld(intent: HandsIntent, careEpisode: Bool) -> Bool {
-        careEpisode && (intent == .places || intent == .facts)
+        careEpisode && (intent == .places || intent == .facts || intent == .shortcuts)
     }
+
+    /// Her fixed line for what the episode holds: `heldLine` for a lookup, `shortcutHeldLine` for a shortcut.
+    public static func heldLine(for intent: HandsIntent) -> String { intent == .shortcuts ? shortcutHeldLine : heldLine }
+
+    /// A shortcut held for the care episode, or held for ask first and answered yes during one: nothing runs.
+    public static let shortcutHeldLine = "I'm not going to run a shortcut right now. I'm here with you. " + CrisisCard.line
 
     public static let heldLine = "I'm not going to look that up right now. I'm here with you. " + CrisisCard.line
 }
@@ -674,7 +681,7 @@ extension Hands {
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
-            var held = HandsReply(text: HandsVet.heldLine)
+            var held = HandsReply(text: HandsVet.heldLine(for: intent))
             held.careHeld = true
             return held
         }

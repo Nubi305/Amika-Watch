@@ -35,7 +35,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Amika reads your heart rate, steps, active energy, workouts and (if you allow it) sleep, to notice when you might like a breathing minute, and to tell you how you slept, your steps or your heart rate when you ask her. It stays on your devices and your PC. Not medical advice.</string>
+	<string>Amika reads your sleep, steps and heart rate only when you ask her how you slept, your steps or your heart rate. What she reads stays on this iPhone. Not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Amika does not write health data; iOS asks for this text alongside reading.</string>
 	<key>NSLocalNetworkUsageDescription</key>

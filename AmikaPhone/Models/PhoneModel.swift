@@ -2070,6 +2070,11 @@ extension PhoneModel {
         // Share to Amika: a link or text they shared lately, as UNTRUSTED data in her context (never turn text); on her
         // own mind's paths only (the Mac's brain and Lite do not get it).
         let sharedNotes = PhoneShare.shared.notes()
+        // MUST 2 (the lead's review of 050f522): at the turn's keep, only their own words are learned; her learn call
+        // never reads the exchange, now or after a relaunch (BrainLearner.withholdExchange).
+        let withhold: @Sendable (String) -> Void = sharedNotes.isEmpty ? { _ in } : { turn in
+            Task { @MainActor in await PhoneHerMind.shared.withholdExchange(turn) }
+        }
         if route.path == .macAwayWithHer, let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
             repair = nil
             var here = context()
@@ -2078,7 +2083,7 @@ extension PhoneModel {
             snapshots = MacAway.withHer(awayLine, herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here),
                                                                     includeHealth: settings.healthContext,
                                                                     extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,
-                                                                    turnId: id) { ending.kept = $0.turn.kept })
+                                                                    turnId: id) { ending.kept = $0.turn.kept; withhold(id) })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
         } else if route.path == .her, let herTurn = herMind.turn {
@@ -2095,7 +2100,7 @@ extension PhoneModel {
             let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
-                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept }
+                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; withhold(id) }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
@@ -2203,10 +2208,7 @@ extension PhoneModel {
         let lastVerdict = TurnVerdicts.stronger(verdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))
         await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
         guard !gone(id) else { return true }  // 36-1: no learn call, no line, nothing filed after Delete All
-        // Share to Amika: a turn that carried shared data is learned from only when their own words ask her to remember
-        // it (PhoneHerMind.replied: a flagged turn still reaches the learner, which takes the turn before back too).
-        let learnsShared = sharedNotes.isEmpty || ShareInbox.learnsFrom(heard)
-        await herMind.replied(herEnding.kept, learns: learnsShared, verdict: shown?.showsCard == true ? shown : lastVerdict)
+        await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
         guard !gone(id) else { return true }
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {
@@ -2216,7 +2218,10 @@ extension PhoneModel {
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))
             // Filed in her brain as her own turn (what he heard of it, after a Stop); queued while the Mac is away.
             // The hands' line as her history keeps it (HandsHistory: titles quoted), else what was said.
-            brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? line.text,
+            // Share to Amika (MUST 2): her reply on a turn that carried shared data may hold it; the Mac gets a line
+            // without it, so its brain cannot learn the shared content.
+            let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply
+            brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? filed,
                                  at: ISO8601.string(Date(), timeZone: .current)))
         }
         brain.remember(heard, sessionId: sessionId)

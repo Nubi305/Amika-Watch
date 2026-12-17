@@ -134,7 +134,9 @@ struct TurnDoorTests {
         #expect(model.contains("doorMark(relay.id, .kept)"))
         // HandsHistory: the hands get the turn's id, and her history keeps their line (titles quoted) over the spoken one
         #expect(model.contains("screened: verdict, turnId: id)"))
-        #expect(model.contains("amika: PhoneHands.shared.history(turnId: id) ?? line.text"))
+        // the lead's review of hands-more 5-6, MUST 2: a turn with shared data files ShareInbox.filedReply, not her line
+        #expect(model.contains("let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply"))
+        #expect(model.contains("amika: PhoneHands.shared.history(turnId: id) ?? filed"))
     }
 
     // MARK: a late verdict (the lead's rule: at most two tells, the second only after unknown)

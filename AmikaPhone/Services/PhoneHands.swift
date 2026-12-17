@@ -65,6 +65,11 @@ final class PhoneHands {
         if agentHeld.waiting {
             let held = agentHeld.answer(text, now: Date(),
                                         flagged: HandsVet.care(bridge: nil, screened: screened) != nil || notTheirsTurn)
+            // the care episode holds a held shortcut or lookup too: their yes runs nothing during it
+            if let reply = held.reply,
+               let careHeld = AgentHands.episodeHeld(reply, careEpisode: SpeaksFirstPhone.book.ledger.careEpisode(at: Date())) {
+                return finish((nil, nil), careHeld, intent: nil, turnId: turnId)
+            }
             if let reply = held.reply {
                 // the same Delete All guard and couldNot note as every booking below
                 triedLast = []
@@ -98,6 +103,7 @@ final class PhoneHands {
             slot.forget()
             guard care == nil else { return nil }  // flagged: crisis care's turn, nothing waits
             if PhoneSoul.policy().gate("calendar.read") == .refuse { return AgentPolicy.offReply }
+            if notTheirsTurn { return AgentHands.askInAmikaLine }  // an App Intent's turn never leaves a hold
             agentHeld.holdRead(text, now: Date())
             return AgentHands.askLine
         }
@@ -121,7 +127,8 @@ final class PhoneHands {
         // A lookup held for the episode is not flagged again: that would cancel the episode's pending check-in and
         // could book it 8 h or more later (D-443). Nothing is looked up; the episode itself keeps the hold.
         // AGENT.md (AgentHands): off books and reads nothing; ask first holds the reply for their yes
-        let gated = AgentHands.gate(reply, intent: approvedRead ? nil : read?.0, policy: PhoneSoul.policy())
+        let gated = AgentHands.gate(reply, intent: approvedRead ? nil : read?.0, policy: PhoneSoul.policy(),
+                                    notTheirs: notTheirsTurn)  // an App Intent's turn never leaves a hold
         if let held = gated.held { agentHeld.hold(held, now: Date()) }
         reply = gated.now
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
