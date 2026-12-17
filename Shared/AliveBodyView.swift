@@ -64,7 +64,7 @@ struct AliveBodyView: View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
         let interval = AliveDebug.interval(AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on,
                                                                            conditions: conditions))
-        TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
+        return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
             let alive = box.frame(at: context.date, state: state, conditions: conditions)
             let pet = PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: alive.state,

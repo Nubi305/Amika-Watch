@@ -8,7 +8,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn (finding, review, 2026-12-17)
 - F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string (finding, review, 2026-12-16)
+- F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone (finding, review, 2026-12-16)
 - F-field-01 Field test on the person's Intel Mac: fake deed, fake ability, fake perception; first words 4.6-18 s (finding, field, 2026-12-16)
 - F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's (finding, tools, 2026-12-15)
 - F-tools-86 A session started above the project folder gets no context-librarian hooks; attach fixes it (finding, tools, 2026-12-15)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first (finding, phone, 2026-12-15)
 - F-phone-1600 Keep her memory export carries the facts vec column (finding, phone, 2026-12-15)
 - F-memory-1600 The phone's memory store writes no vectors (finding, memory, 2026-12-15)
-- F-memory-26 trust-care recall repair: unheld memories repaired 10 of 12, held memories wrongly repaired 2 of 12 after round 2; bar n (finding, memory, 2026-12-15)
-- F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall (finding, memory, 2026-12-15)
 
 ## Every entry
 
@@ -2649,8 +2649,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
   - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
-- `findings/review.md`: 1 finding
+- `findings/review.md`: 3 findings
   - F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string
+  - F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone
+  - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 9 findings
