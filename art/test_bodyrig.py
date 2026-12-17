@@ -141,6 +141,9 @@ def test_every_part_moves_as_amikacore_moves_it():
         assert [d["file"] for d in ours] == [d["file"] for d in posed["draws"]], n
         for mine, theirs in zip(ours, posed["draws"]):
             assert _near(mine["transform"], theirs["transform"]), (n, mine["file"])
+            assert ("skin" in mine) == (theirs.get("skin") is not None), (n, mine["file"])
+            for a, b in zip(mine.get("skin", []), theirs.get("skin") or []):
+                assert _near(a, b), (n, mine["file"])
             assert abs(mine["opacity"] - theirs["opacity"]) < 1e-9, (n, mine["file"])
             assert (mine["x"], mine["y"], mine["width"], mine["height"]) == \
                 (theirs["x"], theirs["y"], theirs["width"], theirs["height"])
@@ -212,3 +215,107 @@ def test_render_writes_a_frame_per_pose(tmp_path):
     assert bodyrig.main(["render", "--manifest", str(tmp_path / "manifest.json"), "--parts", str(parts),
                          "--out", str(tmp_path / "out")]) == 0
     assert len(list((tmp_path / "out").glob("frame_*.png"))) == len(data["frames"])
+
+
+# ---------------------------------------------------------------- skinned arms (AmikaCore ArmSkin.swift)
+
+ARM_FIXTURE = alive.REPO_ROOT / "AmikaCore/Tests/AmikaCoreTests/Fixtures/arm-skin.json"
+
+
+def _made_up_arm():
+    data = json.loads(ARM_FIXTURE.read_text())
+    return data, bodyrig.ArmSkin(data["side"], data["shoulder"], data["elbow"], data["wrist"])
+
+
+def _edge(arm, p):
+    def seg(a, b):
+        d = b - a
+        t = np.clip(((p - a) @ d) / (d @ d), 0, 1)
+        return np.hypot(*(p - (a + t[:, None] * d)).T)
+    return np.minimum.reduce([seg(arm.shoulder, arm.elbow), seg(arm.elbow, arm.wrist),
+                              np.hypot(*(p - arm.wrist).T) - 6])
+
+
+def test_skinned_arm_matches_amikacore():
+    """Forward and inverse maps, case for case, against the numbers ArmSkinTests wrote."""
+    data, arm = _made_up_arm()
+    assert len(data["cases"]) == 20
+    for case in data["cases"]:
+        bones = arm.bones(data["torso"], case["shoulder"], case["elbow"])
+        assert all(_near(a, b) for a, b in zip(bones, case["bones"]))
+        fwd = arm.forward(np.array(case["points"]), bones)
+        assert np.abs(fwd - np.array(case["forward"])).max() < 1e-6
+        probes = np.repeat(fwd, 2, axis=0)
+        probes[1::2] += (7, 3)
+        inv = arm.inverse(probes, bones, lambda p: _edge(arm, p) <= 16)
+        for mine, theirs in zip(inv, case["inverse"]):
+            assert np.isnan(mine[0]) == (theirs is None)
+            if theirs is not None:
+                assert _near(mine, theirs, 1e-6)
+
+
+def test_every_painted_pixel_is_found_and_the_plain_step_is_not_enough():
+    """Every 3 px of the made-up arm, the whole angle range: the bone-frame step finds every pixel within 0.75 px;
+    the plain step (p += 0.85 (q - T(p))) misses some (ArmSkin.swift's note: 3,974 of 125,356 measured)."""
+    _, arm = _made_up_arm()
+    xs, ys = np.mgrid[130:200:3, 270:500:3]
+    pts = np.stack([xs.ravel(), ys.ravel()], axis=1).astype(float)
+    pts = pts[_edge(arm, pts) <= 15.5]
+    opaque = (lambda p: _edge(arm, p) <= 16)
+    found = plain = total = 0
+    worst = 0.0
+    for s in range(-45, 21, 5):
+        for e in range(0, 101, 10):
+            bones = arm.bones(bodyrig.IDENTITY, s, e)
+            q = arm.forward(pts, bones)
+            inv = arm.inverse(q, bones, opaque)
+            ok = ~np.isnan(inv[:, 0])
+            found += ok.sum()
+            total += len(q)
+            worst = max(worst, np.hypot(*(arm.forward(inv[ok], bones) - q[ok]).T).max())
+            plain += (~np.isnan(arm.inverse(q, bones, opaque, bone_frame=False)[:, 0])).sum()
+    assert found == total and worst < bodyrig.SKIN_TOLERANCE
+    assert total - plain > 0.01 * total
+
+
+def test_skinned_angles_are_clamped_and_zero_is_the_painting():
+    data, arm = _made_up_arm()
+    assert arm.bones(bodyrig.IDENTITY, -90, 170) == arm.bones(bodyrig.IDENTITY, -45, 100)
+    bones = arm.bones(bodyrig.IDENTITY, 0, 0)
+    pts = np.array(data["cases"][0]["points"])
+    assert np.abs(arm.forward(pts, bones) - pts).max() < 1e-9
+    frames = _swift_frames()
+    for posed in frames["frames"]:
+        s, e = arm.angles(frames["rest"], posed)
+        assert -45 <= s <= 20 and 0 <= e <= 100
+
+
+def test_render_bends_a_skinned_arm(tmp_path):
+    """A made-up arm image bent at the elbow: the hand moves, the shoulder stays."""
+    _, arm = _made_up_arm()
+    w, h = 340, 560
+    ys, xs = np.mgrid[0:h, 0:w]
+    pts = np.stack([xs.ravel() + 0.5, ys.ravel() + 0.5], axis=1)
+    img = np.zeros((h * w, 4), np.uint8)
+    img[_edge(arm, pts) <= 16] = (180, 150, 140, 255)
+    image = Image.fromarray(img.reshape(h, w, 4), "RGBA")
+    bones = arm.bones(bodyrig.IDENTITY, -38, 80)
+    draw = {"file": "arm.png", "x": 0, "y": 0, "width": w, "height": h, "opacity": 1.0,
+            "transform": list(bodyrig.IDENTITY), "skin": [list(b) for b in bones], "arm": arm}
+    out = np.array(bodyrig.render_frame([draw], {"arm.png": image}, (w, h)))
+    hand = arm.forward(arm.wrist[None], bones)[0]
+    assert out[int(hand[1]), int(hand[0]), 3] == 255
+    assert out[int(arm.wrist[1]), int(arm.wrist[0]), 3] == 0          # the hand has left its painted place
+    assert out[int(arm.shoulder[1]) + 4, int(arm.shoulder[0]), 3] == 255
+
+
+def test_skinned_arms_are_cut_whole():
+    img = stick_figure()
+    masks = bodyrig.assign(img[..., 3], JOINTS)
+    merged = bodyrig.skinned_arms(masks)
+    for side in ("left", "right"):
+        assert not any(f"{b}_{side}" in merged for b in ("upper_arm", "forearm", "hand"))
+        whole = np.logical_or.reduce([masks[f"{b}_{side}"] for b in ("upper_arm", "forearm", "hand")])
+        assert np.array_equal(merged[f"arm_{side}"], whole)
+    bones = [p["bone"] for p in bodyrig.cut(img, merged)]
+    assert bones.index("arm_left") < bones.index("head") and "upper_arm_left" not in bones

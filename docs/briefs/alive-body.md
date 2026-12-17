@@ -126,3 +126,18 @@ Done on this branch, Linux only, made-up rigs:
    (docs/ALIVE.md "How far a painted part turns").
 
 Waits on the lead: run `render` on the private pack to look at it (art/out/ only), and the Compile at this sha.
+
+## Step 4 (the lead, 2026-12-17): skinned arms
+
+The person on the rigid-part preview: "Better but the arms are cut off". Done on this branch:
+
+1. `arm_left` / `arm_right` parts (one image each) beside the rigid parts; a side has one kind or the other
+   (AmikaCore ArmSkin.swift, BodyRig validation; art/MANIFEST.md; `art/bodyrig.py --skinned-arms`).
+2. Drawn by a SwiftUI layer shader (AmikaPhone/Pet/ArmSkin.metal) on the iPhone and the Mac; watchOS has no SwiftUI
+   shaders, so the Watch draws the arm unbent with the torso. `.github/scripts/metal_toolchain.sh` in every app build.
+3. Parity, Swift and Python, forward and inverse, on a made-up arm: every painted pixel found within 0.75 px over
+   shoulder −45…+20° and elbow 0…+100°. The inverse steps in the start bone's frame (the plain step misses 3.2%).
+4. Angles clamped to those ranges.
+
+Not measured: frame time (BodyFrameProbe needs the Compile, and a pack with skinned arms to draw). Waits on the lead:
+the Compile at this sha (the shader and `GraphicsContext.Filter.layerShader` compile only there).

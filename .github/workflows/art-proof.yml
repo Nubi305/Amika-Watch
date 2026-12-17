@@ -53,6 +53,7 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
           python -m pip install -q -r amika-watch-bridge/requirements.txt
       - name: The made-up pack (art/proofpack.py)
         run: |
@@ -209,6 +210,7 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
           uname -m; sysctl -n hw.memsize hw.ncpu; sw_vers -productVersion
           mkdir -p /tmp/amika-evening build
       # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
@@ -345,6 +347,7 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
           python -m pip install -q -r amika-watch-bridge/requirements.txt
           mkdir -p build
       # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for

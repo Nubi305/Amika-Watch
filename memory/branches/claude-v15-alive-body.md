@@ -97,3 +97,9 @@ BodyRigTests `theCommittedFramesAreWhatTheRigDrawsNow()` (BodyRigTests.swift:299
 Run the art renderer tests with `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider art/test_bodyrig.py` from the repo root (result: 15 passed in 2.55s).
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1800 tool","f14b39fe:L1794 agent"],"by":["claude-code"]} -->
+
+## D-2706 Skinned arms: one image per arm, linear blend skinning, inverse stepped in the start bone's frame (alive-body step 4)
+Bones arm_left/arm_right (AmikaCore ArmSkin.swift): torso/upper/forearm weights by arc along shoulder→elbow→wrist (torso fade 16 px, elbow blend ±34 px, smoothstep); angles shoulder −45…+20 (negative = away from body), elbow 0…+100, zero = painting. Inverse: 3 starts, 12 steps p ← p + 0.85·M⁻¹(q − T(p)), residual < 0.75, opaque, prefer more forearm weight. Drawn by AmikaPhone/Pet/ArmSkin.metal via GraphicsContext layerShader on iPhone/Mac; watchOS has no SwiftUI shaders, draws unbent with torso. .github/scripts/metal_toolchain.sh added to app builds (Xcode 26 separate Metal toolchain). Parity fixtures: Fixtures/arm-skin.json (AMIKA_ARM_SKIN=/abs) and body-rig-frames.json (right arm skinned).
+Why: Person on the rigid preview: 'Better but the arms are cut off'; the lead's spec. The plain fixed-point step missed 3.2%
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

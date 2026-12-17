@@ -48,6 +48,7 @@ REQUIRED_JOINTS = ["neck", "waist", "shoulder_left", "elbow_left", "wrist_left",
 
 # Bottom first. Each bone: (root joint, end joint) or a rule below.
 ORDER = ["tail_left", "tail_right", "thigh_left", "shin_left", "thigh_right", "shin_right", "skirt", "torso",
+         "arm_left", "arm_right",
          "upper_arm_left", "forearm_left", "upper_arm_right", "forearm_right", "hand_left", "hand_right", "head"]
 SEGMENTS = {
     "torso": ("waist", "neck"),
@@ -116,6 +117,16 @@ def assign(alpha: np.ndarray, joints: dict, tails: dict[str, alive.Box] | None =
     return {bone: opaque & (labels == bone) for bone in ORDER if np.any(opaque & (labels == bone))}
 
 
+def skinned_arms(masks: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    """Each side's upper arm, forearm and hand as one skinned arm (ArmSkin.swift): `arm_left`, `arm_right`."""
+    out = dict(masks)
+    for side in ("left", "right"):
+        pieces = [out.pop(f"{b}_{side}") for b in ("upper_arm", "forearm", "hand") if f"{b}_{side}" in out]
+        if pieces:
+            out[f"arm_{side}"] = np.logical_or.reduce(pieces)
+    return out
+
+
 def _dilate(mask: np.ndarray, r: int) -> np.ndarray:
     """A round dilation by r pixels (a disc), with numpy only."""
     if r <= 0:
@@ -163,7 +174,8 @@ UPPER_ARM_LIMIT = 35.0
 FOREARM_LIMIT = 70.0
 HEAD_LIMIT = 12.0
 BONES = ["fixed", "torso", "head", "tail_left", "tail_right", "skirt", "upper_arm_left", "forearm_left", "hand_left",
-         "upper_arm_right", "forearm_right", "hand_right", "thigh_left", "shin_left", "thigh_right", "shin_right"]
+         "upper_arm_right", "forearm_right", "hand_right", "thigh_left", "shin_left", "thigh_right", "shin_right",
+         "arm_left", "arm_right"]
 SPANS = {
     "upper_arm_left": ("shoulder_left", "elbow_left"), "forearm_left": ("elbow_left", "wrist_left"),
     "hand_left": ("elbow_left", "wrist_left"),
@@ -303,7 +315,7 @@ def part_transform(rig: dict, part: dict, posed: dict, rest: dict, skeleton_wais
     bone = part["bone"]
     if bone == "head":
         return head_move()
-    if bone == "torso":
+    if bone in ("torso", "arm_left", "arm_right"):
         return carried(rest["upper"], posed["upper"])
     if bone in ("tail_left", "tail_right"):
         left = bone == "tail_left"
@@ -320,6 +332,110 @@ def part_transform(rig: dict, part: dict, posed: dict, rest: dict, skeleton_wais
         root, end = SPANS[bone]
         return limb(root, end, limited(bone))
     return IDENTITY
+
+
+# ---------------------------------------------------------------- skinned arms (AmikaCore ArmSkin.swift)
+
+SHOULDER_RANGE = (-45.0, 20.0)
+ELBOW_RANGE = (0.0, 100.0)
+TORSO_FADE = 16.0
+ELBOW_BLEND = 34.0
+SKIN_TOLERANCE = 0.75
+SKIN_ITERATIONS = 12
+SKIN_STEP = 0.85
+
+
+def _smoothstep(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+class ArmSkin:
+    """One painted arm, shoulder to fingertips, moved by blending the torso, upper-arm and forearm bones per pixel.
+    Points are arrays of shape (N, 2), canvas pixels."""
+
+    def __init__(self, side: str, shoulder, elbow, wrist):
+        self.side = side
+        self.shoulder, self.elbow, self.wrist = (np.asarray(v, float) for v in (shoulder, elbow, wrist))
+        self.sign = -1.0 if side == "left" else 1.0
+        self.upper_length = float(np.hypot(*(self.elbow - self.shoulder)))
+
+    @classmethod
+    def of(cls, rig: dict, part: dict):
+        side = {"arm_left": "left", "arm_right": "right"}.get(part["bone"])
+        if side is None:
+            return None
+        j = rig["joints"]
+        pts = [_pt(j, f"{n}_{side}") for n in ("shoulder", "elbow", "wrist")]
+        return None if None in pts else cls(side, *pts)
+
+    def bones(self, torso, shoulder_deg, elbow_deg):
+        s = min(SHOULDER_RANGE[1], max(SHOULDER_RANGE[0], shoulder_deg))
+        e = min(ELBOW_RANGE[1], max(ELBOW_RANGE[0], elbow_deg))
+        upper = then(rotation(self.sign * s, tuple(self.shoulder)), tuple(torso))
+        forearm = then(rotation(self.sign * e, tuple(self.elbow)), upper)
+        return [tuple(torso), upper, forearm]
+
+    def arc(self, p):
+        def project(a, b):
+            d = b - a
+            t = np.clip(((p - a) @ d) / max(1e-9, d @ d), 0, 1)
+            return t, np.hypot(*(p - (a + t[:, None] * d)).T)
+        t1, d1 = project(self.shoulder, self.elbow)
+        t2, d2 = project(self.elbow, self.wrist)
+        lower = float(np.hypot(*(self.wrist - self.elbow)))
+        return np.where(d1 <= d2, t1 * self.upper_length, self.upper_length + t2 * lower)
+
+    def weights(self, p):
+        s = self.arc(p)
+        t = 1 - _smoothstep(0, TORSO_FADE, s)
+        f = _smoothstep(self.upper_length - ELBOW_BLEND, self.upper_length + ELBOW_BLEND, s)
+        return np.stack([t, (1 - t) * (1 - f), (1 - t) * f], axis=1)
+
+    @staticmethod
+    def _apply(m, p):
+        return np.stack([m[0] * p[:, 0] + m[2] * p[:, 1] + m[4], m[1] * p[:, 0] + m[3] * p[:, 1] + m[5]], axis=1)
+
+    def forward(self, p, bones):
+        p = np.asarray(p, float).reshape(-1, 2)
+        w = self.weights(p)
+        return sum(w[:, i:i + 1] * self._apply(bones[i], p) for i in range(3))
+
+    def inverse(self, q, bones, opaque, bone_frame: bool = True):
+        """The painted point shown at each q, NaN where none. `opaque(points) -> bool array`. bone_frame=False is the
+        plain step p += 0.85 (q - T(p)) (kept to measure it against; ArmSkin.swift uses the bone-frame step)."""
+        q = np.asarray(q, float).reshape(-1, 2)
+        out = np.full_like(q, np.nan)
+        best = np.full(len(q), -np.inf)
+        for bone in bones:
+            back = inverted(bone)
+            if back is None:
+                continue
+            p = self._apply(back, q)
+            for _ in range(SKIN_ITERATIONS):
+                r = q - self.forward(p, bones)
+                if bone_frame:
+                    r = np.stack([back[0] * r[:, 0] + back[2] * r[:, 1], back[1] * r[:, 0] + back[3] * r[:, 1]], axis=1)
+                p = p + SKIN_STEP * r
+            ok = (np.hypot(*(q - self.forward(p, bones)).T) < SKIN_TOLERANCE) & opaque(p)
+            f = self.weights(p)[:, 2]
+            take = ok & (f > best)
+            out[take] = p[take]
+            best[take] = f[take]
+        return out
+
+    def angles(self, rest: dict, posed: dict):
+        n = self.side
+
+        def direction(j, a, b):
+            p, q = _pt(j, f"{a}_{n}"), _pt(j, f"{b}_{n}")
+            return math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))
+        rj, pj = rest["joints"], posed["joints"]
+        upper = wrapped(direction(pj, "shoulder", "elbow") - direction(rj, "shoulder", "elbow"))
+        fore = wrapped(direction(pj, "elbow", "wrist") - direction(rj, "elbow", "wrist"))
+        s = min(SHOULDER_RANGE[1], max(SHOULDER_RANGE[0], self.sign * upper))
+        e = min(ELBOW_RANGE[1], max(ELBOW_RANGE[0], self.sign * wrapped(fore - upper)))
+        return s, e
 
 
 # The face's names (AliveManifest's eyeNames, fallbacks and browNames).
@@ -381,8 +497,13 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist) 
     out = []
     for i, part in enumerate(rig["parts"]):
         t = part_transform(rig, part, posed, rest, skeleton_waist)
-        out.append({"file": part["file"], "x": part["x"], "y": part["y"], "width": part["width"],
-                    "height": part["height"], "transform": list(t), "opacity": 1.0})
+        draw = {"file": part["file"], "x": part["x"], "y": part["y"], "width": part["width"],
+                "height": part["height"], "transform": list(t), "opacity": 1.0}
+        arm = ArmSkin.of(rig, part)
+        if arm is not None:
+            draw["skin"] = [list(b) for b in arm.bones(t, *arm.angles(rest, posed))]
+            draw["arm"] = arm
+        out.append(draw)
         if i != last_head:
             continue
         for patch, opacity in drawn_patches(layers, posed.get("look") or {"eyes": "open", "brows": "none",
@@ -399,6 +520,9 @@ def render_frame(draws: list[dict], images: dict[str, Image.Image], size: tuple[
         im = images.get(d["file"])
         if im is None or d["width"] <= 0 or d["height"] <= 0:
             continue
+        if d.get("arm") is not None and d.get("skin"):
+            canvas.alpha_composite(_skinned_layer(d, im, size))
+            continue
         place = (d["width"] / im.width, 0.0, 0.0, d["height"] / im.height, float(d["x"]), float(d["y"]))
         inverse = inverted(then(place, tuple(d["transform"])))
         if inverse is None:
@@ -410,6 +534,30 @@ def render_frame(draws: list[dict], images: dict[str, Image.Image], size: tuple[
             layer.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
         canvas.alpha_composite(layer)
     return canvas
+
+
+def _skinned_layer(d: dict, im: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """A skinned arm drawn as the shader draws it: each canvas pixel's painted source by the inverse map."""
+    arm, bones = d["arm"], [tuple(b) for b in d["skin"]]
+    src = np.array(im.resize((max(1, round(d["width"])), max(1, round(d["height"]))), Image.Resampling.BILINEAR))
+
+    def lookup(p):
+        x = np.floor(p[:, 0] - d["x"]).astype(int)
+        y = np.floor(p[:, 1] - d["y"]).astype(int)
+        inside = (x >= 0) & (y >= 0) & (x < src.shape[1]) & (y < src.shape[0])
+        alpha = np.zeros(len(p))
+        alpha[inside] = src[y[inside], x[inside], 3]
+        return x, y, inside, alpha
+
+    ys, xs = np.mgrid[0:size[1], 0:size[0]]
+    q = np.stack([xs.ravel() + 0.5, ys.ravel() + 0.5], axis=1)
+    found = arm.inverse(q, bones, lambda p: lookup(np.nan_to_num(p, nan=-1e9))[3] > 5)
+    x, y, inside, _ = lookup(np.nan_to_num(found, nan=-1e9))
+    out = np.zeros((len(q), 4), np.uint8)
+    out[inside] = src[y[inside], x[inside]]
+    if d["opacity"] < 1:
+        out[:, 3] = (out[:, 3] * max(0.0, d["opacity"])).round().astype(np.uint8)
+    return Image.fromarray(out.reshape(size[1], size[0], 4), "RGBA")
 
 
 def build_render_parser() -> argparse.ArgumentParser:
@@ -461,6 +609,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--tail-right", type=parse_box, help="x,y,w,h of her screen-right twin tail")
     p.add_argument("--skirt-hem", type=float, help="the skirt's hem, canvas y (default: part way to the knees)")
     p.add_argument("--overlap", type=int, default=6)
+    p.add_argument("--skinned-arms", action="store_true",
+                   help="cut each arm whole, shoulder to fingertips (bones arm_left, arm_right), to be bent by skinning")
     return p
 
 
@@ -479,7 +629,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     image = alive.load_rgba(args.image)
     tails = {k: v for k, v in (("tail_left", args.tail_left), ("tail_right", args.tail_right)) if v}
-    parts = cut(image, assign(image[..., 3], joints, tails, args.skirt_hem), args.overlap)
+    masks = assign(image[..., 3], joints, tails, args.skirt_hem)
+    parts = cut(image, skinned_arms(masks) if args.skinned_arms else masks, args.overlap)
     args.out.mkdir(parents=True, exist_ok=True)
     section = body_section(joints, parts)
     for part, entry in zip(parts, section["parts"]):

@@ -15,7 +15,7 @@ struct BodyRigTests {
         let rest = BodyJoints.rest
         var joints: [String: AliveManifest.Point] = [:]
         for name in AliveManifest.BodyRig.requiredJoints { joints[name] = canvas(rest.point(name)!) }
-        let parts = AliveManifest.BodyRig.bones.map {
+        let parts = AliveManifest.BodyRig.bones.filter { !$0.hasPrefix("arm_") }.map {
             AliveManifest.BodyRig.Part(name: $0, file: "\($0).png", x: 0, y: 0, width: 10, height: 10, bone: $0)
         }
         return AliveManifest.BodyRig(joints: joints, parts: parts)
@@ -266,7 +266,17 @@ struct BodyRigFramesTests {
                                                              "o": {"file": "mouth_o.png", "x": 255, "y": 205, "width": 30, "height": 14}}},
                     "blush": {"default": null, "states": {"on": {"file": "blush.png", "x": 225, "y": 185, "width": 90, "height": 20}}}}}
         """.utf8))
-        m.body = BodyRigTests.rig()
+        // Her screen-left arm rigid, her screen-right arm skinned: the fixture covers both kinds.
+        var rig = BodyRigTests.rig()
+        rig.parts = rig.parts.compactMap { part in
+            guard part.bone.hasSuffix("_right"), ["upper_arm", "forearm", "hand"].contains(where: { part.bone.hasPrefix($0) })
+            else { return part }
+            return part.bone == "upper_arm_right"
+                ? AliveManifest.BodyRig.Part(name: "arm_right", file: "arm_right.png", x: 0, y: 0, width: 10, height: 10,
+                                             bone: "arm_right")
+                : nil
+        }
+        m.body = rig
         return m
     }
 

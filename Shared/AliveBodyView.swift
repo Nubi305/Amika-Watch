@@ -140,8 +140,30 @@ enum BodySprites {
         c.translateBy(x: (size.width - CGFloat(view.width) * k) / 2, y: (size.height - CGFloat(view.height) * k) / 2)
         c.scaleBy(x: k, y: k)
         c.translateBy(x: -CGFloat(view.x), y: -CGFloat(view.y))
+        #if !os(watchOS)
+        // Canvas pixels to the Canvas's points, for the skinned arms' shader (it works in the layer's points).
+        let toView = VTransform.translation(-view.x, -view.y).then(.scale(Double(k)))
+            .then(.translation(Double((size.width - CGFloat(view.width) * k) / 2),
+                               Double((size.height - CGFloat(view.height) * k) / 2)))
+        #endif
         for item in items {
             let t = item.draw.transform, r = item.draw.rect
+            #if !os(watchOS)
+            // A skinned arm (ArmSkin.swift): the painting at rest, bent per pixel by ArmSkin.metal. watchOS has no
+            // SwiftUI shaders: there it is drawn rigid with its torso, below.
+            if let skin = item.draw.skin, let uniforms = skin.arm.shaderUniforms(skin.bones, view: toView) {
+                var outer = context
+                outer.opacity = context.opacity * item.draw.opacity
+                outer.drawLayer { layer in
+                    layer.addFilter(.layerShader(ShaderLibrary.amikaArmSkin(.floatArray(uniforms)), maxSampleOffset: size))
+                    var painted = layer
+                    painted.concatenate(CGAffineTransform(a: CGFloat(toView.a), b: CGFloat(toView.b), c: CGFloat(toView.c),
+                                                          d: CGFloat(toView.d), tx: CGFloat(toView.tx), ty: CGFloat(toView.ty)))
+                    painted.draw(item.image, in: CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
+                }
+                continue
+            }
+            #endif
             var layer = c
             layer.opacity = context.opacity * item.draw.opacity
             layer.concatenate(CGAffineTransform(a: CGFloat(t.a), b: CGFloat(t.b), c: CGFloat(t.c), d: CGFloat(t.d),

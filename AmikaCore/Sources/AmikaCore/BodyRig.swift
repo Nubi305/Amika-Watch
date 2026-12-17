@@ -141,7 +141,10 @@ extension AliveManifest {
         /// The bones a part may follow. `head` parts carry the face patches (eyes, mouth, brows, blush).
         public static let bones = ["fixed", "torso", "head", "tail_left", "tail_right", "skirt",
                                    "upper_arm_left", "forearm_left", "hand_left", "upper_arm_right", "forearm_right",
-                                   "hand_right", "thigh_left", "shin_left", "thigh_right", "shin_right"]
+                                   "hand_right", "thigh_left", "shin_left", "thigh_right", "shin_right",
+                                   // A skinned arm, one image shoulder to fingertips (ArmSkin.swift), in place of that
+                                   // side's upper arm, forearm and hand.
+                                   "arm_left", "arm_right"]
 
         /// Each bone's root and end joint; nil for the ones moved otherwise (head, tails, skirt, fixed).
         static func span(_ bone: String) -> (root: String, end: String)? {
@@ -171,6 +174,10 @@ extension AliveManifest {
             for part in parts {
                 guard !part.file.isEmpty, part.width > 0, part.height > 0 else { throw Problem.badPart(part.name) }
                 guard Self.bones.contains(part.bone) else { throw Problem.unknownBone(part.bone) }
+            }
+            for side in ["left", "right"] where parts.contains(where: { $0.bone == "arm_\(side)" }) {
+                let rigid = ["upper_arm_\(side)", "forearm_\(side)", "hand_\(side)"]
+                if let both = parts.first(where: { rigid.contains($0.bone) }) { throw Problem.badPart(both.name) }
             }
             guard parts.contains(where: { $0.bone == "head" }) else { throw Problem.noHead }
             guard scale > 1e-6 else { throw Problem.degenerate }
@@ -255,7 +262,8 @@ extension AliveManifest {
             switch part.bone {
             case "head":
                 return headMove()
-            case "torso":
+            case "torso", "arm_left", "arm_right":
+                // A skinned arm's own transform is its torso bone: how it is drawn where no shader bends it.
                 return carried(rest.upper, posed.upper)
             case "tail_left", "tail_right":
                 // Her twin tails swing about their ties (the hair spring) and go wherever her head goes.
@@ -295,6 +303,13 @@ extension AliveManifest {
         public var rect: VRect
         public var transform: VTransform
         public var opacity: Double
+        /// A skinned arm: drawn bent by these bones where the shader runs, else rigid by `transform`.
+        public var skin: Skin? = nil
+
+        public struct Skin: Sendable, Equatable {
+            public var arm: ArmSkin
+            public var bones: ArmSkin.Bones
+        }
     }
 
     /// Everything to draw for her full body this frame, bottom first: the parts, with the face patches (eyes, brows,
@@ -306,8 +321,11 @@ extension AliveManifest {
         var out: [BodyDraw] = []
         for (i, part) in rig.parts.enumerated() {
             let t = rig.transform(for: part, joints: joints)
+            let skin = rig.armSkin(for: part).flatMap { arm in
+                rig.armBones(for: part, joints: joints).map { BodyDraw.Skin(arm: arm, bones: $0) }
+            }
             out.append(BodyDraw(file: part.file, rect: VRect(x: part.x, y: part.y, width: part.width, height: part.height),
-                                transform: t, opacity: 1))
+                                transform: t, opacity: 1, skin: skin))
             guard i == lastHead else { continue }
             for drawn in drawnPatches(for: frame) {
                 guard let file = drawn.patch.file else { continue }
@@ -337,6 +355,8 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
         /// a, b, c, d, tx, ty (VTransform's layout).
         public var transform: [Double]
         public var opacity: Double
+        /// A skinned arm's torso, upper arm and forearm bones (same layout); nil for a rigid part.
+        public var skin: [[Double]]?
     }
 
     /// The face this frame asks for (AliveFrame's eyes, brows, mouth and its cross-fade, blush; raw values).
@@ -393,7 +413,8 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
         }
         self.draws = draws.map {
             Draw(file: $0.file, x: $0.rect.x, y: $0.rect.y, width: $0.rect.width, height: $0.rect.height,
-                 transform: Self.numbers($0.transform), opacity: $0.opacity)
+                 transform: Self.numbers($0.transform), opacity: $0.opacity,
+                 skin: $0.skin.map { $0.bones.all.map(Self.numbers) })
         }
     }
 }

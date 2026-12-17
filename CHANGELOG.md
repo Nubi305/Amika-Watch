@@ -23,6 +23,9 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   hand 70° from the upper arm, the head (and her twin tails with it) 12°, so a painted part never flips
   (docs/ALIVE.md). `art/bodyrig.py render` draws a pack's body per pose exactly as the apps do, for a private preview;
   its numbers are checked against AmikaCore's. Tested on a made-up rig only.
+- Her arms bend smoothly (step 4): an art pack can carry each arm as one painted image, shoulder to fingertips, bent
+  at the shoulder and elbow without tearing (skinned; shoulder −45…+20°, elbow 0…+100°). The iPhone and the Mac draw
+  it with a shader; the Watch draws it unbent. Tested on a made-up arm only; frame time not measured.
 - Her own look on the full body: the person's verdict was that the drawn body does not look like her, so an art pack
   can now carry her whole body cut into parts on joints (art/MANIFEST.md "Body"), moved by the same life layer; the
   drawn body is only the fallback until that art is made privately (art/bodyrig.py cuts it).

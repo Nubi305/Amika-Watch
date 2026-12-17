@@ -254,12 +254,20 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   `tie_left`, `tie_right`, where her twin tails hang from.
 - `parts`: drawn in this order, bottom first; each inside the canvas. `bone` is one of `fixed`, `torso`, `head`,
   `tail_left`, `tail_right`, `skirt`, `upper_arm_*`, `forearm_*`, `hand_*`, `thigh_*`, `shin_*` (`*` is `left` or
-  `right`). At least one part follows `head`; the face patches (`layers`, `groups`) are drawn on the head.
+  `right`), or `arm_left` / `arm_right`: a skinned arm, one image from the shoulder to the fingertips, in place of
+  that side's `upper_arm`, `forearm` and `hand` (a side has one kind or the other). At least one part follows
+  `head`; the face patches (`layers`, `groups`) are drawn on the head.
 - How it moves: the scale is her neck-to-ankles height on the canvas over the skeleton's. Each frame, `BodyJoints`
   (the same joints the vector body is drawn with) gives each bone's turn and shift from rest; the part turns about
   its root joint and moves with it. The head moves exactly as the drawn head does; the tails swing about their ties
   and follow the head; the skirt swings about the waist. Feet are `fixed` or follow `shin_*`.
+- Skinned arms: every pixel moves by a blend of the torso, the upper arm (turned about the shoulder) and the forearm
+  (turned about the elbow), by where it sits along shoulder → elbow → wrist: the torso's share fades out over the
+  first 16 px below the shoulder, the forearm's ramps in over ±34 px across the elbow. Joint angles stay within
+  shoulder −45…+20° (negative lifts the arm away from her body) and elbow 0…+100°; zero is the painting as is. The
+  iPhone and the Mac bend it with a shader; the Watch draws it unbent with her torso.
 - Cutting: cut each part with a little overlap at its joints (a round end), so no gap opens as it turns.
+  `art/bodyrig.py --skinned-arms` cuts each arm whole instead.
 
 ## Example
 

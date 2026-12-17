@@ -98,6 +98,8 @@ keeps each bone's turn from rest inside these ranges (constants on `AliveManifes
 | Upper arm | ±35° | its rest direction |
 | Forearm, hand | ±70° | the (limited) upper arm |
 | Head, and the twin tails with it | ±12° | the rest head; the rotation past it is taken back about the moved neck |
+| Skinned arm (`arm_left`, `arm_right`): shoulder | −45° to +20° (negative lifts it away from her) | the painting |
+| Skinned arm: elbow | 0° to +100° (bends it) | the upper arm |
 | Thighs, shins | not limited | the skeleton barely bends them |
 | Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±10) | the waist |
 | Torso | not limited (it is the drawn upper body: a lean of a few degrees) | |
@@ -105,6 +107,33 @@ keeps each bone's turn from rest inside these ranges (constants on `AliveManifes
 The drawn body is not limited; only the painted parts are. A pose past a limit keeps the part at the limit, so the
 hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverTurnsPastItsLimits`,
 `herHeadNeverTurnsPastTwelveDegrees`).
+
+### Her skinned arms (step 4)
+
+The person on the rigid-part preview: "Better but the arms are cut off". A rigid upper arm, forearm and hand tear apart
+at the shoulder and elbow once they turn, so a pack may carry each arm as one image, shoulder to fingertips (bone
+`arm_left` / `arm_right`, art/MANIFEST.md "Body"; `art/bodyrig.py --skinned-arms` cuts it). AmikaCore `ArmSkin`:
+
+- Every pixel moves by a blend of three bones (linear blend skinning): the torso (the drawn upper body), the upper
+  arm (a turn about the shoulder, then the torso) and the forearm (a turn about the elbow, then the upper arm); the
+  hand rides the forearm. Weights by where the pixel sits along shoulder → elbow → wrist: the torso's fades out over
+  the first 16 px below the shoulder, the forearm's ramps in over ±34 px across the elbow (smoothstep).
+- The angles are deltas from the painting (zero draws it exactly as painted), found from the pose's joints (the
+  director's IK) and kept in the ranges above: hand on hip is about shoulder −38°, elbow +80°.
+- Drawing is the inverse map, per pixel: three starts (each bone's own inverse), 12 damped steps
+  p ← p + 0.85·M⁻¹(q − T(p)) in the start bone's frame, kept where the residual is under 0.75 px and the painting
+  is opaque; where the arm folds over itself, the start with more forearm weight wins. The plain step
+  p ← p + 0.85·(q − T(p)) found no source for 3,974 of 125,356 pixels of a made-up arm over the whole angle range
+  (3.2%); the bone-frame step finds all of them (ArmSkinTests, art/test_bodyrig.py).
+- The iPhone and the Mac run it in a SwiftUI layer shader (`AmikaPhone/Pet/ArmSkin.metal`, from
+  `ArmSkin.shaderUniforms`; `ArmSkin.shaderInverse` is the same steps in Float and is tested against the Double
+  version). SwiftUI shaders are not on watchOS: the Watch draws the arm unbent with her torso (it shows her bust
+  anyway). Xcode 26 ships the Metal toolchain separately: `.github/scripts/metal_toolchain.sh` downloads it on a
+  runner that lacks it.
+- Parity: `Fixtures/arm-skin.json` (forward and inverse maps for 20 angle pairs) and the skinned right arm in
+  `Fixtures/body-rig-frames.json`; art/test_bodyrig.py recomputes both. `render` bends skinned arms the same way.
+- Frame time on a device or the simulator: not measured (BodyFrameProbe runs in the Compile's probe, with the drawn
+  body and no art).
 
 ### Previewing a pack as the apps draw it (step 3)
 
