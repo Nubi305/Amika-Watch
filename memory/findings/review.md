@@ -39,3 +39,9 @@ hands-more 050f5222 (not compiled yet): compose lines with contact names are fil
 Why: Why hands-more is not merged yet and what swiftui-pro fixes before its merge
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-06 Security re-review: mac-hands MUST 1-5 fixed, care episode not started by turn routes, Mail Reply-To; web-eyes 5 MUSTs (
+mac-hands 8f7334bc: Hands.flag is reached only from call/answer, so a crisis turn on /talk, /talk/stream or /live starts no care episode, and a held send ran after it. Mail's reply addresses Reply-To while the ask shows the sender. Taint resets per request without a turn_id, shortcuts_run is act and not confirm, WARN_ON is unread, Delete All misses captures from earlier runs. web-eyes 8f2e60f7: its own hold store with no origin or hold id (the caller can approve its own post, a later call swaps the preview); post text is not screened; no care episode; SSRF by DNS rebinding (resolve, then httpx resolves again; reached 127.0.0.1 in a live probe). The lead ruled that eyes tools register on the mac-hands host (one hold store).
+Why: Why mac-hands and web-eyes are not merged; web-eyes moves onto the mac-hands host
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
