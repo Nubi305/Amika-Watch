@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "AmikaCore" / "Sources" / "AmikaCore"
-APP_DIRS = ("AmikaPhone", "AmikaWatch", "AmikaMac", "Shared", "AmikaWidgets", "AmikaComplication")
+APP_DIRS = ("AmikaPhone", "AmikaWatch", "AmikaMac", "Shared", "AmikaWidgets", "AmikaComplication", "AmikaShare")
 
 TOP = re.compile(r"^(?P<mods>(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|open|internal|fileprivate|private|final|indirect)\s+)*)"
                  r"(?P<kind>enum|struct|class|actor|protocol|extension)\s+(?P<name>[A-Z]\w*)")

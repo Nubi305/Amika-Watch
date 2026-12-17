@@ -47,6 +47,8 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("shortcuts.run", ASK, "Run your Shortcuts"),
     ("health.read", ASK, "Read your sleep, steps and heart rate"),
     ("contacts.read", ASK, "Find people in your contacts"),
+    # the lead's step 5: the share extension's items (AmikaCore ShareInbox), on by default
+    ("share.receive", ON, "Things you share to her from other apps"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
@@ -55,11 +57,11 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
-              "shortcuts.run", "health.read", "contacts.read"),
+              "shortcuts.run", "health.read", "contacts.read", "share.receive"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.
-ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ()}
+ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ("share.receive",)}
 LABELS = {tool: label for tool, _, label in TOOLS}
 
 HEADER = ("# What Amika may do\n"

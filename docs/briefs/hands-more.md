@@ -74,3 +74,27 @@ flagged turn, Delete All via `checkTool`), plus `SoulParityTests`, `ErrandsAgent
 Not built: "remember that" after a Health read (the numbers are never stored, so there is nothing to remember yet).
 Not checked here: the app files only syntax-check on Linux (`swiftc -parse`); the Compile is the lead's. Nothing was
 run on an iPhone or Watch: HealthKit's sheet, Shortcuts opening, and the Contacts prompt are not measured.
+
+### Steps 5 and 6 (the lead's addition, same floors and bars)
+
+5. "Share to Amika", `share.receive` (on; "ask first" works as off, as there is no turn to ask in: `ASK_AS_OFF`
+   phone, so Settings does not offer it). New target `AmikaShare` (app extension, **new bundle ID
+   `$(AMIKA_BUNDLE_PREFIX).amikawatch.share`**, the same App Group `group.$(AMIKA_BUNDLE_PREFIX).amikawatch`), embedded
+   in the iPhone app (project.yml). It writes a photo, an http(s) link or text into the App Group's `ShareInbox`
+   folder (AmikaCore `ShareInbox`); the app takes each item once when it comes to the front
+   (`AmikaPhone/Services/PhoneShare.swift`, `PhoneModel.takeShared`) and deletes its files. A photo goes through her
+   Look as the Look button sends one (to their paired Mac only; no Mac or Look off: deleted unseen, said). A link or
+   text is UNTRUSTED data in her context line for 30 minutes (her own mind's paths only; newest one only), never turn
+   text, so no hands, no SOUL.md; text that reads as orders is set aside. Her learn call skips a turn that carried
+   it unless their own words are a closed "remember that". Off: deleted unread, said once. Delete All:
+   `DeleteAll.Store.shareInbox`. The extension's ID counts toward a free Apple ID's 10 App IDs per 7 days (five in
+   all now: KNOWN_ISSUES, PET.md, TESTING.md).
+6. App Intents beside Ask Amika: "Tell Amika to Remember", "Add to My Amika List" (item, optional list name) and
+   "Ask Amika What's Next Today", with Siri phrases (6 App Shortcuts in all). `IntentDoor.plan` composes their words
+   from a closed form and checks them with the hands' grammar: Remember never makes a turn the hands take (30
+   made-up orders, 0 false starts), Add to list makes only a list add, What's next is the calendar read. Each runs
+   through `PhoneIntentDoor.run` as Ask does (source `.intent`: never confirms an ask-first action or a SOUL.md
+   change). Tests: `IntentActionsTests`, `ShareInboxTests`, `SoulParityTests.askAsOffAgreesWithPython`.
+
+Not built: the Mac-brain and Lite paths do not get the shared note (her own mind's paths do). Not measured: the
+share sheet, the extension's memory use with a large photo, and the intents in Siri, on a device.

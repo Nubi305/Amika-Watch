@@ -258,6 +258,10 @@ public enum DeleteAll {
         /// hands booked, his cached core facts and what waits on them (needs-you.json) (AmikaCore PrivateFiles; AmikaPhone/Services/PhonePrivateFiles.swift).
         /// Deleted by PhonePrivateFiles.deleteAll() in Delete All (each owner also removes its own file when it wipes).
         case privateFiles
+        /// The App Group's ShareInbox folder: what they shared to her from another app's share sheet, waiting for the
+        /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
+        /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
+        case shareInbox
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -302,6 +306,8 @@ public enum DeleteAll {
         // read and deleted as an opened one is; the Inbox goes at Delete All (PhoneMemoryFiles.deleteAll).
         "AmikaPhone/Services/Notifications.swift .write(to:": .memory,
         "AmikaPhone/Services/PhonePrivateFiles.swift FileManager.default.urls(for:": .privateFiles,
+        "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

@@ -451,6 +451,48 @@ final class PhoneModel {
         }
     }
 
+    // MARK: - Share to Amika (hands-more step 5)
+
+    /// On each return to the front: what was shared to her from another app's share sheet (PhoneShare). Their side
+    /// shows what they shared (cleaned, one line); hers is a fixed line, or the Look's answer for a photo. A link or
+    /// text is never turn text: it reaches her only as UNTRUSTED data in her next turns' context (PhoneShare.notes).
+    func takeShared() async {
+        guard !watchDoor.refusesTurns else { return }  // Delete All under way: what waits goes with it
+        let (items, off) = PhoneShare.shared.take()
+        if off {
+            chat.append(ChatLine(fromAmika: true, text: ShareInbox.offLine, at: Date(), turnId: "share-off-" + UUID().uuidString))
+            return
+        }
+        for (item, photo) in items {
+            chat.append(ChatLine(fromAmika: false, text: ShareInbox.sharedLine(item), at: Date(), turnId: "share-" + item.id))
+            guard item.kind == .photo, let photo else {
+                chat.append(ChatLine(fromAmika: true, text: ShareInbox.herLine(item), at: Date(), turnId: "share-" + item.id))
+                continue
+            }
+            let seen = await lookAtShared(photo)
+            guard !watchDoor.refusesTurns else { return }  // Delete All ran while she looked: nothing more shows
+            chat.append(ChatLine(fromAmika: true, text: seen, at: Date(), turnId: "share-" + item.id))
+        }
+    }
+
+    /// A shared photo through her Look, as the Look button sends its own photo (to their paired Mac only); with Look
+    /// off or no Mac, deleted unseen and she says why (the bytes are already gone from the inbox; these go with this call).
+    private func lookAtShared(_ photo: Data) async -> String {
+        guard settings.manualLook else { return ShareInbox.photoLookOff }
+        guard PhoneWiring.uiTestBridge != nil || BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey) else {
+            return ShareInbox.photoNeedsMac
+        }
+        do {
+            let response = try await client().look(LookRequest(photoBase64: photo.base64EncodedString(), source: .phoneButton))
+            lastLook = (response.description, Date())
+            return response.description
+        } catch let error as BridgeError {
+            return error.userMessage
+        } catch {
+            return "I tried to look at your photo but couldn't see clearly"
+        }
+    }
+
     // MARK: - Watch relay (spec 22.3)
 
     private func handle(_ message: WCMessage) {
@@ -1230,6 +1272,7 @@ extension PhoneModel {
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
+        PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
@@ -2024,6 +2067,9 @@ extension PhoneModel {
         let herEnding = HerTurnEnding()
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
         let snapshots: AsyncThrowingStream<String, Error>
+        // Share to Amika: a link or text they shared lately, as UNTRUSTED data in her context (never turn text); on her
+        // own mind's paths only (the Mac's brain and Lite do not get it).
+        let sharedNotes = PhoneShare.shared.notes()
         if route.path == .macAwayWithHer, let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
             repair = nil
             var here = context()
@@ -2031,7 +2077,7 @@ extension PhoneModel {
             let ending = herEnding
             snapshots = MacAway.withHer(awayLine, herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here),
                                                                     includeHealth: settings.healthContext,
-                                                                    extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),
+                                                                    extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,
                                                                     turnId: id) { ending.kept = $0.turn.kept })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
@@ -2049,7 +2095,7 @@ extension PhoneModel {
             let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
-                                          extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
+                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
@@ -2157,7 +2203,10 @@ extension PhoneModel {
         let lastVerdict = TurnVerdicts.stronger(verdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))
         await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
         guard !gone(id) else { return true }  // 36-1: no learn call, no line, nothing filed after Delete All
-        await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
+        // Share to Amika: a turn that carried shared data is learned from only when their own words ask her to remember
+        // it (PhoneHerMind.replied: a flagged turn still reaches the learner, which takes the turn before back too).
+        let learnsShared = sharedNotes.isEmpty || ShareInbox.learnsFrom(heard)
+        await herMind.replied(herEnding.kept, learns: learnsShared, verdict: shown?.showsCard == true ? shown : lastVerdict)
         guard !gone(id) else { return true }
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {

@@ -184,7 +184,8 @@ struct AgentToolsScreen: View {
                 ForEach(AgentPolicy.tools.filter { AgentPolicy.enforcedPhone.contains($0.id) }, id: \.id) { tool in
                     Picker(tool.label, selection: binding(tool.id)) {
                         Text("On").tag(AgentPolicy.on)
-                        Text("Ask first").tag(AgentPolicy.ask)
+                        // no "ask first" where there is no turn of theirs to ask in (it would work as off)
+                        if !AgentPolicy.askAsOffPhone.contains(tool.id) { Text("Ask first").tag(AgentPolicy.ask) }
                         Text("Off").tag(AgentPolicy.off)
                     }
                     .accessibilityIdentifier("agent.\(tool.id)")

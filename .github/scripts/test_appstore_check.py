@@ -321,7 +321,7 @@ def test_two_apps_at_the_top_is_a_layout_problem(tmp_path):
 
 # --- the repository's manifests ------------------------------------------------------------------------------------
 
-TARGETS = ("AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication")
+TARGETS = ("AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication", "AmikaShare")
 
 
 @pytest.mark.parametrize("target", TARGETS)

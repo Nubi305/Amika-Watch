@@ -223,8 +223,10 @@ final class PhoneHerMind {
 
     /// Her Talk's reply has gone out: the turn her session kept is learned from later, unless the crisis screen
     /// flagged it (BrainLearner.turnEnded).
-    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {
-        await learner?.turnEnded(kept, verdict: verdict)
+    /// `learns` false (Share to Amika: the turn carried shared data and their words did not ask her to remember it):
+    /// nothing of it is learned, but a flagged turn still reaches the learner as it is, so the turn before goes too.
+    func replied(_ kept: BrainKeptTurn?, learns: Bool = true, verdict: CareNotice?) async {
+        await learner?.turnEnded(learns || verdict?.kind == "crisis" ? kept : nil, verdict: verdict)
     }
 
     /// Round 10: the Watch's Stop came after her turn ended here; her session cut it to `kept` (nil: forgotten). Her
@@ -278,7 +280,7 @@ final class PhoneHerMind {
     func takeBack() { lettingGo = false }
     func prepareIfReady() {}
     func heard() async {}
-    func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
+    func replied(_ kept: BrainKeptTurn?, learns: Bool = true, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
     /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
     func memory() -> MemoryStore? {

@@ -45,6 +45,12 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
 - **Shortcuts:** when you ask her to run one of your shortcuts by name, and you say yes (ask first until you change
   it), she opens it in the Shortcuts app. iOS tells her nothing of what it did, and she reads no list of your
   shortcuts. <!-- AmikaPhone/Services/PhoneShortcuts.swift; AmikaCore/Sources/AmikaCore/HandsShortcuts.swift -->
+- **Share to Amika:** a photo, link or text you share to her from another app's share sheet waits in the app's
+  own App Group folder on your iPhone until you open Amika, which reads it once and deletes it. A photo goes to your
+  paired Mac as a Look does (no Mac, or Look off: deleted unseen). A link or text stays only in the app's memory for
+  30 minutes, as data she may talk about; it is not filed in her memory unless you then say "remember that", and she
+  never opens a link. Off in What Amika may do (`share.receive`): deleted unread. Delete All deletes what waits.
+  <!-- AmikaShare/ShareViewController.swift; AmikaPhone/Services/PhoneShare.swift; AmikaCore/Sources/AmikaCore/ShareInbox.swift -->
 - **Sleep, steps and heart rate:** when you ask her how you slept, your steps or your heart rate, and you say yes (ask
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
   numbers once. They never leave the iPhone and are not kept in her history or her memory. <!-- AmikaPhone/Services/PhoneHealth.swift; AmikaCore/Sources/AmikaCore/HandsHealth.swift -->

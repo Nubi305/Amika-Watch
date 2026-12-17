@@ -94,6 +94,11 @@
    "contacts.read",
    "ask first",
    "Find people in your contacts"
+  ],
+  [
+   "share.receive",
+   "on",
+   "Things you share to her from other apps"
   ]
  ],
  "cases": [
@@ -118,7 +123,8 @@
     "compose": "on",
     "shortcuts.run": "ask first",
     "health.read": "ask first",
-    "contacts.read": "ask first"
+    "contacts.read": "ask first",
+    "share.receive": "on"
    },
    "gates": {
     "reminders": "run",
@@ -140,11 +146,12 @@
     "shortcuts.run": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
+    "share.receive": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\n"
   },
   {
    "text": "reminders: off\nmail.send: ask first\nhome: off",
@@ -167,7 +174,8 @@
     "compose": "on",
     "shortcuts.run": "ask first",
     "health.read": "ask first",
-    "contacts.read": "ask first"
+    "contacts.read": "ask first",
+    "share.receive": "on"
    },
    "gates": {
     "reminders": "refuse",
@@ -189,11 +197,12 @@
     "shortcuts.run": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
+    "share.receive": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\n"
   },
   {
    "text": "# comment\n- weather: OFF\n- look:  Ask   First \nunknown.tool: off\ncalendar.add: on\ntimers: sometimes",
@@ -216,7 +225,8 @@
     "compose": "on",
     "shortcuts.run": "ask first",
     "health.read": "ask first",
-    "contacts.read": "ask first"
+    "contacts.read": "ask first",
+    "share.receive": "on"
    },
    "gates": {
     "reminders": "run",
@@ -238,11 +248,12 @@
     "shortcuts.run": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
+    "share.receive": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\n"
   },
   {
    "text": "reminders: off\nreminders: on",
@@ -265,7 +276,8 @@
     "compose": "on",
     "shortcuts.run": "ask first",
     "health.read": "ask first",
-    "contacts.read": "ask first"
+    "contacts.read": "ask first",
+    "share.receive": "on"
    },
    "gates": {
     "reminders": "run",
@@ -287,11 +299,12 @@
     "shortcuts.run": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
+    "share.receive": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\n"
   },
   {
    "text": "mail.send on\nmail.send:off",
@@ -314,7 +327,8 @@
     "compose": "on",
     "shortcuts.run": "ask first",
     "health.read": "ask first",
-    "contacts.read": "ask first"
+    "contacts.read": "ask first",
+    "share.receive": "on"
    },
    "gates": {
     "reminders": "run",
@@ -336,11 +350,12 @@
     "shortcuts.run": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
+    "share.receive": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\n"
   },
   {
    "text": "\r\nfacts: off\r\nmusic: ask first\r\n",
@@ -363,7 +378,8 @@
     "compose": "on",
     "shortcuts.run": "ask first",
     "health.read": "ask first",
-    "contacts.read": "ask first"
+    "contacts.read": "ask first",
+    "share.receive": "on"
    },
    "gates": {
     "reminders": "run",
@@ -385,11 +401,12 @@
     "shortcuts.run": "ask",
     "health.read": "ask",
     "contacts.read": "ask",
+    "share.receive": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nshortcuts.run: ask first\nhealth.read: ask first\ncontacts.read: ask first\nshare.receive: on\n"
   }
  ],
  "enforced": {
@@ -417,7 +434,8 @@
    "compose",
    "shortcuts.run",
    "health.read",
-   "contacts.read"
+   "contacts.read",
+   "share.receive"
   ]
  },
  "ask_as_off": {
@@ -428,7 +446,9 @@
    "weather",
    "home"
   ],
-  "phone": []
+  "phone": [
+   "share.receive"
+  ]
  },
  "may_run": [
   [
