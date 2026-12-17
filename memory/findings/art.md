@@ -83,3 +83,15 @@ Private (scratch only, D-009): rig/mannequin.py builds the arm as bones (shoulde
 Why: The person sent an arm anatomy sheet (bones then muscle volumes, pronation) on 2026-12-17; applying its method fixed the
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-15 CPU art tools installed privately: RIFE, Real-ESRGAN anime, ToonOut, MediaPipe, FLUX.2 Klein 4B (person approved 2026-12
+Private scratch only (D-009), art-private/tools and the private venv. Measured on this 4-core CPU: RIFE v4 (TensorForger/RIFE-safetensors, MIT, 12 MB) gives one 832x1280 in-between in 7.6 s. Real-ESRGAN anime 6B (BSD-3, 18 MB, minimal RRDBNet in tools/kit.py) takes 10 s for a 256 px tile at 4x; lines get crisper but face detail flattens (freckles, lip tint), so use it on the body, not the face. Also installed: ToonOut (BiRefNet fine-tune, MIT, 885 MB; HF code from ZhengPeng7/BiRefNet plus timm and torchvision 0.29.2), MediaPipe 1.4 with pose_landmarker_heavy, and FLUX.2 Klein 4B (Apache-2.0; the 9B is non-commercial and is not used): about 16 GB in the private HF cache, needing diffusers 0.43, run by rig/klein_pose.py with the text encoder first and then freed, because RAM is 15 GB. To make room I deleted a duplicate Animagine and IP-Adapter cache in /root/.cache (10.3 GB) and an old alive-tools/headpose .venv (5.6 GB). Independent anatomy-guided drawings vary in shading between frames (one in-between came out dark), and mean/std colour transfer turned it olive. Anchoring each in-between on a RIFE frame between rest and key, then a depth-guided redraw at strength 0.62, is being tried.
+Why: The person approved installing these from their anime-character tool list; facts the next session needs to use them
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-16 Gesture in-betweens: RIFE frame as the start, then a depth-guided redraw, keeps colours steady
+Private (D-009). rig/gesture3.py: RIFE (tools/kit.py) makes quarter-step frames between the rest frame and the key frame. Each is redrawn in the arms' region (the changed pixels plus both arms' anatomical mannequins at the matching fraction of the key angles) with SDXL plus the depth ControlNet at conditioning 0.8, strength 0.62, 30 steps: about 175 s per frame on 4 CPU cores. The 5 drawings (rest, 0.25, 0.5, 0.75, key) keep her own skin and hair colours, with no doubled arms. One RIFE frame between each pair gives 9 path frames for a smooth 0.4 s move (amika_hips_v2.mp4). Leftover: at 0.75 the hair is drawn over the upper arms, while the key frame has the arms over the hair, so there is a small pop. The previous approach, drawing each in-between alone and then mean/std colour transfer, gave one dark arm and an olive cast.
+Why: Independent drawings flickered in shading; this is the working recipe for every gesture
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
