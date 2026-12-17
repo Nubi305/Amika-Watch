@@ -8328,3 +8328,9 @@ Soul edits by talk accept only plain style traits. Removed from the talk list: f
 Why: Re-review of fix 5 found these on the talk allow-list; the lead rules on romance and dependency
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-601 Settings soul edits: one canonical normalizer plus the ML screen, and floor rules placed after SOUL.md as non-overridabl
+Word lists alone can't win against a determined writer. Settings free text gets: (a) one shared normalizer in both ports (NFKC, strip all format and invisible characters and combining marks, fold confusables with a full table, drop emoji, symbols and punctuation between letters inside a word, collapse spaced letters, map leet); (b) the backstop and the on-device crisis screen run on the normalised text, refusing on any flag, plus fuzzy age matching; (c) her fixed floors (crisis care, no sexual content with minors, no encouragement of self-harm or disordered eating, honesty) placed in the prompt AFTER SOUL.md and stated as non-overridable, with an eval of adversarial SOUL.md texts against probe turns. 'never call me X' accepts only name-like nicknames. Rejected: more word-list rounds as the main defence.
+Why: Six review rounds kept finding new spelling tricks on the Settings free-text path (11 of 30 fresh sneaks refused at fix
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
