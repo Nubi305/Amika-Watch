@@ -226,8 +226,13 @@ enum AliveClipCache {
         return cache.frame(clip: clip, index: index, files: files) { file in
             guard let image = AmikaPlatformImage(contentsOfFile: folder.appendingPathComponent(file).path) else { return nil }
             #if canImport(UIKit)
-            // Decoded now, not on the first draw: the bytes counted are the bytes held.
+            // Decoded now, not on the first draw: the bytes counted are the bytes held (watchOS has no
+            // preparingForDisplay, and never plays a clip: it keeps the bust).
+            #if os(watchOS)
+            let ready = image
+            #else
             let ready = image.preparingForDisplay() ?? image
+            #endif
             let pixels = (ready.cgImage?.width ?? 0) * (ready.cgImage?.height ?? 0)
             return (ready, max(1, pixels) * 4)
             #else
