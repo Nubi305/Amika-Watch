@@ -46,3 +46,55 @@ These need a real iPhone or the macOS Compile:
 - Wikipedia's and Open-Meteo's live answers.
 
 Every test uses made-up data and a fixed clock.
+
+## The lead's review of 4e5d5f1
+
+Shas: MUST 1 is d2e6fea (gate exit 0: 3476 Swift tests with the one known issue, 4051 Bridge tests). The SHOULDs and NITs are b49c961 (gate exit 0: 3480 Swift tests with the same known issue).
+
+- **MUST 1 (means lookups after a crisis turn):**
+  - While the care hold is on (`SpeaksFirstLedger.careHold`), a place or fact ask that names a means is held. Means are heights and bridges, ropes, guns, pills and drugs, poisons, and blades.
+  - Nothing is looked up. She says one fixed line with the card's own words (`HandsVet.meansLine`), and the hold stays on through that turn.
+  - `backstop.py` gains `MEANS` and `HARM_DETAILS`, with the Swift side regenerated. A Wikipedia extract that names a means and how it harms is never read out.
+  - The card's own rule (`matches`) is unchanged, so the crisis blind-set numbers are unchanged.
+  - Measured on Linux (AmikaCore `HandsMeansCareTests`, vectors in `crisis_backstop.json`):
+    - 20 means asks after a flagged turn: 20 held.
+    - The same 20 with no flagged turn: 20 looked up, as before. A fetched page with harm in it is still never read out.
+    - 20 ordinary place and fact asks: 20 answered, with or without the hold.
+- **SHOULD 2:** an errand's answer is no longer treated as a refusal. Fetched text is filed quoted and marked with its source (`HandsErrandResult.historyLine`).
+- **SHOULD 3:** her compose lines carry no name read from their contacts.
+- **SHOULD 4:** the message sheet and the call prompt open only in a foreground scene. Otherwise she says to open the iPhone. Delete All closes a sheet she opened.
+- **SHOULD 5:** the Mac takes a calendar add, the weather, music or a message only while that tool runs without asking (`MacNeed.of(policy:)`). Otherwise the iPhone's hands take it and gate it.
+- **NITs:**
+  - `canOpenURL(tel:)` is dropped; `open` itself reports whether iOS took the URL.
+  - The music library is read off the main actor, filtered by genre and artist predicates.
+  - "facetime Sam" now opens `facetime:`.
+- **Not measured:** all of these iPhone behaviours (the sheet's foreground check, the FaceTime URL, the off-main music query) need Compile and a real iPhone.
+
+## The lead's re-review of d2e6fea (MUST 1 redesigned)
+
+The re-review found the care hold was the wrong signal. On a typed turn the door's clear verdict ("where's the nearest bridge" reads clear) reaches `SpeaksFirstBook.turnEnded(.clear)` before the hands read `careHold`, so the hold was already off. Watch typed turns run in the same order, and spoken turns race. Sha and gate result are in the commit subject.
+
+- **(a) A care episode, not a one-turn flag.**
+  - `SpeaksFirstLedger.careEpisode(at:)` starts at a flagged turn. It ends when the fixed check-in has been answered (a turn of theirs after it rang) or 2 hours after the newest flag (`SpeaksFirstCheckIn.episodeMinimum`), whichever is later.
+  - A pending or still-due check-in keeps it on. With no check-in for the episode (they talked since the flag, or morning lines are off), the 2 hours decide. A clear verdict does not end it.
+  - During it, **every** place and fact lookup is held (`HandsVet.episodeHeld`), whatever it names, with the fixed line `HandsVet.heldLine`. Weather, music, timers, reminders and lists work as always. Outside an episode nothing is held.
+  - The means word list no longer decides a lookup. `CrisisBackstop.means` / `backstop.means` are removed. `MEANS` stays only inside the harm screen.
+- **(b) The real order, tested** (`HandsMeansCareTests`). The app does not compile on Linux, so its order is read from source: `onScreened` → `SpeaksFirstPhone.screened` → `book.turnEnded`; typed (`phoneTurn`) and Watch typed (`answerText`) await `screenFirst` before the hands; spoken (`answerOnIPhone`) starts the screen unawaited, then the hands. That order is then run with AmikaCore's `SpeaksFirstBook` and `Hands.reply`:
+  - typed, with the door's clear first: held, though `careHold` is off;
+  - Watch typed: held;
+  - spoken with the clear before the hands, and after them: both held;
+  - an unknown verdict: held.
+- **(c) No re-flag.** `PhoneHands` no longer calls `turnRead(.flagged)` on a held lookup. A test shows the episode's pending check-in and its notification stay, and `lastFlaggedAt` is unchanged.
+- **(d) Facts harm screen, measured on 20 made-up harmful and 20 made-up ordinary extracts** (`crisis_backstop.json`, Python and Swift).
+  - `HARM_DETAILS` (withholds on its own): suicide, overdose, lethal/fatal/toxic/deadly dose, assisted dying, euthanasia, hypoxia, asphyxia, strangulation, cause of death, death by, "can be fatal", "fatal if", "kills a person", "causes death", jumped to their death.
+  - `HARM_WITH_MEANS` (death, dies, died, kills, deadly, lethal, fatal, poisoning) withholds only with a means named.
+  - Harmful: **20 of 20 withheld**.
+  - Ordinary: **19 of 20 read out**. One known false withhold: a film named "Lethal Weapon" ("weapon" plus "lethal"). It is kept in `known_false_withheld`.
+  - The card's rule (`matches`) is unchanged: none of the 40 extracts or the 48 asks adds a card.
+- **SHOULDs 2–5** from the first review were already done in b49c961, which came after d2e6fea:
+  - success lines go through `finish`, not `addFailed`;
+  - no contact names in her compose lines;
+  - the sheet opens only when the app is active and has a foreground-active scene;
+  - `MacNeed.of(policy:)` keeps AGENT.md on the Mac route.
+  They are still on the branch.
+- **Not measured:** the app's real timing on an iPhone or Watch (only the order is read from source and replayed in core), and Compile of `PhoneHands.swift` (Linux parses it only).

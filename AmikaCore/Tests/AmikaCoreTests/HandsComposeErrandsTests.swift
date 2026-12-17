@@ -30,7 +30,7 @@ struct HandsComposeErrandsTests {
             ("Call my sister", ComposeOrder(kind: .call, to: "my sister")),
             ("please call Dad now", ComposeOrder(kind: .call, to: "Dad")),
             ("dial 555 0100", ComposeOrder(kind: .call, to: "555 0100")),
-            ("FaceTime Jordan", ComposeOrder(kind: .call, to: "Jordan")),
+            ("FaceTime Jordan", ComposeOrder(kind: .facetime, to: "Jordan")),  // the lead's review, NIT 8
         ]
         for (text, want) in rows {
             #expect(Hands.intent(text) == .compose, "\(text)")
@@ -84,9 +84,12 @@ struct HandsComposeErrandsTests {
     @Test func lines() {
         #expect(say("call Sam")?.text == HandsCompose.cannotCall)
         #expect(say("text Sam that hi")?.text == HandsCompose.cannotText)
-        for said in [HandsCompose.messageReady("Sam"), HandsCompose.messagePickRecipient("Sam"), HandsCompose.callAsked("Sam"),
-                     HandsCompose.notFound("Sam"), HandsCompose.several("Jordan", ["Jordan Lee", "Jordan Park"])] {
+        let all = [HandsCompose.messageReady, HandsCompose.messagePickRecipient("Sam"), HandsCompose.callAsked,
+                   HandsCompose.facetimeAsked, HandsCompose.notFound("Sam"), HandsCompose.several("Jordan"), HandsCompose.openIPhone]
+        for said in all {
             #expect(!said.lowercased().contains("sent") && !said.lowercased().contains("dialed") && !said.lowercased().contains("dialing"), "\(said)")
+            // the lead's review, SHOULD 3: no name read from their contacts (filed, and synced to the Mac)
+            #expect(!said.contains("Lee") && !said.contains("Park"), "\(said)")
         }
         #expect(HandsCompose.allPatternsCompile)
     }

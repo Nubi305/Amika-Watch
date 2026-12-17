@@ -9,6 +9,9 @@ import UIKit
 
 @MainActor
 enum PhoneShortcuts {
+    /// What she says, as an errand result (HandsShortcuts.result).
+    static func result(_ order: ShortcutOrder) async -> HandsErrandResult { HandsShortcuts.result(await line(order)) }
+
     static func line(_ order: ShortcutOrder) async -> String {
         // No canOpenURL: it answers false for a scheme not listed in LSApplicationQueriesSchemes; open's answer is the truth.
         guard let url = HandsShortcuts.url(order) else { return HandsShortcuts.couldNotOpen }

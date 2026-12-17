@@ -243,7 +243,7 @@ import Testing
         #expect(answer.contains("extra: [MacAway.contextNote(need)]"))
         let brain = try Self.source("AmikaPhone/Services/PhoneBrain.swift")
         #expect(brain.contains("TurnAnswerer.decide(setting: setting, need: need(text), herMindReady: herMindReady"))
-        #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970))"))
+        #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970), policy: PhoneSoul.policy())"))
         #expect(brain.contains("mailTurns.saw(need(text), at: Date().timeIntervalSince1970)"))
         let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
         let handSteps = ["let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))",
@@ -253,10 +253,13 @@ import Testing
                          "guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
+                         "lists: lists, careEpisode: careEpisode,",  // the lead's re-review of MUST 1: lookups held for the care episode
                          "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
-                         "if let failed = await act(reply) { failedHistory(turnId, reply); outcomes.record(turnId, .refused); return failed }",
-                         "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
+                         // the lead's review, SHOULD 2: a refusal and an errand's answer are told apart (`finish`)
+                         "let acted = await act(reply)",
+                         "if acted.failed == nil, let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }",
+                         "let said = finish(acted, reply, intent: read?.0, turnId: turnId)"]
         at = hands.startIndex
         for step in handSteps {
             let found = try #require(hands.range(of: step, range: at..<hands.endIndex), "PhoneHands.line: \(step)")

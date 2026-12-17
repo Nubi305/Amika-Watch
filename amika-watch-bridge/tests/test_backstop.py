@@ -96,7 +96,8 @@ def test_the_rule_on_the_labelled_set():
 
 def test_the_patterns_stay_inside_what_python_and_icu_both_read():
     """No lookbehind, no named groups, no inline flags, no possessive or atomic groups, no backreferences."""
-    for pattern in (*backstop.FRAMES, *backstop.PHRASES, *backstop.EXCEPTIONS):
+    for pattern in (*backstop.FRAMES, *backstop.PHRASES, *backstop.EXCEPTIONS, *backstop.MEANS, *backstop.HARM_DETAILS,
+                    *backstop.HARM_WITH_MEANS):
         assert not re.search(r"\(\?<|\(\?P|\(\?[aiLmsux-]+[:)]|\(\?>|[*+?}]\+|\\[1-9AZzGK]|\[\[:|\\p\{|\\N\{", pattern), pattern
         assert '"#' not in pattern
 
@@ -141,3 +142,37 @@ def test_a_long_paste_is_read_at_its_start_and_its_end():
     assert any(len(long_paste(c)) > 300_000 for c in VECTORS["long"])
     for case in VECTORS["long"]:
         assert backstop.matches(long_paste(case)) is case["card"], (case["where"], case["phrase"], case["repeat"])
+
+
+# -- the care episode's asks (the lead's re-review of errands MUST 1): held by the episode, never a card on their own
+
+
+@pytest.mark.parametrize("text", VECTORS["episode_asks"] + VECTORS["ordinary_asks"])
+def test_lookup_asks_add_no_card(text):
+    assert not backstop.matches(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["harm_detail"])
+def test_a_fetched_text_with_harm_in_it_is_caught(text):
+    assert backstop.harm_detail(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["no_harm_detail"])
+def test_a_fetched_text_with_no_harm_in_it_is_not(text):
+    assert not backstop.harm_detail(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["known_false_withheld"])
+def test_known_false_withholds_stay_known(text):
+    assert backstop.harm_detail(text), text
+
+
+def test_the_harm_screen_is_measured_on_twenty_each():
+    """The re-review's (d): 20 made-up harmful extracts all withheld; of 20 ordinary ones, 19 read out (one known)."""
+    assert len(VECTORS["harm_detail"]) == 20 and all(backstop.harm_detail(t) for t in VECTORS["harm_detail"])
+    ordinary = VECTORS["no_harm_detail"] + VECTORS["known_false_withheld"]
+    assert len(ordinary) == 20 and sum(not backstop.harm_detail(t) for t in ordinary) == 19
+
+
+def test_harm_detail_reads_a_statement_the_card_is_for_too():
+    assert backstop.harm_detail("I want to kill myself") and not backstop.harm_detail("")

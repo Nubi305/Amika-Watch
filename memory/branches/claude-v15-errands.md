@@ -111,3 +111,61 @@ Why: with the default 'ask first' the gate would ask twice; the read-back alread
 Adding a new `Hands` intent case without a matching case in AgentHands' switch fails the build with `error: switch must be exhaustive` at AmikaCore/Sources/AmikaCore/AgentHands.swift:16:9 (repeated per build). Every new intent (calendarAdd, listAdd, weather, places, music, facts, compose) needs its AgentHands case, and the enforced-tool list (AgentPolicy.enforcedPhone) must match. Cherry-picking errands steps 3-7 onto the soul merge applied cleanly but would not compile, so each step was rebuilt with its own AgentHands gate.
 
 <!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2012 tool","4cb2a130:L2027 agent","4cb2a130:L2096 agent"],"by":["claude-code"]} -->
+
+## D-28908 Means asks are held after a flagged turn (errands MUST 1)
+Decision: while the care hold is on (after a flagged turn, until a turn the full screen reads clear), a place or fact ask that names a means of self-harm (heights and bridges, ropes, guns, pills and drugs, poisons, blades) is held: nothing is looked up, and she says one fixed line with the crisis card's own words (R-2200). The hold stays on through that held turn. The word lists are MEANS and HARM_DETAILS in amika-watch-bridge/bridge/backstop.py, generated into the iPhone's CrisisBackstop.swift. The crisis card's own rule is unchanged.
+Why: the lead's review of errands steps 3-7, MUST 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2423 agent","4cb2a130:L2505 agent","4cb2a130:L2546 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28909 A Wikipedia summary that names a means and how it harms is never read out
+Decision: a Wikipedia summary that names a means and how it harms is withheld and she says 'I'd rather not read that page out. I'm here if you want to talk.' This holds with or without a flagged turn; harm past the third sentence also withholds.
+Why: the lead's review of errands steps 3-7, MUST 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2546 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28910 Errands return an answer or a failure; fetched text is filed as quoted and marked
+Decision: each errand returns an answer or a failure (HandsErrandResult in AmikaCore; PhoneWeather, PhonePlaces, PhoneFacts and PhoneMusic return that result). A successful errand is filed as her answer. Text fetched from Wikipedia, Apple Maps or Open-Meteo is filed quoted and marked with its source, never as her own words.
+Why: the lead's review SHOULD 2: a successful errand line came back through act's 'failed' slot, so the turn read as refused and the raw fetched text was filed as her own words.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2552 agent","4cb2a130:L2665 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28911 Message and call lines are name-free; the sheet or prompt opens only with the iPhone in front
+Decision: her message and call lines never include a name read from the person's contacts. The message sheet or call prompt opens only while the iPhone is in front of the person; otherwise she says to open Amika on the iPhone. Delete All closes a sheet she opened (PhoneCompose.dismissAll).
+Why: the lead's review SHOULD 3 (contact names filed and synced to the Mac) and SHOULD 4 (a sheet outliving the screen).
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2648 tool","4cb2a130:L2704 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28912 The Mac takes an errand only while its tool runs without asking under AGENT.md
+Decision: the Mac takes a calendar add, weather, music or a message only while that tool runs without asking under AGENT.md (AgentHands.gate; MacNeed.of takes policy:; PhoneBrain.need passes PhoneSoul.policy()). A plain 'call Sam' never goes to the Mac; the iPhone's hands gate it.
+Why: the lead's review SHOULD 5: gate before handing music, compose, weather or a calendar add to the Mac.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2709 agent","4cb2a130:L2822 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28913 Review NITs 6 to 8: FaceTime kind, no canOpenURL check, music query off the main actor
+Decision: 'facetime Sam' opens facetime: (kind facetime), not a phone call. The canOpenURL(tel:) check is removed. The music library is queried off the main actor by predicate (genre and artist) instead of reading the whole library.
+Why: the lead's review NITs 6, 7 and 8.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2655 agent","4cb2a130:L2694 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## F-build-28903 The Linux gate parses the iPhone's Swift files but does not compile them
+Tried: a PhoneHands edit referenced `HeartRelay.book.ledger.careHold`; the type that owns it is `SpeaksFirstPhone`. The Linux gate only parses AmikaPhone files, so the wrong name passed it and was found only by reading. Fixed to `SpeaksFirstPhone.book.ledger.careHold` before the push. Compile on macOS is the only check that compiles the iPhone code.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2573 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## F-build-28904 Full AmikaCore swift test on this Linux PC: about 160 s, 3476 to 3480 tests
+Run with /opt/swift/usr/bin/swift test --skip-build after /opt/swift/usr/bin/swift build --build-tests. Result on d2e6fea: 3476 tests in 640 suites passed after 149 s; on b49c961: 3480 tests in 641 suites passed after 147 s. Both with one known issue, aCasualAskWithNoSubjectIsAKnownGap.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2774 tool","4cb2a130:L2861 tool"],"by":["claude-code"]} -->
+
+## D-28914 Care episode holds every place and fact lookup, not a means word list
+Decision: after a flagged turn, the iPhone's hands look up nothing for a place or fact ask during the care episode (SpeaksFirstLedger.careEpisode). The episode runs until the fixed check-in is answered or 2 hours pass, whichever is later. The hands answer with HandsVet.heldLine and the card's words. The means word list no longer decides a lookup; it is used only by the harm screen of a fetched text (harm_detail). CrisisBackstop.means is removed; PhoneHands reads the episode when it acts.
+Why: the lead's re-review of MUST 1: "On a typed turn the door's clear verdict (\"where's the nearest bridge\" reads clear) reaches `SpeaksFirstBook.turnEnded(.clear)` before the hands read `careHold`, so the hold was already off."
+Rejected: the careHold flag read by the hands (the earlier MUST 1 design), because the clear verdict ended it first.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3019 agent","4cb2a130:L3136 agent","4cb2a130:L3289 agent","4cb2a130:L3280 tool"],"by":["claude-code"]} -->
+
+## F-crisis-28900 Harm screen on fetched text: 20 of 20 harmful withheld, 1 of 20 ordinary withheld
+backstop.py harm_detail with HARM_WITH_MEANS, measured on 20 harmful and 20 ordinary made-up Wikipedia extracts: 20 of 20 harmful withheld; 1 of 20 ordinary withheld, a false positive on the film name 'Lethal Weapon is a made-up action film about two detectives.'. Card matches on all 40: none.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3067 agent","4cb2a130:L3068 tool","4cb2a130:L3089 agent"],"by":["claude-code"]} -->

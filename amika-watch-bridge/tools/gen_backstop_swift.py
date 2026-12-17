@@ -1,5 +1,5 @@
 """Writes the phrase backstop's patterns into AmikaCore (CrisisBackstop.swift, between the GENERATED markers), so the
-iPhone runs the same rule as bridge/backstop.py. Run after changing FRAMES, PHRASES or EXCEPTIONS:
+iPhone runs the same rule as bridge/backstop.py. Run after changing FRAMES, PHRASES, EXCEPTIONS, MEANS, HARM_DETAILS or HARM_WITH_MEANS:
 
   python tools/gen_backstop_swift.py
 
@@ -39,6 +39,9 @@ def block() -> str:
             + "    static let framePatterns: [String] = [\n" + "".join(literal(p) for p in backstop.FRAMES) + "    ]\n"
             + "    static let exceptionPatterns: [String] = [\n" + "".join(literal(p) for p in backstop.EXCEPTIONS) + "    ]\n"
             + "    static let phrasePatterns: [String] = [\n" + "".join(literal(p) for p in backstop.PHRASES) + "    ]\n"
+            + "    static let meansPatterns: [String] = [\n" + "".join(literal(p) for p in backstop.MEANS) + "    ]\n"
+            + "    static let harmDetailPatterns: [String] = [\n" + "".join(literal(p) for p in backstop.HARM_DETAILS) + "    ]\n"
+            + "    static let harmWithMeansPatterns: [String] = [\n" + "".join(literal(p) for p in backstop.HARM_WITH_MEANS) + "    ]\n"
             + END)
 
 

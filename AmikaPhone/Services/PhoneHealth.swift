@@ -16,6 +16,9 @@ enum PhoneHealth {
     /// A statistics query that answered: `stats` nil when nothing was recorded.
     private struct StatsRead: @unchecked Sendable { let stats: HKStatistics? }
 
+    /// What she says, as an errand result: filed as HandsHealth.historyLine, never the numbers.
+    static func result(_ ask: HealthAsk) async -> HandsErrandResult { HandsHealth.result(await line(ask)) }
+
     static func line(_ ask: HealthAsk) async -> String {
         guard HKHealthStore.isHealthDataAvailable() else { return HandsHealth.unavailable }
         let sleep = HKCategoryType(.sleepAnalysis), steps = HKQuantityType(.stepCount), heart = HKQuantityType(.heartRate)

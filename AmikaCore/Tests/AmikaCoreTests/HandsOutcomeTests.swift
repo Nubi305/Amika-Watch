@@ -48,7 +48,9 @@ import Testing
         let s = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
         // needs-you: a refused booking also lists a couldNot item, from a defer before the unchanged line (noteCouldNot).
-        #expect(s.contains("if let failed = await act(reply) { failedHistory(turnId, reply); outcomes.record(turnId, .refused); return failed }"))
+        // the lead's review, SHOULD 2: `finish` files a refusal as refused, and an errand's answer as acted
+        #expect(s.contains("if let failed = acted.failed {\n            outcomes.record(turnId, .refused)"))
+        #expect(s.contains("outcomes.record(turnId, HandsOutcome.of(reply, intent: intent))"))
         #expect(s.contains("PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line, wipes: wipes)"))  // needs-you: noteCouldNot
         #expect(s.contains("func outcome(turnId: String) -> HandsOutcome? { outcomes.take(turnId) }"))
         #expect(s.contains("outcomes = HandsOutcomes()"))
