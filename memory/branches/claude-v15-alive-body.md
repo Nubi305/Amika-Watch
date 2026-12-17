@@ -42,7 +42,7 @@ art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime p
 ## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
 Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
 
-<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## D-2702 Full-body art rig: manifest body section, parts moved by BodyJoints with turn, stretch and shift
 An art pack's manifest may carry an optional body section (art/MANIFEST.md 'Body'): canvas joints plus parts, each on a bone. AmikaCore BodyRig.swift: BodyJoints.posed(frame) is the single joint solve; BodyRig.transform turns each limb about its root, stretches it along itself (front-on knee foreshortening) and moves its root; head and torso copy the drawn head and upper-body transforms exactly; tails swing about ties and follow the head; skirt swings about the waist; bodyDrawList puts face patches on the head. AliveBodyView draws it when the pack has a body and every image loads, else the vector body. art/bodyrig.py cuts one standing picture plus joints into parts (nearest-bone assignment, round overlap). Rejected: a mesh-warp rig (more art-side work, no gain until real art exists).
@@ -101,5 +101,42 @@ Run the art renderer tests with `amika-watch-bridge/.venv/bin/python -m pytest -
 ## D-2706 Skinned arms: one image per arm, linear blend skinning, inverse stepped in the start bone's frame (alive-body step 4)
 Bones arm_left/arm_right (AmikaCore ArmSkin.swift): torso/upper/forearm weights by arc along shoulder→elbow→wrist (torso fade 16 px, elbow blend ±34 px, smoothstep); angles shoulder −45…+20 (negative = away from body), elbow 0…+100, zero = painting. Inverse: 3 starts, 12 steps p ← p + 0.85·M⁻¹(q − T(p)), residual < 0.75, opaque, prefer more forearm weight. Drawn by AmikaPhone/Pet/ArmSkin.metal via GraphicsContext layerShader on iPhone/Mac; watchOS has no SwiftUI shaders, draws unbent with torso. .github/scripts/metal_toolchain.sh added to app builds (Xcode 26 separate Metal toolchain). Parity fixtures: Fixtures/arm-skin.json (AMIKA_ARM_SKIN=/abs) and body-rig-frames.json (right arm skinned).
 Why: Person on the rigid preview: 'Better but the arms are cut off'; the lead's spec. The plain fixed-point step missed 3.2%
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2707 App workflows fetch the Metal toolchain only when it is missing
+Decision: each workflow that builds the apps runs `.github/scripts/metal_toolchain.sh` in its install step (art-proof.yml, ci.yml, compile.yml, ipa.yml, mac-app.yml, mind.yml, testflight.yml, unwired.yml). The script compiles a one-line shader and downloads the Metal component only when that fails.
+Why: Xcode 26 ships the Metal toolchain as a separate component that a runner's Xcode may not have (the worker's stated reason for the skinned-arm shader, L2122-L2148).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2122 agent","f14b39fe:L2148 agent","f14b39fe:L2154 tool","f14b39fe:L2158 agent"],"by":["claude-code"]} -->
+
+## F-art-2703 SwiftUI GraphicsContext.Filter.layerShader is unconfirmed
+A web search for SwiftUI layer shaders on watchOS returned the WWDC26 session 322 about layer shaders, but nothing confirming `GraphicsContext.Filter.layerShader`'s existence, signature or availability. The drawing call in BodySprites.draw (Shared/AliveBodyView.swift) and the claim that watchOS has no SwiftUI shaders are unverified until a Compile on the Apple SDK runs.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1971 tool","f14b39fe:L2334 agent"],"by":["claude-code"]} -->
+
+## F-build-2702 check_all's evals step fails on a binary older than a comment-only source edit
+check_all.sh's evals step failed with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/ArmSkin.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. The source edit had only changed a comment, and `swift build --product amika-phone-turn` printed `Build of product 'amika-phone-turn' complete!` without relinking (binary timestamp unchanged). What worked: `rm .build/debug/amika-phone-turn`, then the rebuild, then the gate rerun passed (evals 411 passed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2250 tool","f14b39fe:L2279 agent","f14b39fe:L2285 tool","f14b39fe:L2290 agent","f14b39fe:L2302 tool"],"by":["claude-code"]} -->
+
+## D-2708 Her arm gestures are drawn key-pose clips, not procedural motion
+Decision: each gesture (hand to chest, touching hair, hand at chin, wave) is a clip of 4 to 6 drawn key poses, each held 2 or 3 frames at 24 fps, riding her torso. While a clip plays it takes the place of that arm's layer, crossfading in and out. Clips are chosen from her mood and talk. Tests use made-up sprites only.
+Why: the lead's step 5 instruction, gesture clips drawn as key poses (docs/research/POSE_RULES.md, commit d533584f).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2353 agent","f14b39fe:L2358 agent","f14b39fe:L2369 tool","f14b39fe:L2419 agent","f14b39fe:L2435 agent"],"by":["claude-code"]} -->
+
+## D-2709 Her weight shifts follow contrapposto rules
+Decision: the hip rises on the weight leg while the shoulders tilt the other way, the relaxed knee bends, shifts are slow and never symmetric (every 2 to 4 s), and every gesture rides a weight shift. Reported in docs/ALIVE.md.
+Why: the lead's step 5 instruction, from the pose rules docs/research/POSE_RULES.md on the lead (commit d533584f).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2353 agent","f14b39fe:L2369 tool","f14b39fe:L2387 agent","f14b39fe:L2441 agent"],"by":["claude-code"]} -->
+
+## D-2710 Gestures are drawn clips over the arm; contrapposto shoulders tilt against the hip
+Gesture clips (manifest 'gestures': name, side, frames {file,x,y,width?,height?,hold}, fade_in, fade_out, loop_from) play at 24 fps forward/hold/backward, ride the torso and replace that side's arm parts with a crossfade (AmikaCore BodyGesture.swift, bodyDrawList; art/bodyrig.py play_clip). BodyLife: weight shifts every 2-4 s, share 0.55-1, never back to 0; torsoRoll = +torsoLean*w (shoulder over the weight leg drops; sign flipped in step 5); gestures and arm fidgets call ride() so they move the weight and hold it until they end. Torso lean to the relaxed side not done (rigid torso meets the skirt).
+Why: Step 5 of alive-body, from the lead's D-599 and POSE_RULES.md
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
