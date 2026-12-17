@@ -56,7 +56,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1191 decisions
+- `decisions.md`: 1192 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1248,6 +1248,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23652 Lead report written to a file when send_message is blocked
   - D-23653 test_phone_turns_bridge: a second turn before the recall check, per the lead's OK
   - D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped
+  - D-599 No NVIDIA GPU: her arm gestures are drawn key poses (anime limited animation), not warps or video models
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

@@ -8316,3 +8316,9 @@ Why: test_recall_through_the_bridge_is_recall_in_her_brain still failed after me
 Decision: the carry-forward measure goes to the lead as counts in the commit subject and in docs/reports/crisis-reach-carry-2026-12-17.md; nothing is shipped. Why: the lead asked for the counts and said: 'Next: send me your carry-forward measure ... as counts in your next commit subject or in docs/reports/. Don't ship it yet.'
 
 <!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14722 agent","169e526f:L14767 agent"],"by":["claude-code"]} -->
+
+## D-599 No NVIDIA GPU: her arm gestures are drawn key poses (anime limited animation), not warps or video models
+Her arm gestures are made as anime-style limited animation: for each drawing, the skinned warp places the arm on her resting body, SDXL inpainting (the locked model, same seed for every drawing, strength 0.5, 0.35 at rest) redraws the arm and hand in the arm's region only, and the sprite is cut by the warp's own arm mask grown 2 px (cutting by skin hue lost the upper arm). Each drawing is held 2-3 video frames at 24 fps, riding the torso, with a 4-frame crossfade from and back to the painted arm. About 40-90 s per drawing on this CPU; hand on hip = 4 drawings (shoulder/elbow 0/0, -11/22, -24/48, -38/80). Sprites get a pass that clears blue and green specks (hue 120-270). Rejected: the rigid rig (arms cut off), skinned warps alone (still bad), and cloud GPUs or hosted video models (her picture would leave the person's machines). Revisit if the person gets an NVIDIA GPU or an Apple silicon Mac.
+Why: The person has no NVIDIA PC (2026-12-17); video models (Kawarimi, WanGP, FramePack) need one, and her picture may not go
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
