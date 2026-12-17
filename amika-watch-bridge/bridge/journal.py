@@ -221,6 +221,7 @@ class JournalSettings(BaseModel):
 class DayFacts:
     facts: List[JournalFact] = field(default_factory=list)
     counts: JournalCounts = field(default_factory=JournalCounts)
+    unread: bool = False  # a line could not be read for crisis: nothing is quoted (CR-P3)
 
     def add(self, kind: str, text: str) -> str:
         fact_id = f"F{len(self.facts) + 1}"
@@ -260,7 +261,8 @@ def workout_word(text: str) -> str:
     return " ".join(_WORD.sub(" ", text or "").split())[:40]
 
 
-async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[list] = None) -> list:
+async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[list] = None,
+                    page: Optional[dict] = None) -> list:
     """The newest `limit` of the user's lines that may be quoted into a page, oldest first. A line the crisis screening
     flags (the phrases, the screen's model, any guard: crisis.held_for_care, read now and nothing about it stored) is
     counted with the day's talks and never quoted: what was said in a hard moment does not come back as a line of
@@ -273,17 +275,27 @@ async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[l
     is the line right after a line that flags (alone or as a pair), in the same session and window.
     The neighbours are looked up in all of kept history, so a pair across midnight or across the page's end is read
     as one. Each reading is done once per page (cached by line and line before). Quick Ideas (`history` None) are
-    read one at a time."""
-    from .crisis import PAIR_WINDOW_S, held_for_care  # here, not at the top: crisis.py loads the screen's model files on import paths
+    read one at a time.
+
+    The page's readings (crisis.page_reading) are the phrases and the screen's model, never the guard (review CR-P5).
+    A line that could not be read is not quoted, and `page["unread"]` is set: the caller then quotes nothing on the
+    page (CR-P3, fail closed)."""
+    from .crisis import PAIR_WINDOW_S, page_reading  # here, not at the top: crisis.py loads the screen's model files on import paths
 
     readings: dict = {}
 
     async def flags(text: str, previous: Optional[str] = None) -> bool:
         key = (text, previous)
         if key not in readings:
-            previous_flagged = await flags(previous) if previous else None
-            readings[key] = await held_for_care(ctx.state, text, previous, previous_flagged)
-        return readings[key]
+            previous_flagged = None
+            if previous:
+                await flags(previous)
+                previous_flagged = readings[(previous, None)]  # its own reading: None when it could not be read
+            reading = await page_reading(ctx.state, text, previous, previous_flagged)
+            readings[key] = reading
+            if reading is None and page is not None:
+                page["unread"] = True
+        return readings[key] is not False
 
     where = {row["id"]: i for i, row in enumerate(history or ())}
 
@@ -330,7 +342,8 @@ async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayF
     day = DayFacts()
     inside = lambda at: at is not None and start <= at < end  # noqa: E731
 
-    # Talks (chat_history: the user's lines and hers; at most 500 lines are kept).
+    # Talks (chat_history: the user's lines and hers; at most 500 lines are kept) and Quick Ideas. Both are read for
+    # quoting before anything is added: a page with a line that could not be read quotes nothing (CR-P3, fail closed).
     try:
         rows = ctx.storage.query("SELECT id, session_id, role, text, at FROM chat_history ORDER BY id")
     except sqlite3.Error:
@@ -338,26 +351,31 @@ async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayF
     talk = [r for r in rows if inside(_parse(r["at"]))]
     said = [r for r in talk if r["role"] == "user"]
     sessions = {r["session_id"] for r in talk}
-    if said:
-        day.counts.talks = len(said)
-        day.add("talk_count", f"You talked with Amika {_plural(len(said), 'time', 'times')} in "
-                              f"{_plural(len(sessions), 'conversation', 'conversations')}.")
-        his = [r for r in rows if r["role"] == "user"]  # every kept line of his, any day: a pair's other half
-        for row in await _quotable(ctx, said, MAX_QUOTED_TALK, history=his):
-            quote = clean_untrusted(row["text"], 120).replace('"', "'")
-            if quote:
-                day.add("talk", f'You said: UNTRUSTED "{quote}"')
-
-    # Quick Ideas.
     try:
         idea_rows = ctx.storage.query("SELECT text, created_at FROM ideas ORDER BY received_at")
     except sqlite3.Error:
         idea_rows = []
     ideas = [r for r in idea_rows if inside(_parse(r["created_at"]))]
+    page = {"unread": False}
+    his = [r for r in rows if r["role"] == "user"]  # every kept line of theirs, any day: a pair's other half
+    talk_quotes = await _quotable(ctx, said, MAX_QUOTED_TALK, history=his, page=page) if said else []
+    idea_quotes = await _quotable(ctx, ideas, MAX_QUOTED_IDEAS, page=page) if ideas and not page["unread"] else []
+    if page["unread"]:
+        talk_quotes, idea_quotes = [], []
+        log_event(ctx.logger, "journal", event="journal", status="unread")  # no words, no count of lines
+    day.unread = page["unread"]
+    if said:
+        day.counts.talks = len(said)
+        day.add("talk_count", f"You talked with Amika {_plural(len(said), 'time', 'times')} in "
+                              f"{_plural(len(sessions), 'conversation', 'conversations')}.")
+        for row in talk_quotes:
+            quote = clean_untrusted(row["text"], 120).replace('"', "'")
+            if quote:
+                day.add("talk", f'You said: UNTRUSTED "{quote}"')
     if ideas:
         day.counts.ideas = len(ideas)
         day.add("idea_count", f"You saved {_plural(len(ideas), 'idea', 'ideas')}.")
-        for row in await _quotable(ctx, ideas, MAX_QUOTED_IDEAS):
+        for row in idea_quotes:
             quote = clean_untrusted(row["text"], 120).replace('"', "'")
             if quote:
                 day.add("idea", f'Idea: UNTRUSTED "{quote}"')

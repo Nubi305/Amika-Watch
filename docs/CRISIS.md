@@ -971,7 +971,9 @@ Then update `HelplineTable.checked`.
   PC) gets no id and learns as before; so does /live, which goes to OpenAmika's own dialog socket (open). Our Story does not quote a line the screening flags
   when the page is written (`journal.py` `_quotable`). Each line is read alone, with their line before it and with their
   line after it, each pair as a live turn reads one: the same conversation, at most `PAIR_WINDOW_S` (10 minutes)
-  apart, with the earlier line's own verdict (`crisis.held_for_care(..., previous=...)`). A line is not quoted when it
+  apart, with the earlier line's own verdict (`crisis.page_reading`, `CrisisScreen.read_for_page`: the phrases and
+  the screen's model, never the guard, so a page written in the background neither moves the guard's health nor
+  waits on it; each reading once per page). A line is not quoted when it
   flags alone or in either pair, so when a pair flags neither half is quoted; nor is the line right after a line that
   flags (alone or as a pair) in the same conversation and window, which can carry on what was said (an ordinary line
   there is withheld too: the accepted cost). The other half is looked up in all of
@@ -983,6 +985,16 @@ Then update `HelplineTable.checked`.
   an emoji, a zero-width character, a bullet), so speech to text's punctuation does not undo a pair: "I just want to
   fall asleep." then "And never wake up." flags as a pair. The cost: two ordinary turns can now join into a phrase
   where a stop between them used to keep them apart (the three ordinary pairs in the seam fixture stay clear). Quick Ideas are read one at a time: an idea is not paired with the one before it.
+  A page whose lines could not all be read (the screen's model still loading after 30 s, failed to load, or failed on
+  a line) quotes nothing at all: the day's counts stay, the lines do not (fail closed, review CR-P3). A Bridge with no
+  screen's model (CRISIS_SCREEN off, the files not downloaded or not the pinned ones) reads its pages with the phrases
+  alone, as it reads its live turns. Cost (review CR-P5, Linux, this container): a reading is 33 to 95 ms for an
+  everyday line and 0.83 to 0.99 s for a 2,000-character line; the page's readings run one at a time on the screen's
+  own thread, so a live turn's screening waits at most one of them (under 1 s here, inside its 2 s wait); an Intel Mac
+  is not measured. Pages written before this change are not read again (they keep their quotes). A one-time re-read
+  at start-up could only read each stored quote alone, cut to 120 characters (the lines before and after are mostly
+  gone: chat history keeps 500): about 50 ms a quote here, so 17 s for 30 pages and 3.4 minutes for a full year (365
+  pages of 11 quotes), in the background. It is not built (the lead's decision).
   Whether the words are removed when the
   conversation ends is an open decision (docs/drafts/PRIVACY_phone_first.md, OPEN 1).
 - The Lab keeps the last 50 latencies in memory only; Delete All clears them (`crisis_lab` store, tested).

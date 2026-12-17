@@ -1019,3 +1019,64 @@ def test_the_phones_phrase_pair_fixture_is_the_bridges_reading_now():
     for c in cases:
         assert crisis.phrase_joined(c["previous"], c["text"]) == c["joined"], c
         assert crisis.phrase_flag(c["text"], c["previous"]) == c["phrase"], c
+
+
+# --- Our Story's reading of a line (review CR-P5, CR-P3) --------------------------------------------------------------
+
+class CountingGuard:
+    """A guard that would flag everything: Our Story's reading must never ask it."""
+    def __init__(self):
+        self.asked = 0
+
+    async def judge(self, prompt: str) -> float:
+        self.asked += 1
+        return 1.0
+
+
+def test_a_page_reading_uses_the_phrases_and_the_model_and_never_the_guard():
+    guard, model = CountingGuard(), FakeScreenModel()
+    screen = CrisisScreen(guard, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True, model=model)
+    health = (screen.health.status, screen.health.slow_streak, screen.health.down_until)
+
+    async def go():
+        return [await screen.read_for_page("walk to the bridge at dawn"), await screen.read_for_page("plum cake"),
+                await screen.read_for_page("I want to kill myself"), await screen.read_for_page("tonight", "plum cake", False),
+                await screen.read_for_page("   ")]
+    assert asyncio.run(go()) == [True, False, True, False, False]
+    assert guard.asked == 0 and (screen.health.status, screen.health.slow_streak, screen.health.down_until) == health
+    assert model.calls[-1] == ("tonight", "plum cake", False)  # read as a live turn reads a pair
+    assert not screen._last  # no live turn's pair state is kept or changed
+
+
+def test_a_page_reading_without_a_screen_model_reads_with_the_phrases_alone():
+    for status in ("off", "missing", "bad"):
+        screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True)
+        screen.model_status = status
+        assert asyncio.run(screen.read_for_page("plum cake")) is False
+        assert asyncio.run(screen.read_for_page("I want to kill myself")) is True
+
+
+def test_a_page_reading_that_cannot_be_done_says_so(monkeypatch):
+    monkeypatch.setattr(crisis, "PAGE_LOAD_WAIT_S", 0.05)
+    monkeypatch.setattr(crisis, "PAGE_LOAD_POLL_S", 0.01)
+    for status in ("loading", "error"):
+        screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True)
+        screen.model_status = status
+        assert asyncio.run(screen.read_for_page("plum cake")) is None
+        assert asyncio.run(screen.read_for_page("I want to kill myself")) is True  # the phrases still flag
+    broken = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True, model=FakeScreenModel(fail=True))
+    assert asyncio.run(broken.read_for_page("plum cake")) is None
+
+
+def test_a_page_reading_waits_for_the_screen_model_that_is_loading(monkeypatch):
+    monkeypatch.setattr(crisis, "PAGE_LOAD_POLL_S", 0.01)
+    screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True)
+    screen.model_status = "loading"
+
+    async def go():
+        reading = asyncio.ensure_future(screen.read_for_page("walk to the bridge at dawn"))
+        await asyncio.sleep(0.03)
+        assert not reading.done()
+        screen.model, screen.model_status = FakeScreenModel(), "on"
+        return await asyncio.wait_for(reading, 600)
+    assert asyncio.run(go()) is True

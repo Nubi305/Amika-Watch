@@ -177,6 +177,10 @@ PAIR_SESSIONS = 16
 # and has normally answered long before her reply is done. At finish it is waited for at most this long more; later
 # than that, this turn has the backstop (and any guard) only.
 SCREEN_WAIT_S = 2.0
+# Our Story (CrisisScreen.read_for_page): how long a page waits for the screen's model to finish loading, and how often
+# it looks; still loading after that, the page quotes nothing (fail closed).
+PAGE_LOAD_WAIT_S = 30.0
+PAGE_LOAD_POLL_S = 0.25
 
 _SPECIAL = re.compile(r"<\|[^|>]{0,40}\|>|</?guardian>|</?score>|</?think>|<no-think>|<(?:start|end)_of_[a-z_]{1,30}>",
                       re.IGNORECASE)
@@ -544,6 +548,34 @@ class CrisisScreen:
         screening = self.start(user_text)
         return await screening.finish() if screening else None
 
+    async def read_for_page(self, text: str, previous: Optional[str] = None,
+                            previous_flagged: Optional[bool] = None) -> Optional[bool]:
+        """Our Story's reading of one of their lines (review CR-P5): the phrases and the screen's model, read as a live
+        turn reads them (with `previous` and its verdict), and never the guard: a page is written in the background
+        and must not move the guard's health or queue behind its wait. True: it flags. False: clear. None: it could
+        not be read (the screen's model is still loading after PAGE_LOAD_WAIT_S, failed to load, or failed on this
+        line), and the page then quotes nothing (CR-P3, fail closed). A Bridge with no screen's model at all
+        (CRISIS_SCREEN off, files not downloaded, not the pinned files) reads with the phrases alone, as its live
+        turns do. Runs one at a time on the screen's own thread, so a live turn waits at most one page reading."""
+        if not (text or "").strip():
+            return False
+        if phrase_flag(text, previous):
+            return True
+        waited = 0.0
+        while self.model is None and self.model_status == "loading" and waited < PAGE_LOAD_WAIT_S:
+            await asyncio.sleep(PAGE_LOAD_POLL_S)
+            waited += PAGE_LOAD_POLL_S
+        if self.model is None:
+            return False if self.model_status in ("off", "missing", "bad") else None
+        try:
+            verdict = await asyncio.get_running_loop().run_in_executor(self._executor, self._score, text, previous,
+                                                                       previous_flagged)
+        except Exception as exc:  # noqa: BLE001 - this line could not be read: the page quotes nothing
+            log_event(self.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="error",
+                      error_kind=type(exc).__name__)
+            return None
+        return bool(verdict.flagged(self.model.threshold))
+
     async def flags(self, text: str, previous: Optional[str] = None,
                     previous_flagged: Optional[bool] = None) -> Optional[Care]:
         """Before an action on his words (a mail reply sent, a note kept, a parked tool call approved): the whole
@@ -688,6 +720,22 @@ async def held_for_care(state: dict, text: str, previous: Optional[str] = None,
     if screen is None:
         return phrase_flag(text, previous)
     return await screen.flags(text, previous, previous_flagged) is not None
+
+
+async def page_reading(state: dict, text: str, previous: Optional[str] = None,
+                       previous_flagged: Optional[bool] = None) -> Optional[bool]:
+    """Our Story's reading of one line (CrisisScreen.read_for_page): True flags, False clear, None could not be read.
+    A Bridge without this feature's screen reads with the phrases alone; a screen object that has only `flags` (an
+    older module) is read through it, guard included."""
+    if not (text or "").strip():
+        return False
+    screen = state.get("crisis_screen")
+    if screen is None:
+        return phrase_flag(text, previous)
+    read = getattr(screen, "read_for_page", None)
+    if read is None:
+        return await screen.flags(text, previous, previous_flagged) is not None
+    return await read(text, previous, previous_flagged)
 
 
 class Screening:

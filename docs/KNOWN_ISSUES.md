@@ -635,7 +635,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   minutes), and when a pair flags neither half is quoted. The other half is looked up in all of their kept chat
   history (500 lines at most), across midnight and across the page's end; a line whose other half is no longer kept
   is read without it. The line right after a flagged line in the same conversation and window is not quoted either
-  (an ordinary one too). Quick Ideas are read one at a time, never paired. A crisis phrase split over three turns
+  (an ordinary one too). Quick Ideas are read one at a time, never paired. A page written while the screen's
+  model could not read a line (still loading, failed) quotes nothing that day; pages written before this rule
+  keep their quotes (they are not read again). A crisis phrase split over three turns
   is not read as one, by the live screening or by Our Story: only pairs are. A mark at the seam that itself holds a
   letter or a digit (a heart typed "<3", an emoticon like ":D", a laugh word, a list number) still undoes a pair: only
   marks with no letter or digit are dropped (J-1b). Checked by tests with made-up lines only.

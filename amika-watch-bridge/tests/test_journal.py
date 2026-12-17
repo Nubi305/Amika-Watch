@@ -1041,3 +1041,42 @@ def test_no_scheduler_no_registration(client):
                           state={})
     journal.register(FastAPI(), ctx)
     assert "journal" in ctx.state and "scheduler" not in ctx.state
+
+
+def test_a_page_with_a_line_that_could_not_be_read_quotes_nothing(client):
+    """Review CR-P3, fail closed: one line the screen could not read (its model still loading, failed) and the page
+    quotes no line of the day, talk or idea; the counts stay. The page's readings never ask the guard (CR-P5)."""
+    ctx = ctx_of(client)
+    asked: list[str] = []
+
+    async def read_for_page(text, previous=None, previous_flagged=None):
+        asked.append(text)
+        return None if text == "unreadable" else False
+
+    async def flags(text, previous=None, previous_flagged=None):  # the live path: must not be used for a page
+        raise AssertionError("the page asked the guard's path")
+
+    ctx.state["crisis_screen"] = SimpleNamespace(read_for_page=read_for_page, flags=flags)
+    _say(ctx, [("s1", 9, 0, "plum cake"), ("s1", 11, 0, "unreadable"), ("s1", 13, 0, "a nice walk")])
+    ctx.storage.execute("INSERT INTO ideas (id, text, source, created_at, received_at) VALUES (?, ?, ?, ?, ?)",
+                        ("i1", "paint the shed", "watch",
+                         datetime(2026, 12, 1, 16, tzinfo=NY).astimezone(timezone.utc).isoformat(), "2026-12-01T21:00:00.000000+00:00"))
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.kind for f in entry.facts if f.kind in ("talk_count", "talk", "idea_count", "idea")] == ["talk_count", "idea_count"]
+    dump = json.dumps(entry.model_dump())
+    assert "plum" not in dump and "walk" not in dump and "shed" not in dump
+    assert entry.counts.talks == 3 and entry.counts.ideas == 1 and "unreadable" in asked
+
+
+def test_a_page_whose_lines_were_all_read_quotes_as_before(client):
+    ctx = ctx_of(client)
+
+    async def read_for_page(text, previous=None, previous_flagged=None):
+        return text == "the hard line"
+
+    ctx.state["crisis_screen"] = SimpleNamespace(read_for_page=read_for_page)
+    _say(ctx, [("s1", 9, 0, "the hard line"), ("s2", 11, 0, "plum cake")])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "plum cake"']
