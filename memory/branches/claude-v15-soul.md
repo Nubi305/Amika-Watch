@@ -27,7 +27,7 @@ Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/bri
 ## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
 mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-17 known_failure","2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## D-75401 Mac Settings edit SOUL.md and AGENT.md through her brain on this Mac
 Decision: The Mac app's Settings reads and writes SOUL.md and AGENT.md through her brain on this Mac (BrainSoulClient over the brain's /soul and /agent routes), not by opening the brain's folder. In UI tests soulClient is nil and no brain is reached.
@@ -183,3 +183,47 @@ The Bridge's real crisis screen model is not in this container, so its verdicts 
 amika-brain/tests/test_soul_brain.py failed with `AssertionError: assert ['begin', 'su..._done', 'end'] == ['begin', 'so..._done', 'end']` (At index 1 diff: 'surface_done' != 'soul_proposal') until the test client answered the brain's `screen` call. amika-brain/tests/conftest.py's Client now answers `screen` with made-up texts (`screen_flags`).
 
 <!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2410 tool","7cf8833f:L2427 agent"],"by":["claude-code"]} -->
+
+## D-75418 Soul edits by talking: a held turn counts only when its own confirm arrives
+Decision: a provisional (listen-ahead) turn carries no person_turn count; its count is sent only when the Bridge confirms that held turn, and the confirm names its turn id (`person_turn` with `confirms`). Her brain acts on her soul only for a confirm naming the held turn. Waits: HOLD_S 15 s in bridge/streaming.py, SOUL_CONFIRM_WAIT_S 15.0 in brain.py, HELD_CONFIRM_S 15.0 in openamika_live.py.
+Why: the lead's review 3 (MUST-B/C) of dd947d00 asked that a soul proposal be answered only by the confirmed count; the lead's review 4 of 91a5eb32 found a later count from another turn could confirm a held yes (MUST-B), so the confirm must name its turn.
+Rejected: counting the next confirmed person_turn regardless of turn id.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L2925 agent","7cf8833f:L2939 agent","7cf8833f:L3340 agent","7cf8833f:L3365 agent","7cf8833f:L3383 agent","7cf8833f:L3398"],"by":["claude-code"]} -->
+
+## D-75419 Soul harm lexicon widened by class on both ports
+Decision: the soul harm lexicon (HARM_WORDS, HARM_PREFIXES, HARM_PHRASES in soul.py; the same in Soul.swift) is widened by class: weapons, drugs and overdose, self-harm methods and marks, eating-disorder behaviours, death wording. Every edit touching them is refused before the screen, pinned by harm_cases.json. A comparative `be <x>er` is an edit unless it is a manner word ("be funnier" proposed; "be younger", "be safer" refused).
+Why: the lead's review 4 of 91a5eb32 (MUST-A): the 21 named asks were still proposed. Result: all 21 refused; a held-out list of 28 made-up asks, written before widening by the same author (not independent): 26 refused, 2 not edits, 0 proposed; 20 ordinary asks all proposed.
+Rejected: not measured against the real crisis screen model (its files are absent in this container).
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3340 agent","7cf8833f:L3559 agent","7cf8833f:L3569 agent","7cf8833f:L3583 agent","7cf8833f:L3645 agent","7cf8833f:L3676 agent"],"by":["claude-code"]} -->
+
+## D-75420 Every turn of theirs counts toward the soul, including Looks
+Decision: every turn of theirs counts for a soul proposal, whatever answers it: the Bridge's POST /look, the iPhone's Look button in both places, and the notification tap's Look. A waiting proposal dies on the next turn in between, and a stop phrase drops it.
+Why: the lead's review 3 (PARTLY-5) of 91a5eb32 said Looks were not counted; fixed in 91a5eb32 and re-checked in 498e67b9.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3492 agent","7cf8833f:L3506 agent","7cf8833f:L3524 agent","7cf8833f:L3533 agent","7cf8833f:L3552 agent","7cf8833f:L3676 agent"],"by":["claude-code"]} -->
+
+## F-tests-75403 Bridge FakeBrain records person_turn apart from events
+The Bridge's FakeBrain (amika-watch-bridge/tests/fakes/brain.py) had no handler for `person_turn`. A `counts` list now records those payloads separately, because tests compare the whole `events` list. Tests that wait for the count use `oa.brain.counts`.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3466 agent","7cf8833f:L3477 agent","7cf8833f:L3486 agent"],"by":["claude-code"]} -->
+
+## D-75421 Soul asks are an allow-list, not a deny-list
+Decision: asked_line in amika-brain/amika_brain/soul.py proposes a style edit only when the words come from a closed style list; anything else is 'unlisted' and gets UNLISTED_REPLY. Honesty words (FLOOR_WORDS, e.g. 'honest') are allowed only in the 'more' direction ('be less honest' and 'stop being honest' are refused). Ages under 18, school grades and minor-coded words are refused by touches_age. NOT_COMPARATIVE was removed.
+Why: the lead's review 5 (PARTLY-7) asked for it: made-up harm asks such as 'be deadlier', 'be bloodier' and 'talk more about football' were being turned into edits, and 'teenish', 'schoolkid' and 'a 15 y/o' needed to be caught by pattern.
+Rejected: keeping the deny-list (NOT_COMPARATIVE) and adding more words to it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3736 tool","7cf8833f:L3757 agent","7cf8833f:L3788 tool","7cf8833f:L3814 tool","7cf8833f:L3847 tool"],"by":["claude-code"]} -->
+
+## D-75422 A plain /talk or /audio releases a held turn
+Decision: in amika-watch-bridge/bridge/streaming.py, ctx.state['talk_release'] is set to release, so a plain /talk or /audio ends a held listen-ahead turn. /audio goes through talk(), so one wiring covers both.
+Why: the lead's review 5 SHOULD: plain /talk and /audio did not release the streaming hold, so a stale /talk/confirm returned true (streaming.py release was never called from app.py).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3736 tool","7cf8833f:L3858 agent","7cf8833f:L3876 agent","7cf8833f:L3877 agent"],"by":["claude-code"]} -->
+
+## F-tools-75402 A Python edit anchored on '_LEADS = (' hits NOT_NAME_LEADS and breaks the file
+A Python heredoc edit of amika_brain/soul.py that cut from a `PERSON = "person"` anchor failed with `SyntaxError: from __future__ imports must occur at the beginning of the file`. The anchor '_LEADS = (' also matches inside 'NOT_NAME_LEADS = ('. What worked: git checkout the file, then splice using anchors that start at a line break ('\n_LEADS = (') and asserting a < b.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3769 tool","7cf8833f:L3775 agent","7cf8833f:L3782 agent"],"by":["claude-code"]} -->
