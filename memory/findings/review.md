@@ -45,3 +45,9 @@ mac-hands 8f7334bc: Hands.flag is reached only from call/answer, so a crisis tur
 Why: Why mac-hands and web-eyes are not merged; web-eyes moves onto the mac-hands host
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba
+mac-hands 9c432dfb: care from a crisis on every route and Mail Reply-To in the ask and digest are fixed. Last-round SHOULDs: a model or guard flag on a cancelled turn never fires the care hook (crisis.py:551 and :722); with the card off only phrases start care; third-party text starts the person's lockout (hands/__init__.py:462 and :512); stop_memo blocks the loop for up to 5 s. web-eyes 16b667fe: SSRF clean (24 address forms, redirects, rebinding) and approvals tied, but it is built on old mac-hands, so with the card off a crisis on /live or /brain/screen leaves a post sendable; fix by merging mac-hands' hooks.
+Why: Merge readiness of the Mac and web tools
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
