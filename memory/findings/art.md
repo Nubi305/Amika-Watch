@@ -50,3 +50,24 @@ In the depth-based head-pose tool, multi-threaded torch elementwise ops ran 50 t
 On the private portrait the matte's alpha tops out at 254, so art/alive.py group dropped every patch's pixels and still exited 0. The private workaround set alpha 250 and above to 255 before grouping. Check dropped_patch_pixels in the tool output, not the exit code.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L11179 agent","ca86516d:L11181 tool","ca86516d:L11185 tool","ca86516d:L11217 agent"],"by":["claude-code"]} -->
+
+## F-art-45700 Private body rig: arms painted out behind with SDXL inpaint; a full-strength '1girl' prompt draws a stray face
+Method (private scratch only, D-009): arm masks by skin hue inside a corridor per arm, closed so hair strands on the arm go with it; pre-fill the hole from its edges; SDXL inpaint per arm on a 2x crop at strength 0.82 (torso, skirt, hair continue well). Pass 1 left a skin-coloured band behind each upper arm. A second pass at strength 1.0 with '1girl' in the prompt drew a tiny face there; mirroring hair row by row gave zigzags against the white ground. What worked: hair-only prompt ('no humans, close-up, long dark brown hair, hair strands'), negatives '1girl, face, eyes, person, lace' plus 'hair ornament, hairclip, gold' (one seed added a gold clip), strength 0.9, band masked minus the torso polygon. Parts: 12 (feet fixed, two hair tails, skirt, torso, upper arm/forearm/hand per side, head) plus 10 face states pasted from the 1024 head renders, the head leveled about the neck. Gestures: a raised wave with rigid painted arms looked broken; hand on hip and small sways read naturally.
+Why: How the lead built the moving full-body rig privately on 2026-12-17, so the next rig is faster
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-2700 See-through layer split runs only on the PC with an NVIDIA GPU
+art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime portrait into up to 23 depth-ordered inpainted layers and saves a PSD for Anime2.5DRig. It needs an NVIDIA GPU: the authors' README gives about 12-16 GB VRAM at 1280 px in bf16, about 10 GB with group offload, roughly 1.5x slower (their figures; not measured here). On CPU it is not measured (--allow-cpu to try). Never run it through its Hugging Face Space or ModelScope demo, which would upload the portrait (D-009).
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L657 tool"],"by":["claude-code"]} -->
+
+## F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed
+The art folder's `art/.gitignore` ignores everything (`*`) except the names it lists with `!`. A new `art/bodyrig.py` and `art/test_bodyrig.py` were ignored (`git check-ignore -v` shows `art/.gitignore:3`) until `!bodyrig.py` and `!test_bodyrig.py` were added. Any new art source needs its own !name (unverified) line.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1110 agent","f14b39fe:L1120 tool","f14b39fe:L1124 agent","f14b39fe:L1125 agent","f14b39fe:L1126 tool"],"by":["claude-code"]} -->
+
+## F-art-2702 art/MANIFEST.md json blocks are parsed by the art test
+art/test_groups.py::test_every_manifest_md_example_is_valid (unverified) parses every ```json block in `art/MANIFEST.md`. A `body` example fenced as json failed the art pytest with a JSON decode error (the text started with a bare `"body": {`), which failed the full gate. Fence non-JSON examples as ```text.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1046 tool","f14b39fe:L1051 agent","f14b39fe:L1052 tool","f14b39fe:L1062 agent"],"by":["claude-code"]} -->

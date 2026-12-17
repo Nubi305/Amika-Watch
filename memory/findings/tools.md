@@ -875,3 +875,13 @@ R-23600 (a restatement of the lead's test-wait rule, from crisis-reach's branch)
 A session started in /home/user, not the project folder, got no hooks: `node .context-librarian/cli.mjs brief` printed 'no hook of this project has run for this Claude Code session (ca86516d, 326 h old), so it gets no brief, no recall beside a message and no focus'. `attach` ties the session to /home/user/Amika-Watch, with its hooks in /home/user/.claude/settings.json; `detach` undoes it. In a fresh container, run attach again.
 
 <!-- librarian {"since":"2026-12-15","evidence":["ca86516d:L61833 tool","ca86516d:L62237 agent","ca86516d:L62243 tool"],"by":["claude-code"]} -->
+
+## F-tools-2700 `swift test --filter "Alive body"` runs no tests; filter by the type name
+Tried: `swift test --filter "Alive body"` (the suite's display name with a space). Result: `Test run with 0 tests in 0 suites passed after 0.001 seconds.` Worked: `swift test --filter AliveBodyTests` (type name) ran the suite.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L217 tool","f14b39fe:L226 tool"],"by":["claude-code"]} -->
+
+## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
+Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->

@@ -39,7 +39,7 @@ User, 2026-12-02, sent a verified list of truly free local alternatives to Higgs
 User, 2026-12-02: Amika's art should resemble a real private person from a photo the user provided. The photo and every image in that likeness stay out of git (the repository is public): generated only in the lead session's private scratch space, shown to the user directly, and added to the Xcode project by the user through a git-ignored private asset folder. Default style: Amika's anime illustration style with the reference's features (not photoreal), one small cherry-blossom hairpin kept as Amika's signature. ONE image first, then the user's verdict. Agents and briefs never receive the photo.
 Why: the user's request; privacy of a real person in a public repository.
 
-<!-- librarian {"since":"2026-12-02","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-02","evidence":[],"missed":["2026-12-16 repeat"],"by":["agent"]} -->
 
 ## D-010 A green macOS CI run counts as the user's Mac: main fast-forwards to green commits
 User, 2026-12-02: "yes, let CI count as my Mac". The GitHub Actions macOS job (xcodegen, AmikaCore swift test on macOS, xcodebuild test for AmikaPhone and AmikaWatch with UI tests) plus the Ubuntu Bridge pytest job, all green on a commit, is the gate for fast-forwarding main to that commit (rule R-004). App code is still pushed to the work branch first; real-device checks (speaker, haptics, battery, WatchConnectivity between real devices) remain not measured until the user runs them.
@@ -8241,3 +8241,27 @@ Decision: neither day-care part merges, and there is no draft 3. The {city} stri
 Why: part 1 misses harm (25 of 30 vs the lead's 29); part 2 misses ordinary greetings (5 of 40 vs 0).
 
 <!-- librarian {"since":"2026-12-15","evidence":["ca86516d:L61316 agent","ca86516d:L61938 agent"],"by":["claude-code"]} -->
+
+## D-2700 Her full body is one AmikaCore vector scene drawn by every player and the snapshot SVG
+Decision: Her full body is one AmikaCore vector scene drawn by every player and the snapshot SVG (alive-body step 1). AmikaCore builds her full body as a VScene (VectorScene.swift, BodyFigure.swift: the bust face from Shared/AmikaFace.swift ported shape for shape, same 100-unit head space and PetPalette, on a 240x480 body). AliveDirector holds a BodyLife and puts a BodyPose in every AliveFrame (breath, weight shifts, fidgets in idle/happy/waiting only, morning stretch, sleepy late night via AliveConditions.hour, lean-in while listening, attend(x:y:at:) for touch, AliveConditions.care for a flagged turn). Shared/AliveBodyView.swift draws the same scene in a Canvas at 60 fps behind FullBodySwitch (key amika.fullBody.enabled, off by default until the person's verdict). Snapshot test compares Fixtures/alive-body-rest.svg within 0.05; the preview PNG docs/previews/alive-body-step1.png is a Chromium render of that SVG. Rejected: overlaying the existing SwiftUI AmikaDrawing head on a body. Superseded in part by D-2701: the vector body is NOT her likeness and is only the fallback when no private art pack is present. The bust (AmikaAvatar) is unchanged when the switch is off.
+Why: So the preview image is exactly what the apps draw, and pose, framing and care rules are tested on Linux. The person rejected the look on 2026-12-16 (L600).
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L600 person","f14b39fe:L625 person","f14b39fe:L638 agent"],"by":["agent","claude-code"]} -->
+
+## D-2701 Full body: her real likeness comes from the private art pack (D-009), moved by the body rig; the vector body is only the
+Verdict on alive-body step 1 (docs/previews/alive-body-step1.png): the vector body is not her likeness. Chosen path (agent's recommendation, the person said do what is best): the full body is made the D-008/D-009 way, privately from the reference photo (Animagine XL 4.0 + IP-Adapter, free, one image first, shown only to the person, never in git), split into body-part layers by the art tools, and moved by AliveDirector's BodyLife through an additive 'body' rig in the amika-alive manifest (bones and pivots per part). Workers build and test the rig, tools and player on the neutral stand-in only; the lead (or the person's PC) runs the private generation. The vector body stays as the fallback when no pack is present, as the drawn face does today.
+Why: The person, 2026-12-16, on the Step 1 preview: the vector design does not look like the person she must resemble; 'Let's
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## D-2702 Full-body art rig: manifest body section, parts moved by BodyJoints with turn, stretch and shift
+An art pack's manifest may carry an optional body section (art/MANIFEST.md 'Body'): canvas joints plus parts, each on a bone. AmikaCore BodyRig.swift: BodyJoints.posed(frame) is the single joint solve; BodyRig.transform turns each limb about its root, stretches it along itself (front-on knee foreshortening) and moves its root; head and torso copy the drawn head and upper-body transforms exactly; tails swing about ties and follow the head; skirt swings about the waist; bodyDrawList puts face patches on the head. AliveBodyView draws it when the pack has a body and every image loads, else the vector body. art/bodyrig.py cuts one standing picture plus joints into parts (nearest-bone assignment, round overlap). Rejected: a mesh-warp rig (more art-side work, no gain until real art exists).
+Why: The person wants her to look like their girlfriend; only the private pack has her likeness (D-009, D-2701), so the engin
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## D-2703 Alive-body step 2: painted full body as raster target phone-full; vector body only the fallback
+Full body is a raster pack target 'phone-full' (art/alive.py FULL_TARGETS, not in TARGETS): 1080 wide, height from the figure (full_body_box, 6% above hair), full_body {head_top_y, waist_y, feet_y}, source_box, optional skirt group (follow 0, sway_deg <=6, sway_pivot). AmikaCore: AliveManifest.fullBody, torsoStretch (0.25 of breath above waist), neckRise from waist, placement(for:frame:) (skirt follows BodyPose.skirtSwing/10), PhoneHomeLayout.fullBodyFrame. Apps: AliveArtLibrary.fullBody (strict load, never a bust fallback), AliveComposite torso in two halves at the waist, AliveBodyView shows the pack else the vector body; switch turns on once when such a pack is installed. Arms out of scope (need clips). The joint rig of D-2702 stays as an unused alternative.
+Why: The person called the vector preview 'a third grader' and approved a painted full body (relayed by the lead, 2026-12-17)
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
