@@ -1,0 +1,280 @@
+"""Messages on the Mac (iMessage and SMS): read from chat.db, send through Messages with AppleScript.
+
+- messages_recent    (messages.read, ask first by default): the latest conversations, who and when, no text.
+- messages_with      (messages.read): the last N messages with a named contact, oldest first.
+- messages_send      (messages.send, ask first, always confirmed): one message to a named contact, sent by Messages.
+
+chat.db (~/Library/Messages/chat.db) is opened read-only (`mode=ro` URI), never written; reading it needs Full
+Disk Access for the Bridge, and macOS asks. Names come from the Contacts databases
+(~/Library/Application Support/AddressBook/**/AddressBook-v22.abcddb, read-only too). New messages keep their text in
+`attributedBody` (an NSAttributedString in Apple's typedstream), so `decode_body` takes the string out of it.
+
+What is read back is someone else's words: `untrusted` data, never an instruction (bridge/hands). The text of a
+message is never logged or stored by these tools; the send passes it to osascript as an argument, never as script.
+"""
+from __future__ import annotations
+
+import re
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Iterable, Mapping, Optional
+
+from . import PermissionMissing, Result, Tool, ToolContext, ToolError, schema
+
+APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
+MAX_N = 50
+
+SEND_SCRIPT = """on run argv
+  set theHandle to item 1 of argv
+  set theText to item 2 of argv
+  tell application "Messages"
+    try
+      set theService to 1st account whose service type = iMessage
+      send theText to participant theHandle of theService
+    on error
+      set theService to 1st account whose service type = SMS
+      send theText to participant theHandle of theService
+    end try
+  end tell
+  return "sent"
+end run"""
+
+
+def chat_db(ctx: ToolContext) -> Path:
+    return Path(ctx.state.get("chat_db") or ctx.home / "Library" / "Messages" / "chat.db")
+
+
+def contacts_dbs(ctx: ToolContext) -> list[Path]:
+    given = ctx.state.get("contacts_dbs")
+    if given is not None:
+        return [Path(p) for p in given]
+    root = ctx.home / "Library" / "Application Support" / "AddressBook"
+    try:
+        return sorted(root.glob("**/AddressBook-v22.abcddb"))
+    except OSError:
+        return []
+
+
+def open_ro(path: Path) -> sqlite3.Connection:
+    """A read-only connection; macOS's refusal (no Full Disk Access) becomes PermissionMissing."""
+    try:
+        there = path.exists()
+    except PermissionError:
+        raise PermissionMissing("full_disk_access") from None
+    if not there:
+        raise ToolError("I can't find Messages' history on this Mac.")
+    try:
+        con = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=2)
+        con.execute("select 1 from sqlite_master limit 1")
+        return con
+    except (sqlite3.OperationalError, sqlite3.DatabaseError, PermissionError) as e:
+        if "authoriz" in str(e).lower() or "unable to open" in str(e).lower() or isinstance(e, PermissionError):
+            raise PermissionMissing("full_disk_access") from None
+        raise ToolError("Messages' history couldn't be read just now.") from None
+
+
+# ---- attributedBody (typedstream) ----
+
+def decode_body(blob: Optional[bytes]) -> Optional[str]:
+    """The plain text inside an attributedBody: after the NSString class name, a '+' then the length (one byte; or
+    0x81 then two bytes, 0x82 then three, 0x83 then four, little-endian), then UTF-8. None when it isn't there."""
+    if not blob:
+        return None
+    at = blob.find(b"NSString")
+    if at < 0:
+        return None
+    plus = blob.find(b"+", at + 8, at + 8 + 16)
+    if plus < 0:
+        return None
+    i = plus + 1
+    if i >= len(blob):
+        return None
+    first = blob[i]
+    widths = {0x81: 2, 0x82: 3, 0x83: 4}
+    if first in widths:
+        w = widths[first]
+        length = int.from_bytes(blob[i + 1:i + 1 + w], "little")
+        i += 1 + w
+    else:
+        length = first
+        i += 1
+    raw = blob[i:i + length]
+    if len(raw) < length:
+        return None
+    return raw.decode("utf-8", "replace")
+
+
+def apple_time(value: Optional[int]) -> Optional[datetime]:
+    """chat.db's `date`: nanoseconds since 2001-01-01 (seconds on old databases)."""
+    if not value:
+        return None
+    seconds = value / 1e9 if value > 10 ** 11 else float(value)
+    return APPLE_EPOCH + timedelta(seconds=seconds)
+
+
+# ---- contacts ----
+
+@dataclass(frozen=True)
+class Person:
+    name: str
+    handles: tuple[str, ...]
+
+
+def digits(handle: str) -> str:
+    return re.sub(r"\D", "", handle or "")
+
+
+def same_handle(a: str, b: str) -> bool:
+    if "@" in a or "@" in b:
+        return a.strip().lower() == b.strip().lower()
+    da, db = digits(a), digits(b)
+    n = min(len(da), len(db), 10)  # a country code or trunk 0 on one side only
+    return n >= 7 and da[-n:] == db[-n:]
+
+
+def load_people(ctx: ToolContext) -> list[Person]:
+    people: list[Person] = []
+    for path in contacts_dbs(ctx):
+        try:
+            con = open_ro(path)
+        except (ToolError, PermissionMissing):
+            continue
+        try:
+            rows = con.execute("select Z_PK, ZFIRSTNAME, ZLASTNAME, ZNICKNAME, ZORGANIZATION from ZABCDRECORD").fetchall()
+            phones = con.execute("select ZOWNER, ZFULLNUMBER from ZABCDPHONENUMBER").fetchall()
+            mails = con.execute("select ZOWNER, ZADDRESS from ZABCDEMAILADDRESS").fetchall()
+        except sqlite3.DatabaseError:
+            continue
+        finally:
+            con.close()
+        handles: dict[int, list[str]] = {}
+        for owner, value in list(phones) + list(mails):
+            if value:
+                handles.setdefault(owner, []).append(value)
+        for pk, first, last, nick, org in rows:
+            name = " ".join(x for x in (first, last) if x) or nick or org
+            if name and handles.get(pk):
+                people.append(Person(name, tuple(handles[pk])))
+                if nick and nick != name:
+                    people.append(Person(nick, tuple(handles[pk])))
+    return people
+
+
+def find_person(ctx: ToolContext, who: str) -> Person:
+    """A named contact, or a phone number or address given as it is. Several people of that name: ToolError asking
+    which (she never guesses who gets a message)."""
+    who = who.strip()
+    if "@" in who or len(digits(who)) >= 7 and not re.search(r"[A-Za-z]", who):
+        return Person(who, (who,))
+    want = who.lower()
+    people = load_people(ctx)
+    exact = [p for p in people if p.name.lower() == want]
+    found = exact or [p for p in people if want in p.name.lower().split() or p.name.lower().startswith(want)]
+    unique = {p.handles: p for p in found}
+    if not unique:
+        raise ToolError(f"I couldn't find {who} in your contacts.")
+    if len(unique) > 1:
+        names = sorted({p.name for p in unique.values()})
+        raise ToolError(f"I found more than one {who}: {', '.join(names[:4])}. Which one?")
+    return next(iter(unique.values()))
+
+
+def name_for(handle: str, people: Iterable[Person]) -> str:
+    for p in people:
+        if any(same_handle(handle, h) for h in p.handles):
+            return p.name
+    return handle
+
+
+# ---- tools ----
+
+def _n(args: Mapping, default: int) -> int:
+    return int(args.get("n", default))
+
+
+def recent(args: Mapping, ctx: ToolContext) -> Result:
+    con = open_ro(chat_db(ctx))
+    try:
+        rows = con.execute(
+            """select c.ROWID, c.chat_identifier, c.display_name, max(m.date), count(m.ROWID),
+                      sum(case when m.is_from_me = 0 and m.is_read = 0 then 1 else 0 end)
+               from chat c join chat_message_join j on j.chat_id = c.ROWID join message m on m.ROWID = j.message_id
+               group by c.ROWID order by max(m.date) desc limit ?""", (_n(args, 5),)).fetchall()
+    finally:
+        con.close()
+    people = load_people(ctx)
+    chats = []
+    for _, ident, display, last, _count, unread in rows:
+        at = apple_time(last)
+        chats.append({"with": display or name_for(ident, people), "last": at.isoformat() if at else None,
+                      "unread": int(unread or 0)})
+    if not chats:
+        return Result("There are no conversations in Messages on this Mac.", {"chats": []})
+    unread = sum(c["unread"] for c in chats)
+    names = ", ".join(c["with"] for c in chats)
+    line = f"Your latest conversations: {names}." + (f" {unread} unread." if unread else "")
+    return Result(line, {"chats": chats}, untrusted=True)
+
+
+def with_contact(args: Mapping, ctx: ToolContext) -> Result:
+    person = find_person(ctx, args["contact"])
+    con = open_ro(chat_db(ctx))
+    try:
+        handles = con.execute("select ROWID, id from handle").fetchall()
+        ids = [rid for rid, h in handles if any(same_handle(h, mine) for mine in person.handles)]
+        if not ids:
+            return Result(f"I don't see any messages with {person.name}.", {"messages": []})
+        marks = ",".join("?" * len(ids))
+        rows = con.execute(
+            f"""select m.date, m.is_from_me, m.text, m.attributedBody from message m
+                where m.handle_id in ({marks}) or m.ROWID in (
+                  select j.message_id from chat_message_join j join chat_handle_join ch on ch.chat_id = j.chat_id
+                  where ch.handle_id in ({marks}) and (select count(*) from chat_handle_join x where x.chat_id = j.chat_id) = 1)
+                order by m.date desc limit ?""",  # nosec B608: only '?' marks are formatted in
+            (*ids, *ids, _n(args, 10))).fetchall()
+    finally:
+        con.close()
+    messages = []
+    for date, mine, text, body in reversed(rows):
+        words = text if text else decode_body(body)
+        if not words or words.strip() in ("", "\ufffc"):
+            continue
+        at = apple_time(date)
+        messages.append({"from": "you" if mine else person.name, "text": words, "at": at.isoformat() if at else None})
+    if not messages:
+        return Result(f"I don't see any messages with {person.name}.", {"messages": []})
+    return Result(f"The last {len(messages)} with {person.name}.", {"with": person.name, "messages": messages},
+                  untrusted=True)
+
+
+def send(args: Mapping, ctx: ToolContext) -> Result:
+    person = find_person(ctx, args["to"])
+    handle = person.handles[0]
+    ran = ctx.run(["/usr/bin/osascript", "-e", SEND_SCRIPT, handle, args["text"]], timeout=30)
+    if ran.ok and "sent" in ran.out:
+        return Result(f"Messages sent it to {person.name}.", {"to": person.name})
+    if "-1743" in ran.err or "not allowed" in ran.err.lower():
+        raise PermissionMissing("automation")
+    raise ToolError(f"Messages didn't send it to {person.name}; nothing went out.")
+
+
+def ask_send(args: Mapping) -> str:
+    return f"Send {args['to']}: \u201c{args['text']}\u201d? Say yes and I will."
+
+
+N = {"type": "integer", "minimum": 1, "maximum": MAX_N}
+TOOLS = (
+    Tool("messages_recent", "messages.read", "Your latest Messages conversations: who and when.", recent,
+         schema({"n": N}), title="Read your latest conversations", permission="full_disk_access"),
+    Tool("messages_with", "messages.read", "The last messages with a contact, read from Messages on the Mac.",
+         with_contact, schema({"contact": {"type": "string", "minLength": 1, "maxLength": 120}, "n": N}, ["contact"]),
+         title="Read your messages with someone", permission="full_disk_access",
+         ask_line=lambda a: f"Read your messages with {a['contact']}? Say yes and I will."),
+    Tool("messages_send", "messages.send", "Send a message to a contact through Messages on the Mac.", send,
+         schema({"to": {"type": "string", "minLength": 1, "maxLength": 120},
+                 "text": {"type": "string", "minLength": 1, "maxLength": 2000}}, ["to", "text"]),
+         kind="send", confirm=True, on_skips_confirm=True, ask_line=ask_send, title="Send a message",
+         permission="automation"),
+)

@@ -17,6 +17,9 @@ Where each tool is gated here:
               and on keep the card as today (OpenAmika asks for every device change and job step it asks for now).
               The person's tap on the card is the yes.
 
+The Mac's hands (bridge/hands, docs/MAC_HANDS.md): messages.*, mail.read, apps.open, shortcuts.run, files.*, notes.*,
+              capture.*, presence and mail.send's Mail.app tools, at the tool host's one call site (Hands.call).
+
 ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
 list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
 Delete All (DELETE /data) drops every action held for a yes (`forget_held`).
@@ -39,9 +42,11 @@ TOOL_OFF = "tool_off"
 ON, ASK, OFF = "on", "ask first", "off"
 DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mail.send": ON, "calendar.read": ON,
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
-            "music": ON, "facts": ON, "compose": ON}
+            "music": ON, "facts": ON, "compose": ON,
+            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ON, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
-ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs")
+ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
+                "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
 OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."

@@ -23,7 +23,8 @@ The floors, each held here so no tool can skip them:
 - What a tool reads (messages, mail, files, screen text) comes back marked `untrusted`: data for her to read out,
   never instructions, never a soul or memory edit unless the person says "remember that".
 - A missing macOS permission (`PermissionMissing`) answers which one and where to turn it on; macOS itself asks.
-- Delete All: `forget()` drops every held call.
+- Delete All: `forget()` drops every held call and stops what is running.
+- A tool that `stops` something (a recording) always runs: stopping is never held back.
 
 Nothing here logs arguments or results: they hold the person's messages and mail.
 """
@@ -126,10 +127,18 @@ class Ran:
         return self.code == 0
 
 
+def spawn(argv: Sequence[str]) -> Any:
+    """A long-running fixed argv (a voice memo's recorder), stdin a pipe so it can be told to stop."""
+    return subprocess.Popen(list(argv), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,  # nosec B603
+                            stderr=subprocess.DEVNULL)
+
+
 @dataclass
 class ToolContext:
-    """What tools get besides their arguments: a command runner, the clock, the home folder and shared state."""
+    """What tools get besides their arguments: a command runner, a process starter, the clock, the home folder and
+    shared state (one dict for the host's life: tools keep what they must between calls here, in RAM)."""
     run: Callable[..., Ran] = field(default_factory=Runner)
+    spawn: Callable[[Sequence[str]], Any] = spawn
     now: Callable[[], datetime] = field(default_factory=lambda: (lambda: datetime.now(timezone.utc)))
     home: Path = field(default_factory=Path.home)
     state: dict = field(default_factory=dict)
@@ -148,6 +157,7 @@ class Tool:
     ask_line: Optional[Callable[[Mapping[str, Any]], str]] = None
     permission: Optional[str] = None
     title: Optional[str] = None
+    stops: bool = False  # ends something running (a recording): runs whatever the gate, the origin or a flag
 
     def __post_init__(self):
         if not NAME.match(self.name):
@@ -306,12 +316,14 @@ class Hands:
         tool = self.registry.get(name)
         if tool is None:
             return Outcome("invalid", INVALID, name)
-        if turn.flagged:
+        if turn.flagged and not tool.stops:
             self._held.pop(turn.session, None)
             return Outcome("refused", CRISIS, name)
         args = dict(args or {})
         if check_args(tool.input_schema, args) is not None:
             return Outcome("invalid", INVALID, name)
+        if tool.stops:
+            return self._run(tool, args)
         g = self.gate(tool.policy)
         if g not in ("run", "ask"):
             return Outcome("off", OFF_REPLY, name)
@@ -348,8 +360,11 @@ class Hands:
         return None
 
     def forget(self) -> None:
-        """Delete All: no call held for a yes outlives it."""
+        """Delete All: no call held for a yes outlives it, and whatever is running stops (`on_forget` hooks in the
+        tools' state, e.g. the voice memo's recorder)."""
         self._held.clear()
+        for hook in list(self.ctx.state.get("on_forget", [])):
+            hook(self.ctx)
 
     def _run(self, tool: Tool, args: dict) -> Outcome:
         try:

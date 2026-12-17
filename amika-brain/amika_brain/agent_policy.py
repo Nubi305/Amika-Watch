@@ -43,19 +43,36 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("music", ON, "Music"),
     ("facts", ON, "Facts"),
     ("compose", ON, "Messages and calls you send yourself"),
+    # The Mac's hands (amika-watch-bridge bridge/hands, docs/MAC_HANDS.md): enforced by the Bridge's tool host.
+    ("messages.read", ASK, "Read your Messages on the Mac"),
+    ("messages.send", ASK, "Send a message from the Mac"),
+    ("mail.read", ASK, "Read your mail in Mail on the Mac"),
+    ("apps.open", ON, "Open apps on the Mac"),
+    ("shortcuts.run", ASK, "Run your Shortcuts on the Mac"),
+    ("files.search", ON, "Find files on the Mac"),
+    ("files.open", ON, "Open files on the Mac"),
+    ("notes.read", ASK, "Read your Notes"),
+    ("notes.add", ASK, "Make a note in Notes"),
+    ("capture.photo", ASK, "Take a picture with the Mac's camera"),
+    ("capture.screen", ASK, "Look at your Mac's screen"),
+    ("capture.audio", ASK, "Record a voice memo on the Mac"),
+    ("presence", ON, "Know which device you're on"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
 # enforced, or not shown). "mac": the Bridge's call sites (amika-watch-bridge bridge/agent_gate.py ENFORCED_MAC);
 # "phone": the iPhone's hands (AmikaCore AgentHands.swift). A tool in neither is kept in AGENT.md and not shown.
 ENFORCED = {
-    "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs"),
+    "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
+            "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.
 ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ()}
 LABELS = {tool: label for tool, _, label in TOOLS}
+# Settings warns before these can be set to "on": on, they run with no yes (sending a message as the person).
+WARN_ON = ("messages.send",)
 
 HEADER = ("# What Amika may do\n"
           "# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.")
