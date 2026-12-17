@@ -203,6 +203,37 @@ without it fails to decode there and she falls back to the bundled art or the dr
 }
 ```
 
+## Body (optional): her whole body, moved on joints
+
+Decision D-2701 (`docs/briefs/alive-body.md`): her real likeness comes from this pack, made privately from the
+reference (D-009, never in git), and the body rig moves it. `body` is additive: a pack without it plays as before, and
+an app with the "Show her full body" switch on draws the vector body (`BodyFigure`) instead.
+
+```text
+"body": {
+  "joints": {"neck": {"x": 250, "y": 272}, "waist": {"x": 250, "y": 448}, "shoulder_left": {"x": 178, "y": 302},
+             "elbow_left": {"x": 160, "y": 405}, "wrist_left": {"x": 158, "y": 510}, "...": {},
+             "tie_left": {"x": 166, "y": 186}},
+  "parts": [
+    {"name": "tail_left", "file": "body_tail_left.png", "x": 90, "y": 150, "width": 120, "height": 380, "bone": "tail_left"},
+    {"name": "torso", "file": "body_torso.png", "x": 150, "y": 260, "width": 200, "height": 300, "bone": "torso"},
+    {"name": "head", "file": "body_head.png", "x": 140, "y": 60, "width": 220, "height": 240, "bone": "head"}
+  ]
+}
+```
+
+- `joints`: canvas pixels, where each joint is in the picture as drawn (standing, arms down). Required: `neck`,
+  `waist`, and for each side (`_left` is screen left) `shoulder`, `elbow`, `wrist`, `hip`, `knee`, `ankle`. Optional:
+  `tie_left`, `tie_right`, where her twin tails hang from.
+- `parts`: drawn in this order, bottom first; each inside the canvas. `bone` is one of `fixed`, `torso`, `head`,
+  `tail_left`, `tail_right`, `skirt`, `upper_arm_*`, `forearm_*`, `hand_*`, `thigh_*`, `shin_*` (`*` is `left` or
+  `right`). At least one part follows `head`; the face patches (`layers`, `groups`) are drawn on the head.
+- How it moves: the scale is her neck-to-ankles height on the canvas over the skeleton's. Each frame, `BodyJoints`
+  (the same joints the vector body is drawn with) gives each bone's turn and shift from rest; the part turns about
+  its root joint and moves with it. The head moves exactly as the drawn head does; the tails swing about their ties
+  and follow the head; the skirt swings about the waist. Feet are `fixed` or follow `shin_*`.
+- Cutting: cut each part with a little overlap at its joints (a round end), so no gap opens as it turns.
+
 ## Example
 
 ```json

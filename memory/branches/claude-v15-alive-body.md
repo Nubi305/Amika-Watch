@@ -43,3 +43,9 @@ art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime p
 Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
 
 <!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->
+
+## D-2702 Full-body art rig: manifest body section, parts moved by BodyJoints with turn, stretch and shift
+An art pack's manifest may carry an optional body section (art/MANIFEST.md 'Body'): canvas joints plus parts, each on a bone. AmikaCore BodyRig.swift: BodyJoints.posed(frame) is the single joint solve; BodyRig.transform turns each limb about its root, stretches it along itself (front-on knee foreshortening) and moves its root; head and torso copy the drawn head and upper-body transforms exactly; tails swing about ties and follow the head; skirt swings about the waist; bodyDrawList puts face patches on the head. AliveBodyView draws it when the pack has a body and every image loads, else the vector body. art/bodyrig.py cuts one standing picture plus joints into parts (nearest-bone assignment, round overlap). Rejected: a mesh-warp rig (more art-side work, no gain until real art exists).
+Why: The person wants her to look like their girlfriend; only the private pack has her likeness (D-009, D-2701), so the engin
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->

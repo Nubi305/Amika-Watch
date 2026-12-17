@@ -43,15 +43,26 @@ struct AliveBodyView: View {
             let alive = box.frame(at: context.date, state: state, conditions: conditions)
             let pet = PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: alive.state,
                                   reduceMotion: alive.still || AliveDebug.testing)
+            // Her own art when the pack has a body (art/MANIFEST.md "Body", D-2701); else the drawn body.
+            let sprites = BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: alive)
+            let oldSprites = alive.outgoing.flatMap { BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: $0) }
             let scene = BodyFigure.scene(alive, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced)
             // Emotion change: the old look under the new one while it fades in (AliveFrame.outgoing, as AliveFace).
             let old = alive.outgoing.map { BodyFigure.scene($0, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced) }
             let opacity = alive.incomingOpacity
             let view = framing.view
+            let canvasView = sprites == nil ? nil : AliveArtLibrary.shared.art?.manifest.body?.canvasRect(framing)
+            let dimmed = luminanceReduced
             Canvas { context, size in
-                if let old { BodyCanvas.draw(old, view: view, size: size, in: &context) }
-                context.opacity = opacity
-                BodyCanvas.draw(scene, view: view, size: size, in: &context)
+                if let sprites, let canvasView {
+                    if let oldSprites { BodySprites.draw(oldSprites, view: canvasView, size: size, in: &context) }
+                    context.opacity = opacity * (dimmed ? 0.7 : 1)
+                    BodySprites.draw(sprites, view: canvasView, size: size, in: &context)
+                } else {
+                    if let old { BodyCanvas.draw(old, view: view, size: size, in: &context) }
+                    context.opacity = opacity
+                    BodyCanvas.draw(scene, view: view, size: size, in: &context)
+                }
                 BodyFrameProbe.end(started)
             }
         }
@@ -74,6 +85,43 @@ struct AliveBodyView: View {
         var c = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
         c.hour = AliveHour.now()
         return c
+    }
+}
+
+/// Her body from the pack's art: each image with its rig transform (AliveManifest.bodyDrawList), canvas pixels fitted
+/// into the view. Images are looked up on the main actor, before the Canvas draws.
+enum BodySprites {
+    struct Item: Sendable {
+        let image: Image
+        let draw: AliveManifest.BodyDraw
+    }
+
+    @MainActor
+    static func resolve(art: AliveArtSet?, frame: AliveFrame) -> [Item]? {
+        guard let art, let list = art.manifest.bodyDrawList(for: frame) else { return nil }
+        var items: [Item] = []
+        for draw in list {
+            // A missing image would leave a hole in her: draw the vector body instead.
+            guard let image = art.image(draw.file) else { return nil }
+            items.append(Item(image: image, draw: draw))
+        }
+        return items
+    }
+
+    static func draw(_ items: [Item], view: VRect, size: CGSize, in context: inout GraphicsContext) {
+        let k = min(size.width / CGFloat(view.width), size.height / CGFloat(view.height))
+        var c = context
+        c.translateBy(x: (size.width - CGFloat(view.width) * k) / 2, y: (size.height - CGFloat(view.height) * k) / 2)
+        c.scaleBy(x: k, y: k)
+        c.translateBy(x: -CGFloat(view.x), y: -CGFloat(view.y))
+        for item in items {
+            let t = item.draw.transform, r = item.draw.rect
+            var layer = c
+            layer.opacity = context.opacity * item.draw.opacity
+            layer.concatenate(CGAffineTransform(a: CGFloat(t.a), b: CGFloat(t.b), c: CGFloat(t.c), d: CGFloat(t.d),
+                                                tx: CGFloat(t.tx), ty: CGFloat(t.ty)))
+            layer.draw(item.image, in: CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
+        }
     }
 }
 

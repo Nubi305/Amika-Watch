@@ -31,6 +31,14 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
         enum CodingKeys: String, CodingKey { case file, x, y, width, height }
 
+        public init(file: String?, x: Double, y: Double, width: Double, height: Double) {
+            self.file = file
+            self.x = x
+            self.y = y
+            self.width = width
+            self.height = height
+        }
+
         /// A null-file patch may leave out its rect (`{"file": null}`: the base itself).
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -107,6 +115,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var pivot: Point?
     public var groups: [Group]?
     public var head: Head?
+    /// Her full body, cut into parts on joints (BodyRig.swift, art/MANIFEST.md "Body"). Optional and additive.
+    public var body: BodyRig?
     public var layers: [String: Layer]
     public var sequences: [String: Sequence]?
     public var emotions: [String: Emotion]?
@@ -115,7 +125,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var credits: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case schema, target, method, canvas, base, pivot, groups, head, layers, sequences, emotions, credits
+        case schema, target, method, canvas, base, pivot, groups, head, body, layers, sequences, emotions, credits
         case bytesTotal = "bytes_total"
         case budgetBytes = "budget_bytes"
     }
@@ -160,6 +170,13 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         for (name, sequence) in sequences ?? [:] {
             guard sequence.fps > 0, !sequence.frames.isEmpty else { throw Problem.badPatch("sequences.\(name)") }
             for (i, patch) in sequence.frames.enumerated() { try check(patch, "sequences.\(name)[\(i)]") }
+        }
+        if let body {
+            do { try body.validate() } catch { throw Problem.missing("body") }
+            for part in body.parts {
+                try check(Patch(file: part.file, x: part.x, y: part.y, width: part.width, height: part.height),
+                          "body.\(part.name)")
+            }
         }
     }
 

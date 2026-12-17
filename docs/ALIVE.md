@@ -67,6 +67,16 @@ conditions give the body at rest. Framings: BodyFraming.headAndShoulders (the Wa
 Home), .full (the Mac); AliveBodyTests checks her head is inside each one, and her hands where they show. Research:
 docs/research/ALIVE_BODY_2026-12.md.
 
+### Her own art on the full body (decision D-2701)
+
+The person's verdict on the step-1 preview: the drawn body is not her. Her likeness comes only from the private art
+pack (D-009), so the pack's manifest can now carry `body` (art/MANIFEST.md "Body"): her joints on the canvas and her
+parts (tails, legs, skirt, torso, arms, hands, head). `BodyJoints.posed` (AmikaCore BodyRig.swift) gives the joints
+the vector body is drawn with; `AliveManifest.BodyRig.transform` turns, stretches and moves each part with its bone,
+the head and torso exactly as the drawn ones; `bodyDrawList` puts the face patches on the head. `AliveBodyView`
+draws that list when the pack has a body and every image is there, else the vector body. `art/bodyrig.py` cuts one
+standing picture plus its joints into the parts. Tested on made-up rigs and drawn stick figures only.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

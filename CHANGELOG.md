@@ -14,6 +14,9 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   around, a stretch in the morning and heavier lids late at night; her twin tails, sleeves and skirt trail and settle.
   Reduce Motion, Low Power and Always On keep her body still. Measured in AmikaCore's tests on Linux; frame time on
   the simulator is printed by AliveBodyUITests; device numbers not measured.
+- Her own look on the full body: the person's verdict was that the drawn body does not look like her, so an art pack
+  can now carry her whole body cut into parts on joints (art/MANIFEST.md "Body"), moved by the same life layer; the
+  drawn body is only the fallback until that art is made privately (art/bodyrig.py cuts it).
 
 ### When something is down (docs/RESILIENCE.md)
 - The iPhone says "Airplane Mode - Amika offline", "No internet" or "PC asleep - Wake PC to talk to Amika", stops

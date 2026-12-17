@@ -74,3 +74,23 @@ not code (R-017); note each licence. Nothing proprietary or paid is bundled (no 
 
 Her voice, her brain, the soul and errands work (other workers), raster art packs and image models. Free and open
 only (R-001). Made-up test data only; they/them for the person in comments and docs (R-2201).
+
+## Step 1b: the person's verdict (2026-12-16), and what waits on the lead
+
+The person, on the step-1 preview: "the designs you are using for her is not the original designs that I want
+supposed to look like my girlfriend", then: "Let's do what you think is best to make it look realistic ... being
+realistic and could actually do task and be interactive". Decision D-2701: her real likeness comes from the private
+art pack (D-009); the worker never sees it. Done on this branch, tested on Linux with made-up data only:
+
+- `body` in the manifest (art/MANIFEST.md "Body"), validated; `BodyJoints`, `AliveManifest.BodyRig` and
+  `bodyDrawList` in AmikaCore (BodyRig.swift, BodyRigTests); `AliveBodyView` draws her art when the pack has a body.
+- `art/bodyrig.py`: one standing, front-facing, background-free picture plus a joints JSON in, parts and the `body`
+  section out (art/test_bodyrig.py on stick figures).
+
+Waits on the lead or the person's PC (private, never in git, never shown to the worker):
+1. Generate one full-body image of her with the private pipeline (art/generate.py with the reference and
+   IP-Adapter; prompt with "full body, standing, facing viewer, straight-on, arms at sides, white background"),
+   remove the background (alive.matte_white), and show only that image to the person for a yes or no.
+2. Place her joints on it (art/MANIFEST.md "Body" lists them) and run `art/bodyrig.py --manifest` on the phone
+   pack, then install the pack as today.
+3. Compile at this branch's sha; the UI tests AliveBodyUITests run with the drawn body (no art in CI).
