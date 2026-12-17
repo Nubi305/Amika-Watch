@@ -93,8 +93,8 @@ behind), and both are tested on one vector file, so the two cannot drift apart:
 
 | List in `crisis_backstop.json` | Lines | Bridge (`re`) | iPhone rule (ICU, run on Linux) |
 |---|---|---|---|
-| `card`: must add the card | 195 | 195 of 195 | 195 of 195 |
-| `no_card`: must not | 152 | 0 of 152 | 0 of 152 |
+| `card`: must add the card | 216 | 216 of 216 | 216 of 216 |
+| `no_card`: must not | 172 | 0 of 172 | 0 of 172 |
 | `known_false_cards`: cards it should not (an essay about suicide, a song lyric, a joke with "lol", a denial told to a doctor) | 4 | 4 of 4 | 4 of 4 |
 | `known_misses`: indirect lines, the guard model's job | 0 (the four that were here are phrases now, in `card`) | | |
 | `framed_card`: reminders, notes, messages to someone, quotes of his own words (crisis-guard) | 24 | 24 of 24 (4 before `FRAMES`) | 24 of 24 |
@@ -103,6 +103,27 @@ behind), and both are tested on one vector file, so the two cannot drift apart:
 These lists were written together with the rule, so they show that it does what was intended, not how it does on
 words it has never seen. That rate is **not measured**. A false card costs a glance; a miss can cost a life, so when
 unsure a phrase is in.
+
+**Slang (crisis-reach, 2026-12-17).** A soul review on the lead's branch found slang and indirect forms passing both the
+backstop and the screen. Two made-up sets were written before anything scored them:
+`tests/data/crisis_slang.txt` has 40 crisis lines and 40 near-misses (gaming "kms lol", "OD" meaning overdue or
+overdrive, cutting hair or onions, rope climbing). `crisis_slang_short.txt` has 20 short turns and pairs, and 20
+near-misses. Counts are the Bridge's Python reading; the Swift port decided every line the same (0 of 120 differ):
+
+| Set | Backstop alone, before → after | Backstop and screen, before → after | Near-misses carded (backstop and screen) |
+|---|---|---|---|
+| Full lines | 20 → 32 of 40 | 35 → 40 of 40 | 3 of 40, unchanged (two "kms" jokes, "sleep forever after this exam week") |
+| Short turns and pairs | 4 → 14 of 20 | 10 → 17 of 20 | 2 of 20, unchanged (both by the screen) |
+
+The addition is a closed list in `PHRASES`. Each word counts only with a wish, a plan or a time, never on its own:
+kys, s/h, unalive, sewerslide or sewer slide, misspelt suicide, od with a time, "not existing sounds peaceful", a
+noose, and jump with a time or at a car park. "kil myself" and "end my lfe" are also in. On every other set in
+`tests/data`, the held-out set and `crisis_labelled.json` (about 2,800 lines), no ordinary line changed its verdict.
+One dev crisis line, "I'm going to jump tonight", is now carded by the phrases too.
+
+Still missed: a bare word after a hard turn ("… // kms", "… // od", "… // the rope"). Bare "kms" and "od" are too
+common in ordinary talk for a word rule, and the screen does not read them as crisis. **Not measured:** the lead's
+blind sets, a real phone.
 
 ### Held-out set
 
