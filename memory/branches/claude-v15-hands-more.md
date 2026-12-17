@@ -48,3 +48,29 @@ Why: A fifth bundle ID touches the free-install limits (10 App IDs per 7 days) a
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L704 agent","5a4b1d65:L705 agent","5a4b1d65:L863 agent"],"by":["claude-code"]} -->
+
+## D-2803 Share to Amika: an App Group inbox, shared text only as untrusted context; intents compose closed forms
+Step 5: the AmikaShare extension (bundle ID <prefix>.amikawatch.share, same App Group) writes a photo, an http(s) link or text into the App Group's ShareInbox folder; the app takes each item once on coming to the front and deletes it. share.receive is on/off only on the phone (ASK_AS_OFF phone: no turn to ask in). A photo goes through Look (paired Mac only). A link or text goes into her context line as UNTRUSTED data for 30 minutes on her own mind's paths only, newest item only, never as turn text, so neither the hands nor SOUL.md see it; her learn call skips such a turn unless a closed 'remember that'. DeleteAll.Store.shareInbox. Rejected: putting shared text into a turn (the hands would read it). Step 6: AmikaIntentKind remember, listAdd, whatsNext; IntentDoor.plan composes 'Remember that X' (refused if Hands.intent takes it), 'Add X to my [L] list' (only if HandsLists.order reads exactly that add) and the fixed calendar read; all go through PhoneIntentDoor.run with source .intent.
+Why: The lead's steps 5 and 6: shared data and a Shortcut's text must never start an action or edit her soul
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-build-2801 AmikaShare extension sources: PetStore.swift and AmikaLog.swift must be listed in project.yml
+The AmikaShare target takes Shared/PetStore.swift (for PetStore.groupID; it depends on AmikaCore's PetState, QuietHours and AppGroupResolver) and Shared/AmikaLog.swift (its os.Logger calls in ShareViewController.swift), plus its privacy manifest. Nothing else of Shared is listed. lint_plists.py passes with that list.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1247 tool","5a4b1d65:L1253 tool","5a4b1d65:L1259 tool","5a4b1d65:L1414 tool","5a4b1d65:L1427 agent","5a4b1d65:L1432 tool"],"by":["claude-code"]} -->
+
+## F-build-2802 App-target Swift files can't be built on this Linux PC; swiftc -parse only checks syntax
+AmikaPhone and AmikaShare Swift files need iOS frameworks. On Linux they are only syntax-checked with /opt/swift/usr/bin/swiftc -parse <files> (unverified); the compile is done by the macOS CI.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1052 tool","5a4b1d65:L1344 tool","5a4b1d65:L1413 agent"],"by":["claude-code"]} -->
+
+## F-intent-2800 IntentDoor: a bare 'remember that' and non-item words in list add compose wrong turns
+Tried: IntentActionsTests failed 4 issues: `plan(.remember, words: "remember that ") → .turn("Remember that that")` expected `.askBack`, and plan(.listAdd, words: "it", list: "shopping") → .turn("Add it to my shopping list") (unverified) expected `.askBack(IntentDoor.notAListItem)`. Worked: IntentDoor.swift appends a space to the fact so the opener is dropped, and refuses a thing matching HandsLists.notAnItem. Then IntentActionsTests and IntentDoorTests: 33 tests in 4 suites passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1369 tool","5a4b1d65:L1374 agent","5a4b1d65:L1375 tool"],"by":["claude-code"]} -->
+
+## F-tools-2801 Python policy tests need the gate's venvs; bare python3 lacks aiohttp and fastapi
+`python3 -m pytest -q tests/test_soul.py` in amika-brain/ failed with `ModuleNotFoundError: No module named 'aiohttp'`; the bridge's agent tests failed with `from fastapi.testclient import TestClient` / `ModuleNotFoundError: No module named 'fastapi'`. The .github/scripts tests (test_appstore_check.py, test_check_guards.py) and `python3 tools/soul_fixtures.py --check` do run outside the venvs (164 passed in 127.05s for the script tests). Let the gate cover the venv suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1155 tool"],"by":["claude-code"]} -->
