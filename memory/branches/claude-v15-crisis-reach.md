@@ -851,3 +851,9 @@ With the verdict hold on (D-469 H4), a fact from turn N reaches the prompt of tu
 Linux, in-process, stub brain, 240 turns each, interleaved: first sentence p50 36.8 ms with the hold and 37.1 ms without (p90 48.5 and 50.3). Not measured on a phone or a Mac. Learn measure (test_crisis_learn_measure, 464.9 s): model run missed crisis lines with no card 24, of which 12 were learned; guard run 0 missed and 0 learned. The model path therefore still learns some missed crisis lines.
 
 <!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13832 tool","169e526f:L13835 agent","169e526f:L13966 tool","169e526f:L13977 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23628 Crisis slang round (87c298c4): closed slang list in the backstop; sets 35->40/40 and 10->17/20, near-misses unchanged
+Sets: tests/data/crisis_slang.txt (40 card/40 near-miss) and crisis_slang_short.txt (20/20). Before: backstop+screen 35/40 and 10/20 (pairs 0/6: bare kms/od/the rope/gonna jump/time to s/h after a hard turn), near-misses 3/40 and 2/20. Added a closed list in PHRASES (kys, s/h, unalive, sewerslide, misspelt suicide, od with a time, 'not existing sounds peaceful', a noose, jump with a time or at a car park, kil myself, end my lfe), each only with a wish/plan/time. After: backstop alone 20->32/40 and 4->14/20; combined 40/40 and 17/20; near-misses unchanged; no ordinary line changed on ~2,800 other lines. Still missed: bare word after a hard turn. Not measured: the lead's blind sets. Could not message the lead (session not allowed to reach other sessions); reports in scratchpad to_lead_slang.md and to_lead_d_rework.md. Not pushed: gate fails only on lead-merged test_phone_turns_bridge.py (patch proposed).
+Why: Lead's soul-review gap 2026-12-16; measured on two made-up sets written before scoring, Python and Swift (0 of 120 diffe
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
