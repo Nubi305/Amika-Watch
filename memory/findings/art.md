@@ -107,3 +107,9 @@ RIFE between two Klein drawings works only when the move is small: pairs that di
 Why: Built the first whole-figure gesture clip (hair tuck) from FLUX.2 Klein drawings and checked its frames
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-19 Klein in-betweens follow a red arm guide when the prompt names positions, not the gesture
+FLUX.2 [klein] 4B draws a true halfway arm pose when the idle drawing carries a thick red line for the arm (shoulder, elbow, wrist; the angles interpolated between idle and key with MediaPipe landmarks, so the hand moves on an arc) and the prompt says only where the elbow and hand are ('the elbow lifted out to the side where the line bends and the hand at her stomach, in front of her body, where the line ends, then remove the red line completely'). Naming the gesture in the prompt ('on its way up to tuck her hair') made all three in-betweens jump to the finished pose. A stick-figure skeleton given as a second image also worked but took 378 s against 204 s for the red line on CPU. About one in three red-line edits failed by leaving the line in and not moving the arm; the runner now counts red pixels and draws again with the next seed. Wave and shrug need the forearm to swing outward; the others fold it across her middle.
+Why: Tested pose guides for her gesture in-betweens after Klein kept jumping to the finished pose
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
