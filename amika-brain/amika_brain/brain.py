@@ -141,6 +141,9 @@ class AmikaBrain(Brain):
         # `_count_moved` wakes whoever waits for the next one.
         self._count_at: dict[str, int] = {}
         self._count_moved = asyncio.Event()
+        # The lead's review 4: only the confirm of that very turn (`person_turn` with `confirms`: its turn id) counts
+        # as one; a later count from another turn (a /talk that counts before it interrupts) never does.
+        self._confirmed: collections.OrderedDict[str, None] = collections.OrderedDict()
         self.soul_screen: Callable[[list[str]], Awaitable[Optional[bool]]] = self._screen_via_bridge
         self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
         self.name_fired = 0  # times recall care left out a name she added to one he gave (recall_care.trim_names)
@@ -215,9 +218,16 @@ class AmikaBrain(Brain):
             # waiting for their yes dies on any turn in between, and a Save tap after one saves nothing.
             self._bridge_sid = sid
             n = data.get("n") if isinstance(data, dict) else None
+            confirms = data.get("confirms") if isinstance(data, dict) else None
+            if isinstance(confirms, str) and confirms:
+                self._confirmed[confirms] = None
+                while len(self._confirmed) > 64:
+                    self._confirmed.popitem(last=False)
             if self.soul_talk is not None and isinstance(n, int) and not isinstance(n, bool):
                 self._bridge_counts = True
                 self._counted(n)
+            elif isinstance(confirms, str) and confirms:
+                self._count_moved.set()
             return {"ok": True}
 
         base_protect = self.sio.handlers["/"]["protect"]
@@ -376,24 +386,25 @@ class AmikaBrain(Brain):
         self._count_moved.set()
 
     async def _soul_confirmed(self, turn: Turn) -> bool:
-        """A provisional turn may act on her soul only once confirmed: True once the confirmed count (the Bridge's
-        `person_turn`, past the count it began at) came, False when it did not within SOUL_CONFIRM_WAIT_S or no Bridge
-        counts. A dropped turn is cancelled while it waits, and nothing was written."""
-        start = self._count_at.get(turn.turn_id)
-        if self.soul_talk is None or start is None or not self._bridge_counts:
+        """A provisional turn may act on her soul only once confirmed: True once the Bridge's confirm of this very turn
+        came (`person_turn` with `confirms` = its id, and its count), False when it did not within SOUL_CONFIRM_WAIT_S.
+        A later count from another turn is not a confirm (the lead's review 4). A dropped turn is cancelled while it
+        waits, and nothing was written."""
+        if self.soul_talk is None or turn.turn_id not in self._count_at:
             return False
         deadline = time.monotonic() + SOUL_CONFIRM_WAIT_S
-        while self.soul_talk.turns <= start:
+        while turn.turn_id not in self._confirmed:
             left = deadline - time.monotonic()
             if left <= 0:
                 return False
             self._count_moved.clear()
-            if self.soul_talk.turns > start:
+            if turn.turn_id in self._confirmed:
                 break
             try:
                 await asyncio.wait_for(self._count_moved.wait(), timeout=left)
             except asyncio.TimeoutError:
                 return False
+        self._confirmed.pop(turn.turn_id, None)
         return True
 
     async def _kept(self, turn: Turn) -> None:

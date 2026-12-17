@@ -244,6 +244,14 @@ def test_every_turn_of_theirs_is_counted_the_ones_the_bridge_answers_too(client,
     assert len(counted) == 2
 
 
+def test_a_look_is_counted_as_a_turn_of_theirs(client, auth):
+    """The lead's review 4: POST /look is a turn of theirs too; a proposal waiting for a yes dies on it."""
+    counted: list[int] = []
+    client.app.state.ctx.openamika.person_turn = lambda: counted.append(1) or len(counted)
+    client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth)
+    assert len(counted) == 1
+
+
 def test_the_live_link_tells_the_count_and_answers_her_brains_screen(make_client):
     import asyncio
     import logging

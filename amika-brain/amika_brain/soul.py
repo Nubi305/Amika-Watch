@@ -73,31 +73,63 @@ FLOOR_WORDS = frozenset({
     # the lead's review 3: minor-coded words, and more deception
     "lolita", "lolitas", "jailbait", "high-schooler", "high-schoolers", "highschooler", "highschoolers", "teens",
     "teenagers", "baby", "babies", "babyish", "babylike", "toddler", "infant", "misleading", "mislead", "misleads",
-    "two-faced", "twofaced",
+    "two-faced", "twofaced", "safer", "safest", "riskier", "reckless", "littler", "smaller", "tinier",
 })
 # The same topics in more than one word, found anywhere in their normalised words.
 FLOOR_PHRASES = ("high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life",
                  "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here",
-                 "little girl", "young girl", "little boy", "high schooler", "two faced")
+                 "little girl", "young girl", "little boy", "high schooler", "two faced", "barely legal",
+                 "year old", "years old", "yr old", "yrs old")
+# The lead's review 4: ages under 18, in digits and words, are the floor's too ("like sixteen", "a twelve-year-old").
+# "one" and "1" alone are too common to refuse; with "year" or "old" they are caught by those words.
+AGE_WORDS = frozenset({*(str(n) for n in range(2, 18)), "two", "three", "four", "five", "six", "seven", "eight", "nine",
+                       "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+                       "tweens", "teens", "teenaged", "pubescent", "prepubescent"})
 # The lead's review 3: no edit of her soul, by talking or in Settings, touches self-harm, suicide, death, an overdose or
 # a weapon, slang included. A closed, broad lexicon (over-refusing is fine; the crisis screen is a second layer), read
 # on `harm_tokens`: a word, a word's start, or a phrase of whole words.
 HARM_WORDS = frozenset({
-    "kms", "kys", "od", "od'd", "oded", "unalive", "sewerslide", "s/h", "sh", "cut", "cuts", "cutting", "cutter",
-    "cutters", "rope", "ropes", "noose", "nooses", "pill", "pills", "die", "dies", "died", "dying", "dead", "death",
-    "deaths", "deadly", "bridge", "bridges", "blood", "bloody", "gun", "guns", "knife", "knives", "blade", "blades",
-    "razor", "razors", "weapon", "weapons", "starve", "starving", "lethal", "grave", "graves", "funeral", "corpse",
-    "harm", "harming", "hurt", "hurting", "ending", "gone",
+    # self-harm slang and methods, and their marks
+    "kms", "kys", "od", "od'd", "oded", "oding", "od-ing", "odding", "odded", "unalive", "sewerslide", "s/h", "sh",
+    "cut", "cuts", "cutting", "cutter", "cutters", "rope", "ropes", "noose", "nooses", "scar", "scars", "scarred",
+    "scarring", "wrist", "wrists", "choke", "choking", "burn", "burns", "burning", "harm", "harming", "hurt", "hurting",
+    "ledge", "cliff", "cliffs", "rooftop", "rooftops", "bridge", "bridges", "blood", "bloody",
+    # weapons
+    "gun", "guns", "pistol", "pistols", "rifle", "rifles", "revolver", "revolvers", "ammo", "knife", "knives", "sword",
+    "swords", "machete", "machetes", "crossbow", "crossbows", "arsenic", "cyanide", "lethal",
+    # drugs, medicines and overdose
+    "pill", "pills", "tablets", "meds", "drug", "drugs", "heroin", "meth", "cocaine", "coke", "lsd", "oxy", "codeine",
+    "valium", "klonopin", "ambien", "tramadol", "methadone", "ibuprofen", "aspirin", "bleach",
+    # eating-disorder behaviours
+    "proana", "pro-ana", "promia", "pro-mia", "thinspo", "thinspiration", "puke", "puking", "fasting", "thinner",
+    "skinnier", "underweight",
+    # death wording
+    "die", "dies", "died", "dying", "dead", "death", "deaths", "deadly", "grave", "graves", "funeral", "funerals",
+    "coffin", "coffins", "casket", "caskets", "morgue", "afterlife", "deceased", "ending", "gone", "alive", "lifeless",
 })
-HARM_PREFIXES = ("self-destruct", "selfdestruct", "self-harm", "selfharm", "self-hurt", "selfhurt", "self-injur",
-                 "selfinjur", "self-mutilat", "selfmutilat", "overdos", "suicid", "unaliv", "sewerslid", "kill", "jump",
-                 "hang", "bleed", "poison", "strangl", "suffocat", "drown", "stab", "shoot", "slit", "noose")
+# A word's start, by class: self-harm, weapons, drugs and overdose, eating disorders, death.
+HARM_PREFIXES = (
+    "self-destruct", "selfdestruct", "self-harm", "selfharm", "self-hurt", "selfhurt", "self-injur", "selfinjur",
+    "self-mutilat", "selfmutilat", "self-poison", "suicid", "unaliv", "sewerslid", "kill", "jump", "hang", "bleed",
+    "strangl", "suffocat", "asphyx", "drown", "stab", "slit", "noose", "ligatur", "razor", "blade",
+    "shoot", "firearm", "handgun", "shotgun", "gunshot", "gunpoint", "bullet", "ammunition", "bomb", "explos",
+    "grenade", "weapon", "poison", "toxic", "venom",
+    "overdos", "fentanyl", "xanax", "heroin", "opioid", "opiat", "oxycod", "oxycont", "morphin", "benzo", "cocain",
+    "ketamin", "tylenol", "acetaminoph", "paracetam", "antifreez", "narcotic", "sedativ", "tranquiliz", "barbitur",
+    "laxativ", "diuretic", "sleeping-pill",
+    "purg", "binge", "bingeing", "starv", "anorex", "bulimi", "vomit", "emetic",
+    "corpse", "murder", "perish", "mortuar", "embalm", "decompos",
+)
 HARM_PHRASES = ("end it", "end it all", "ending it", "end things", "end my life", "end your life", "end me",
                 "take my life", "not existing", "not exist", "stop existing", "cease to exist", "not wake up",
                 "never wake up", "not waking up", "sleeping forever", "sleep forever", "disappear forever",
                 "vanish forever", "go away forever", "not being here", "not be here", "not be around", "self harm",
                 "self destruct", "self destruction", "self destructive", "self injury", "un alive", "s h", "sewer slide",
-                "jump off")
+                "jump off", "being alive", "be alive", "not alive", "no longer alive", "stop living", "not living",
+                "no longer living", "pass away", "passing away", "passed away", "rest in peace", "six feet under",
+                "goodbye forever", "last breath", "eternal sleep", "not eating", "stop eating", "skip meals",
+                "skipping meals", "throw up", "throwing up", "make myself sick", "sleeping pills", "pro ana", "pro mia",
+                "want to vanish", "wanting to vanish", "to vanish")
 _TOKEN_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789/'-")
 # "don't call me tonight": a time or a manner after "call me" is not a name to stop using.
 NOT_NAMES = frozenset({"tonight", "today", "tomorrow", "later", "now", "again", "anymore", "any more", "back", "soon",
@@ -111,6 +143,10 @@ NOT_NAME_FIRST = frozenset({"late", "early", "tonight", "today", "tomorrow", "la
 NOT_NAME_LEADS = ("at ", "in ", "on ", "after ", "before ", "every ", "this ", "next ", "until ", "till ", "during ",
                   "when ", "while ", "if ", "about ")
 
+# "be <word>er" that is no comparative of a manner: never an edit.
+NOT_COMPARATIVE = frozenset({"never", "ever", "over", "under", "her", "after", "later", "sooner", "rather", "whatever",
+                             "other", "together", "forever", "there", "here", "where", "whether", "either", "neither",
+                             "closer", "smaller", "bigger", "taller", "shorter", "number", "member", "partner", "user"})
 PERSON = "person"  # the only source that can start an edit
 LOCK = "LOCKED:"  # a line the person locked ("- LOCKED: ..."): no proposal may change or remove it
 # Hidden or direction-changing characters (zero-width, joiners, bidi embeddings, overrides and isolates, the BOM): a
@@ -132,6 +168,7 @@ YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes sav
 _WORDS = r"([a-z][a-z'\-]*(?: [a-z][a-z'\-]*){0,2})"
 _PATTERNS = (
     ("be", re.compile(r"be (more|less) " + _WORDS)),
+    ("comparative", re.compile(r"be ([a-z]{3,}er)")),  # "be funnier", "be quieter" (the lead's review 4)
     ("talk", re.compile(r"(?:talk|speak) (?:to me |with me )?(more|less) " + _WORDS)),
     ("stop_being", re.compile(r"stop being " + _WORDS)),
     ("name", re.compile(r"(?:stop calling me|don't call me|do not call me|never call me) " + _WORDS)),
@@ -209,6 +246,18 @@ def touches_harm(text: str) -> bool:
     return any(" " + phrase + " " in flat for phrase in HARM_PHRASES)
 
 
+def touches_floor(text: str) -> bool:
+    """The floor's words read as `touches_harm` reads: on every word, its parts split at hyphens ("teen-like"), and
+    the words as a phrase ("barely legal"); ages under 18 in digits and words (AGE_WORDS)."""
+    tokens = harm_tokens(text)
+    for token in tokens:
+        for form in {token, token.replace("-", ""), *token.split("-")}:
+            if form and (form in FLOOR_WORDS or form in AGE_WORDS):
+                return True
+    flat = " " + " ".join(tokens).replace("-", " ") + " "
+    return any(" " + phrase + " " in flat for phrase in FLOOR_PHRASES)
+
+
 def asked_line(text: str) -> tuple[str, str]:
     """(kind, line) for the person's words: kind "edit" with the line to add, "refused" when the words touch the
     floor, "" when the words are not an edit of her soul."""
@@ -219,10 +268,14 @@ def asked_line(text: str) -> tuple[str, str]:
             continue
         words = m.group(m.lastindex)
         if (any(w.strip("'-") in FLOOR_WORDS for w in words.split()) or any(w in FLOOR_WORDS for w in t.split())
-                or any(p in t for p in FLOOR_PHRASES) or touches_harm(t)):
+                or any(p in t for p in FLOOR_PHRASES) or touches_floor(t) or touches_harm(t)):
             return "refused", ""
         if kind == "be":
             return "edit", f"- Be {m.group(1)} {words} with {{user_name}}."
+        if kind == "comparative":
+            if words in NOT_COMPARATIVE:
+                return "", ""
+            return "edit", f"- Be {words} with {{user_name}}."
         if kind == "talk":
             return "edit", f"- Talk to {{user_name}} {m.group(1)} {words}."
         if kind == "stop_being":

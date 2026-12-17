@@ -1863,7 +1863,7 @@ extension PhoneModel {
 
     /// SOUL.md (the lead's review 3): a turn of theirs began, from any source (the iPhone, the Watch, a Look): counted,
     /// so a proposal lives one turn; the card of one no tap can save any more goes.
-    private func soulTurnBegan() {
+    func soulTurnBegan() {
         guard let talk = PhoneSoul.talk else { return }
         talk.began()
         if soulProposal != nil, !talk.isLive(tap: true) { soulProposal = nil }

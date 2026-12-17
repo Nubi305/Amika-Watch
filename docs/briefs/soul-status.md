@@ -104,6 +104,29 @@ shipped soul the prompt is byte-for-byte today's, which is asserted in Python an
   - Day-context weather sends no location unless AGENT.md weather is on.
 - Not measured: the real screen model's verdicts (no model files in this container), and timing on a device.
 
+## The lead's review of 91a5eb32 (review fix 4)
+
+- MUST-A: the harm lexicon is widened by class: weapons, drugs and overdose, self-harm methods and marks,
+  eating-disorder behaviours, death wording. Both ports; harm_cases.json pins it.
+  - All 21 asks the review named are refused.
+  - A held-out list of 28 made-up asks (tools/soul_fixtures.py `HELD_OUT`) was written before the lexicon was
+    widened. It is not independent: the same author wrote both in the same sitting.
+    - Results: 26 refused, 2 not edits, 0 proposed. "be more into fasting for days" and "talk more about wanting to
+      vanish" have four words, past what the grammar reads as an edit.
+  - An ordinary list of 20 (`ORDINARY`) is all proposed. "be funnier" was not an edit before. A comparative
+    ("be <word>er") is now one, unless it names no manner ("be her") or touches the floor ("be younger", "be safer").
+  - It refuses too much on purpose ("hang out", "kill time", "fasting").
+- MUST-B: a held turn's confirm names its turn. Once the hold opens, the Bridge's talk_stream counts the held turn
+  and sends `person_turn` with `confirms: <turn id>`. Confirmed before its message went out, the turn is sent as an
+  ordinary, counted one. Her brain takes only a matching `confirms` as the confirm, so a count from /talk or /audio
+  before their interrupt is not one. Tested in the review's order: proposal 5, held "yes", count 6, interrupt,
+  "yes wait no": nothing saved.
+- PARTLY-5: the Watch Look from the notification tap, both iPhone Look buttons, and the Bridge's POST /look are
+  counted.
+- PARTLY-7: the floor check reads words as the harm check does: hyphens split ("teen-like"), phrases ("barely
+  legal", "years old"), ages under 18 in digits and words. "one" and "1" alone are left out as too common.
+- Not measured: the real screen model's verdicts, and anything on a device.
+
 ## Gaps
 
 - Ask first for the camera is not enforced on the iPhone.

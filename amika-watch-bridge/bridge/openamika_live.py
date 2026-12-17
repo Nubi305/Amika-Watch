@@ -197,6 +197,7 @@ class _Stream:
 
 CUT_PLACE_S = 10.0  # how long after a cut by the clock a /talk/stop with played_ms may still place it
 STREAM_BUDGET_S = 150.0  # as her messengers service waits for `end` (TURN_TIMEOUT_S)
+HELD_CONFIRM_S = 15.0  # as streaming.HOLD_S: a held turn not confirmed by then is not counted
 SENTENCE_VOICE_TIMEOUT_S = 8.0  # her voice for one sentence, from when it is the next to go out
 
 
@@ -447,15 +448,30 @@ class LiveOpenAmika:
         self._tell_brain({"turn_id": turn.turn_id})  # her model stops now, not at the next message
         return True
 
-    def person_turn(self) -> int:
-        """A turn of theirs began (/talk, /talk/stream), whoever answers it: counted, and told to her brain now."""
+    def _confirm_when_held(self, turn: _Turn, held) -> None:
+        """Once the provisional turn's hold opens (his end confirmed), the turn is counted and its id told with the
+        count: her brain acts on her soul for that turn only then. Not confirmed in time: not counted."""
+        async def confirm() -> None:
+            if await held.wait(timeout=HELD_CONFIRM_S):
+                self.person_turn(confirms=None if turn.superseded else turn.turn_id)
+
+        task = asyncio.ensure_future(confirm())
+        self._brain_tells.add(task)
+        task.add_done_callback(self._brain_tells.discard)
+
+    def person_turn(self, confirms: Optional[str] = None) -> int:
+        """A turn of theirs began (/talk, /talk/stream), whoever answers it: counted, and told to her brain now.
+        `confirms`: the id of the provisional turn this count confirms (the lead's review 4): her brain takes only
+        that as the confirm of a held turn, never a later count from another turn."""
         self.person_turns += 1
         n = self.person_turns
         if self.brain.connected:
+            payload: dict = {"n": n, **({"confirms": confirms} if confirms else {})}
+
             async def tell() -> None:
                 with contextlib.suppress(Exception):
                     sio = await self.brain.ensure()
-                    await sio.emit("person_turn", {"n": n})
+                    await sio.emit("person_turn", payload)
 
             task = asyncio.ensure_future(tell())
             self._brain_tells.add(task)
@@ -546,7 +562,7 @@ class LiveOpenAmika:
 
     async def talk_stream(self, text: str, context_line: str, session_id: str,
                           budget_s: float = STREAM_BUDGET_S, image: Optional[str] = None,
-                          provisional: bool = False) -> AsyncIterator[tuple[str, dict]]:
+                          provisional: bool = False, held=None) -> AsyncIterator[tuple[str, dict]]:
         """One turn as (event, data) pairs, in the order of docs/V15_DESIGN.md section 1: `status`, `text` (her
         words as soon as her brain has them), `sentence` (one per sentence, with her voice for it, in order: the
         first goes out as soon as it is ready, not when the whole reply is), then `done`. Raises OpenAmikaDown or
@@ -558,7 +574,11 @@ class LiveOpenAmika:
 
         `provisional` (listen-ahead, bridge/streaming.py): the turn started at his short pause; the caller holds what
         it yields until his end is confirmed, so `protect` waits too, and a turn closed before that is dropped by her
-        brain without a trace."""
+        brain without a trace.
+
+        `held` (the lead's review 4): the hold (bridge/streaming.py `Hold`) of a provisional turn. The turn is counted
+        here once it is confirmed, with its turn id (`person_turn(confirms=)`); confirmed before its message went out,
+        it is an ordinary turn, counted first."""
         if not text.strip():
             yield "done", _done(TalkResponse(text=DID_NOT_HEAR, avatar_state="idle", fallback=True, error="empty_text"))
             return
@@ -577,10 +597,15 @@ class LiveOpenAmika:
             sent_text = sent_sentences = 0
             finished = False
             try:
+                if provisional and held is not None and held.open:  # confirmed already: an ordinary turn
+                    provisional = False
+                    self.person_turn()
                 try:
                     await sio.emit("message", self._message(text, turn, context_line, image, provisional))
                 except Exception as exc:
                     raise OpenAmikaDown("brain link failed") from exc
+                if provisional and held is not None:
+                    self._confirm_when_held(turn, held)
                 image = None  # sent: the Bridge keeps no copy of a Look's photo
                 yield "status", {"phase": "thinking", "detail": ""}
                 notice_at: Optional[float] = started + self.talk_timeout_s  # spec 4.6: say so after 10 s

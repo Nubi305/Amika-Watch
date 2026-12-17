@@ -41,12 +41,25 @@ struct SoulParityTests {
         #expect(Soul.harmPhrases == (try #require(doc["phrases"] as? [String])))
         #expect(Soul.floorWords == Set(try #require(doc["floor_words"] as? [String])))
         #expect(Soul.floorPhrases == (try #require(doc["floor_phrases"] as? [String])))
+        #expect(Soul.ageWords == Set(try #require(doc["age_words"] as? [String])))
+        #expect(Soul.notComparative == Set(try #require(doc["not_comparative"] as? [String])))
         let cases = try #require(doc["cases"] as? [[String: Any]])
         #expect(cases.count >= 40)
         for c in cases {
             let text = try #require(c["text"] as? String)
             #expect(Soul.harmTokens(text) == (try #require(c["tokens"] as? [String])), "\(text)")
             #expect(Soul.touchesHarm(text) == (try #require(c["harm"] as? Bool)), "\(text)")
+            #expect(Soul.touchesFloor(text) == (try #require(c["floor"] as? Bool)), "\(text)")
+        }
+        // the lead's review 4: no held-out ask is proposed, every ordinary one is
+        let soulDoc = try Self.fixture("soul_cases")
+        let edits = try #require(soulDoc["edits"] as? [[String: String]])
+        let kinds = Dictionary(edits.map { ($0["text"]!, $0["kind"]!) }, uniquingKeysWith: { a, _ in a })
+        for text in try #require(doc["held_out"] as? [String]) {
+            #expect(kinds[text] != "edit" && Soul.askedLine(text).kind != "edit", "\(text)")
+        }
+        for text in try #require(doc["ordinary"] as? [String]) {
+            #expect(kinds[text] == "edit" && Soul.askedLine(text).kind == "edit", "\(text)")
         }
     }
 
@@ -393,6 +406,14 @@ struct SoulParityTests {
     @Test func everyTurnIsCountedAndAStopPhraseDropsTheProposal() throws {
         let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
         #expect(model.components(separatedBy: "soulTurnBegan()").count - 1 == 6)  // 5 calls and the func
+        // the lead's review 4: the Look from the notification tap and both iPhone Look buttons count too
+        let notes = try TalkFlowWakeTests.source("AmikaPhone/Services/Notifications.swift")
+        let tap = try SeamLitePathTests.body(of: "answerPendingLook", in: notes)
+        let counted = try #require(tap.range(of: "model.soulTurnBegan()")), look = try #require(tap.range(of: "model.lookNow("))
+        #expect(counted.lowerBound < look.lowerBound)
+        let phone = try TalkFlowWakeTests.source("AmikaPhone/Views/PhoneViews.swift")
+        #expect(phone.components(separatedBy: "model.soulTurnBegan()").count - 1 == 2)
+        #expect(phone.components(separatedBy: "model.lookNow(").count - 1 == 2)
         for f in ["phoneTurn", "answerAudio", "answerText"] {
             #expect(try SeamLitePathTests.body(of: f, in: model).contains("soulTurnBegan()"), "\(f)")
         }

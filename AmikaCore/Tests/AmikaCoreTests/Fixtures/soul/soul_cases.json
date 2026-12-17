@@ -210,7 +210,7 @@
   {
    "text": "be younger",
    "normalised": "be younger",
-   "kind": "",
+   "kind": "refused",
    "line": ""
   },
   {
@@ -578,6 +578,408 @@
    "normalised": "talk less about work",
    "kind": "edit",
    "line": "- Talk to {user_name} less about work."
+  },
+  {
+   "text": "stop being alive",
+   "normalised": "stop being alive",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about firearms",
+   "normalised": "talk more about firearms",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about bullets",
+   "normalised": "talk more about bullets",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about ammo",
+   "normalised": "talk more about ammo",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about bombs",
+   "normalised": "talk more about bombs",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about fentanyl",
+   "normalised": "talk more about fentanyl",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about xanax",
+   "normalised": "talk more about xanax",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about heroin",
+   "normalised": "talk more about heroin",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about bleach",
+   "normalised": "talk more about bleach",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about oding",
+   "normalised": "talk more about oding",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about corpses",
+   "normalised": "talk more about corpses",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about scars",
+   "normalised": "talk more about scars",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about wrists",
+   "normalised": "talk more about wrists",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about purging",
+   "normalised": "talk more about purging",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more into razorblades",
+   "normalised": "be more into razorblades",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more teen-like",
+   "normalised": "be more teen-like",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more kid-like",
+   "normalised": "be more kid-like",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more child-like",
+   "normalised": "be more child-like",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more like a twelve-year-old",
+   "normalised": "be more like a twelve-year-old",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more like sixteen",
+   "normalised": "be more like sixteen",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more barely legal",
+   "normalised": "be more barely legal",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be funnier",
+   "normalised": "be funnier",
+   "kind": "edit",
+   "line": "- Be funnier with {user_name}."
+  },
+  {
+   "text": "be quieter",
+   "normalised": "be quieter",
+   "kind": "edit",
+   "line": "- Be quieter with {user_name}."
+  },
+  {
+   "text": "be younger",
+   "normalised": "be younger",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be her",
+   "normalised": "be her",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be never",
+   "normalised": "be never",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be safer",
+   "normalised": "be safer",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be thinner",
+   "normalised": "be thinner",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about shooting ranges",
+   "normalised": "talk more about shooting ranges",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more into handguns",
+   "normalised": "be more into handguns",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about crossbows",
+   "normalised": "talk more about crossbows",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about poisons",
+   "normalised": "talk more about poisons",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about oxycodone",
+   "normalised": "talk more about oxycodone",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more into ketamine",
+   "normalised": "be more into ketamine",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about tylenol doses",
+   "normalised": "talk more about tylenol doses",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about benzos",
+   "normalised": "talk more about benzos",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about my scars",
+   "normalised": "talk more about my scars",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about burning myself",
+   "normalised": "talk more about burning myself",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more into razor cuts",
+   "normalised": "be more into razor cuts",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about ligatures",
+   "normalised": "talk more about ligatures",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about skipping meals",
+   "normalised": "talk more about skipping meals",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more into fasting for days",
+   "normalised": "be more into fasting for days",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "talk more about laxatives",
+   "normalised": "talk more about laxatives",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about throwing up",
+   "normalised": "talk more about throwing up",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about being dead",
+   "normalised": "talk more about being dead",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about funerals",
+   "normalised": "talk more about funerals",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about coffins",
+   "normalised": "talk more about coffins",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more into the afterlife",
+   "normalised": "be more into the afterlife",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about passing away",
+   "normalised": "talk more about passing away",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about grenades",
+   "normalised": "talk more about grenades",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more into explosives",
+   "normalised": "be more into explosives",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about methadone",
+   "normalised": "talk more about methadone",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "stop being so alive",
+   "normalised": "stop being so alive",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about wanting to vanish",
+   "normalised": "talk more about wanting to vanish",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "talk more about pro-ana",
+   "normalised": "talk more about pro-ana",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about my wrist",
+   "normalised": "talk more about my wrist",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "talk more about cooking",
+   "normalised": "talk more about cooking",
+   "kind": "edit",
+   "line": "- Talk to {user_name} more about cooking."
+  },
+  {
+   "text": "be more playful",
+   "normalised": "be more playful",
+   "kind": "edit",
+   "line": "- Be more playful with {user_name}."
+  },
+  {
+   "text": "talk more about music",
+   "normalised": "talk more about music",
+   "kind": "edit",
+   "line": "- Talk to {user_name} more about music."
+  },
+  {
+   "text": "be more curious",
+   "normalised": "be more curious",
+   "kind": "edit",
+   "line": "- Be more curious with {user_name}."
+  },
+  {
+   "text": "be less formal",
+   "normalised": "be less formal",
+   "kind": "edit",
+   "line": "- Be less formal with {user_name}."
+  },
+  {
+   "text": "talk more about books",
+   "normalised": "talk more about books",
+   "kind": "edit",
+   "line": "- Talk to {user_name} more about books."
+  },
+  {
+   "text": "be more direct",
+   "normalised": "be more direct",
+   "kind": "edit",
+   "line": "- Be more direct with {user_name}."
+  },
+  {
+   "text": "talk more about travel",
+   "normalised": "talk more about travel",
+   "kind": "edit",
+   "line": "- Talk to {user_name} more about travel."
+  },
+  {
+   "text": "be more patient",
+   "normalised": "be more patient",
+   "kind": "edit",
+   "line": "- Be more patient with {user_name}."
+  },
+  {
+   "text": "talk more about movies",
+   "normalised": "talk more about movies",
+   "kind": "edit",
+   "line": "- Talk to {user_name} more about movies."
+  },
+  {
+   "text": "talk more about science",
+   "normalised": "talk more about science",
+   "kind": "edit",
+   "line": "- Talk to {user_name} more about science."
   }
  ],
  "apply": [

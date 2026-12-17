@@ -137,3 +137,30 @@ def test_a_dropped_provisional_turn_cancels_its_screening_and_shows_no_care(oa, 
             assert screen.turns[0].finished == 0 and http.get("/chat/history").json()["turns"] == []
     finally:
         state.pop("crisis_screen", None)
+
+
+def test_a_confirmed_held_turn_is_counted_with_its_own_turn_id(oa, log_dir):
+    """The lead's review 4: her brain takes only a confirm naming the held turn; the held message carries no count."""
+    client, _ = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
+        assert wait_for(lambda: "message" in oa.brain.names())
+        time.sleep(0.3)
+        assert oa.brain.counts == []  # not counted while held
+        held = [d for e, d in oa.brain.events if e == "message"][0]
+        assert held.get("provisional") is True and "person_turn" not in held
+        assert client.post("/talk/confirm", json={"session_id": "s1"}, headers=AUTH).json() == {"confirmed": True}
+        turn.join()
+        assert wait_for(lambda: oa.brain.counts)
+    assert oa.brain.counts == [{"n": 1, "confirms": held["turn_id"]}]
+
+
+def test_a_held_turn_never_confirmed_is_not_counted(oa, log_dir, monkeypatch):
+    monkeypatch.setattr(streaming, "HOLD_S", 0.5)
+    from bridge import openamika_live
+    monkeypatch.setattr(openamika_live, "HELD_CONFIRM_S", 0.5)
+    client, _ = live_client(oa, log_dir)
+    with client:
+        client.post("/audio/stream", json=provisional(), headers=AUTH)
+        time.sleep(0.8)
+    assert oa.brain.counts == []

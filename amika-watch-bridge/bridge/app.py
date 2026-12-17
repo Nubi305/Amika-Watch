@@ -266,6 +266,9 @@ def create_app(
                                 status_code=403)
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        count_turn = getattr(openamika, "person_turn", None)  # SOUL.md (the lead's review 4): a Look is a turn of theirs
+        if count_turn is not None:
+            count_turn()
         if body.mode != "single":  # spec 24.1: Desk Mode is v2
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error="not_in_v1").model_dump(), status_code=400)
         if not body.photo_base64:

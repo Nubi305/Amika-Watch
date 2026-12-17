@@ -329,7 +329,7 @@ def test_a_provisional_yes_writes_nothing_before_it_is_confirmed(start, clients)
     client.say("ok", "t2", CTX, wait=False, provisional=True)
     assert "end" not in _settle(client)
     assert httpx.get(url + "/soul").json()["shipped"] is True and brain.soul_talk.pending is not None
-    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}  # his end confirmed: turn 6
+    assert client.sio.call("person_turn", {"n": 6, "confirms": "t2"}, timeout=5) == {"ok": True}  # his end confirmed: turn 6
     _end(client)
     assert "playful" in httpx.get(url + "/soul").json()["text"]
 
@@ -344,10 +344,40 @@ def test_a_provisional_yes_after_a_turn_the_bridge_answered_saves_nothing(start,
     client.say("ok", "t3", CTX, wait=False, provisional=True)
     assert "end" not in _settle(client)
     assert httpx.get(url + "/soul").json()["shipped"] is True
-    assert client.sio.call("person_turn", {"n": 7}, timeout=5) == {"ok": True}
+    assert client.sio.call("person_turn", {"n": 7, "confirms": "t3"}, timeout=5) == {"ok": True}
     _end(client)
     assert httpx.get(url + "/soul").json()["shipped"] is True
     assert soul.SAVED_REPLY not in str(client.events)
+
+
+def test_a_later_count_from_another_turn_is_not_the_confirm_of_a_held_yes(start, clients):
+    """The lead's review 4, in its order: proposal at turn 5; a provisional "yes" held; /talk counts turn 6 (no
+    confirm of the held turn); then the interrupt; then "yes wait no". Nothing is saved."""
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    client.say("yes", "t2", CTX, wait=False, provisional=True)
+    _settle(client)
+    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}  # /talk counts first
+    assert "end" not in _settle(client) and httpx.get(url + "/soul").json()["shipped"] is True
+    client.sio.emit("interrupt", {"turn_id": "t2"})  # then it interrupts
+    _settle(client, 0.3)
+    client.say("yes wait no", "t3", CTX, person_turn=6)
+    assert httpx.get(url + "/soul").json()["shipped"] is True
+    assert soul.SAVED_REPLY not in str(client.events)
+
+
+def test_the_confirm_of_another_turn_is_not_the_confirm_of_a_held_yes(start, clients, monkeypatch):
+    from amika_brain import brain as brain_module
+    monkeypatch.setattr(brain_module, "SOUL_CONFIRM_WAIT_S", 1.0)
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    client.say("yes", "t2", CTX, wait=False, provisional=True)
+    _settle(client, 0.3)
+    assert client.sio.call("person_turn", {"n": 6, "confirms": "t9"}, timeout=5) == {"ok": True}
+    _end(client)
+    assert httpx.get(url + "/soul").json()["shipped"] is True
 
 
 def test_a_dropped_provisional_yes_leaves_her_soul_as_it_was(start, clients):
@@ -384,14 +414,14 @@ def test_a_proposal_made_by_a_confirmed_listen_ahead_turn_is_answered_by_the_nex
     client.say("be more playful", "t1", CTX, wait=False, provisional=True)
     _settle(client)
     assert brain.soul_talk.pending is None
-    assert client.sio.call("person_turn", {"n": 5}, timeout=5) == {"ok": True}
+    assert client.sio.call("person_turn", {"n": 5, "confirms": "t1"}, timeout=5) == {"ok": True}
     _end(client)
     assert brain.soul_talk.pending_turn == 5
     assert httpx.post(url + "/soul/save").status_code == 200
     assert "playful" in httpx.get(url + "/soul").json()["text"]
     client.say("be more curious", "t2", CTX, wait=False, provisional=True)
     _settle(client)
-    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}
+    assert client.sio.call("person_turn", {"n": 6, "confirms": "t2"}, timeout=5) == {"ok": True}
     _end(client)
     client.say("ok", "t3", CTX, person_turn=7)  # typed, the very next turn: saved
     assert "curious" in httpx.get(url + "/soul").json()["text"]
