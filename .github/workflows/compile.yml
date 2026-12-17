@@ -10,12 +10,30 @@
 # tests then run alone on a simulator, once, with their screenshots printed into the log (.github/scripts/
 # compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
 # it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
+# Two Xcode legs (ship-27): the apple job runs once with today's Xcode (input xcode, default 26, on macos-15), which
+# decides the run, and once with the next Xcode (input next, default 27, on macos-26), which never fails it
+# (continue-on-error) until the lead makes it the shipping one. Each leg prints its warning count (WARNINGS lines).
+# The probe runs on the deciding leg only. Input inventory lists every Xcode and SDK on macos-15 and macos-26, alone.
 name: Compile
 on:
   push:
     branches: ["claude/**"]
     paths: ["docs/compile/REQUEST.md"]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      xcode:
+        description: "Xcode that decides the run (a prefix: 26, 26.3). Empty: 26"
+        required: false
+        default: "26"
+      next:
+        description: "The newer Xcode tried beside it, never failing the run (27, 27.1; none: no second leg). Empty: 27"
+        required: false
+        default: "27"
+      inventory:
+        description: "Only list the Xcodes and SDKs on macos-15 and macos-26 (builds nothing)"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: compile-${{ github.ref }}
@@ -29,19 +47,61 @@ defaults:
     shell: bash
 
 jobs:
+  # Which legs the apple job runs (compile_legs.py), on Linux.
+  plan:
+    if: ${{ !inputs.inventory }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      legs: ${{ steps.legs.outputs.legs }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Legs
+        id: legs
+        env:
+          XCODE: ${{ inputs.xcode }}
+          NEXT: ${{ inputs.next }}
+        run: python3 .github/scripts/compile_legs.py "$XCODE" "$NEXT" | tee -a "$GITHUB_OUTPUT"
+
+  # Every Xcode on each image and the SDKs each carries (ship-27 item 1; recorded in docs/BUILD_ON_MAC.md).
+  inventory:
+    if: ${{ inputs.inventory }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Xcodes and SDKs
+        run: |
+          echo "INVENTORY ${{ matrix.runner }} macOS $(sw_vers -productVersion) $(uname -m)"
+          echo "INVENTORY default: $(xcode-select -p)"
+          for x in /Applications/Xcode*.app; do
+            if [ -L "$x" ]; then echo "INVENTORY $x -> $(readlink "$x")"; continue; fi
+            echo "INVENTORY $x: $(DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version 2>/dev/null | tr '\n' ' ')"
+            DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -showsdks 2>/dev/null | grep -E "\-sdk " | sed "s|^|INVENTORY   $(basename "$x") |"
+          done
+
   apple:
-    runs-on: macos-15
+    needs: plan
+    name: apple (Xcode ${{ matrix.leg.xcode }}${{ !matrix.leg.blocking && ', not deciding' || '' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: ${{ fromJSON(needs.plan.outputs.legs) }}
+    runs-on: ${{ matrix.leg.runner }}
+    continue-on-error: ${{ !matrix.leg.blocking }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       # The job's start, so the crash reports step reads this run's reports only.
       - name: Job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      - name: Toolchain (as ci.yml's apple job)
+      - name: Toolchain (Xcode ${{ matrix.leg.xcode }})
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
-          xcodebuild -version
+          .github/scripts/select_xcode.sh "${{ matrix.leg.xcode }}"
+          xcodebuild -showsdks | grep -E "(iphoneos|watchos)[0-9]" || true
           .github/scripts/install_xcodegen.sh
       - name: llama.xcframework (cache)
         uses: actions/cache@v4
@@ -79,9 +139,15 @@ jobs:
           xcodebuild build -scheme AmikaWatch -destination "generic/platform=watchOS" \
             -derivedDataPath build/dd-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee build/watch-device.log | grep -E "error:|BUILD" | awk 'NR<=80 { print; fflush() }'
+      # The warning count of each build, once per file:line:text (ship-27: reported on each leg).
+      - name: Warnings
+        if: success() || failure()
+        run: |
+          python3 .github/scripts/xcode_warnings.py "xcode-${{ matrix.leg.xcode }} phone" build/phone.log --list 40
+          python3 .github/scripts/xcode_warnings.py "xcode-${{ matrix.leg.xcode }} watch" build/watch.log build/watch-device.log --list 20
       - name: Probe (the iPhone UI tests the request's last line names, if any)
         id: probe
-        if: (success() || failure()) && steps.phone.outcome == 'success'
+        if: (success() || failure()) && steps.phone.outcome == 'success' && matrix.leg.blocking
         timeout-minutes: 35
         run: |
           set -o pipefail
@@ -153,15 +219,16 @@ jobs:
   # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.
   core-mac:
+    if: ${{ !inputs.inventory }}
     runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Toolchain (as ci.yml's apple job)
+      - name: Toolchain (the deciding leg's Xcode)
+        env:
+          WANT_XCODE: ${{ inputs.xcode || '26' }}
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
-          xcodebuild -version
+          .github/scripts/select_xcode.sh "$WANT_XCODE"
           sysctl -n hw.ncpu
       - name: AmikaCore swift test (watched)
         timeout-minutes: 20

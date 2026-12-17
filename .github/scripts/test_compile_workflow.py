@@ -30,7 +30,7 @@ def step_named(job: dict, part: str) -> dict:
 
 def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_probe_asks():
     job = COMPILE["jobs"]["apple"]
-    assert job["runs-on"].startswith("macos") and job["timeout-minutes"] <= 60
+    assert job["runs-on"] == "${{ matrix.leg.runner }}" and job["timeout-minutes"] <= 60
     builds = [step for step in job["steps"] if "build-for-testing" in step.get("run", "")]
     script = "\n".join(step["run"] for step in builds)
     for scheme, platform in (("AmikaPhone", "iOS Simulator"), ("AmikaWatch", "watchOS Simulator")):
@@ -104,3 +104,47 @@ def test_amikacores_own_tests_run_on_macos_watched_in_compile_and_in_the_decidin
     for line in ("SWIFT-TEST-BUILD", "SWIFT-TEST-STALLED", "SWIFT-TEST-SAMPLE", "SWIFT-TEST-END"):
         assert line in script
     assert "sample " in script and "swift test --skip-build" in script
+
+
+# ship-27: two Xcode legs, the newer one never deciding the run; an inventory of the images' Xcodes and SDKs.
+def test_two_xcode_legs_and_only_todays_decides():
+    import json
+    import subprocess
+    import sys
+
+    inputs = triggers(COMPILE)["workflow_dispatch"]["inputs"]
+    assert inputs["xcode"]["default"] == "26" and inputs["next"]["default"] == "27"
+    assert inputs["inventory"]["type"] == "boolean" and inputs["inventory"]["default"] is False
+    plan = COMPILE["jobs"]["plan"]
+    assert plan["runs-on"].startswith("ubuntu")
+    legs_step = step_named(plan, "Legs")
+    # Inputs reach the shell through env only (never ${{ }} in a run line), and compile_legs.py validates them.
+    assert "${{" not in legs_step["run"] and legs_step["env"] == {"XCODE": "${{ inputs.xcode }}",
+                                                                   "NEXT": "${{ inputs.next }}"}
+    job = COMPILE["jobs"]["apple"]
+    assert job["needs"] == "plan" and job["strategy"]["fail-fast"] is False
+    assert job["strategy"]["matrix"]["leg"] == "${{ fromJSON(needs.plan.outputs.legs) }}"
+    assert job["continue-on-error"] == "${{ !matrix.leg.blocking }}"
+    assert '.github/scripts/select_xcode.sh "${{ matrix.leg.xcode }}"' in step_named(job, "Toolchain")["run"]
+    assert "matrix.leg.blocking" in step_named(job, "Probe (the")["if"]  # the probe runs once, on the deciding leg
+    warnings = step_named(job, "Warnings")
+    assert warnings["if"] == "success() || failure()" and warnings["run"].count("xcode_warnings.py") == 2
+    core = COMPILE["jobs"]["core-mac"]
+    toolchain = step_named(core, "Toolchain")
+    assert "${{" not in toolchain["run"] and "select_xcode.sh \"$WANT_XCODE\"" in toolchain["run"]
+    # On a push (no inputs), the default legs.
+    out = subprocess.run([sys.executable, str(ROOT / ".github/scripts/compile_legs.py"), "", ""],
+                         capture_output=True, text=True, check=True).stdout
+    assert json.loads(out.removeprefix("legs=")) == [
+        {"xcode": "26", "runner": "macos-15", "blocking": True},
+        {"xcode": "27", "runner": "macos-26", "blocking": False}]
+
+
+def test_the_inventory_runs_alone_on_both_images():
+    inventory = COMPILE["jobs"]["inventory"]
+    assert inventory["if"] == "${{ inputs.inventory }}"
+    assert inventory["strategy"]["matrix"]["runner"] == ["macos-15", "macos-26"]
+    script = step_named(inventory, "Xcodes and SDKs")["run"]
+    assert "xcodebuild -showsdks" in script and 'DEVELOPER_DIR="$x/Contents/Developer"' in script
+    for name in ("plan", "core-mac"):
+        assert COMPILE["jobs"][name]["if"] == "${{ !inputs.inventory }}"
