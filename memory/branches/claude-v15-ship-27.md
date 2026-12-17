@@ -22,3 +22,25 @@ ipa.yml, testflight.yml and compile.yml's store_check_run pass --known tools/sto
 Why: Wiring store_check into ipa.yml with the HealthKit finding as an ERROR would fail every free IPA build, the person's ins
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-build-3101 ship-27 round 1 pushed at d496f38: Xcode legs, store_check wiring, Xcode inventory
+Commit d496f38 adds the Xcode legs and the Xcode inventory to compile.yml, runs tools/store_check.py in ipa.yml and testflight.yml, and adds docs/BUILD.md and docs/reports/ship-27.md. The Xcode 27 leg and the shipping-build switch stay blocked until a hosted image carries Xcode 27 (F-build-3100). Next: re-measure the inventory until Xcode 27 appears, then set compile.yml next and DEFAULT_NEXT to 27.
+
+<!-- librarian {"since":"2026-12-17","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-3101 compile.yml's second Xcode leg defaults to none until a hosted image has Xcode 27
+Decision: compile.yml's `next` input defaults to none; the Xcode 27 leg runs only when someone names it (for example next 27) and only after a hosted image carries Xcode 27 (F-build-3100).
+Why: run 50010422080's Xcode 27 leg was cancelled unstarted after a 15-minute queue on macos-26, and the run concluded failure although the Xcode 26 deciding leg passed (the cancelled leg's result: "apple (Xcode 27, not deciding) completed cancelled").
+Rejected: keeping next at 27 with continue-on-error, which still failed the run.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5b18ff6e:L605 tool","5b18ff6e:L610 agent","5b18ff6e:L637 agent"],"by":["claude-code"]} -->
+
+## F-ci-3100 A continue-on-error leg that is cancelled unstarted still fails the whole Compile run
+Compile run 50010422080 (dispatched on 4ed1598 with xcode 26 and next 27): the Xcode 27 leg, on macos-26, waited 15 minutes for a runner (created 08:28:47Z, completed 08:43:49Z) and was cancelled before its toolchain step. The Xcode 26 leg passed every step, yet the run concluded failure. A leg with continue-on-error does not save the run from a cancelled job.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5b18ff6e:L605 tool","5b18ff6e:L610 agent","5b18ff6e:L621 tool"],"by":["claude-code"]} -->
+
+## F-tools-3100 Artifact zips cannot be downloaded in this sandbox; store_check runs through compile.yml's store_check_run
+Downloading an IPA artifact with gh api .../artifacts/<id>/zip fails: Get "https://productionresultssa3.blob.core.windows.net/...": Forbidden (agent proxy: no rule or network setting allows this host). The proxy refuses the blob host (HTTP 403). What works: compile.yml with inputs store_check_run=<IPA run id> runs tools/store_check.py on the runner, which downloads the artifact there (run 50010333749 succeeded this way).
+
+<!-- librarian {"since":"2026-12-17","evidence":["5b18ff6e:L229 tool","5b18ff6e:L474 tool","5b18ff6e:L563 tool"],"by":["claude-code"]} -->
