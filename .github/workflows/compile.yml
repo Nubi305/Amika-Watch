@@ -12,7 +12,8 @@
 # it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
 # Two Xcode legs (ship-27): the apple job runs once with today's Xcode (input xcode, default 26, on macos-15), which
 # decides the run, and once with the next Xcode (input next, default 27, on macos-26), which never fails it
-# (continue-on-error) until the lead makes it the shipping one. Each leg prints its warning count (WARNINGS lines).
+# (continue-on-error) until the lead makes it the shipping one. A push (no inputs) runs the deciding leg alone while no
+# image has Xcode 27 (compile_legs.py DEFAULT_NEXT, docs/BUILD.md). Each leg prints its warning count (WARNINGS lines).
 # The probe runs on the deciding leg only. Input inventory lists every Xcode and SDK on macos-15 and macos-26, alone;
 # input store_check_run runs tools/store_check.py on an IPA run's artifact, alone, on Linux (no macOS minute).
 name: Compile
@@ -115,7 +116,7 @@ jobs:
         run: |
           set -o pipefail
           echo "STORE-CHECK IPA run $RUN"
-          python3 tools/store_check.py build/ipa/Amika-unsigned.ipa --export-answer-pending | sed 's/^/STORE-CHECK /'
+          python3 tools/store_check.py build/ipa/Amika-unsigned.ipa --export-answer-pending --known tools/store_check_known.txt | sed 's/^/STORE-CHECK /'
 
   apple:
     needs: plan

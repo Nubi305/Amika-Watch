@@ -147,7 +147,7 @@ jobs:
         run: |
           set -o pipefail
           { echo "### Store pre-check (store_check.py)"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          python3 tools/store_check.py Amika-unsigned.ipa --export-answer-pending | tee -a "$GITHUB_STEP_SUMMARY"; status=$?
+          python3 tools/store_check.py Amika-unsigned.ipa --export-answer-pending --known tools/store_check_known.txt | tee -a "$GITHUB_STEP_SUMMARY"; status=$?
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - name: Archive log on failure

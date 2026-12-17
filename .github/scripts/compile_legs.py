@@ -4,8 +4,10 @@
     python3 .github/scripts/compile_legs.py <xcode> <next>     prints legs=[...] for $GITHUB_OUTPUT
 
 <xcode> is the leg that decides the run (default 26: today's pick, on macos-15 as ci.yml). <next> is the newer Xcode
-tried beside it, never failing the run (default 27, on macos-26: the image that carries the newest Xcodes; Xcode 27
-needs Apple silicon, which both images are). "none" or the same version as <xcode> drops the second leg. A version is
+tried beside it, never failing the run (on macos-26: the image that carries the newest Xcodes; Xcode 27 needs Apple
+silicon, which both images are). "none" or the same version as <xcode> drops the second leg. A dispatch fills in its
+input's default (27); a push gives no inputs and gets DEFAULT_NEXT, none while no image has Xcode 27 (Compile run
+50003573099, docs/BUILD.md): set it to "27" once one does, and every compile request runs the second leg. A version is
 a prefix select_xcode.sh takes (26, 27, 26.3). Standard library only.
 """
 from __future__ import annotations
@@ -15,7 +17,7 @@ import re
 import sys
 
 DEFAULT_XCODE = "26"
-DEFAULT_NEXT = "27"
+DEFAULT_NEXT = "none"  # "27" once a hosted image carries Xcode 27 (docs/BUILD.md)
 VERSION = re.compile(r"^\d+(\.\d+){0,2}$")
 
 

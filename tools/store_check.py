@@ -5,7 +5,9 @@ files, offline, before anything is signed or uploaded. Read-only; standard libra
     python3 tools/store_check.py Amika-unsigned.ipa [--repo .]
     python3 tools/store_check.py build/Amika.xcarchive/Products/Applications/Amika.app [--repo .]
 
-Exit 1 when any ERROR line is printed, else 0. One line per finding: "ERROR <rule>: ..." or "NOTE <rule>: ...", then
+Exit 1 when any ERROR line is printed, else 0. --known FILE (the workflows pass tools/store_check_known.txt) lists
+findings already reviewed and waiting on a decision: each prints as "KNOWN <rule>: ... (why)" and fails nothing; a
+known line that no longer matches any finding is a NOTE, so the list cannot go stale unseen. One line per finding: "ERROR <rule>: ..." or "NOTE <rule>: ...", then
 a summary line. The idea list is from an App Store review checklist (furkancingoz/app-store-review-skill, MIT; ideas
 only, no code, R-017); appstore_check.py and check_ipa.py already hold this project's upload rules, and the rules they
 cover are called from there, not written twice.
@@ -153,6 +155,24 @@ class Findings:
     def __init__(self) -> None:
         self.errors: list[str] = []
         self.notes: list[str] = []
+        self.known: list[str] = []
+
+    def apply_known(self, entries: list[tuple[str, str, str]]) -> None:
+        """Move each ERROR a known entry (rule, fragment, why) matches to KNOWN; note entries that match nothing."""
+        used = set()
+        kept = []
+        for line in self.errors:
+            hit = next((i for i, (rule, fragment, _) in enumerate(entries)
+                        if line.startswith(f"ERROR {rule}: ") and fragment in line), None)
+            if hit is None:
+                kept.append(line)
+            else:
+                used.add(hit)
+                self.known.append(f"KNOWN {line.removeprefix('ERROR ')} ({entries[hit][2]})")
+        self.errors = kept
+        for i, (rule, fragment, _) in enumerate(entries):
+            if i not in used:
+                self.note("known", f"the known {rule} finding '{fragment}' no longer occurs: remove it from the list")
 
     def error(self, rule: str, text: str) -> None:
         self.errors.append(f"ERROR {rule}: {text}")
@@ -424,6 +444,20 @@ def check_sdks(bundles: list[ac.Bundle], names: list[str], out: Findings) -> Non
                               f"(D-188)")
 
 
+def read_known(path: Path) -> list[tuple[str, str, str]]:
+    """Lines "<rule> | <text the ERROR line holds> | <why it is accepted for now>"; # starts a comment."""
+    entries = []
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) != 3 or not all(parts):
+            raise ValueError(f"{path}:{number}: want '<rule> | <text> | <why>', got {raw!r}")
+        entries.append((parts[0], parts[1], parts[2]))
+    return entries
+
+
 # --- the run -------------------------------------------------------------------------------------------------------
 
 def check(path: str, repo: Path | None, export_answer_pending: bool = False) -> Findings:
@@ -461,14 +495,21 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--export-answer-pending", action="store_true",
                         help="no ITSAppUsesNonExemptEncryption is a NOTE, not an ERROR (D-1610: the account holder "
                              "answers)")
+    parser.add_argument("--known", help="reviewed findings that fail nothing (tools/store_check_known.txt)")
     args = parser.parse_args(argv)
     if not os.path.exists(args.build):
         print(f"store_check: {args.build} does not exist")
         return 2
     out = check(args.build, None if args.no_repo else Path(args.repo), args.export_answer_pending)
-    for line in out.errors + out.notes:
+    if args.known:
+        try:
+            out.apply_known(read_known(Path(args.known)))
+        except (OSError, ValueError) as error:
+            print(f"store_check: {error}")
+            return 2
+    for line in out.errors + out.known + out.notes:
         print(line)
-    print(f"store_check: {len(out.errors)} error(s), {len(out.notes)} note(s) "
+    print(f"store_check: {len(out.errors)} error(s), {len(out.known)} known, {len(out.notes)} note(s) "
           f"(manifest, purpose, entitlements, files, encryption, ids, sdks)")
     return 1 if out.errors else 0
 

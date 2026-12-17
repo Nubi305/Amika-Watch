@@ -311,7 +311,47 @@ def test_the_shipping_workflows_run_it_after_the_build_and_fail_on_an_error():
     assert "continue-on-error" not in steps[at]
     flight = (ROOT / ".github/workflows/testflight.yml").read_text(encoding="utf-8")
     # The rehearsal (status=1 on an error) and the upload job (set -e, before the export and upload).
-    assert "python3 tools/store_check.py build/check.ipa --export-answer-pending | tee -a \"$GITHUB_STEP_SUMMARY\" " \
-           "|| status=1" in flight
+    assert "python3 tools/store_check.py build/check.ipa --export-answer-pending --known tools/store_check_known.txt " \
+           "| tee -a \"$GITHUB_STEP_SUMMARY\" || status=1" in flight
+    assert "--known tools/store_check_known.txt" in script
     upload = flight.split("\n  upload:\n", 1)[1]
     assert upload.index("tools/store_check.py build/check.ipa") < upload.index("xcodebuild -exportArchive")
+
+
+def test_known_findings_fail_nothing_and_a_stale_one_is_noted(tmp_path):
+    bundles = good()
+    plist, binary, privacy = bundles[PHONE]
+    bundles[PHONE] = ({**plist, "NSCameraUsageDescription": "Made-up."}, binary, privacy)
+    ipa = write_ipa(tmp_path / "Demo.ipa", bundles)
+    known = tmp_path / "known.txt"
+    known.write_text("# a comment\n\npurpose | Payload/Demo.app has NSCameraUsageDescription | waits on the lead\n"
+                     "files | Payload/Demo.app/gone.md | fixed long ago\n", encoding="utf-8")
+    repo = make_repo(tmp_path)
+    script = str(ROOT / "tools" / "store_check.py")
+    result = subprocess.run([sys.executable, script, str(ipa), "--repo", str(repo), "--known", str(known)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout
+    assert "KNOWN purpose: Payload/Demo.app has NSCameraUsageDescription" in result.stdout
+    assert "(waits on the lead)" in result.stdout
+    assert "NOTE known: the known files finding 'Payload/Demo.app/gone.md' no longer occurs" in result.stdout
+    assert "store_check: 0 error(s), 1 known" in result.stdout
+    known.write_text("purpose | no reason given\n", encoding="utf-8")
+    bad = subprocess.run([sys.executable, script, str(ipa), "--repo", str(repo), "--known", str(known)],
+                         capture_output=True, text=True)
+    assert bad.returncode == 2 and "want '<rule> | <text> | <why>'" in bad.stdout
+
+
+def test_a_known_line_matches_its_own_bundle_only(tmp_path):
+    found = sc.Findings()
+    found.error("purpose", "Payload/Amika.app/Watch/Amika.app has NSHealthShareUsageDescription but nothing")
+    found.error("purpose", "Payload/Amika.app has NSHealthShareUsageDescription but nothing")
+    found.apply_known(sc.read_known(ROOT / "tools" / "store_check_known.txt"))
+    assert found.errors == ["ERROR purpose: Payload/Amika.app/Watch/Amika.app has NSHealthShareUsageDescription but "
+                            "nothing"]
+    assert len(found.known) == 1
+
+
+def test_the_shipped_known_list_reads_and_every_line_has_a_reason():
+    entries = sc.read_known(ROOT / "tools" / "store_check_known.txt")
+    assert entries and all(rule in ("manifest", "purpose", "entitlements", "files", "encryption", "ids", "sdks")
+                           and why for rule, _, why in entries)

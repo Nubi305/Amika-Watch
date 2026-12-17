@@ -132,10 +132,14 @@ def test_two_xcode_legs_and_only_todays_decides():
     core = COMPILE["jobs"]["core-mac"]
     toolchain = step_named(core, "Toolchain")
     assert "${{" not in toolchain["run"] and "select_xcode.sh \"$WANT_XCODE\"" in toolchain["run"]
-    # On a push (no inputs), the default legs.
-    out = subprocess.run([sys.executable, str(ROOT / ".github/scripts/compile_legs.py"), "", ""],
-                         capture_output=True, text=True, check=True).stdout
-    assert json.loads(out.removeprefix("legs=")) == [
+    # On a push (no inputs), the deciding leg alone while no image has Xcode 27 (docs/BUILD.md); a dispatch with
+    # the inputs' defaults, both legs.
+    def legs(*args):
+        out = subprocess.run([sys.executable, str(ROOT / ".github/scripts/compile_legs.py"), *args],
+                             capture_output=True, text=True, check=True).stdout
+        return json.loads(out.removeprefix("legs="))
+    assert legs("", "") == [{"xcode": "26", "runner": "macos-15", "blocking": True}]
+    assert legs(inputs["xcode"]["default"], inputs["next"]["default"]) == [
         {"xcode": "26", "runner": "macos-15", "blocking": True},
         {"xcode": "27", "runner": "macos-26", "blocking": False}]
 
