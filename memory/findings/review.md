@@ -27,3 +27,21 @@ Soul 498e67b9: MUST-B and PARTLY-5 fixed; MUST-A partly (fresh harm asks 0 of 22
 Why: Why the three branches are not merged and why the designs changed (allow-list, care episode, tied holds)
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-04 Re-review 2026-12-17: soul talk path holds (0/30 harm), Settings and ordinary bars missed; errands episode still ends on
+Soul fa1bf3c9: harm via talk 0 of 30 proposed; ordinary 23 of 30 (bar 24), with misses on fillers, trailing 'with me' and word order, and a bug where STYLE_FILL strips 'to' (soul.py:207 vs :194); plain chat over-captured into the Settings reply; on the Settings path 7 of 20 sneak edits refused, 9 of 14 age lines through (no NFKC or confusable folding, touches_floor not run). Errands 5cc53ee0: the clear typed turn cancels the check-in (SpeaksFirst.swift:1188) before PhoneHands reads careEpisode (:195), so that turn's lookup goes through. Fix: read the episode at turn start. Facts screen outside episodes left as is.
+Why: Why soul fix 6 and errands fix 3 were sent
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-05 hands-more review: 3 MUSTs (contact names to the Mac, share learn gate leaks, false Health string); swiftui-pro round 1
+hands-more 050f5222 (not compiled yet): compose lines with contact names are filed verbatim and uploaded to the Mac (PhoneModel.swift:2219); replied(learns:false) skips clearOwed, so learnOwedAtLaunch (BrainLearn.swift:139) learns shared text later, and the Mac also learns it; the iPhone Health usage string names data never read and says the data goes to the PC. The lead ruled that shortcuts.run joins the care-episode hold. The person must register a new App ID <prefix>.amikawatch.share with App Groups (the existing group) in the Apple Developer portal. swiftui-pro round 1 (Compile 50004582235 green): no MUST, merges clean apart from docs/compile/REQUEST.md; B6 posts the crisis announcement in onAppear, so VoiceOver repeats it on every past card; fix before the merge, and run CrisisUITests and AccessibilityOrderUITests as probes.
+Why: Why hands-more is not merged yet and what swiftui-pro fixes before its merge
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-06 Security re-review: mac-hands MUST 1-5 fixed, care episode not started by turn routes, Mail Reply-To; web-eyes 5 MUSTs (
+mac-hands 8f7334bc: Hands.flag is reached only from call/answer, so a crisis turn on /talk, /talk/stream or /live starts no care episode, and a held send ran after it. Mail's reply addresses Reply-To while the ask shows the sender. Taint resets per request without a turn_id, shortcuts_run is act and not confirm, WARN_ON is unread, Delete All misses captures from earlier runs. web-eyes 8f2e60f7: its own hold store with no origin or hold id (the caller can approve its own post, a later call swaps the preview); post text is not screened; no care episode; SSRF by DNS rebinding (resolve, then httpx resolves again; reached 127.0.0.1 in a live probe). The lead ruled that eyes tools register on the mac-hands host (one hold store).
+Why: Why mac-hands and web-eyes are not merged; web-eyes moves onto the mac-hands host
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

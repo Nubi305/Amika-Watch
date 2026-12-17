@@ -922,7 +922,7 @@ sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 
 
 **Superseded 2026-12-12:** replaced by F-tools-17701 (from branch claude/v15-phone-turn)
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-12","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-12","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"]} -->
 
 ## F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
 A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) with timeout 2400000 was moved to the background at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: bblcmt9xj)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
@@ -1050,7 +1050,7 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in
 
 **Superseded 2026-12-13:** replaced by F-build-2601 (from branch claude/v15-needs-you)
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-13","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-13","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"missed":["2026-12-12 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
 On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
@@ -1100,7 +1100,7 @@ Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in 
 
 **Superseded 2026-12-13:** replaced by F-tools-23602 (from branch claude/v15-crisis-reach)
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## D-1950 Backstop stands down inside a role-play he set up
 Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on when he set it up in his message or in the last few of his earlier messages, and he has not stepped out of it since. While it is on, the every-turn backstop does not remove her in-character "I'm human" line. A sincere ask still gets the honest line.
@@ -1141,7 +1141,7 @@ A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish
 
 **Superseded 2026-12-13:** replaced by F-tools-97205 (from branch claude/v15-phone-amika)
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-13 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
 Decision: the K=10 patch stays local as a patch until the lead's rescore comes back; when rebuilt, merge the lead's ce1639ba first, then rebuild on top of J-1.

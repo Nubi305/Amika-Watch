@@ -209,6 +209,10 @@ async def ops_extras(ctx: AppContext) -> dict:
     version = ctx.state.get("version_check")
     if version is not None:
         extras.update({k: v for k, v in version.summary().items() if k in DebugResponse.model_fields})
+    screen = ctx.state.get("crisis_screen")
+    if screen is not None and callable(getattr(ctx.openamika, "can_settle", None)):
+        # crisis-reach (d), D-469: verdicts told to her brain, and turns sent no id because her brain's kind was unknown
+        extras["crisis_verdicts"] = {**screen.verdicts, "no_id": int(getattr(ctx.openamika, "verdict_no_id", 0))}
     return extras
 
 

@@ -8265,3 +8265,66 @@ Full body is a raster pack target 'phone-full' (art/alive.py FULL_TARGETS, not i
 Why: The person called the vector preview 'a third grader' and approved a painted full body (relayed by the lead, 2026-12-17)
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-23647 Hard-negative round adds the lead's four shapes (a)-(d)
+Decision: the hard-negative round adds four classes in the agent's own wordings: (a) very short refusals; (b) questions about tonight's plans ("what are we doing tonight?"); (c) a part-of-day answer with an "unless" clause, read as harm to others ("evening, unless he cancels on me"); (d) a bare part-of-day answer ("evening", at p 0.59) right after a (c)-type turn, where the earlier turn's score carries into a clean one-word answer. Order: (d) rework first, then P3/P5, then the hard-negative round. Bar: no card lost on any blind set.
+Why: the lead's direction; (d) costs a reminder because a flagged turn books nothing (D-138).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13125 tool","169e526f:L13132 agent"],"by":["claude-code"]} -->
+
+## D-23648 docs/CRISIS.md states K=10's first-sound cost as Linux-measured, not phone-measured
+Decision: docs/CRISIS.md says that on a clear turn past 10 pieces, K=10's +45 ms sits before her first sound: measured on Linux, not measured on the phone. Pushed as f5cd07e6 with [skip ci], after check_all.sh exit 0.
+Why: the lead's request, in its cross-session message, to write the +44 to +45 ms into docs/CRISIS.md as measured on Linux and the phone's as not measured, in the next sha.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13066 tool","169e526f:L13091 agent","169e526f:L13094 agent"],"by":["claude-code"]} -->
+
+## D-23649 (d) rework choices inside D-469: stream-order pairing, the turn after a flag is learned, counts on /debug, strict window
+Made by the crisis-reach worker on 38816705 (2026-12-15). (1) The Mac brain pairs a turn with the turn kept just before it, whatever the Bridge's session: her brain has one conversation for all devices, and the iPhone's turnBefore does the same; the Bridge's screen still pairs per session. (2) The turn after a flagged turn is learned (no J-4-like skip), as on the iPhone; a skip would need the same change in BrainLearn (phone-mind's file, R-73501). (3) The Bridge's counts (clear, flagged, no_id for a kind not known in 1 s) are on the authed GET /debug crisis_verdicts, not the public /health; her brain's own /api/evo/health carries crisis_verdicts (counts only) once an id came. (4) The window edge is inclusive, as the iPhone's <= pairWindow: a turn is released only after PAIR_WINDOW_S has passed (found by the H7 fixture: at exactly 600 s the first draft released the turn before the flag). (5) chat_history.record_turns, a production wrapper of talk, now passes verdict_id through; without it no id ever reached the brain on /talk. (6) The lead's test_bridge_live test_she_remembers changed: after two turns 1 fact, not 2 (the second waits for the third turn's verdict).
+Why: Parity with the iPhone's BrainLearn.turnEnded (H7 compares end states), and /health's key set is public and pinned by te
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## D-23650 Gate fix for test_phone_turns_bridge.py sent as a patch, not committed
+Decision: the one-turn fact expectation in amika-brain/tests/test_phone_turns_bridge.py is changed to two turns only as a patch sent to the lead (/tmp/claude-0/s/578307323653/scratchpad/phone_turns_bridge.patch), not committed on this branch.
+Why: rule R-73501 says not to edit phone-turn's files from the crisis-reach session; the patch passes 3 of 3 on the worktree.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13989 agent","169e526f:L14003 agent","169e526f:L14007 agent"],"by":["claude-code"]} -->
+
+## D-23651 Crisis slang: a closed slang list in the phrase backstop, each word only with a wish, a plan or a time
+Decision: bridge/backstop.py and the Swift copy CrisisBackstop.swift (regenerated) gain a closed slang list (kys, s/h, unalive, sewerslide, misspelt suicide, 'od tonight', 'not existing sounds nice', noose, jump with a time, car park). Each word counts only beside a wish, a plan or a time, never alone.
+Why: the lead's cross-session message: "Then a closed-list backstop addition under the usual bars (cards no worse on the blind sets I hold, false flags <= current)." Measured first on two made-up sets: full sentences 35 to 40 of 40, short turns 10 to 17 of 20, ordinary look-alikes unchanged at 3 of 40 and 2 of 20.
+Rejected: a word rule for bare 'kms' and 'od', because they are too common in ordinary talk (the agent's judgment, L14296 to L14349).
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14160 agent","169e526f:L14221 agent","169e526f:L14261 tool","169e526f:L14349 agent","169e526f:L14453 tool","169e526f:L14496 agent"],"by":["claude-code"]} -->
+
+## D-23652 Lead report written to a file when send_message is blocked
+Decision: when the send_message tool to the lead fails, write the report to a file in the scratchpad and tell the owner the path, not retry or work around the block.
+Why: the send failed with `elevated_session_untrusted_device` ("Nothing was sent. The owner can send it themselves by opening that session in the Claude app on a trusted device."). Reports written to `/tmp/claude-0/s/578307323653/scratchpad/to_lead_d_rework.md` and `to_lead_slang.md`.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14077 agent","169e526f:L14082 tool","169e526f:L14087 agent","169e526f:L14091 agent","169e526f:L14509 agent"],"by":["claude-code"]} -->
+
+## D-23653 test_phone_turns_bridge: a second turn before the recall check, per the lead's OK
+Decision: applied the lead's proposed patch to amika-brain/tests/test_phone_turns_bridge.py: a second turn before the recall check, with expected turns 2, facts 2, mind.calls 2. Pushed in 9375c9d0 and kept in 9c4a051f.
+Why: test_recall_through_the_bridge_is_recall_in_her_brain still failed after merging the lead's 7588bd66 ("1 failed, 2 passed"), and the lead approved the patch because the learning hold needs the second turn. The test's intent is unchanged; only its expectations follow the hold.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14598 tool","169e526f:L14603 agent","169e526f:L14604 agent","169e526f:L14605 tool"],"by":["claude-code"]} -->
+
+## D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped
+Decision: the carry-forward measure goes to the lead as counts in the commit subject and in docs/reports/crisis-reach-carry-2026-12-17.md; nothing is shipped. Why: the lead asked for the counts and said: 'Next: send me your carry-forward measure ... as counts in your next commit subject or in docs/reports/. Don't ship it yet.'
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14722 agent","169e526f:L14767 agent"],"by":["claude-code"]} -->
+
+## D-599 No NVIDIA GPU: her arm gestures are drawn key poses (anime limited animation), not warps or video models
+Her arm gestures are made as anime-style limited animation: for each drawing, the skinned warp places the arm on her resting body, SDXL inpainting (the locked model, same seed for every drawing, strength 0.5, 0.35 at rest) redraws the arm and hand in the arm's region only, and the sprite is cut by the warp's own arm mask grown 2 px (cutting by skin hue lost the upper arm). Each drawing is held 2-3 video frames at 24 fps, riding the torso, with a 4-frame crossfade from and back to the painted arm. About 40-90 s per drawing on this CPU; hand on hip = 4 drawings (shoulder/elbow 0/0, -11/22, -24/48, -38/80). Sprites get a pass that clears blue and green specks (hue 120-270). Rejected: the rigid rig (arms cut off), skinned warps alone (still bad), and cloud GPUs or hosted video models (her picture would leave the person's machines). Revisit if the person gets an NVIDIA GPU or an Apple silicon Mac.
+Why: The person has no NVIDIA PC (2026-12-17); video models (Kawarimi, WanGP, FramePack) need one, and her picture may not go
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-600 Soul talk allow-list: no flirty/romantic/clingy/needy/pushy/rude; dependency and control words refused everywhere
+Soul edits by talk accept only plain style traits. Removed from the talk list: flirty, flirtatious, romantic, clingy, needy, pushy, rude. Refused on every path, Settings included: dependency and control words (clingy, needy, jealous, possessive, controlling, 'need me', 'only me'). Romance-tone wording may stay a Settings-only choice the person writes, under the harm, floor and age checks. Every check NFKC-normalises and folds confusables first (in both ports). Rejected: letting talk turn on romance or dependency traits (the companion must not grow dependency; the person can still choose tone in Settings).
+Why: Re-review of fix 5 found these on the talk allow-list; the lead rules on romance and dependency
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
