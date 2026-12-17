@@ -183,6 +183,9 @@ enum SpeaksFirstPhone {
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
     }
 
+    /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).
+    static var careHolds: Bool { AliveConditions.care(ledger: book.ledger) }
+
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
     static func macAnswered(now: Date = Date()) {
         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: macAnsweredKey)
