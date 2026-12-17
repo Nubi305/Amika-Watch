@@ -1358,10 +1358,11 @@ class MemoryStore:
                         self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", (_person_line(name, "old " + m.group(1)), pkey))
             # Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
             # people and events still to come stay.
-            extra = self.db.execute("SELECT COUNT(*) FROM facts").fetchone()[0] - self.max_facts
+            # Their lists (kind 'list', the iPhone's errands) are neither counted nor trimmed: a list is theirs to clear.
+            extra = self.db.execute("SELECT COUNT(*) FROM facts WHERE kind != 'list'").fetchone()[0] - self.max_facts
             if extra > 0:
                 today = date.fromtimestamp(at).isoformat()
-                self.db.execute("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person') "
+                self.db.execute("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person', 'list') "
                                 "AND NOT (event_on IS NOT NULL AND event_on >= ?) "
                                 "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", (today, extra))
         return True
@@ -1687,7 +1688,18 @@ class MemoryStore:
     def facts(self) -> list[Fact]:
         with self.lock:
             assert self.db is not None
-            rows = self.db.execute("SELECT key, kind, text, at, event_on, person FROM facts ORDER BY at ASC, id ASC").fetchall()
+            # Their lists (kind 'list', docs/briefs/errands.md step 2) are not facts of their life: they never come up
+            # in talk, recall or speaking first. `list_facts` reads them (the iPhone's list asks, the memory view).
+            rows = self.db.execute("SELECT key, kind, text, at, event_on, person FROM facts WHERE kind != 'list' "
+                                   "ORDER BY at ASC, id ASC").fetchall()
+        return [Fact(*row) for row in rows]
+
+    def list_facts(self) -> list[Fact]:
+        """Their list items (kind 'list'), oldest first: never in her prompt."""
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT key, kind, text, at, event_on, person FROM facts WHERE kind = 'list' "
+                                   "ORDER BY at ASC, id ASC").fetchall()
         return [Fact(*row) for row in rows]
 
     def fill_vectors(self, limit: int = 64) -> int:
@@ -1696,7 +1708,7 @@ class MemoryStore:
             return 0
         with self.lock:
             assert self.db is not None
-            rows = self.db.execute("SELECT id, text FROM facts WHERE vec IS NULL AND kind != 'core' LIMIT ?", (limit,)).fetchall()
+            rows = self.db.execute("SELECT id, text FROM facts WHERE vec IS NULL AND kind NOT IN ('core', 'list') LIMIT ?", (limit,)).fetchall()
         if not rows:
             return 0
         vectors = self.embed([text for _id, text in rows])

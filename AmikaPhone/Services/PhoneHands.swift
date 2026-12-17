@@ -37,6 +37,12 @@ final class PhoneHands {
     private var histories = HandsHistory()
     /// Round 30 (phone-turn's turn door): what the hands did with each turn they answered, read once by its id.
     private var outcomes = HandsOutcomes()
+    /// AGENT.md "ask first": a booking held for the person's next closed yes (AgentHands).
+    private var agentHeld = AgentHeld()
+    /// This turn is the calendar read they said yes to (ask first): it is read now, and not asked again.
+    private var approvedRead = false
+    /// Turns not spoken or typed by them here (an App Intent's): their "yes" never runs what is held for ask first.
+    var notTheirs: Set<String> = []
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -54,6 +60,28 @@ final class PhoneHands {
               turnId: String? = nil) async -> String? {
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
         // turn passes it and the slot: what is not the answer they wait for empties them.
+        // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
+        let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
+        if agentHeld.waiting {
+            let held = agentHeld.answer(text, now: Date(),
+                                        flagged: HandsVet.care(bridge: nil, screened: screened) != nil || notTheirsTurn)
+            if let reply = held.reply {
+                // the same Delete All guard and couldNot note as every booking below
+                triedLast = []
+                let wipes = PhoneNeedsYou.shared.wipes
+                defer { noteCouldNot(turn: turnId ?? UUID().uuidString, asked: text, byTheirWords: true, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
+                if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
+                outcomes.record(turnId, HandsOutcome.of(reply, intent: nil))
+                if let turnId { histories.answered(turnId, reply) }
+                return reply.text
+            }
+            if let words = held.read {  // their yes to a calendar read held for ask first: read it now
+                approvedRead = true
+                defer { approvedRead = false }
+                return await line(for: words, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
+            }
+            if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
+        }
         let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
@@ -66,10 +94,21 @@ final class PhoneHands {
         }
         let care = HandsVet.care(bridge: bridgeCare, screened: screened)
         let id = UUID().uuidString
+        // AGENT.md before anything is read: a calendar turn with calendar.read off or ask first touches no EventKit
+        // (no permission asked, nothing read) until their yes
+        if read?.0 == .calendar, !approvedRead, !AgentHands.readsCalendar(.calendar, policy: PhoneSoul.policy()) {
+            slot.forget()
+            guard care == nil else { return nil }  // flagged: crisis care's turn, nothing waits
+            if PhoneSoul.policy().gate("calendar.read") == .refuse { return AgentPolicy.offReply }
+            agentHeld.holdRead(text, now: Date())
+            return AgentHands.askLine
+        }
+        let lists = PhoneMemoryLists.snapshot()  // errands step 2: their lists, from her memory store (PhoneLists.swift)
         func decide() -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
             return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+                        lists: lists,
                         calendar: calendar, bridge: care, id: id, among: among)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
@@ -77,6 +116,10 @@ final class PhoneHands {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
         }
+        // AGENT.md (AgentHands): off books and reads nothing; ask first holds the reply for their yes
+        let gated = AgentHands.gate(reply, intent: approvedRead ? nil : read?.0, policy: PhoneSoul.policy())
+        if let held = gated.held { agentHeld.hold(held, now: Date()) }
+        reply = gated.now
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
@@ -97,6 +140,7 @@ final class PhoneHands {
         var cancelledNow: [HandsBooking] = []
         var tried: [(HandsBooking, HandsBookResult)] = []
         var refusedCancels: [HandsBooking] = []
+        var addFailed: String?  // errands: her own line, when iOS did not save the event or the weather was read
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
@@ -113,10 +157,31 @@ final class PhoneHands {
                 refusedCancels += refused
             case .askCalendar:
                 break
+            case .addEvent(let draft):
+                // errands step 1: their yes to her read-back (PhoneCalendarWrite.swift). Never a delete or a move.
+                addFailed = await calendar.add(draft)
+            case .listAdd, .listRemove, .listClear:
+                // errands step 2: their list, changed in her memory store (PhoneLists.swift).
+                if !PhoneMemoryLists.apply(action) { addFailed = HandsLists.unavailable }
+            case .weather(let ask):
+                // errands step 3: the weather where they are, from Open-Meteo (PhoneWeather.swift); her line is its answer.
+                addFailed = await PhoneWeather.line(ask)
+            case .places(let ask):
+                // errands step 4: places near them or a travel time, from MapKit (PhonePlaces.swift).
+                addFailed = await PhonePlaces.line(ask)
+            case .music(let order):
+                // errands step 5: the Music app's player, their library (PhoneMusic.swift).
+                addFailed = await PhoneMusic.line(order)
+            case .facts(let ask):
+                // errands step 6: a quick fact from Wikipedia (PhoneFacts.swift), said as "Wikipedia says…".
+                addFailed = await PhoneFacts.line(ask)
+            case .compose(let order):
+                // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
+                addFailed = await PhoneCompose.line(order)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
-                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current))
+                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current)) ?? addFailed
     }
 
     /// Round 29 (talk-flow): something of the hands waits for his next words: "Which one should I cancel?", the
@@ -257,6 +322,7 @@ final class PhoneHands {
         after.wipe()
         undoableLine = nil
         histories = HandsHistory()
+        agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         outcomes = HandsOutcomes()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()

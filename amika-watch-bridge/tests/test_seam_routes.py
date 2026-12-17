@@ -12,11 +12,16 @@ SOURCES = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources" / "Amika
 CALL = re.compile(r'"(GET|POST|PUT|DELETE|PATCH)",\s*"/?([A-Za-z0-9_\-./]*)')
 # a path built first: let path = "digest/" + ..., or "jobs/\(id)/stop"
 STREAMS = re.compile(r'"/?((?:talk|audio)/stream)"')
+# Clients of her brain on the Mac, not of the Bridge: amika-brain's tests hold their routes to the brain's router
+# (test_soul_brain.py `test_every_route_the_mac_soul_client_names_is_served_by_her_brain`).
+BRAIN_CLIENTS = {"BrainSoulClient.swift"}
 
 
 def swift_calls() -> set[tuple[str, str, str]]:
     calls = set()
     for file in sorted(SOURCES.rglob("*.swift")):
+        if file.name in BRAIN_CLIENTS:
+            continue
         text = file.read_text(encoding="utf-8")
         for method, path in CALL.findall(text):
             if path:

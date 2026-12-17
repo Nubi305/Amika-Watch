@@ -1,0 +1,653 @@
+{
+ "tools": [
+  [
+   "reminders",
+   "on",
+   "Reminders"
+  ],
+  [
+   "alarms",
+   "on",
+   "Alarms"
+  ],
+  [
+   "timers",
+   "on",
+   "Timers"
+  ],
+  [
+   "mail.digest",
+   "on",
+   "Read your mail digest"
+  ],
+  [
+   "mail.send",
+   "on",
+   "Send a mail reply you dictated"
+  ],
+  [
+   "calendar.read",
+   "on",
+   "Read your calendar"
+  ],
+  [
+   "calendar.add",
+   "ask first",
+   "Add to your calendar"
+  ],
+  [
+   "weather",
+   "on",
+   "Weather"
+  ],
+  [
+   "look",
+   "on",
+   "Look through the camera"
+  ],
+  [
+   "home",
+   "on",
+   "Home Assistant"
+  ],
+  [
+   "openamika.jobs",
+   "on",
+   "OpenAmika helper jobs"
+  ],
+  [
+   "lists",
+   "on",
+   "Lists"
+  ],
+  [
+   "places",
+   "on",
+   "Places"
+  ],
+  [
+   "music",
+   "on",
+   "Music"
+  ],
+  [
+   "facts",
+   "on",
+   "Facts"
+  ],
+  [
+   "compose",
+   "on",
+   "Messages and calls you send yourself"
+  ],
+  [
+   "messages.read",
+   "ask first",
+   "Read your Messages on the Mac"
+  ],
+  [
+   "messages.send",
+   "ask first",
+   "Send a message from the Mac"
+  ],
+  [
+   "mail.read",
+   "ask first",
+   "Read your mail in Mail on the Mac"
+  ],
+  [
+   "apps.open",
+   "on",
+   "Open apps on the Mac"
+  ],
+  [
+   "shortcuts.run",
+   "ask first",
+   "Run your Shortcuts on the Mac"
+  ],
+  [
+   "files.search",
+   "on",
+   "Find files on the Mac"
+  ],
+  [
+   "files.open",
+   "on",
+   "Open files on the Mac"
+  ],
+  [
+   "notes.read",
+   "ask first",
+   "Read your Notes"
+  ],
+  [
+   "notes.add",
+   "ask first",
+   "Make a note in Notes"
+  ],
+  [
+   "capture.photo",
+   "ask first",
+   "Take a picture with the Mac's camera"
+  ],
+  [
+   "capture.screen",
+   "ask first",
+   "Look at your Mac's screen"
+  ],
+  [
+   "capture.audio",
+   "ask first",
+   "Record a voice memo on the Mac"
+  ],
+  [
+   "presence",
+   "on",
+   "Know which device you're on"
+  ]
+ ],
+ "cases": [
+  {
+   "text": "",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on",
+    "messages.read": "ask first",
+    "messages.send": "ask first",
+    "mail.read": "ask first",
+    "apps.open": "on",
+    "shortcuts.run": "ask first",
+    "files.search": "on",
+    "files.open": "on",
+    "notes.read": "ask first",
+    "notes.add": "ask first",
+    "capture.photo": "ask first",
+    "capture.screen": "ask first",
+    "capture.audio": "ask first",
+    "presence": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "messages.read": "ask",
+    "messages.send": "ask",
+    "mail.read": "ask",
+    "apps.open": "run",
+    "shortcuts.run": "ask",
+    "files.search": "run",
+    "files.open": "run",
+    "notes.read": "ask",
+    "notes.add": "ask",
+    "capture.photo": "ask",
+    "capture.screen": "ask",
+    "capture.audio": "ask",
+    "presence": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+  },
+  {
+   "text": "reminders: off\nmail.send: ask first\nhome: off",
+   "settings": {
+    "reminders": "off",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "ask first",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "off",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on",
+    "messages.read": "ask first",
+    "messages.send": "ask first",
+    "mail.read": "ask first",
+    "apps.open": "on",
+    "shortcuts.run": "ask first",
+    "files.search": "on",
+    "files.open": "on",
+    "notes.read": "ask first",
+    "notes.add": "ask first",
+    "capture.photo": "ask first",
+    "capture.screen": "ask first",
+    "capture.audio": "ask first",
+    "presence": "on"
+   },
+   "gates": {
+    "reminders": "refuse",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "ask",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "refuse",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "messages.read": "ask",
+    "messages.send": "ask",
+    "mail.read": "ask",
+    "apps.open": "run",
+    "shortcuts.run": "ask",
+    "files.search": "run",
+    "files.open": "run",
+    "notes.read": "ask",
+    "notes.add": "ask",
+    "capture.photo": "ask",
+    "capture.screen": "ask",
+    "capture.audio": "ask",
+    "presence": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+  },
+  {
+   "text": "# comment\n- weather: OFF\n- look:  Ask   First \nunknown.tool: off\ncalendar.add: on\ntimers: sometimes",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "on",
+    "weather": "off",
+    "look": "ask first",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on",
+    "messages.read": "ask first",
+    "messages.send": "ask first",
+    "mail.read": "ask first",
+    "apps.open": "on",
+    "shortcuts.run": "ask first",
+    "files.search": "on",
+    "files.open": "on",
+    "notes.read": "ask first",
+    "notes.add": "ask first",
+    "capture.photo": "ask first",
+    "capture.screen": "ask first",
+    "capture.audio": "ask first",
+    "presence": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "run",
+    "weather": "refuse",
+    "look": "ask",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "messages.read": "ask",
+    "messages.send": "ask",
+    "mail.read": "ask",
+    "apps.open": "run",
+    "shortcuts.run": "ask",
+    "files.search": "run",
+    "files.open": "run",
+    "notes.read": "ask",
+    "notes.add": "ask",
+    "capture.photo": "ask",
+    "capture.screen": "ask",
+    "capture.audio": "ask",
+    "presence": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+  },
+  {
+   "text": "reminders: off\nreminders: on",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on",
+    "messages.read": "ask first",
+    "messages.send": "ask first",
+    "mail.read": "ask first",
+    "apps.open": "on",
+    "shortcuts.run": "ask first",
+    "files.search": "on",
+    "files.open": "on",
+    "notes.read": "ask first",
+    "notes.add": "ask first",
+    "capture.photo": "ask first",
+    "capture.screen": "ask first",
+    "capture.audio": "ask first",
+    "presence": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "messages.read": "ask",
+    "messages.send": "ask",
+    "mail.read": "ask",
+    "apps.open": "run",
+    "shortcuts.run": "ask",
+    "files.search": "run",
+    "files.open": "run",
+    "notes.read": "ask",
+    "notes.add": "ask",
+    "capture.photo": "ask",
+    "capture.screen": "ask",
+    "capture.audio": "ask",
+    "presence": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+  },
+  {
+   "text": "mail.send on\nmail.send:off",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "off",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on",
+    "messages.read": "ask first",
+    "messages.send": "ask first",
+    "mail.read": "ask first",
+    "apps.open": "on",
+    "shortcuts.run": "ask first",
+    "files.search": "on",
+    "files.open": "on",
+    "notes.read": "ask first",
+    "notes.add": "ask first",
+    "capture.photo": "ask first",
+    "capture.screen": "ask first",
+    "capture.audio": "ask first",
+    "presence": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "refuse",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "messages.read": "ask",
+    "messages.send": "ask",
+    "mail.read": "ask",
+    "apps.open": "run",
+    "shortcuts.run": "ask",
+    "files.search": "run",
+    "files.open": "run",
+    "notes.read": "ask",
+    "notes.add": "ask",
+    "capture.photo": "ask",
+    "capture.screen": "ask",
+    "capture.audio": "ask",
+    "presence": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+  },
+  {
+   "text": "\r\nfacts: off\r\nmusic: ask first\r\n",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "ask first",
+    "facts": "off",
+    "compose": "on",
+    "messages.read": "ask first",
+    "messages.send": "ask first",
+    "mail.read": "ask first",
+    "apps.open": "on",
+    "shortcuts.run": "ask first",
+    "files.search": "on",
+    "files.open": "on",
+    "notes.read": "ask first",
+    "notes.add": "ask first",
+    "capture.photo": "ask first",
+    "capture.screen": "ask first",
+    "capture.audio": "ask first",
+    "presence": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "ask",
+    "facts": "refuse",
+    "compose": "run",
+    "messages.read": "ask",
+    "messages.send": "ask",
+    "mail.read": "ask",
+    "apps.open": "run",
+    "shortcuts.run": "ask",
+    "files.search": "run",
+    "files.open": "run",
+    "notes.read": "ask",
+    "notes.add": "ask",
+    "capture.photo": "ask",
+    "capture.screen": "ask",
+    "capture.audio": "ask",
+    "presence": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+  }
+ ],
+ "enforced": {
+  "mac": [
+   "reminders",
+   "mail.digest",
+   "mail.send",
+   "calendar.read",
+   "weather",
+   "look",
+   "home",
+   "openamika.jobs",
+   "messages.read",
+   "messages.send",
+   "mail.read",
+   "apps.open",
+   "shortcuts.run",
+   "files.search",
+   "files.open",
+   "notes.read",
+   "notes.add",
+   "capture.photo",
+   "capture.screen",
+   "capture.audio",
+   "presence"
+  ],
+  "phone": [
+   "reminders",
+   "alarms",
+   "timers",
+   "calendar.read",
+   "lists",
+   "calendar.add",
+   "weather",
+   "places",
+   "music",
+   "facts",
+   "compose"
+  ]
+ },
+ "ask_as_off": {
+  "mac": [
+   "mail.digest",
+   "look",
+   "calendar.read",
+   "weather",
+   "home"
+  ],
+  "phone": []
+ },
+ "warn_on": [
+  "messages.send"
+ ],
+ "may_run": [
+  [
+   "run",
+   null,
+   true
+  ],
+  [
+   "run",
+   false,
+   true
+  ],
+  [
+   "ask",
+   null,
+   false
+  ],
+  [
+   "ask",
+   false,
+   false
+  ],
+  [
+   "ask",
+   true,
+   true
+  ],
+  [
+   "refuse",
+   true,
+   false
+  ],
+  [
+   "refuse",
+   null,
+   false
+  ]
+ ]
+}

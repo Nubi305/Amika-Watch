@@ -69,6 +69,7 @@ struct MacSettingsView: View {
                         ? "\(model.shared.quietHours.start.text) to \(model.shared.quietHours.end.text)" : "Off")
                     note(MacText.sharedSettingsNote)
                 }
+                MacSoulView(client: model.soulClient)
                 AmikaCard {
                     AmikaSectionHeader(title: "Delete All My Amika Data", symbol: "trash")
                     Text(DeleteAll.confirmation).amikaFont(AmikaType.phoneCallout).foregroundStyle(Color(palette.text))
