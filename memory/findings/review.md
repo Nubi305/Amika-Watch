@@ -21,3 +21,9 @@ Opus review of claude/v15-batch43 (soul 91a5eb32, errands 4e5d5f1d), 2026-12-17.
 Why: Blocks the batch43 merge until both fix shas land
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-03 Re-reviews 2026-12-17: soul word list can't win (0 of 22 fresh harm asks), errands care hold lifted before hands read it
+Soul 498e67b9: MUST-B and PARTLY-5 fixed; MUST-A partly (fresh harm asks 0 of 22 refused, deny-list only matches its own words); new MUST: 'be <word>er' proposes 'be deadlier/gorier'; PARTLY-7 partly (underaged, middle-schooler, sixth-grader proposed). Lead's ruling: soul edits from talk use an ALLOW-list of style traits; anything else goes to Settings with harm and floor checks. Errands d2e6fea: means list held 14 of 20, holds 'Eiffel Tower' (tower), facts harm screen withholds 3 of 9 (no death/kills); integration hole: PhoneModel typed turn's clear verdict ends careHold (SpeaksFirst.swift:180) before PhoneHands.swift:104 reads it. Ruling: a care episode (until the check-in is answered or 2 h, whichever later) holds all places and facts lookups; a held lookup does not re-flag (turnRead(.flagged) cancels the check-in, D-443). mac-hands 95a05016: 6 MUSTs: holds not tied to their action (yes ran a different send), MCP --as-person lets the model confirm itself, origin defaults to voice and /mcp shares the app key, osascript argv '-e' injection, app launches with no yes plus symlink/extensionless executables via files_open, no care hold after a flagged turn. All three sent to their workers.
+Why: Why the three branches are not merged and why the designs changed (allow-list, care episode, tied holds)
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

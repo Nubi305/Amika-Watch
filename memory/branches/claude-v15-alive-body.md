@@ -1,0 +1,72 @@
+---
+title: Notes from branch claude/v15-alive-body
+type: branch-notes
+branch: claude/v15-alive-body
+---
+# Notes from branch `claude/v15-alive-body`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-2700 Her full body is one AmikaCore vector scene drawn by every player and the snapshot SVG
+Decision: Her full body is one AmikaCore vector scene drawn by every player and the snapshot SVG (alive-body step 1). AmikaCore builds her full body as a VScene (VectorScene.swift, BodyFigure.swift: the bust face from Shared/AmikaFace.swift ported shape for shape, same 100-unit head space and PetPalette, on a 240x480 body). AliveDirector holds a BodyLife and puts a BodyPose in every AliveFrame (breath, weight shifts, fidgets in idle/happy/waiting only, morning stretch, sleepy late night via AliveConditions.hour, lean-in while listening, attend(x:y:at:) for touch, AliveConditions.care for a flagged turn). Shared/AliveBodyView.swift draws the same scene in a Canvas at 60 fps behind FullBodySwitch (key amika.fullBody.enabled, off by default until the person's verdict). Snapshot test compares Fixtures/alive-body-rest.svg within 0.05; the preview PNG docs/previews/alive-body-step1.png is a Chromium render of that SVG. Rejected: overlaying the existing SwiftUI AmikaDrawing head on a body. Superseded in part by D-2701: the vector body is NOT her likeness and is only the fallback when no private art pack is present. The bust (AmikaAvatar) is unchanged when the switch is off.
+Why: So the preview image is exactly what the apps draw, and pose, framing and care rules are tested on Linux. The person rejected the look on 2026-12-16 (L600).
+
+<!-- librarian {"since":"2026-12-16","updated":"2026-12-16","evidence":["f14b39fe:L600 person","f14b39fe:L625 person","f14b39fe:L638 agent"],"by":["agent","claude-code"]} -->
+
+## F-tests-2700 restSnapshotMatchesTheCommittedOne fails after each body drawing change until the fixture is rewritten
+After any change to the body drawing, `restSnapshotMatchesTheCommittedOne` fails (AliveBodyTests.swift:230, Expectation failed: (Self → AliveBodyTests).sameWithin(...) (unverified)). Worked: write the SVG with AMIKA_BODY_PREVIEW=<path> (unverified) set, copy it over `AmikaCore/Tests/AmikaCoreTests/Fixtures/alive-body-rest.svg`, then rerun `swift test --filter AliveBodyTests`.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L256 tool","f14b39fe:L293 tool"],"by":["claude-code"]} -->
+
+## F-tests-2701 Editing sources while check_all runs makes that gate run invalid
+An AmikaCore source edit made while `bash .github/scripts/check_all.sh` was running made that run invalid. Fix: stop the run (TaskStop on task b9p1f03vf), run the targeted tests, then start a clean gate run.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L470 tool","f14b39fe:L476 agent","f14b39fe:L477 agent"],"by":["claude-code"]} -->
+
+## F-tools-2700 `swift test --filter "Alive body"` runs no tests; filter by the type name
+Tried: `swift test --filter "Alive body"` (the suite's display name with a space). Result: `Test run with 0 tests in 0 suites passed after 0.001 seconds.` Worked: `swift test --filter AliveBodyTests` (type name) ran the suite.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L217 tool","f14b39fe:L226 tool"],"by":["claude-code"]} -->
+
+## D-2701 Full body: her real likeness comes from the private art pack (D-009), moved by the body rig; the vector body is only the
+Verdict on alive-body step 1 (docs/previews/alive-body-step1.png): the vector body is not her likeness. Chosen path (agent's recommendation, the person said do what is best): the full body is made the D-008/D-009 way, privately from the reference photo (Animagine XL 4.0 + IP-Adapter, free, one image first, shown only to the person, never in git), split into body-part layers by the art tools, and moved by AliveDirector's BodyLife through an additive 'body' rig in the amika-alive manifest (bones and pivots per part). Workers build and test the rig, tools and player on the neutral stand-in only; the lead (or the person's PC) runs the private generation. The vector body stays as the fallback when no pack is present, as the drawn face does today.
+Why: The person, 2026-12-16, on the Step 1 preview: the vector design does not look like the person she must resemble; 'Let's
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-art-2700 See-through layer split runs only on the PC with an NVIDIA GPU
+art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime portrait into up to 23 depth-ordered inpainted layers and saves a PSD for Anime2.5DRig. It needs an NVIDIA GPU: the authors' README gives about 12-16 GB VRAM at 1280 px in bf16, about 10 GB with group offload, roughly 1.5x slower (their figures; not measured here). On CPU it is not measured (--allow-cpu to try). Never run it through its Hugging Face Space or ModelScope demo, which would upload the portrait (D-009).
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L657 tool"],"by":["claude-code"]} -->
+
+## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
+Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->
+
+## D-2702 Full-body art rig: manifest body section, parts moved by BodyJoints with turn, stretch and shift
+An art pack's manifest may carry an optional body section (art/MANIFEST.md 'Body'): canvas joints plus parts, each on a bone. AmikaCore BodyRig.swift: BodyJoints.posed(frame) is the single joint solve; BodyRig.transform turns each limb about its root, stretches it along itself (front-on knee foreshortening) and moves its root; head and torso copy the drawn head and upper-body transforms exactly; tails swing about ties and follow the head; skirt swings about the waist; bodyDrawList puts face patches on the head. AliveBodyView draws it when the pack has a body and every image loads, else the vector body. art/bodyrig.py cuts one standing picture plus joints into parts (nearest-bone assignment, round overlap). Rejected: a mesh-warp rig (more art-side work, no gain until real art exists).
+Why: The person wants her to look like their girlfriend; only the private pack has her likeness (D-009, D-2701), so the engin
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed
+The art folder's `art/.gitignore` ignores everything (`*`) except the names it lists with `!`. A new `art/bodyrig.py` and `art/test_bodyrig.py` were ignored (`git check-ignore -v` shows `art/.gitignore:3`) until `!bodyrig.py` and `!test_bodyrig.py` were added. Any new art source needs its own !name (unverified) line.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1110 agent","f14b39fe:L1120 tool","f14b39fe:L1124 agent","f14b39fe:L1125 agent","f14b39fe:L1126 tool"],"by":["claude-code"]} -->
+
+## F-art-2702 art/MANIFEST.md json blocks are parsed by the art test
+art/test_groups.py::test_every_manifest_md_example_is_valid (unverified) parses every ```json block in `art/MANIFEST.md`. A `body` example fenced as json failed the art pytest with a JSON decode error (the text started with a bare `"body": {`), which failed the full gate. Fence non-JSON examples as ```text.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1046 tool","f14b39fe:L1051 agent","f14b39fe:L1052 tool","f14b39fe:L1062 agent"],"by":["claude-code"]} -->
+
+## F-build-2700 Swift closures with explicit arguments cannot use $0
+In BodyRigTests.swift a closure with explicit arguments used `$0` and failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments; did you mean 'p'?` (BodyRigTests.swift:175). Name the parameter instead ({ f in ... } (unverified)).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L889 tool","f14b39fe:L899 agent"],"by":["claude-code"]} -->
+
+## D-2703 Alive-body step 2: painted full body as raster target phone-full; vector body only the fallback
+Full body is a raster pack target 'phone-full' (art/alive.py FULL_TARGETS, not in TARGETS): 1080 wide, height from the figure (full_body_box, 6% above hair), full_body {head_top_y, waist_y, feet_y}, source_box, optional skirt group (follow 0, sway_deg <=6, sway_pivot). AmikaCore: AliveManifest.fullBody, torsoStretch (0.25 of breath above waist), neckRise from waist, placement(for:frame:) (skirt follows BodyPose.skirtSwing/10), PhoneHomeLayout.fullBodyFrame. Apps: AliveArtLibrary.fullBody (strict load, never a bust fallback), AliveComposite torso in two halves at the waist, AliveBodyView shows the pack else the vector body; switch turns on once when such a pack is installed. Arms out of scope (need clips). The joint rig of D-2702 stays as an unused alternative.
+Why: The person called the vector preview 'a third grader' and approved a painted full body (relayed by the lead, 2026-12-17)
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

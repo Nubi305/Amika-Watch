@@ -261,8 +261,12 @@ struct AliveSpritePlayer: View {
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
     var body: some View {
-        let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+        let fullBody = art.manifest.isFullBody
+        let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
+        // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
+        let interval = fullBody
+            ? AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
                                   turnLimit: art.manifest.headTurnLimit)
@@ -275,11 +279,19 @@ struct AliveSpritePlayer: View {
             }
             .opacity(luminanceReduced ? 0.7 : 1)
         }
-        .frame(width: size, height: size)
+        // A bust is square; her whole body is as tall as its canvas is at this width.
+        .frame(width: size, height: size * CGFloat(art.manifest.canvas.height / max(art.manifest.canvas.width, 1)))
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
+    }
+
+    /// Her whole body also follows the hour (sleepy late at night, a morning stretch); the bust is as before.
+    private static func conditions(reduceMotion: Bool, luminanceReduced: Bool, fullBody: Bool) -> AliveConditions {
+        var c = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
+        if fullBody { c.hour = AliveHour.now() }
+        return c
     }
 }
 
@@ -306,6 +318,9 @@ enum AliveArt {
         return [AliveManifest.phoneTarget]
         #endif
     }
+
+    /// Her whole body (art/MANIFEST.md "Full body"): iPhone and Mac only.
+    static let fullBodyTargets = [AliveManifest.phoneFullTarget]
 }
 
 /// UI tests: `-AmikaAliveBlinkTest` keeps everything still except the eyes, which close for 0.6 s every 1.2 s, so

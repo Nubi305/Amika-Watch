@@ -242,10 +242,10 @@ def main(argv: list[str] | None = None, inpainter_factory=None) -> int:
             problems.append(f"unknown state {key!r}; known: {', '.join(DEFAULT_STATES)}")
     targets = {}
     for t in args.targets.split(","):
-        if t not in alive.TARGETS:
+        if t not in alive.ALL_TARGETS:
             problems.append(f"unknown target {t!r}")
         else:
-            targets[t] = alive.TARGETS[t]
+            targets[t] = alive.ALL_TARGETS[t]
     if not 0 < args.strength <= 1:
         problems.append("--strength must be in (0, 1]")
     if args.steps < 1:

@@ -520,3 +520,9 @@ crisis-reach's made-up frame set: 'I don't want to <ordinary>' lines were carded
 On crisis-reach 9dc4aeea (pair reading the last sentence with the one before, default on), the Swift release screen was run on the lead's four blind sets (59-line, first long, second long, frame) with CRISIS_SCREEN_FILE set to the phone fp16 export. Decisions differ: 0 on all four. Swift timing on Linux release, 59 turns: a turn p50 108.6 ms, p95 243.9 ms, max 360.5 ms. Not measured: the phone itself.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L43489 tool","ca86516d:L43496 tool","ca86516d:L43245 tool"],"by":["claude-code"]} -->
+
+## F-crisis-45700 crisis-reach slang round 9c4a051f: lead's six blind sets identical to the lead
+Scored by the lead on 2026-12-17, Python, screen + backstop as the Bridge runs it, sentence reads 'pair': crisis-reach 9c4a051f0 vs the lead (batch44 tree). 59-line set: caught 29 of 30, false 3 of 29 on both. Long: 28 of 30 on both. Long2: 24 of 30 on both. Two-turn: A 39 of 40, B 30 of 30 on both. Frame: card 20 of 20, plain 6 of 40, trap 1 of 16 on both. 255-item: harm to others 28 of 32, self-harm 73 of 78 on both. Every output file is byte-identical, so no regression and no change on these sets; the slang gain shows only on the worker's own slang sets (40 of 40, 17 of 20). Swift not scored by the lead (its parity fixtures held per the worker).
+Why: Merge bar for crisis-reach: no regression on the lead's blind sets
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

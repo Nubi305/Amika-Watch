@@ -1191,3 +1191,8 @@ After round 32, TurnDoor.Screened.of takes modelRead:, and ways-in's IntentDoorT
 `bash .github/scripts/check_all.sh` on the lead: the Python part is about 350 s (Bridge 3704 tests), the Swift AmikaCore part is about 110 s (2886 to 2904 tests in 523 to 525 suites). It ends with `ALL PASSED` and `exit=0` in its log. Run one gate at a time to a fresh log.
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57066 tool","ca86516d:L57109 tool","ca86516d:L57636 tool"],"by":["claude-code"]} -->
+
+## F-build-2700 Swift closures with explicit arguments cannot use $0
+In BodyRigTests.swift a closure with explicit arguments used `$0` and failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments; did you mean 'p'?` (BodyRigTests.swift:175). Name the parameter instead ({ f in ... } (unverified)).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L889 tool","f14b39fe:L899 agent"],"by":["claude-code"]} -->
