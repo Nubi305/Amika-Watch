@@ -195,8 +195,8 @@ public struct BodyPose: Sendable, Equatable {
     public var skirtSwing: Double
     /// What she is doing now (tests and VoiceOver; nil: nothing in particular).
     public var fidget: BodyFidget?
-    /// The arm gesture she is making (BodyGesture.swift), if any.
-    public var gesture: GestureNow? = nil
+    /// The whole-figure clip she is playing (BodyClip.swift), if any.
+    public var clip: ClipNow? = nil
 
     public init(hipX: Double = 0, hipDrop: Double = 0, weight: Double = 0, torsoRoll: Double = 0, breath: Double = 0,
                 leanIn: Double = 0, arms: ArmPose = .rest, hairSwing: Double = 0, sleeveSwingLeft: Double = 0,
@@ -257,12 +257,16 @@ public struct BodyLife: Sendable, Equatable {
     private var fidget: BodyFidget?
     private var fidgetAt: TimeInterval = -.infinity
     private var stretched = false
-    // Gestures (BodyGesture.swift): their own random stream, so adding them left the weight and fidget draws alone.
-    private var gestureRandom: AliveRandom
-    private var nextGestureAt: TimeInterval
-    private var gesture: BodyGesture?
-    private var gestureAt: TimeInterval = -.infinity
+    // Clips (BodyClip.swift): their own random stream, so adding them left the weight and fidget draws alone.
+    private var clipRandom: AliveRandom
+    private var clip: BodyClipName?
+    private var clipAt: TimeInterval = -.infinity
+    private var clipLength: TimeInterval = 0
+    private var nextClipAllowed: TimeInterval
+    private var cued: (cue: BodyCue, at: TimeInterval)?
     private var lastState: PetState?
+    /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
+    public var clipLengths: [BodyClipName: TimeInterval] = [:]
     private var started: TimeInterval?
     private var last: TimeInterval?
     private var attention: (x: Double, y: Double, at: TimeInterval)?
@@ -285,17 +289,18 @@ public struct BodyLife: Sendable, Equatable {
 
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed ^ 0xB0D7)
-        gestureRandom = AliveRandom(seed: seed ^ 0x6E57)
+        clipRandom = AliveRandom(seed: seed ^ 0x6E57)
         nextWeightAt = start + 2
         nextFidgetAt = start + 6
-        nextGestureAt = start + 5
+        nextClipAllowed = start
     }
 
     public static func == (a: BodyLife, b: BodyLife) -> Bool {
         a.random == b.random && a.nextWeightAt == b.nextWeightAt && a.nextFidgetAt == b.nextFidgetAt
             && a.fidget == b.fidget && a.fidgetAt == b.fidgetAt && a.last == b.last && a.weight == b.weight
             && a.hair == b.hair && a.skirt == b.skirt && a.attention?.at == b.attention?.at
-            && a.gestureRandom == b.gestureRandom && a.gesture == b.gesture && a.gestureAt == b.gestureAt
+            && a.clipRandom == b.clipRandom && a.clip == b.clip && a.clipAt == b.clipAt && a.cued?.at == b.cued?.at
+            && a.clipLengths == b.clipLengths
     }
 
     /// Back to rest at once (a calm still); the next frame eases from there.
@@ -308,7 +313,8 @@ public struct BodyLife: Sendable, Equatable {
         lean.snap(0)
         for k in [\BodyLife.hair, \BodyLife.sleeveL, \BodyLife.sleeveR, \BodyLife.skirt] { self[keyPath: k].snap(0) }
         fidget = nil
-        gesture = nil
+        clip = nil
+        cued = nil
         last = nil
         lastHeadX = nil; lastHipX = nil; lastHandLX = nil; lastHandRX = nil
     }
@@ -316,6 +322,13 @@ public struct BodyLife: Sendable, Equatable {
     /// A touch at (x, y), each -1...1 across her frame (x right, y down): she looks there for a moment.
     public mutating func attend(x: Double, y: Double, at t: TimeInterval) {
         attention = (min(1, max(-1, x)), min(1, max(-1, y)), t)
+        cue(.touched, at: t)
+    }
+
+    /// Something a gesture can answer (BodyCue): she plays a clip for it soon, if the pack has one, none is playing
+    /// and the last started 20–40 s ago or more. A cue not taken within `cueWait` is dropped.
+    public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
+        cued = (cue, t)
     }
 
     /// Where a recent touch draws her gaze, or nil (no touch, or it is over).
@@ -330,14 +343,19 @@ public struct BodyLife: Sendable, Equatable {
         return (f, (t - fidgetAt) / f.duration)
     }
 
-    /// The gesture she is making at `t`, else nil.
-    public func gestureNow(at t: TimeInterval) -> GestureNow? {
-        guard let g = gesture, t >= gestureAt, t < gestureAt + g.duration else { return nil }
-        return GestureNow(gesture: g, elapsed: t - gestureAt, duration: g.duration)
+    /// The clip she is playing at `t`, else nil.
+    public func clipNow(at t: TimeInterval) -> ClipNow? {
+        guard let c = clip, t >= clipAt, t < clipAt + clipLength else { return nil }
+        return ClipNow(name: c, elapsed: t - clipAt)
     }
 
+    /// At most one clip in this many seconds (start to start), and a cue waits this long for one.
+    public static let clipEvery: ClosedRange<Double> = 20...40
+    public static let cueWait: TimeInterval = 3
+
     /// A weight shift that a move rides on (POSE_RULES.md: every gesture rides a weight shift): to `side` (else the
-    /// other leg), held until the move ends.
+    /// other leg), held until the move ends. A clip holds the weight where it is instead (it starts and ends on the
+    /// idle body as it was).
     private mutating func ride(side: Double?, at start: TimeInterval, until end: TimeInterval) {
         let s = side ?? (weightTarget == 0 ? (random.unit() < 0.5 ? -1 : 1) : -(weightTarget < 0 ? -1.0 : 1.0))
         weightTarget = s * random.uniform(Self.weightShare)
@@ -366,7 +384,6 @@ public struct BodyLife: Sendable, Equatable {
         // Long unseen (an app suspended for hours): plan from now rather than replaying every missed move.
         if t - nextWeightAt > BlinkSchedule.catchUp { nextWeightAt = t }
         if t - nextFidgetAt > BlinkSchedule.catchUp { nextFidgetAt = t + 2 }
-        if t - nextGestureAt > BlinkSchedule.catchUp { nextGestureAt = t + 2 }
 
         // Weight shifts (contrapposto), slower and rarer when sleepy.
         while t >= nextWeightAt {
@@ -385,7 +402,7 @@ public struct BodyLife: Sendable, Equatable {
             nextFidgetAt = t + BodyFidget.stretch.duration + random.uniform(Self.fidgetEvery)
         }
         while t >= nextFidgetAt {
-            if quiet, gestureNow(at: nextFidgetAt) == nil {
+            if quiet, clipNow(at: nextFidgetAt) == nil {
                 let pool: [BodyFidget] = [.hairTuck, .clasp, .lookAround, .clasp, .hairTuck]
                 let f = pool[min(pool.count - 1, Int(random.unit() * Double(pool.count)))]
                 fidget = f
@@ -397,24 +414,28 @@ public struct BodyLife: Sendable, Equatable {
         var current = fidgetNow(at: t)
         if !quiet, current != nil { current = nil; fidget = nil }   // a turn starts: the fidget gives way
 
-        // Gestures from her mood and her talk (BodyGesture.pool), each on a weight shift. A new state with gestures
-        // brings one soon; none in a care turn or while her hand is raised for you.
-        let pool = care || PetLook.of(state).extra == .raisedHand ? [] : BodyGesture.pool(for: state)
-        if let before = lastState, before != state, !pool.isEmpty {
-            nextGestureAt = min(nextGestureAt, t + gestureRandom.uniform(0.5...1.5))
-        }
+        // Clips (BodyClip.swift): a cue (a greeting, a touch, thanks, thinking...) plays one the pack draws, at most
+        // one every 20–40 s, none in a care turn. Thinking is a cue of its own as she starts it.
+        if state == .thinking, let before = lastState, before != .thinking { cue(.thinking, at: t) }
         lastState = state
-        while t >= nextGestureAt {
-            if !pool.isEmpty, fidgetNow(at: nextGestureAt) == nil, gestureNow(at: nextGestureAt) == nil {
-                let g = pool[min(pool.count - 1, Int(gestureRandom.unit() * Double(pool.count)))]
-                gesture = g
-                gestureAt = nextGestureAt
-                ride(side: g.weightSide, at: gestureAt, until: gestureAt + g.duration)
+        if clipNow(at: t) == nil { clip = nil }
+        if let c = cued, care || t - c.at > Self.cueWait || t < c.at { cued = nil }
+        if let c = cued, clip == nil, t >= nextClipAllowed {
+            let choices = c.cue.clips.filter { clipLengths[$0] != nil }
+            if !choices.isEmpty {
+                let name = choices[min(choices.count - 1, Int(clipRandom.unit() * Double(choices.count)))]
+                clip = name
+                clipAt = t
+                clipLength = clipLengths[name] ?? 0
+                nextClipAllowed = t + clipRandom.uniform(Self.clipEvery)
+                nextWeightAt = max(nextWeightAt, t + clipLength)
+                fidget = nil
+                current = nil
             }
-            nextGestureAt += gestureRandom.uniform(BodyGesture.every(for: state)) / energy
+            cued = nil
         }
-        var moving = gestureNow(at: t)
-        if pool.isEmpty, moving != nil { moving = nil; gesture = nil }
+        if care { clip = nil }
+        let playing = clipNow(at: t)
 
         // Where the hands go: the state's pose (a raised hand), else the fidget's, eased in and out at its ends.
         let base = BodyPose.still(state)
@@ -428,18 +449,8 @@ public struct BodyLife: Sendable, Equatable {
             targetR = base.handRight.mix(pose.right, k)
             if k > 0.5 { (shapeL, shapeR) = f.arms.hands }
         }
-        if let g = moving {
-            let k = g.reach
-            var pose = g.gesture.targets
-            if g.gesture == .wave { pose.right.x += 7 * sin(2 * .pi * 2.2 * g.elapsed) * k }
-            targetL = base.handLeft.mix(pose.left, k)
-            targetR = base.handRight.mix(pose.right, k)
-            if k > 0.5 { (shapeL, shapeR) = g.gesture.hands }
-        }
-
         if care {
             weightTarget = 0
-            gesture = nil
             attention = nil
         }
 
@@ -473,7 +484,7 @@ public struct BodyLife: Sendable, Equatable {
         pose.handRight = VPoint(handRX.value, handRY.value)
         pose.handShapeLeft = shapeL
         pose.handShapeRight = shapeR
-        pose.gesture = moving
+        pose.clip = playing
         return pose
     }
 

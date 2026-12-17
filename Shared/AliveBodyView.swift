@@ -66,7 +66,8 @@ struct AliveBodyView: View {
                                                                            conditions: conditions))
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
-            let alive = box.frame(at: context.date, state: state, conditions: conditions)
+            let alive = box.frame(at: context.date, state: state, conditions: conditions,
+                                  clips: AliveArtLibrary.shared.art?.manifest.clipLengths)
             let pet = PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: alive.state,
                                   reduceMotion: alive.still || AliveDebug.testing)
             // Her own art when the pack has a body (art/MANIFEST.md "Body", D-2701); else the drawn body.
@@ -147,7 +148,7 @@ enum BodySprites {
                                Double((size.height - CGFloat(view.height) * k) / 2)))
         #endif
         for item in items {
-            // An arm a gesture clip has fully taken the place of (BodyGesture.swift).
+            // The idle body under a clip that is fully in (BodyClip.swift).
             if item.draw.opacity <= 0 { continue }
             let t = item.draw.transform, r = item.draw.rect
             #if !os(watchOS)
@@ -170,12 +171,21 @@ enum BodySprites {
             layer.opacity = context.opacity * item.draw.opacity
             layer.concatenate(CGAffineTransform(a: CGFloat(t.a), b: CGFloat(t.b), c: CGFloat(t.c), d: CGFloat(t.d),
                                                 tx: CGFloat(t.tx), ty: CGFloat(t.ty)))
-            if r.width == 0 && r.height == 0 {
-                // A gesture drawing given without a size: the image's own size, at its corner.
-                let resolved = layer.resolve(item.image)
-                layer.draw(resolved, in: CGRect(origin: CGPoint(x: r.x, y: r.y), size: resolved.size))
+            let rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
+            if item.draw.feather > 0 {
+                // Her live head on a clip: its bottom edge fades to clear over `feather` canvas pixels, into the
+                // clip's hair and neck (art/bodyrig.py's _feathered draws the same).
+                let band = min(CGFloat(item.draw.feather), rect.height)
+                layer.drawLayer { head in
+                    head.draw(item.image, in: rect)
+                    head.blendMode = .destinationOut
+                    head.fill(Path(CGRect(x: rect.minX, y: rect.maxY - band, width: rect.width, height: band)),
+                              with: .linearGradient(Gradient(colors: [.clear, .black]),
+                                                    startPoint: CGPoint(x: rect.midX, y: rect.maxY - band),
+                                                    endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
+                }
             } else {
-                layer.draw(item.image, in: CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
+                layer.draw(item.image, in: rect)
             }
         }
     }

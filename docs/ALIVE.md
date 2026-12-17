@@ -120,26 +120,26 @@ Contrapposto, from docs/research/POSE_RULES.md, in `BodyLife` (AmikaCore AliveBo
   as the hips; the sign is flipped.)
 - Not done: her torso does not lean toward the relaxed side, beyond the shoulder tilt; with a rigid painted torso
   the waist must meet the skirt.
-- Every move with her arms rides a weight shift: a fidget or a gesture moves her weight to a leg (a gesture's own,
-  for the hand on a hip: that hip goes out) and no other shift comes until it ends.
+- Each arm fidget moves her weight to a leg and holds it there until it ends. A clip holds her weight where it was,
+  so it ends on the idle body as it began.
 
-Gestures (`BodyGesture`, AmikaCore BodyGesture.swift), from her mood and her talk:
+Gestures are whole-figure clips (`BodyClip.swift`; art/MANIFEST.md "Clips"). The person turned down every arm-only
+gesture, drawn arm sprites included ("they don't look real"), and approved her whole figure redrawn per pose, so:
 
-| she is | she may | every |
-| --- | --- | --- |
-| idle | hand on hip (either), both hands on hips, touching her hair, hand at chin | 8–18 s |
-| happy | wave, hand to chest, hands on hips, hand on hip | 8–18 s |
-| talking | hand to chest, hand on hip, hand at chin | 5–10 s |
-| thinking, listening | hand at chin | 8–18 s |
-| sad | hand to chest | 8–18 s |
+- A clip's frames take the place of her body while it plays, fading in over the idle body and back out.
+- Her live head (blinks, lip sync, expressions, head turn) is drawn on each frame at its neck point, feathered into
+  the clip's hair and neck: her face stays the pack's and keeps talking while she gestures.
+- What brings one (`BodyCue`): a greeting (wave); a touch or thanks (hand to chest); shy (hair tuck or hands clasped);
+  teased (hair tuck or hands on hips); playful (hands on hips); thinking or asking you back (hand at chin); "I don't
+  know" (shrug). Words come from her reply and what was said before it (`BodyCue.of`, English, whole words);
+  thinking from her state; a touch from `attend`. The iPhone and the Mac cue from each new reply in Chat.
+- At most one every 20–40 s; a cue waits at most 3 s; none in a care turn; none as a calm still (Reduce Motion,
+  Always On, Low Power).
+- Her painted (skinned) arms keep to small sways: shoulder −6…+4°, elbow 0…10° as drawn. Bigger moves are clips.
 
-A new mood with gestures brings one in 0.5–1.5 s; none while a fidget plays, under care or with a raised hand, and a
-mood without them ends the one playing. Her drawn hands reach the gesture's place in the first fifth and leave in the
-last. When the pack has a clip for it (art/MANIFEST.md, Gestures), the clip's drawings take the place of that arm,
-crossfading from the painted arm and back; `art/bodyrig.py render` draws the same.
-
-Tested on Linux in AmikaCore (BodyGestureTests, BodyRigFramesTests) and art/test_bodyrig.py, with made-up drawings
-only. Not measured: frame time (BodyFrameProbe needs the Compile and a pack with clips), and how it looks on a device.
+Tested on Linux in AmikaCore (BodyClipTests, BodyRigFramesTests) and art/test_bodyrig.py, with made-up frames only.
+Not measured: frame time (BodyFrameProbe needs the Compile and a pack with clips), and how it looks on a device. The
+apps' wiring (the feathered head, the cues from Chat) compiles only on the lead's Compile.
 
 ### Her skinned arms (step 4)
 

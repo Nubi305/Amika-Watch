@@ -269,25 +269,29 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
 - Cutting: cut each part with a little overlap at its joints (a round end), so no gap opens as it turns.
   `art/bodyrig.py --skinned-arms` cuts each arm whole instead.
 
-## Gestures (optional): drawn key poses for her arms
+## Clips (optional): her gestures as whole-figure frames
 
 ```
-"gestures": [
-  {"name": "hip_right", "side": "right", "fade_in": 4, "fade_out": 4,
-   "frames": [{"file": "g_hip_1.png", "x": 300, "y": 280, "hold": 2}, {"file": "g_hip_2.png", "x": 300, "y": 280, "hold": 3}]}
+"clips": [
+  {"name": "wave", "canvas": {"width": 1200, "height": 2000}, "fade_in": 4, "fade_out": 4, "feather": 12,
+   "frames": [{"file": "clip_wave_000.png", "hold": 2}, {"file": "clip_wave_001.png", "hold": 1}],
+   "neck_track": [{"x": 600, "y": 470, "angle": 0}, {"x": 604, "y": 471, "angle": 2}]}
 ]
 ```
 
-- A gesture is 4–6 drawings played anime-style at 24 fps, each held `hold` frames (1–6; 2–3 reads best), at most 12.
-  `x`, `y` (and optionally `width`, `height`; else the drawing's own size) place it on the canvas; it rides her torso.
-- `name` is one of `hip_left`, `hip_right`, `hips` (both hands on hips), `chest` (hand to chest), `hair` (touching
-  her hair), `chin` (hand at chin), `wave`. `side` (`left`, `right`, `both`) is the arm it takes the place of: while
-  it plays, that arm's parts (rigid or skinned) fade out over `fade_in` frames as the clip fades in, and back over
-  `fade_out` (0–24).
-- The drawings play forward, the last is held while she holds the gesture, then they play backward on the way out.
-  `loop_from` (a wave) repeats the drawings from that one on instead of holding the last.
-- The director picks the gesture from her mood and her talk (`BodyGesture.pool`); a pack without a clip for it
-  still moves her drawn hands there.
+- A clip is her whole figure redrawn per pose: a key pose, a few in-betweens and the frames between them, played at
+  24 fps, each frame held `hold` frames (1–6), at most 240 frames. Each frame is a PNG of `canvas` size, drawn over
+  the pack's whole canvas (scaled if the sizes differ). Needs `body`.
+- `neck_track`, one per frame, in the clip's pixels: where her neck is and how far her head turns there (degrees,
+  clockwise on screen, at most ±45). Her live head (the `body` head parts, with blinks, lip sync, expressions and
+  head turn) is drawn on top with its neck there, so her face stays the pack's face and keeps talking. Its bottom
+  `feather` pixels (0–64, default 12) fade into the clip's hair and neck.
+- `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
+  underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
+- `name`, and when the director plays it: `wave` (a greeting), `chest` (touched, thanked), `hair` (a hair tuck: shy,
+  teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
+  `clasped` (hands clasped: shy). At most one clip every 20–40 s; none in a care turn; none with Reduce Motion, Always
+  On or Low Power. A pack without a clip for the moment plays nothing.
 
 ## Example
 

@@ -24,6 +24,9 @@ public struct ArmSkin: Sendable, Equatable {
     /// positive elbow bends it (hand on hip ≈ shoulder −38°, elbow +80°). Zero is exactly the painting.
     public static let shoulderRange = -45.0...20.0
     public static let elbowRange = 0.0...100.0
+    /// How far her painted arm moves as drawn: small sways only (degrees, as above). Bigger moves are clips.
+    public static let swayShoulder = -6.0...4.0
+    public static let swayElbow = 0.0...10.0
     /// Canvas pixels.
     public static let torsoFade = 16.0
     public static let elbowBlend = 34.0
@@ -225,6 +228,8 @@ extension AliveManifest.BodyRig {
         torsoPart.bone = "torso"
         let torso = transform(for: torsoPart, joints: posed)
         let a = skin.angles(rest: .rest, posed: posed)
-        return skin.bones(torso: torso, shoulderDeg: a.shoulder, elbowDeg: a.elbow)
+        // Drawn, the painted arm keeps to small sways (the lead, step 5: big moves are whole-figure clips).
+        return skin.bones(torso: torso, shoulderDeg: ArmSkin.clamp(a.shoulder, ArmSkin.swayShoulder),
+                          elbowDeg: ArmSkin.clamp(a.elbow, ArmSkin.swayElbow))
     }
 }

@@ -158,6 +158,26 @@ enum AliveCue {
         nodSerial += 1
         nodDate = date
     }
+
+    /// `AliveCue.gesture(.greeting)`: something a whole-figure gesture can answer (AmikaCore BodyCue). Faces whose pack
+    /// draws a clip for it play one (at most one every 20–40 s; never in care or as a calm still); a cue older than
+    /// three seconds is not acted on later.
+    private(set) static var gestureSerial = 0
+    private(set) static var gestureCue: BodyCue?
+    private(set) static var gestureDate = Date.distantPast
+
+    static func gesture(_ cue: BodyCue, at date: Date = Date()) {
+        gestureSerial += 1
+        gestureCue = cue
+        gestureDate = date
+    }
+
+    /// A new line in a chat: her reply (with what the person said before it) cues a gesture when its words call for
+    /// one (BodyCue.of). Not for a care turn, and not for old lines loaded from history.
+    static func chatLine(heard: String?, reply: String, care: Bool, at date: Date) {
+        guard !care, Date().timeIntervalSince(date) < 10, let cue = BodyCue.of(heard: heard, reply: reply) else { return }
+        gesture(cue)
+    }
 }
 
 /// Holds one face's director across frames (a TimelineView body is re-evaluated, the director must persist).
@@ -168,10 +188,20 @@ final class AliveDirectorBox {
     var onFrame: (@MainActor (TimeInterval) -> Void)?
     /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
     private var nodSeen = AliveCue.nodSerial
+    private var gestureSeen = AliveCue.gestureSerial
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
-    func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil) -> AliveFrame {
+    /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
+               clips: [BodyClipName: TimeInterval]? = nil) -> AliveFrame {
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
+        if gestureSeen != AliveCue.gestureSerial {
+            gestureSeen = AliveCue.gestureSerial
+            if let cue = AliveCue.gestureCue, date.timeIntervalSince(AliveCue.gestureDate) < BodyLife.cueWait {
+                director.cue(cue, at: date.timeIntervalSinceReferenceDate)
+            }
+        }
         if nodSeen != AliveCue.nodSerial {
             nodSeen = AliveCue.nodSerial
             if date.timeIntervalSince(AliveCue.nodDate) < 1 {

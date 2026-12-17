@@ -338,6 +338,9 @@ def part_transform(rig: dict, part: dict, posed: dict, rest: dict, skeleton_wais
 
 SHOULDER_RANGE = (-45.0, 20.0)
 ELBOW_RANGE = (0.0, 100.0)
+# As drawn, the painted arm keeps to small sways (ArmSkin.swayShoulder, swayElbow); big moves are whole-figure clips.
+SWAY_SHOULDER = (-6.0, 4.0)
+SWAY_ELBOW = (0.0, 10.0)
 TORSO_FADE = 16.0
 ELBOW_BLEND = 34.0
 SKIN_TOLERANCE = 0.75
@@ -489,37 +492,21 @@ def drawn_patches(layers: dict, look: dict) -> list[tuple[dict, float]]:
     return [(p, o) for p, o in out if o > 0.004]
 
 
-GESTURE_FPS = 24.0
+CLIP_FPS = 24.0
+CLIP_FEATHER = 12.0
 
 
-def clip_bones(clip: dict) -> list[str]:
-    """The arm parts a gesture clip takes the place of (GestureClip.armBones)."""
-    sides = ["left", "right"] if clip["side"] == "both" else [clip["side"]]
-    return [f"{b}_{s}" for s in sides for b in ("upper_arm", "forearm", "hand", "arm")]
-
-
-def play_clip(clip: dict, elapsed: float, duration: float):
-    """The drawing shown and how solid the clip is, `elapsed` seconds into a gesture held `duration`
-    (GestureClip.play): forward, the last held (or the loop repeated), then backward on the way out."""
+def play_clip(clip: dict, elapsed: float):
+    """The frame shown and how solid the clip is over the idle body, `elapsed` seconds in (BodyClip.play): its frames
+    once through, fading in over `fade_in` frames and out over `fade_out`; None once over."""
     frames = clip.get("frames") or []
-    if not frames:
-        return None
-    total = max(1, math.floor(duration * GESTURE_FPS))
-    f = math.floor(elapsed * GESTURE_FPS)
-    if f < 0 or f >= total:
-        return None
     holds = [max(1, fr["hold"]) for fr in frames]
-    at, length = min(f, total - 1 - f), sum(holds)
-    if at >= length:
-        start = clip.get("loop_from")
-        if start is not None and 0 <= start < len(frames) - 1:
-            loop = sum(holds[start:])
-            at = length - loop + (at - length) % loop
-        else:
-            at = length - 1
+    total, f = sum(holds), math.floor(elapsed * CLIP_FPS)
+    if not frames or f < 0 or f >= total:
+        return None
     index, edge = len(frames) - 1, 0
     for i, h in enumerate(holds):
-        if at < edge + h:
+        if f < edge + h:
             index = i
             break
         edge += h
@@ -529,45 +516,65 @@ def play_clip(clip: dict, elapsed: float, duration: float):
     return index, min(ramp(clip.get("fade_in"), f), ramp(clip.get("fade_out"), total - 1 - f))
 
 
+def head_on_clip(idle, rig: dict, clip: dict, shown, canvas: dict):
+    """Her live head on a clip frame (AliveManifest.headOnClip): its neck on the frame's neck point, turned by its
+    angle, mixed with the idle head by how solid the clip is."""
+    neck = _pt(rig["joints"], "neck")
+    if neck is None or shown[0] >= len(clip["neck_track"]):
+        return tuple(idle)
+    n = clip["neck_track"][shown[0]]
+    at = (n["x"] * canvas["width"] / clip["canvas"]["width"], n["y"] * canvas["height"] / clip["canvas"]["height"])
+    live = apply(idle, neck)
+    on_clip = then(then(then(tuple(idle), translation(-live[0], -live[1])), rotation(n["angle"])), translation(*at))
+    k = shown[1]
+    return tuple(i + (o - i) * k for i, o in zip(idle, on_clip))
+
+
 def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
-              gestures: list[dict] | None = None) -> list[dict]:
+              clips: list[dict] | None = None, canvas: dict | None = None) -> list[dict]:
     """Everything drawn for her body this frame, bottom first, the face patches right after the last head part and
-    moved with it, and a gesture clip's drawing (riding the torso) in place of the arm it replaces
-    (AliveManifest.bodyDrawList)."""
+    moved with it (AliveManifest.bodyDrawList). While a clip plays: the idle body whole under it while it fades in,
+    then gone; the clip frame over the canvas; her head parts and face on top at the frame's neck point, feathered."""
     heads = [i for i, part in enumerate(rig["parts"]) if part["bone"] == "head"]
     last_head = heads[-1] if heads else None
-    playing, replaced, clip_after = None, [], None
-    g = posed.get("gesture")
-    clip = next((c for c in gestures or [] if g and c["name"] == g["name"]), None)
-    if clip is not None:
-        shown = play_clip(clip, g["elapsed"], g["duration"])
+    playing = None
+    c = posed.get("clip")
+    clip = next((x for x in clips or [] if c and x["name"] == c["name"]), None)
+    if clip is not None and canvas is not None:
+        shown = play_clip(clip, c["elapsed"])
         if shown is not None:
-            playing, replaced = (clip, shown), clip_bones(clip)
-            arms = [i for i, part in enumerate(rig["parts"]) if part["bone"] in replaced]
-            torsos = [i for i, part in enumerate(rig["parts"]) if part["bone"] == "torso"]
-            clip_after = arms[-1] if arms else (torsos[-1] if torsos else None)
-    out = []
+            playing = (clip, shown)
+    idle_opacity = 1.0 if playing is None or playing[1][1] < 1 else 0.0
+    out, head = [], []
     for i, part in enumerate(rig["parts"]):
         t = part_transform(rig, part, posed, rest, skeleton_waist)
-        faded = 1 - playing[1][1] if playing and part["bone"] in replaced else 1.0
+        is_head = part["bone"] == "head"
+        if playing and is_head:
+            t = head_on_clip(t, rig, playing[0], playing[1], canvas)
         draw = {"file": part["file"], "x": part["x"], "y": part["y"], "width": part["width"],
-                "height": part["height"], "transform": list(t), "opacity": faded}
+                "height": part["height"], "transform": list(t), "opacity": 1.0 if is_head and playing else idle_opacity}
+        if is_head and playing:
+            draw["feather"] = playing[0].get("feather", CLIP_FEATHER)
         arm = ArmSkin.of(rig, part)
         if arm is not None:
-            draw["skin"] = [list(b) for b in arm.bones(t, *arm.angles(rest, posed))]
+            s_deg, e_deg = arm.angles(rest, posed)
+            s_deg = min(SWAY_SHOULDER[1], max(SWAY_SHOULDER[0], s_deg))
+            e_deg = min(SWAY_ELBOW[1], max(SWAY_ELBOW[0], e_deg))
+            draw["skin"] = [list(b) for b in arm.bones(t, s_deg, e_deg)]
             draw["arm"] = arm
-        out.append(draw)
-        if i == clip_after:
-            frame = playing[0]["frames"][playing[1][0]]
-            torso = part_transform(rig, {**part, "bone": "torso"}, posed, rest, skeleton_waist)
-            out.append({"file": frame["file"], "x": frame["x"], "y": frame["y"], "width": frame.get("width") or 0,
-                        "height": frame.get("height") or 0, "transform": list(torso), "opacity": playing[1][1]})
+        (head if is_head and playing else out).append(draw)
         if i != last_head:
             continue
-        for patch, opacity in drawn_patches(layers, posed.get("look") or {"eyes": "open", "brows": "none",
-                                                                          "mouth": "closed", "blush": False}):
-            out.append({"file": patch["file"], "x": patch["x"], "y": patch["y"], "width": patch["width"],
-                        "height": patch["height"], "transform": list(t), "opacity": opacity})
+        face = [{"file": patch["file"], "x": patch["x"], "y": patch["y"], "width": patch["width"],
+                 "height": patch["height"], "transform": list(t), "opacity": opacity}
+                for patch, opacity in drawn_patches(layers, posed.get("look") or {"eyes": "open", "brows": "none",
+                                                                                   "mouth": "closed", "blush": False})]
+        (head if playing else out).extend(face)
+    if playing:
+        frame = playing[0]["frames"][playing[1][0]]
+        out.append({"file": frame["file"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
+                    "transform": list(IDENTITY), "opacity": playing[1][1]})
+        out.extend(head)
     return out
 
 
@@ -576,8 +583,8 @@ def render_frame(draws: list[dict], images: dict[str, Image.Image], size: tuple[
     canvas = Image.new("RGBA", size, (0, 0, 0, 0))
     for d in draws:
         im = images.get(d["file"])
-        if im is not None and d["width"] == 0 and d["height"] == 0:
-            d = {**d, "width": im.width, "height": im.height}     # a gesture drawing at its own size
+        if im is not None and d.get("feather"):
+            im = _feathered(im, d["feather"] * im.height / max(1e-9, d["height"]))
         if im is None or d["width"] <= 0 or d["height"] <= 0:
             continue
         if d.get("arm") is not None and d.get("skin"):
@@ -594,6 +601,15 @@ def render_frame(draws: list[dict], images: dict[str, Image.Image], size: tuple[
             layer.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
         canvas.alpha_composite(layer)
     return canvas
+
+
+def _feathered(im: Image.Image, band: float) -> Image.Image:
+    """The image's bottom `band` pixels fading to clear (her live head melting into a clip's hair and neck)."""
+    rgba = np.array(im, np.float32)
+    y = np.arange(im.height, dtype=np.float32) + 0.5
+    ramp = np.clip((im.height - y) / max(band, 1e-9), 0, 1)
+    rgba[:, :, 3] *= ramp[:, None]
+    return Image.fromarray(rgba.round().astype(np.uint8), "RGBA")
 
 
 def _skinned_layer(d: dict, im: Image.Image, size: tuple[int, int]) -> Image.Image:
@@ -645,7 +661,8 @@ def render_main(argv: list[str]) -> int:
     images: dict[str, Image.Image] = {}
     args.out.mkdir(parents=True, exist_ok=True)
     for n, posed in enumerate(poses["frames"]):
-        draws = draw_list(rig, layers, posed, poses["rest"], poses["skeleton_waist"], manifest.get("gestures"))
+        draws = draw_list(rig, layers, posed, poses["rest"], poses["skeleton_waist"], manifest.get("clips"),
+                          manifest.get("canvas"))
         for d in draws:
             if d["file"] not in images and (args.parts / d["file"]).exists():
                 images[d["file"]] = Image.open(args.parts / d["file"]).convert("RGBA")

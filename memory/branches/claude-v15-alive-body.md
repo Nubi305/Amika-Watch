@@ -145,3 +145,9 @@ Why: Step 5 of alive-body, from the lead's D-599 and POSE_RULES.md
 art/test_groups.py test_every_manifest_md_example_is_valid runs json.loads on every ```json block in art/MANIFEST.md and asserts validate_manifest passes. A new gestures snippet tagged ```json (starting with "gestures": [) made the test fail (FAILED art/test_groups.py::test_every_manifest_md_example_is_valid - json.dec...). Fix that worked: make the fragment a plain ``` block with no json tag; the test then passed (1 passed, 69 deselected).
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2689 agent","f14b39fe:L2691 tool","f14b39fe:L2696 agent","f14b39fe:L2697 tool","f14b39fe:L2708 tool"],"by":["claude-code"]} -->
+
+## D-2711 Gestures are whole-figure clips with her live head on top; painted arms only sway
+Supersedes the arm-sprite part of D-2710. Manifest 'clips': name (wave, chest, hair, chin, shrug, hips, clasped), frames {file, hold}, canvas, neck_track {x,y,angle} per frame, fade_in, fade_out, feather (default 12). While one plays: idle body whole underneath during the fade-in, then hidden; the clip frame over the canvas; the body's head parts and face on top with their neck on the frame's neck point (lerped from the idle head by the fade), bottom edge feathered. BodyCue (greeting, touched, thanked, shy, teased, playful, thinking, askBack, dontKnow) from BodyCue.of(heard:reply:), state thinking and attend(); at most one clip every 20-40 s, cue waits 3 s, none in care or calm. Skinned arms clamped as drawn to shoulder -6..+4, elbow 0..10. Contrapposto unchanged.
+Why: The lead re-aimed step 5 on 2026-12-17: the person rejected arm-only gestures, approved whole-figure redraws
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

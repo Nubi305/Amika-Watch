@@ -339,6 +339,18 @@ public struct AliveDirector: Sendable, Equatable {
         body.attend(x: x, y: y, at: t)
     }
 
+    /// Something a gesture can answer (BodyCue: a greeting, thanks, shyness...): she plays a whole-figure clip for it
+    /// if the pack draws one (`clipLengths`), at most one every 20–40 s, never in a care turn or as a calm still.
+    public mutating func cue(_ cue: BodyCue, at t: TimeInterval) {
+        body.cue(cue, at: t)
+    }
+
+    /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: she plays none.
+    public var clipLengths: [BodyClipName: TimeInterval] {
+        get { body.clipLengths }
+        set { body.clipLengths = newValue }
+    }
+
     /// Late at night her lids are heavier while she is idle: the most her eyes open (1 = no limit).
     public static func sleepyLids(hour: Double?, state: PetState) -> Double {
         guard DayEnergy.isLate(hour: hour), BodyLife.fidgets(in: state) else { return 1 }
