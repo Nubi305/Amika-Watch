@@ -11,6 +11,9 @@ enum PhoneFacts {
     static let timeout: TimeInterval = 8
     private static let session = URLSession(configuration: .ephemeral)
 
+    /// The lead's review, SHOULD 2: an answer or a refusal, and the page's words marked as fetched.
+    static func result(_ ask: FactAsk) async -> HandsErrandResult { HandsFacts.result(await line(ask)) }
+
     static func line(_ ask: FactAsk) async -> String {
         guard let search = HandsFacts.searchURL(ask) else { return HandsFacts.unavailable }
         switch await fetch(search) {

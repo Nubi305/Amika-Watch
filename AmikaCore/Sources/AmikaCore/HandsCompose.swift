@@ -9,7 +9,7 @@ import Foundation
 
 /// What a message or call order asks.
 public struct ComposeOrder: Codable, Sendable, Equatable {
-    public enum Kind: String, Codable, Sendable { case message, call }
+    public enum Kind: String, Codable, Sendable { case message, call, facetime }
     public var kind: Kind
     /// Who, as they said it: "Sam", "mom", "555 0100".
     public var to: String
@@ -39,6 +39,8 @@ public struct ComposeContact: Sendable, Equatable {
 public enum HandsCompose {
     public static let cannotText = "This iPhone can't send messages."
     public static let cannotCall = "This iPhone can't make calls."
+    /// The lead's review, SHOULD 4: asked from the Watch (or with the iPhone locked), nothing is shown unseen.
+    public static let openIPhone = "Open Amika on your iPhone and ask me again: I can only bring that up while it's open."
     public static let contactsDenied = "I need access to your contacts to find them by name; you can allow it for Amika in Settings."
     public static let maxBody = 300
 
@@ -80,7 +82,9 @@ public enum HandsCompose {
                 body = (r.location == NSNotFound ? b : (s as NSString).substring(with: r)).trimmingCharacters(in: .whitespaces)
                 if body?.isEmpty == true { body = nil }
             }
-            return ComposeOrder(kind: kind, to: name, body: body.map { String($0.prefix(maxBody)) })
+            // the lead's review, NIT 8: "facetime Sam" opens FaceTime, not a phone call
+            let asked = kind == .call && low.range(of: #"\bfacetime\b"#, options: .regularExpression) != nil ? .facetime : kind
+            return ComposeOrder(kind: asked, to: name, body: body.map { String($0.prefix(maxBody)) })
         }
         return nil
     }
@@ -135,12 +139,12 @@ public enum HandsCompose {
 
     // MARK: her lines
 
-    public static func messageReady(_ name: String) -> String { "Your message to \(name) is ready; send it when you're happy with it." }
+    // The lead's review, SHOULD 3: no name read from their contacts is in her lines (they are filed in her history and
+    // reach the Mac); only the word they said themselves, already in their own turn.
+    public static let messageReady = "Your message is ready; send it when you're happy with it."
     public static func messagePickRecipient(_ said: String) -> String { "I couldn't find \(said) in your contacts; choose who it goes to in the message." }
-    public static func callAsked(_ name: String) -> String { "Calling \(name) once you confirm." }
+    public static let callAsked = "Calling once you confirm."
+    public static let facetimeAsked = "Starting FaceTime once you confirm."
     public static func notFound(_ said: String) -> String { "I couldn't find \(said) in your contacts." }
-    public static func several(_ said: String, _ names: [String]) -> String {
-        let shown = names.prefix(3).joined(separator: ", ")
-        return "You have more than one \(said) in your contacts (\(shown)); say their full name."
-    }
+    public static func several(_ said: String) -> String { "You have more than one \(said) in your contacts; say their full name." }
 }

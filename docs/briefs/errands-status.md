@@ -46,3 +46,24 @@ These need a real iPhone or the macOS Compile:
 - Wikipedia's and Open-Meteo's live answers.
 
 Every test uses made-up data and a fixed clock.
+
+## The lead's review of 4e5d5f1
+
+- **MUST 1 (means lookups after a crisis turn):**
+  - While the care hold is on (`SpeaksFirstLedger.careHold`), a place or fact ask that names a means is held. Means are heights and bridges, ropes, guns, pills and drugs, poisons, and blades.
+  - Nothing is looked up. She says one fixed line with the card's own words (`HandsVet.meansLine`), and the hold stays on through that turn.
+  - `backstop.py` gains `MEANS` and `HARM_DETAILS`, with the Swift side regenerated. A Wikipedia extract that names a means and how it harms is never read out.
+  - The card's own rule (`matches`) is unchanged, so the crisis blind-set numbers are unchanged.
+  - Measured on Linux (AmikaCore `HandsMeansCareTests`, vectors in `crisis_backstop.json`):
+    - 20 means asks after a flagged turn: 20 held.
+    - The same 20 with no flagged turn: 20 looked up, as before. A fetched page with harm in it is still never read out.
+    - 20 ordinary place and fact asks: 20 answered, with or without the hold.
+- **SHOULD 2:** an errand's answer is no longer treated as a refusal. Fetched text is filed quoted and marked with its source (`HandsErrandResult.historyLine`).
+- **SHOULD 3:** her compose lines carry no name read from their contacts.
+- **SHOULD 4:** the message sheet and the call prompt open only in a foreground scene. Otherwise she says to open the iPhone. Delete All closes a sheet she opened.
+- **SHOULD 5:** the Mac takes a calendar add, the weather, music or a message only while that tool runs without asking (`MacNeed.of(policy:)`). Otherwise the iPhone's hands take it and gate it.
+- **NITs:**
+  - `canOpenURL(tel:)` is dropped; `open` itself reports whether iOS took the URL.
+  - The music library is read off the main actor, filtered by genre and artist predicates.
+  - "facetime Sam" now opens `facetime:`.
+- **Not measured:** all of these iPhone behaviours (the sheet's foreground check, the FaceTime URL, the off-main music query) need Compile and a real iPhone.

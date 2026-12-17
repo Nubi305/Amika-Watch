@@ -62,13 +62,16 @@ public enum AgentHands {
 
     /// (what to do now, what to hold for their yes). One tool off: nothing of the reply is done. One ask first: the
     /// whole reply waits for their yes. A reply that books nothing and reads no calendar passes as it is.
+    /// A tool's gate as the hands read it: calendar.add's "ask first" is its read-back, so it runs (`gate`).
+    public static func gate(tool: String, policy: AgentPolicy) -> AgentGate {
+        let gate = policy.gate(tool)
+        return tool == "calendar.add" && gate == .ask ? .run : gate
+    }
+
     /// calendar.add's "ask first" is her read-back: the event is added only on their yes to it (HandsAfter), so it is
     /// not asked twice; off refuses the read-back and the add alike.
     public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy) -> (now: HandsReply, held: HandsReply?) {
-        let gates = tools(reply, intent: intent).map { tool -> AgentGate in
-            let gate = policy.gate(tool)
-            return tool == "calendar.add" && gate == .ask ? .run : gate
-        }
+        let gates = tools(reply, intent: intent).map { gate(tool: $0, policy: policy) }
         if gates.contains(.refuse) { return (HandsReply(text: AgentPolicy.offReply), nil) }
         if gates.contains(.ask) { return (HandsReply(text: askLine), reply) }
         return (reply, nil)

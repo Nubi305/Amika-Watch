@@ -121,8 +121,8 @@ struct HandsRound30bTests {
     @Test func actTriesEach() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let s = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
-        let start = try #require(s.range(of: "private func act(_ reply: HandsReply) async -> String? {"))
-        let end = try #require(s.range(of: "return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,", range: start.upperBound..<s.endIndex))
+        let start = try #require(s.range(of: "private func act(_ reply: HandsReply) async -> (failed: String?, answered: HandsErrandResult?) {"))
+        let end = try #require(s.range(of: "let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,", range: start.upperBound..<s.endIndex))
         let body = s[start.upperBound..<end.lowerBound]
         #expect(!body.contains("return "), "\(body)")
         #expect(body.contains("tried.append((booking, result))"))

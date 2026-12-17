@@ -66,10 +66,7 @@ final class PhoneHands {
                 triedLast = []
                 let wipes = PhoneNeedsYou.shared.wipes
                 defer { noteCouldNot(turn: turnId ?? UUID().uuidString, asked: text, byTheirWords: true, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
-                if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
-                outcomes.record(turnId, HandsOutcome.of(reply, intent: nil))
-                if let turnId { histories.answered(turnId, reply) }
-                return reply.text
+                return finish(await act(reply), reply, intent: nil, turnId: turnId)
             }
             if let words = held.read {  // their yes to a calendar read held for ask first: read it now
                 approvedRead = true
@@ -125,23 +122,39 @@ final class PhoneHands {
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
         defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
-        if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
-        outcomes.record(turnId, HandsOutcome.of(reply, intent: read?.0))
-        // "Which one should I cancel?": his next turn may answer it (round 6).
-        if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
-        if let turnId { histories.answered(turnId, reply) }
-        undoableLine = after.canUndo(now: Date()) ? reply.text : nil
-        return reply.text
+        let acted = await act(reply)
+        if acted.failed == nil, let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }  // round 6
+        let said = finish(acted, reply, intent: read?.0, turnId: turnId)
+        undoableLine = acted.failed == nil && after.canUndo(now: Date()) ? said : nil
+        return said
+    }
+
+    /// The lead's review, SHOULD 2: what `act` gave, filed. A refusal is refused and filed as her own line; an errand's
+    /// answer is acted, said as it came and filed with what it fetched quoted and marked (HandsErrandResult); else the
+    /// reply as it was.
+    private func finish(_ acted: (failed: String?, answered: HandsErrandResult?), _ reply: HandsReply, intent: HandsIntent?,
+                        turnId: String?) -> String {
+        if let failed = acted.failed {
+            outcomes.record(turnId, .refused)
+            if let turnId { histories.answered(turnId, HandsReply(text: failed)) }
+            return failed
+        }
+        outcomes.record(turnId, HandsOutcome.of(reply, intent: intent))
+        let filed = acted.answered?.reply() ?? reply
+        if let turnId { histories.answered(turnId, filed) }
+        return filed.text
     }
 
     /// Books and cancels what the reply asks, then notes what was done for an undo or the confirm (HandsAfter.after).
-    /// nil when all of it was done; else her true line for what the system refused.
-    private func act(_ reply: HandsReply) async -> String? {
+    /// `failed`: her true line for what the system refused, nil when all of it was done. `answered`: an errand's answer
+    /// (the weather, places, music, a page, the sheet), said in place of the reply's placeholder.
+    private func act(_ reply: HandsReply) async -> (failed: String?, answered: HandsErrandResult?) {
         var booked: [HandsBooking] = []
         var cancelledNow: [HandsBooking] = []
         var tried: [(HandsBooking, HandsBookResult)] = []
         var refusedCancels: [HandsBooking] = []
-        var addFailed: String?  // errands: her own line, when iOS did not save the event or the weather was read
+        var addFailed: String?  // errands steps 1 and 2: her own line, when iOS did not save the event or the list
+        var errand: HandsErrandResult?  // errands steps 3 to 7: what the errand gave (SHOULD 2: an answer is not a failure)
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
@@ -166,23 +179,26 @@ final class PhoneHands {
                 if !PhoneMemoryLists.apply(action) { addFailed = HandsLists.unavailable }
             case .weather(let ask):
                 // errands step 3: the weather where they are, from Open-Meteo (PhoneWeather.swift); her line is its answer.
-                addFailed = await PhoneWeather.line(ask)
+                errand = await PhoneWeather.result(ask)
             case .places(let ask):
                 // errands step 4: places near them or a travel time, from MapKit (PhonePlaces.swift).
-                addFailed = await PhonePlaces.line(ask)
+                errand = await PhonePlaces.result(ask)
             case .music(let order):
                 // errands step 5: the Music app's player, their library (PhoneMusic.swift).
-                addFailed = await PhoneMusic.line(order)
+                errand = await PhoneMusic.result(order)
             case .facts(let ask):
                 // errands step 6: a quick fact from Wikipedia (PhoneFacts.swift), said as "Wikipedia says…".
-                addFailed = await PhoneFacts.line(ask)
+                errand = await PhoneFacts.result(ask)
             case .compose(let order):
                 // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
-                addFailed = await PhoneCompose.line(order)
+                errand = await PhoneCompose.result(order)
             }
         }
-        return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
-                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current)) ?? addFailed
+        let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
+                                     ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current)) ?? addFailed
+        if let failed { return (failed, nil) }
+        if let errand, errand.failed { return (errand.line, nil) }
+        return (nil, errand)
     }
 
     /// Round 29 (talk-flow): something of the hands waits for his next words: "Which one should I cancel?", the
@@ -201,7 +217,8 @@ final class PhoneHands {
         slot.forget()
         undoableLine = nil
         let reply = HandsAfter.reply(undoing: last, clock: HandsClock(now: Date(), timeZone: .current))
-        return await act(reply) ?? reply.text
+        let acted = await act(reply)
+        return acted.failed ?? acted.answered?.line ?? reply.text
     }
 
     typealias Booked = HandsBookResult  // round 30b: AmikaCore's, for HandsLine.acted
@@ -323,6 +340,7 @@ final class PhoneHands {
         after.wipe()
         undoableLine = nil
         histories = HandsHistory()
+        PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         outcomes = HandsOutcomes()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
