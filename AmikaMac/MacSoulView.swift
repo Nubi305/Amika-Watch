@@ -12,6 +12,8 @@ struct MacSoulView: View {
     @State private var agent: BrainAgentState?
     @State private var draft = ""
     @State private var message: String?
+    /// A WARN_ON tool the person is setting to on (AgentPolicy.warning): applied only after they confirm.
+    @State private var warned: (id: String, text: String)?
 
     var body: some View {
         AmikaCard {
@@ -68,6 +70,15 @@ struct MacSoulView: View {
                 note(client == nil ? "Not shown in UI tests." : "Start her brain on this Mac to see these.")
             }
         }
+        .confirmationDialog(warned?.text ?? "", isPresented: Binding(get: { warned != nil },
+                                                                     set: { if !$0 { warned = nil } }),
+                            titleVisibility: .visible) {
+            Button("Set to on") {
+                if let id = warned?.id { apply(id, AgentPolicy.on) }
+                warned = nil
+            }
+            Button("Cancel", role: .cancel) { warned = nil }
+        }
     }
 
     private func proposal(_ pending: BrainSoulState.Pending) -> some View {
@@ -116,6 +127,14 @@ struct MacSoulView: View {
     }
 
     private func setTool(_ id: String, _ value: String) {
+        if let text = AgentPolicy.warning(for: id, setTo: value) {
+            warned = (id, text)  // asked first; nothing changes until they confirm
+            return
+        }
+        apply(id, value)
+    }
+
+    private func apply(_ id: String, _ value: String) {
         guard let client else { return }
         Task {
             do { agent = try await client.setTool(id, value) } catch { message = text(error) }

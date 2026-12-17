@@ -86,7 +86,7 @@ def test_must2_mcp_calls_are_crisis_screened(home, tmp_path):
     got = server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                          "params": {"name": "files_search", "arguments": {"name": CRISIS_WORDS}}})["result"]
     assert got["structuredContent"]["status"] == "refused" and runner.calls == []
-    assert hands.in_care(T0)
+    assert not hands.in_care(T0)  # refused, but MCP's words never start the person's care (second review's NIT)
 
 
 # ---- MUST 3: origin is untrusted unless the app's turn says so; MCP has its own key ----

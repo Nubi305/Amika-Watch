@@ -280,24 +280,25 @@ def test_mail_today_summary(home):
 def test_mail_draft_opens_and_send_says_what_mail_reported(home):
     runner = FakeRunner().on("osascript", Ran(0, "drafted"))
     got = mailapp.draft({"message_id": 41, "text": "Thanks!"}, ctx_for(home, runner))
-    assert "haven't sent" in got.text and osa_values(runner.calls[0][0]) == ["41", "Thanks!", "0"]
-    ready = {"message_id": 41, "text": "x", "recipient": "Pat Example <pat@example.com>", "subject": "s"}
+    assert "haven't sent" in got.text
+    assert osa_values(runner.calls[0][0]) == ["41", "Thanks!", "0", ""]
+    ready = {"message_id": 41, "text": "x", "recipients": ["pat@example.com"], "subject": "s"}
     with pytest.raises(ToolError, match="nothing went out"):
         mailapp.send(ready, ctx_for(home, FakeRunner().on("osascript", Ran(0, "drafted"))))
     assert mailapp.send(ready, ctx_for(home, FakeRunner().on("osascript", Ran(0, "sent")))).text == \
-        "Mail sent your reply to Pat Example."
+        "Mail sent your reply to pat@example.com."
     with pytest.raises(ToolError, match="hadn't checked"):
         mailapp.send({"message_id": 41, "text": "x"}, ctx_for(home, FakeRunner().on("osascript", Ran(0, "sent"))))
 
 
 def test_mail_send_confirms_even_with_mail_send_on(home, tmp_path):
-    runner = FakeRunner().on("osascript", lambda argv: Ran(0, "Pat <pat@example.com>\x1fMade-up plans")
+    runner = FakeRunner().on("osascript", lambda argv: Ran(0, "Pat <pat@example.com>\x1fMade-up plans\x1fpat@example.com\x1e")
                              if "sender of m" in argv[2] else Ran(0, "sent"))
     hands = build({"agent_home": tmp_path}, ctx_for(home, runner))
     assert agent_gate.DEFAULTS["mail.send"] == agent_gate.ON
     out = hands.call("mail_send", {"message_id": 1, "text": "ok"}, voice())
-    assert out.status == "held" and len(runner.calls) == 1  # who it goes to, looked up
-    assert out.text == "Send Pat <pat@example.com> this reply about \u201cMade-up plans\u201d: \u201cok\u201d? Say yes and I will."
+    assert out.status == "held" and len(runner.calls) == 1  # who it goes to, read off the reply Mail built
+    assert out.text == "Send pat@example.com this reply about \u201cMade-up plans\u201d: \u201cok\u201d? Say yes and I will."
     assert hands.answer(voice("no"), out.data["hold"]).status == "dropped" and len(runner.calls) == 1
 
 

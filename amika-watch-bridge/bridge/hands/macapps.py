@@ -23,7 +23,7 @@ import os
 import stat
 import tempfile
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Optional
 
 from . import Result, Tool, ToolContext, ToolError, no_option, osascript, schema
 
@@ -188,34 +188,37 @@ def search_files(args: Mapping, ctx: ToolContext) -> Result:
                   {"files": [{"path": f, "name": Path(f).name} for f in found]}, untrusted=True)
 
 
-def openable(path: Path, home: Path) -> bool:
-    """The resolved target: in the home folder, a listed kind, a regular file that isn't executable (or a Pages,
-    Numbers or Keynote package)."""
+def openable(path: Path, home: Path) -> Optional[Path]:
+    """The resolved target when it may be opened: in the home folder, a listed kind, a regular file that isn't
+    executable (or a Pages, Numbers or Keynote package). None otherwise."""
     try:
         target = path.resolve(strict=True)
         target.relative_to(Path(home).resolve())
         info = target.stat()
     except (OSError, ValueError, RuntimeError):
-        return False
+        return None
     suffix = target.suffix.lower()
     if suffix not in OPENABLE:
-        return False
+        return None
     if stat.S_ISDIR(info.st_mode):
-        return suffix in PACKAGE_DOCS and not (target / "Contents" / "MacOS").exists()
-    return stat.S_ISREG(info.st_mode) and not info.st_mode & 0o111
+        return target if suffix in PACKAGE_DOCS and not (target / "Contents" / "MacOS").exists() else None
+    return target if stat.S_ISREG(info.st_mode) and not info.st_mode & 0o111 else None
 
 
 def open_file(args: Mapping, ctx: ToolContext) -> Result:
+    """Opens the target that was checked (resolved), never the path as given: a link swapped in after the check
+    opens nothing new."""
     path = args["path"]
     if path not in ctx.state.get("files_found", []):
         raise ToolError("I can only open a file I found for you; ask me to look for it first.")
     p = Path(path)
-    reveal = bool(args.get("reveal"))
-    if not reveal and not openable(p, Path(ctx.home)):
-        raise ToolError("I won't open that one: it could run a program. I can show it to you in Finder instead.")
     if not p.is_absolute():
         raise ToolError("I can only open a file I found for you.")
-    ran = ctx.run(["/usr/bin/open", "-R", path] if reveal else ["/usr/bin/open", path], timeout=20)
+    reveal = bool(args.get("reveal"))
+    target = openable(p, Path(ctx.home))
+    if not reveal and target is None:
+        raise ToolError("I won't open that one: it could run a program. I can show it to you in Finder instead.")
+    ran = ctx.run(["/usr/bin/open", "-R", path] if reveal else ["/usr/bin/open", str(target)], timeout=20)
     if not ran.ok:
         raise ToolError("macOS couldn't open that file.")
     return Result(("It's showing in Finder: " if reveal else "Opened ") + p.name + ".", {"path": path})
@@ -257,7 +260,7 @@ TOOLS = (
          ask_line=lambda a: f"Open {a['name']}? Say yes and I will."),
     Tool("shortcuts_run", "shortcuts.run", "Run one of your Shortcuts on the Mac by name.", run_shortcut,
          schema({"name": NAME, "input": {"type": "string", "maxLength": 4000}}, ["name"]), kind="act",
-         title="Run a shortcut", prepare=prepare_shortcut, ask_line=ask_shortcut),
+         confirm=True, title="Run a shortcut", prepare=prepare_shortcut, ask_line=ask_shortcut),
     Tool("files_search", "files.search", "Find a file on the Mac by name with Spotlight.", search_files,
          schema({"name": NAME, "kind": {"type": "string", "enum": sorted(KINDS) + ["folder"]}}, ["name"]),
          title="Find a file"),

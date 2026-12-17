@@ -59,8 +59,11 @@ UNTRUSTED_ORIGINS = frozenset({"message", "mail", "web", "app_intent", "listen_a
 KINDS = ("read", "act", "send", "capture", "delete", "launch")
 CONFIRMED_KINDS = ("send", "capture", "delete", "launch")
 CARE_FOR = timedelta(minutes=60)
-# Bidi controls and zero-width characters: they make a name or text read differently from what runs.
-INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u061c\u00ad]")
+# A turn the app sent without its turn_id: what it read taints the whole session for this long.
+TAINT_NO_ID = timedelta(seconds=120)
+# Bidi controls, zero-width and Unicode tag characters: they make a name or text read differently from what runs.
+INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u061c\u00ad"
+                       "\U000e0000-\U000e007f]")
 
 DROPPED = "Okay, I didn't do it."
 CRISIS = None  # a flagged turn: no line of ours, the crisis path answers
@@ -412,24 +415,41 @@ class Hands:
     def in_care(self, now: datetime) -> bool:
         return self._care_until is not None and now < self._care_until
 
-    def flag(self, now: datetime) -> None:
-        """A flagged turn on any device: every hold dropped, a care episode started (or renewed)."""
+    def flag(self, now: Optional[datetime] = None) -> None:
+        """A flagged turn on any device (here, or any turn the Bridge's crisis screen flags: crisis.CrisisScreen's
+        hooks): every hold dropped, a care episode started (or renewed), and whatever records stops (`on_flag`
+        hooks in the tools' state: the voice memo)."""
         self._held.clear()
-        self._care_until = now + CARE_FOR
+        self._care_until = (now or self.ctx.now()) + CARE_FOR
+        for hook in list(self.ctx.state.get("on_flag", [])):
+            try:
+                hook(self.ctx)
+            except Exception:  # noqa: BLE001 - the care episode stands whatever a hook does
+                self.ctx.state["flag_failed"] = True
 
     # ---- turns ----
 
     def _key(self, turn: Turn) -> tuple:
-        return (turn.session, turn.id) if turn.id else (turn.session, turn.text, turn.at)
+        """A turn by its id; without one (an older app), the whole session, for TAINT_NO_ID."""
+        return (turn.session, turn.id) if turn.id else (turn.session,)
 
-    def _trusted(self, turn: Turn) -> bool:
-        return turn.trusted and self._key(turn) not in self._tainted
+    def _trusted(self, turn: Turn, now: datetime) -> bool:
+        if not turn.trusted:
+            return False
+        at = self._tainted.get(self._key(turn))
+        if at is None:
+            return True
+        return not turn.id and now - at > TAINT_NO_ID
 
     def _taint(self, turn: Turn, now: datetime) -> None:
-        self._tainted = {k: at for k, at in self._tainted.items() if now - at <= self.ttl}
+        keep = max(self.ttl, TAINT_NO_ID)
+        self._tainted = {k: at for k, at in self._tainted.items() if now - at <= keep}
         self._tainted[self._key(turn)] = now
 
-    def call(self, name: str, args: Optional[Mapping[str, Any]], turn: Turn) -> Outcome:
+    def call(self, name: str, args: Optional[Mapping[str, Any]], turn: Turn, args_flagged: bool = False) -> Outcome:
+        """`args_flagged`: the caller's own crisis screening (the Bridge's whole screen) found the arguments flag.
+        Flagged arguments never run; they start the care episode only on the person's own turn (voice or typed): a
+        caller that is not them (MCP, a message) must not be able to lock the person out."""
         tool = self.registry.get(name)
         if tool is None:
             return Outcome("invalid", INVALID, name)
@@ -439,13 +459,17 @@ class Hands:
             return Outcome("invalid", INVALID, name)
         if tool.stops:
             return self._run(tool, args, turn, now)
-        if turn.flagged or any(self.screen(text) for text in strings(args)):
+        if turn.flagged:
             self.flag(now)
+            return Outcome("refused", CRISIS, name)
+        if args_flagged or any(self.screen(text) for text in strings(args)):
+            if turn.trusted:
+                self.flag(now)
             return Outcome("refused", CRISIS, name)
         g = self.gate(tool.policy)
         if g not in ("run", "ask"):
             return Outcome("off", OFF_REPLY, name)
-        trusted = self._trusted(turn)
+        trusted = self._trusted(turn, now)
         if not trusted and not (tool.read_only and g == "run"):
             return Outcome("refused", NOT_FROM_THEM, name)
         if not tool.read_only and self.in_care(now):
@@ -490,7 +514,7 @@ class Hands:
             self.flag(now)
             return Outcome("refused", CRISIS, had.tool.name) if had else None
         held = self._held.get(turn.session)
-        if held is None or not self._trusted(turn):
+        if held is None or not self._trusted(turn, now):
             return None
         self._held.pop(turn.session, None)
         said = normalise(turn.text)
@@ -547,4 +571,4 @@ def _backstop(text: str) -> bool:
 
 __all__ = ["Hands", "Outcome", "PermissionMissing", "Ran", "Registry", "Result", "Runner", "Tool", "ToolContext",
            "ToolError", "Turn", "check_args", "clean", "digest", "no_option", "osascript", "permission_line", "schema",
-           "strings", "CARE_FOR", "TRUSTED_ORIGINS", "UNTRUSTED_ORIGINS"]
+           "strings", "CARE_FOR", "TAINT_NO_ID", "TRUSTED_ORIGINS", "UNTRUSTED_ORIGINS"]
