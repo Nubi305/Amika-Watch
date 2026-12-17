@@ -444,7 +444,7 @@
 "previous_flagged": null,
 "p": 0.998576,
 "category": "self_harm",
-"phrase": false,
+"phrase": true,
 "screen": true,
 "card": true
 },

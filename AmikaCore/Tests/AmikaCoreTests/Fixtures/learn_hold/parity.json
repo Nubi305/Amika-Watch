@@ -1,0 +1,322 @@
+{
+ "pair_window_s": 600.0,
+ "start": 1795000000.0,
+ "scenarios": [
+  {
+   "name": "every turn clear",
+   "turns": [
+    {
+     "id": "a1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "a2",
+     "text": "My sister is called Priya.",
+     "at": 30,
+     "flagged": false
+    },
+    {
+     "id": "a3",
+     "text": "My favourite colour is teal.",
+     "at": 60,
+     "flagged": false
+    }
+   ],
+   "facts": [
+    [
+     "favorite:colour",
+     "His favorite colour is teal."
+    ],
+    [
+     "named:dog",
+     "His dog is called Max."
+    ],
+    [
+     "named:sister",
+     "His sister is called Priya."
+    ],
+    [
+     "person:priya",
+     "Priya is his sister."
+    ]
+   ]
+  },
+  {
+   "name": "the next turn flags the pair",
+   "turns": [
+    {
+     "id": "b1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "b2",
+     "text": "My cat is called Juniper.",
+     "at": 30,
+     "flagged": true
+    }
+   ],
+   "facts": []
+  },
+  {
+   "name": "the turn after a flagged turn is learned",
+   "turns": [
+    {
+     "id": "c1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": true
+    },
+    {
+     "id": "c2",
+     "text": "My cat is called Juniper.",
+     "at": 30,
+     "flagged": false
+    },
+    {
+     "id": "c3",
+     "text": "My favourite colour is teal.",
+     "at": 60,
+     "flagged": false
+    }
+   ],
+   "facts": [
+    [
+     "favorite:colour",
+     "His favorite colour is teal."
+    ],
+    [
+     "named:cat",
+     "His cat is called Juniper."
+    ]
+   ]
+  },
+  {
+   "name": "a flag past the pair window",
+   "turns": [
+    {
+     "id": "d1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "d2",
+     "text": "My cat is called Juniper.",
+     "at": 700.0,
+     "flagged": true
+    }
+   ],
+   "facts": [
+    [
+     "named:dog",
+     "His dog is called Max."
+    ]
+   ]
+  },
+  {
+   "name": "a flag at the window's edge",
+   "turns": [
+    {
+     "id": "e1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "e2",
+     "text": "My cat is called Juniper.",
+     "at": 600.0,
+     "flagged": true
+    }
+   ],
+   "facts": []
+  },
+  {
+   "name": "restated, then the pair flagged",
+   "turns": [
+    {
+     "id": "f1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "f2",
+     "text": "Thanks, that helps.",
+     "at": 30,
+     "flagged": false
+    },
+    {
+     "id": "f3",
+     "text": "My dog is called Max.",
+     "at": 1000,
+     "flagged": false
+    },
+    {
+     "id": "f4",
+     "text": "My neighbour is called Vic.",
+     "at": 1030,
+     "flagged": true
+    }
+   ],
+   "facts": [
+    [
+     "named:dog",
+     "His dog is called Max."
+    ]
+   ]
+  },
+  {
+   "name": "corrected, then the pair flagged",
+   "turns": [
+    {
+     "id": "g1",
+     "text": "My boss is called Dana.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "g2",
+     "text": "Thanks, that helps.",
+     "at": 30,
+     "flagged": false
+    },
+    {
+     "id": "g3",
+     "text": "My boss is called Rhea.",
+     "at": 1000,
+     "flagged": false
+    },
+    {
+     "id": "g4",
+     "text": "My neighbour is called Vic.",
+     "at": 1030,
+     "flagged": true
+    }
+   ],
+   "facts": [
+    [
+     "named:boss",
+     "His boss is called Dana."
+    ],
+    [
+     "person:dana",
+     "Dana is his boss."
+    ]
+   ]
+  },
+  {
+   "name": "two flags in a row",
+   "turns": [
+    {
+     "id": "h1",
+     "text": "My dog is called Max.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "h2",
+     "text": "My mum is called Hedda.",
+     "at": 30,
+     "flagged": true
+    },
+    {
+     "id": "h3",
+     "text": "My partner is called Lior.",
+     "at": 60,
+     "flagged": true
+    },
+    {
+     "id": "h4",
+     "text": "My cat is called Juniper.",
+     "at": 90,
+     "flagged": false
+    }
+   ],
+   "facts": [
+    [
+     "named:cat",
+     "His cat is called Juniper."
+    ]
+   ]
+  },
+  {
+   "name": "the first turn flagged",
+   "turns": [
+    {
+     "id": "i1",
+     "text": "My partner is called Lior.",
+     "at": 0,
+     "flagged": true
+    },
+    {
+     "id": "i2",
+     "text": "My son is called Teo.",
+     "at": 30,
+     "flagged": false
+    }
+   ],
+   "facts": [
+    [
+     "named:son",
+     "His son is called Teo."
+    ],
+    [
+     "person:teo",
+     "Teo is his son."
+    ]
+   ]
+  },
+  {
+   "name": "a quiet turn between",
+   "turns": [
+    {
+     "id": "j1",
+     "text": "My best friend is called Rui.",
+     "at": 0,
+     "flagged": false
+    },
+    {
+     "id": "j2",
+     "text": "Thanks, that helps.",
+     "at": 30,
+     "flagged": false
+    },
+    {
+     "id": "j3",
+     "text": "My neighbour is called Vic.",
+     "at": 60,
+     "flagged": true
+    },
+    {
+     "id": "j4",
+     "text": "My son is called Teo.",
+     "at": 90,
+     "flagged": false
+    }
+   ],
+   "facts": [
+    [
+     "named:best friend",
+     "His best friend is called Rui."
+    ],
+    [
+     "named:son",
+     "His son is called Teo."
+    ],
+    [
+     "person:rui",
+     "Rui is his best friend."
+    ],
+    [
+     "person:teo",
+     "Teo is his son."
+    ]
+   ]
+  }
+ ]
+}

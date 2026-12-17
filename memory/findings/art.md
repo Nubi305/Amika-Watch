@@ -50,3 +50,54 @@ In the depth-based head-pose tool, multi-threaded torch elementwise ops ran 50 t
 On the private portrait the matte's alpha tops out at 254, so art/alive.py group dropped every patch's pixels and still exited 0. The private workaround set alpha 250 and above to 255 before grouping. Check dropped_patch_pixels in the tool output, not the exit code.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L11179 agent","ca86516d:L11181 tool","ca86516d:L11185 tool","ca86516d:L11217 agent"],"by":["claude-code"]} -->
+
+## F-art-45700 Private body rig: arms painted out behind with SDXL inpaint; a full-strength '1girl' prompt draws a stray face
+Method (private scratch only, D-009): arm masks by skin hue inside a corridor per arm, closed so hair strands on the arm go with it; pre-fill the hole from its edges; SDXL inpaint per arm on a 2x crop at strength 0.82 (torso, skirt, hair continue well). Pass 1 left a skin-coloured band behind each upper arm. A second pass at strength 1.0 with '1girl' in the prompt drew a tiny face there; mirroring hair row by row gave zigzags against the white ground. What worked: hair-only prompt ('no humans, close-up, long dark brown hair, hair strands'), negatives '1girl, face, eyes, person, lace' plus 'hair ornament, hairclip, gold' (one seed added a gold clip), strength 0.9, band masked minus the torso polygon. Parts: 12 (feet fixed, two hair tails, skirt, torso, upper arm/forearm/hand per side, head) plus 10 face states pasted from the 1024 head renders, the head leveled about the neck. Gestures: a raised wave with rigid painted arms looked broken; hand on hip and small sways read naturally.
+Why: How the lead built the moving full-body rig privately on 2026-12-17, so the next rig is faster
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-2700 See-through layer split runs only on the PC with an NVIDIA GPU
+art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime portrait into up to 23 depth-ordered inpainted layers and saves a PSD for Anime2.5DRig. It needs an NVIDIA GPU: the authors' README gives about 12-16 GB VRAM at 1280 px in bf16, about 10 GB with group offload, roughly 1.5x slower (their figures; not measured here). On CPU it is not measured (--allow-cpu to try). Never run it through its Hugging Face Space or ModelScope demo, which would upload the portrait (D-009).
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L657 tool"],"by":["claude-code"]} -->
+
+## F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed
+The art folder's `art/.gitignore` ignores everything (`*`) except the names it lists with `!`. A new `art/bodyrig.py` and `art/test_bodyrig.py` were ignored (`git check-ignore -v` shows `art/.gitignore:3`) until `!bodyrig.py` and `!test_bodyrig.py` were added. Any new art source needs its own !name (unverified) line.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1110 agent","f14b39fe:L1120 tool","f14b39fe:L1124 agent","f14b39fe:L1125 agent","f14b39fe:L1126 tool"],"by":["claude-code"]} -->
+
+## F-art-2702 art/MANIFEST.md json blocks are parsed by the art test
+art/test_groups.py::test_every_manifest_md_example_is_valid (unverified) parses every ```json block in `art/MANIFEST.md`. A `body` example fenced as json failed the art pytest with a JSON decode error (the text started with a bare `"body": {`), which failed the full gate. Fence non-JSON examples as ```text.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1046 tool","f14b39fe:L1051 agent","f14b39fe:L1052 tool","f14b39fe:L1062 agent"],"by":["claude-code"]} -->
+
+## F-art-13 Body rig v2: skinned arms (one image per arm, blended bones, inverse warp) fix the 'arms are cut off' verdict
+Private preview rig v2 (scratch only, D-009): each arm is one layer from shoulder to fingertips, with its line art (taken within 3 px of the skin mask) and the fingertips (the old mask missed the left hand's fingers in shadow; a looser value floor inside a hand box, grown up to 12 px from the clean mask, left arm only; on the right the same rule leaked into the pale skirt). Linear blend skinning by arc position: torso weight fades over ~16 px below the shoulder; forearm weight ramps over ±34 px across the elbow (±24 left a step at a 90-degree bend). Inverse warp by a fixed-point iteration from three starts (one per bone's inverse). A single start failed at shoulder -44 / elbow +101 (the arm vanished). Arms are driven by angle deltas from rest; hand on hip is about shoulder -38, elbow +80. The method was sent to alive-body for the app (Metal distortion shader).
+Why: The person's verdict on rig v1 (2026-12-17): 'Better but the arms are cut off'; rigid arm parts tear at shoulder and elb
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-14 Arm drawings guided by an anatomical depth mannequin (bones, then muscles) beat unguided repaints
+Private (scratch only, D-009): rig/mannequin.py builds the arm as bones (shoulder, elbow, wrist, hand) with muscle volumes as a depth map. Pieces: a deltoid teardrop from over the shoulder joint down the outer third of the upper arm; the upper arm fullest at 30%; an elbow point on the outside of the bend; the forearm fullest at 15% below the elbow, tapering to a slim wrist; a flat hand. Near is bright. rig/gesture2.py inpaints the arm with SDXL plus diffusers/controlnet-depth-sdxl-1.0-small (fp16, 320 MB, openrail++) at conditioning 0.75, strength 0.82, 30 steps: about 140 s per drawing on CPU. Against the unguided repaint at strength 0.5 (version 3), the hand-on-hip key drawing has a rounded shoulder, a clear elbow, a tapering forearm and no band artifact (one drawing compared, by eye). The reference sheet itself is not copied (paid pixiv FANBOX art); only its method is used.
+Why: The person sent an arm anatomy sheet (bones then muscle volumes, pronation) on 2026-12-17; applying its method fixed the
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-15 CPU art tools installed privately: RIFE, Real-ESRGAN anime, ToonOut, MediaPipe, FLUX.2 Klein 4B (person approved 2026-12
+Private scratch only (D-009), art-private/tools and the private venv. Measured on this 4-core CPU: RIFE v4 (TensorForger/RIFE-safetensors, MIT, 12 MB) gives one 832x1280 in-between in 7.6 s. Real-ESRGAN anime 6B (BSD-3, 18 MB, minimal RRDBNet in tools/kit.py) takes 10 s for a 256 px tile at 4x; lines get crisper but face detail flattens (freckles, lip tint), so use it on the body, not the face. Also installed: ToonOut (BiRefNet fine-tune, MIT, 885 MB; HF code from ZhengPeng7/BiRefNet plus timm and torchvision 0.29.2), MediaPipe 1.4 with pose_landmarker_heavy, and FLUX.2 Klein 4B (Apache-2.0; the 9B is non-commercial and is not used): about 16 GB in the private HF cache, needing diffusers 0.43, run by rig/klein_pose.py with the text encoder first and then freed, because RAM is 15 GB. To make room I deleted a duplicate Animagine and IP-Adapter cache in /root/.cache (10.3 GB) and an old alive-tools/headpose .venv (5.6 GB). Independent anatomy-guided drawings vary in shading between frames (one in-between came out dark), and mean/std colour transfer turned it olive. Anchoring each in-between on a RIFE frame between rest and key, then a depth-guided redraw at strength 0.62, is being tried.
+Why: The person approved installing these from their anime-character tool list; facts the next session needs to use them
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-16 Gesture in-betweens: RIFE frame as the start, then a depth-guided redraw, keeps colours steady
+Private (D-009). rig/gesture3.py: RIFE (tools/kit.py) makes quarter-step frames between the rest frame and the key frame. Each is redrawn in the arms' region (the changed pixels plus both arms' anatomical mannequins at the matching fraction of the key angles) with SDXL plus the depth ControlNet at conditioning 0.8, strength 0.62, 30 steps: about 175 s per frame on 4 CPU cores. The 5 drawings (rest, 0.25, 0.5, 0.75, key) keep her own skin and hair colours, with no doubled arms. One RIFE frame between each pair gives 9 path frames for a smooth 0.4 s move (amika_hips_v2.mp4). Leftover: at 0.75 the hair is drawn over the upper arms, while the key frame has the arms over the hair, so there is a small pop. The previous approach, drawing each in-between alone and then mean/std colour transfer, gave one dark arm and an olive cast.
+Why: Independent drawings flickered in shading; this is the working recipe for every gesture
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-17 FLUX.2 Klein 4B re-poses her whole figure naturally on CPU (~5.5 min); arm-only inpainting never looked real
+Private (D-009). rig/klein_pose.py, with her straight full-body picture (768x1152) as the only reference image and an edit prompt ('Make her stand with both hands on her hips ... Keep everything else exactly the same: the same girl, face, hair with the cherry blossom clip, top, skirt, shoes, style, background'), 4 steps, guidance 1.0, seed 608. On 4 CPU cores: text encoder 69 s (then freed), denoise 259 s (about 100 s per step), total 329 s. RAM is fine on 15 GB because the weights are memory-mapped. The result is a coherent hands-on-hips figure: arms in proportion, hands at the waist with fingers forward, natural elbows and shoulders, the same outfit and hair clip, the face close to hers and in the same anime style. Why the arm-only paths failed: inpainting or warping arms onto a frozen body can't move the shoulders, torso, hair and light with the pose, so it reads as pasted, whatever the anatomy guide.
+Why: The person rejected every arm-only approach ('something is still off', 'they don't look real'); the whole-figure edit is
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

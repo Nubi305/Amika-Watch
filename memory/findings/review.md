@@ -21,3 +21,33 @@ Opus review of claude/v15-batch43 (soul 91a5eb32, errands 4e5d5f1d), 2026-12-17.
 Why: Blocks the batch43 merge until both fix shas land
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-03 Re-reviews 2026-12-17: soul word list can't win (0 of 22 fresh harm asks), errands care hold lifted before hands read it
+Soul 498e67b9: MUST-B and PARTLY-5 fixed; MUST-A partly (fresh harm asks 0 of 22 refused, deny-list only matches its own words); new MUST: 'be <word>er' proposes 'be deadlier/gorier'; PARTLY-7 partly (underaged, middle-schooler, sixth-grader proposed). Lead's ruling: soul edits from talk use an ALLOW-list of style traits; anything else goes to Settings with harm and floor checks. Errands d2e6fea: means list held 14 of 20, holds 'Eiffel Tower' (tower), facts harm screen withholds 3 of 9 (no death/kills); integration hole: PhoneModel typed turn's clear verdict ends careHold (SpeaksFirst.swift:180) before PhoneHands.swift:104 reads it. Ruling: a care episode (until the check-in is answered or 2 h, whichever later) holds all places and facts lookups; a held lookup does not re-flag (turnRead(.flagged) cancels the check-in, D-443). mac-hands 95a05016: 6 MUSTs: holds not tied to their action (yes ran a different send), MCP --as-person lets the model confirm itself, origin defaults to voice and /mcp shares the app key, osascript argv '-e' injection, app launches with no yes plus symlink/extensionless executables via files_open, no care hold after a flagged turn. All three sent to their workers.
+Why: Why the three branches are not merged and why the designs changed (allow-list, care episode, tied holds)
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-04 Re-review 2026-12-17: soul talk path holds (0/30 harm), Settings and ordinary bars missed; errands episode still ends on
+Soul fa1bf3c9: harm via talk 0 of 30 proposed; ordinary 23 of 30 (bar 24), with misses on fillers, trailing 'with me' and word order, and a bug where STYLE_FILL strips 'to' (soul.py:207 vs :194); plain chat over-captured into the Settings reply; on the Settings path 7 of 20 sneak edits refused, 9 of 14 age lines through (no NFKC or confusable folding, touches_floor not run). Errands 5cc53ee0: the clear typed turn cancels the check-in (SpeaksFirst.swift:1188) before PhoneHands reads careEpisode (:195), so that turn's lookup goes through. Fix: read the episode at turn start. Facts screen outside episodes left as is.
+Why: Why soul fix 6 and errands fix 3 were sent
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-05 hands-more review: 3 MUSTs (contact names to the Mac, share learn gate leaks, false Health string); swiftui-pro round 1
+hands-more 050f5222 (not compiled yet): compose lines with contact names are filed verbatim and uploaded to the Mac (PhoneModel.swift:2219); replied(learns:false) skips clearOwed, so learnOwedAtLaunch (BrainLearn.swift:139) learns shared text later, and the Mac also learns it; the iPhone Health usage string names data never read and says the data goes to the PC. The lead ruled that shortcuts.run joins the care-episode hold. The person must register a new App ID <prefix>.amikawatch.share with App Groups (the existing group) in the Apple Developer portal. swiftui-pro round 1 (Compile 50004582235 green): no MUST, merges clean apart from docs/compile/REQUEST.md; B6 posts the crisis announcement in onAppear, so VoiceOver repeats it on every past card; fix before the merge, and run CrisisUITests and AccessibilityOrderUITests as probes.
+Why: Why hands-more is not merged yet and what swiftui-pro fixes before its merge
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-06 Security re-review: mac-hands MUST 1-5 fixed, care episode not started by turn routes, Mail Reply-To; web-eyes 5 MUSTs (
+mac-hands 8f7334bc: Hands.flag is reached only from call/answer, so a crisis turn on /talk, /talk/stream or /live starts no care episode, and a held send ran after it. Mail's reply addresses Reply-To while the ask shows the sender. Taint resets per request without a turn_id, shortcuts_run is act and not confirm, WARN_ON is unread, Delete All misses captures from earlier runs. web-eyes 8f2e60f7: its own hold store with no origin or hold id (the caller can approve its own post, a later call swaps the preview); post text is not screened; no care episode; SSRF by DNS rebinding (resolve, then httpx resolves again; reached 127.0.0.1 in a live probe). The lead ruled that eyes tools register on the mac-hands host (one hold store).
+Why: Why mac-hands and web-eyes are not merged; web-eyes moves onto the mac-hands host
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba
+mac-hands 9c432dfb: care from a crisis on every route and Mail Reply-To in the ask and digest are fixed. Last-round SHOULDs: a model or guard flag on a cancelled turn never fires the care hook (crisis.py:551 and :722); with the card off only phrases start care; third-party text starts the person's lockout (hands/__init__.py:462 and :512); stop_memo blocks the loop for up to 5 s. web-eyes 16b667fe: SSRF clean (24 address forms, redirects, rebinding) and approvals tied, but it is built on old mac-hands, so with the card off a crisis on /live or /brain/screen leaves a post sendable; fix by merging mac-hands' hooks.
+Why: Merge readiness of the Mac and web tools
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

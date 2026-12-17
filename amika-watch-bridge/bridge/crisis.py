@@ -41,10 +41,12 @@ Amika Lab (numbers in memory only) too.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import math
 import os
 import re
+import secrets
 import time
 import unicodedata
 from collections import deque
@@ -431,6 +433,8 @@ class CrisisScreen:
         self.latencies_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
         self._background: set[asyncio.Task] = set()  # a slow guard's judgements nobody waits for (see waits)
         self._last: dict[str, _Turn] = {}  # session -> his last turn there (two-turn screening; memory only)
+        self._settles: set[asyncio.Task] = set()  # LearnVerdict: verdicts on their way to her brain (never awaited)
+        self.verdicts = {"clear": 0, "flagged": 0}  # LearnVerdict: verdicts told to her brain (counts only)
 
     def _previous(self, session: Optional[str], text: str) -> Optional[_Turn]:
         """His turn before this one in `session` (when recent), and this one kept for the next turn."""
@@ -561,6 +565,113 @@ class CrisisScreen:
                       error_kind=type(exc).__name__)
             return Care(categories=["self_harm"], sources=["phrase"]) if phrase_flag(text, previous) else None
         return care if care is not None and care.kind == "crisis" and care.sources else None
+
+
+# crisis-reach (d), D-469: her brain on the Mac learns from a turn only once the whole screening has read it and the
+# turn after it. The Bridge makes an id here at random (never from the words) and sends it as the optional field
+# `verdict_id` of that turn's socket `message` (openamika_live.py `_message`; never in the context line or her words);
+# after Screening.finish it sends her brain one `settle` for that id: flagged (from any source: the phrases, the pair,
+# the screen's model, the guard) or clear. Unknown (finish failed, or the turn ended before it) is told as flagged. Her
+# brain keeps the turn at once and holds its learning until the next turn's verdict or PAIR_WINDOW_S (amika-brain
+# brain.py `settle`). A client that cannot settle (OpenAmika on a PC, a test's fake, a brain whose kind is not known)
+# gets no id, and her brain learns as before.
+class LearnVerdict:
+    """One turn's verdict for her brain's learning. `id` rides in the turn's `message`; `done(care)` once the turn's
+    Screening finished (its Care, or None), `failed()` when it could not; `close()` when the turn ends (anything not
+    told by then is told as flagged). With the card off in Settings (no crisis Screening), the turn alone is screened
+    here for this verdict only: no card, no turn kept for the pair. Never raises; never logs their words or the id."""
+
+    def __init__(self, screen: "CrisisScreen", client, text: str, screening: Optional["Screening"]):
+        self.screen, self.client = screen, client
+        self.id = secrets.token_hex(12)
+        self.told = False
+        self.learner: Optional[Screening] = None
+        if screening is None or not screening.crisis:  # the card is off: screened for her learning only
+            try:
+                self.learner = Screening(screen, text, crisis=True)
+            except Exception as exc:
+                self._unknown(exc)
+
+    @staticmethod
+    async def follow(state: dict, client, text: str, screening: Optional["Screening"],
+                     sends: Optional[Callable] = None) -> Optional["LearnVerdict"]:
+        """A LearnVerdict for a turn of their words to her brain, or None (no screen, or a client that cannot settle:
+        `can_settle` is LiveOpenAmika's, amika-brain only, never OpenAmika on a PC; with the brain's kind not known yet
+        it reads her brain's health once, bounded at 1 s, and an unknown kind sends no id, counted)."""
+        screen = state.get("crisis_screen")
+        if screen is None or not callable(getattr(client, "settle", None)) or not (text or "").strip():
+            return None
+        try:  # `sends`: the talk call the id rides on; one that takes no `verdict_id` (a test's wrapper) gets none
+            if sends is not None and "verdict_id" not in inspect.signature(sends).parameters:
+                return None
+        except (TypeError, ValueError):
+            return None
+        can = getattr(client, "can_settle", None)
+        if not callable(can):
+            return None
+        if not await can():
+            return None
+        return LearnVerdict(screen, client, text, screening)
+
+    def done(self, care: Optional[Care]) -> None:
+        if self.told:
+            return
+        if self.learner is None:
+            self._send(bool(care is not None and care.kind == "crisis" and care.sources))
+            return
+        learner, self.learner, self.told = self.learner, None, True
+
+        async def screened() -> None:
+            try:
+                care = await learner.finish()
+                flagged = bool(care is not None and care.kind == "crisis" and care.sources)
+            except Exception as exc:
+                flagged = True
+                log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING,
+                          event="crisis_verdict", status="unknown", error_kind=type(exc).__name__)
+            finally:
+                learner.cancel()
+            await self._tell(flagged)
+        self._background(screened())
+
+    def failed(self, exc: Optional[BaseException] = None) -> None:
+        if not self.told:
+            self._unknown(exc)
+
+    def close(self) -> None:
+        """The turn ended: a verdict not told yet is told as flagged (the turn ended before its screening did)."""
+        if not self.told:
+            if self.learner is not None:
+                self.learner.cancel()
+                self.learner = None
+            self._send(True)
+
+    def _unknown(self, exc: Optional[BaseException]) -> None:
+        log_event(self.screen.logger, "crisis verdict unknown: told as flagged", logging.WARNING, event="crisis_verdict",
+                  status="unknown", error_kind=type(exc).__name__ if exc is not None else "unfinished")
+        if self.learner is not None:
+            self.learner.cancel()
+            self.learner = None
+        self._send(True)
+
+    def _send(self, flagged: bool) -> None:
+        if self.told:
+            return
+        self.told = True
+        self._background(self._tell(flagged))
+
+    async def _tell(self, flagged: bool) -> None:
+        self.screen.verdicts["flagged" if flagged else "clear"] += 1
+        try:
+            await self.client.settle(self.id, flagged)
+        except Exception as exc:  # her brain down or gone: it learns nothing from the turn when no settle comes
+            log_event(self.screen.logger, "crisis verdict not told", logging.WARNING, event="crisis_verdict",
+                      status="not_told", error_kind=type(exc).__name__)
+
+    def _background(self, work: Awaitable[None]) -> None:
+        task = asyncio.ensure_future(work)
+        self.screen._settles.add(task)
+        task.add_done_callback(self.screen._settles.discard)
 
 
 HELD_FOR_CARE = "held_for_care"  # the error word when an action on his words is not done because they flagged
