@@ -119,3 +119,7 @@ AmikaComplication/AmikaComplication.swift:64,103. Also `String(format:)` in one 
   never for a card with no key (one the person opened, a queued or busy notice). NIT: the Lite badge keeps its old
   11 pt semibold rounded look, scaled. Probe: AmikaPhoneUITests/CrisisUITests. The Watch's CrisisUITests and
   AccessibilityOrderUITests cannot run in a Compile probe (iPhone tests only).
+  Compile run 50090542615 on cd7d3559: apple and core-mac succeeded (the first dispatch, 50087106338, was cancelled
+  after 15 minutes queued for a runner and built nothing). Probe AmikaPhoneUITests/CrisisUITests: all 4 tests passed
+  (the card beside her reply with its audit, the low-contrast line counted, the country screen, the Settings rows).
+  The Watch's CrisisUITests and AccessibilityOrderUITests did not run here.
