@@ -126,3 +126,11 @@ AmikaComplication/AmikaComplication.swift:64,103. Also `String(format:)` in one 
 - **Round 2** (15 fixes: A8 in part, A9, B10-B17, C1-C4). Pure rules got tests in AmikaCore (`TalkMode.voiceOverHint`:
   a double-tap in hold mode starts, then sends). The races are closed by reading: no stress test reproduces them here.
   Faster or lighter is **not measured**.
+  Compile run 50114728557 on 261635cf: the build succeeded (apple, the Watch device build, core-mac); the probe
+  failed. Passed: DynamicTypeUITests 3 of 3, LookUITests 3 of 3. Failed:
+  MindDownloadUITests/testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit, on one named "Contrast failed" for the
+  'Keep downloaded model files' switch at the largest size. The audit rules measured that same text at 21.00:1 over
+  4 lines, fully in view. This is the unexplained case already in finding F-general-97201 (it varies between runs on
+  the same code). Round 2 did not touch that card (ModelDownloadViews.swift) or the Demo Mode banner above it. The
+  probe's 31-minute stop came during MindDownloadUITests' second test, so SparksUITests, StreamingUITests and
+  PhoneHomeUITests never started. Re-probed: that one test plus the three classes that never started.

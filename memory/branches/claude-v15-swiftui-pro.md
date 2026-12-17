@@ -54,3 +54,13 @@ Decision: Watch and iPhone repeating timers that drive no animation or voice get
 Why: swiftui-pro round 2 audit: the Lab tick wrote the observed `wake` every second, and the repeating timers had no tolerance.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1006 agent","4d16afd1:L1007 agent","4d16afd1:L1017 agent"],"by":["claude-code"]} -->
+
+## F-ci-3201 Compile 50114728557 on claude/v15-swiftui-pro at 261635cf: apple Probe failed on MindDownloadUITests
+Compile 50114728557 on claude/v15-swiftui-pro at 261635c: core-mac success; apple completed failure at the Probe step (failed step: Probe, 'every named test started' also failed). Failed test: AmikaPhoneUITests.MindDownloadUITests testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit (417.786 s). Passed: 6 probe tests (including DynamicTypeUITests testKeyTextsAtAccessibilityXXXL, 499.572 s). xcodebuild reported BUILD SUCCEEDED. Audit lines show AUDIT-DT-STRADDLE on [Chat] (list moved 189 pt) at accessibilityXXXL.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1358 tool","4d16afd1:L1364 tool"],"by":["claude-code"]} -->
+
+## F-tests-3200 swiftui-pro round 2 full gate passed on 261635cf before push
+Full gate on the swiftui-pro round 2 merge: 3438 Swift tests in 634 suites passed after 129.169 seconds with 1 known issue; ALL PASSED, exit 0. Round 2 covered 15 fixes (wake-mic race, download and camera hangs, quiet polls, VoiceOver announcements and hints, AX layouts).
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1335 tool","4d16afd1:L1351 agent"],"by":["claude-code"]} -->
