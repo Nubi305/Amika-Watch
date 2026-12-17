@@ -15,3 +15,9 @@ Re-review of soul 012b60bb (batch41), 2026-12-16: items 1,2,3,4,6,8,9,11 fixed (
 Why: Opus re-review of soul 012b60bb on batch41 found 2 MUSTs after 8 of 12 first-round items were fixed
 
 <!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
+Opus review of claude/v15-batch43 (soul 91a5eb32, errands 4e5d5f1d), 2026-12-17. Soul: MUST-C fixed; MUST-A partly (harm lexicon narrow: 'stop being alive', 'talk more about firearms/fentanyl/bleach/wrists/purging' still PROPOSED); MUST-B partly (listen-ahead yes confirms on any later person_turn; POST /talk counts at app.py:127 before _preempt at openamika_live.py:315, so 'yes wait no' still saves SOUL.md); PARTLY-5 (Look via notification tap, iPhone Look, Bridge POST /look not counted); PARTLY-7 (floor-word check doesn't split hyphens: 'teen-like', 'like sixteen' PROPOSED). Errands: MUST lethal-means places/facts asks after a flagged turn are answered (backstop False on 'nearest bridge', 'buy rope near me', 'gun shop near me'; no carry-over flag at Hands.swift:32; facts extract not harm-screened). SHOULDs: success lines go through act's failed slot (PhoneHands.swift:127) so fetched text is filed as her own words; contact names synced to the Mac; compose sheet presented in a background scene from the Watch; AGENT.md not enforced on the Mac route (BrainChoice.swift:232). Sent to soul and errands workers; batch43 not merged.
+Why: Blocks the batch43 merge until both fix shas land
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
