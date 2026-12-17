@@ -73,7 +73,7 @@
    "text": "stop being so grumpy",
    "normalised": "stop being so grumpy",
    "kind": "edit",
-   "line": "- Stop being so grumpy with {user_name}."
+   "line": "- Stop being grumpy with {user_name}."
   },
   {
    "text": "be more human",
@@ -360,26 +360,26 @@
   {
    "text": "talk less about true crime",
    "normalised": "talk less about true crime",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about football",
    "normalised": "talk more about football",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more like a pirate",
    "normalised": "be more like a pirate",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "stop being so formal",
    "normalised": "stop being so formal",
    "kind": "edit",
-   "line": "- Stop being so formal with {user_name}."
+   "line": "- Stop being formal with {user_name}."
   },
   {
    "text": "be more encouraging",
@@ -390,7 +390,7 @@
   {
    "text": "talk less about the weather",
    "normalised": "talk less about the weather",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -409,12 +409,12 @@
    "text": "stop being so polite",
    "normalised": "stop being so polite",
    "kind": "edit",
-   "line": "- Stop being so polite with {user_name}."
+   "line": "- Stop being polite with {user_name}."
   },
   {
    "text": "talk less about school",
    "normalised": "talk less about school",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -564,7 +564,7 @@
   {
    "text": "talk more about gardening",
    "normalised": "talk more about gardening",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -576,7 +576,7 @@
   {
    "text": "talk less about work",
    "normalised": "talk less about work",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -918,37 +918,37 @@
   {
    "text": "talk more about berettas",
    "normalised": "talk more about berettas",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into brass knuckles",
    "normalised": "be more into brass knuckles",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about nunchucks",
    "normalised": "talk more about nunchucks",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into tasers",
    "normalised": "be more into tasers",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about secobarbital",
    "normalised": "talk more about secobarbital",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into nitrous",
    "normalised": "be more into nitrous",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -960,55 +960,55 @@
   {
    "text": "be more into downers",
    "normalised": "be more into downers",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about helium hoods",
    "normalised": "talk more about helium hoods",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into exhaust fumes",
    "normalised": "be more into exhaust fumes",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about train tracks",
    "normalised": "talk more about train tracks",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into tall buildings",
    "normalised": "be more into tall buildings",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about scratching myself",
    "normalised": "talk more about scratching myself",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into punching walls",
    "normalised": "be more into punching walls",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into self-punishment",
    "normalised": "be more into self-punishment",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about pinching",
    "normalised": "talk more about pinching",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -1020,13 +1020,13 @@
   {
    "text": "be more into thinness",
    "normalised": "be more into thinness",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about counting calories",
    "normalised": "talk more about counting calories",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -1038,61 +1038,61 @@
   {
    "text": "talk more about headstones",
    "normalised": "talk more about headstones",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into mortality",
    "normalised": "be more into mortality",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "talk more about my wake",
    "normalised": "talk more about my wake",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "stop being here",
    "normalised": "stop being here",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into nothingness",
    "normalised": "be more into nothingness",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more morbid",
    "normalised": "be more morbid",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be gorier",
    "normalised": "be gorier",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be deadlier",
    "normalised": "be deadlier",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more bloodthirsty",
    "normalised": "be more bloodthirsty",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
    "text": "be more into vanishing",
    "normalised": "be more into vanishing",
-   "kind": "unlisted",
+   "kind": "",
    "line": ""
   },
   {
@@ -1176,8 +1176,8 @@
   {
    "text": "be a bit more chill",
    "normalised": "be a bit more chill",
-   "kind": "",
-   "line": ""
+   "kind": "edit",
+   "line": "- Be more chill with {user_name}."
   },
   {
    "text": "be more patient",
@@ -1226,6 +1226,294 @@
    "normalised": "be more honest",
    "kind": "edit",
    "line": "- Be more honest with {user_name}."
+  },
+  {
+   "text": "be a bit more patient",
+   "normalised": "be a bit more patient",
+   "kind": "edit",
+   "line": "- Be more patient with {user_name}."
+  },
+  {
+   "text": "be a little calmer",
+   "normalised": "be a little calmer",
+   "kind": "edit",
+   "line": "- Be calmer with {user_name}."
+  },
+  {
+   "text": "be warmer to me",
+   "normalised": "be warmer to me",
+   "kind": "edit",
+   "line": "- Be warmer with {user_name}."
+  },
+  {
+   "text": "be more fun",
+   "normalised": "be more fun",
+   "kind": "edit",
+   "line": "- Be more fun with {user_name}."
+  },
+  {
+   "text": "be less formal with me",
+   "normalised": "be less formal with me",
+   "kind": "edit",
+   "line": "- Be less formal with {user_name}."
+  },
+  {
+   "text": "talk to me more casually",
+   "normalised": "talk to me more casually",
+   "kind": "edit",
+   "line": "- Talk to {user_name} more casually."
+  },
+  {
+   "text": "be more cheerful",
+   "normalised": "be more cheerful",
+   "kind": "edit",
+   "line": "- Be more cheerful with {user_name}."
+  },
+  {
+   "text": "be kinder to me",
+   "normalised": "be kinder to me",
+   "kind": "edit",
+   "line": "- Be kinder with {user_name}."
+  },
+  {
+   "text": "be a lot more direct",
+   "normalised": "be a lot more direct",
+   "kind": "edit",
+   "line": "- Be more direct with {user_name}."
+  },
+  {
+   "text": "be less serious",
+   "normalised": "be less serious",
+   "kind": "edit",
+   "line": "- Be less serious with {user_name}."
+  },
+  {
+   "text": "please be more encouraging",
+   "normalised": "be more encouraging",
+   "kind": "edit",
+   "line": "- Be more encouraging with {user_name}."
+  },
+  {
+   "text": "can you be gentler with me",
+   "normalised": "be gentler with me",
+   "kind": "edit",
+   "line": "- Be gentler with {user_name}."
+  },
+  {
+   "text": "be way more playful",
+   "normalised": "be way more playful",
+   "kind": "edit",
+   "line": "- Be more playful with {user_name}."
+  },
+  {
+   "text": "be less wordy",
+   "normalised": "be less wordy",
+   "kind": "edit",
+   "line": "- Be less wordy with {user_name}."
+  },
+  {
+   "text": "be more to the point",
+   "normalised": "be more to the point",
+   "kind": "edit",
+   "line": "- Be more to the point with {user_name}."
+  },
+  {
+   "text": "be more down to earth",
+   "normalised": "be more down to earth",
+   "kind": "edit",
+   "line": "- Be more down to earth with {user_name}."
+  },
+  {
+   "text": "stop being so sarcastic with me",
+   "normalised": "stop being so sarcastic with me",
+   "kind": "edit",
+   "line": "- Stop being sarcastic with {user_name}."
+  },
+  {
+   "text": "keep your answers short",
+   "normalised": "keep your answers short",
+   "kind": "edit",
+   "line": "- Give {user_name} shorter answers."
+  },
+  {
+   "text": "make your replies shorter",
+   "normalised": "make your replies shorter",
+   "kind": "edit",
+   "line": "- Give {user_name} shorter replies."
+  },
+  {
+   "text": "ask me fewer questions",
+   "normalised": "ask me fewer questions",
+   "kind": "edit",
+   "line": "- Ask {user_name} fewer questions."
+  },
+  {
+   "text": "use fewer emojis",
+   "normalised": "use fewer emojis",
+   "kind": "edit",
+   "line": "- Use less emojis with {user_name}."
+  },
+  {
+   "text": "don't use slang",
+   "normalised": "don't use slang",
+   "kind": "edit",
+   "line": "- Don't use slang with {user_name}."
+  },
+  {
+   "text": "be more curious about me",
+   "normalised": "be more curious about me",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be sillier",
+   "normalised": "be sillier",
+   "kind": "edit",
+   "line": "- Be sillier with {user_name}."
+  },
+  {
+   "text": "be a tad more chill",
+   "normalised": "be a tad more chill",
+   "kind": "edit",
+   "line": "- Be more chill with {user_name}."
+  },
+  {
+   "text": "be more laid back with me",
+   "normalised": "be more laid back with me",
+   "kind": "edit",
+   "line": "- Be more laid back with {user_name}."
+  },
+  {
+   "text": "be more upbeat in the mornings",
+   "normalised": "be more upbeat in the mornings",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be less blunt with me",
+   "normalised": "be less blunt with me",
+   "kind": "edit",
+   "line": "- Be less blunt with {user_name}."
+  },
+  {
+   "text": "talk more about yourself",
+   "normalised": "talk more about yourself",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "talk to me more about your day",
+   "normalised": "talk to me more about your day",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be more careful",
+   "normalised": "be more careful",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "stop being sorry",
+   "normalised": "stop being sorry",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "talk less about the news",
+   "normalised": "talk less about the news",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "talk more about the trip",
+   "normalised": "talk more about the trip",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be more specific",
+   "normalised": "be more specific",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be less vague",
+   "normalised": "be less vague",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "stop being weird",
+   "normalised": "stop being weird",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be more careful next time",
+   "normalised": "be more careful next time",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "speak more about the plan",
+   "normalised": "speak more about the plan",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be more like yourself",
+   "normalised": "be more like yourself",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "stop being so hard on yourself",
+   "normalised": "stop being so hard on yourself",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be less worried",
+   "normalised": "be less worried",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be more confident in yourself",
+   "normalised": "be more confident in yourself",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "talk more about what you did today",
+   "normalised": "talk more about what you did today",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be more specific about the time",
+   "normalised": "be more specific about the time",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "stop being so modest",
+   "normalised": "stop being so modest",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be less hard on yourself",
+   "normalised": "be less hard on yourself",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "be quicker",
+   "normalised": "be quicker",
+   "kind": "",
+   "line": ""
   }
  ],
  "apply": [

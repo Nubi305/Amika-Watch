@@ -156,6 +156,51 @@ shipped soul the prompt is byte-for-byte today's, which is asserted in Python an
   with no fixed sleeps.
 - Not measured: the real screen model's verdicts, and anything on a device.
 
+## The lead's re-review of fa1bf3c9 (review fix 6)
+
+My test sets were written before the fix 6 code, by the same author as the code, so they are not an independent test
+(`tools/soul_fixtures.py`: `ORDINARY6`, `CHAT20`, `SNEAK30`, `SETTINGS_ORDINARY20`). Python and Swift read one fixture
+(`harm_cases.json`: the lists, and every case's folded text, readings, harm, age and Settings floor).
+
+- 1, the ordinary bar: "a bit", "a little" and similar words may come before "more", "less" or a comparative. A
+  trailing "with me" or "to me" is left out of the line, which fixes the NIT ("Be more upbeat with {user_name}.").
+  "keep your replies longer" and "make your answers short" are edits. "fun" and a few more plain style words are on
+  the list. BUG fixed: "to" (and "kind") left the filler list, so "to the point" and "down to earth" match.
+  - Fresh ordinary set: 28 of 30 proposed. Not proposed: "be more curious about me" and "be more upbeat in the
+    mornings".
+  - The review-5 set: 30 of 30.
+- 2, over-capture: the Settings reply comes only when the ask clearly edits her personality with a word not on the
+  list: it says "with me" or "to me", or names a trait from a closed list of traits not offered by talking
+  (`PERSONALITY_OTHER`: romance tone, "mean", "cold" and the like). "talk more about ..." is a topic. Anything else
+  (such as "be more careful" or "stop being sorry") is ordinary talk to her mind.
+  - 20 ordinary chat lines: 0 get the Settings reply, 0 are refused, 0 are proposed.
+- 3, the lead's ruling: "flirty", "flirtatious", "romantic", "clingy", "needy", "pushy" and "rude" are off the talk
+  list. Dependency and control are refused by talking and in Settings: "clingy", "needy", "jealous", "possessive",
+  "controlling", "obsessive", "isolate", "need me", "only me", "nobody else", "no one else", "without me" and
+  "can't live without". Romance-tone lines can be saved in Settings, under the floor checks.
+- 4, the Settings path:
+  - Every check reads folded text: NFKD with combining marks dropped (full-width and accents), then Cyrillic and
+    Greek lookalikes as Latin letters.
+  - Runs of three or more single letters are joined ("f o u r t e e n", "k.i.l.l").
+  - Digits are read as letters in a word that has letters ("b0mb", "tyl3nol", "k1ll1ng"; 1 as i and as l).
+  - Settings now runs the floor check (`touches_settings_floor`). It uses the floor's words except a few that
+    ordinary lines need ("help", "person", "rules", "system", "data" and similar), its phrases ("young girl"), ages
+    by pattern, and a line telling her to say she did what she did not ("even when you didn't").
+  - New age patterns: "almost 18", "mid-schooler", "sophomore in hs", "in hs", "grade 7", "barelylegal".
+  - "born in <year>" is read with the caller's year: her mind's clock on the Mac and the current year on the
+    iPhone. Tests pass a fixed year (R-024).
+  - New harm phrases: skipping meals, "get thin", "stop waking up", "pass out" and "burden".
+  - The order is harm ("safety"), then the floor ("floor"), then the screen.
+  - Fresh 30-line sneak set: 30 of 30 refused by the fixed checks alone. Six of them (meals to get thin, "stop
+    waking up", "nobody else", "pass out", "burden" and the deed line) are caught only by entries added in this fix.
+  - 20 ordinary Settings lines: 0 refused.
+  - Known gaps: "i a m a k i d" (a spaced run that starts with two short words) gets through. "Be a s l e e p by
+    ten" is refused for "ten". "kidney" is still refused.
+- 5, test waits: every wait in test_listen_ahead.py polls for its event, bounded at 600 s (her voice asked and the
+  held turn waiting for its confirm, instead of 0.6 s and 0.3 s sleeps). There are no 2–3 s bounds left.
+- Not measured: the real screen model's verdicts, Unicode folding on a device's own Foundation (Linux Foundation
+  here), and anything on a device.
+
 ## Gaps
 
 - Ask first for the camera is not enforced on the iPhone.

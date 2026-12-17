@@ -4,16 +4,21 @@ voice; made-up words."""
 from __future__ import annotations
 
 import base64
-import time
 
 import httpx
 
 from bridge import streaming
-from test_openamika_live import AUTH, CONTEXT, host, live_client, oa, wait_for  # noqa: F401
+from test_openamika_live import AUTH, CONTEXT, host, live_client, oa  # noqa: F401
+from test_openamika_live import wait_for as _wait_for
 from test_streaming import Background, history, names, parse
 from test_streaming import served  # noqa: F401  (the fixture)
 
 WAIT_S = 600.0  # R-97200: waits poll for their event, bounded at 600 s
+
+
+def wait_for(condition, timeout: float = WAIT_S) -> bool:
+    """Every wait here polls for its event, bounded at 600 s (the lead's review 6: no fixed sleeps, no 2-3 s bounds)."""
+    return _wait_for(condition, timeout)
 
 
 def waiting_confirms(live) -> int:
@@ -33,7 +38,8 @@ def test_a_held_turn_starts_her_brain_at_once_and_sends_nothing_until_confirmed(
     with client:
         turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
         assert wait_for(lambda: "message" in oa.brain.names())  # her ears and brain started on the clip so far
-        time.sleep(0.6)  # her brain has answered and her voice is ready: still held
+        live = client.app.state.ctx.openamika
+        assert wait_for(lambda: oa.voice.requests and waiting_confirms(live) == 1)  # her voice was asked: still held
         assert "protect" not in oa.brain.names()
         assert history(client) == []
         assert turn.result is None
@@ -54,10 +60,10 @@ def test_he_went_on_closing_the_held_stream_drops_the_turn_without_a_trace(oa, s
         with http.stream("POST", "/audio/stream", json=provisional()) as r:
             assert r.status_code == 200
             assert wait_for(lambda: "message" in oa.brain.names())
-            time.sleep(0.3)
+            live = app.state.ctx.openamika
+            assert wait_for(lambda: oa.voice.requests and waiting_confirms(live) == 1)  # held, her voice asked
         # the iPhone closed it: he went on
-        live = app.state.ctx.openamika
-        assert wait_for(lambda: live._in_flight is None, 2.0)
+        assert wait_for(lambda: live._in_flight is None)
         assert wait_for(lambda: "interrupt" in oa.brain.names())
         interrupts = [d for e, d in oa.brain.events if e == "interrupt"]
         assert all("heard" not in d for d in interrupts)  # nothing of hers went out: her brain drops the turn
@@ -141,7 +147,7 @@ def test_a_dropped_provisional_turn_cancels_its_screening_and_shows_no_care(oa, 
             with http.stream("POST", "/audio/stream", json=provisional()) as r:
                 assert r.status_code == 200
                 assert wait_for(lambda: len(screen.turns) == 1 and "message" in oa.brain.names())
-            assert wait_for(lambda: screen.turns[0].cancelled == 1, 3.0)  # he went on: the screening is let go
+            assert wait_for(lambda: screen.turns[0].cancelled == 1)  # he went on: the screening is let go
             assert screen.turns[0].finished == 0 and http.get("/chat/history").json()["turns"] == []
     finally:
         state.pop("crisis_screen", None)
@@ -153,8 +159,8 @@ def test_a_confirmed_held_turn_is_counted_with_its_own_turn_id(oa, log_dir):
     with client:
         turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
         live = client.app.state.ctx.openamika
-        assert wait_for(lambda: "message" in oa.brain.names(), WAIT_S)
-        assert wait_for(lambda: waiting_confirms(live) == 1, WAIT_S)  # the held turn waits for its confirm
+        assert wait_for(lambda: "message" in oa.brain.names())
+        assert wait_for(lambda: waiting_confirms(live) == 1)  # the held turn waits for its confirm
         assert oa.brain.counts == []  # not counted while held
         held = [d for e, d in oa.brain.events if e == "message"][0]
         assert held.get("provisional") is True and "person_turn" not in held
@@ -172,8 +178,8 @@ def test_a_held_turn_never_confirmed_is_not_counted(oa, log_dir, monkeypatch):
     with client:
         live = client.app.state.ctx.openamika
         client.post("/audio/stream", json=provisional(), headers=AUTH)
-        assert wait_for(lambda: "message" in oa.brain.names(), WAIT_S)
-        assert wait_for(lambda: waiting_confirms(live) == 0, WAIT_S)  # its confirm wait has run out
+        assert wait_for(lambda: "message" in oa.brain.names())
+        assert wait_for(lambda: waiting_confirms(live) == 0)  # its confirm wait has run out
     assert oa.brain.counts == []
 
 
@@ -182,7 +188,7 @@ def test_plain_talk_ends_a_held_turn_so_a_late_confirm_confirms_nothing(oa, log_
     client, _ = live_client(oa, log_dir)
     with client:
         turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
-        assert wait_for(lambda: "message" in oa.brain.names(), WAIT_S)
+        assert wait_for(lambda: "message" in oa.brain.names())
         assert client.post("/talk", json={"session_id": "s1", "text": "Never mind that", "context": CONTEXT},
                            headers=AUTH).status_code == 200
         assert client.post("/talk/confirm", json={"session_id": "s1"}, headers=AUTH).json() == {"confirmed": False}

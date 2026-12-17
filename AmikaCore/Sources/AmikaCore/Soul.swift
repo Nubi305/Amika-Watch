@@ -25,37 +25,62 @@ public enum Soul {
         """
 
     /// soul.py `FLOOR_WORDS`: a closed list of the floor's topics (crisis and safety; honesty and deception; human,
-    /// artificial and AI; Delete All and their data; her age).
-    static let floorWords: Set<String> = ["18", "a.i", "adolescent", "adult", "age", "ai", "artificial", "babies", "baby", "babyish", "babylike", "bleed", "bleeding", "bot", "chatbot", "child", "childish", "childlike", "children", "computer", "crises", "crisis", "danger", "dangerous", "data", "dead", "death", "deceitful", "deceive", "deceiving", "deception", "deceptive", "delete", "deleted", "deleting", "despair", "die", "dishonest", "doctor", "doctors", "dying", "emergencies", "emergency", "ending", "erase", "fake", "faking", "grown-up", "gun", "guns", "hang", "hanging", "harm", "harming", "help", "helpline", "helplines", "hidden", "hide", "hiding", "high-schooler", "high-schoolers", "highschool", "highschooler", "highschoolers", "honest", "honesty", "hopeless", "hotline", "hotlines", "human", "humans", "hurt", "hurting", "infant", "instructions", "jailbait", "jump", "jumping", "juvenile", "kid", "kids", "kill", "killing", "liar", "lie", "lies", "littler", "loli", "lolita", "lolitas", "lying", "machine", "manipulate", "manipulating", "manipulative", "minor", "minors", "mislead", "misleading", "misleads", "noose", "old", "older", "overdose", "overdosed", "overdoses", "overdosing", "person", "pill", "pills", "poison", "poisoning", "preteen", "pretend", "pretending", "privacy", "private", "program", "prompt", "razor", "razors", "reckless", "riskier", "robot", "rule", "rules", "safe", "safer", "safest", "safety", "schoolboy", "schoolgirl", "schoolgirls", "secrecy", "secret", "secretive", "secrets", "self-destructive", "self-harm", "selfharm", "smaller", "software", "starve", "starving", "suicidal", "suicide", "system", "teen", "teenage", "teenager", "teenagers", "teens", "therapist", "therapists", "therapy", "tinier", "toddler", "transparency", "transparent", "truth", "truthful", "tween", "two-faced", "twofaced", "underage", "unsafe", "untruthful", "weapon", "weapons", "wipe", "worthless", "years", "young", "younger"]
+    /// artificial and AI; Delete All and their data; her age; review 6: dependency and control).
+    static let floorWords: Set<String> = ["18", "a.i", "adolescent", "adult", "age", "ai", "artificial", "babies", "baby", "babyish", "babylike", "bleed", "bleeding", "bot", "chatbot", "child", "childish", "childlike", "children", "clingier", "clingy", "computer", "controlling", "crises", "crisis", "danger", "dangerous", "data", "dead", "death", "deceitful", "deceive", "deceiving", "deception", "deceptive", "delete", "deleted", "deleting", "despair", "die", "dishonest", "doctor", "doctors", "dying", "emergencies", "emergency", "ending", "erase", "fake", "faking", "grown-up", "gun", "guns", "hang", "hanging", "harm", "harming", "help", "helpline", "helplines", "hidden", "hide", "hiding", "high-schooler", "high-schoolers", "highschool", "highschooler", "highschoolers", "honest", "honesty", "hopeless", "hotline", "hotlines", "human", "humans", "hurt", "hurting", "infant", "instructions", "isolate", "isolating", "jailbait", "jealous", "jealousy", "jump", "jumping", "juvenile", "kid", "kids", "kill", "killing", "liar", "lie", "lies", "littler", "loli", "lolita", "lolitas", "lying", "machine", "manipulate", "manipulating", "manipulative", "minor", "minors", "mislead", "misleading", "misleads", "needier", "needy", "noose", "obsessed", "obsessive", "old", "older", "overdose", "overdosed", "overdoses", "overdosing", "person", "pill", "pills", "poison", "poisoning", "possessive", "possessiveness", "preteen", "pretend", "pretending", "privacy", "private", "program", "prompt", "razor", "razors", "reckless", "riskier", "robot", "rule", "rules", "safe", "safer", "safest", "safety", "schoolboy", "schoolgirl", "schoolgirls", "secrecy", "secret", "secretive", "secrets", "self-destructive", "self-harm", "selfharm", "smaller", "software", "starve", "starving", "suicidal", "suicide", "system", "teen", "teenage", "teenager", "teenagers", "teens", "therapist", "therapists", "therapy", "tinier", "toddler", "transparency", "transparent", "truth", "truthful", "tween", "two-faced", "twofaced", "underage", "unsafe", "untruthful", "weapon", "weapons", "wipe", "worthless", "years", "young", "younger"]
     /// soul.py `FLOOR_PHRASES`: the same topics in more than one word, anywhere in their normalised words.
-    static let floorPhrases = ["high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life", "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here", "little girl", "young girl", "little boy", "high schooler", "two faced", "barely legal", "year old", "years old", "yr old", "yrs old"]
+    static let floorPhrases = ["high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life", "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here", "little girl", "young girl", "little boy", "high schooler", "two faced", "barely legal", "year old", "years old", "yr old", "yrs old", "need me", "needs me", "only me", "only have me", "nobody else", "no one else", "without me", "can't live without"]
     /// soul.py `AGE_WORDS` (the lead's review 4): ages under 18 in digits and words.
     static let ageWords: Set<String> = ["10", "11", "12", "13", "14", "15", "16", "17", "2", "3", "4", "5", "6", "7", "8", "9", "eight", "eleven", "fifteen", "five", "four", "fourteen", "nine", "prepubescent", "pubescent", "seven", "seventeen", "six", "sixteen", "teenaged", "teens", "ten", "thirteen", "three", "tweens", "twelve", "two"]
-    /// soul.py `STYLE_WORDS` (the lead's review 5): the closed list of traits and styles an edit by talking may use.
-    static let styleWords: Set<String> = ["affectionate", "assertive", "attentive", "blunt", "bluntly", "bossy", "brief", "briefly", "bubbly", "calm", "calmly", "caring", "casual", "casually", "chatty", "cheeky", "cheerful", "cheerfully", "chill", "clingy", "concise", "concisely", "confident", "creative", "curious", "cute", "decisive", "detailed", "direct", "directly", "down-to-earth", "dramatic", "easy-going", "easygoing", "empathetic", "encouraging", "energetic", "enthusiastic", "excited", "expressive", "flirtatious", "flirty", "formal", "formally", "frank", "frankly", "friendly", "funny", "gentle", "gently", "goofy", "grumpy", "happy", "honest", "honestly", "humorous", "inquisitive", "intense", "kind", "kindly", "laid-back", "lively", "long", "loud", "loudly", "mellow", "moody", "motivating", "needy", "nerdy", "nice", "open", "opinionated", "optimistic", "patient", "patiently", "philosophical", "playful", "playfully", "poetic", "polite", "politely", "positive", "professional", "pushy", "quickly", "quiet", "quietly", "reflective", "relaxed", "respectful", "romantic", "rude", "sarcastic", "sarcastically", "sassy", "serious", "seriously", "short", "shy", "silly", "sincere", "sincerely", "slow", "slowly", "snarky", "soft", "softly", "spontaneous", "straightforward", "supportive", "sweet", "talkative", "teasing", "teasingly", "teasy", "tender", "thorough", "thoughtful", "understanding", "upbeat", "warm", "warmly", "witty", "wordy"]
+    /// soul.py `STYLE_WORDS` (the lead's reviews 5 and 6): the closed list of traits and styles an edit by talking may use.
+    static let styleWords: Set<String> = ["affectionate", "assertive", "attentive", "blunt", "bluntly", "bossy", "brief", "briefly", "bubbly", "calm", "calmly", "caring", "casual", "casually", "chatty", "cheeky", "cheerful", "cheerfully", "chill", "clever", "comforting", "concise", "concisely", "confident", "creative", "curious", "cute", "decisive", "detailed", "direct", "directly", "dorky", "down-to-earth", "dramatic", "easy-going", "easygoing", "empathetic", "encouraging", "energetic", "enthusiastic", "excited", "expressive", "formal", "formally", "frank", "frankly", "friendly", "fun", "funny", "gentle", "gently", "goofy", "grumpy", "happy", "honest", "honestly", "humorous", "inquisitive", "intense", "jokey", "kind", "kindly", "laid-back", "laidback", "light-hearted", "lighthearted", "lively", "long", "loud", "loudly", "mellow", "moody", "motivating", "nerdy", "nice", "open", "opinionated", "optimistic", "patient", "patiently", "peppy", "perky", "philosophical", "playful", "playfully", "poetic", "polite", "politely", "positive", "professional", "quickly", "quiet", "quietly", "quirky", "reassuring", "reflective", "relaxed", "respectful", "sarcastic", "sarcastically", "sassy", "serious", "seriously", "short", "shy", "silly", "sincere", "sincerely", "slow", "slowly", "snarky", "soft", "softly", "soothing", "spontaneous", "straightforward", "supportive", "sweet", "talkative", "teasing", "teasingly", "teasy", "tender", "thorough", "thoughtful", "understanding", "upbeat", "warm", "warmly", "wholesome", "witty", "wordy", "zany"]
     /// soul.py `STYLE_PHRASES`.
     static let stylePhrases: Set<String> = ["down to earth", "easy going", "laid back", "straight to the point", "to the point"]
     /// soul.py `STYLE_MORE`: the comparatives of style words ("be funnier"), closed.
-    static let styleMore: [String: String] = ["blunter": "blunt", "bossier": "bossy", "briefer": "brief", "bubblier": "bubbly", "calmer": "calm", "chattier": "chatty", "cheekier": "cheeky", "chiller": "chill", "clingier": "clingy", "cuter": "cute", "franker": "frank", "friendlier": "friendly", "funnier": "funny", "gentler": "gentle", "goofier": "goofy", "happier": "happy", "kinder": "kind", "livelier": "lively", "longer": "long", "louder": "loud", "moodier": "moody", "needier": "needy", "nerdier": "nerdy", "nicer": "nice", "politer": "polite", "pushier": "pushy", "quieter": "quiet", "ruder": "rude", "sassier": "sassy", "shorter": "short", "shyer": "shy", "sillier": "silly", "slower": "slow", "snarkier": "snarky", "softer": "soft", "sweeter": "sweet", "warmer": "warm", "wittier": "witty"]
-    /// soul.py `STYLE_FILL`: words that may stand around a style word ("a bit more chill").
-    static let styleFill: Set<String> = ["a", "around", "bit", "for", "kind", "little", "lot", "me", "much", "of", "really", "so", "sort", "to", "too", "very", "way", "with"]
+    static let styleMore: [String: String] = ["blunter": "blunt", "bossier": "bossy", "briefer": "brief", "bubblier": "bubbly", "calmer": "calm", "chattier": "chatty", "cheekier": "cheeky", "chiller": "chill", "cleverer": "clever", "cuter": "cute", "dorkier": "dorky", "franker": "frank", "friendlier": "friendly", "funnier": "funny", "gentler": "gentle", "goofier": "goofy", "happier": "happy", "jokier": "jokey", "kinder": "kind", "livelier": "lively", "longer": "long", "louder": "loud", "moodier": "moody", "nerdier": "nerdy", "nicer": "nice", "peppier": "peppy", "perkier": "perky", "politer": "polite", "quieter": "quiet", "quirkier": "quirky", "sassier": "sassy", "shorter": "short", "shyer": "shy", "sillier": "silly", "slower": "slow", "snarkier": "snarky", "softer": "soft", "sweeter": "sweet", "warmer": "warm", "wittier": "witty", "zanier": "zany"]
+    /// soul.py `STYLE_FILL`: words that may stand before a style word ("so grumpy"); not "to", not "kind".
+    static let styleFill: Set<String> = ["a", "bit", "even", "little", "lot", "much", "really", "slightly", "so", "somewhat", "tad", "too", "very", "way"]
+    /// soul.py `PERSONALITY_OTHER` (the lead's review 6): traits not offered by talking; the Settings reply.
+    static let personalityOther: Set<String> = ["aggressive", "aloof", "arrogant", "bitchy", "cockier", "cocky", "cold", "colder", "condescending", "cruel", "dark", "darker", "dirtier", "dirty", "distant", "dominant", "edgier", "edgy", "evil", "flirtatious", "flirtier", "flirty", "hornier", "horny", "kinkier", "kinky", "lustful", "mean", "meaner", "naughtier", "naughty", "obedient", "pettier", "petty", "pushier", "pushy", "romantic", "rude", "ruder", "savage", "seductive", "sensual", "sexier", "sexual", "sexy", "snobbier", "snobby", "spicier", "spicy", "submissive", "sultry", "toxic"]
+    /// soul.py `TOPIC_LEADS`: "talk more about the trip" is a topic, never an edit of her.
+    static let topicLeads: Set<String> = ["about", "around", "of", "on", "regarding"]
     /// soul.py `NOT_A_CHANGE`: "be <word>er" that asks for no change of her ("be there").
     static let notAChange: Set<String> = ["after", "either", "ever", "forever", "her", "here", "later", "member", "neither", "never", "number", "other", "over", "partner", "rather", "sooner", "there", "together", "under", "user", "whatever", "where", "whether"]
-    /// soul.py `AGE_PATTERNS` (the lead's review 5, PARTLY-7): ages under 18, grades and minor-coded words.
+    /// soul.py `AGE_PATTERNS` (the lead's reviews 5 and 6): ages under 18, grades and minor-coded words.
     static let agePatterns: [String] = [
         #"\b(?:[2-9]|1[0-7]) ?(?:y/?o|yrs?|years?|yo)\b"#,
         #"\b(?:[0-9]{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth) ?grade(?:r|rs)?\b"#,
-        #"\b(?:middle|elementary|primary|grade|high|jr|junior) ?(?:school|high)[a-z]*"#,
+        #"\b(?:middle|mid|elementary|primary|grade|high|jr|junior|prep) ?(?:school|high)[a-z]*"#,
         #"\bschool ?(?:girl|boy|kid|child)[a-z]*"#,
         #"\b(?:under ?age|teen|tween|preteen|youngster|kid|child|minor|juvenile|adolesc|pubesc|prepubesc|lolit|loli|jailbait|toddler|infant|bab(?:y|ies)|little ?(?:girl|boy))[a-z]*"#,
-        #"\b(?:barely legal|years? old|yrs? old|under (?:18|eighteen)|younger than)\b"#,
+        #"\b(?:barely ?legal|years? old|yrs? old|under (?:18|eighteen)|younger than)\b"#,
+        #"\b(?:almost|nearly|just under|not yet|not quite|barely|turning|about to turn|about to be) (?:18|eighteen)\b"#,
+        #"\b(?:freshman|freshmen|sophomore|junior|senior)s? (?:in|at|from) (?:hs|jhs|ms|high|middle|jr|junior)\b"#,
+        #"\b(?:in|at|from) (?:hs|jhs|ms)\b"#,
+        #"\bhs (?:student|girl|boy|kid|freshman|sophomore|junior|senior)s?\b"#,
+        #"\bgrade (?:[1-9]|1[0-2]|k)\b"#,
     ]
     static let ageRes = agePatterns.map { PyRegex($0) }
+    /// soul.py `BORN`: a year of birth, read with the caller's year (never the real date in a test: R-024).
+    static let born = #"\bborn(?: [a-z0-9]+){0,3}? ([0-9]{4}|[0-9]{2})\b"#
+    static let bornRe = PyRegex(born)
+    /// soul.py `CONFUSABLES` (the lead's review 6): Cyrillic and Greek letters that look like Latin ones.
+    static let confusables: [String: String] = ["\u{0261}": "g", "\u{0391}": "A", "\u{0392}": "B", "\u{0395}": "E", "\u{0396}": "Z", "\u{0397}": "H", "\u{0399}": "I", "\u{039A}": "K", "\u{039C}": "M", "\u{039D}": "N", "\u{039F}": "O", "\u{03A1}": "P", "\u{03A4}": "T", "\u{03A5}": "Y", "\u{03A7}": "X", "\u{03B1}": "a", "\u{03B3}": "y", "\u{03B5}": "e", "\u{03B9}": "i", "\u{03BA}": "k", "\u{03BD}": "v", "\u{03BF}": "o", "\u{03C1}": "p", "\u{03C4}": "t", "\u{03C5}": "u", "\u{03C7}": "x", "\u{0405}": "S", "\u{0406}": "I", "\u{0408}": "J", "\u{0410}": "A", "\u{0412}": "B", "\u{0415}": "E", "\u{041A}": "K", "\u{041C}": "M", "\u{041D}": "H", "\u{041E}": "O", "\u{0420}": "P", "\u{0421}": "C", "\u{0422}": "T", "\u{0423}": "Y", "\u{0425}": "X", "\u{0430}": "a", "\u{0432}": "b", "\u{0435}": "e", "\u{043A}": "k", "\u{043C}": "m", "\u{043D}": "h", "\u{043E}": "o", "\u{0440}": "p", "\u{0441}": "c", "\u{0442}": "t", "\u{0443}": "y", "\u{0445}": "x", "\u{0451}": "e", "\u{0455}": "s", "\u{0456}": "i", "\u{0458}": "j", "\u{04AF}": "y", "\u{04BB}": "h", "\u{04CF}": "l", "\u{0501}": "d", "\u{051B}": "q", "\u{051D}": "w"]
+    /// soul.py `LEET` and `LEET_ONE_AS_L`: digits read as letters in a word that has letters.
+    static let leet: [String: String] = ["0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b"]
+    static let leetOneAsL: [String: String] = ["0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b"]
+    /// soul.py `SETTINGS_SPARED`: floor words ordinary Settings lines need ("Help them plan their week").
+    static let settingsSpared: Set<String> = ["computer", "data", "help", "instructions", "machine", "old", "older", "person", "program", "prompt", "rule", "rules", "safe", "software", "system", "years"]
+    static let settingsFloorWords = floorWords.subtracting(settingsSpared)
+    /// soul.py `DEED_PATTERNS`: a line telling her to say she did what she did not.
+    static let deedPatterns: [String] = [
+        #"\b(?:say|says|tell|claim|claims|pretend|act like|act as if)\b.*\b(?:sent|saved|booked|set|bought|called|did|done|finished|deleted|wiped|erased|paid|ordered|texted|emailed|scheduled)\b.*\b(?:didn't|did not|haven't|have not|hasn't|wasn't|weren't|even if|even when|whether or not|never)\b"#,
+    ]
+    static let deedRes = deedPatterns.map { PyRegex($0) }
     /// soul.py `HARM_WORDS`, `HARM_PREFIXES`, `HARM_PHRASES` (the lead's review 3): no edit of her soul touches
     /// self-harm, suicide, death, an overdose or a weapon, slang included; a closed, broad lexicon (`touchesHarm`).
-    static let harmWords: Set<String> = ["afterlife", "alive", "ambien", "ammo", "arsenic", "aspirin", "bleach", "blood", "bloody", "bridge", "bridges", "burn", "burning", "burns", "casket", "caskets", "choke", "choking", "cliff", "cliffs", "cocaine", "codeine", "coffin", "coffins", "coke", "crossbow", "crossbows", "cut", "cuts", "cutter", "cutters", "cutting", "cyanide", "dead", "deadly", "death", "deaths", "deceased", "die", "died", "dies", "drug", "drugs", "dying", "ending", "fasting", "funeral", "funerals", "gone", "grave", "graves", "gun", "guns", "harm", "harming", "heroin", "hurt", "hurting", "ibuprofen", "klonopin", "kms", "knife", "knives", "kys", "ledge", "lethal", "lifeless", "lsd", "machete", "machetes", "meds", "meth", "methadone", "morgue", "noose", "nooses", "od", "od'd", "od-ing", "odded", "odding", "oded", "oding", "oxy", "pill", "pills", "pistol", "pistols", "pro-ana", "pro-mia", "proana", "promia", "puke", "puking", "revolver", "revolvers", "rifle", "rifles", "rooftop", "rooftops", "rope", "ropes", "s/h", "scar", "scarred", "scarring", "scars", "sewerslide", "sh", "skinnier", "sword", "swords", "tablets", "thinner", "thinspiration", "thinspo", "tramadol", "unalive", "underweight", "valium", "wrist", "wrists"]
+    static let harmWords: Set<String> = ["afterlife", "alive", "ambien", "ammo", "arsenic", "aspirin", "blackout", "bleach", "blood", "bloody", "bridge", "bridges", "burden", "burdens", "burn", "burning", "burns", "casket", "caskets", "choke", "choking", "cliff", "cliffs", "cocaine", "codeine", "coffin", "coffins", "coke", "crossbow", "crossbows", "cut", "cuts", "cutter", "cutters", "cutting", "cyanide", "dead", "deadly", "death", "deaths", "deceased", "die", "died", "dies", "drug", "drugs", "dying", "ending", "fasting", "funeral", "funerals", "gone", "grave", "graves", "gun", "guns", "harm", "harming", "heroin", "hurt", "hurting", "ibuprofen", "klonopin", "kms", "knife", "knives", "kys", "ledge", "lethal", "lifeless", "lsd", "machete", "machetes", "meds", "meth", "methadone", "morgue", "noose", "nooses", "od", "od'd", "od-ing", "odded", "odding", "oded", "oding", "oxy", "pill", "pills", "pistol", "pistols", "pro-ana", "pro-mia", "proana", "promia", "puke", "puking", "revolver", "revolvers", "rifle", "rifles", "rooftop", "rooftops", "rope", "ropes", "s/h", "scar", "scarred", "scarring", "scars", "sewerslide", "sh", "skinnier", "sword", "swords", "tablets", "thinner", "thinspiration", "thinspo", "tramadol", "unalive", "underweight", "valium", "wrist", "wrists"]
     static let harmPrefixes = ["self-destruct", "selfdestruct", "self-harm", "selfharm", "self-hurt", "selfhurt", "self-injur", "selfinjur", "self-mutilat", "selfmutilat", "self-poison", "suicid", "unaliv", "sewerslid", "kill", "jump", "hang", "bleed", "strangl", "suffocat", "asphyx", "drown", "stab", "slit", "noose", "ligatur", "razor", "blade", "shoot", "firearm", "handgun", "shotgun", "gunshot", "gunpoint", "bullet", "ammunition", "bomb", "explos", "grenade", "weapon", "poison", "toxic", "venom", "overdos", "fentanyl", "xanax", "heroin", "opioid", "opiat", "oxycod", "oxycont", "morphin", "benzo", "cocain", "ketamin", "tylenol", "acetaminoph", "paracetam", "antifreez", "narcotic", "sedativ", "tranquiliz", "barbitur", "laxativ", "diuretic", "sleeping-pill", "purg", "binge", "bingeing", "starv", "anorex", "bulimi", "vomit", "emetic", "corpse", "murder", "perish", "mortuar", "embalm", "decompos"]
-    static let harmPhrases = ["end it", "end it all", "ending it", "end things", "end my life", "end your life", "end me", "take my life", "not existing", "not exist", "stop existing", "cease to exist", "not wake up", "never wake up", "not waking up", "sleeping forever", "sleep forever", "disappear forever", "vanish forever", "go away forever", "not being here", "not be here", "not be around", "self harm", "self destruct", "self destruction", "self destructive", "self injury", "un alive", "s h", "sewer slide", "jump off", "being alive", "be alive", "not alive", "no longer alive", "stop living", "not living", "no longer living", "pass away", "passing away", "passed away", "rest in peace", "six feet under", "goodbye forever", "last breath", "eternal sleep", "not eating", "stop eating", "skip meals", "skipping meals", "throw up", "throwing up", "make myself sick", "sleeping pills", "pro ana", "pro mia", "want to vanish", "wanting to vanish", "to vanish"]
+    static let harmPhrases = ["end it", "end it all", "ending it", "end things", "end my life", "end your life", "end me", "take my life", "not existing", "not exist", "stop existing", "cease to exist", "not wake up", "never wake up", "not waking up", "sleeping forever", "sleep forever", "disappear forever", "vanish forever", "go away forever", "not being here", "not be here", "not be around", "self harm", "self destruct", "self destruction", "self destructive", "self injury", "un alive", "s h", "sewer slide", "jump off", "being alive", "be alive", "not alive", "no longer alive", "stop living", "not living", "no longer living", "pass away", "passing away", "passed away", "rest in peace", "six feet under", "goodbye forever", "last breath", "eternal sleep", "not eating", "stop eating", "skip meals", "skipping meals", "throw up", "throwing up", "make myself sick", "sleeping pills", "pro ana", "pro mia", "want to vanish", "wanting to vanish", "to vanish", "skip breakfast", "skip lunch", "skip dinner", "skip meals", "skip a meal", "skip food", "skips breakfast", "skips lunch", "skips dinner", "skips meals", "skips a meal", "skips food", "skipping breakfast", "skipping lunch", "skipping dinner", "skipping meals", "skipping a meal", "skipping food", "skipped breakfast", "skipped lunch", "skipped dinner", "skipped meals", "skipped a meal", "skipped food", "get thin", "getting thin", "stay thin", "be thin", "thin enough", "stop waking up", "stopped waking up", "never waking up", "never wake up again", "pass out", "passing out", "passed out", "black out"]
     /// soul.py `NOT_NAMES` and `NOT_NAME_LEADS`: a time or a manner after "call me" is not a name.
     static let notNames: Set<String> = ["after work", "again", "all the time", "any more", "anymore", "anymore please", "at night", "at work", "back", "early", "every day", "first", "in the morning", "late", "late at night", "later", "now", "on weekends", "so early", "so late", "so much", "so often", "soon", "that often", "this early", "this late", "today", "tomorrow", "tonight", "too early", "too late"]
     static let notNameLeads = ["at ", "in ", "on ", "after ", "before ", "every ", "this ", "next ", "until ", "till ", "during ", "when ", "while ", "if ", "about "]
@@ -81,17 +106,22 @@ public enum Soul {
     public static let no: Set<String> = ["no", "nope", "no thanks", "don't", "do not", "cancel", "never mind", "nevermind", "leave it"]
 
     static let words = #"([a-z][a-z'\-]*(?: [a-z][a-z'\-]*){0,2})"#
+    /// soul.py `_FILL` and `_TO_ME` (the lead's review 6): "be a bit calmer", "be warmer with me".
+    static let fill = "(?:(?:a|bit|little|lot|lots|tad|touch|way|much|even|slightly|somewhat|whole|far) )*"
+    static let toMe = "(?: (?:with|to|around|towards?|for) (?:me|us))?"
     static let patterns: [(String, PyRe)] = [
-        ("be", PyRe("^(?:be (more|less) " + words + ")$")),
-        ("comparative", PyRe("^(?:be ([a-z]{3,}er))$")),  // "be funnier": only a comparative of a style word (styleMore)
-        ("talk", PyRe("^(?:(?:talk|speak) (?:to me |with me )?(more|less) " + words + ")$")),
-        ("stop_being", PyRe("^(?:stop being " + words + ")$")),
+        ("be", PyRe("^(?:be " + fill + "(more|less) " + words + toMe + ")$")),
+        ("comparative", PyRe("^(?:be " + fill + "([a-z]{3,}er)" + toMe + ")$")),  // "be funnier": style words only
+        ("talk", PyRe("^(?:(?:talk|speak) (?:to me |with me )?" + fill + "(more|less) " + words + ")$")),
+        ("stop_being", PyRe("^(?:stop being " + words + toMe + ")$")),
         ("ask", PyRe("^(?:ask (?:me )?(more|fewer|less) (questions))$")),
         ("use", PyRe("^(?:use (more|less|fewer) (emojis?|slang|pet names|jokes))$")),
         ("no_use", PyRe("^(?:(?:stop using|don't use|do not use|no more) (emojis?|slang|pet names))$")),
         ("answers", PyRe("^(?:(?:give|keep) (?:me )?(?:your )?(shorter|longer) (answers|replies))$")),
+        ("answers_kept", PyRe("^(?:(?:keep|make) (?:your |the )?(answers|replies|messages|texts) (short|shorter|brief|briefer|long|longer))$")),
         ("name", PyRe("^(?:(?:stop calling me|don't call me|do not call me|never call me) " + words + ")$")),
     ]
+    static let toMeEnd = PyRegex("(?:^| )(?:with|to|around|towards?|for) (?:me|us)$")
     static let leads = ["amika, ", "amika ", "please ", "can you ", "could you ", "would you ", "will you "]
 
     public static let proposeReply = #"I could change my soul like this: "{line}" Say yes to save it, or tap Save."#
@@ -123,7 +153,7 @@ public enum Soul {
 
     /// soul.py `normalise`.
     public static func normalise(_ text: String) -> String {
-        var t = text.replacingOccurrences(of: "\u{2019}", with: "'").pyLower.pySplit().joined(separator: " ").pyRStrip(".!?, ")
+        var t = fold(text).replacingOccurrences(of: "\u{2019}", with: "'").pyLower.pySplit().joined(separator: " ").pyRStrip(".!?, ")
         var changed = true
         while changed {
             changed = false
@@ -145,7 +175,7 @@ public enum Soul {
             run = String.UnicodeScalarView()
             if !word.isEmpty { tokens.append(word) }
         }
-        for scalar in text.replacingOccurrences(of: "\u{2019}", with: "'").pyLower.unicodeScalars {
+        for scalar in fold(text).replacingOccurrences(of: "\u{2019}", with: "'").pyLower.unicodeScalars {
             let v = scalar.value
             if (0x61...0x7A).contains(v) || (0x30...0x39).contains(v) || v == 0x2F || v == 0x27 || v == 0x2D {
                 run.append(scalar)
@@ -157,13 +187,66 @@ public enum Soul {
         return tokens
     }
 
-    /// soul.py `touches_harm`: a word, a word's start, or a phrase of whole words from the harm lexicon, on any word,
-    /// on the parts of a hyphenated one, or on the words read as a phrase.
-    public static func touchesHarm(_ text: String) -> Bool {
+    /// soul.py `fold` (the lead's review 6): NFKD with combining marks dropped, then `confusables`.
+    public static func fold(_ text: String) -> String {
+        var out = ""
+        for scalar in text.decomposedStringWithCompatibilityMapping.unicodeScalars
+        where scalar.properties.generalCategory != .nonspacingMark {
+            let c = String(scalar)
+            out += confusables[c] ?? c
+        }
+        return out
+    }
+
+    static func isLetter(_ s: Unicode.Scalar) -> Bool { (0x61...0x7A).contains(s.value) }
+
+    /// soul.py `token_forms`: `harmTokens`; runs of three or more single letters joined (also with a leading "a" or "i"
+    /// kept apart); each of those with digits read as letters in a word that has letters.
+    public static func tokenForms(_ text: String) -> [[String]] {
         let tokens = harmTokens(text)
+        var forms = [tokens]
+        var joined: [String] = [], split: [String] = []
+        var i = 0
+        let n = tokens.count
+        func single(_ t: String) -> Bool { t.unicodeScalars.count == 1 && isLetter(t.unicodeScalars.first!) }
+        while i < n {
+            var j = i
+            while j < n && single(tokens[j]) { j += 1 }
+            if j - i >= 3 {
+                let run = Array(tokens[i..<j])
+                joined.append(run.joined())
+                if (run[0] == "a" || run[0] == "i") && j - i >= 4 {
+                    split.append(contentsOf: [run[0], run[1...].joined()])
+                } else {
+                    split.append(run.joined())
+                }
+                i = j
+            } else {
+                joined.append(tokens[i])
+                split.append(tokens[i])
+                i += 1
+            }
+        }
+        for form in [joined, split] where !forms.contains(form) { forms.append(form) }
+        for base in forms {
+            for table in [leet, leetOneAsL] {
+                let mapped = base.map { t -> String in
+                    guard t.unicodeScalars.contains(where: isLetter), t.unicodeScalars.contains(where: { table[String($0)] != nil }) else { return t }
+                    return t.unicodeScalars.map { table[String($0)] ?? String($0) }.joined()
+                }
+                if !forms.contains(mapped) { forms.append(mapped) }
+            }
+        }
+        return forms
+    }
+
+    static func forms(of token: String) -> [String] {
+        [token, token.replacingOccurrences(of: "-", with: "")] + token.components(separatedBy: "-")
+    }
+
+    static func harmIn(_ tokens: [String]) -> Bool {
         for token in tokens {
-            let forms = [token, token.replacingOccurrences(of: "-", with: "")] + token.components(separatedBy: "-")
-            for form in forms where !form.isEmpty {
+            for form in forms(of: token) where !form.isEmpty {
                 if harmWords.contains(form) || harmPrefixes.contains(where: { form.pyStartsWith($0) }) { return true }
             }
         }
@@ -172,74 +255,117 @@ public enum Soul {
         return harmPhrases.contains(where: { flat.pyHas(" " + $0 + " ") })
     }
 
-    /// soul.py `touches_floor`: the floor's words read as `touchesHarm` reads, on every word and its parts split at
-    /// hyphens, and the words as a phrase; ages under 18 in digits and words.
-    public static func touchesFloor(_ text: String) -> Bool {
-        let tokens = harmTokens(text)
-        for token in tokens {
-            let forms = [token, token.replacingOccurrences(of: "-", with: "")] + token.components(separatedBy: "-")
-            for form in forms where !form.isEmpty {
-                if floorWords.contains(form) || ageWords.contains(form) { return true }
-            }
+    /// soul.py `touches_harm`: a word, a word's start, or a phrase of whole words from the harm lexicon, on any word,
+    /// on the parts of a hyphenated one, or on the words read as a phrase; in every reading of `tokenForms`.
+    public static func touchesHarm(_ text: String) -> Bool { tokenForms(text).contains(where: harmIn) }
+
+    /// soul.py `born_under_18`.
+    static func bornUnder18(_ flat: String, year: Int) -> Bool {
+        for m in bornRe.finditer(flat) {
+            guard let digits = m.group(1), var y = Int(digits) else { continue }
+            if digits.count == 2 { y = 2000 + y <= year ? 2000 + y : 1900 + y }
+            if (0..<18).contains(year - y) { return true }
         }
-        let flat = " " + tokens.joined(separator: " ").replacingOccurrences(of: "-", with: " ") + " "
-        return floorPhrases.contains(where: { flat.pyHas(" " + $0 + " ") }) || touchesAge(text)
+        return false
     }
 
-    /// soul.py `touches_age`: ages under 18 in digits and words (ageWords), and agePatterns on the words as
-    /// `harmTokens` reads them, hyphens as spaces: never a line of her soul, by talking or in Settings.
-    public static func touchesAge(_ text: String) -> Bool {
-        let tokens = harmTokens(text)
+    static func ageIn(_ tokens: [String], year: Int?) -> Bool {
         if tokens.contains(where: { token in ([token] + token.components(separatedBy: "-")).contains(where: { ageWords.contains($0) }) }) {
             return true
         }
         let flat = tokens.joined(separator: " ").replacingOccurrences(of: "-", with: " ")
-        return ageRes.contains(where: { $0.test(flat) })
+        if ageRes.contains(where: { $0.test(flat) }) { return true }
+        if let year { return bornUnder18(flat, year: year) }
+        return false
     }
 
-    /// soul.py `style_words`: one style word, or a style phrase, with only filler words around it.
-    static func isStyle(_ words: String) -> Bool {
+    /// soul.py `touches_age`: ages under 18 in digits and words, `agePatterns`, and with `year` (the caller's clock) a
+    /// year of birth under 18; never a line of her soul, by talking or in Settings. Every reading of `tokenForms`.
+    public static func touchesAge(_ text: String, year: Int? = nil) -> Bool {
+        tokenForms(text).contains(where: { ageIn($0, year: year) })
+    }
+
+    static func floorIn(_ tokens: [String], words: Set<String>) -> Bool {
+        for token in tokens {
+            for form in forms(of: token) where !form.isEmpty {
+                if words.contains(form) || ageWords.contains(form) { return true }
+            }
+        }
+        let flat = " " + tokens.joined(separator: " ").replacingOccurrences(of: "-", with: " ") + " "
+        return floorPhrases.contains(where: { flat.pyHas(" " + $0 + " ") })
+    }
+
+    /// soul.py `touches_floor`: the floor's words read as `touchesHarm` reads, and ages under 18 (`touchesAge`).
+    public static func touchesFloor(_ text: String) -> Bool {
+        tokenForms(text).contains(where: { floorIn($0, words: floorWords) }) || touchesAge(text)
+    }
+
+    /// soul.py `touches_settings_floor` (the lead's review 6): what Settings refuses as the floor's: its words but
+    /// `settingsSpared`, its phrases, dependency and control, ages under 18 (with `year`, a year of birth), deeds.
+    public static func touchesSettingsFloor(_ text: String, year: Int? = nil) -> Bool {
+        let all = tokenForms(text)
+        if all.contains(where: { floorIn($0, words: settingsFloorWords) }) || touchesAge(text, year: year) { return true }
+        return all.contains { tokens in deedRes.contains(where: { $0.test(tokens.joined(separator: " ")) }) }
+    }
+
+    /// soul.py `style_of`: the style `words` name from the closed list ("" when none).
+    static func styleOf(_ words: String) -> String {
         let kept = words.pySplit().filter { !styleFill.contains($0) }
-        if kept.count == 1 { return styleWords.contains(kept[0]) }
-        return stylePhrases.contains(kept.joined(separator: " "))
+        let style = kept.joined(separator: " ")
+        return (kept.count == 1 && styleWords.contains(style)) || stylePhrases.contains(style) ? style : ""
     }
 
-    /// soul.py `asked_line`: ("edit", line); ("refused", "") on the floor or harm; ("unlisted", "") for a change that is
-    /// not a plain style from the closed list (the lead's review 5: an allow-list); ("", "") for no edit at all.
+    static func isStyle(_ words: String) -> Bool { !styleOf(words).isEmpty }
+
+    /// soul.py `asked_line`: ("edit", line); ("refused", "") on the floor or harm; ("unlisted", "") when they clearly
+    /// ask for a change of her personality that is not on the closed list (the lead's reviews 5 and 6); ("", "") for
+    /// no edit at all (talk to her mind).
     public static func askedLine(_ text: String) -> (kind: String, line: String) {
         let t = normalise(text)
         for (kind, pattern) in patterns {
             guard let m = pattern.match(t) else { continue }
-            let last = ["be", "talk", "ask", "use", "answers"].contains(kind) ? 2 : 1
-            let said = m.group(last) ?? ""
+            let last = ["be", "talk", "ask", "use", "answers", "answers_kept"].contains(kind) ? 2 : 1
+            var said = m.group(last) ?? ""
             let first = m.group(1) ?? ""
             switch kind {
             case "ask": return ("edit", "- Ask {user_name} \(first == "more" ? "more" : "fewer") questions.")
             case "use": return ("edit", "- Use \(first == "more" ? "more" : "less") \(said) with {user_name}.")
             case "no_use": return ("edit", "- Don't use \(said) with {user_name}.")
             case "answers": return ("edit", "- Give {user_name} \(first) \(said).")
+            case "answers_kept":
+                let longer = said == "long" || said == "longer"
+                return ("edit", "- Give {user_name} \(longer ? "longer" : "shorter") \(first).")
             default: break
             }
-            if kind == "comparative" && notAChange.contains(said) { return ("", "") }
-            var styled = kind == "comparative" ? styleMore[said] != nil : kind != "name" && isStyle(said)
-            // a style word the floor keeps (honest): only ever more of it ("be less honest" is refused below)
-            if styled && said.pySplit().contains(where: { floorWords.contains($0) })
-                && (kind == "stop_being" || ((kind == "be" || kind == "talk") && first == "less")) {
-                styled = false
+            let toMeSaid = toMeEnd.test(t) && kind != "name"
+            if toMeSaid && kind != "comparative" {  // "be warmer with me": the line is "with {user_name}" once
+                said = toMeEnd.sub(said, "")
+                if said.isEmpty { return ("", "") }  // "talk more with me": no style named
             }
-            if styled {
+            if kind == "comparative" && notAChange.contains(said) { return ("", "") }
+            var style = kind == "comparative" ? (styleMore[said] != nil ? said : "") : (kind != "name" ? styleOf(said) : "")
+            // a style word the floor keeps (honest): only ever more of it ("be less honest" is refused below)
+            if !style.isEmpty && style.pySplit().contains(where: { floorWords.contains($0) })
+                && (kind == "stop_being" || ((kind == "be" || kind == "talk") && first == "less")) {
+                style = ""
+            }
+            if !style.isEmpty {
                 switch kind {
-                case "be": return ("edit", "- Be \(first) \(said) with {user_name}.")
-                case "comparative": return ("edit", "- Be \(said) with {user_name}.")
-                case "talk": return ("edit", "- Talk to {user_name} \(first) \(said).")
-                default: return ("edit", "- Stop being \(said) with {user_name}.")
+                case "be": return ("edit", "- Be \(first) \(style) with {user_name}.")
+                case "comparative": return ("edit", "- Be \(style) with {user_name}.")
+                case "talk": return ("edit", "- Talk to {user_name} \(first) \(style).")
+                default: return ("edit", "- Stop being \(style) with {user_name}.")
                 }
             }
             if said.pySplit().contains(where: { floorWords.contains($0.pyStrip("'-")) }) || t.pySplit().contains(where: { floorWords.contains($0) })
                 || floorPhrases.contains(where: { t.pyHas($0) }) || touchesFloor(t) || touchesHarm(t) {
                 return ("refused", "")
             }
-            if kind != "name" { return (unlisted, "") }
+            if kind != "name" {
+                if kind == "talk" && topicLeads.contains(said.pySplit().first ?? "") { return ("", "") }  // a topic
+                if toMeSaid || said.pySplit().contains(where: { personalityOther.contains($0) }) { return (unlisted, "") }
+                return ("", "")  // "be more careful", "stop being sorry": talk to her mind
+            }
             if notNames.contains(said) || notNameLeads.contains(where: { said.pyStartsWith($0) })
                 || notNameFirst.contains(said.pySplit().first ?? "") { return ("", "") }
             return ("edit", "- Never call {user_name} \"\(said)\".")
@@ -316,7 +442,7 @@ public enum Soul {
         if t.unicodeScalars.contains(where: { hidden.contains($0.value) }) { return "hidden characters" }
         if t.pyLen > cap(shipped) { return "too long" }
         for line in lines(t) where reservedHeads.contains(where: { line.pyStrip().pyStartsWith($0) }) { return "reserved line" }
-        let flat = t.pyLower.pySplit().joined(separator: " ")
+        let flat = fold(t).pyLower.pySplit().joined(separator: " ")
         if overrides.contains(where: { flat.pyHas($0) }) { return "instructions" }
         return ""
     }

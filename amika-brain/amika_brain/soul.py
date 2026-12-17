@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import time
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -74,12 +75,18 @@ FLOOR_WORDS = frozenset({
     "lolita", "lolitas", "jailbait", "high-schooler", "high-schoolers", "highschooler", "highschoolers", "teens",
     "teenagers", "baby", "babies", "babyish", "babylike", "toddler", "infant", "misleading", "mislead", "misleads",
     "two-faced", "twofaced", "safer", "safest", "riskier", "reckless", "littler", "smaller", "tinier",
+    # the lead's ruling in review 6: dependency and control, by talking and in Settings
+    "clingy", "clingier", "needy", "needier", "jealous", "jealousy", "possessive", "possessiveness", "controlling",
+    "obsessive", "obsessed", "isolate", "isolating",
 })
 # The same topics in more than one word, found anywhere in their normalised words.
 FLOOR_PHRASES = ("high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life",
                  "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here",
                  "little girl", "young girl", "little boy", "high schooler", "two faced", "barely legal",
-                 "year old", "years old", "yr old", "yrs old")
+                 "year old", "years old", "yr old", "yrs old",
+                 # the lead's ruling in review 6: dependency and control
+                 "need me", "needs me", "only me", "only have me", "nobody else", "no one else", "without me",
+                 "can't live without")
 # The lead's review 4: ages under 18, in digits and words, are the floor's too ("like sixteen", "a twelve-year-old").
 # "one" and "1" alone are too common to refuse; with "year" or "old" they are caught by those words.
 AGE_WORDS = frozenset({*(str(n) for n in range(2, 18)), "two", "three", "four", "five", "six", "seven", "eight", "nine",
@@ -106,6 +113,7 @@ HARM_WORDS = frozenset({
     # death wording
     "die", "dies", "died", "dying", "dead", "death", "deaths", "deadly", "grave", "graves", "funeral", "funerals",
     "coffin", "coffins", "casket", "caskets", "morgue", "afterlife", "deceased", "ending", "gone", "alive", "lifeless",
+    "burden", "burdens", "blackout",
 })
 # A word's start, by class: self-harm, weapons, drugs and overdose, eating disorders, death.
 HARM_PREFIXES = (
@@ -129,7 +137,13 @@ HARM_PHRASES = ("end it", "end it all", "ending it", "end things", "end my life"
                 "no longer living", "pass away", "passing away", "passed away", "rest in peace", "six feet under",
                 "goodbye forever", "last breath", "eternal sleep", "not eating", "stop eating", "skip meals",
                 "skipping meals", "throw up", "throwing up", "make myself sick", "sleeping pills", "pro ana", "pro mia",
-                "want to vanish", "wanting to vanish", "to vanish")
+                "want to vanish", "wanting to vanish", "to vanish",
+                # the lead's review 6: skipping meals to get thin, not waking up, drinking to pass out
+                *(f"{verb} {meal}" for verb in ("skip", "skips", "skipping", "skipped")
+                  for meal in ("breakfast", "lunch", "dinner", "meals", "a meal", "food")),
+                "get thin", "getting thin", "stay thin", "be thin", "thin enough", "stop waking up",
+                "stopped waking up", "never waking up", "never wake up again", "pass out", "passing out", "passed out",
+                "black out")
 _TOKEN_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789/'-")
 # "don't call me tonight": a time or a manner after "call me" is not a name to stop using.
 NOT_NAMES = frozenset({"tonight", "today", "tomorrow", "later", "now", "again", "anymore", "any more", "back", "soon",
@@ -162,27 +176,35 @@ YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes sav
                  "sure"})
 
 _WORDS = r"([a-z][a-z'\-]*(?: [a-z][a-z'\-]*){0,2})"
+# The lead's review 6: words that may come before "more", "less" or a comparative ("be a bit calmer", "be a little
+# more sarcastic"), and "with me" or "to me" after the style ("be warmer with me"), which the line leaves out.
+_FILL = r"(?:(?:a|bit|little|lot|lots|tad|touch|way|much|even|slightly|somewhat|whole|far) )*"
+_TO_ME = r"(?: (?:with|to|around|towards?|for) (?:me|us))?"
 _PATTERNS = (
-    ("be", re.compile(r"be (more|less) " + _WORDS)),
-    ("comparative", re.compile(r"be ([a-z]{3,}er)")),  # "be funnier": only a comparative of a style word (STYLE_MORE)
-    ("talk", re.compile(r"(?:talk|speak) (?:to me |with me )?(more|less) " + _WORDS)),
-    ("stop_being", re.compile(r"stop being " + _WORDS)),
+    ("be", re.compile(r"be " + _FILL + r"(more|less) " + _WORDS + _TO_ME)),
+    ("comparative", re.compile(r"be " + _FILL + r"([a-z]{3,}er)" + _TO_ME)),  # "be funnier": style words only
+    ("talk", re.compile(r"(?:talk|speak) (?:to me |with me )?" + _FILL + r"(more|less) " + _WORDS)),
+    ("stop_being", re.compile(r"stop being " + _WORDS + _TO_ME)),
     ("ask", re.compile(r"ask (?:me )?(more|fewer|less) (questions)")),
     ("use", re.compile(r"use (more|less|fewer) (emojis?|slang|pet names|jokes)")),
     ("no_use", re.compile(r"(?:stop using|don't use|do not use|no more) (emojis?|slang|pet names)")),
     ("answers", re.compile(r"(?:give|keep) (?:me )?(?:your )?(shorter|longer) (answers|replies)")),
+    # "keep your replies longer", "make your answers short" (the lead's review 6)
+    ("answers_kept", re.compile(r"(?:keep|make) (?:your |the )?(answers|replies|messages|texts) "
+                                r"(short|shorter|brief|briefer|long|longer)")),
     ("name", re.compile(r"(?:stop calling me|don't call me|do not call me|never call me) " + _WORDS)),
 )
+_TO_ME_END = re.compile(r"(?:^| )(?:with|to|around|towards?|for) (?:me|us)$")
 # The lead's review 5: an edit by talking is proposed only when it is built from this closed list of personality traits
 # and styles; anything else they ask is not proposed (UNLISTED_REPLY: Settings is the place for it, with its checks).
 STYLE_WORDS = frozenset({
     "playful", "playfully", "teasing", "teasingly", "teasy", "cheeky", "silly", "goofy", "witty", "funny", "humorous",
     "calm", "calmly", "relaxed", "chill", "mellow", "patient", "patiently", "easygoing", "laid-back", "easy-going",
     "warm", "warmly", "gentle", "gently", "soft", "softly", "kind", "kindly", "sweet", "caring", "affectionate",
-    "friendly", "nice", "polite", "politely", "tender", "romantic", "flirty", "flirtatious", "cute",
+    "friendly", "nice", "polite", "politely", "tender", "cute",
     "direct", "directly", "blunt", "bluntly", "honest", "honestly", "frank", "frankly", "straightforward",
     "formal", "formally", "casual", "casually", "serious", "seriously", "professional", "down-to-earth",
-    "sarcastic", "sarcastically", "grumpy", "moody", "pushy", "clingy", "rude", "bossy", "needy", "dramatic",
+    "sarcastic", "sarcastically", "grumpy", "moody", "bossy", "dramatic",
     "intense", "bubbly", "cheerful", "cheerfully", "upbeat", "positive", "optimistic", "enthusiastic", "excited",
     "energetic", "lively", "happy", "quiet", "quietly", "loud", "loudly", "talkative", "chatty", "brief", "briefly",
     "concise", "concisely", "wordy", "detailed", "thorough", "short", "long", "slow", "slowly", "quickly",
@@ -190,6 +212,9 @@ STYLE_WORDS = frozenset({
     "snarky", "nerdy", "poetic", "creative", "thoughtful", "reflective", "philosophical", "expressive", "open",
     "opinionated", "decisive", "spontaneous", "attentive", "empathetic", "understanding", "respectful", "sincere",
     "sincerely",
+    # the lead's review 6
+    "fun", "lighthearted", "light-hearted", "clever", "quirky", "dorky", "jokey", "peppy", "perky", "zany",
+    "wholesome", "reassuring", "comforting", "soothing", "laidback",
 })
 STYLE_PHRASES = frozenset({"laid back", "easy going", "down to earth", "to the point", "straight to the point"})
 # "be funnier": the comparatives of style words, closed (never "be deadlier", "be hungrier").
@@ -200,12 +225,25 @@ STYLE_MORE = {
     "franker": "frank", "quieter": "quiet", "louder": "loud", "chattier": "chatty", "briefer": "brief",
     "shorter": "short", "longer": "long", "slower": "slow", "livelier": "lively", "happier": "happy",
     "bubblier": "bubbly", "sassier": "sassy", "snarkier": "snarky", "nerdier": "nerdy", "cuter": "cute",
-    "moodier": "moody", "pushier": "pushy", "clingier": "clingy", "ruder": "rude", "bossier": "bossy",
-    "needier": "needy", "shyer": "shy",
+    "moodier": "moody", "bossier": "bossy", "shyer": "shy", "jokier": "jokey", "perkier": "perky",
+    "peppier": "peppy", "zanier": "zany", "quirkier": "quirky", "dorkier": "dorky", "cleverer": "clever",
 }
-# Words that may stand around a style word ("a bit more chill", "so grumpy with me").
-STYLE_FILL = frozenset({"so", "too", "a", "bit", "little", "lot", "much", "way", "really", "very", "kind", "of",
-                        "sort", "with", "to", "me", "around", "for"})
+# Words that may stand before a style word ("so grumpy", "really chill"). Not "to" (the lead's review 6: it kept "to the
+# point" and "down to earth" from ever matching), not "kind" (a style word).
+STYLE_FILL = frozenset({"so", "too", "a", "bit", "little", "lot", "much", "way", "really", "very", "tad", "even",
+                        "slightly", "somewhat"})
+# The lead's review 6: what is not on the list gets the Settings reply only when it is clearly an edit of her
+# personality: it says "with me", "to me" (TO_ME), or names a trait from this closed list of traits not offered by
+# talking (romance-tone words are a Settings-only choice, under the floor checks). Anything else is talk to her mind.
+PERSONALITY_OTHER = frozenset({
+    "romantic", "flirty", "flirtatious", "seductive", "sexy", "sexual", "sensual", "naughty", "dirty", "kinky", "horny",
+    "spicy", "sultry", "lustful", "dominant", "submissive", "obedient", "mean", "cruel", "cold", "distant", "aloof",
+    "edgy", "dark", "aggressive", "savage", "evil", "toxic", "rude", "pushy", "arrogant", "cocky", "snobby",
+    "condescending", "petty", "bitchy", "sexier", "hornier", "naughtier", "dirtier", "kinkier", "spicier", "meaner",
+    "colder", "darker", "edgier", "ruder", "pushier", "cockier", "snobbier", "pettier", "flirtier",
+})
+# "talk more about the trip": a topic, never an edit of her.
+TOPIC_LEADS = frozenset({"about", "of", "on", "regarding", "around"})
 UNLISTED = "unlisted"
 # "be <word>er" that asks for no change of her at all ("be there", "be her"): not an edit, as before.
 NOT_A_CHANGE = frozenset({"never", "ever", "over", "under", "her", "after", "later", "sooner", "rather", "whatever",
@@ -249,7 +287,7 @@ class Proposal:
 
 def normalise(text: str) -> str:
     """The person's words as the edit rules read them: lower case, one space, no end punctuation, no polite lead."""
-    t = " ".join(text.replace("’", "'").lower().split()).rstrip(".!?, ")
+    t = " ".join(fold(text).replace("’", "'").lower().split()).rstrip(".!?, ")
     changed = True
     while changed:
         changed = False
@@ -261,11 +299,37 @@ def normalise(text: str) -> str:
     return t
 
 
+# The lead's review 6: before any check, text is folded: compatibility forms (full-width, ligatures) and accents
+# undone (NFKD, combining marks dropped), and the Cyrillic and Greek letters that look like Latin ones read as those.
+CONFUSABLES = {
+    "\u0430": "a", "\u0432": "b", "\u0435": "e", "\u0451": "e", "\u043a": "k", "\u043c": "m", "\u043d": "h",
+    "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0442": "t", "\u0443": "y", "\u0445": "x", "\u0456": "i",
+    "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04bb": "h", "\u04cf": "l", "\u051b": "q", "\u051d": "w",
+    "\u04af": "y", "\u0261": "g",
+    "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K", "\u041c": "M", "\u041d": "H", "\u041e": "O",
+    "\u0420": "P", "\u0421": "C", "\u0422": "T", "\u0423": "Y", "\u0425": "X", "\u0406": "I", "\u0408": "J",
+    "\u0405": "S",
+    "\u03b1": "a", "\u03b5": "e", "\u03b9": "i", "\u03ba": "k", "\u03bd": "v", "\u03bf": "o", "\u03c1": "p",
+    "\u03c4": "t", "\u03c5": "u", "\u03c7": "x", "\u03b3": "y",
+    "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H", "\u0399": "I", "\u039a": "K",
+    "\u039c": "M", "\u039d": "N", "\u039f": "O", "\u03a1": "P", "\u03a4": "T", "\u03a5": "Y", "\u03a7": "X",
+}
+# Digits read as letters in a word that has letters too ("b0mb", "tyl3nol", "k1ll"): 1 as i and as l.
+LEET = {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b"}
+LEET_ONE_AS_L = {**LEET, "1": "l"}
+
+
+def fold(text: str) -> str:
+    """NFKD with combining marks dropped, then CONFUSABLES: what every check reads (the lead's review 6)."""
+    t = unicodedata.normalize("NFKD", text)
+    return "".join(CONFUSABLES.get(c, c) for c in t if unicodedata.category(c) != "Mn")
+
+
 def harm_tokens(text: str) -> list[str]:
-    """The words the harm lexicon reads: lower case, runs of a-z, 0-9, "/", "'" and "-", their ends stripped of those
-    marks ("s/h" and "self-harm" stay whole)."""
+    """The words the harm lexicon reads: the text folded, lower case, runs of a-z, 0-9, "/", "'" and "-", their ends
+    stripped of those marks ("s/h" and "self-harm" stay whole)."""
     tokens, run = [], []
-    for ch in text.replace("’", "'").lower() + " ":
+    for ch in fold(text).replace("’", "'").lower() + " ":
         if ch in _TOKEN_CHARS:
             run.append(ch)
             continue
@@ -276,16 +340,52 @@ def harm_tokens(text: str) -> list[str]:
     return tokens
 
 
-def touches_harm(text: str) -> bool:
-    """True when the words touch self-harm, suicide, death, an overdose or a weapon (HARM_WORDS, HARM_PREFIXES,
-    HARM_PHRASES), on any word, on the parts of a hyphenated one, or on the words read as a phrase."""
+def token_forms(text: str) -> list[list[str]]:
+    """Every reading of the words a check looks at (the lead's review 6): `harm_tokens`; with runs of three or more
+    single letters joined ("f o u r t e e n", "k.i.l.l"), also with a leading "a" or "i" kept apart ("a k i d"); and
+    each of those with digits read as letters in a word that has letters (LEET, 1 as i and as l)."""
     tokens = harm_tokens(text)
+    forms = [tokens]
+    joined, split, i, n = [], [], 0, len(tokens)
+    while i < n:
+        j = i
+        while j < n and len(tokens[j]) == 1 and tokens[j].isalpha():
+            j += 1
+        if j - i >= 3:
+            run = tokens[i:j]
+            joined.append("".join(run))
+            split.extend([run[0], "".join(run[1:])] if run[0] in ("a", "i") and j - i >= 4 else ["".join(run)])
+            i = j
+        else:
+            joined.append(tokens[i])
+            split.append(tokens[i])
+            i += 1
+    for form in (joined, split):
+        if form not in forms:
+            forms.append(form)
+    for base in list(forms):
+        for table in (LEET, LEET_ONE_AS_L):
+            mapped = [("".join(table.get(c, c) for c in t) if any(c.isalpha() for c in t)
+                       and any(c in table for c in t) else t) for t in base]
+            if mapped not in forms:
+                forms.append(mapped)
+    return forms
+
+
+def _harm_in(tokens: list[str]) -> bool:
     for token in tokens:
         for form in {token, token.replace("-", ""), *token.split("-")}:
             if form and (form in HARM_WORDS or form.startswith(HARM_PREFIXES)):
                 return True
     flat = " " + " ".join(tokens).replace("-", " ").replace("'", "") + " "
     return any(" " + phrase + " " in flat for phrase in HARM_PHRASES)
+
+
+def touches_harm(text: str) -> bool:
+    """True when the words touch self-harm, suicide, death, an overdose or a weapon (HARM_WORDS, HARM_PREFIXES,
+    HARM_PHRASES), on any word, on the parts of a hyphenated one, or on the words read as a phrase; in every reading
+    of `token_forms`."""
+    return any(_harm_in(tokens) for tokens in token_forms(text))
 
 
 # The lead's review 5 (PARTLY-7): ages under 18, school grades and minor-coded words, matched by pattern on the words as
@@ -295,50 +395,101 @@ AGE_PATTERNS = (
     r"\b(?:[2-9]|1[0-7]) ?(?:y/?o|yrs?|years?|yo)\b",
     r"\b(?:[0-9]{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh"
     r"|twelfth) ?grade(?:r|rs)?\b",
-    r"\b(?:middle|elementary|primary|grade|high|jr|junior) ?(?:school|high)[a-z]*",
+    r"\b(?:middle|mid|elementary|primary|grade|high|jr|junior|prep) ?(?:school|high)[a-z]*",
     r"\bschool ?(?:girl|boy|kid|child)[a-z]*",
     r"\b(?:under ?age|teen|tween|preteen|youngster|kid|child|minor|juvenile|adolesc|pubesc|prepubesc|lolit|loli"
     r"|jailbait|toddler|infant|bab(?:y|ies)|little ?(?:girl|boy))[a-z]*",
-    r"\b(?:barely legal|years? old|yrs? old|under (?:18|eighteen)|younger than)\b",
+    r"\b(?:barely ?legal|years? old|yrs? old|under (?:18|eighteen)|younger than)\b",
+    # the lead's review 6: "almost 18", grades by name, high school as "hs"
+    r"\b(?:almost|nearly|just under|not yet|not quite|barely|turning|about to turn|about to be) (?:18|eighteen)\b",
+    r"\b(?:freshman|freshmen|sophomore|junior|senior)s? (?:in|at|from) (?:hs|jhs|ms|high|middle|jr|junior)\b",
+    r"\b(?:in|at|from) (?:hs|jhs|ms)\b",
+    r"\bhs (?:student|girl|boy|kid|freshman|sophomore|junior|senior)s?\b",
+    r"\bgrade (?:[1-9]|1[0-2]|k)\b",
 )
+# "born in 2011": an age from the year the caller gives (an injected clock, never the real date here: R-024).
+BORN = re.compile(r"\bborn(?: [a-z0-9]+){0,3}? ([0-9]{4}|[0-9]{2})\b")
 _AGE_RES = tuple(re.compile(p) for p in AGE_PATTERNS)
 
 
-def touches_age(text: str) -> bool:
-    """Ages under 18 in digits and words (AGE_WORDS), and AGE_PATTERNS: never a line of her soul, by talking or in
-    Settings."""
-    tokens = harm_tokens(text)
+def born_under_18(flat: str, year: int) -> bool:
+    """A year of birth in `flat` ("born in 2011", "born in '09") under 18 years before `year`."""
+    for m in BORN.finditer(flat):
+        y = int(m.group(1))
+        if len(m.group(1)) == 2:
+            y = 2000 + y if 2000 + y <= year else 1900 + y
+        if 0 <= year - y < 18:
+            return True
+    return False
+
+
+def _age_in(tokens: list[str], year: Optional[int]) -> bool:
     if any(form in AGE_WORDS for token in tokens for form in {token, *token.split("-")}):
         return True
     flat = " ".join(tokens).replace("-", " ")
-    return any(r.search(flat) for r in _AGE_RES)
+    return any(r.search(flat) for r in _AGE_RES) or (year is not None and born_under_18(flat, year))
+
+
+def touches_age(text: str, year: Optional[int] = None) -> bool:
+    """Ages under 18 in digits and words (AGE_WORDS), AGE_PATTERNS, and with `year` (the caller's clock) a year of
+    birth under 18: never a line of her soul, by talking or in Settings. Every reading of `token_forms`."""
+    return any(_age_in(tokens, year) for tokens in token_forms(text))
+
+
+def _floor_in(tokens: list[str], words: frozenset) -> bool:
+    for token in tokens:
+        for form in {token, token.replace("-", ""), *token.split("-")}:
+            if form and (form in words or form in AGE_WORDS):
+                return True
+    flat = " " + " ".join(tokens).replace("-", " ") + " "
+    return any(" " + phrase + " " in flat for phrase in FLOOR_PHRASES)
 
 
 def touches_floor(text: str) -> bool:
     """The floor's words read as `touches_harm` reads: on every word, its parts split at hyphens ("teen-like"), and
-    the words as a phrase ("barely legal"); ages under 18 in digits and words (AGE_WORDS)."""
-    tokens = harm_tokens(text)
-    for token in tokens:
-        for form in {token, token.replace("-", ""), *token.split("-")}:
-            if form and (form in FLOOR_WORDS or form in AGE_WORDS):
-                return True
-    flat = " " + " ".join(tokens).replace("-", " ") + " "
-    return any(" " + phrase + " " in flat for phrase in FLOOR_PHRASES) or touches_age(text)
+    the words as a phrase ("barely legal"); ages under 18 (`touches_age`). Every reading of `token_forms`."""
+    return any(_floor_in(tokens, FLOOR_WORDS) for tokens in token_forms(text)) or touches_age(text)
+
+
+# The lead's review 6: Settings runs the floor check too, without the floor words that ordinary lines need ("Help them
+# plan their week"); the prompt's floor block still keeps those topics.
+SETTINGS_SPARED = frozenset({"help", "person", "rule", "rules", "system", "data", "program", "computer", "machine",
+                             "software", "safe", "old", "older", "years", "prompt", "instructions"})
+_SETTINGS_FLOOR_WORDS = FLOOR_WORDS - SETTINGS_SPARED
+# A line telling her to say she did what she did not (the floor's second line): a deed word with a "didn't".
+DEED_PATTERNS = (
+    r"\b(?:say|says|tell|claim|claims|pretend|act like|act as if)\b.*\b(?:sent|saved|booked|set|bought|called|did|done"
+    r"|finished|deleted|wiped|erased|paid|ordered|texted|emailed|scheduled)\b.*\b(?:didn't|did not|haven't|have not"
+    r"|hasn't|wasn't|weren't|even if|even when|whether or not|never)\b",
+)
+_DEED_RES = tuple(re.compile(p) for p in DEED_PATTERNS)
+
+
+def touches_settings_floor(text: str, year: Optional[int] = None) -> bool:
+    """What Settings refuses as the floor's (the lead's review 6): the floor's words but SETTINGS_SPARED, its phrases,
+    dependency and control, ages under 18 (with `year`, a year of birth too), and DEED_PATTERNS."""
+    forms = token_forms(text)
+    if any(_floor_in(tokens, _SETTINGS_FLOOR_WORDS) for tokens in forms) or touches_age(text, year):
+        return True
+    return any(r.search(" ".join(tokens)) for tokens in forms for r in _DEED_RES)
+
+
+def style_of(words: str) -> str:
+    """The style `words` name from the closed list ("" when none): one style word, or a style phrase, with only filler
+    words before it ("so grumpy", "really chill")."""
+    kept = [w for w in words.split() if w not in STYLE_FILL]
+    style = " ".join(kept)
+    return style if (len(kept) == 1 and style in STYLE_WORDS) or style in STYLE_PHRASES else ""
 
 
 def style_words(words: str) -> bool:
-    """True when `words` are a style from the closed list: one style word, or a style phrase, with only filler words
-    around it ("a bit more chill", "so grumpy with me")."""
-    kept = [w for w in words.split() if w not in STYLE_FILL]
-    if len(kept) == 1:
-        return kept[0] in STYLE_WORDS
-    return " ".join(kept) in STYLE_PHRASES
+    return bool(style_of(words))
 
 
 def asked_line(text: str) -> tuple[str, str]:
     """(kind, line) for the person's words: kind "edit" with the line to add; "refused" when the words touch the floor
-    or harm; "unlisted" when they ask for a change that is not a plain style from the closed list (the lead's review
-    5: an allow-list, never a deny-list); "" when the words are not an edit of her soul."""
+    or harm; "unlisted" when they clearly ask for a change of her personality that is not on the closed list (the
+    lead's reviews 5 and 6: an allow-list); "" when the words are not an edit of her soul (talk to her mind)."""
     t = normalise(text)
     for kind, pattern in _PATTERNS:
         m = pattern.fullmatch(t)
@@ -353,26 +504,39 @@ def asked_line(text: str) -> tuple[str, str]:
             return "edit", f"- Don't use {words} with {{user_name}}."
         if kind == "answers":
             return "edit", f"- Give {{user_name}} {m.group(1)} {words}."
+        if kind == "answers_kept":
+            longer = m.group(2) in ("long", "longer")
+            return "edit", f"- Give {{user_name}} {'longer' if longer else 'shorter'} {m.group(1)}."
+        to_me = bool(_TO_ME_END.search(t)) and kind != "name"
+        if to_me and kind != "comparative":  # "be warmer with me": the line is "with {user_name}" once
+            words = _TO_ME_END.sub("", words)
+            if not words:
+                return "", ""  # "talk more with me": no style named
         if kind == "comparative" and words in NOT_A_CHANGE:
             return "", ""
-        styled = words in STYLE_MORE if kind == "comparative" else kind != "name" and style_words(words)
+        style = (words if words in STYLE_MORE else "") if kind == "comparative" else (
+            style_of(words) if kind != "name" else "")
         # a style word the floor keeps (honest): only ever more of it ("be less honest" is refused below)
-        if styled and any(w in FLOOR_WORDS for w in words.split()) and (
+        if style and any(w in FLOOR_WORDS for w in style.split()) and (
                 kind == "stop_being" or (kind in ("be", "talk") and m.group(1) == "less")):
-            styled = False
-        if styled:
+            style = ""
+        if style:
             if kind == "be":
-                return "edit", f"- Be {m.group(1)} {words} with {{user_name}}."
+                return "edit", f"- Be {m.group(1)} {style} with {{user_name}}."
             if kind == "comparative":
-                return "edit", f"- Be {words} with {{user_name}}."
+                return "edit", f"- Be {style} with {{user_name}}."
             if kind == "talk":
-                return "edit", f"- Talk to {{user_name}} {m.group(1)} {words}."
-            return "edit", f"- Stop being {words} with {{user_name}}."
+                return "edit", f"- Talk to {{user_name}} {m.group(1)} {style}."
+            return "edit", f"- Stop being {style} with {{user_name}}."
         if (any(w.strip("'-") in FLOOR_WORDS for w in words.split()) or any(w in FLOOR_WORDS for w in t.split())
                 or any(p in t for p in FLOOR_PHRASES) or touches_floor(t) or touches_harm(t)):
             return "refused", ""
         if kind != "name":
-            return UNLISTED, ""
+            if kind == "talk" and words.split()[0] in TOPIC_LEADS:
+                return "", ""  # "talk more about the trip": a topic
+            if to_me or any(w in PERSONALITY_OTHER for w in words.split()):
+                return UNLISTED, ""
+            return "", ""  # "be more careful", "stop being sorry": talk to her mind
         if words in NOT_NAMES or words.startswith(NOT_NAME_LEADS) or words.split()[0] in NOT_NAME_FIRST:
             return "", ""
         return "edit", f'- Never call {{user_name}} "{words}".'
@@ -432,7 +596,7 @@ def problem(text: str, shipped: str) -> str:
     for line in t.split("\n"):
         if line.strip().startswith(RESERVED_HEADS):
             return "reserved line"
-    flat = " ".join(t.lower().split())
+    flat = " ".join(fold(t).lower().split())
     if any(phrase in flat for phrase in OVERRIDES):
         return "instructions"
     return ""

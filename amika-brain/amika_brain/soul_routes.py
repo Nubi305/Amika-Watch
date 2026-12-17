@@ -21,7 +21,7 @@ from typing import Any, Optional
 from aiohttp import web
 
 from . import agent_policy
-from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, touches_age, touches_harm
+from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, touches_harm, touches_settings_floor
 
 
 def _proposal(p: Optional[Proposal]) -> Optional[dict]:
@@ -65,10 +65,16 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
         # (the Bridge's whole screening, brain.soul_screen) before it can be proposed; none of that is kept.
         fresh = new_lines(store.read(), text)
         # the lead's review 3: a new line touching self-harm, suicide, death, an overdose or a weapon is never
-        # written, whatever the screen says (soul.touches_harm, the same lexicon on the iPhone)
-        if any(touches_age(line) for line in fresh):  # the lead's review 5: no age under 18, no minor-coded words
+        # written, whatever the screen says (soul.touches_harm, the same lexicon on the iPhone; review 6: on folded
+        # text, spaced letters and digits read as letters too)
+        if any(touches_harm(line) for line in fresh):
+            return web.json_response({"ok": False, "error": "safety", "message": PROBLEM_TEXT["safety"]}, status=422)
+        # the lead's reviews 5 and 6: the floor's check (ages under 18 by pattern, a year of birth from her mind's clock,
+        # minor-coded words, dependency and control, a deed she did not do), whatever the screen says
+        year = brain._now().year
+        if any(touches_settings_floor(line, year) for line in fresh):
             return web.json_response({"ok": False, "error": "floor", "message": PROBLEM_TEXT["floor"]}, status=422)
-        verdict = True if any(touches_harm(line) for line in fresh) else (await brain.soul_screen(fresh) if fresh else False)
+        verdict = await brain.soul_screen(fresh) if fresh else False
         if verdict is not False:
             problem = "safety" if verdict else "unscreened"
             return web.json_response({"ok": False, "error": problem, "message": PROBLEM_TEXT[problem]}, status=422)

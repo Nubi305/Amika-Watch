@@ -129,15 +129,17 @@ struct SoulScreen: View {
         // The lead's review 2: no line the crisis screen flags is ever written. Its new lines are screened first.
         // The lead's review 3: a line touching self-harm, suicide, death, an overdose or a weapon is refused by the
         // lexicon first (Soul.touchesHarm, as on the Mac), whatever the screen would say.
-        // The lead's review 5 (PARTLY-7): an age under 18, a school grade or a minor-coded word is never written
-        // either (Soul.touchesAge, matched by pattern, as soul_routes.py does on the Mac).
         let fresh = Soul.newLines(store.read(), text), screen = PhoneCrisisScreen.shared
-        guard !fresh.contains(where: Soul.touchesAge) else {
-            note = Soul.problemText["floor"] ?? "This can't be saved."
-            return
-        }
         guard !fresh.contains(where: Soul.touchesHarm) else {
             note = Soul.problemText["safety"] ?? "This can't be saved."
+            return
+        }
+        // The lead's reviews 5 and 6: the floor's check, as soul_routes.py does on the Mac: an age under 18 (a year of
+        // birth read with this year), a school grade, a minor-coded word, dependency and control, a deed she did not
+        // do; on folded text (lookalike letters, spaced letters, digits as letters).
+        let year = Calendar.current.component(.year, from: Date())
+        guard !fresh.contains(where: { Soul.touchesSettingsFloor($0, year: year) }) else {
+            note = Soul.problemText["floor"] ?? "This can't be saved."
             return
         }
         let epoch = talk.epoch  // Delete All or a turn while the screen reads: nothing is held after it
