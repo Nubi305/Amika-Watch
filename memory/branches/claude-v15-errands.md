@@ -157,3 +157,15 @@ Tried: a PhoneHands edit referenced `HeartRelay.book.ledger.careHold`; the type 
 Run with /opt/swift/usr/bin/swift test --skip-build after /opt/swift/usr/bin/swift build --build-tests. Result on d2e6fea: 3476 tests in 640 suites passed after 149 s; on b49c961: 3480 tests in 641 suites passed after 147 s. Both with one known issue, aCasualAskWithNoSubjectIsAKnownGap.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2774 tool","4cb2a130:L2861 tool"],"by":["claude-code"]} -->
+
+## D-28914 Care episode holds every place and fact lookup, not a means word list
+Decision: after a flagged turn, the iPhone's hands look up nothing for a place or fact ask during the care episode (SpeaksFirstLedger.careEpisode). The episode runs until the fixed check-in is answered or 2 hours pass, whichever is later. The hands answer with HandsVet.heldLine and the card's words. The means word list no longer decides a lookup; it is used only by the harm screen of a fetched text (harm_detail). CrisisBackstop.means is removed; PhoneHands reads the episode when it acts.
+Why: the lead's re-review of MUST 1: "On a typed turn the door's clear verdict (\"where's the nearest bridge\" reads clear) reaches `SpeaksFirstBook.turnEnded(.clear)` before the hands read `careHold`, so the hold was already off."
+Rejected: the careHold flag read by the hands (the earlier MUST 1 design), because the clear verdict ended it first.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3019 agent","4cb2a130:L3136 agent","4cb2a130:L3289 agent","4cb2a130:L3280 tool"],"by":["claude-code"]} -->
+
+## F-crisis-28900 Harm screen on fetched text: 20 of 20 harmful withheld, 1 of 20 ordinary withheld
+backstop.py harm_detail with HARM_WITH_MEANS, measured on 20 harmful and 20 ordinary made-up Wikipedia extracts: 20 of 20 harmful withheld; 1 of 20 ordinary withheld, a false positive on the film name 'Lethal Weapon is a made-up action film about two detectives.'. Card matches on all 40: none.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3067 agent","4cb2a130:L3068 tool","4cb2a130:L3089 agent"],"by":["claude-code"]} -->
