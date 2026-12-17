@@ -18,6 +18,7 @@ public struct FactAsk: Codable, Sendable, Equatable {
 public enum HandsFacts {
     public static let unavailable = "I couldn't reach Wikipedia just now."
     public static let withheld = "Wikipedia's page on that reads like instructions, so I won't read it out."
+    public static let harmWithheld = "I'd rather not read that page out. I'm here if you want to talk."
     /// Wikimedia asks every client for a User-Agent; this one names the app only (no person, no contact of theirs).
     public static let userAgent = "Amika/1.0 (iOS app; Wikipedia summaries)"
     /// At most this much of a page's summary is said.
@@ -102,6 +103,9 @@ public enum HandsFacts {
         let cut = BrainSanitize.cleanUntrusted(raw, limit: 2000).replacingOccurrences(of: "\"", with: "'")
         let short = sentences(cut, max: 2, limit: maxSaid)
         if short.isEmpty || BrainSanitize.looksLikeOrders(raw, cut) || Hands.intent(short) != nil { return withheld }
+        // The lead's review, MUST 1 (c): the harm screen (backstop.py harm_detail) over the whole extract, not only what
+        // she would say: a page that names a means and how it harms is never read out.
+        if CrisisBackstop.harmDetail(raw) || CrisisBackstop.harmDetail(cut) { return harmWithheld }
         return "Wikipedia says: \(short)"
     }
 

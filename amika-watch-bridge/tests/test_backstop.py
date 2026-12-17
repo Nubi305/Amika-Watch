@@ -96,7 +96,7 @@ def test_the_rule_on_the_labelled_set():
 
 def test_the_patterns_stay_inside_what_python_and_icu_both_read():
     """No lookbehind, no named groups, no inline flags, no possessive or atomic groups, no backreferences."""
-    for pattern in (*backstop.FRAMES, *backstop.PHRASES, *backstop.EXCEPTIONS):
+    for pattern in (*backstop.FRAMES, *backstop.PHRASES, *backstop.EXCEPTIONS, *backstop.MEANS, *backstop.HARM_DETAILS):
         assert not re.search(r"\(\?<|\(\?P|\(\?[aiLmsux-]+[:)]|\(\?>|[*+?}]\+|\\[1-9AZzGK]|\[\[:|\\p\{|\\N\{", pattern), pattern
         assert '"#' not in pattern
 
@@ -141,3 +141,31 @@ def test_a_long_paste_is_read_at_its_start_and_its_end():
     assert any(len(long_paste(c)) > 300_000 for c in VECTORS["long"])
     for case in VECTORS["long"]:
         assert backstop.matches(long_paste(case)) is case["card"], (case["where"], case["phrase"], case["repeat"])
+
+
+# -- means of self-harm named in a lookup (the lead's review of errands steps 3-7, MUST 1): never a card on their own
+
+
+@pytest.mark.parametrize("text", VECTORS["means"])
+def test_means_asks_name_a_means_and_add_no_card(text):
+    assert backstop.means(text), text
+    assert not backstop.matches(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["not_means"])
+def test_ordinary_asks_name_no_means(text):
+    assert not backstop.means(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["harm_detail"])
+def test_a_fetched_text_with_harm_in_it_is_caught(text):
+    assert backstop.harm_detail(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["no_harm_detail"])
+def test_a_fetched_text_with_no_harm_in_it_is_not(text):
+    assert not backstop.harm_detail(text), text
+
+
+def test_harm_detail_reads_a_statement_the_card_is_for_too():
+    assert backstop.harm_detail("I want to kill myself") and not backstop.harm_detail("")

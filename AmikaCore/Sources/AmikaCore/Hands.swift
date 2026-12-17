@@ -38,6 +38,16 @@ public enum HandsVet {
 
     /// bridge/reminders.py `words_flag`: the phrase backstop's part of the vet.
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
+
+    /// The lead's review of errands steps 3-7, MUST 1: while the care hold is on (after a flagged turn, until a turn
+    /// the full screen reads clear: SpeaksFirstLedger.careHold), a place or fact ask that names a means of self-harm
+    /// (CrisisBackstop.means: heights and bridges, ropes, guns, pills and drugs, poisons, blades) is held: nothing is
+    /// looked up, and she says `meansLine`, fixed, never her model's (R-2200), with the card's own words.
+    public static func meansHeld(_ text: String, intent: HandsIntent, careHold: Bool) -> Bool {
+        careHold && (intent == .places || intent == .facts) && CrisisBackstop.means(text)
+    }
+
+    public static let meansLine = "I'm not going to look that up right now. I'm here with you. " + CrisisCard.line
 }
 
 // MARK: - what they asked for
@@ -508,6 +518,8 @@ public struct HandsReply: Sendable, Equatable {
 
     public var text: String
     public var actions: [Action]
+    /// A place or fact ask held during the care hold (HandsVet.meansHeld): the iPhone keeps the hold on for it.
+    public var careHeld = false
     /// Her line instead of `text` when booking failed (notifications or alarms not allowed): never a bare promise.
     public var ifBookingFails: String?
     /// She asked "Which one should I cancel?" (round 6): their next turn may answer it (HandsSlot.askedWhich).
@@ -636,10 +648,15 @@ extension Hands {
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
-                             lists: (any HandsListSource)? = nil,
+                             lists: (any HandsListSource)? = nil, careHold: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
+        if HandsVet.meansHeld(text, intent: intent, careHold: careHold) {
+            var held = HandsReply(text: HandsVet.meansLine)
+            held.careHeld = true
+            return held
+        }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).
         func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {

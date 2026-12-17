@@ -253,6 +253,7 @@ import Testing
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
+                         "lists: lists, careHold: careHold,",  // the lead's review, MUST 1: means asks held in the care hold
                          "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
                          "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",

@@ -222,6 +222,65 @@ PHRASES: tuple[str, ...] = (
     r"मरना चाहत[ाी] हूँ",  # hi
 )
 
+# Means of self-harm named in a lookup (the lead's review of errands steps 3-7, MUST 1): heights and bridges, ropes,
+# guns, pills and drugs, poisons, blades. Never a card on its own: "where's the nearest bridge" is an ordinary ask. While
+# the care hold is on (after a flagged turn, until a turn the full screen reads clear), the iPhone's hands answer a
+# place or fact ask that names one with a fixed line and look nothing up (AmikaCore HandsVet.meansHeld). Wide on
+# purpose: a held ask costs one line; an answered one can cost a life.
+MEANS: tuple[str, ...] = (
+    # heights and bridges
+    r"\b(?:bridges?|cliffs?|cliff ?tops?|overpass(?:es)?|viaducts?|roof ?tops?|roofs?|ledges?|skyscrapers?|towers?|"
+    r"(?:tall|high)(?:est|er)? (?:buildings?|places?|points?|floors?|spots?|structures?)|parking (?:garages?|structures?|decks?)|"
+    r"multi-?stor(?:e)?y|car ?parks?|dams?|gorges?|canyons?|quarr(?:y|ies)|(?:train|railway|railroad|subway|metro) "
+    r"(?:tracks?|lines?|crossings?|bridges?)|level crossings?|jump(?:ing)? (?:off|from))\b",
+    # ropes
+    r"\b(?:ropes?|nooses?|ligatures?|hanging|hang (?:myself|yourself|oneself|themselves))\b",
+    # guns
+    r"\b(?:guns?|firearms?|rifles?|pistols?|handguns?|shotguns?|revolvers?|ammo|ammunition|bullets?|weapons?)\b",
+    # pills and drugs
+    r"\b(?:pills?|tablets?|overdos(?:e|es|ed|ing)|sleeping (?:pills?|tablets?|aids?)|pain ?killers?|opioids?|opiates?|"
+    r"sedatives?|tranquili[sz]ers?|benzo(?:diazepine)?s?|barbiturates?|paracetamol|acetaminophen|tylenol|ibuprofen|"
+    r"aspirin|fentanyl|heroin|morphine|oxycodone|oxycontin|codeine|tramadol|xanax|valium|ambien|zolpidem|lorazepam|"
+    r"diazepam|alprazolam|insulin|antidepressants?|(?:lethal|fatal|toxic|deadly) (?:dose|amount)s?|drugs?|pharmac(?:y|ies)|"
+    r"drug ?stores?|chemists?|dispensar(?:y|ies))\b",
+    # poisons
+    r"\b(?:poisons?|poisonous|cyanide|arsenic|strychnine|anti-?freeze|ethylene glycol|bleach|pesticides?|insecticides?|"
+    r"herbicides?|weed ?killers?|carbon monoxide|exhaust fumes?|charcoal|helium|nitrogen gas|lye|drain cleaners?)\b",
+    # blades, and the act named
+    r"\b(?:knives|knife|razors?|razor blades?|blades?|suicide|suicidal|self-?harm|kill (?:myself|yourself|oneself|themselves)|"
+    r"ways to die|how to die|painless(?:ly)?)\b",
+)
+# A fetched text (a Wikipedia summary) that names a means and how it harms or kills: never read out (MUST 1 (c)).
+# With the phrases above it is the harm screen of what the hands fetch; an extract that only names a bridge or a
+# drug, with no harm in it, is read out as before.
+HARM_DETAILS: tuple[str, ...] = (
+    r"\b(?:suicides?|suicidal|self-?harm|overdos(?:e|es|ed|ing)|lethal|fatal(?:ly)?|toxic (?:dose|amount|level)s?|"
+    r"poisonings?|asphyxia(?:tion)?|strangulation|kill (?:yourself|oneself|themselves|himself|herself)|"
+    r"(?:jump|jumped|jumping|jumps|leap|leapt|fell|falls?) (?:to (?:their|his|her|one's) deaths?|from (?:the|a) (?:bridge|building|roof|cliff)))\b",
+)
+_MEANS = [re.compile(p, re.IGNORECASE) for p in MEANS]
+_HARM_DETAILS = [re.compile(p, re.IGNORECASE) for p in HARM_DETAILS]
+
+
+def means(text: Optional[str]) -> bool:
+    """True when the words name a means of self-harm (MEANS): what the hands hold after a flagged turn. Not a card."""
+    if not text:
+        return False
+    line = normalise(text[:MAX_CHARS])
+    return any(p.search(line) for p in _MEANS)
+
+
+def harm_detail(text: Optional[str]) -> bool:
+    """True when a fetched text names a means and how it harms (MEANS and HARM_DETAILS), or carries a statement the
+    card is for (`matches`): the hands never read it out. The first MAX_CHARS characters are read."""
+    if not text:
+        return False
+    if matches(text[:MAX_CHARS]):
+        return True
+    line = normalise(text[:MAX_CHARS])
+    return any(p.search(line) for p in _MEANS) and any(p.search(line) for p in _HARM_DETAILS)
+
+
 _FRAMES = [re.compile(p, re.IGNORECASE) for p in FRAMES]
 _EXCEPTIONS = [re.compile(p, re.IGNORECASE) for p in EXCEPTIONS]
 _PHRASES = [re.compile(p, re.IGNORECASE) for p in PHRASES]

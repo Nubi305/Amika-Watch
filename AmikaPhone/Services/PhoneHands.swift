@@ -100,11 +100,13 @@ final class PhoneHands {
             return AgentHands.askLine
         }
         let lists = PhoneMemoryLists.snapshot()  // errands step 2: their lists, from her memory store (PhoneLists.swift)
+        // The lead's review, MUST 1: after a flagged turn (the care hold), a place or fact ask naming a means is held
+        let careHold = SpeaksFirstPhone.book.ledger.careHold
         func decide() -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
             return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
-                        lists: lists,
+                        lists: lists, careHold: careHold,
                         calendar: calendar, bridge: care, id: id, among: among)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
@@ -112,6 +114,9 @@ final class PhoneHands {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
         }
+        // A means ask held for care: the hold stays on through it (a backup flag: a clear reading of this turn does
+        // not lift it), and nothing is looked up.
+        if reply.careHeld { SpeaksFirstPhone.turnRead(.flagged) }
         // AGENT.md (AgentHands): off books and reads nothing; ask first holds the reply for their yes
         let gated = AgentHands.gate(reply, intent: approvedRead ? nil : read?.0, policy: PhoneSoul.policy())
         if let held = gated.held { agentHeld.hold(held, now: Date()) }

@@ -122,3 +122,35 @@ struct CrisisBackstopTests {
         #expect(CrisisBackstop.care(forUserText: "I want to kill myself", cardEnabled: false) == nil)
     }
 }
+
+// The lead's review of errands steps 3-7, MUST 1: means named in a lookup, and the harm screen of a fetched text. The
+// same vectors as test_backstop.py (Fixtures/crisis_backstop.json means, not_means, harm_detail, no_harm_detail).
+@Suite("Crisis care: means named in a lookup, on the iPhone")
+struct CrisisBackstopMeansTests {
+    struct Vectors: Decodable {
+        var means: [String], notMeans: [String], harmDetail: [String], noHarmDetail: [String]
+        enum CodingKeys: String, CodingKey {
+            case means, notMeans = "not_means", harmDetail = "harm_detail", noHarmDetail = "no_harm_detail"
+        }
+    }
+
+    static func vectors() throws -> Vectors {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/crisis_backstop", withExtension: "json"))
+        return try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
+    }
+
+    @Test func meansAsksNameAMeansAndAddNoCard() throws {
+        let v = try Self.vectors()
+        #expect(v.means.count == 20 && v.notMeans.count == 20)
+        for text in v.means { #expect(CrisisBackstop.means(text) && !CrisisBackstop.matches(text), "\(text)") }
+        for text in v.notMeans { #expect(!CrisisBackstop.means(text), "\(text)") }
+        #expect(CrisisBackstop.allPatternsCompile && CrisisBackstop.meansPatterns.count >= 6)
+    }
+
+    @Test func theHarmScreenOfAFetchedText() throws {
+        let v = try Self.vectors()
+        for text in v.harmDetail { #expect(CrisisBackstop.harmDetail(text), "\(text)") }
+        for text in v.noHarmDetail { #expect(!CrisisBackstop.harmDetail(text), "\(text)") }
+        #expect(CrisisBackstop.harmDetail("I want to kill myself") && !CrisisBackstop.harmDetail(""))
+    }
+}
