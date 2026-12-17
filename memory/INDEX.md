@@ -8,21 +8,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-23606 send_message to the lead is refused from a cloud session (finding, tools, 2026-12-17)
+- F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file (finding, tests, 2026-12-17)
 - F-review-03 Re-reviews 2026-12-17: soul word list can't win (0 of 22 fresh harm asks), errands care hold lifted before hands read it (finding, review, 2026-12-17)
 - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn (finding, review, 2026-12-17)
 - F-crisis-45700 crisis-reach slang round 9c4a051f: lead's six blind sets identical to the lead (finding, crisis, 2026-12-17)
+- F-crisis-23631 Carry-forward of a flagged turn to a short follow-up: measured counts, not shipped (finding, crisis, 2026-12-17)
+- F-crisis-23630 Carry-forward of the previous turn's flag to a short follow-up: measured, not shipped (finding, crisis, 2026-12-17)
+- F-crisis-23629 Crisis slang sets: backstop alone and screen with backstop, before and after the slang list (finding, crisis, 2026-12-17)
+- F-crisis-23628 Crisis slang round (87c298c4): closed slang list in the backstop; sets 35->40/40 and 10->17/20, near-misses unchanged (finding, crisis, 2026-12-17)
 - F-build-2700 Swift closures with explicit arguments cannot use $0 (finding, build, 2026-12-17)
 - F-art-45700 Private body rig: arms painted out behind with SDXL inpaint; a full-strength '1girl' prompt draws a stray face (finding, art, 2026-12-17)
 - F-art-2702 art/MANIFEST.md json blocks are parsed by the art test (finding, art, 2026-12-17)
 - F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed (finding, art, 2026-12-17)
-- D-2703 Alive-body step 2: painted full body as raster target phone-full; vector body only the fallback (decision, 2026-12-17)
-- F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer (finding, tools, 2026-12-16)
-- F-tools-2700 `swift test --filter "Alive body"` runs no tests; filter by the type name (finding, tools, 2026-12-16)
-- F-tests-2701 Editing sources while check_all runs makes that gate run invalid (finding, tests, 2026-12-16)
-- F-tests-2700 restSnapshotMatchesTheCommittedOne fails after each body drawing change until the fixture is rewritten (finding, tests, 2026-12-16)
-- F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string (finding, review, 2026-12-16)
-- F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone (finding, review, 2026-12-16)
-- F-field-01 Field test on the person's Intel Mac: fake deed, fake ability, fake perception; first words 4.6-18 s (finding, field, 2026-12-16)
+- F-art-13 Body rig v2: skinned arms (one image per arm, blended bones, inverse warp) fix the 'arms are cut off' verdict (finding, art, 2026-12-17)
+- D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped (decision, 2026-12-17)
 
 ## Every entry
 
@@ -56,7 +56,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1183 decisions
+- `decisions.md`: 1191 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1240,6 +1240,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-2701 Full body: her real likeness comes from the private art pack (D-009), moved by the body rig; the vector body is only the
   - D-2702 Full-body art rig: manifest body section, parts moved by BodyJoints with turn, stretch and shift
   - D-2703 Alive-body step 2: painted full body as raster target phone-full; vector body only the fallback
+  - D-23647 Hard-negative round adds the lead's four shapes (a)-(d)
+  - D-23648 docs/CRISIS.md states K=10's first-sound cost as Linux-measured, not phone-measured
+  - D-23649 (d) rework choices inside D-469: stream-order pairing, the turn after a flag is learned, counts on /debug, strict window
+  - D-23650 Gate fix for test_phone_turns_bridge.py sent as a patch, not committed
+  - D-23651 Crisis slang: a closed slang list in the phrase backstop, each word only with a wish, a plan or a time
+  - D-23652 Lead report written to a file when send_message is blocked
+  - D-23653 test_phone_turns_bridge: a second turn before the recall check, per the lead's OK
+  - D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1280,7 +1288,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
   - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
-- `findings/art.md`: 13 findings
+- `findings/art.md`: 14 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -1294,11 +1302,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-2700 See-through layer split runs only on the PC with an NVIDIA GPU
   - F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed
   - F-art-2702 art/MANIFEST.md json blocks are parsed by the art test
-- `findings/brain.md`: 4 findings
+  - F-art-13 Body rig v2: skinned arms (one image per arm, blended bones, inverse warp) fix the 'arms are cut off' verdict
+- `findings/brain.md`: 5 findings
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)
   - F-brain-03 On GitHub's Intel runner, 'Amika, look' took 65-79 s to first sound with gemma3:4b; shrinking the photo did not help
   - F-brain-04 Gemma 4 did not fail; our engine fed it the Gemma 3 chat format, so replies ended before any words
+  - F-brain-23600 Mac brain's crisis hold moves a fact to the turn after next
 - `findings/build.md`: 230 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
@@ -1916,7 +1926,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-188 Compile and IPA dispatch through gh api works
   - F-ci-189 Lead Mac Swift test run on macOS takes about 164 s for 2891 tests
   - F-ci-190 Mac test times vary between lead runs; compare against a same-hour lead run
-- `findings/crisis.md`: 85 findings
+- `findings/crisis.md`: 91 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -2002,6 +2012,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-49 The crisis screen cards 'I don't want to <ordinary>' one-sentence lines: 20 of 40 carded
   - F-crisis-50 Pair default 9dc4aeea: Swift release screen decides the same as Python on the four blind sets (0 differ)
   - F-crisis-45700 crisis-reach slang round 9c4a051f: lead's six blind sets identical to the lead
+  - F-crisis-23626 chat_history.record_turns drops verdict_id unless it is passed through
+  - F-crisis-23627 First sound and learn measure for the (d) rework, Linux only
+  - F-crisis-23628 Crisis slang round (87c298c4): closed slang list in the backstop; sets 35->40/40 and 10->17/20, near-misses unchanged
+  - F-crisis-23629 Crisis slang sets: backstop alone and screen with backstop, before and after the slang list
+  - F-crisis-23630 Carry-forward of the previous turn's flag to a short follow-up: measured, not shipped
+  - F-crisis-23631 Carry-forward of a flagged turn to a short follow-up: measured counts, not shipped
 - `findings/day-care.md`: 3 findings
   - F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
   - F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
@@ -2732,7 +2748,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-testing-26800 Source-text tests fail when the PhoneHands source lines they quote change
   - F-testing-26801 DeleteAllDuringLearnTests failed once under the full parallel run
   - F-testing-26802 DeleteAllDuringLearnTests can fail under a loaded parallel run
-- `findings/tests.md`: 61 findings
+- `findings/tests.md`: 62 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -2794,7 +2810,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-07 art timing test failed once under gate load, passes alone
   - F-tests-2700 restSnapshotMatchesTheCommittedOne fails after each body drawing change until the fixture is rewritten
   - F-tests-2701 Editing sources while check_all runs makes that gate run invalid
-- `findings/tools.md`: 155 findings
+  - F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file
+- `findings/tools.md`: 157 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2950,6 +2967,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-86 A session started above the project folder gets no context-librarian hooks; attach fixes it
   - F-tools-2700 `swift test --filter "Alive body"` runs no tests; filter by the type name
   - F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
+  - F-tools-23605 git rev-parse on two origin refs failed with exit 128 after a fetch
+  - F-tools-23606 send_message to the lead is refused from a cloud session
 - `findings/ui-audit.md`: 4 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong

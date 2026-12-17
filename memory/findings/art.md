@@ -71,3 +71,9 @@ The art folder's `art/.gitignore` ignores everything (`*`) except the names it l
 art/test_groups.py::test_every_manifest_md_example_is_valid (unverified) parses every ```json block in `art/MANIFEST.md`. A `body` example fenced as json failed the art pytest with a JSON decode error (the text started with a bare `"body": {`), which failed the full gate. Fence non-JSON examples as ```text.
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1046 tool","f14b39fe:L1051 agent","f14b39fe:L1052 tool","f14b39fe:L1062 agent"],"by":["claude-code"]} -->
+
+## F-art-13 Body rig v2: skinned arms (one image per arm, blended bones, inverse warp) fix the 'arms are cut off' verdict
+Private preview rig v2 (scratch only, D-009): each arm is one layer from shoulder to fingertips, with its line art (taken within 3 px of the skin mask) and the fingertips (the old mask missed the left hand's fingers in shadow; a looser value floor inside a hand box, grown up to 12 px from the clean mask, left arm only; on the right the same rule leaked into the pale skirt). Linear blend skinning by arc position: torso weight fades over ~16 px below the shoulder; forearm weight ramps over ±34 px across the elbow (±24 left a step at a 90-degree bend). Inverse warp by a fixed-point iteration from three starts (one per bone's inverse). A single start failed at shoulder -44 / elbow +101 (the arm vanished). Arms are driven by angle deltas from rest; hand on hip is about shoulder -38, elbow +80. The method was sent to alive-body for the app (Metal distortion shader).
+Why: The person's verdict on rig v1 (2026-12-17): 'Better but the arms are cut off'; rigid arm parts tear at shoulder and elb
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
