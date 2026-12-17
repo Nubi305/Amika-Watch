@@ -269,6 +269,26 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
 - Cutting: cut each part with a little overlap at its joints (a round end), so no gap opens as it turns.
   `art/bodyrig.py --skinned-arms` cuts each arm whole instead.
 
+## Gestures (optional): drawn key poses for her arms
+
+```
+"gestures": [
+  {"name": "hip_right", "side": "right", "fade_in": 4, "fade_out": 4,
+   "frames": [{"file": "g_hip_1.png", "x": 300, "y": 280, "hold": 2}, {"file": "g_hip_2.png", "x": 300, "y": 280, "hold": 3}]}
+]
+```
+
+- A gesture is 4–6 drawings played anime-style at 24 fps, each held `hold` frames (1–6; 2–3 reads best), at most 12.
+  `x`, `y` (and optionally `width`, `height`; else the drawing's own size) place it on the canvas; it rides her torso.
+- `name` is one of `hip_left`, `hip_right`, `hips` (both hands on hips), `chest` (hand to chest), `hair` (touching
+  her hair), `chin` (hand at chin), `wave`. `side` (`left`, `right`, `both`) is the arm it takes the place of: while
+  it plays, that arm's parts (rigid or skinned) fade out over `fade_in` frames as the clip fades in, and back over
+  `fade_out` (0–24).
+- The drawings play forward, the last is held while she holds the gesture, then they play backward on the way out.
+  `loop_from` (a wave) repeats the drawings from that one on instead of holding the last.
+- The director picks the gesture from her mood and her talk (`BodyGesture.pool`); a pack without a clip for it
+  still moves her drawn hands there.
+
 ## Example
 
 ```json

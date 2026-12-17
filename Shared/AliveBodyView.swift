@@ -147,6 +147,8 @@ enum BodySprites {
                                Double((size.height - CGFloat(view.height) * k) / 2)))
         #endif
         for item in items {
+            // An arm a gesture clip has fully taken the place of (BodyGesture.swift).
+            if item.draw.opacity <= 0 { continue }
             let t = item.draw.transform, r = item.draw.rect
             #if !os(watchOS)
             // A skinned arm (ArmSkin.swift): the painting at rest, bent per pixel by ArmSkin.metal. watchOS has no
@@ -168,7 +170,13 @@ enum BodySprites {
             layer.opacity = context.opacity * item.draw.opacity
             layer.concatenate(CGAffineTransform(a: CGFloat(t.a), b: CGFloat(t.b), c: CGFloat(t.c), d: CGFloat(t.d),
                                                 tx: CGFloat(t.tx), ty: CGFloat(t.ty)))
-            layer.draw(item.image, in: CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
+            if r.width == 0 && r.height == 0 {
+                // A gesture drawing given without a size: the image's own size, at its corner.
+                let resolved = layer.resolve(item.image)
+                layer.draw(resolved, in: CGRect(origin: CGPoint(x: r.x, y: r.y), size: resolved.size))
+            } else {
+                layer.draw(item.image, in: CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
+            }
         }
     }
 }

@@ -264,7 +264,24 @@ struct BodyRigFramesTests {
                     "mouth": {"default": "closed", "states": {"closed": {"file": null},
                                                              "a": {"file": "mouth_a.png", "x": 255, "y": 205, "width": 30, "height": 14},
                                                              "o": {"file": "mouth_o.png", "x": 255, "y": 205, "width": 30, "height": 14}}},
-                    "blush": {"default": null, "states": {"on": {"file": "blush.png", "x": 225, "y": 185, "width": 90, "height": 20}}}}}
+                    "blush": {"default": null, "states": {"on": {"file": "blush.png", "x": 225, "y": 185, "width": 90, "height": 20}}}},
+         "gestures": [
+           {"name": "hip_right", "side": "right", "fade_in": 4, "fade_out": 4,
+            "frames": [{"file": "g_hip_1.png", "x": 300, "y": 280, "width": 90, "height": 200, "hold": 2},
+                       {"file": "g_hip_2.png", "x": 300, "y": 280, "width": 90, "height": 200, "hold": 3},
+                       {"file": "g_hip_3.png", "x": 300, "y": 280, "width": 90, "height": 200, "hold": 2},
+                       {"file": "g_hip_4.png", "x": 300, "y": 280, "hold": 3}]},
+           {"name": "hips", "side": "both", "fade_in": 3, "fade_out": 5,
+            "frames": [{"file": "g_hips_1.png", "x": 150, "y": 280, "width": 300, "height": 200, "hold": 2},
+                       {"file": "g_hips_2.png", "x": 150, "y": 280, "width": 300, "height": 200, "hold": 2},
+                       {"file": "g_hips_3.png", "x": 150, "y": 280, "width": 300, "height": 200, "hold": 3},
+                       {"file": "g_hips_4.png", "x": 150, "y": 280, "width": 300, "height": 200, "hold": 3}]},
+           {"name": "wave", "side": "right", "fade_in": 4, "fade_out": 4, "loop_from": 2,
+            "frames": [{"file": "g_wave_1.png", "x": 300, "y": 120, "width": 120, "height": 260, "hold": 2},
+                       {"file": "g_wave_2.png", "x": 300, "y": 120, "width": 120, "height": 260, "hold": 2},
+                       {"file": "g_wave_3.png", "x": 300, "y": 120, "width": 120, "height": 260, "hold": 3},
+                       {"file": "g_wave_4.png", "x": 300, "y": 120, "width": 120, "height": 260, "hold": 3},
+                       {"file": "g_wave_5.png", "x": 300, "y": 120, "width": 120, "height": 260, "hold": 2}]}]}
         """.utf8))
         // Her screen-left arm rigid, her screen-right arm skinned: the fixture covers both kinds.
         var rig = BodyRigTests.rig()
@@ -299,6 +316,15 @@ struct BodyRigFramesTests {
         pushed.mouthMix = 0.4
         pushed.blush = true
         out.append(pushed)
+        // Each clip at its ends, held, looping and turning around (hand-made gesture frames).
+        for (gesture, times) in [(BodyGesture.hipRight, [0.0, 0.1, 0.4, 1.7, 3.3]), (.hips, [0.05, 1.9, 3.75]),
+                                 (.wave, [0.2, 1.0, 1.4, 2.15]), (.chin, [1.0])] {
+            for e in times {
+                var f = AliveDirector.still(.idle)
+                f.body.gesture = GestureNow(gesture: gesture, elapsed: e, duration: gesture.duration)
+                out.append(f)
+            }
+        }
         return out
     }
 
@@ -327,7 +353,7 @@ struct BodyRigFramesTests {
 
     @Test func theFramesCoverTheLimitsAndTheFace() throws {
         let rec = try #require(BodyRigFrames(manifest: try Self.manifest(), frames: Self.frames()))
-        let last = try #require(rec.frames.last)
+        let last = try #require(rec.frames.first { $0.look?.mouth == "o" })   // the frame pushed past every limit
         #expect(last.face.map(\.file) == ["mouth_a.png", "mouth_o.png", "blush.png"])
         let head = try #require(last.draws.first { $0.file == "head.png" })
         for file in ["mouth_a.png", "mouth_o.png", "blush.png"] {

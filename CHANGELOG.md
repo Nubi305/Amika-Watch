@@ -6,6 +6,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her weight and gestures (docs/briefs/alive-body.md, step 5)
+- She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight
+  leg, the other knee bent and her shoulders tilted the other way.
+- She gestures from her mood and her talk: a hand on her hip or both, a hand to her chest, touching her hair, a hand
+  at her chin, a wave. Each rides a weight shift. A pack can draw each gesture as 4–6 key poses played at 24 fps
+  (art/MANIFEST.md, Gestures), crossfading with her painted arm. Tested with made-up drawings; frame time not measured.
+
 ### Her full body (docs/briefs/alive-body.md, step 1)
 - Settings > Appearance on the iPhone, and Settings on the Mac, have "Show her full body" (off until the person has
   seen the preview): Home shows her three-quarter and the Mac all of her, drawn vector from her own face, hair and

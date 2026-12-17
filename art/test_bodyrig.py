@@ -137,7 +137,8 @@ def test_every_part_moves_as_amikacore_moves_it():
     data = _swift_frames()
     assert len(data["frames"]) >= 10
     for n, posed in enumerate(data["frames"]):
-        ours = bodyrig.draw_list(data["rig"], data["layers"], posed, data["rest"], data["skeleton_waist"])
+        ours = bodyrig.draw_list(data["rig"], data["layers"], posed, data["rest"], data["skeleton_waist"],
+                                 data.get("gestures"))
         assert [d["file"] for d in ours] == [d["file"] for d in posed["draws"]], n
         for mine, theirs in zip(ours, posed["draws"]):
             assert _near(mine["transform"], theirs["transform"]), (n, mine["file"])
@@ -147,6 +148,44 @@ def test_every_part_moves_as_amikacore_moves_it():
             assert abs(mine["opacity"] - theirs["opacity"]) < 1e-9, (n, mine["file"])
             assert (mine["x"], mine["y"], mine["width"], mine["height"]) == \
                 (theirs["x"], theirs["y"], theirs["width"], theirs["height"])
+
+
+def test_gesture_clips_play_as_amikacore_plays_them():
+    """The frames with a gesture: a clip drawing rides the torso, after the arm it replaces, which fades out."""
+    data = _swift_frames()
+    seen = set()
+    for posed in data["frames"]:
+        g = posed.get("gesture")
+        clip = next((c for c in data["gestures"] if g and c["name"] == g["name"]), None)
+        if clip is None:
+            continue
+        files = {f["file"] for f in clip["frames"]}
+        drawn = [d for d in posed["draws"] if d["file"] in files]
+        shown = bodyrig.play_clip(clip, g["elapsed"], g["duration"])
+        assert len(drawn) == (0 if shown is None else 1)
+        if shown:
+            assert drawn[0]["file"] == clip["frames"][shown[0]]["file"]
+            assert drawn[0]["opacity"] == pytest.approx(shown[1])
+            seen.add((clip["name"], shown[0]))
+    assert len({name for name, _ in seen}) >= 3 and len(seen) >= 8
+
+
+def test_a_clip_plays_forward_holds_and_back():
+    clip = {"name": "hip_right", "side": "right", "fade_in": 4, "fade_out": 4,
+            "frames": [{"file": f"g{i}.png", "x": 0, "y": 0, "hold": h} for i, h in enumerate([2, 3, 2, 3])]}
+    shown = [bodyrig.play_clip(clip, k / 24, 1.0) for k in range(24)]
+    assert [s[0] for s in shown] == [0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0]
+    assert shown[0][1] == pytest.approx(0.25) and shown[3][1] == 1 and shown[23][1] == pytest.approx(0.25)
+    assert bodyrig.play_clip(clip, 1.0, 1.0) is None and bodyrig.play_clip(clip, -0.1, 1.0) is None
+    assert bodyrig.clip_bones({"side": "both"})[0] == "upper_arm_left"
+
+
+def test_render_draws_a_gesture_drawing_at_its_own_size(tmp_path):
+    square = Image.new("RGBA", (12, 8), (0, 200, 0, 255))
+    draws = [{"file": "g.png", "x": 10, "y": 20, "width": 0, "height": 0,
+              "transform": list(bodyrig.IDENTITY), "opacity": 1.0}]
+    out = np.array(bodyrig.render_frame(draws, {"g.png": square}, (40, 40)))
+    assert out[20:28, 10:22, 3].min() == 255 and out[:, :, 3].sum() == 255 * 96
 
 
 def test_the_face_rides_the_head_part():

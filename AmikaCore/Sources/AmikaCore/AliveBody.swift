@@ -195,6 +195,8 @@ public struct BodyPose: Sendable, Equatable {
     public var skirtSwing: Double
     /// What she is doing now (tests and VoiceOver; nil: nothing in particular).
     public var fidget: BodyFidget?
+    /// The arm gesture she is making (BodyGesture.swift), if any.
+    public var gesture: GestureNow? = nil
 
     public init(hipX: Double = 0, hipDrop: Double = 0, weight: Double = 0, torsoRoll: Double = 0, breath: Double = 0,
                 leanIn: Double = 0, arms: ArmPose = .rest, hairSwing: Double = 0, sleeveSwingLeft: Double = 0,
@@ -228,15 +230,22 @@ public struct BodyPose: Sendable, Equatable {
 
 /// The body's life layer: one per face (AliveDirector holds it). Everything is seeded and driven by `t`.
 public struct BodyLife: Sendable, Equatable {
-    /// A weight shift every 6...14 s (a third of them back to both feet; never both feet twice running).
-    public static let weightEvery: ClosedRange<Double> = 6...14
+    /// Contrapposto (docs/research/POSE_RULES.md): her weight moves from leg to leg every 2...4 s, slowly (the spring
+    /// below takes about two seconds), never in perfect symmetry: never back to both feet, each time a different share
+    /// (`weightShare`), now and then staying on the same leg. The hip rises on the weight leg (the relaxed hip drops and
+    /// its knee bends) and her shoulders tilt the other way.
+    public static let weightEvery: ClosedRange<Double> = 2...4
+    public static let weightShare: ClosedRange<Double> = 0.55...1
+    /// The chance the next shift goes to the other leg (else it settles deeper or lighter on the same one).
+    public static let weightSwitch = 0.7
     /// An idle fidget every 9...20 s, fewer when she is sleepy.
     public static let fidgetEvery: ClosedRange<Double> = 9...20
     /// The morning stretch starts this long after she first appears.
     public static let stretchDelay: TimeInterval = 1.5
     /// A touch holds her attention this long.
     public static let attentionTime: TimeInterval = 2.5
-    /// The most her hips shift and the relaxed hip drops (body units), and her upper body counter-leans (degrees).
+    /// The most her hips shift and the relaxed hip drops (body units), and her shoulders tilt the other way (degrees:
+    /// the shoulder over the weight leg drops).
     public static let hipShift = 4.0
     public static let hipDropMax = 3.0
     public static let torsoLean = 1.6
@@ -248,11 +257,17 @@ public struct BodyLife: Sendable, Equatable {
     private var fidget: BodyFidget?
     private var fidgetAt: TimeInterval = -.infinity
     private var stretched = false
+    // Gestures (BodyGesture.swift): their own random stream, so adding them left the weight and fidget draws alone.
+    private var gestureRandom: AliveRandom
+    private var nextGestureAt: TimeInterval
+    private var gesture: BodyGesture?
+    private var gestureAt: TimeInterval = -.infinity
+    private var lastState: PetState?
     private var started: TimeInterval?
     private var last: TimeInterval?
     private var attention: (x: Double, y: Double, at: TimeInterval)?
 
-    private var weight = BodySpring(omega: 2.2, zeta: 1)
+    private var weight = BodySpring(omega: 2.0, zeta: 1)
     private var handLX = BodySpring(ArmPose.rest.targets.left.x, omega: 6, zeta: 1)
     private var handLY = BodySpring(ArmPose.rest.targets.left.y, omega: 6, zeta: 1)
     private var handRX = BodySpring(ArmPose.rest.targets.right.x, omega: 6, zeta: 1)
@@ -270,14 +285,17 @@ public struct BodyLife: Sendable, Equatable {
 
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed ^ 0xB0D7)
-        nextWeightAt = start + 3
+        gestureRandom = AliveRandom(seed: seed ^ 0x6E57)
+        nextWeightAt = start + 2
         nextFidgetAt = start + 6
+        nextGestureAt = start + 5
     }
 
     public static func == (a: BodyLife, b: BodyLife) -> Bool {
         a.random == b.random && a.nextWeightAt == b.nextWeightAt && a.nextFidgetAt == b.nextFidgetAt
             && a.fidget == b.fidget && a.fidgetAt == b.fidgetAt && a.last == b.last && a.weight == b.weight
             && a.hair == b.hair && a.skirt == b.skirt && a.attention?.at == b.attention?.at
+            && a.gestureRandom == b.gestureRandom && a.gesture == b.gesture && a.gestureAt == b.gestureAt
     }
 
     /// Back to rest at once (a calm still); the next frame eases from there.
@@ -290,6 +308,7 @@ public struct BodyLife: Sendable, Equatable {
         lean.snap(0)
         for k in [\BodyLife.hair, \BodyLife.sleeveL, \BodyLife.sleeveR, \BodyLife.skirt] { self[keyPath: k].snap(0) }
         fidget = nil
+        gesture = nil
         last = nil
         lastHeadX = nil; lastHipX = nil; lastHandLX = nil; lastHandRX = nil
     }
@@ -309,6 +328,20 @@ public struct BodyLife: Sendable, Equatable {
     public func fidgetNow(at t: TimeInterval) -> (fidget: BodyFidget, progress: Double)? {
         guard let f = fidget, t >= fidgetAt, t < fidgetAt + f.duration else { return nil }
         return (f, (t - fidgetAt) / f.duration)
+    }
+
+    /// The gesture she is making at `t`, else nil.
+    public func gestureNow(at t: TimeInterval) -> GestureNow? {
+        guard let g = gesture, t >= gestureAt, t < gestureAt + g.duration else { return nil }
+        return GestureNow(gesture: g, elapsed: t - gestureAt, duration: g.duration)
+    }
+
+    /// A weight shift that a move rides on (POSE_RULES.md: every gesture rides a weight shift): to `side` (else the
+    /// other leg), held until the move ends.
+    private mutating func ride(side: Double?, at start: TimeInterval, until end: TimeInterval) {
+        let s = side ?? (weightTarget == 0 ? (random.unit() < 0.5 ? -1 : 1) : -(weightTarget < 0 ? -1.0 : 1.0))
+        weightTarget = s * random.uniform(Self.weightShare)
+        nextWeightAt = max(nextWeightAt, end)
     }
 
     /// Fidgets suit only the quiet states: she does not tuck her hair while you speak or while she answers.
@@ -333,11 +366,13 @@ public struct BodyLife: Sendable, Equatable {
         // Long unseen (an app suspended for hours): plan from now rather than replaying every missed move.
         if t - nextWeightAt > BlinkSchedule.catchUp { nextWeightAt = t }
         if t - nextFidgetAt > BlinkSchedule.catchUp { nextFidgetAt = t + 2 }
+        if t - nextGestureAt > BlinkSchedule.catchUp { nextGestureAt = t + 2 }
 
-        // Weight shifts, slower and rarer when sleepy.
+        // Weight shifts (contrapposto), slower and rarer when sleepy.
         while t >= nextWeightAt {
-            let u = random.unit()
-            weightTarget = u < 1.0 / 3 && weightTarget != 0 ? 0 : (weightTarget <= 0 ? (u < 2.0 / 3 ? 1 : -1) : -1)
+            let side: Double = weightTarget == 0 ? (random.unit() < 0.5 ? -1 : 1)
+                : (random.unit() < Self.weightSwitch ? -(weightTarget < 0 ? -1.0 : 1.0) : (weightTarget < 0 ? -1.0 : 1.0))
+            weightTarget = side * random.uniform(Self.weightShare)
             nextWeightAt += random.uniform(Self.weightEvery) / energy
         }
 
@@ -350,15 +385,36 @@ public struct BodyLife: Sendable, Equatable {
             nextFidgetAt = t + BodyFidget.stretch.duration + random.uniform(Self.fidgetEvery)
         }
         while t >= nextFidgetAt {
-            if quiet {
+            if quiet, gestureNow(at: nextFidgetAt) == nil {
                 let pool: [BodyFidget] = [.hairTuck, .clasp, .lookAround, .clasp, .hairTuck]
-                fidget = pool[min(pool.count - 1, Int(random.unit() * Double(pool.count)))]
+                let f = pool[min(pool.count - 1, Int(random.unit() * Double(pool.count)))]
+                fidget = f
                 fidgetAt = nextFidgetAt
+                if f.arms != .rest { ride(side: nil, at: fidgetAt, until: fidgetAt + f.duration) }
             }
             nextFidgetAt += random.uniform(Self.fidgetEvery) / energy
         }
         var current = fidgetNow(at: t)
         if !quiet, current != nil { current = nil; fidget = nil }   // a turn starts: the fidget gives way
+
+        // Gestures from her mood and her talk (BodyGesture.pool), each on a weight shift. A new state with gestures
+        // brings one soon; none in a care turn or while her hand is raised for you.
+        let pool = care || PetLook.of(state).extra == .raisedHand ? [] : BodyGesture.pool(for: state)
+        if let before = lastState, before != state, !pool.isEmpty {
+            nextGestureAt = min(nextGestureAt, t + gestureRandom.uniform(0.5...1.5))
+        }
+        lastState = state
+        while t >= nextGestureAt {
+            if !pool.isEmpty, fidgetNow(at: nextGestureAt) == nil, gestureNow(at: nextGestureAt) == nil {
+                let g = pool[min(pool.count - 1, Int(gestureRandom.unit() * Double(pool.count)))]
+                gesture = g
+                gestureAt = nextGestureAt
+                ride(side: g.weightSide, at: gestureAt, until: gestureAt + g.duration)
+            }
+            nextGestureAt += gestureRandom.uniform(BodyGesture.every(for: state)) / energy
+        }
+        var moving = gestureNow(at: t)
+        if pool.isEmpty, moving != nil { moving = nil; gesture = nil }
 
         // Where the hands go: the state's pose (a raised hand), else the fidget's, eased in and out at its ends.
         let base = BodyPose.still(state)
@@ -372,9 +428,18 @@ public struct BodyLife: Sendable, Equatable {
             targetR = base.handRight.mix(pose.right, k)
             if k > 0.5 { (shapeL, shapeR) = f.arms.hands }
         }
+        if let g = moving {
+            let k = g.reach
+            var pose = g.gesture.targets
+            if g.gesture == .wave { pose.right.x += 7 * sin(2 * .pi * 2.2 * g.elapsed) * k }
+            targetL = base.handLeft.mix(pose.left, k)
+            targetR = base.handRight.mix(pose.right, k)
+            if k > 0.5 { (shapeL, shapeR) = g.gesture.hands }
+        }
 
         if care {
             weightTarget = 0
+            gesture = nil
             attention = nil
         }
 
@@ -401,13 +466,14 @@ public struct BodyLife: Sendable, Equatable {
         swing(&sleeveL, anchor: handLX.value, last: &lastHandLX, dt: dt, gain: 0.55, limit: 18)
         swing(&sleeveR, anchor: handRX.value, last: &lastHandRX, dt: dt, gain: 0.55, limit: 18)
 
-        var pose = BodyPose(hipX: hipX, hipDrop: Self.hipDropMax * abs(w), weight: w, torsoRoll: -Self.torsoLean * w,
+        var pose = BodyPose(hipX: hipX, hipDrop: Self.hipDropMax * abs(w), weight: w, torsoRoll: Self.torsoLean * w,
                             breath: breath, leanIn: lean.value, hairSwing: hair.value, sleeveSwingLeft: sleeveL.value,
                             sleeveSwingRight: sleeveR.value, skirtSwing: skirt.value, fidget: current?.fidget)
         pose.handLeft = VPoint(handLX.value, handLY.value)
         pose.handRight = VPoint(handRX.value, handRY.value)
         pose.handShapeLeft = shapeL
         pose.handShapeRight = shapeR
+        pose.gesture = moving
         return pose
     }
 

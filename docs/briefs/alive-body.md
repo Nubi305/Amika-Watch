@@ -141,3 +141,18 @@ The person on the rigid-part preview: "Better but the arms are cut off". Done on
 
 Not measured: frame time (BodyFrameProbe needs the Compile, and a pack with skinned arms to draw). Waits on the lead:
 the Compile at this sha (the shader and `GraphicsContext.Filter.layerShader` compile only there).
+
+## Step 5 (the lead, 2026-12-17): gestures as drawn key poses, contrapposto
+
+Done on this branch:
+
+1. Gesture clips (D-599): `gestures` in the manifest, 4–6 drawings each held 1–6 frames at 24 fps, riding the torso;
+   while one plays it takes the place of that arm, crossfading from the painted arm and back; forward, hold (or
+   `loop_from` for the wave), backward (AmikaCore BodyGesture.swift, `bodyDrawList`; art/bodyrig.py; art/MANIFEST.md).
+2. The director triggers them from her mood and talk (`BodyGesture.pool`): hand on hip, both hands on hips, hand to
+   chest, touching hair, hand at chin, wave. Her drawn hands reach the same places when the pack has no clip.
+3. Contrapposto in `BodyLife`: shifts every 2–4 s, never symmetric, the hip up on the weight leg, the relaxed knee
+   bent, the shoulders tilted the other way (sign flipped), every gesture and arm fidget riding a shift. docs/ALIVE.md.
+
+Not measured: frame time (BodyFrameProbe needs the Compile and a pack with clips). Not done: a torso lean toward the
+relaxed side (the rigid painted torso must meet the skirt). Waits on the lead: the Compile at this sha.

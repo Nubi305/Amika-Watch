@@ -489,21 +489,79 @@ def drawn_patches(layers: dict, look: dict) -> list[tuple[dict, float]]:
     return [(p, o) for p, o in out if o > 0.004]
 
 
-def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist) -> list[dict]:
+GESTURE_FPS = 24.0
+
+
+def clip_bones(clip: dict) -> list[str]:
+    """The arm parts a gesture clip takes the place of (GestureClip.armBones)."""
+    sides = ["left", "right"] if clip["side"] == "both" else [clip["side"]]
+    return [f"{b}_{s}" for s in sides for b in ("upper_arm", "forearm", "hand", "arm")]
+
+
+def play_clip(clip: dict, elapsed: float, duration: float):
+    """The drawing shown and how solid the clip is, `elapsed` seconds into a gesture held `duration`
+    (GestureClip.play): forward, the last held (or the loop repeated), then backward on the way out."""
+    frames = clip.get("frames") or []
+    if not frames:
+        return None
+    total = max(1, math.floor(duration * GESTURE_FPS))
+    f = math.floor(elapsed * GESTURE_FPS)
+    if f < 0 or f >= total:
+        return None
+    holds = [max(1, fr["hold"]) for fr in frames]
+    at, length = min(f, total - 1 - f), sum(holds)
+    if at >= length:
+        start = clip.get("loop_from")
+        if start is not None and 0 <= start < len(frames) - 1:
+            loop = sum(holds[start:])
+            at = length - loop + (at - length) % loop
+        else:
+            at = length - 1
+    index, edge = len(frames) - 1, 0
+    for i, h in enumerate(holds):
+        if at < edge + h:
+            index = i
+            break
+        edge += h
+
+    def ramp(n, k):
+        return 1.0 if not n or n <= 0 else min(1.0, (k + 1) / n)
+    return index, min(ramp(clip.get("fade_in"), f), ramp(clip.get("fade_out"), total - 1 - f))
+
+
+def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
+              gestures: list[dict] | None = None) -> list[dict]:
     """Everything drawn for her body this frame, bottom first, the face patches right after the last head part and
-    moved with it (AliveManifest.bodyDrawList)."""
+    moved with it, and a gesture clip's drawing (riding the torso) in place of the arm it replaces
+    (AliveManifest.bodyDrawList)."""
     heads = [i for i, part in enumerate(rig["parts"]) if part["bone"] == "head"]
     last_head = heads[-1] if heads else None
+    playing, replaced, clip_after = None, [], None
+    g = posed.get("gesture")
+    clip = next((c for c in gestures or [] if g and c["name"] == g["name"]), None)
+    if clip is not None:
+        shown = play_clip(clip, g["elapsed"], g["duration"])
+        if shown is not None:
+            playing, replaced = (clip, shown), clip_bones(clip)
+            arms = [i for i, part in enumerate(rig["parts"]) if part["bone"] in replaced]
+            torsos = [i for i, part in enumerate(rig["parts"]) if part["bone"] == "torso"]
+            clip_after = arms[-1] if arms else (torsos[-1] if torsos else None)
     out = []
     for i, part in enumerate(rig["parts"]):
         t = part_transform(rig, part, posed, rest, skeleton_waist)
+        faded = 1 - playing[1][1] if playing and part["bone"] in replaced else 1.0
         draw = {"file": part["file"], "x": part["x"], "y": part["y"], "width": part["width"],
-                "height": part["height"], "transform": list(t), "opacity": 1.0}
+                "height": part["height"], "transform": list(t), "opacity": faded}
         arm = ArmSkin.of(rig, part)
         if arm is not None:
             draw["skin"] = [list(b) for b in arm.bones(t, *arm.angles(rest, posed))]
             draw["arm"] = arm
         out.append(draw)
+        if i == clip_after:
+            frame = playing[0]["frames"][playing[1][0]]
+            torso = part_transform(rig, {**part, "bone": "torso"}, posed, rest, skeleton_waist)
+            out.append({"file": frame["file"], "x": frame["x"], "y": frame["y"], "width": frame.get("width") or 0,
+                        "height": frame.get("height") or 0, "transform": list(torso), "opacity": playing[1][1]})
         if i != last_head:
             continue
         for patch, opacity in drawn_patches(layers, posed.get("look") or {"eyes": "open", "brows": "none",
@@ -518,6 +576,8 @@ def render_frame(draws: list[dict], images: dict[str, Image.Image], size: tuple[
     canvas = Image.new("RGBA", size, (0, 0, 0, 0))
     for d in draws:
         im = images.get(d["file"])
+        if im is not None and d["width"] == 0 and d["height"] == 0:
+            d = {**d, "width": im.width, "height": im.height}     # a gesture drawing at its own size
         if im is None or d["width"] <= 0 or d["height"] <= 0:
             continue
         if d.get("arm") is not None and d.get("skin"):
@@ -585,7 +645,7 @@ def render_main(argv: list[str]) -> int:
     images: dict[str, Image.Image] = {}
     args.out.mkdir(parents=True, exist_ok=True)
     for n, posed in enumerate(poses["frames"]):
-        draws = draw_list(rig, layers, posed, poses["rest"], poses["skeleton_waist"])
+        draws = draw_list(rig, layers, posed, poses["rest"], poses["skeleton_waist"], manifest.get("gestures"))
         for d in draws:
             if d["file"] not in images and (args.parts / d["file"]).exists():
                 images[d["file"]] = Image.open(args.parts / d["file"]).convert("RGBA")

@@ -297,7 +297,8 @@ extension VTransform {
 }
 
 extension AliveManifest {
-    /// One image of her body this frame: `file` drawn in `rect` (canvas pixels), moved by `transform`.
+    /// One image of her body this frame: `file` drawn in `rect` (canvas pixels), moved by `transform`. A rect of zero
+    /// size (a gesture drawing given without one) is the image's own size, at its corner.
     public struct BodyDraw: Sendable, Equatable {
         public var file: String
         public var rect: VRect
@@ -318,14 +319,30 @@ extension AliveManifest {
         guard let rig = body else { return nil }
         let joints = BodyJoints.posed(frame)
         let lastHead = rig.parts.lastIndex { $0.bone == "head" }
+        // A gesture clip playing (BodyGesture.swift): its drawing rides the torso, after the arm parts it replaces,
+        // which fade out as it fades in.
+        let playing = frame.body.gesture.flatMap { g in
+            clip(for: g.gesture).flatMap { c in c.play(elapsed: g.elapsed, duration: g.duration).map { (clip: c, shown: $0) } }
+        }
+        let replaced = playing?.clip.armBones ?? []
+        let clipAfter = playing == nil ? nil
+            : (rig.parts.lastIndex { replaced.contains($0.bone) } ?? rig.parts.lastIndex { $0.bone == "torso" })
         var out: [BodyDraw] = []
         for (i, part) in rig.parts.enumerated() {
             let t = rig.transform(for: part, joints: joints)
             let skin = rig.armSkin(for: part).flatMap { arm in
                 rig.armBones(for: part, joints: joints).map { BodyDraw.Skin(arm: arm, bones: $0) }
             }
+            let faded = replaced.contains(part.bone) ? 1 - (playing?.shown.opacity ?? 0) : 1
             out.append(BodyDraw(file: part.file, rect: VRect(x: part.x, y: part.y, width: part.width, height: part.height),
-                                transform: t, opacity: 1, skin: skin))
+                                transform: t, opacity: faded, skin: skin))
+            if i == clipAfter, let playing {
+                var torso = part
+                torso.bone = "torso"
+                let f = playing.clip.frames[playing.shown.frame]
+                out.append(BodyDraw(file: f.file, rect: VRect(x: f.x, y: f.y, width: f.width ?? 0, height: f.height ?? 0),
+                                    transform: rig.transform(for: torso, joints: joints), opacity: playing.shown.opacity))
+            }
             guard i == lastHead else { continue }
             for drawn in drawnPatches(for: frame) {
                 guard let file = drawn.patch.file else { continue }
@@ -375,8 +392,16 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
         }
     }
 
+    /// The gesture this frame (BodyGesture.swift): its name, seconds in, and how long it lasts.
+    public struct Gesture: Codable, Sendable, Equatable {
+        public var name: String
+        public var elapsed: Double
+        public var duration: Double
+    }
+
     public var joints: [String: AliveManifest.Point]
     public var look: Look?
+    public var gesture: Gesture?
     public var head: [Double]
     public var upper: [Double]
     public var lower: [Double]
@@ -386,7 +411,7 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
     public var draws: [Draw]
 
     enum CodingKeys: String, CodingKey {
-        case joints, look, head, upper, lower, face, draws
+        case joints, look, gesture, head, upper, lower, face, draws
         case hairSwing = "hair_swing"
         case skirtSwing = "skirt_swing"
     }
@@ -395,6 +420,7 @@ public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
 
     public init(joints posed: BodyJoints, frame: AliveFrame? = nil, face: [AliveManifest.DrawnPatch],
                 draws: [AliveManifest.BodyDraw]) {
+        gesture = frame?.body.gesture.map { Gesture(name: $0.gesture.clipName, elapsed: $0.elapsed, duration: $0.duration) }
         look = frame.map { Look(eyes: $0.eyes.rawValue, brows: $0.brows.rawValue, mouth: $0.mouth.rawValue,
                                 mouthFrom: $0.mouthFrom?.rawValue, mouthMix: $0.mouthMix, blush: $0.blush) }
         var points: [String: AliveManifest.Point] = [:]
@@ -428,9 +454,11 @@ public struct BodyRigFrames: Codable, Sendable, Equatable {
     public var skeletonWaist: AliveManifest.Point
     /// The pack's face layers the frames' face patches come from.
     public var layers: [String: AliveManifest.Layer]
+    /// The pack's gesture clips.
+    public var gestures: [AliveManifest.GestureClip]?
 
     enum CodingKeys: String, CodingKey {
-        case rig, rest, frames, layers
+        case rig, rest, frames, layers, gestures
         case skeletonWaist = "skeleton_waist"
     }
 
@@ -441,6 +469,7 @@ public struct BodyRigFrames: Codable, Sendable, Equatable {
         rest = BodyRigFrameRecord(joints: .rest, face: [], draws: [])
         skeletonWaist = AliveManifest.Point(x: BodySkeleton.waist.x, y: BodySkeleton.waist.y)
         layers = manifest.layers
+        gestures = manifest.gestures
         self.frames = frames.map { frame in
             BodyRigFrameRecord(joints: BodyJoints.posed(frame), frame: frame, face: manifest.drawnPatches(for: frame),
                                draws: manifest.bodyDrawList(for: frame) ?? [])

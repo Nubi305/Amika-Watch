@@ -143,6 +143,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var body: BodyRig?
     /// Her whole body, head to toe, on a tall canvas (art/MANIFEST.md "Full body"). Optional and additive.
     public var fullBody: FullBody?
+    /// Her arm gestures as drawn key poses (BodyGesture.swift, art/MANIFEST.md "Gestures"). Optional and additive.
+    public var gestures: [GestureClip]?
     public var layers: [String: Layer]
     public var sequences: [String: Sequence]?
     public var emotions: [String: Emotion]?
@@ -152,6 +154,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case schema, target, method, canvas, base, pivot, groups, head, body, layers, sequences, emotions, credits
+        case gestures
         case fullBody = "full_body"
         case bytesTotal = "bytes_total"
         case budgetBytes = "budget_bytes"
@@ -208,6 +211,17 @@ public struct AliveManifest: Codable, Sendable, Equatable {
             for part in body.parts {
                 try check(Patch(file: part.file, x: part.x, y: part.y, width: part.width, height: part.height),
                           "body.\(part.name)")
+            }
+        }
+        if let gestures {
+            guard Set(gestures.map(\.name)).count == gestures.count else { throw Problem.missing("gestures") }
+            for clip in gestures {
+                if clip.problem() != nil { throw Problem.missing("gestures.\(clip.name)") }
+                for f in clip.frames {
+                    // A drawing without a size is checked at 1 x 1 (its corner on the canvas; the image sets the rest).
+                    try check(Patch(file: f.file, x: f.x, y: f.y, width: f.width ?? 1, height: f.height ?? 1),
+                              "gestures.\(clip.name)")
+                }
             }
         }
     }
