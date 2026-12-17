@@ -110,3 +110,19 @@ The re-review confirmed these are fixed: a clear verdict within 2 hours no longe
 - **RouteMirror:** `MacNeed.of` gets the policy, as PhoneBrain passes it (`RouteMirror.policy`, defaults unless set).
 - **Facts harm screen:** unchanged, as the re-review said.
 - **Not measured:** real timing on an iPhone or Watch, and Compile of the app files (Linux parses them only).
+
+## The lead's re-review of 8a57bc9 (ask first's yes)
+
+The re-review found the turn-start fix covers every entry point, and RouteMirror passes the policy. New MUST: with places or facts on "ask first", a lookup held for the person's yes ran on that yes during an episode. Two ways in:
+- A's flag came late (its model screen missed the reply wait), so the lookup was held before the episode began.
+- A Mac-answered flagged turn came between the ask and the yes. That turn never reaches `PhoneHands.line`.
+
+- **Fix, two guards, each enough on its own:**
+  - **The yes reads its turn's episode.** `AgentHeld.answer(careEpisode:)` gets `SpeaksFirstBook.careEpisode(turn:at:)` for the yes turn. In an episode a held place or fact lookup is not run (`episodeHeld`), and she says `HandsVet.heldLine`. Other held errands (the weather, music, a calendar add) still run on a yes.
+  - **A flag drops everything held, where the episode begins.** `SpeaksFirstBook.onFlagged` is called for every flagged reading, from any path (the door, a late screen, a Mac-answered turn, a backup flag). PhoneHands hooks it to `agentHeld.forget()`.
+- **Tests** (`HandsMeansCareTests`), with places and facts on ask first, run in the app's order (turn begun, door told, then the hands):
+  - the late-flag repro and the Mac-answered repro, each with the drop hook on and off: no lookup runs in any of them;
+  - with no episode, the yes runs the lookup as before;
+  - a held weather reply runs in an episode;
+  - the app's wiring of both guards, read from source.
+- **Not measured:** the app on an iPhone (Linux parses `PhoneHands.swift` only).

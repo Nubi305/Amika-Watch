@@ -100,14 +100,29 @@ public struct AgentHeld: Sendable {
     public mutating func holdRead(_ text: String, now: Date) { held = (nil, text, now) }
 
     /// (was one held, the reply to act on, the calendar words to read) when this turn is a closed yes in time; nil
-    /// otherwise. Every turn ends the hold; a flagged turn acts on nothing.
-    public mutating func answer(_ text: String, now: Date, flagged: Bool = false) -> (had: Bool, reply: HandsReply?, read: String?) {
-        guard let h = held else { return (false, nil, nil) }
+    /// otherwise. Every turn ends the hold; a flagged turn acts on nothing. `careEpisode`: the yes turn's care episode
+    /// (SpeaksFirstBook.careEpisode(turn:at:)): a held place or fact lookup is not run in one, and `episodeHeld` says
+    /// so (she says HandsVet.heldLine), as a lookup asked in the episode is held (the lead's re-review of 8a57bc9).
+    public mutating func answer(_ text: String, now: Date, flagged: Bool = false, careEpisode: Bool = false)
+        -> (had: Bool, reply: HandsReply?, read: String?, episodeHeld: Bool) {
+        guard let h = held else { return (false, nil, nil, false) }
         held = nil
         let yes = !flagged && Soul.yes.contains(Soul.normalise(text)) && now.timeIntervalSince(h.at) <= Self.ttl
-        return (true, yes ? h.reply : nil, yes ? h.read : nil)
+        if yes, careEpisode, let reply = h.reply, Self.looksUp(reply) { return (true, nil, nil, true) }
+        return (true, yes ? h.reply : nil, yes ? h.read : nil, false)
     }
 
-    /// Delete All, and any turn the hands do not take: nothing held outlives it.
+    /// The reply looks a place or a page up (HandsVet.episodeHeld's errands).
+    public static func looksUp(_ reply: HandsReply) -> Bool {
+        reply.actions.contains {
+            switch $0 {
+            case .places, .facts: true
+            default: false
+            }
+        }
+    }
+
+    /// Delete All, any turn the hands do not take, and any flagged turn (a care episode starts or goes on:
+    /// SpeaksFirstBook.onFlagged): nothing held outlives it.
     public mutating func forget() { held = nil }
 }

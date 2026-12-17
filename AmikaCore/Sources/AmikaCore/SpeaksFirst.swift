@@ -1203,10 +1203,17 @@ public final class SpeaksFirstBook: @unchecked Sendable {
         }
     }
 
+    private var flaggedListeners: [@Sendable () -> Void] = []
+
+    /// Called on every flagged reading, from whatever path told it (the door, a Mac-answered turn, a backup flag): a
+    /// care episode starts or goes on. The iPhone's hands drop every reply held for their yes (AgentHeld.forget).
+    public func onFlagged(_ listener: @escaping @Sendable () -> Void) { lock.withLock { flaggedListeners.append(listener) } }
+
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil) {
         update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace) }
         if reading == .flagged {
+            for listener in lock.withLock({ flaggedListeners }) { listener() }
             cancelPending(now: date)
         } else if asksSpace == true {
             cancelPending(now: date)  // they asked for space: nothing of hers is left to ring (there is no check-in here)

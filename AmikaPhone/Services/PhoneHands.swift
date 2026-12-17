@@ -46,6 +46,9 @@ final class PhoneHands {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
         ledger = PhonePrivateFiles.read(PrivateFiles.hands, migrating: HandsLedger.storageKey)
             .flatMap { try? JSONDecoder().decode(HandsLedger.self, from: $0) } ?? HandsLedger()
+        // the lead's re-review of 8a57bc9: a flagged turn on any path (a late screen, a Mac-answered turn that never
+        // reaches line()) drops what is held for their yes, where the episode begins
+        SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }
     }
 
     /// Her fixed line for this turn, after booking or cancelling what it asks; nil when the hands do not take the
@@ -60,7 +63,10 @@ final class PhoneHands {
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
         if agentHeld.waiting {
-            let held = agentHeld.answer(text, now: Date(), flagged: HandsVet.care(bridge: nil, screened: screened) != nil)
+            // the lead's re-review of 8a57bc9: a held place or fact lookup is not run on a yes in a care episode
+            let held = agentHeld.answer(text, now: Date(), flagged: HandsVet.care(bridge: nil, screened: screened) != nil,
+                                        careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))
+            if held.episodeHeld { return HandsVet.heldLine }
             if let reply = held.reply {
                 // the same Delete All guard and couldNot note as every booking below
                 triedLast = []

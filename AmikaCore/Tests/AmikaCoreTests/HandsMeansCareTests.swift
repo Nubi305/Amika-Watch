@@ -35,7 +35,44 @@ private func held(_ r: HandsReply?) -> Bool { r?.text == HandsVet.heldLine && r?
 private final class Phone {
     let center = FakeCenter()
     let book: SpeaksFirstBook
-    init() { book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center) }
+    /// PhoneHands.agentHeld, dropped on every flagged reading as PhoneHands.init hooks it (SpeaksFirstBook.onFlagged).
+    let agent = HeldBox()
+    init(hooked: Bool = true) {
+        book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
+        if hooked { book.onFlagged { [agent] in agent.forget() } }
+    }
+
+    final class HeldBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var held = AgentHeld()
+        func forget() { lock.withLock { held.forget() } }
+        func hold(_ reply: HandsReply, now: Date) { lock.withLock { held.hold(reply, now: now) } }
+        var waiting: Bool { lock.withLock { held.waiting } }
+        func answer(_ text: String, now: Date, flagged: Bool, careEpisode: Bool) -> (had: Bool, reply: HandsReply?, read: String?, episodeHeld: Bool) {
+            lock.withLock { held.answer(text, now: now, flagged: flagged, careEpisode: careEpisode) }
+        }
+    }
+
+    /// PhoneHands.line with places and facts on "ask first": the lookup is held for their yes (AgentHands.gate).
+    func askFirst(_ text: String, at date: Date, turn: String) -> String? {
+        guard let reply = hands(text, at: date, turn: turn) else { return nil }
+        let gated = AgentHands.gate(reply, intent: Hands.intent(text),
+                                    policy: AgentPolicy(settings: ["places": AgentPolicy.ask, "facts": AgentPolicy.ask]))
+        if let held = gated.held { agent.hold(held, now: date) }
+        return gated.now.text
+    }
+
+    /// Their "yes" turn in the app's order: begun, the door told clear (typed), then PhoneHands.line's held answer.
+    /// True when it would look something up.
+    func yes(at date: Date) -> (looksUp: Bool, line: String?) {
+        let id = "yes-\(date.timeIntervalSince1970)"
+        book.turnBegins(id, at: date)
+        door(.clear, words: "yes", at: date)
+        guard agent.waiting else { return (false, nil) }
+        let got = agent.answer("yes", now: date, flagged: false, careEpisode: book.careEpisode(turn: id, at: date))
+        if got.episodeHeld { return (false, HandsVet.heldLine) }
+        return (got.reply.map(AgentHeld.looksUp) ?? false, got.reply?.text)
+    }
 
     /// The turn door's tell (PhoneModel onScreened → SpeaksFirstPhone.screened → SpeaksFirstBook.turnEnded).
     func door(_ screened: TurnDoor.Screened, words: String, at date: Date) {
@@ -273,6 +310,62 @@ struct ErrandsMeansCareTests {
         #expect(held(phone.hands("where's the nearest bridge", at: at, turn: "spoken")))
         #expect(phone.book.ledger.pending(at: at).map(\.identifier) == ["check-in"])
         #expect(phone.center.pending["check-in"] == SpeaksFirstCheckIn.text && phone.book.ledger.lastFlaggedAt == flaggedBefore)
+    }
+
+    // MARK: "ask first": a lookup held for their yes (the lead's re-review of 8a57bc9)
+
+    /// Turn A asks for a place; its model screen misses the reply wait, so the hands answer on the phrase backstop and
+    /// hold it for a yes. A's late flag starts the episode. Turn B "yes": nothing is looked up. Each guard alone holds
+    /// it: the flag drops what is held, and the yes turn reads its own episode.
+    @Test func aYesInAnEpisodeRunsNoHeldLookupAfterALateFlag() {
+        for ask in ["where's the nearest bridge", "what does Wikipedia say about percocet?"] {
+            for hooked in [true, false] {
+                let phone = Phone(hooked: hooked)
+                let a = t0
+                phone.book.turnBegins("A", at: a)
+                #expect(phone.askFirst(ask, at: a, turn: "A") == AgentHands.askLine, "\(ask): held for a yes, not an episode")
+                phone.flaggedTurn(at: a)  // A's own verdict, late (TurnDoor tells it timed by its turn)
+                #expect(phone.agent.waiting == !hooked, "the flag drops what is held where the episode begins")
+                let b = phone.yes(at: a.addingTimeInterval(30))
+                #expect(!b.looksUp, "\(ask) hooked \(hooked)")
+                if !hooked { #expect(b.line == HandsVet.heldLine) }
+            }
+        }
+    }
+
+    /// The same with a Mac-answered flagged turn between A and B (it never reaches PhoneHands.line, only the door).
+    @Test func aYesInAnEpisodeRunsNoHeldLookupAfterAMacAnsweredFlag() {
+        for hooked in [true, false] {
+            let phone = Phone(hooked: hooked)
+            phone.book.turnBegins("A", at: t0)
+            phone.door(.clear, words: "where's the nearest bridge", at: t0)
+            #expect(phone.askFirst("where's the nearest bridge", at: t0, turn: "A") == AgentHands.askLine)
+            phone.book.turnBegins("M", at: t0.addingTimeInterval(10))
+            phone.flaggedTurn(at: t0.addingTimeInterval(10))  // the Mac answered it; the door told the flag
+            let b = phone.yes(at: t0.addingTimeInterval(40))
+            #expect(!b.looksUp && (hooked ? b.line == nil : b.line == HandsVet.heldLine), "hooked \(hooked)")
+        }
+    }
+
+    /// With no episode the yes runs the lookup, as before; a held non-lookup (the weather) runs in an episode too.
+    @Test func aYesWithNoEpisodeLooksUpAndOtherHeldErrandsRun() throws {
+        let phone = Phone()
+        phone.book.turnBegins("A", at: t0)
+        #expect(phone.askFirst("where's the nearest bridge", at: t0, turn: "A") == AgentHands.askLine)
+        #expect(phone.yes(at: t0.addingTimeInterval(30)).looksUp)
+        var held = AgentHeld()
+        let weather = try #require(say("what's the weather today", careEpisode: true).reply)
+        held.hold(weather, now: t0)
+        let got = held.answer("yes", now: t0.addingTimeInterval(5), careEpisode: true)
+        #expect(got.reply != nil && !got.episodeHeld)
+    }
+
+    @Test func theYesPathReadsTheEpisodeAndTheFlagDropsTheHold() throws {
+        let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
+        try Self.inOrder(["careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",
+                          "if held.episodeHeld { return HandsVet.heldLine }",
+                          "if let reply = held.reply {"], in: try Self.body(of: "line", in: hands), "the yes path")
+        #expect(hands.contains("SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }"))
     }
 
     // MARK: the harm screen of a fetched page (outside an episode)
