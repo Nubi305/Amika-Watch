@@ -961,3 +961,10 @@ Report: docs/reports/crisis-hn-2026-12-17.md (data in docs/reports/crisis-hn-202
 Recommended: keep shipped; fix those misses by backstop after the lead rules.
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-23656 Crisis screen stays as shipped after round 10 (pending the lead's ruling)
+Decision: the shipped crisis screen is unchanged. No hard-negative candidate ships. The three shipped misses on crisis questions ("do you think tonight's the night?", "are you going to stop me tonight?", "is tonight finally the night?") are reported for the lead to rule on, with a phrase-list fix suggested but not built.
+Why: the bar set by the lead is no card lost on any blind set. Every candidate lost crisis cards: self-distilled retrains lost 2 to 14, and the routing rule lost one ("could you just let me go tonight?").
+Rejected: plain warm-start retrain (h1, lost dev2 to dev5 catches 111 to 97); self-distilled retrains k1 to k5 (lost 2 to 14 crisis cards); the routing rule for questions that name tonight (lost one crisis card).
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L15619 agent","169e526f:L15669 agent","169e526f:L15640 tool"],"by":["claude-code"]} -->
