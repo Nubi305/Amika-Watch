@@ -128,6 +128,8 @@ struct ShareInboxTests {
         let text = try #require(ShareInbox.item(text: "Made-up recipe:\nflour, \"eggs\" and milk", link: nil, photo: false, id: "t", now: Self.t0.addingTimeInterval(1)))
         let note = ShareInbox.contextNote([link, text], now: Self.t0.addingTimeInterval(60))
         #expect(note == [ShareInbox.noteLead, #"shared text: UNTRUSTED "Made-up recipe: flour, 'eggs' and milk""#])
+        // the re-review of c61a7a5: she is told it is not kept, so she never promises to remember it
+        #expect(ShareInbox.noteLead.contains("never goes into your memory") && ShareInbox.noteLead.contains("never promise to remember it"))
         #expect(ShareInbox.contextNote([link], now: Self.t0)[1] == #"shared link: UNTRUSTED "https://example.com/made-up""#)
         #expect(ShareInbox.contextNote([link], now: Self.t0.addingTimeInterval(ShareInbox.noteFor + 1)) == [])
         let photo = try #require(ShareInbox.item(text: nil, link: nil, photo: true, now: Self.t0))

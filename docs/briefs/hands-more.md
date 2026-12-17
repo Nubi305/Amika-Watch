@@ -115,3 +115,15 @@ share sheet, the extension's memory use with a large photo, and the intents in S
   ask-first hold (`AgentHands.askInAmikaLine`); the Share extension makes an ImageIO thumbnail (2048 px) rather than a
   full decode (memory on a device: not measured); "ask first" for share.receive is kept as off in AGENT.md; docs
   (TESTFLIGHT_RULES five bundles, TESTFLIGHT_DAY the four extra IDs, PRIVACY).
+
+### The lead's re-review of c61a7a5 (fixed in one commit)
+
+- MUST: Compile 50103800901 failed at PhoneModel's withhold ternary (ambiguous closure type); it is an if/else now.
+- The share withhold is awaited before the turn runs (BrainLearner.withhold), and the keep's store step runs in the
+  keep's own callback (BrainLearner.withheldAtKeep), with no hop to a task: an app kill after the keep queues nothing.
+  Her learn call reads the person's words on a share turn, with her reply left empty, so "Remember that X" is learned.
+- App Intent turns are marked at entry (phoneTurn), so Lite's path knows them too; they answer nothing that waits
+  (HandsAfter, the slot) and leave nothing waiting (AgentHands.intentWaitsForNothing).
+- Her note for shared content says it is not kept and never to promise to remember it.
+- Docs: TESTFLIGHT_DAY (.watchkitapp needs HealthKit too), TESTFLIGHT_RULES (the iPhone reads Health), PRIVACY (her
+  reply about shared content stays in her turn history on the iPhone).

@@ -76,4 +76,35 @@ struct HandsMoreReviewTests {
         #expect(src.contains("static let photoSide: CGFloat = 2048"))
         #expect(!src.contains("UIImage(data:") && !src.contains("UIGraphicsImageRenderer"))
     }
+
+    /// The re-review of c61a7a5: an App Intent's reply never leaves a read-back, a confirm or a "which one?" waiting
+    /// for the next bare "yes"; a reply that leaves nothing waiting goes as it is.
+    @Test func anAppIntentsReplyLeavesNothingWaiting() throws {
+        let add = try #require(say("add lunch with Sam to my calendar tomorrow at noon", careEpisode: false))
+        #expect(add.proposes != nil, "a calendar add is read back for their yes")
+        let got = try #require(AgentHands.intentWaitsForNothing(add))
+        #expect(got.text == AgentHands.askInAmikaLine && got.actions.isEmpty && got.proposes == nil)
+        var asks = HandsReply(text: "Which one should I cancel?")
+        asks.asksWhich = .reminder
+        #expect(AgentHands.intentWaitsForNothing(asks)?.text == AgentHands.askInAmikaLine)
+        let timer = try #require(say("set a timer for 5 minutes", careEpisode: false))
+        #expect(AgentHands.intentWaitsForNothing(timer) == nil)
+    }
+
+    /// The app, read from source: an intent's turn is marked at entry (so Lite's path knows it too), answers nothing
+    /// that waits, and leaves nothing waiting.
+    @Test func theAppMarksAnIntentsTurnAtEntry() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let entry = try #require(model.range(of: "if source == .intent { PhoneHands.shared.notTheirs.insert(id) }"))
+        // phoneTurn marks it, then runs its steps (answerOnIPhone, and Lite's liteText -> PhoneHands.line)
+        let turn = try #require(model.range(of: "private func phoneTurn(text: String?, pcm: Data?, id: String"))
+        let steps = try #require(model.range(of: "phoneTurnSteps(text: text, pcm: pcm, id: id)", range: entry.upperBound..<model.endIndex))
+        #expect(turn.lowerBound < entry.lowerBound && entry.lowerBound < steps.lowerBound)
+        #expect(model.contains("defer { intentTurns[id] = nil; PhoneHands.shared.notTheirs.remove(id) }"))
+        let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
+        #expect(hands.contains("let waited = notTheirsTurn ? nil : after.reply(to: text"))
+        #expect(hands.contains("if notTheirsTurn, let nothing = AgentHands.intentWaitsForNothing(reply) { reply = nothing }"))
+    }
 }

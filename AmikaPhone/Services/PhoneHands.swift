@@ -84,7 +84,10 @@ final class PhoneHands {
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
-        let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
+        // The re-review of c61a7a5: an App Intent's turn never answers what waits for their yes (a read-back, a confirm,
+        // an undo, a "which one?"): what waited is gone, as after any turn that does not answer it.
+        if notTheirsTurn { after.forget(); slot.forget() }
+        let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
         guard waited != nil || read != nil else { return nil }
@@ -131,6 +134,8 @@ final class PhoneHands {
                                     notTheirs: notTheirsTurn)  // an App Intent's turn never leaves a hold
         if let held = gated.held { agentHeld.hold(held, now: Date()) }
         reply = gated.now
+        // ...and never leaves anything waiting for their next turn (AgentHands.intentWaitsForNothing)
+        if notTheirsTurn, let nothing = AgentHands.intentWaitsForNothing(reply) { reply = nothing }
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it

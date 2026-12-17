@@ -49,7 +49,8 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   own App Group folder on your iPhone until you open Amika, which reads it once and deletes it. A photo goes to your
   paired Mac as a Look does (no Mac, or Look off: deleted unseen). A link or text stays only in the app's memory for
   30 minutes, as data she may talk about; it is never filed in her memory (what you say about it is, as your own words), the
-  Mac is told only that you shared something, and she never opens a link. Off in What Amika may do (`share.receive`): deleted unread. Delete All deletes what waits.
+  Mac is told only that you shared something, and she never opens a link. Her reply about it stays in her turn
+  history on the iPhone (her conversation, kept as any of her replies), which Delete All clears. Off in What Amika may do (`share.receive`): deleted unread. Delete All deletes what waits.
   <!-- AmikaShare/ShareViewController.swift; AmikaPhone/Services/PhoneShare.swift; AmikaCore/Sources/AmikaCore/ShareInbox.swift -->
 - **Sleep, steps and heart rate:** when you ask her how you slept, your steps or your heart rate, and you say yes (ask
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the

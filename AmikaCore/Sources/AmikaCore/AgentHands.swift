@@ -89,6 +89,14 @@ public enum AgentHands {
         return (reply, nil)
     }
 
+    /// The re-review of c61a7a5, SHOULD: an App Intent's reply that would leave something waiting for their next turn
+    /// (a read-back for their yes, a confirm, a "which one?", a list clear to confirm) waits for nothing: she says
+    /// `askInAmikaLine` and nothing is done. nil: the reply leaves nothing waiting, and goes as it is.
+    public static func intentWaitsForNothing(_ reply: HandsReply) -> HandsReply? {
+        let waits = reply.proposes != nil || reply.proposesClear != nil || !reply.confirms.isEmpty || reply.asksWhich != nil
+        return waits ? HandsReply(text: askInAmikaLine) : nil
+    }
+
     /// Ask first, on an App Intent's turn: nothing is held; the person asks in Amika, where their yes is theirs.
     public static let askInAmikaLine = "I ask before I do that. Ask me in Amika and say yes there."
 

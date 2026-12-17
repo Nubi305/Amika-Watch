@@ -1758,8 +1758,10 @@ extension PhoneModel {
         busyNotice.turnTaken()  // a turn is taken: the notice from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
+        // The re-review of c61a7a5: marked at entry, so every path to the hands (Lite's too) knows it is not theirs
+        if source == .intent { PhoneHands.shared.notTheirs.insert(id) }
         soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
-        defer { intentTurns[id] = nil }
+        defer { intentTurns[id] = nil; PhoneHands.shared.notTheirs.remove(id) }  // a turn the hands never read leaves no mark
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
         // shows below it, not above.
@@ -2071,9 +2073,13 @@ extension PhoneModel {
         // own mind's paths only (the Mac's brain and Lite do not get it).
         let sharedNotes = PhoneShare.shared.notes()
         // MUST 2 (the lead's review of 050f522): at the turn's keep, only their own words are learned; her learn call
-        // never reads the exchange, now or after a relaunch (BrainLearner.withholdExchange).
-        let withhold: @Sendable (String) -> Void = sharedNotes.isEmpty ? { _ in } : { turn in
-            Task { @MainActor in await PhoneHerMind.shared.withholdExchange(turn) }
+        // never reads the exchange, now or after a relaunch. Marked before the turn runs (awaited), and the keep's own
+        // step runs in its callback, with no hop to a task (the re-review of c61a7a5).
+        let withhold: @Sendable (String) -> Void
+        if sharedNotes.isEmpty {
+            withhold = { _ in }
+        } else {
+            withhold = await PhoneHerMind.shared.withhold(id)
         }
         if route.path == .macAwayWithHer, let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
             repair = nil

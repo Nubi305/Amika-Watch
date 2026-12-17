@@ -73,7 +73,7 @@ account holder's to give.
 | Face ID (LAContext) | iPhone | NSFaceIDUsageDescription |
 | Local network (NWBrowser, Bonjour) | iPhone | NSLocalNetworkUsageDescription, NSBonjourServices |
 | AlarmKit | iPhone | NSAlarmKitUsageDescription |
-| HealthKit (HKHealthStore) | Watch; the iPhone app has the entitlement | NSHealthShareUsageDescription and NSHealthUpdateUsageDescription in both |
+| HealthKit (HKHealthStore) | Watch (heart rate, steps, energy, workouts, sleep); iPhone (sleep, steps, heart rate when asked: PhoneHealth.swift) | NSHealthShareUsageDescription and NSHealthUpdateUsageDescription in both |
 
 Nothing was missing. Two strings are short ("Amika needs mic to hear you", "Amika needs local network to find your PC
 Bridge"); App Review, not the upload, judges whether a string explains enough.

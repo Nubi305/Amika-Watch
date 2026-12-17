@@ -246,7 +246,9 @@ import Testing
         #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970), policy: PhoneSoul.policy())"))
         #expect(brain.contains("mailTurns.saw(need(text), at: Date().timeIntervalSince1970)"))
         let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
-        let handSteps = ["let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))",
+        // the re-review of c61a7a5: an App Intent's turn answers nothing that waits (the mirror's turns are theirs)
+        let handSteps = ["if notTheirsTurn { after.forget(); slot.forget() }",
+                         "let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))",
                          "if waited != nil { slot.forget() }",
                          "let read = waited == nil ? slot.turn(text, now: Date()) : nil",
                          "guard waited != nil || read != nil else { return nil }",
