@@ -140,3 +140,8 @@ Gesture clips (manifest 'gestures': name, side, frames {file,x,y,width?,height?,
 Why: Step 5 of alive-body, from the lead's D-599 and POSE_RULES.md
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-2704 art/testgroups.py testeverymanifestmdexampleisvalid runs json.loads on every json block in…
+art/test_groups.py test_every_manifest_md_example_is_valid runs json.loads on every ```json block in art/MANIFEST.md and asserts validate_manifest passes. A new gestures snippet tagged ```json (starting with "gestures": [) made the test fail (FAILED art/test_groups.py::test_every_manifest_md_example_is_valid - json.dec...). Fix that worked: make the fragment a plain ``` block with no json tag; the test then passed (1 passed, 69 deselected).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2689 agent","f14b39fe:L2691 tool","f14b39fe:L2696 agent","f14b39fe:L2697 tool","f14b39fe:L2708 tool"],"by":["claude-code"]} -->
