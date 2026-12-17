@@ -226,6 +226,8 @@ struct ChatBubble: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(fromAmika ? "Amika" : "You"): \(text)")
+        // The label replaces the combined children, so the time shown is read as the value (swiftui-pro round 1).
+        .accessibilityValue(time.map { $0.formatted(date: .omitted, time: .shortened) } ?? "")
     }
 }
 

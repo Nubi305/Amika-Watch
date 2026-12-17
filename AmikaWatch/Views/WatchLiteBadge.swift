@@ -9,7 +9,7 @@ struct WatchLiteBadge: View {
 
     var body: some View {
         Text(mode == .phone ? mode.label : LiteText.badge)
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .amikaFont(AmikaType.chip)  // scales with text size (swiftui-pro round 1; was a fixed 11 pt)
             .padding(.horizontal, 5)
             .overlay(Capsule().stroke(.secondary))
             .accessibilityLabel(mode == .phone ? mode.spokenLabel : LiteText.accessibilityBadge)

@@ -456,7 +456,11 @@ final class WatchViewModel {
     private func event(_ e: TalkEvent) {
         let before = talk.state
         defer { afterTalkEvent(e, before: before) }
-        let mustStopRecorder = talk.handle(e, now: Date().timeIntervalSince1970)
+        // On a copy, written back only on a change (swiftui-pro round 1): an @Observable write re-renders every view that
+        // reads `talk` even when the value is equal, and the 0.5 s tick comes here twice a second (AmikaCore QuietTickTests).
+        var next = talk
+        let mustStopRecorder = next.handle(e, now: Date().timeIntervalSince1970)
+        if next != talk { talk = next }
         // Whenever handle() says so (review r3 B2): the 15 s cap sends the rest; Stop and the iPhone's talk_timeout
         // while still listening only stop the mic, or its tap keeps streaming and the next Talk installs a second one.
         switch talk.recorderStop(mustStop: mustStopRecorder) {
@@ -1215,8 +1219,11 @@ extension WatchViewModel {
     }
 
     private func screensTick() {
-        replay.expire(now: now)
-        replies.tick(now: now)
+        // Copies, written back only on a change: the observed values otherwise re-render their readers on every tick.
+        var nextReplay = replay
+        if nextReplay.expire(now: now) { replay = nextReplay }
+        var nextReplies = replies
+        if nextReplies.tick(now: now) { replies = nextReplies }
         if let asked = digestAskedAt, digest == nil, !digestTimedOut, now - asked >= ErrorMatrix.spinnerTimeout {
             digestTimedOut = true
         }

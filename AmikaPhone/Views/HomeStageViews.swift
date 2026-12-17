@@ -453,7 +453,9 @@ final class LookPreviewCamera {
     enum Availability: Equatable { case starting, running, noCamera, denied }
 
     private(set) var availability: Availability = .starting
-    private let box = PreviewSession()
+    /// Made on first use (swiftui-pro round 1): HomeView's `@State` default is evaluated on every init of the view, and
+    /// SwiftUI keeps only the first, so an eager session was a throwaway AVCaptureSession per Home re-init.
+    @ObservationIgnored private lazy var box = PreviewSession()
     private let queue = DispatchQueue(label: "amika.look.preview")
     @ObservationIgnored private(set) var device: AVCaptureDevice?
     var session: AVCaptureSession { box.session }

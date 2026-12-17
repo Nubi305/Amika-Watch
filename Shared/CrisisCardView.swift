@@ -19,15 +19,20 @@ struct CrisisCardView: View {
                     Image(systemName: "heart.fill").accessibilityHidden(true)
                 }
                 .foregroundStyle(Color(palette.text))
+                // The title alone is the heading (swiftui-pro round 1): combined with the lines, VoiceOver read the whole
+                // paragraph as one heading. The lines follow as one element.
+                .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
-                ForEach(card.lines, id: \.self) { line in
-                    Text(line)
-                        .amikaFont(amikaOnWatch ? AmikaType.watchAmika : AmikaType.phoneBody)
-                        .foregroundStyle(Color(palette.text))
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                    ForEach(card.lines, id: \.self) { line in
+                        Text(line)
+                            .amikaFont(amikaOnWatch ? AmikaType.watchAmika : AmikaType.phoneBody)
+                            .foregroundStyle(Color(palette.text))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
             ForEach(amikaOnWatch ? card.compactRows : card.rows) { row in
                 // The Watch has no browser: a web row is shown as words to read, not a button that does nothing.
                 if amikaOnWatch, row.opensWebPage {
@@ -53,6 +58,9 @@ struct CrisisCardView: View {
         }
         .accessibilityElement(children: .contain)  // each row stays its own button, with its own identifier
         .accessibilityIdentifier("crisisCard")
+        // VoiceOver hears that the card came (swiftui-pro round 1): it appears under her reply and focus does not move to
+        // it. Only the card's fixed title is spoken, never words her model wrote (R-2200).
+        .onAppear { AccessibilityNotification.Announcement(card.title).post() }
     }
 }
 

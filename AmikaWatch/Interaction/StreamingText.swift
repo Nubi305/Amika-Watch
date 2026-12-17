@@ -11,6 +11,9 @@ struct StreamingTextView<Below: View>: View {
     var minHeight: Double = 0
     @ViewBuilder var below: () -> Below
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Her words grow with the person's text size like every other Watch text (swiftui-pro round 1; was a fixed 15 pt).
+    /// `minHeight` stays three lines of the base size: larger text scrolls with the Crown in the same room.
+    @ScaledMetric(relativeTo: .body) private var fontSize = CGFloat(WatchTalkLayout.streamFontSize)
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     var body: some View {
@@ -25,7 +28,7 @@ struct StreamingTextView<Below: View>: View {
                     let lit = StreamingText.cursorVisible(elapsed: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)
                     let cursor = Text(text.isFinal ? "" : StreamingText.cursor).foregroundStyle(lit ? Color.primary : Color.clear)
                     Text("\(text.text)\(cursor)")
-                        .font(.system(size: WatchTalkLayout.streamFontSize, design: .rounded))
+                        .font(.system(size: fontSize, design: .rounded))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                         // One element the size of the text's area (at least three lines), for VoiceOver and the UI test.

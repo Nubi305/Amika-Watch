@@ -108,9 +108,16 @@ final class ApprovalsWatchModel {
         apply(hold.handle(.pressUp(at: t + ApprovalHold.holdDuration)))
     }
 
+    /// 20 times a second while a card is up: on a copy, written back only on a change (swiftui-pro round 1), so the card
+    /// redraws while the ring fills, not all ten seconds it waits untouched (an @Observable write re-renders when equal).
     private func tick() {
-        apply(hold.handle(.tick(at: now)))
-        ringProgress = hold.progress(at: now)
+        let t = now
+        var next = hold
+        let effect = next.handle(.tick(at: t))
+        if next != hold { hold = next }
+        let progress = hold.progress(at: t)
+        if progress != ringProgress { ringProgress = progress }
+        if effect != .none { apply(effect) }
     }
 
     private func apply(_ effect: ApprovalHold.Effect) {

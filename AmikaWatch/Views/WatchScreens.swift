@@ -70,7 +70,7 @@ struct HomeButtonGrid: View {
                     }
                 }
         }
-        .accessibilityLabel("Digest, \(model.needsReplyCount) need reply")
+        .accessibilityLabel(AccessibilityText.digestButton(needsReply: model.needsReplyCount))  // "1 needs reply", "all caught up"
     }
 
     private var look: some View {

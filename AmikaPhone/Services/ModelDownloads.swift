@@ -275,6 +275,13 @@ final class MindDownload {
 
     private(set) var network: NetworkKind = .offline
     private(set) var done: Int?
+
+    /// A write callback's byte count, kept only when the shown progress moves a tenth of a percent (swiftui-pro round 1):
+    /// every tab reads `done` through PhoneSetup.showsLiteBanner, and URLSession calls back many times a second.
+    func noteProgress(_ bytes: Int) {
+        if let done, !MindProgressStep.moved(from: done, to: bytes, total: total) { return }
+        done = bytes
+    }
     private(set) var running = false
     private(set) var failure: ModelFetchFailure?
     private(set) var ready = false
@@ -369,7 +376,7 @@ final class MindDownload {
         let fetcher = fetcher ?? ModelFetcher(model: mind.id, file: file, manifest: manifest, directory: PhoneModels.directory,
                                               transport: BackgroundModelTransport.shared, sealer: ModelSealer(),
                                               hasher: { CryptoHasher() }, log: { PhoneModels.record($0) },
-                                              progress: { bytes in Task { @MainActor in MindDownload.shared.done = bytes } })
+                                              progress: { bytes in Task { @MainActor in MindDownload.shared.noteProgress(bytes) } })
         self.fetcher = fetcher
         let wipesBefore = wipes
         Task {
