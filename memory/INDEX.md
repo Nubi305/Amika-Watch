@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-23606 send_message to the lead is refused from a cloud session (finding, tools, 2026-12-17)
 - F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file (finding, tests, 2026-12-17)
+- F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un (finding, review, 2026-12-17)
 - F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba (finding, review, 2026-12-17)
 - F-review-06 Security re-review: mac-hands MUST 1-5 fixed, care episode not started by turn routes, Mail Reply-To; web-eyes 5 MUSTs ( (finding, review, 2026-12-17)
 - F-review-05 hands-more review: 3 MUSTs (contact names to the Mac, share learn gate leaks, false Health string); swiftui-pro round 1 (finding, review, 2026-12-17)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-crisis-23629 Crisis slang sets: backstop alone and screen with backstop, before and after the slang list (finding, crisis, 2026-12-17)
 - F-crisis-23628 Crisis slang round (87c298c4): closed slang list in the backstop; sets 35->40/40 and 10->17/20, near-misses unchanged (finding, crisis, 2026-12-17)
 - F-build-2700 Swift closures with explicit arguments cannot use $0 (finding, build, 2026-12-17)
-- F-art-45700 Private body rig: arms painted out behind with SDXL inpaint; a full-strength '1girl' prompt draws a stray face (finding, art, 2026-12-17)
 
 ## Every entry
 
@@ -2682,7 +2682,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
   - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
-- `findings/review.md`: 8 findings
+- `findings/review.md`: 9 findings
   - F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string
   - F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone
   - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
@@ -2691,6 +2691,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-review-05 hands-more review: 3 MUSTs (contact names to the Mac, share learn gate leaks, false Health string); swiftui-pro round 1
   - F-review-06 Security re-review: mac-hands MUST 1-5 fixed, care episode not started by turn routes, Mail Reply-To; web-eyes 5 MUSTs (
   - F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba
+  - F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 9 findings

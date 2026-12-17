@@ -51,3 +51,9 @@ mac-hands 9c432dfb: care from a crisis on every route and Mail Reply-To in the a
 Why: Merge readiness of the Mac and web tools
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un
+hands-more c61a7a51: the 3 earlier MUSTs are fixed. Compile 50103800901 fails at PhoneModel.swift:2075, a ternary between two closures that swiftc -parse doesn't catch. App Intent turns are not marked notTheirs on the Lite path. Portal list: App IDs P.amikawatch (HealthKit, App Groups, Increased Memory Limit), .watchkitapp (HealthKit with background delivery, App Groups), .watchkitapp.faces, .widgets and the new .share (App Groups), all in group.P.amikawatch. alive-body 2c11f3d0..9b160eff: AliveConditions.care is never set by any app, so the care gates are test-only; AliveImageCache (ArtPackDisplay.swift:141) is unbounded; steps 3 to 5b never compiled; the skinned arm draws a whole-Canvas layer per frame, frame time not measured.
+Why: Merge readiness for hands-more and alive-body
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
