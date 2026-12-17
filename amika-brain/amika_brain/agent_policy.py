@@ -47,7 +47,7 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("messages.read", ASK, "Read your Messages on the Mac"),
     ("messages.send", ASK, "Send a message from the Mac"),
     ("mail.read", ASK, "Read your mail in Mail on the Mac"),
-    ("apps.open", ON, "Open apps on the Mac"),
+    ("apps.open", ASK, "Open apps on the Mac"),
     ("shortcuts.run", ASK, "Run your Shortcuts on the Mac"),
     ("files.search", ON, "Find files on the Mac"),
     ("files.open", ON, "Open files on the Mac"),
@@ -71,8 +71,10 @@ ENFORCED = {
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.
 ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ()}
 LABELS = {tool: label for tool, _, label in TOOLS}
-# Settings warns before these can be set to "on": on, they run with no yes (sending a message as the person).
-WARN_ON = ("messages.send",)
+# Settings warns before these can be set to "on" (sending a message as the person, running a Shortcut that can do
+# anything). On, each still asks for a yes per action (bridge/hands: messages.send always confirms; a Shortcut's
+# input is shown).
+WARN_ON = ("messages.send", "shortcuts.run")
 
 HEADER = ("# What Amika may do\n"
           "# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.")

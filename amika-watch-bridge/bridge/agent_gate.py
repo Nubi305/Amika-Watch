@@ -43,7 +43,7 @@ ON, ASK, OFF = "on", "ask first", "off"
 DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mail.send": ON, "calendar.read": ON,
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
             "music": ON, "facts": ON, "compose": ON,
-            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ON, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON}
+            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ASK, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
                 "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence")

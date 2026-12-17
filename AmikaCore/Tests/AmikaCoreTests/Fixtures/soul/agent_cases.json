@@ -97,7 +97,7 @@
   ],
   [
    "apps.open",
-   "on",
+   "ask first",
    "Open apps on the Mac"
   ],
   [
@@ -169,7 +169,7 @@
     "messages.read": "ask first",
     "messages.send": "ask first",
     "mail.read": "ask first",
-    "apps.open": "on",
+    "apps.open": "ask first",
     "shortcuts.run": "ask first",
     "files.search": "on",
     "files.open": "on",
@@ -200,7 +200,7 @@
     "messages.read": "ask",
     "messages.send": "ask",
     "mail.read": "ask",
-    "apps.open": "run",
+    "apps.open": "ask",
     "shortcuts.run": "ask",
     "files.search": "run",
     "files.open": "run",
@@ -214,7 +214,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
   },
   {
    "text": "reminders: off\nmail.send: ask first\nhome: off",
@@ -238,7 +238,7 @@
     "messages.read": "ask first",
     "messages.send": "ask first",
     "mail.read": "ask first",
-    "apps.open": "on",
+    "apps.open": "ask first",
     "shortcuts.run": "ask first",
     "files.search": "on",
     "files.open": "on",
@@ -269,7 +269,7 @@
     "messages.read": "ask",
     "messages.send": "ask",
     "mail.read": "ask",
-    "apps.open": "run",
+    "apps.open": "ask",
     "shortcuts.run": "ask",
     "files.search": "run",
     "files.open": "run",
@@ -283,7 +283,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
   },
   {
    "text": "# comment\n- weather: OFF\n- look:  Ask   First \nunknown.tool: off\ncalendar.add: on\ntimers: sometimes",
@@ -307,7 +307,7 @@
     "messages.read": "ask first",
     "messages.send": "ask first",
     "mail.read": "ask first",
-    "apps.open": "on",
+    "apps.open": "ask first",
     "shortcuts.run": "ask first",
     "files.search": "on",
     "files.open": "on",
@@ -338,7 +338,7 @@
     "messages.read": "ask",
     "messages.send": "ask",
     "mail.read": "ask",
-    "apps.open": "run",
+    "apps.open": "ask",
     "shortcuts.run": "ask",
     "files.search": "run",
     "files.open": "run",
@@ -352,7 +352,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
   },
   {
    "text": "reminders: off\nreminders: on",
@@ -376,7 +376,7 @@
     "messages.read": "ask first",
     "messages.send": "ask first",
     "mail.read": "ask first",
-    "apps.open": "on",
+    "apps.open": "ask first",
     "shortcuts.run": "ask first",
     "files.search": "on",
     "files.open": "on",
@@ -407,7 +407,7 @@
     "messages.read": "ask",
     "messages.send": "ask",
     "mail.read": "ask",
-    "apps.open": "run",
+    "apps.open": "ask",
     "shortcuts.run": "ask",
     "files.search": "run",
     "files.open": "run",
@@ -421,7 +421,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
   },
   {
    "text": "mail.send on\nmail.send:off",
@@ -445,7 +445,7 @@
     "messages.read": "ask first",
     "messages.send": "ask first",
     "mail.read": "ask first",
-    "apps.open": "on",
+    "apps.open": "ask first",
     "shortcuts.run": "ask first",
     "files.search": "on",
     "files.open": "on",
@@ -476,7 +476,7 @@
     "messages.read": "ask",
     "messages.send": "ask",
     "mail.read": "ask",
-    "apps.open": "run",
+    "apps.open": "ask",
     "shortcuts.run": "ask",
     "files.search": "run",
     "files.open": "run",
@@ -490,7 +490,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
   },
   {
    "text": "\r\nfacts: off\r\nmusic: ask first\r\n",
@@ -514,7 +514,7 @@
     "messages.read": "ask first",
     "messages.send": "ask first",
     "mail.read": "ask first",
-    "apps.open": "on",
+    "apps.open": "ask first",
     "shortcuts.run": "ask first",
     "files.search": "on",
     "files.open": "on",
@@ -545,7 +545,7 @@
     "messages.read": "ask",
     "messages.send": "ask",
     "mail.read": "ask",
-    "apps.open": "run",
+    "apps.open": "ask",
     "shortcuts.run": "ask",
     "files.search": "run",
     "files.open": "run",
@@ -559,7 +559,7 @@
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: on\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nmessages.read: ask first\nmessages.send: ask first\nmail.read: ask first\napps.open: ask first\nshortcuts.run: ask first\nfiles.search: on\nfiles.open: on\nnotes.read: ask first\nnotes.add: ask first\ncapture.photo: ask first\ncapture.screen: ask first\ncapture.audio: ask first\npresence: on\n"
   }
  ],
  "enforced": {
@@ -611,7 +611,8 @@
   "phone": []
  },
  "warn_on": [
-  "messages.send"
+  "messages.send",
+  "shortcuts.run"
  ],
  "may_run": [
   [

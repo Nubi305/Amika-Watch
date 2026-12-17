@@ -21,14 +21,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable, Mapping, Optional
 
-from . import PermissionMissing, Result, Tool, ToolContext, ToolError, schema
+from . import PermissionMissing, Result, Tool, ToolContext, ToolError, osascript, schema
 
 APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
 MAX_N = 50
 
 SEND_SCRIPT = """on run argv
-  set theHandle to item 1 of argv
-  set theText to item 2 of argv
+  set theHandle to arg(argv, 1)
+  set theText to arg(argv, 2)
   tell application "Messages"
     try
       set theService to 1st account whose service type = iMessage
@@ -130,8 +130,12 @@ def same_handle(a: str, b: str) -> bool:
     if "@" in a or "@" in b:
         return a.strip().lower() == b.strip().lower()
     da, db = digits(a), digits(b)
-    n = min(len(da), len(db), 10)  # a country code or trunk 0 on one side only
-    return n >= 7 and da[-n:] == db[-n:]
+    if not da or not db:
+        return False
+    if da == db:
+        return True
+    # a country code or trunk 0 on one side only: the last ten digits, and only full national numbers
+    return min(len(da), len(db)) >= 10 and da[-10:] == db[-10:]
 
 
 def load_people(ctx: ToolContext) -> list[Person]:
@@ -249,19 +253,32 @@ def with_contact(args: Mapping, ctx: ToolContext) -> Result:
                   untrusted=True)
 
 
-def send(args: Mapping, ctx: ToolContext) -> Result:
+def unusual(handle: str) -> bool:
+    """An address that could pass for another: anything outside plain ASCII letters, digits and address marks."""
+    return not re.fullmatch(r"[A-Za-z0-9@._+\-() ]+", handle)
+
+
+def prepare_send(args: dict, ctx: ToolContext) -> dict:
+    """The contact resolved before the yes: the ask names them and their address, and the send uses exactly that."""
     person = find_person(ctx, args["to"])
-    handle = person.handles[0]
-    ran = ctx.run(["/usr/bin/osascript", "-e", SEND_SCRIPT, handle, args["text"]], timeout=30)
+    return {**args, "name": person.name, "handle": person.handles[0]}
+
+
+def send(args: Mapping, ctx: ToolContext) -> Result:
+    if "handle" not in args:  # only ever run after prepare_send, which put the address the person said yes to
+        raise ToolError("I didn't send it: I hadn't checked who it goes to.")
+    name = args.get("name") or args["handle"]
+    ran = osascript(ctx, SEND_SCRIPT, args["handle"], args["text"], timeout=30)
     if ran.ok and "sent" in ran.out:
-        return Result(f"Messages sent it to {person.name}.", {"to": person.name})
-    if "-1743" in ran.err or "not allowed" in ran.err.lower():
-        raise PermissionMissing("automation")
-    raise ToolError(f"Messages didn't send it to {person.name}; nothing went out.")
+        return Result(f"Messages sent it to {name}.", {"to": name})
+    raise ToolError(f"Messages didn't send it to {name}; nothing went out.")
 
 
 def ask_send(args: Mapping) -> str:
-    return f"Send {args['to']}: \u201c{args['text']}\u201d? Say yes and I will."
+    name, handle = args.get("name", args["to"]), args.get("handle", args["to"])
+    to = name if name == handle else f"{name} ({handle})"
+    warn = " That address has unusual characters in it; check it's really them." if unusual(handle) else ""
+    return f"Send {to}: \u201c{args['text']}\u201d?{warn} Say yes and I will."
 
 
 N = {"type": "integer", "minimum": 1, "maximum": MAX_N}
@@ -275,6 +292,6 @@ TOOLS = (
     Tool("messages_send", "messages.send", "Send a message to a contact through Messages on the Mac.", send,
          schema({"to": {"type": "string", "minLength": 1, "maxLength": 120},
                  "text": {"type": "string", "minLength": 1, "maxLength": 2000}}, ["to", "text"]),
-         kind="send", confirm=True, on_skips_confirm=True, ask_line=ask_send, title="Send a message",
+         kind="send", confirm=True, ask_line=ask_send, prepare=prepare_send, title="Send a message",
          permission="automation"),
 )

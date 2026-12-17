@@ -1,11 +1,10 @@
 """The tool host spoken as the Model Context Protocol (JSON-RPC 2.0): initialize, ping, tools/list, tools/call.
 
 Two transports share `McpServer.handle`: stdio (`serve_stdio`, one JSON message per line, as MCP's stdio transport
-is) and HTTP on localhost (bridge/hands/routes.py POST /mcp, authed). A call over MCP is a turn with origin "mcp":
-not the person's own spoken or typed turn, so it runs reads AGENT.md has on and nothing else (bridge/hands
-TRUSTED_ORIGINS). A client the person runs themselves can be started with `trusted=True` (the stdio server's
-`--as-person`): its calls then count as typed turns, and ask first and confirm still hold each action for a yes,
-which the person gives in that client as their next call of `confirm` (CONFIRM_TOOL) with `{"answer": "yes"}`.
+is) and HTTP on localhost (bridge/hands/routes.py POST /mcp, with its own key). A call over MCP is never the person's
+own turn (origin "mcp"): it runs reads AGENT.md has on and nothing else, and tools/list lists only those. There is no
+way to give a yes over MCP: a client's model could answer it itself. A yes comes only from the person, through the
+iPhone or Watch app. Every string argument is still crisis-screened (Hands.screen).
 """
 from __future__ import annotations
 
@@ -13,19 +12,10 @@ import json
 import sys
 from typing import Any, Optional, TextIO
 
-from . import Hands, Turn, schema
+from . import Hands, Turn
 
 PROTOCOL = "2025-06-18"
 SERVER = {"name": "amika-hands", "version": "1.0.0"}
-CONFIRM_TOOL = {
-    "name": "confirm",
-    "title": "Answer Amika's question",
-    "description": "Your answer to the action Amika is holding for a yes (say yes to run it, no to drop it).",
-    "inputSchema": schema({"answer": {"type": "string", "maxLength": 200}}, ["answer"]),
-    "annotations": {"readOnlyHint": False, "destructiveHint": False},
-}
-
-
 def _error(rid: Any, code: int, message: str) -> dict:
     return {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": message}}
 
@@ -35,13 +25,12 @@ def _ok(rid: Any, result: dict) -> dict:
 
 
 class McpServer:
-    def __init__(self, hands: Hands, session: str = "mcp", trusted: bool = False):
+    def __init__(self, hands: Hands, session: str = "mcp"):
         self.hands = hands
         self.session = session
-        self.trusted = trusted
 
-    def _turn(self, text: str = "") -> Turn:
-        return Turn(session=self.session, text=text, origin="typed" if self.trusted else "mcp")
+    def _turn(self) -> Turn:
+        return Turn(session=self.session, origin="mcp")
 
     def handle(self, message: Any) -> Optional[dict]:
         """One JSON-RPC message in, its response out (None for a notification)."""
@@ -58,21 +47,11 @@ class McpServer:
         if method == "ping":
             return _ok(rid, {})
         if method == "tools/list":
-            tools = self.hands.listing()
-            if self.trusted:
-                tools = tools + [CONFIRM_TOOL]
-            return _ok(rid, {"tools": tools})
+            return _ok(rid, {"tools": self.hands.listing(untrusted=True)})
         if method == "tools/call":
             name, args = params.get("name"), params.get("arguments") or {}
             if not isinstance(name, str) or not isinstance(args, dict):
                 return _error(rid, -32602, "Invalid params")
-            if self.trusted and name == CONFIRM_TOOL["name"]:
-                answer = args.get("answer")
-                out = self.hands.answer(self._turn(answer if isinstance(answer, str) else ""))
-                if out is None:
-                    return _ok(rid, {"content": [{"type": "text", "text": "Nothing was waiting for an answer."}],
-                                     "isError": True})
-                return _ok(rid, out.mcp())
             if self.hands.registry.get(name) is None:
                 return _error(rid, -32602, f"Unknown tool: {name}")
             return _ok(rid, self.hands.call(name, args, self._turn()).mcp())

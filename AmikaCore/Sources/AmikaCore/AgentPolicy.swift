@@ -39,7 +39,7 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "messages.read", defaultValue: ask, label: "Read your Messages on the Mac"),
         AgentTool(id: "messages.send", defaultValue: ask, label: "Send a message from the Mac"),
         AgentTool(id: "mail.read", defaultValue: ask, label: "Read your mail in Mail on the Mac"),
-        AgentTool(id: "apps.open", defaultValue: on, label: "Open apps on the Mac"),
+        AgentTool(id: "apps.open", defaultValue: ask, label: "Open apps on the Mac"),
         AgentTool(id: "shortcuts.run", defaultValue: ask, label: "Run your Shortcuts on the Mac"),
         AgentTool(id: "files.search", defaultValue: on, label: "Find files on the Mac"),
         AgentTool(id: "files.open", defaultValue: on, label: "Open files on the Mac"),
@@ -54,8 +54,8 @@ public struct AgentPolicy: Sendable, Equatable {
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
                                      "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"]
-    /// agent_policy.py `WARN_ON`: Settings warns before one of these is set to on (it then runs with no yes).
-    public static let warnOn = ["messages.send"]
+    /// agent_policy.py `WARN_ON`: Settings warns before one of these is set to on.
+    public static let warnOn = ["messages.send", "shortcuts.run"]
     public static let defaults: [String: String] = Dictionary(uniqueKeysWithValues: tools.map { ($0.id, $0.defaultValue) })
     static let header = "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too."
     public static let offReply = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."

@@ -21,6 +21,7 @@ def mac_registry(extra: Iterable[Tool] = ()) -> Registry:
 def build(state: dict, ctx: Optional[ToolContext] = None, extra: Iterable[Tool] = ()) -> Hands:
     """The host for the Bridge: gated by AGENT.md as the Bridge reads it (agent_gate.gate on `state`)."""
     ctx = ctx or ToolContext()
-    ctx.state.setdefault("on_forget", []).append(lambda c: capture.stop_memo(c))
+    hooks = ctx.state.setdefault("on_forget", [])
+    hooks += [capture.forget, macapps.forget_found]  # Delete All: the recording, the captures, the last search
     whereabouts.keeper(ctx)
     return Hands(mac_registry(extra), gate=lambda policy: agent_gate.gate(state, policy), ctx=ctx)

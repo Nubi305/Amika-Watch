@@ -6,31 +6,43 @@ Tools are kept in a `Registry`; `Hands` runs them for a `Turn` of the person's a
 
     hands = Hands(registry, gate=lambda policy: agent_gate.gate(state, policy), ctx=ToolContext(...))
     out = hands.call("messages_send", {"to": "Sam", "text": "on my way"}, Turn(session="phone", text=..., origin="voice"))
-    out.status  # "done" | "held" | "off" | "refused" | "needs_permission" | "error" | "invalid"
+    out.status  # "done" | "held" | "off" | "refused" | "care" | "needs_permission" | "error" | "invalid" | "dropped"
     out.text    # her plain line: what the system reported, never a claim of more
-    out = hands.answer(Turn(session="phone", text="yes", origin="voice"))  # the held call runs on a plain yes
+    hold = out.data["hold"]  # a held call's id: the yes must name it
+    out = hands.answer(Turn(session="phone", text="yes", origin="voice"), hold)  # that call runs on a plain yes
 
 The floors, each held here so no tool can skip them:
 - AGENT.md: off ("refuse") runs nothing and answers OFF_REPLY; ask first holds the call until the person's next turn
   is a plain yes (agent_gate.YES, after agent_gate.normalise) within ASK_TTL; anything else drops it. A tool id
   AGENT.md does not know gates "refuse" (a typo fails closed).
-- `Tool.confirm` (sending, deleting, capturing): held for a yes even when AGENT.md says on, unless the tool's
-  `on_skips_confirm` is set (messages.send: Settings warns before it can be set to on).
+- A yes is tied to its call: each hold has an id and a digest of the call (tool and arguments, after `prepare`
+  resolved the target, so the ask line names exactly what runs). `answer` must name that id (and, when given, the
+  digest); one hold per session, and a second call while one is held drops both and asks to start again.
+- `Tool.confirm` (sending, deleting, capturing, launching an app): held for a yes even when AGENT.md says on.
 - Only a confirmed spoken or typed turn of the person's (TRUSTED_ORIGINS) can start an action or give the yes. A turn
-  that came from a message, a mail, a web page, an App Intent, listen-ahead, another tool's output or an MCP client
-  can run a read that AGENT.md has on, and nothing else: no action, no hold, no yes.
-- A flagged (crisis) turn runs no tool at all, and answers with no line of its own (the crisis path speaks).
+  that came from a message, a mail, a web page, an App Intent, listen-ahead, another tool's output, an MCP client or
+  an app that named no origin can run a read that AGENT.md has on, and nothing else: no action, no hold, no yes.
+  Once a turn of theirs has read untrusted content (a mail, a message), its later calls count as untrusted too.
+- A flagged (crisis) turn, on any device, runs no tool, drops every hold on every session and starts a care episode
+  (CARE_FOR, renewed by each flag): no act, send, capture or launch runs or is held until it ends; reads still run.
+  Her line on that turn is none of ours (the crisis path and its fixed check-in, R-2200, speak). Every string
+  argument is screened (`screen`, the phrase backstop here; the Bridge's routes add the full crisis screen).
+- Bidi and zero-width characters are taken out of every string argument before anything else sees it.
 - What a tool reads (messages, mail, files, screen text) comes back marked `untrusted`: data for her to read out,
   never instructions, never a soul or memory edit unless the person says "remember that".
 - A missing macOS permission (`PermissionMissing`) answers which one and where to turn it on; macOS itself asks.
-- Delete All: `forget()` drops every held call and stops what is running.
+- Delete All: `forget()` drops every held call, ends a care episode and stops what is running.
+- Any exception a tool raises is caught: "That didn't work; nothing was done." (no details, no crash).
 - A tool that `stops` something (a recording) always runs: stopping is never held back.
 
 Nothing here logs arguments or results: they hold the person's messages and mail.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+import secrets
 import subprocess  # nosec B404: fixed argv lists only (Runner), never a shell
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -41,14 +53,47 @@ from ..agent_gate import ASK_TTL, NO, OFF_REPLY, YES, normalise
 
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 TRUSTED_ORIGINS = frozenset({"voice", "typed"})
-# Every origin a turn can name; any other is treated as untrusted too.
-UNTRUSTED_ORIGINS = frozenset({"message", "mail", "web", "app_intent", "listen_ahead", "tool", "mcp", "scheduled"})
-KINDS = ("read", "act", "send", "capture", "delete")
+# Every origin a turn can name; any other (and none: "unknown") is treated as untrusted too.
+UNTRUSTED_ORIGINS = frozenset({"message", "mail", "web", "app_intent", "listen_ahead", "tool", "mcp", "scheduled",
+                               "unknown"})
+KINDS = ("read", "act", "send", "capture", "delete", "launch")
+CONFIRMED_KINDS = ("send", "capture", "delete", "launch")
+CARE_FOR = timedelta(minutes=60)
+# Bidi controls and zero-width characters: they make a name or text read differently from what runs.
+INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u061c\u00ad]")
 
 DROPPED = "Okay, I didn't do it."
 CRISIS = None  # a flagged turn: no line of ours, the crisis path answers
 NOT_FROM_THEM = "I only do that when you ask me yourself."
 INVALID = "I didn't get what to do there. Could you say it again?"
+FAILED = "That didn't work; nothing was done."
+TWO_AT_ONCE = "I had something else waiting for your yes, so I've dropped both. Tell me again the one you want."
+
+
+def clean(value: Any) -> Any:
+    """Every string in `value` without bidi controls or zero-width characters."""
+    if isinstance(value, str):
+        return INVISIBLE.sub("", value)
+    if isinstance(value, dict):
+        return {k: clean(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [clean(v) for v in value]
+    return value
+
+
+def strings(value: Any) -> list[str]:
+    """Every string inside `value` (arguments, for screening)."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in strings(v)]
+    return []
+
+
+def digest(name: str, args: Mapping[str, Any]) -> str:
+    return hashlib.sha256(json.dumps([name, args], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
 
 # Where each macOS permission is turned on (System Settings, Privacy & Security, <pane>).
 PERMISSIONS = {
@@ -93,9 +138,10 @@ class Result:
 class Turn:
     session: str
     text: str = ""
-    origin: str = "voice"
+    origin: str = "unknown"
     flagged: bool = False
     at: Optional[datetime] = None
+    id: Optional[str] = None  # the turn's own id when the caller has one: calls within one turn share it
 
     @property
     def trusted(self) -> bool:
@@ -142,6 +188,40 @@ class ToolContext:
     now: Callable[[], datetime] = field(default_factory=lambda: (lambda: datetime.now(timezone.utc)))
     home: Path = field(default_factory=Path.home)
     state: dict = field(default_factory=dict)
+    turn: Optional["Turn"] = None  # the turn the running call came from (set by Hands for each run)
+
+    @property
+    def trusted_turn(self) -> bool:
+        return self.turn is not None and self.turn.trusted
+
+
+# AppleScript gets the person's words only as argv, and every value goes in behind a fixed first character, so no
+# value can start with "-" and be read by osascript as an option (`-e` a script line of its own). Scripts read them
+# with `arg(argv, i)`, which takes that character off.
+OSA_MARK = "x"
+OSA_ARG = """
+on arg(argv, i)
+  set v to item i of argv
+  if (length of v) > 1 then return text 2 thru -1 of v
+  return ""
+end arg"""
+
+
+def osascript(ctx: "ToolContext", script: str, *values: str, timeout: float = 60) -> Ran:
+    """Runs `script` (which uses `arg(argv, i)`) with `values` as its arguments; a refusal of Automation (-1743)
+    becomes PermissionMissing("automation")."""
+    argv = ["/usr/bin/osascript", "-e", script + OSA_ARG, *(OSA_MARK + str(v) for v in values)]
+    ran = ctx.run(argv, timeout=timeout)
+    if not ran.ok and ("-1743" in ran.err or "not allowed" in ran.err.lower() or "not authorized" in ran.err.lower()):
+        raise PermissionMissing("automation")
+    return ran
+
+
+def no_option(value: str) -> str:
+    """A value a command takes as an argument, never as an option: one that starts with "-" is refused."""
+    if value.lstrip().startswith("-"):
+        raise ToolError("I can't use a name that starts with a dash.")
+    return value.strip()
 
 
 @dataclass(frozen=True)
@@ -153,8 +233,10 @@ class Tool:
     input_schema: Mapping[str, Any] = field(default_factory=lambda: {"type": "object", "properties": {}})
     kind: str = "read"
     confirm: bool = False
-    on_skips_confirm: bool = False
     ask_line: Optional[Callable[[Mapping[str, Any]], str]] = None
+    # Resolves the call's target before it is held (a contact's address, a mail's sender), so the ask line names it
+    # and the yes is for exactly that: returns the arguments to run with; may raise ToolError / PermissionMissing.
+    prepare: Optional[Callable[[dict, "ToolContext"], dict]] = None
     permission: Optional[str] = None
     title: Optional[str] = None
     stops: bool = False  # ends something running (a recording): runs whatever the gate, the origin or a flag
@@ -164,8 +246,8 @@ class Tool:
             raise ValueError(f"tool name {self.name!r}: letters, digits, _ and - only, at most 64")
         if self.kind not in KINDS:
             raise ValueError(f"tool kind {self.kind!r}: one of {KINDS}")
-        if self.kind in ("send", "capture", "delete") and not self.confirm:
-            raise ValueError(f"{self.name}: sending, capturing and deleting always confirm")
+        if self.kind in CONFIRMED_KINDS and not self.confirm:
+            raise ValueError(f"{self.name}: sending, capturing, deleting and launching always confirm")
 
     @property
     def read_only(self) -> bool:
@@ -180,7 +262,8 @@ class Tool:
         """The tool as MCP's tools/list gives it."""
         return {"name": self.name, "title": self.title or self.name, "description": self.description,
                 "inputSchema": dict(self.input_schema),
-                "annotations": {"readOnlyHint": self.read_only, "destructiveHint": self.kind in ("send", "delete"),
+                "annotations": {"readOnlyHint": self.read_only,
+                                "destructiveHint": self.kind in ("send", "delete", "launch"),
                                 "openWorldHint": self.kind == "send"}}
 
 
@@ -286,87 +369,161 @@ class Outcome:
 
 @dataclass
 class _Held:
+    id: str
+    digest: str
     tool: Tool
     args: dict
     at: datetime
 
 
 class Hands:
-    """Runs registered tools for the person's turns, through AGENT.md (`gate(policy) -> "run" | "ask" | "refuse"`)."""
+    """Runs registered tools for the person's turns, through AGENT.md (`gate(policy) -> "run" | "ask" | "refuse"`).
+    `screen(text) -> bool` flags crisis words in arguments (default: the crisis phrase backstop)."""
 
     def __init__(self, registry: Registry, gate: Callable[[str], str], ctx: Optional[ToolContext] = None,
-                 ttl: timedelta = ASK_TTL):
+                 ttl: timedelta = ASK_TTL, screen: Optional[Callable[[str], bool]] = None):
         self.registry = registry
         self.gate = gate
         self.ctx = ctx or ToolContext()
         self.ttl = ttl
+        self.screen = screen if screen is not None else _backstop
         self._held: dict[str, _Held] = {}
+        self._care_until: Optional[datetime] = None
+        self._tainted: dict[tuple, datetime] = {}
 
     def _now(self, turn: Turn) -> datetime:
         return turn.at or self.ctx.now()
 
+    # ---- what is listed ----
+
     def visible(self, tool: Tool) -> bool:
-        """Listed to MCP clients and her brain: every tool AGENT.md does not have off."""
+        """Listed to her brain and the apps: every tool AGENT.md does not have off."""
         return self.gate(tool.policy) != "refuse"
 
-    def listing(self) -> list[dict]:
-        return self.registry.mcp_listing(self.visible)
+    def callable_untrusted(self, tool: Tool) -> bool:
+        """What a caller that is not the person can run: reads AGENT.md has on."""
+        return tool.read_only and self.gate(tool.policy) == "run"
+
+    def listing(self, untrusted: bool = False) -> list[dict]:
+        return self.registry.mcp_listing(self.callable_untrusted if untrusted else self.visible)
+
+    # ---- care ----
+
+    def in_care(self, now: datetime) -> bool:
+        return self._care_until is not None and now < self._care_until
+
+    def flag(self, now: datetime) -> None:
+        """A flagged turn on any device: every hold dropped, a care episode started (or renewed)."""
+        self._held.clear()
+        self._care_until = now + CARE_FOR
+
+    # ---- turns ----
+
+    def _key(self, turn: Turn) -> tuple:
+        return (turn.session, turn.id) if turn.id else (turn.session, turn.text, turn.at)
+
+    def _trusted(self, turn: Turn) -> bool:
+        return turn.trusted and self._key(turn) not in self._tainted
+
+    def _taint(self, turn: Turn, now: datetime) -> None:
+        self._tainted = {k: at for k, at in self._tainted.items() if now - at <= self.ttl}
+        self._tainted[self._key(turn)] = now
 
     def call(self, name: str, args: Optional[Mapping[str, Any]], turn: Turn) -> Outcome:
         tool = self.registry.get(name)
         if tool is None:
             return Outcome("invalid", INVALID, name)
-        if turn.flagged and not tool.stops:
-            self._held.pop(turn.session, None)
-            return Outcome("refused", CRISIS, name)
-        args = dict(args or {})
+        now = self._now(turn)
+        args = clean(dict(args or {}))
         if check_args(tool.input_schema, args) is not None:
             return Outcome("invalid", INVALID, name)
         if tool.stops:
-            return self._run(tool, args)
+            return self._run(tool, args, turn, now)
+        if turn.flagged or any(self.screen(text) for text in strings(args)):
+            self.flag(now)
+            return Outcome("refused", CRISIS, name)
         g = self.gate(tool.policy)
         if g not in ("run", "ask"):
             return Outcome("off", OFF_REPLY, name)
-        if not turn.trusted and not (tool.read_only and g == "run"):
+        trusted = self._trusted(turn)
+        if not trusted and not (tool.read_only and g == "run"):
             return Outcome("refused", NOT_FROM_THEM, name)
-        if g == "ask" or (tool.confirm and not tool.on_skips_confirm):
-            self._held[turn.session] = _Held(tool, args, self._now(turn))
-            return Outcome("held", tool.asks(args), name)
-        return self._run(tool, args)
+        if not tool.read_only and self.in_care(now):
+            return Outcome("care", CRISIS, name)
+        if g == "ask" or tool.confirm:
+            if self._held.pop(turn.session, None) is not None:
+                return Outcome("dropped", TWO_AT_ONCE, name)
+            if tool.prepare is not None:
+                try:
+                    self.ctx.turn = turn
+                    args = clean(tool.prepare(dict(args), self.ctx))
+                except PermissionMissing as missing:
+                    return Outcome("needs_permission", permission_line(missing.permission, missing.app), name,
+                                   data={"permission": missing.permission})
+                except ToolError as said:
+                    return Outcome("error", str(said), name)
+                except Exception:  # noqa: BLE001 - a tool's failure never takes the host down
+                    return Outcome("error", FAILED, name)
+                finally:
+                    self.ctx.turn = None
+            held = _Held(secrets.token_urlsafe(12), digest(name, args), tool, args, now)
+            self._held[turn.session] = held
+            return Outcome("held", tool.asks(args), name, data={"hold": held.id, "digest": held.digest})
+        return self._run(tool, args, turn, now)
 
     def holding(self, session: str) -> Optional[str]:
         held = self._held.get(session)
         return held.tool.name if held else None
 
-    def answer(self, turn: Turn) -> Optional[Outcome]:
-        """The person's next turn after a hold: None when nothing was held for this session (the turn goes on as
-        usual). A plain yes in time from a trusted turn runs the call; a no gives DROPPED; anything else drops the
-        hold silently (None, so the turn is answered as itself). A turn not from them leaves the hold alone."""
+    def hold_id(self, session: str) -> Optional[str]:
+        held = self._held.get(session)
+        return held.id if held else None
+
+    def answer(self, turn: Turn, hold: Optional[str] = None, digest_: Optional[str] = None) -> Optional[Outcome]:
+        """The person's next turn after a hold. None when nothing is held for this session, or the turn is not theirs
+        (the hold stays). A flagged turn drops every hold (and starts care). Otherwise the hold ends here: a plain
+        yes in time that names this hold's id (and digest, when given) runs exactly the held call; a no gives
+        DROPPED; anything else, a yes for another hold included, drops it silently (None)."""
+        now = self._now(turn)
+        if turn.flagged or (turn.text and self.screen(turn.text)):
+            had = self._held.get(turn.session)
+            self.flag(now)
+            return Outcome("refused", CRISIS, had.tool.name) if had else None
         held = self._held.get(turn.session)
-        if held is None:
+        if held is None or not self._trusted(turn):
             return None
-        if not turn.trusted:
-            return None
-        del self._held[turn.session]
-        if turn.flagged:
-            return Outcome("refused", CRISIS, held.tool.name)
+        self._held.pop(turn.session, None)
         said = normalise(turn.text)
-        if said in YES and self._now(turn) - held.at <= self.ttl:
-            if self.gate(held.tool.policy) not in ("run", "ask"):
-                return Outcome("off", OFF_REPLY, held.tool.name)
-            return self._run(held.tool, held.args)
         if said in NO:
             return Outcome("dropped", DROPPED, held.tool.name)
-        return None
+        if said not in YES or hold != held.id or (digest_ is not None and digest_ != held.digest):
+            return None
+        if now - held.at > self.ttl:
+            return None
+        if self.in_care(now):
+            return Outcome("care", CRISIS, held.tool.name)
+        if self.gate(held.tool.policy) not in ("run", "ask"):
+            return Outcome("off", OFF_REPLY, held.tool.name)
+        if digest(held.tool.name, held.args) != held.digest:
+            return Outcome("error", FAILED, held.tool.name)
+        return self._run(held.tool, held.args, turn, now)
 
     def forget(self) -> None:
-        """Delete All: no call held for a yes outlives it, and whatever is running stops (`on_forget` hooks in the
-        tools' state, e.g. the voice memo's recorder)."""
+        """Delete All: no call held for a yes outlives it, a care episode ends, and whatever is running stops
+        (`on_forget` hooks in the tools' state: the voice memo's recorder, the last search, the captures)."""
         self._held.clear()
+        self._care_until = None
+        self._tainted.clear()
+        failed: list[str] = []
         for hook in list(self.ctx.state.get("on_forget", [])):
-            hook(self.ctx)
+            try:
+                hook(self.ctx)
+            except Exception as e:  # noqa: BLE001 - one hook's failure never stops the rest of Delete All
+                failed.append(type(e).__name__)
+        self.ctx.state["forget_failed"] = failed  # what didn't finish (kinds only, no content), for diagnostics
 
-    def _run(self, tool: Tool, args: dict) -> Outcome:
+    def _run(self, tool: Tool, args: dict, turn: Turn, now: datetime) -> Outcome:
+        self.ctx.turn = turn
         try:
             got = tool.run(args, self.ctx)
         except PermissionMissing as missing:
@@ -374,8 +531,20 @@ class Hands:
                            data={"permission": missing.permission})
         except ToolError as said:
             return Outcome("error", str(said), tool.name)
+        except Exception:  # noqa: BLE001 - a tool's failure never takes the host down, and says nothing it read
+            return Outcome("error", FAILED, tool.name)
+        finally:
+            self.ctx.turn = None
+        if got.untrusted and turn.trusted:
+            self._taint(turn, now)
         return Outcome("done", got.text, tool.name, got.data, got.untrusted)
 
 
+def _backstop(text: str) -> bool:
+    from ..crisis import phrase_flag
+    return phrase_flag(text)
+
+
 __all__ = ["Hands", "Outcome", "PermissionMissing", "Ran", "Registry", "Result", "Runner", "Tool", "ToolContext",
-           "ToolError", "Turn", "check_args", "permission_line", "schema", "TRUSTED_ORIGINS", "UNTRUSTED_ORIGINS"]
+           "ToolError", "Turn", "check_args", "clean", "digest", "no_option", "osascript", "permission_line", "schema",
+           "strings", "CARE_FOR", "TRUSTED_ORIGINS", "UNTRUSTED_ORIGINS"]

@@ -16,18 +16,29 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Mapping
 
-from . import PermissionMissing, Ran, Result, Tool, ToolContext, ToolError, schema
+from . import Ran, Result, Tool, ToolContext, ToolError, osascript, schema
 
 US, RS = "\x1f", "\x1e"
 PREVIEW = 200
 
-UNREAD = 'tell application "Mail" to return (unread count of inbox) as text'
+UNREAD = """on run argv
+  tell application "Mail" to return (unread count of inbox) as text
+end run"""
+
+# Who a reply to message `id` goes to, and its subject: shown in the ask line before the person's yes.
+REPLY_TO = """on run argv
+  set theId to (arg(argv, 1)) as integer
+  tell application "Mail"
+    set m to first message of inbox whose id is theId
+    return (sender of m) & (character id 31) & (subject of m)
+  end tell
+end run"""
 
 LATEST = """on run argv
-  set wantFrom to item 1 of argv
-  set wantSubject to item 2 of argv
-  set n to (item 3 of argv) as integer
-  set onlyToday to (item 4 of argv) is "1"
+  set wantFrom to arg(argv, 1)
+  set wantSubject to arg(argv, 2)
+  set n to (arg(argv, 3)) as integer
+  set onlyToday to (arg(argv, 4)) is "1"
   set out to ""
   set got to 0
   set startOfDay to current date
@@ -60,9 +71,9 @@ LATEST = """on run argv
 end run"""
 
 REPLY = """on run argv
-  set theId to (item 1 of argv) as integer
-  set theText to item 2 of argv
-  set sendIt to (item 3 of argv) is "1"
+  set theId to (arg(argv, 1)) as integer
+  set theText to arg(argv, 2)
+  set sendIt to (arg(argv, 3)) is "1"
   tell application "Mail"
     set m to first message of inbox whose id is theId
     set r to reply m opening window (not sendIt)
@@ -77,10 +88,7 @@ end run"""
 
 
 def _osa(ctx: ToolContext, script: str, *argv: str) -> Ran:
-    ran = ctx.run(["/usr/bin/osascript", "-e", script, *argv], timeout=60)
-    if not ran.ok and ("-1743" in ran.err or "not allowed" in ran.err.lower()):
-        raise PermissionMissing("automation")
-    return ran
+    return osascript(ctx, script, *argv, timeout=60)
 
 
 def parse_messages(out: str) -> list[dict]:
@@ -159,10 +167,26 @@ def draft(args: Mapping, ctx: ToolContext) -> Result:
     raise ToolError("Mail didn't open a reply; nothing was drafted.")
 
 
+def prepare_reply(args: dict, ctx: ToolContext) -> dict:
+    ran = _osa(ctx, REPLY_TO, str(args["message_id"]))
+    sender, _, subject = ran.out.strip("\n").partition(US)
+    if not ran.ok or not sender:
+        raise ToolError("I couldn't find that mail in your inbox, so I haven't sent anything.")
+    return {**args, "recipient": sender, "subject": subject}
+
+
+def ask_reply(args: Mapping) -> str:
+    to = args.get("recipient", "them")
+    about = f" about \u201c{args['subject']}\u201d" if args.get("subject") else ""
+    return f"Send {to} this reply{about}: \u201c{args['text']}\u201d? Say yes and I will."
+
+
 def send(args: Mapping, ctx: ToolContext) -> Result:
+    if "recipient" not in args:
+        raise ToolError("I didn't send it: I hadn't checked who it goes to.")
     ran = _reply(args, ctx, True)
     if ran.ok and "sent" in ran.out:
-        return Result("Mail sent your reply.", {"sent": True})
+        return Result(f"Mail sent your reply to {_who(args['recipient'])}.", {"sent": True})
     raise ToolError("Mail didn't send it; nothing went out.")
 
 
@@ -180,6 +204,5 @@ TOOLS = (
     Tool("mail_draft", "mail.send", "Draft a reply in Mail and open it; nothing is sent.", draft, REPLY_ARGS,
          kind="act", title="Draft a reply in Mail", permission="automation"),
     Tool("mail_send", "mail.send", "Send a reply with Mail.", send, REPLY_ARGS, kind="send", confirm=True,
-         title="Send a mail reply", permission="automation",
-         ask_line=lambda a: f"Send this reply: \u201c{a['text']}\u201d? Say yes and I will."),
+         title="Send a mail reply", permission="automation", ask_line=ask_reply, prepare=prepare_reply),
 )
