@@ -43,11 +43,11 @@ Fixed in round 1 is marked **R1**.
 | # | Where | Rule | Risk | What the person feels | Fix | Status |
 |---|---|---|---|---|---|---|
 | B1 | AmikaWatch/Interaction/StreamingText.swift:28 | Scale every text | Dynamic Type | Her reply, the most important text on the Watch, stays 15 pt at any text size | `@ScaledMetric(relativeTo: .body)`; the least height stays three base lines and larger text scrolls with the Crown | **R1**, Read |
-| B2 | AmikaWatch/Views/WatchLiteBadge.swift:12 | same | Dynamic Type | The Lite badge stays 11 pt | `AmikaType.chip` (scaled) | **R1**, Read |
+| B2 | AmikaWatch/Views/WatchLiteBadge.swift:12 | same | Dynamic Type | The Lite badge stays 11 pt | Its 11 pt semibold rounded look through `@ScaledMetric(relativeTo: .caption2)` | **R1**, Read |
 | B3 | AmikaWatch/Views/NeedsYouWatchView.swift:103 | No one-line cut on text the person acts on | Dynamic Type | They answer an item they can read only the start of | `lineLimit(3)` | **R1**, Read |
 | B4 | AmikaPhone/Views/ChatStatusBar.swift:76-89 | Stack rows at accessibility sizes | Dynamic Type | At AX5 the queued message is a few letters wide, beside Send Now and Cancel | VStack at accessibility sizes, no line cap | **R1**, Read |
 | B5 | AmikaPhone/Views/ChatStatusBar.swift:98-113 | same | Dynamic Type | Chat's field is a sliver beside a large Talk button at AX5 (Home's composer already stacks) | `AnyLayout` H/V, so the field keeps focus | **R1**, Read |
-| B6 | Shared/CrisisCardView.swift:22,30 | The heading trait goes on the title only; announce what appears out of focus | VoiceOver | In a crisis turn the helplines appear silently, and the whole paragraph is read as one heading | Title is the heading; the fixed title is announced on appear (never model text, R-2200) | **R1**, Read |
+| B6 | Shared/CrisisCardView.swift:22,30 | The heading trait goes on the title only; announce what appears out of focus | VoiceOver | In a crisis turn the helplines appear silently, and the whole paragraph is read as one heading | Title is the heading; the fixed title is announced once per reply at queued priority (CrisisAnnouncer, keyed by the chat line or the Watch's flagged reply; never model text, R-2200) | **R1**, Read |
 | B7 | AmikaWatch/Views/WatchScreens.swift:73 | Use the plural-aware label | VoiceOver | "Digest, 1 need reply", "0 need reply" | `AccessibilityText.digestButton` ("1 needs reply", "all caught up") | **R1**, Read |
 | B8 | Shared/AmikaComponents.swift:227 | A custom label must not drop visible facts | VoiceOver | The time shown on a bubble is never read | Time as the accessibility value | **R1**, Read |
 | B9 | AmikaPhone/Views/HandsUndoButton.swift:15, PhoneHands.swift:128 | Timed controls allow for assistive tech | VoiceOver, Switch Control | Undo is often gone before VoiceOver reaches it | Longer window while VoiceOver or Switch Control runs, plus an announcement. The 10 s is the lead's rule: the lead's call | Agent; needs lead |
@@ -114,3 +114,8 @@ AmikaComplication/AmikaComplication.swift:64,103. Also `String(format:)` in one 
   Compile run 50004582235 on aee72745: apple (iPhone and Watch with every test target, and the arm64_32 Watch device
   build) and core-mac both succeeded. The Compile builds the UI tests but does not run them: they run in the lead's
   deciding run.
+- **Round 1 review follow-up** (the lead's Opus review: no MUST). SHOULD: the crisis card's announcement repeated on
+  every appear (Chat, Home and three Watch screens). It is now said once per reply key, at low (queued) priority, and
+  never for a card with no key (one the person opened, a queued or busy notice). NIT: the Lite badge keeps its old
+  11 pt semibold rounded look, scaled. Probe: AmikaPhoneUITests/CrisisUITests. The Watch's CrisisUITests and
+  AccessibilityOrderUITests cannot run in a Compile probe (iPhone tests only).

@@ -78,7 +78,7 @@ struct AmikaHomeView: View {
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: AmikaSymbol.talk).frame(maxWidth: .infinity)
                     }
@@ -126,7 +126,7 @@ struct TalkView: View {
                 StreamingTextView(text: model.streaming, minHeight: streamMinHeight) {
                     // Under her words, in the same scroll: the care she is due.
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                 }
                 .layoutPriority(1)
                 // Her face takes the room left (32 to 64 pt, WatchTalkLayout.streamFace), with Send to Phone beside her
@@ -153,7 +153,7 @@ struct TalkView: View {
                             ChatBubble(text: line, fromAmika: true)
                         }
                         if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                        if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
+                        if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                     }
                 }
                 .defaultScrollAnchor(.bottom)

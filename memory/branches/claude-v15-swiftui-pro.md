@@ -26,3 +26,19 @@ Why: the screens that read the count would otherwise redraw on every URLSession 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L549 agent","4d16afd1:L559 agent"],"by":["claude-code"]} -->
+
+## D-3202 Crisis card is announced once per new reply, not on reopened history
+Decision: a crisis card is announced to VoiceOver once per NEW reply, keyed by turn id, at queued priority, and never on replayed or cached history. The announcement uses only the card's fixed title.
+Why: the lead's cross-session request: 'Announce only once per NEW card (keyed by the turn id, never on replayed history), at queued priority.' It also says the card's title must not be re-read whenever those screens reopen, since that may cut off her reply.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L760 tool","4d16afd1:L814 agent"],"by":["claude-code"]} -->
+
+## F-ci-3200 Compile probe runs iPhone UI tests only
+`.github/scripts/compile_probe.py` takes `probe:` names for iPhone UI tests only. The Watch's CrisisUITests and AccessibilityOrderUITests (in AmikaWatchUITests) cannot be probed from a Compile request; the lead's apple-watch job must run them. Found while adding the probe line for swiftui-pro round 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L787 agent","4d16afd1:L796 agent","4d16afd1:L797 agent","4d16afd1:L803 agent","4d16afd1:L820 agent"],"by":["claude-code"]} -->
+
+## F-tools-3200 A foreground Bash call over 600 s is moved to the background
+A Bash call that runs past 600 s is moved to the background and keeps running (`b0k0csczj`, output under the session's tasks folder). It reports: 'the maximum for a foreground command'. Do not start a second copy while it runs; read its output file.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L822 tool"],"by":["claude-code"]} -->

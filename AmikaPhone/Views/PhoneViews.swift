@@ -187,7 +187,7 @@ struct ChatView: View {
                         if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                         // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
                         if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
-                            CrisisCardView(card: card)
+                            CrisisCardView(card: card, announceKey: line.id.uuidString)
                         }
                     }
                     if !model.liteDraft.isEmpty {

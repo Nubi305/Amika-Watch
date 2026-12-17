@@ -165,7 +165,7 @@ private struct HomeWords: View {
             // Care beside her reply, as in Chat (spec 18.2, D-31).
             if let line = herChatLine, lines.last?.text == line.text {
                 if line.care?.showsMedicalNote == true { MedicalNoteView() }
-                if let card = CrisisCard.forReply(line.care, settings: model.settings) { CrisisCardView(card: card) }
+                if let card = CrisisCard.forReply(line.care, settings: model.settings) { CrisisCardView(card: card, announceKey: line.id.uuidString) }
             }
             if typeSize.isAccessibilitySize {
                 // The accessibility sizes: full buttons with words, one under another, then the composer.

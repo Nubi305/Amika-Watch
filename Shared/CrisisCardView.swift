@@ -1,11 +1,15 @@
 // Crisis care (D-31, AmikaCore Crisis.swift, docs/CRISIS.md): the card beside her reply, on the Watch and the iPhone.
 // Fixed words and numbers from AmikaCore; each number is a button (tel: / sms:), so the iPhone dials with one tap.
 // Runs on the macOS CI runner; not compiled in the Linux container.
+import Accessibility
 import SwiftUI
 import AmikaCore
 
 struct CrisisCardView: View {
     let card: CrisisCard
+    /// The reply this card stands beside, for VoiceOver's one announcement of a new card (CrisisAnnouncer). nil: the
+    /// card is never announced (a card the person opened themself, a queued or busy notice).
+    var announceKey: String? = nil
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -59,8 +63,22 @@ struct CrisisCardView: View {
         .accessibilityElement(children: .contain)  // each row stays its own button, with its own identifier
         .accessibilityIdentifier("crisisCard")
         // VoiceOver hears that the card came (swiftui-pro round 1): it appears under her reply and focus does not move to
-        // it. Only the card's fixed title is spoken, never words her model wrote (R-2200).
-        .onAppear { AccessibilityNotification.Announcement(card.title).post() }
+        // it. Once per reply, not on every appear (the lead's review: Chat, Home and three Watch screens show it again).
+        .onAppear { CrisisAnnouncer.announceOnce(card.title, key: announceKey) }
+    }
+}
+
+/// VoiceOver's announcement of a new crisis card: the card's fixed title only, never words her model wrote (R-2200),
+/// once per reply key for the life of the app, queued behind what VoiceOver is saying (her reply is not cut off).
+@MainActor
+enum CrisisAnnouncer {
+    private static var announced: Set<String> = []
+
+    static func announceOnce(_ title: String, key: String?) {
+        guard let key, announced.insert(key).inserted else { return }
+        var words = AttributedString(title)
+        words.accessibilitySpeechAnnouncementPriority = .low  // queued: spoken after the current speech
+        AccessibilityNotification.Announcement(words).post()
     }
 }
 

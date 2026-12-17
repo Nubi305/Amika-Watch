@@ -103,7 +103,12 @@ final class WatchViewModel {
     private var replyText = ""
     /// Crisis care (D-31, docs/CRISIS.md): the card for her last reply, if the Bridge's guard flagged the turn.
     /// In memory only: never saved, gone at the next turn or relaunch.
-    private(set) var lastCare: CareNotice?
+    private(set) var lastCare: CareNotice? {
+        // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
+        didSet { if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString } }
+    }
+    /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
+    @ObservationIgnored private(set) var crisisCardKey: String?
     private var replyFallback = false
     /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
     private var replySpokenOnPhone = false
