@@ -218,3 +218,7 @@ checks it is a plain name; `keepingClips` and the importer's `drawnFiles` requir
 its frame and counts both in the 64 MB cap (`AliveClipCache.Images`), and a front that will not decode keeps the last
 good frame. Tests: BodyClipTests (decode, bad name, missing front drops the clip, front after the head, cache),
 BodyRigFramesTests fixture, art/test_bodyrig.py, AliveMemoryWarningTests. Not measured: how it looks on a device.
+
+Compile 50379403103 (525b2a88): both jobs cancelled without starting, "not acquired by Runner of type hosted"
+(macOS capacity). Not redispatched while the runners are jammed (R-011): the app-side change (Shared/AliveBodyView.swift,
+AliveMemoryWarningTests) has not compiled on macOS yet.
