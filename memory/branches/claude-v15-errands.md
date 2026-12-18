@@ -176,3 +176,15 @@ Why: the lead's re-review of 8a57bc9: "drops every held reply when any episode s
 Rejected: checking only the yes turn against careEpisode, because a held lookup from before the episode could still run on it.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3488 agent","4cb2a130:L3504 agent","4cb2a130:L3514 agent","4cb2a130:L3521 agent"],"by":["claude-code"]} -->
+
+## D-28916 A held yes ends after a turn the hands never saw
+Decision: PhoneHands.turnBegins (runs on every turn, whichever path answers it) also calls AgentHeld.began(); the turn right after the hold may answer it, and a second turn drops it.
+Why: the lead's SHOULD on bad3789b: a turn the Mac or the Bridge answers never reaches PhoneHands.line, so a held lookup stayed held and a later 'yes' could still run it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["4cb2a130:L3580 agent","4cb2a130:L3581 tool","4cb2a130:L3586 agent","4cb2a130:L3620 agent","4cb2a130:L3642 agent"],"by":["claude-code"]} -->
+
+## F-errands-28902 Test phrase 'find a pharmacy' does not parse as a place ask
+Using `find a pharmacy` in HandsMeansCareTests made askFirst return nil, so the test failed with 'Expectation failed: (phone.askFirst("find a pharmacy", at: t0, turn: "A") → nil) == (AgentHands.askLine → "Want me to do that? Say yes and I will.")'. Working phrase: `is there a pharmacy nearby` (from the fixture); it passes 74 of 74 in the targeted filter.
+
+<!-- librarian {"since":"2026-12-18","evidence":["4cb2a130:L3603 tool","4cb2a130:L3611 agent"],"by":["claude-code"]} -->
