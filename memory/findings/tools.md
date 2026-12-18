@@ -192,7 +192,7 @@ gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified)
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-13 known_failure","2026-12-12 known_failure","2026-12-12 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
@@ -207,7 +207,7 @@ SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
@@ -232,7 +232,7 @@ Decoding the Ollama token file with awk to strip the log's prefix, then `base64 
 ## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
 A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
@@ -829,7 +829,7 @@ Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `s
 Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
 Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),…
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"missed":["2026-12-15 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-26805 memory/REPORT.md add/add merge conflict on the lead's merge
 Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`. Resolved by taking the lead's copy (git checkout --theirs), since the notes tool regenerates REPORT.md. Merge commit 89c0c0ad.
@@ -875,3 +875,23 @@ R-23600 (a restatement of the lead's test-wait rule, from crisis-reach's branch)
 A session started in /home/user, not the project folder, got no hooks: `node .context-librarian/cli.mjs brief` printed 'no hook of this project has run for this Claude Code session (ca86516d, 326 h old), so it gets no brief, no recall beside a message and no focus'. `attach` ties the session to /home/user/Amika-Watch, with its hooks in /home/user/.claude/settings.json; `detach` undoes it. In a fresh container, run attach again.
 
 <!-- librarian {"since":"2026-12-15","evidence":["ca86516d:L61833 tool","ca86516d:L62237 agent","ca86516d:L62243 tool"],"by":["claude-code"]} -->
+
+## F-tools-2700 `swift test --filter "Alive body"` runs no tests; filter by the type name
+Tried: `swift test --filter "Alive body"` (the suite's display name with a space). Result: `Test run with 0 tests in 0 suites passed after 0.001 seconds.` Worked: `swift test --filter AliveBodyTests` (type name) ran the suite.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L217 tool","f14b39fe:L226 tool"],"by":["claude-code"]} -->
+
+## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
+Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-23605 git rev-parse on two origin refs failed with exit 128 after a fetch
+Tried: `git fetch -q origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` then `git rev-parse --short origin/claude/v15-crisis-reach origin/claude/epic-brown-wgr4lg`. Error: `fatal: Needed a single revision` (Bash exit code 128). Worked: `git ls-remote origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` returned both heads.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13136 tool","169e526f:L13141 agent","169e526f:L13142 tool"],"by":["claude-code"]} -->
+
+## F-tools-23606 send_message to the lead is refused from a cloud session
+Tried: mcp__claude-code-remote__send_message to session @parent with the crisis-reach report. Error: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had one of its owner's computers attached is allowed only for a session that may reach its owner's other sessions. Nothing was sent. Worked instead: wrote the report to /tmp/claude-0/s/578307323653/scratchpad/to_lead_carry.md and asked the user to forward it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14690 tool","169e526f:L14695 agent","169e526f:L14702 agent"],"by":["claude-code"]} -->

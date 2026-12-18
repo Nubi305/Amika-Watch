@@ -211,6 +211,8 @@ targets:
       - Shared/AmikaComponents.swift
       # The alive runtime AmikaFace.swift draws with (D-27): the same alive face as the Watch and the iPhone.
       - Shared/AliveAvatar.swift
+      # Her full body behind Settings' switch (docs/briefs/alive-body.md).
+      - Shared/AliveBodyView.swift
       - Shared/ArtPackDisplay.swift
       - Shared/LipSyncClock.swift
       - Shared/PetStore.swift

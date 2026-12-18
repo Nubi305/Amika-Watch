@@ -6,6 +6,23 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her full body (docs/briefs/alive-body.md, step 1)
+- Settings > Appearance on the iPhone, and Settings on the Mac, have "Show her full body" (off until the person has
+  seen the preview): Home shows her three-quarter and the Mac all of her, drawn vector from her own face, hair and
+  colours, in a kimono-style top, a light-blue sash and a red pleated skirt.
+- She is alive all over: breath in her chest, weight shifts, now and then a hair tuck, clasped hands or a look
+  around, a stretch in the morning and heavier lids late at night; her twin tails, sleeves and skirt trail and settle.
+  Reduce Motion, Low Power and Always On keep her body still. Measured in AmikaCore's tests on Linux; frame time on
+  the simulator is printed by AliveBodyUITests; device numbers not measured.
+- Her painted full body (step 2): an art pack can carry a tall "phone-full" picture of her, head to toe, shown on
+  Home and on the Mac when it is installed (the "Show her full body" switch turns on once for it). She breathes above
+  the waist, her head turns and her hair lags as on the bust, and her skirt sways with her weight shifts. Reduce Motion
+  and Low Power keep her near-still. The drawn body stays as the fallback. Tested on made-up packs and a drawn stand-in
+  figure only; the apps are not compiled here.
+- Her own look on the full body: the person's verdict was that the drawn body does not look like her, so an art pack
+  can now carry her whole body cut into parts on joints (art/MANIFEST.md "Body"), moved by the same life layer; the
+  drawn body is only the fallback until that art is made privately (art/bodyrig.py cuts it).
+
 ### When something is down (docs/RESILIENCE.md)
 - The iPhone says "Airplane Mode - Amika offline", "No internet" or "PC asleep - Wake PC to talk to Amika", stops
   asking the Bridge while offline and backs off (5 to 60 minutes) while the Bridge is down.

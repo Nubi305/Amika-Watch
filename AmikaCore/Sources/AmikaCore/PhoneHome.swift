@@ -41,6 +41,19 @@ public enum PhoneHomeLayout {
         return Stage(face: face, wordsOverlap: face * (1 - wordsStart), overlays: true)
     }
 
+    /// Where her whole body (a tall full-body picture, art/MANIFEST.md "Full body") is drawn in her square, points
+    /// from the square's top-left: as tall as the square and centred, or narrower than the window when the square is
+    /// wider than it (never cut at the screen's sides). Her head is at the top; the art's own margin above her hair
+    /// keeps it inside.
+    public static func fullBodyFrame(canvasWidth: Double, canvasHeight: Double, face: Double, windowWidth: Double,
+                                     padding: Double = AmikaSpacing.phonePadding)
+        -> (x: Double, y: Double, width: Double, height: Double) {
+        let aspect = max(canvasWidth, 1) / max(canvasHeight, 1)
+        let width = min(face * aspect, max(1, min(face, windowWidth - 2 * padding)))
+        let height = width / aspect
+        return ((face - width) / 2, 0, width, height)
+    }
+
     /// The part of her square's width that is on screen (1 when she fits).
     public static func visibleWidthShare(face: Double, windowWidth: Double) -> Double {
         guard face > 0 else { return 1 }
