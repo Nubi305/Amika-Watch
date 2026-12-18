@@ -232,7 +232,7 @@ Decoding the Ollama token file with awk to strip the log's prefix, then `base64 
 ## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
 A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
@@ -884,7 +884,7 @@ Tried: `swift test --filter "Alive body"` (the suite's display name with a space
 ## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
 Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
 
-<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-23605 git rev-parse on two origin refs failed with exit 128 after a fetch
 Tried: `git fetch -q origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` then `git rev-parse --short origin/claude/v15-crisis-reach origin/claude/epic-brown-wgr4lg`. Error: `fatal: Needed a single revision` (Bash exit code 128). Worked: `git ls-remote origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` returned both heads.
