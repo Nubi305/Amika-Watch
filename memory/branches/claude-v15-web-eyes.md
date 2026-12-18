@@ -51,3 +51,37 @@ Every web-eyes tool is registered on bridge/hands (hands_of) via eyes/hands_tool
 Merging `origin/claude/v15-mac-hands` into `claude/v15-web-eyes` conflicted in AmikaCore/Sources/AmikaCore/AgentPolicy.swift, AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/agent_cases.json, amika-brain/amika_brain/agent_policy.py, amika-brain/tests/test_soul.py, amika-watch-bridge/bridge/agent_gate.py and amika-watch-bridge/tests/test_agent_gate.py. Both sides' tool entries were kept (web-eyes and mac-hands); the fixture was regenerated with `../tools/soul_fixtures.py` run from amika-watch-bridge. The conflict is in the tool lists, not the logic, so check the defaults after the merge (mac-hands tools ask first).
 
 <!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L872 tool","f1e513cd:L876 tool","f1e513cd:L884 tool","f1e513cd:L939 agent","f1e513cd:L945 tool","f1e513cd:L1337 tool"],"by":["claude-code"]} -->
+
+## D-3003 Web-eyes posts to X only
+Decision: Web-eyes posts to X only. Reddit posting is off, and KNOWN_ISSUES says so.
+Why: Reddit had no way to confirm a post went through, and the lead's review asked that the browser window always close after a post.
+Rejected: keeping Reddit posting on.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1468 agent","f1e513cd:L1889 agent"],"by":["claude-code"]} -->
+
+## D-3004 Web-eyes takes its care from mac-hands' crisis hooks only
+Decision: Web-eyes uses the crisis hooks that mac-hands registers on the crisis screen (crisis_flag_hooks). Its own catch-all on_flag hook is removed; a flagged turn on any route starts care through mac-hands' hooks.
+Why: the lead's re-review MUST was that the crisis hooks must fire on any route with the card off; mac-hands' crisis.py already does this, so web-eyes' duplicate hook was dropped.
+Rejected: keeping web-eyes' own on_flag hook alongside mac-hands'.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1840 agent","f1e513cd:L1849 agent","f1e513cd:L1512 agent"],"by":["claude-code"]} -->
+
+## F-hands-3001 Mac-hands refuses held calls from turns with no id for 120 s after a non-person call
+A turn with no id is refused for 120 s after a call that did not come from the person: 'I only do that when you ask me yourself.' (NOT_FROM_THEM, bridge/hands/__init__.py). Web-eyes' tests give person turns an id (id='t2') to pass it.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1666 tool","f1e513cd:L1674 tool","f1e513cd:L1689 agent"],"by":["claude-code"]} -->
+
+## F-tests-3001 Delete All test assumed no hands host at start
+test_should_delete_all_clears_captures_from_an_earlier_run asserted "hands" not in client.app.state.ctx.state. Web-eyes puts its tools on the host at Bridge start, so it failed: AssertionError: assert 'hands' not in {'inbox': ...}. The test now pops state['hands'] before DELETE /data.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1769 tool","f1e513cd:L1796 agent"],"by":["claude-code"]} -->
+
+## F-tools-3000 Cloud session cannot send messages to the lead's session
+A send_message from the web-eyes cloud session to the lead's session is refused: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions, and this one may not." Nothing is sent. The owner must send it from the Claude app on a trusted device. Seen twice (L1455 and L1864).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1455 tool","f1e513cd:L1864 tool"],"by":["claude-code"]} -->
+
+## F-tools-3001 Background Bash tasks are stopped after 30 minutes
+A background Bash task is stopped after 30 minutes by default: "If it is still running after 30m in the background, it will be stopped". The first full gate run was stopped this way at about 30 minutes (L1757). The gate needs a timeout of 7200000 ms when run with run_in_background; the rerun with that timeout finished with EXIT 0 (L1803 to L1826).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1757 agent","f1e513cd:L1803 agent","f1e513cd:L1826 tool"],"by":["claude-code"]} -->
