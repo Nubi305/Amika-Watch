@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds (finding, review, 2026-12-18)
+- F-art-23 A guided arm can fork at the elbow: two forearms from one upper arm (finding, art, 2026-12-18)
 - F-art-22 Wave in-betweens drawn from the key pose; all seven gesture clips built (finding, art, 2026-12-18)
 - F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing (finding, art, 2026-12-18)
 - D-603 iphone-cli waits for the person's yes, with the iPhone plugged into the Mac (decision, 2026-12-18)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tests-3201 DayContextRelay must check its switch after every await (finding, tests, 2026-12-17)
 - F-tests-3200 swiftui-pro round 2 full gate passed on 261635cf before push (finding, tests, 2026-12-17)
 - F-tests-2703 Speaks-first source pin expects the one-line onScreened wiring (finding, tests, 2026-12-17)
-- F-tests-2702 Body rig parity fixture: keyNotFound until regenerated with AMIKA_BODY_RIG_FRAMES (finding, tests, 2026-12-17)
 
 ## Every entry
 
@@ -1309,7 +1309,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
   - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
-- `findings/art.md`: 27 findings
+- `findings/art.md`: 28 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -1337,6 +1337,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-2706 No symbol `careEpisode` exists; the care state is the ledger's careHold
   - F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing
   - F-art-22 Wave in-betweens drawn from the key pose; all seven gesture clips built
+  - F-art-23 A guided arm can fork at the elbow: two forearms from one upper arm
 - `findings/brain.md`: 5 findings
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)

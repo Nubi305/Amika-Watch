@@ -151,3 +151,9 @@ For the wave, guided in-betweens drawn on the idle drawing kept the old hanging 
 Why: The wave's in-betweens from the idle drawing kept a hanging arm or ignored the guide
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-23 A guided arm can fork at the elbow: two forearms from one upper arm
+In the shrug's 25% in-between, Klein's first-arm pass drew one upper arm with two forearms forking from the elbow (one toward her waist, one out to the hand), and the frame-by-frame check missed it at strip size. Redrawn with 'one upper arm and one forearm, the hand open' and new seeds; both tries were clean. Check each in-between at full size around the elbows, not only for a second hand.
+Why: The user circled a glitch in the shrug clip's first in-between
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
