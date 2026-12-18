@@ -139,3 +139,9 @@ Decoding a manifest with `clips` fails validate() with `missing("clips")` when n
 The lead's review asked for care in the apps via a `careEpisode`. A search of both the worker branch and origin/claude/epic-brown-wgr4lg found no such symbol. The ledger's care state is SpeaksFirstLedger.careHold (unverified) (AmikaCore/Sources/AmikaCore/SpeaksFirst.swift), read by AmikaPhone/Interaction/HeartRelay.swift through `book.ledger.careHold`, and the book is `SpeaksFirstPhone.book` (SpeaksFirstBook). Use careHold for the alive-body care source.
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3221 agent","f14b39fe:L3222 tool","f14b39fe:L3236 agent","f14b39fe:L3237 agent","f14b39fe:L3238 tool","f14b39fe:L3241 agent"],"by":["claude-code"]} -->
+
+## F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing
+Asked to move two guided arms in one edit, FLUX.2 [klein] moved only one and kept the blur where the other was painted out; shy and shrug drifted into hand-on-hip poses. One arm per edit (stage 1: picture-right arm on the idle drawing; stage 2: picture-left arm on stage 1's result) follows the guides. The word 'hip' in the position words ('the hand at her hip') pulled Klein into a hand-on-hip pose; '... height, not touching her' does not. The Telea blur fill of the erased arm was often kept as a gray smudge (the prompt asks to keep everything else the same). Filling the erased arm from the gesture's key drawing instead, lined up on the lower body by phase correlation, gives a clean picture, because in every key the hanging arm is gone from that spot; where the key has skin there, the blur fill is kept. A clean-up edit asked to 'remove the extra arm' removed the wrong one (the raised arm).
+Why: Chin, shrug, shy and hips in-betweens with both arms guided in one edit came out wrong
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->

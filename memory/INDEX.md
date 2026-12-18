@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds (finding, review, 2026-12-18)
+- F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing (finding, art, 2026-12-18)
 - D-602 batch46 on the lead: swiftui-pro rounds 1-3 and alive-body step 5c (decision, 2026-12-18)
 - F-tools-23606 send_message to the lead is refused from a cloud session (finding, tools, 2026-12-17)
 - F-tools-3201 update_note takes only id, title and body (finding, tools, 2026-12-17)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tests-2702 Body rig parity fixture: keyNotFound until regenerated with AMIKA_BODY_RIG_FRAMES (finding, tests, 2026-12-17)
 - F-swiftui-pro-3200 An @Observable stored struct re-renders its readers on every mutating call, even with no change; tick a copy and write b (finding, swiftui-pro, 2026-12-17)
 - F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un (finding, review, 2026-12-17)
-- F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba (finding, review, 2026-12-17)
 
 ## Every entry
 
@@ -1308,7 +1308,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
   - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
-- `findings/art.md`: 25 findings
+- `findings/art.md`: 26 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -1334,6 +1334,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-2704 art/testgroups.py testeverymanifestmdexampleisvalid runs json.loads on every json block in…
   - F-art-2705 AliveManifest clips need body set first
   - F-art-2706 No symbol `careEpisode` exists; the care state is the ledger's careHold
+  - F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing
 - `findings/brain.md`: 5 findings
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)
