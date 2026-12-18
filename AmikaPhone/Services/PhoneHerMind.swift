@@ -243,7 +243,7 @@ final class PhoneHerMind {
     }
 
     /// The app's keep does not run learn_from (MemoryStoreBrainMemory `learnsAtKeep` false): the learner learns his words.
-    static let learnsHisWords = true
+    nonisolated static let learnsHisWords = true
 
     /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
     /// (the model) stays loaded. Its weights hold nothing of his, but its state does: her persona carries his name and
