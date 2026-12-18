@@ -108,3 +108,26 @@ A turn with shared data (ShareInbox) is withheld from BrainLearner at keep (with
 Why: Lead's Opus review of 050f522 (MUST 1-3, SHOULDs)
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2808 Share withhold: awaited mark before the turn, sync store step at keep; 'Remember that X' learned from the person's words
+Decision: The share withhold is awaited before the turn runs (BrainLearner.withhold), and the keep's store step runs in the keep callback (BrainLearner.withheldAtKeep). On a share turn her learn call reads the person's words only, with her reply left empty, so 'Remember that X' is still learned.
+Why: the lead's re-review of c61a7a5 (MUST: the compile failure; a withhold that could leak after an app kill). Rejected: a Task-based withhold, which could leak the exchange after an app kill.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2541 agent","5a4b1d65:L2584 agent","5a4b1d65:L2599 agent","5a4b1d65:L2547 agent"],"by":["claude-code"]} -->
+
+## D-2809 App Intent replies leave nothing waiting for the next turn
+Decision: An App Intent's reply that would leave a read-back, a confirm or a 'which one?' waiting for the person's next bare yes waits for nothing; she says so and the person asks in Amika instead (AgentHands.intentWaitsForNothing). Shared-content replies say she does not keep the shared item and never promises to remember it (ShareInbox.noteLead).
+Why: the lead's re-review of c61a7a5 SHOULD: a bare yes in an intent turn could confirm an action the person did not see in Amika.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2649 agent","5a4b1d65:L2688 agent"],"by":["claude-code"]} -->
+
+## D-2810 Lead merge 9105af2: six conflicts resolved keeping both sides
+Decision: merge origin/claude/epic-brown-wgr4lg (9105af2) into claude/v15-hands-more, with every conflict resolved keeping both sides' logic (brain.py message handler, conftest.py say(), app.py /talk, openamika_live.py __init__ and _message, test_backstop.py, docs/compile/REQUEST.md).
+Why: each side added independent logic in the same hunks; the merge gate passed (exit 0) and Compile 50219643759 is green on c549a49.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L3004 agent","5a4b1d65:L3031 agent","5a4b1d65:L3129 agent","5a4b1d65:L3166 agent"],"by":["claude-code"]} -->
+
+## F-build-2803 Compile fails when a Sendable closure reads a main-actor static, or when a closure ternary is ambiguous
+Compile 50123170542 on 95f14ad failed on the apple job at PhoneHerMind.swift:242: the keep's Sendable closure read the main-actor static `learnsHisWords`. Fix: `nonisolated static let learnsHisWords = true` (b701917); Compile 50199658469 then went green. Earlier, Compile 50103800901 failed at PhoneModel.swift:2075 on an ambiguous ternary between two closures; fix: assign with if/else.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2868 tool","5a4b1d65:L2876 agent","5a4b1d65:L2939 tool","5a4b1d65:L2810 agent"],"by":["claude-code"]} -->
