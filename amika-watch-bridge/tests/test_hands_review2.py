@@ -184,7 +184,9 @@ def test_should_delete_all_clears_captures_from_an_earlier_run(make_client):
     left.mkdir(parents=True)
     (left / "Photo 2026-03-01.jpg").write_bytes(b"made-up")
     client = make_client()
-    assert "hands" not in client.app.state.ctx.state  # no hands call since this start
+    # web-eyes puts its tools on the host at start; take it away so Delete All has to make it, as after a start with
+    # no hands call
+    client.app.state.ctx.state.pop("hands", None)
     r = client.request("DELETE", "/data", headers=H, json={"confirm": "DELETE"})
     assert r.status_code == 200 and not left.exists()
 

@@ -292,7 +292,8 @@ def test_helper_jobs_and_parked_calls_show_up_while_she_works(oa, log_dir, monke
     client, app = live_client(oa, log_dir)
     with client:
         app.state.ctx.state["brain_tools"] = tools
-        turn = Background(lambda: stream(client, "find me a cafe"))
+        # Not "find me a cafe": "find me ..." is a web search the Bridge answers itself (bridge/eyes/grammar.py)
+        turn = Background(lambda: stream(client, "help me pick a quiet cafe"))
         assert wait_for(lambda: oa.brain.names() == ["message"])
         time.sleep(0.1)  # the first look is the baseline: what was there before is not repeated
         tools.jobs.append({"server": "hermes", "job": "j-new", "task": "Find three quiet cafes", "state": "running",

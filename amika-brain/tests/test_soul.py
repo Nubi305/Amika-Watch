@@ -273,9 +273,11 @@ HANDS_ASK = {"messages.read", "messages.send", "mail.read", "apps.open", "shortc
 
 
 def test_defaults_are_todays_behaviour():
-    assert agent_policy.DEFAULTS["calendar.add"] == agent_policy.ASK
-    assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in HANDS_ASK)
-    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k != "calendar.add" and k not in HANDS_ASK)
+    # Ask first by default: adding to their calendar, the Mac's hands that read or act, and web-eyes' post (a write)
+    # and their browsing history
+    asks = {"calendar.add", "social.post", "history.recent", *HANDS_ASK}
+    assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)
+    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks)
     assert agent_policy.WARN_ON == ("messages.send", "shortcuts.run")
     assert [list(t) for t in agent_policy.TOOLS] == AGENT["tools"]
 

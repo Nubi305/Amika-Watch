@@ -11,6 +11,10 @@
 #   ./setup-mac.sh --art-pack ZIP   give Amika her own look: unpack the private art pack you were given (a .zip) into
 #                                   your Library, owner-only, and point the Bridge at it; never into this folder
 #   ./setup-mac.sh --uninstall      remove the login items this script added (your data and downloads stay)
+#   ./setup-mac.sh --web-search on  her own private web search: SearXNG on this Mac only, at a pinned commit, as a
+#                                   login item (off unless you ask; "off" removes it; DuckDuckGo is her fallback)
+#   ./setup-mac.sh --browser on     her own browser for your sites (Playwright's Chromium, pinned): you sign in once
+#                                   in its window; read-only and rare (docs/WEB_EYES.md). "off" removes its sign-ins
 #
 # What it does, in order: looks at this Mac (chip, memory, macOS) and says what it can run; installs the Bridge with
 # amika-watch-bridge/install.sh (a login item); checks for Ollama and tells you how to install it if it is missing
@@ -81,8 +85,15 @@ L_VOICE=com.amika.voice
 L_OPENAMIKA=com.amika.openamika
 L_AWAKE=com.amika.awake
 L_OLLAMA_ENV=com.amika.ollama-env
+L_SEARXNG=com.amika.searxng
+# web-eyes (docs/WEB_EYES.md): SearXNG (AGPL-3.0, its own process, never linked into Amika) at this commit, on
+# 127.0.0.1 only; Playwright (Apache-2.0) at this version, its Chromium fetched by Playwright itself.
+SEARXNG_COMMIT=8394d4f5bd83c6ef9487d03c2eace3f5b71047f7
+SEARXNG_PORT=8888
+SEARXNG_DIR="$HOME/Library/Application Support/Amika/searxng"
+PLAYWRIGHT_PIN=playwright==1.66.0
 
-CHECK=0 YES=0 SKIP_MODEL=0 SKIP_VOICE=0 UNINSTALL=0 WANT_TIER="" AWAKE="" ART_ZIP=""
+CHECK=0 YES=0 SKIP_MODEL=0 SKIP_VOICE=0 UNINSTALL=0 WANT_TIER="" AWAKE="" ART_ZIP="" WEB_SEARCH="" BROWSER=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --check) CHECK=1 ;;
@@ -96,15 +107,21 @@ while [ $# -gt 0 ]; do
         --keep-awake=*) AWAKE=${1#--keep-awake=} ;;
         --art-pack) [ $# -ge 2 ] || { echo "--art-pack needs a value: the path of amika-art-pack.zip" >&2; exit 1; }; shift; ART_ZIP=$1 ;;
         --art-pack=*) ART_ZIP=${1#--art-pack=} ;;
-        -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --web-search) [ $# -ge 2 ] || { echo "--web-search needs a value: on or off" >&2; exit 1; }; shift; WEB_SEARCH=$1 ;;
+        --web-search=*) WEB_SEARCH=${1#--web-search=} ;;
+        --browser) [ $# -ge 2 ] || { echo "--browser needs a value: on or off" >&2; exit 1; }; shift; BROWSER=$1 ;;
+        --browser=*) BROWSER=${1#--browser=} ;;
+        -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $1 (see ./setup-mac.sh --help)" >&2; exit 1 ;;
     esac
     shift
 done
 case "$WANT_TIER" in ""|a|b-hybrid|b-lite) ;; *) echo "--tier takes a, b-hybrid or b-lite (not '$WANT_TIER')" >&2; exit 1 ;; esac
 case "$AWAKE" in ""|on|off) ;; *) echo "--keep-awake takes on or off (not '$AWAKE')" >&2; exit 1 ;; esac
-if [ "$CHECK" = 1 ] && { [ "$UNINSTALL" = 1 ] || [ -n "$AWAKE" ] || [ -n "$ART_ZIP" ]; }; then
-    echo "--check only looks and changes nothing: run it without --uninstall, --keep-awake or --art-pack." >&2; exit 1
+case "$WEB_SEARCH" in ""|on|off) ;; *) echo "--web-search takes on or off (not '$WEB_SEARCH')" >&2; exit 1 ;; esac
+case "$BROWSER" in ""|on|off) ;; *) echo "--browser takes on or off (not '$BROWSER')" >&2; exit 1 ;; esac
+if [ "$CHECK" = 1 ] && { [ "$UNINSTALL" = 1 ] || [ -n "$AWAKE" ] || [ -n "$ART_ZIP" ] || [ -n "$WEB_SEARCH" ] || [ -n "$BROWSER" ]; }; then
+    echo "--check only looks and changes nothing: run it without --uninstall, --keep-awake, --art-pack, --web-search or --browser." >&2; exit 1
 fi
 
 say() { printf '%s\n' "$*"; }
@@ -357,6 +374,7 @@ if [ "$UNINSTALL" = 1 ]; then
     remove_agent "$L_VOICE" "her voice server"
     remove_agent "$L_OPENAMIKA" "OpenAmika"
     remove_agent "$L_AWAKE" "keep-awake"
+    remove_agent "$L_SEARXNG" "her web search (SearXNG)"
     if [ -f "$(plist_path "$L_OLLAMA_ENV")" ]; then
         remove_agent "$L_OLLAMA_ENV" "Ollama's settings at login"
         for pair in $OLLAMA_SETTINGS; do   # only a value this script set: one you set yourself stays
@@ -1019,6 +1037,68 @@ screen_step() {
     return 0
 }
 screen_step
+
+# ------------------------------------------------------------------ 7e. web-eyes: her search and her browser (opt-in)
+# env_add FILE NAME VALUE: NAME=VALUE only when the file has no NAME line yet (a value you chose is never replaced).
+env_add() { [ -f "$1" ] || return 1; [ -n "$(env_get "$1" "$2")" ] && return 0; printf '%s=%s\n' "$2" "$3" >> "$1"; }
+searxng_on() {
+    step "Her web search (SearXNG on this Mac)"
+    command -v git >/dev/null 2>&1 || { say "note     web search: git is missing (xcode-select --install), so SearXNG is not set up. DuckDuckGo stays her search."; return 0; }
+    mkdir -p "$SEARXNG_DIR" && chmod 700 "$SEARXNG_DIR"
+    if [ ! -d "$SEARXNG_DIR/src/.git" ]; then
+        git clone -q https://github.com/searxng/searxng.git "$SEARXNG_DIR/src" >> "$LOG_DIR/setup.log" 2>&1 || { say "note     web search: SearXNG could not be fetched (offline?). Run ./setup-mac.sh --web-search on again."; return 0; }
+    fi
+    (cd "$SEARXNG_DIR/src" && git fetch -q origin "$SEARXNG_COMMIT" && git checkout -q "$SEARXNG_COMMIT") >> "$LOG_DIR/setup.log" 2>&1 || { say "note     web search: SearXNG's pinned commit could not be checked out."; return 0; }
+    [ -x "$SEARXNG_DIR/venv/bin/python" ] || python3 -m venv "$SEARXNG_DIR/venv" >> "$LOG_DIR/setup.log" 2>&1
+    if ! (cd "$SEARXNG_DIR/src" && ../venv/bin/pip install -q -U pip setuptools wheel pyyaml msgspec typing_extensions \
+          && ../venv/bin/pip install -q -r requirements.txt && ../venv/bin/pip install -q --no-build-isolation -e .) >> "$LOG_DIR/setup.log" 2>&1; then
+        say "note     web search: SearXNG's packages did not install (see $LOG_DIR/setup.log). DuckDuckGo stays her search."; return 0
+    fi
+    if [ ! -f "$SEARXNG_DIR/settings.yml" ]; then   # its secret is made here, on this Mac; never in this folder or git
+        umask 077
+        printf 'use_default_settings: true\nserver:\n  bind_address: "127.0.0.1"\n  port: %s\n  secret_key: "%s"\n  limiter: false\n  image_proxy: false\nsearch:\n  safe_search: 1\n  formats: [html, json]\n' \
+            "$SEARXNG_PORT" "$(LC_ALL=C tr -dc 'a-f0-9' < /dev/urandom | head -c 64)" > "$SEARXNG_DIR/settings.yml"
+        umask 022
+    fi
+    AGENT_ENV="SEARXNG_SETTINGS_PATH=$SEARXNG_DIR/settings.yml"
+    install_agent "$L_SEARXNG" "$SEARXNG_DIR/src" searxng "$SEARXNG_DIR/venv/bin/python" -m searx.webapp
+    AGENT_ENV=""
+    env_add "$BRIDGE_DIR/.env" SEARXNG on || true
+    env_swap "$BRIDGE_DIR/.env" SEARXNG off on || true
+    say "ok       web search: SearXNG runs on this Mac (127.0.0.1:$SEARXNG_PORT) at login; DuckDuckGo is the fallback"
+    say "         Turn it off:  ./setup-mac.sh --web-search off"
+}
+searxng_off() {
+    step "Her web search (SearXNG on this Mac)"
+    remove_agent "$L_SEARXNG" "her web search (SearXNG): DuckDuckGo is her search now"
+    env_swap "$BRIDGE_DIR/.env" SEARXNG on off || true
+    say "         SearXNG's files stay in $SEARXNG_DIR (delete that folder to remove them)."
+}
+browser_on() {
+    step "Her browser (Playwright, for your sites)"
+    bpy="$BRIDGE_DIR/.venv/bin/python"
+    [ -x "$bpy" ] || { say "note     her browser: the Bridge is not installed yet; run ./setup-mac.sh first."; return 0; }
+    if "$bpy" -m pip install -q "$PLAYWRIGHT_PIN" >> "$LOG_DIR/setup.log" 2>&1 && "$bpy" -m playwright install chromium >> "$LOG_DIR/setup.log" 2>&1; then
+        say "ok       her browser is installed. Sign in to your sites once, in its window (your passwords go to the sites, never to Amika):"
+        say "           cd amika-watch-bridge && .venv/bin/python -m bridge.eyes login"
+        say "         She reads them only when you ask, read-only; posting always asks you first with a preview."
+    else
+        say "note     her browser did not install (see $LOG_DIR/setup.log). Search, pages and the news still work."
+    fi
+}
+browser_off() {
+    step "Her browser (Playwright, for your sites)"
+    bpy="$BRIDGE_DIR/.venv/bin/python"
+    if [ -x "$bpy" ] && (cd "$BRIDGE_DIR" && "$bpy" -m bridge.eyes logout) >> "$LOG_DIR/setup.log" 2>&1; then
+        say "ok       her browser's sign-ins are removed from this Mac"
+    else
+        say "warn     her browser's sign-ins were not removed (setup.log says why)"
+    fi
+}
+if [ "$CHECK" = 0 ]; then
+    case "$WEB_SEARCH" in on) searxng_on ;; off) searxng_off ;; esac
+    case "$BROWSER" in on) browser_on ;; off) browser_off ;; esac
+fi
 
 # ------------------------------------------------------------------ 8. what works
 step "What works now"

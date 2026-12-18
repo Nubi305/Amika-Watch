@@ -57,6 +57,15 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("capture.screen", ASK, "Look at your Mac's screen"),
     ("capture.audio", ASK, "Record a voice memo on the Mac"),
     ("presence", ON, "Know which device you're on"),
+    # web-eyes (amika-watch-bridge bridge/eyes/): enforced on the Mac by the same tool host (bridge/hands); social.post asks first even when on
+    ("web.search", ON, "Search the web"),
+    ("web.read", ON, "Read web pages"),
+    ("social.trending", ON, "What's trending on your sites"),
+    ("social.feed", ON, "Read your social feeds"),
+    ("social.search", ON, "Search your social sites"),
+    ("social.post", ASK, "Post or reply for you, with a preview"),
+    ("history.recent", ASK, "What you've been looking for online"),
+    ("news.today", ON, "News and today's trends"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
@@ -64,7 +73,8 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # "phone": the iPhone's hands (AmikaCore AgentHands.swift). A tool in neither is kept in AGENT.md and not shown.
 ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
-            "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"),
+            "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
+            "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"

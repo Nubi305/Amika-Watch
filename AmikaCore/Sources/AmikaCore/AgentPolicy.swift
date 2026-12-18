@@ -49,10 +49,22 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "capture.screen", defaultValue: ask, label: "Look at your Mac's screen"),
         AgentTool(id: "capture.audio", defaultValue: ask, label: "Record a voice memo on the Mac"),
         AgentTool(id: "presence", defaultValue: on, label: "Know which device you're on"),
+        AgentTool(id: "web.search", defaultValue: on, label: "Search the web"),
+        AgentTool(id: "web.read", defaultValue: on, label: "Read web pages"),
+        AgentTool(id: "social.trending", defaultValue: on, label: "What's trending on your sites"),
+        AgentTool(id: "social.feed", defaultValue: on, label: "Read your social feeds"),
+        AgentTool(id: "social.search", defaultValue: on, label: "Search your social sites"),
+        AgentTool(id: "social.post", defaultValue: ask, label: "Post or reply for you, with a preview"),
+        AgentTool(id: "history.recent", defaultValue: ask, label: "What you've been looking for online"),
+        AgentTool(id: "news.today", defaultValue: on, label: "News and today's trends"),
     ]
     /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings.
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
-                                     "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"]
+                                     "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open",
+                                     "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add",
+                                     "capture.photo", "capture.screen", "capture.audio", "presence",
+                                     "web.search", "web.read", "social.trending", "social.feed",
+                                     "social.search", "social.post", "history.recent", "news.today"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"]
     /// agent_policy.py `WARN_ON`: Settings warns before one of these is set to on.
     public static let warnOn = ["messages.send", "shortcuts.run"]
