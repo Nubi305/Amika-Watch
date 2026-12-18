@@ -42,7 +42,7 @@ art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime p
 ## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
 Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
 
-<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"missed":["2026-12-18 known_failure","2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## D-2702 Full-body art rig: manifest body section, parts moved by BodyJoints with turn, stretch and shift
 An art pack's manifest may carry an optional body section (art/MANIFEST.md 'Body'): canvas joints plus parts, each on a bone. AmikaCore BodyRig.swift: BodyJoints.posed(frame) is the single joint solve; BodyRig.transform turns each limb about its root, stretches it along itself (front-on knee foreshortening) and moves its root; head and torso copy the drawn head and upper-body transforms exactly; tails swing about ties and follow the head; skirt swings about the waist; bodyDrawList puts face patches on the head. AliveBodyView draws it when the pack has a body and every image loads, else the vector body. art/bodyrig.py cuts one standing picture plus joints into parts (nearest-bone assignment, round overlap). Rejected: a mesh-warp rig (more art-side work, no gain until real art exists).
@@ -202,3 +202,14 @@ compile.yml has concurrency: group: compile-${{ github.ref }} (unverified) with 
 Gate stage AmikaCore swift test failed (3458 tests, 2 issues incl. 1 known) at SpeaksFirstDeliveryTests.swift:323:9 in `eachEntryEndsWhereTheHoldIsTold`: Expectation failed: (app → "// NOT COMPILED YET ... (unverified). The test reads the app source and expects model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(...) } (unverified) on one line. Worked: keep that line as it was and move `AliveCareSource.refresh()` into `SpeaksFirstPhone.screened` in HeartRelay.swift; the rerun passed (EXIT 0, 3458 tests).
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3666 tool","f14b39fe:L3669 tool","f14b39fe:L3680 agent","f14b39fe:L3685 agent","f14b39fe:L3697 agent","f14b39fe:L3703 tool"],"by":["claude-code"]} -->
+
+## D-2714 Her decoded pack images are cleared on a memory warning too
+Decision: AliveImageCache is emptied on a memory warning as well as AliveClipCache, with a hosted iPhone test of the clear (AliveMemoryWarningTests.swift).
+Why: the lead's review of step 5c asked for it: "clear it on the memory warning too (same observer as AliveClipCache in AliveBodyView.swift:254), with a test of the clear."
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L3939 agent","f14b39fe:L3956 agent","f14b39fe:L3962 agent"],"by":["claude-code"]} -->
+
+## F-ci-2701 The BODY-FRAME-TIME line is missing from the Compile job log
+AliveBodyUITests.testHerFullBodyFrameTime prints BODY-FRAME-TIME simulator ... (unverified) with print(), but the apple job log of Compile 50193473720 (e15ea611) has no such line; grepping the log for the frame-time text returned nothing. The test passes its own bars (at least 300 frames, p95 under 33.3 ms), so the pass is the only frame-time evidence. Exact number not measured; device not measured.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L3887 tool","f14b39fe:L3893 agent","f14b39fe:L3895 tool"],"by":["claude-code"]} -->
