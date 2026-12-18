@@ -75,7 +75,7 @@ Tried: IntentActionsTests failed 4 issues: `plan(.remember, words: "remember tha
 ## F-tools-2801 Python policy tests need the gate's venvs; bare python3 lacks aiohttp and fastapi
 `python3 -m pytest -q tests/test_soul.py` in amika-brain/ failed with `ModuleNotFoundError: No module named 'aiohttp'`; the bridge's agent tests failed with `from fastapi.testclient import TestClient` / `ModuleNotFoundError: No module named 'fastapi'`. The .github/scripts tests (test_appstore_check.py, test_check_guards.py) and `python3 tools/soul_fixtures.py --check` do run outside the venvs (164 passed in 127.05s for the script tests). Let the gate cover the venv suites.
 
-<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1155 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1155 tool"],"missed":["2026-12-18 known_failure"],"by":["claude-code"]} -->
 
 ## D-2804 Shared data never reaches her memory's learn call
 Decision: on a turn that carried shared data (a link or text in her context), her learn call never queues or reads that exchange, at the turn's end, after a cut, or after a relaunch (BrainLearner.withholdExchange). The person's own words on that turn are learned as usual. The Mac gets a content-free reply line for that turn. The 'remember that' exception is gone.
@@ -131,3 +131,11 @@ Why: each side added independent logic in the same hunks; the merge gate passed 
 Compile 50123170542 on 95f14ad failed on the apple job at PhoneHerMind.swift:242: the keep's Sendable closure read the main-actor static `learnsHisWords`. Fix: `nonisolated static let learnsHisWords = true` (b701917); Compile 50199658469 then went green. Earlier, Compile 50103800901 failed at PhoneModel.swift:2075 on an ambiguous ternary between two closures; fix: assign with if/else.
 
 <!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2868 tool","5a4b1d65:L2876 agent","5a4b1d65:L2939 tool","5a4b1d65:L2810 agent"],"by":["claude-code"]} -->
+
+## D-2811 shortcuts.run is one AGENT.md tool enforced on both devices, ask first by default
+Decision: shortcuts.run is one AGENT.md tool (id `shortcuts.run`, label "Run your Shortcuts", default ask first), enforced on the Mac (Bridge ENFORCED_MAC, Swift enforcedMac) and on the phone (ENFORCED phone, enforcedPhone), since each device runs its own Shortcuts. It stays in WARN_ON, and the phone's Settings asks before it is set to on, like the Mac's, with the reworded warning "Set running Shortcuts to on? She still asks before each one, but a Shortcut can do anything it was built to do."
+Why: the lead's ruling on the mac-hands merge conflict, where both branches defined shortcuts.run.
+Rejected: not stated.
+Not measured on a device or in a UI test.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L3352 agent","5a4b1d65:L3374 agent","5a4b1d65:L3435 agent","5a4b1d65:L3445 agent","5a4b1d65:L3498 agent","5a4b1d65:L3583 tool"],"by":["claude-code"]} -->
