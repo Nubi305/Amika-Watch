@@ -266,11 +266,18 @@ def test_a_flagged_turn_never_edits_her_soul(tmp_path):
 AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
 
 
+# The Mac's hands (docs/MAC_HANDS.md) start at ask first: reading messages, mail and notes, running a shortcut,
+# sending and capturing.
+HANDS_ASK = {"messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "notes.read", "notes.add",
+             "capture.photo", "capture.screen", "capture.audio"}
+
+
 def test_defaults_are_todays_behaviour():
-    # calendar.add's read-back asks; hands-more's new doors ask first until the person says otherwise
-    asks = {"calendar.add", "shortcuts.run", "health.read", "contacts.read"}
+    # calendar.add's read-back asks; the Mac's hands and hands-more's new doors ask first until the person says otherwise
+    asks = {"calendar.add", "health.read", "contacts.read"} | HANDS_ASK
     assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)
     assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks)
+    assert agent_policy.WARN_ON == ("messages.send", "shortcuts.run")
     assert [list(t) for t in agent_policy.TOOLS] == AGENT["tools"]
 
 

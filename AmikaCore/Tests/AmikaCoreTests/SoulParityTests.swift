@@ -253,6 +253,13 @@ struct SoulParityTests {
     @Test func everyToolThePhoneShowsIsBlockedWhenOff() throws {
         let enforced = try #require(try Self.fixture("agent_cases")["enforced"] as? [String: [String]])
         #expect(AgentPolicy.enforcedPhone == enforced["phone"] && AgentPolicy.enforcedMac == enforced["mac"])
+        #expect(AgentPolicy.warnOn == (try Self.fixture("agent_cases")["warn_on"] as? [String]))
+        // Settings asks before each of them goes to on (mac-hands second review), and only then.
+        for id in AgentPolicy.warnOn {
+            #expect(AgentPolicy.warning(for: id, setTo: AgentPolicy.on) != nil)
+            #expect(AgentPolicy.warning(for: id, setTo: AgentPolicy.ask) == nil)
+        }
+        #expect(AgentPolicy.warning(for: "weather", setTo: AgentPolicy.on) == nil)
         let calendar = HandsReply(text: "You have a made-up dentist at 1pm.")
         for id in AgentPolicy.enforcedPhone {
             let off = AgentPolicy(settings: [id: AgentPolicy.off])

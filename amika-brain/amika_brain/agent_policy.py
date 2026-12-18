@@ -43,8 +43,22 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("music", ON, "Music"),
     ("facts", ON, "Facts"),
     ("compose", ON, "Messages and calls you send yourself"),
-    # docs/briefs/hands-more.md: each new door asks first until the person says otherwise.
+    # The Mac's hands (amika-watch-bridge bridge/hands, docs/MAC_HANDS.md): enforced by the Bridge's tool host.
+    ("messages.read", ASK, "Read your Messages on the Mac"),
+    ("messages.send", ASK, "Send a message from the Mac"),
+    ("mail.read", ASK, "Read your mail in Mail on the Mac"),
+    ("apps.open", ASK, "Open apps on the Mac"),
+    # Enforced on both the Mac and the iPhone: each device runs its own Shortcuts (the lead's ruling, batch47).
     ("shortcuts.run", ASK, "Run your Shortcuts"),
+    ("files.search", ON, "Find files on the Mac"),
+    ("files.open", ON, "Open files on the Mac"),
+    ("notes.read", ASK, "Read your Notes"),
+    ("notes.add", ASK, "Make a note in Notes"),
+    ("capture.photo", ASK, "Take a picture with the Mac's camera"),
+    ("capture.screen", ASK, "Look at your Mac's screen"),
+    ("capture.audio", ASK, "Record a voice memo on the Mac"),
+    ("presence", ON, "Know which device you're on"),
+    # docs/briefs/hands-more.md: each new door asks first until the person says otherwise.
     ("health.read", ASK, "Read your sleep, steps and heart rate"),
     ("contacts.read", ASK, "Find people in your contacts"),
     # the lead's step 5: the share extension's items (AmikaCore ShareInbox), on by default
@@ -55,7 +69,8 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # enforced, or not shown). "mac": the Bridge's call sites (amika-watch-bridge bridge/agent_gate.py ENFORCED_MAC);
 # "phone": the iPhone's hands (AmikaCore AgentHands.swift). A tool in neither is kept in AGENT.md and not shown.
 ENFORCED = {
-    "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs"),
+    "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
+            "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
               "shortcuts.run", "health.read", "contacts.read", "share.receive"),
 }
@@ -63,6 +78,10 @@ ENFORCED = {
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.
 ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ("share.receive",)}
 LABELS = {tool: label for tool, _, label in TOOLS}
+# Settings warns before these can be set to "on" (sending a message as the person, running a Shortcut that can do
+# anything). On, each still asks for a yes per action (bridge/hands: messages.send always confirms; a Shortcut's
+# input is shown).
+WARN_ON = ("messages.send", "shortcuts.run")
 
 
 def _kept(key: str, value: str) -> str:

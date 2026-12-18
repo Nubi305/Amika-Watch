@@ -36,14 +36,27 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "music", defaultValue: on, label: "Music"),
         AgentTool(id: "facts", defaultValue: on, label: "Facts"),
         AgentTool(id: "compose", defaultValue: on, label: "Messages and calls you send yourself"),
+        AgentTool(id: "messages.read", defaultValue: ask, label: "Read your Messages on the Mac"),
+        AgentTool(id: "messages.send", defaultValue: ask, label: "Send a message from the Mac"),
+        AgentTool(id: "mail.read", defaultValue: ask, label: "Read your mail in Mail on the Mac"),
+        AgentTool(id: "apps.open", defaultValue: ask, label: "Open apps on the Mac"),
         AgentTool(id: "shortcuts.run", defaultValue: ask, label: "Run your Shortcuts"),
+        AgentTool(id: "files.search", defaultValue: on, label: "Find files on the Mac"),
+        AgentTool(id: "files.open", defaultValue: on, label: "Open files on the Mac"),
+        AgentTool(id: "notes.read", defaultValue: ask, label: "Read your Notes"),
+        AgentTool(id: "notes.add", defaultValue: ask, label: "Make a note in Notes"),
+        AgentTool(id: "capture.photo", defaultValue: ask, label: "Take a picture with the Mac's camera"),
+        AgentTool(id: "capture.screen", defaultValue: ask, label: "Look at your Mac's screen"),
+        AgentTool(id: "capture.audio", defaultValue: ask, label: "Record a voice memo on the Mac"),
+        AgentTool(id: "presence", defaultValue: on, label: "Know which device you're on"),
         AgentTool(id: "health.read", defaultValue: ask, label: "Read your sleep, steps and heart rate"),
         AgentTool(id: "contacts.read", defaultValue: ask, label: "Find people in your contacts"),
         AgentTool(id: "share.receive", defaultValue: on, label: "Things you share to her from other apps"),
     ]
-    /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings.
+    /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings. Shortcuts
+    /// is enforced on both: each device runs its own Shortcuts.
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
-                                     "openamika.jobs"]
+                                     "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
                                        "shortcuts.run", "health.read", "contacts.read", "share.receive"]
     /// agent_policy.py `ASK_AS_OFF["phone"]`: no turn of theirs to ask in (a share arrives from another app), so "ask
@@ -52,6 +65,21 @@ public struct AgentPolicy: Sendable, Equatable {
     /// agent_policy.py `_kept`: "ask first" is refused for the phone's ask-as-off tools: written or read, it is kept as
     /// off, so AGENT.md, Settings and the gate say the same thing (the lead's review of hands-more 5-6).
     static func kept(_ key: String, _ value: String) -> String { value == ask && askAsOffPhone.contains(key) ? off : value }
+    /// agent_policy.py `WARN_ON`: Settings warns before one of these is set to on.
+    public static let warnOn = ["messages.send", "shortcuts.run"]
+
+    /// What Settings asks before `id` is set to `value` (nil: no question). Only for a WARN_ON tool going to on.
+    public static func warning(for id: String, setTo value: String) -> String? {
+        guard value == on, warnOn.contains(id) else { return nil }
+        switch id {
+        case "messages.send":
+            return "Set sending messages to on? She still asks before each message, but a message she reads could try to get her to send one."
+        case "shortcuts.run":
+            return "Set running Shortcuts to on? She still asks before each one, but a Shortcut can do anything it was built to do."
+        default:
+            return "Set this to on? It can act for you without asking first."
+        }
+    }
     public static let defaults: [String: String] = Dictionary(uniqueKeysWithValues: tools.map { ($0.id, $0.defaultValue) })
     static let header = "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too."
     public static let offReply = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."

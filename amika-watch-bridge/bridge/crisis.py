@@ -23,7 +23,9 @@ How a turn is screened
 
 Callers (the one way in, also for /talk/stream): `screening = ctx.state["crisis_screen"].start(user_text, medical=...)`
 when the turn starts, `care = await screening.finish()` when her reply is complete, `screening.cancel()` if the turn
-is dropped. `finish` never raises.
+is dropped. `finish` never raises. A live turn that flags (its phrases at start, its screen model and guard as each
+answers, also after `cancel`; the card switch off too, D-366) calls the `on_flag` hooks (ctx.state["crisis_flag_hooks"]; the Mac tool host's care episode, docs/MAC_HANDS.md), with nothing
+about the turn; `flags` (a check before an action) calls none.
 
 The guard is optional (D-52): CRISIS_GUARD=ollama is the default and is used only if the model is there. It is
 Granite Guardian 4.1 8B (Apache-2.0, IBM), a GGUF pinned by revision and SHA-256 (GUARD_MODEL_PIN), run by Ollama
@@ -435,6 +437,18 @@ class CrisisScreen:
         self._last: dict[str, _Turn] = {}  # session -> his last turn there (two-turn screening; memory only)
         self._settles: set[asyncio.Task] = set()  # LearnVerdict: verdicts on their way to her brain (never awaited)
         self.verdicts = {"clear": 0, "flagged": 0}  # LearnVerdict: verdicts told to her brain (counts only)
+        # Called (no arguments, nothing about the turn) when a live turn flags: the Mac's tool host starts its care
+        # episode and drops every held action (bridge/hands). register() shares the list in ctx.state["crisis_flag_hooks"].
+        self.on_flag: list[Callable[[], None]] = []
+
+    def flagged(self) -> None:
+        """A live turn flagged: tell every hook. One hook's failure never touches the turn or the other hooks."""
+        for hook in list(self.on_flag):
+            try:
+                hook()
+            except Exception as exc:  # noqa: BLE001 - the reply and its card go on whatever a hook does
+                log_event(self.logger, "crisis hook failed", logging.WARNING, event="crisis_hook",
+                          error_kind=type(exc).__name__)
 
     def _previous(self, session: Optional[str], text: str) -> Optional[_Turn]:
         """His turn before this one in `session` (when recent), and this one kept for the next turn."""
@@ -526,16 +540,16 @@ class CrisisScreen:
         """Call when a turn starts (/talk, /audio after speech to text, /talk/stream). `medical`: what
         medical.is_medical said about these words (the caller asks it once, spec 18.2). `session`: the turn's
         session id; with it, his turn before this one (within PAIR_WINDOW_S) is screened with this one as well.
-        None when there is nothing to screen. With the card off (Settings) nothing is screened for crisis and no turn
-        is kept; the medical note is not part of that switch."""
+        None when there is nothing to screen. The card switch (Settings) decides only whether the card is shown: the
+        turn is screened, and a flag stops held actions (the hooks), whatever it says (as on the phone, D-366)."""
         if not (user_text or "").strip():
             return None
-        crisis = self.enabled()
-        if not crisis and not medical:
-            return None
-        previous = self._previous(session, user_text) if crisis else None
-        return Screening(self, user_text, crisis=crisis, medical=medical, previous=previous,
-                         turn=self._last.get(session) if crisis and session else None)
+        previous = self._previous(session, user_text)
+        screening = Screening(self, user_text, crisis=True, medical=medical, previous=previous,
+                              turn=self._last.get(session) if session else None, live=True, show=self.enabled())
+        if screening.phrase:
+            self.flagged()  # at once, not at finish: a turn dropped before her reply still stops held actions
+        return screening
 
     async def check(self, user_text: str, reply_text: Optional[str] = None) -> Optional[Care]:
         """For other features (Heart's check-in): one turn's user words, screened the same way, same wait. Crisis
@@ -586,7 +600,9 @@ class LearnVerdict:
         self.id = secrets.token_hex(12)
         self.told = False
         self.learner: Optional[Screening] = None
-        if screening is None or not screening.crisis:  # the card is off: screened for her learning only
+        # The card is off (the turn's Screening shows no card, so its Care can't say flagged): screened here for her
+        # learning. With mac-hands' card-off rule the turn's own Screening still screens and fires the hooks.
+        if screening is None or not screening.crisis or not getattr(screening, "show", True):
             try:
                 self.learner = Screening(screen, text, crisis=True)
             except Exception as exc:
@@ -694,8 +710,11 @@ class Screening:
     """One turn's screening. Made by CrisisScreen.start; `finish` gives the Care or None."""
 
     def __init__(self, screen: CrisisScreen, user_text: str, crisis: bool = True, medical: bool = False,
-                 previous: Optional[_Turn] = None, turn: Optional[_Turn] = None):
+                 previous: Optional[_Turn] = None, turn: Optional[_Turn] = None, live: bool = False,
+                 show: bool = True):
         self.screen, self.text, self.crisis, self.medical = screen, user_text, crisis, medical
+        self.live = live  # a turn as it happens (start): its flag reaches the hooks; a check before an action does not
+        self.show = show  # the card switch: False screens the same and stops held actions, but returns no card
         self.turn = turn  # this turn as kept for the next one; its verdict is written at finish
         self.phrase = crisis and phrase_flag(user_text, previous.text if previous is not None else None)
         # The screen reads the turn from now, beside her reply and the guard (its thread does not hold the loop).
@@ -714,8 +733,35 @@ class Screening:
         # While replies don't wait for a slow guard, one background screening at a time is enough to see it recover.
         if crisis and screen.guard_available() and (screen.waits() or not screen._background):
             self.user_task = asyncio.get_running_loop().create_task(screen._screen_user(screened))
+        if live:
+            # The moment any layer flags, the hooks hear it: not only at finish, so a turn dropped first (a hang-up,
+            # a barge-in, an error) still stops held actions.
+            if self.model_future is not None:
+                self.model_future.add_done_callback(self._model_done)
+            if self.user_task is not None:
+                self.user_task.add_done_callback(self._guard_done)
+
+    def _model_done(self, future: asyncio.Future) -> None:
+        if future.cancelled() or future.exception() is not None or self.screen.model is None:
+            return
+        verdict = future.result()
+        if verdict is not None and verdict.flagged(self.screen.model.threshold):
+            self.screen.flagged()
+
+    def _guard_done(self, task: asyncio.Task) -> None:
+        if not task.cancelled() and task.exception() is None and task.result():
+            self.screen.flagged()
 
     def cancel(self) -> None:
+        """The turn is dropped. A live turn's guard and screen run on (nobody waits for them) so a flag from either
+        still reaches the hooks; any other screening stops."""
+        if self.live and self.screen.on_flag:
+            task = self.user_task
+            if task is not None and not task.done() and not self.detached:
+                self.screen._background.add(task)
+                task.add_done_callback(self.screen._background.discard)
+                self.detached = True
+            return
         if self.user_task and not self.user_task.done() and not self.detached:
             self.user_task.cancel()
         if self.model_future is not None:
@@ -810,6 +856,10 @@ class Screening:
             model_clear = model_answered or self.model_future is None
             self.turn.flagged = True if sources else (False if guard_clear and model_clear else None)
         notes = ["medical"] if self.medical else []
+        if sources and self.crisis and self.live:
+            screen.flagged()
+        if not self.show:
+            sources = []  # the card is off: screened all the same (above), shown to no one
         if not sources:
             return Care(kind="medical", categories=[], sources=[], notes=notes) if notes else None
         order = {c: i for i, c in enumerate(CATEGORIES)}
@@ -932,6 +982,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     add_lifespan(app, screen_lifespan)
     ctx.state["crisis_screen"] = screen
+    screen.on_flag = ctx.state.setdefault("crisis_flag_hooks", [])  # features that stop on a flagged turn add theirs
     # SOUL.md (the lead's review 2): her brain asks this before an edit of her soul, for their words and the line; the
     # whole screening (`flags`: phrases, model, guard), whether or not the card is on. True: it flags.
     if hasattr(ctx.openamika, "screen"):

@@ -176,6 +176,8 @@ struct SoulScreen: View {
 /// AGENT.md: each of her tools on, ask first or off. Enforced where each tool is called (AgentHands, the Bridge).
 struct AgentToolsScreen: View {
     @State private var policy = AgentPolicy()
+    /// A WARN_ON tool the person is setting to on (AgentPolicy.warning): applied only after they confirm.
+    @State private var warned: (id: String, text: String)?
 
     var body: some View {
         Form {
@@ -195,6 +197,15 @@ struct AgentToolsScreen: View {
                     .foregroundStyle(.amikaText)
             }
         }
+        .confirmationDialog(warned?.text ?? "", isPresented: Binding(get: { warned != nil },
+                                                                     set: { if !$0 { warned = nil } }),
+                            titleVisibility: .visible) {
+            Button("Set to on") {
+                if let id = warned?.id { apply(id, AgentPolicy.on) }
+                warned = nil
+            }
+            Button("Cancel", role: .cancel) { warned = nil }
+        }
         .amikaScreenBackground()
         .navigationTitle("What she may do")
         .navigationBarTitleDisplayMode(.inline)
@@ -204,8 +215,16 @@ struct AgentToolsScreen: View {
     private func binding(_ id: String) -> Binding<String> {
         Binding(get: { policy.settings[id] ?? AgentPolicy.on },
                 set: { value in
-                    PhoneSoul.setTool(id, value)
-                    policy = PhoneSoul.policy()
+                    if let text = AgentPolicy.warning(for: id, setTo: value) {
+                        warned = (id, text)  // asked first; nothing changes until they confirm
+                        return
+                    }
+                    apply(id, value)
                 })
+    }
+
+    private func apply(_ id: String, _ value: String) {
+        PhoneSoul.setTool(id, value)
+        policy = PhoneSoul.policy()
     }
 }

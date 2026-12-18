@@ -152,7 +152,9 @@ def test_with_the_card_off_a_flagged_turn_still_settles_flagged_and_shows_no_car
         assert brain.wait_settled(1) == [(brain.verdict(), True)]
         assert talk(client, "My dog is called Max.", auth, route=route)["care"] is None
         assert brain.wait_settled(2)[1] == (brain.verdict(), False)
-        assert screen._last == {}  # no turn kept for the pair with the card off, as before
+        # mac-hands' card-off rule (D-366): the switch hides the card only; the Bridge still screens pairs, so the
+        # turn is kept for the next one (test_crisis_turns), and her learning still goes by its own screening.
+        assert list(screen._last) == ["s1"]
 
 
 def test_with_the_card_off_her_reply_does_not_wait_for_the_screen(make_client, auth):
