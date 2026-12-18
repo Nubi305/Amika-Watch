@@ -89,15 +89,26 @@ public struct AgentHeld: Sendable {
     public static let ttl: TimeInterval = 120
     /// What waits: a reply to act on, or a calendar turn's words to read only after their yes (nothing is read before).
     private var held: (reply: HandsReply?, read: String?, at: Date)?
+    /// Turns begun since the hold (began()): only the very next turn may answer it.
+    private var turnsSince = 0
 
     public init() {}
 
     public var waiting: Bool { held != nil }
 
-    public mutating func hold(_ reply: HandsReply, now: Date) { held = (reply, nil, now) }
+    public mutating func hold(_ reply: HandsReply, now: Date) { (held, turnsSince) = ((reply, nil, now), 0) }
 
     /// A calendar read held for "ask first": their words, read again only on their yes.
-    public mutating func holdRead(_ text: String, now: Date) { held = (nil, text, now) }
+    public mutating func holdRead(_ text: String, now: Date) { (held, turnsSince) = ((nil, text, now), 0) }
+
+    /// A turn begins, whichever path answers it (PhoneHands.turnBegins): the turn after the hold is the one that may
+    /// answer it; once a second has begun (a turn the Mac or the Bridge answered, which never reaches the hands) what
+    /// is held goes (the lead's review of bad3789b).
+    public mutating func began() {
+        guard held != nil else { return }
+        turnsSince += 1
+        if turnsSince > 1 { held = nil }
+    }
 
     /// (was one held, the reply to act on, the calendar words to read) when this turn is a closed yes in time; nil
     /// otherwise. Every turn ends the hold; a flagged turn acts on nothing. `careEpisode`: the yes turn's care episode

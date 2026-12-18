@@ -126,3 +126,10 @@ The re-review found the turn-start fix covers every entry point, and RouteMirror
   - a held weather reply runs in an episode;
   - the app's wiring of both guards, read from source.
 - **Not measured:** the app on an iPhone (Linux parses `PhoneHands.swift` only).
+
+## The lead's review of bad3789b (no MUST; one SHOULD, one NIT)
+
+- **SHOULD (a held reply outlived turns the hands never saw):** fixed. A phone turn the Mac answers, or a Watch turn the Bridge answers, never reaches `PhoneHands.line`, so whatever was held for a yes stayed held. `PhoneHands.turnBegins` runs on every path, and it now calls `AgentHeld.began()`. The turn after the hold may still answer it; once a second turn begins, the hold is dropped. Tested in `HandsMeansCareTests.aHeldReplyDoesNotOutliveATurnTheHandsNeverSaw`, through the app's order: "is there a pharmacy nearby" is held, then 0, 1 or 2 Mac-answered turns, then "yes". With no turn between, the lookup runs; with 1 or 2 turns between, nothing is looked up. A held calendar read is still answered by the next turn.
+- **NIT:** the test helper notes that the app's `onFlagged` hook hops to the main actor while the test's hook drops the hold at once. The yes turn's own episode check is also tested alone.
+- Calendar adds and messages in a care episode stay as they are (not held), as the lead accepted.
+- **Not measured:** the app on an iPhone.

@@ -295,8 +295,9 @@ final class PhoneHands {
     }
 
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
-    /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn.
-    func turnBegins() { slot.began(); after.began() }
+    /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn, and what AGENT.md holds for a yes
+    /// (AgentHeld.began: only the next turn may answer it).
+    func turnBegins() { slot.began(); after.began(); agentHeld.began() }
 
     /// The line to file in her history for `turnId` (titles quoted), once; nil when the hands did not answer it or
     /// `line` was called without the turn's id. The filing falls back to the spoken line.

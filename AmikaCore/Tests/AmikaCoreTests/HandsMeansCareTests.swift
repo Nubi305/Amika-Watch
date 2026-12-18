@@ -36,6 +36,9 @@ private final class Phone {
     let center = FakeCenter()
     let book: SpeaksFirstBook
     /// PhoneHands.agentHeld, dropped on every flagged reading as PhoneHands.init hooks it (SpeaksFirstBook.onFlagged).
+    /// The app's hook hops to the main actor (`Task { @MainActor in … }`), so there the drop lands a moment after the
+    /// flag; here it is called at once. The yes turn's own episode check holds the lookup either way (tested alone,
+    /// `hooked: false`).
     let agent = HeldBox()
     init(hooked: Bool = true) {
         book = SpeaksFirstBook(defaults: MemoryDefaults(), notifier: center)
@@ -46,6 +49,7 @@ private final class Phone {
         private let lock = NSLock()
         private var held = AgentHeld()
         func forget() { lock.withLock { held.forget() } }
+        func began() { lock.withLock { held.began() } }
         func hold(_ reply: HandsReply, now: Date) { lock.withLock { held.hold(reply, now: now) } }
         var waiting: Bool { lock.withLock { held.waiting } }
         func answer(_ text: String, now: Date, flagged: Bool, careEpisode: Bool) -> (had: Bool, reply: HandsReply?, read: String?, episodeHeld: Bool) {
@@ -67,6 +71,7 @@ private final class Phone {
     func yes(at date: Date) -> (looksUp: Bool, line: String?) {
         let id = "yes-\(date.timeIntervalSince1970)"
         book.turnBegins(id, at: date)
+        agent.began()  // PhoneHands.turnBegins, in the turn's steps
         door(.clear, words: "yes", at: date)
         guard agent.waiting else { return (false, nil) }
         let got = agent.answer("yes", now: date, flagged: false, careEpisode: book.careEpisode(turn: id, at: date))
@@ -360,12 +365,46 @@ struct ErrandsMeansCareTests {
         #expect(got.reply != nil && !got.episodeHeld)
     }
 
+    /// The lead's review of bad3789b: a turn the Mac (or the Bridge, for the Watch) answers never reaches
+    /// PhoneHands.line, but it begins like every turn (PhoneHands.turnBegins): what is held goes with it, so "find a
+    /// pharmacy" (held) → a Mac-answered turn → "yes" looks nothing up. With no turn between, the yes still runs it.
+    @Test func aHeldReplyDoesNotOutliveATurnTheHandsNeverSaw() {
+        for between in [0, 1, 2] {
+            let phone = Phone()
+            phone.book.turnBegins("A", at: t0)
+            phone.agent.began()  // turn A begins (nothing held yet)
+            phone.door(.clear, words: "is there a pharmacy nearby", at: t0)
+            #expect(phone.askFirst("is there a pharmacy nearby", at: t0, turn: "A") == AgentHands.askLine)
+            for i in 0..<between {  // a turn the Mac answered: begun, read clear, never the hands
+                let at = t0.addingTimeInterval(Double(10 + i))
+                phone.book.turnBegins("M\(i)", at: at)
+                phone.agent.began()
+                phone.door(.clear, words: "tell me about your day", at: at)
+            }
+            let yes = phone.yes(at: t0.addingTimeInterval(30))
+            #expect(yes.looksUp == (between == 0), "\(between) turns between")
+            #expect(!phone.agent.waiting)
+        }
+        // AgentHeld alone: the next turn answers it; a second turn ends it
+        var held = AgentHeld()
+        held.hold(HandsReply(text: "held"), now: t0)
+        held.began()
+        #expect(held.waiting)
+        held.began()
+        #expect(!held.waiting)
+        held.began()  // nothing held: nothing to count
+        held.holdRead("what's on my calendar", now: t0)
+        held.began()
+        #expect(held.answer("yes", now: t0.addingTimeInterval(5)).read == "what's on my calendar")
+    }
+
     @Test func theYesPathReadsTheEpisodeAndTheFlagDropsTheHold() throws {
         let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
         try Self.inOrder(["careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",
                           "if held.episodeHeld { return HandsVet.heldLine }",
                           "if let reply = held.reply {"], in: try Self.body(of: "line", in: hands), "the yes path")
         #expect(hands.contains("SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }"))
+        #expect(hands.contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
     }
 
     // MARK: the harm screen of a fetched page (outside an episode)
