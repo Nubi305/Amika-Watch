@@ -55,8 +55,10 @@ struct HomeButtonGrid: View {
         }
     }
 
+    // Digest and Settings go through `model.route`, the one path the swipes and "Open Digest" also use: a tap during a
+    // swipe could push the Digest twice when each had its own link (swiftui-pro round 3, C9).
     private var digest: some View {
-        NavigationLink { DigestListView(model: model) } label: {
+        Button { model.route = .digest } label: {
             // Icon with a count badge: "✉ 3" as a label clipped on a 40 mm screen.
             Image(systemName: AmikaSymbol.digest)
                 .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
@@ -70,7 +72,7 @@ struct HomeButtonGrid: View {
                     }
                 }
         }
-        .accessibilityLabel("Digest, \(model.needsReplyCount) need reply")
+        .accessibilityLabel(AccessibilityText.digestButton(needsReply: model.needsReplyCount))  // "1 needs reply", "all caught up"
     }
 
     private var look: some View {
@@ -81,7 +83,7 @@ struct HomeButtonGrid: View {
     }
 
     private var settings: some View {
-        NavigationLink { WatchSettingsView(model: model) } label: {
+        Button { model.route = .settings } label: {
             Image(systemName: AmikaSymbol.settings).frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
         }
         .accessibilityLabel("Settings")

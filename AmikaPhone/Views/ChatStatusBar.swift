@@ -14,7 +14,9 @@ struct StreamingDraftRow: View {
     var body: some View {
         let draft = model.streaming.draft
         if !draft.isEmpty {
-            TimelineView(.periodic(from: .now, by: StreamingText.blinkPeriod / 2)) { context in
+            // Paused under Reduce Motion, as the Watch's StreamingTextView (swiftui-pro round 1): the cursor is drawn still
+            // then, so a periodic schedule redrew the bubble four times a second for nothing.
+            TimelineView(.animation(minimumInterval: StreamingText.blinkPeriod / 2, paused: reduceMotion)) { context in
                 ChatBubble(text: draft.display(elapsed: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion),
                            fromAmika: true)
             }
@@ -54,6 +56,7 @@ struct ChatStatusBar: View {
 struct ChatComposer: View {
     let model: PhoneModel
     @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         @Bindable var streaming = model.streaming
@@ -74,18 +77,19 @@ struct ChatComposer: View {
             }
             if let card = CrisisCard.forReply(model.busyNotice.care, settings: model.settings) { CrisisCardView(card: card) }
             ForEach(streaming.queue.items) { item in
-                HStack(spacing: AmikaSpacing.s) {
-                    Text(item.text).font(.footnote).lineLimit(2).foregroundStyle(palette.colors.text)
-                        .accessibilityLabel("Waiting: \(item.text)")
-                    Spacer(minLength: AmikaSpacing.s)
-                    Button("Send Now") { model.sendQueuedNow(item.id) }
-                        .buttonStyle(.bordered)
-                        .accessibilityLabel("Send now: \(item.text)")
-                        .accessibilityIdentifier("queueSendNow")
-                    Button("Cancel", role: .destructive) { model.cancelQueued(item.id) }
-                        .buttonStyle(.bordered)
-                        .accessibilityLabel("Cancel: \(item.text)")
-                        .accessibilityIdentifier("queueCancel")
+                // At accessibility sizes the words take the full width and the buttons go under them (swiftui-pro round 1):
+                // side by side at AX5 the words were a few letters wide and cut to two lines.
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                        queuedText(item)
+                        HStack(spacing: AmikaSpacing.s) { queuedButtons(item) }
+                    }
+                } else {
+                    HStack(spacing: AmikaSpacing.s) {
+                        queuedText(item)
+                        Spacer(minLength: AmikaSpacing.s)
+                        queuedButtons(item)
+                    }
                 }
             }
             if streaming.status.isVisible {
@@ -95,7 +99,12 @@ struct ChatComposer: View {
                 Text(note).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
             }
             NeedsYouAskedAbove()  // needs-you's Tell her: their question above the field, until they send a turn
-            HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
+            // The field and its button stack at accessibility sizes, as Home's composer does (swiftui-pro round 1). One
+            // AnyLayout, so the field keeps its identity (and focus) when the size changes.
+            let fieldLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: AmikaSpacing.s))
+                : AnyLayout(HStackLayout(alignment: .bottom, spacing: AmikaSpacing.s))
+            fieldLayout {
                 TextField("Message Amika", text: $streaming.input, axis: .vertical)
                     .lineLimit(1...4)
                     .textFieldStyle(.roundedBorder)
@@ -116,5 +125,21 @@ struct ChatComposer: View {
         .padding(.horizontal, AmikaSpacing.l)
         .padding(.vertical, AmikaSpacing.s)
         .background(.bar)
+    }
+
+    private func queuedText(_ item: QueuedMessage) -> some View {
+        Text(item.text).font(.footnote).lineLimit(typeSize.isAccessibilitySize ? nil : 2).foregroundStyle(palette.colors.text)
+            .accessibilityLabel("Waiting: \(item.text)")
+    }
+
+    @ViewBuilder private func queuedButtons(_ item: QueuedMessage) -> some View {
+        Button("Send Now") { model.sendQueuedNow(item.id) }
+            .buttonStyle(.bordered)
+            .accessibilityLabel("Send now: \(item.text)")
+            .accessibilityIdentifier("queueSendNow")
+        Button("Cancel", role: .destructive) { model.cancelQueued(item.id) }
+            .buttonStyle(.bordered)
+            .accessibilityLabel("Cancel: \(item.text)")
+            .accessibilityIdentifier("queueCancel")
     }
 }

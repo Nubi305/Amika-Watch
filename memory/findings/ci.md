@@ -662,7 +662,7 @@ compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md
 GitHub reads only the head commit's message. git merge --no-edit FETCH_HEAD writes 'Merge branch ...' with no [skip ci], so pushing that merge started CI (run 47612185834) and Swift coverage (47612185811) on claude/v15-intent-head. Both were cancelled at once with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel. Fix: merge with -m '... [skip ci]' (or amend the merge message) before the push.
 Why: intent-head's push of 3270538 started CI and Swift coverage during the macOS jam; both were cancelled within a minute
 
-<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-06","evidence":[],"missed":["2026-12-12 known_failure"],"by":["agent"]} -->
 
 ## F-ci-114 Lead probe on the merged tree (run 47624691203, 672cb778): the setup and Device day paths pass; the Lab audit fails only
 Compile 47624691203 on 672cb778 built the iPhone app, the Watch app and the device build. Probe: 5 of 6 UI tests pass: EasySetupUITests testTheDefaultPathReachesHomeWithNoMacAndNoSettings and testLaterWithNoMacIsLiveOnLiteNotDemo, OnboardingUITests testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit, DeviceDayUITests both (a Watch Talk's crisis-screen time is in the report). PhoneLabUITests testLabPassesTheAccessibilityAudit fails on 'Report' alone, a header the audit names while its text measures 18.81:1 (the D-416 class); the 4.00:1 line phone-amika fixed (cfaa827) no longer fails. IPA 47624692769 on the same sha: 170.4 MB of 200, check_ipa ok, artifact 15977825884 (kept to 2027-01-05); iPhone app 198.6 MB installed, Watch app 29.6 MB installed. Not measured: anything on a real iPhone or Watch.
@@ -1557,3 +1557,23 @@ Lead Compile 49059129551 on 6ffbdf2a (true-word A2 and B): core-mac ran 2891 tes
 Lead Compile 49065037968 on 938148d7 (started 04:07 UTC) ran core-mac in 190.1 s for 2908 tests; the lead's earlier run had taken 164.0 s. A worker's time bar set against the 164 s figure missed by 52.9 s, and the bar was accepted with no third Compile. The lead alone moves about 26 s between runs, so a core-mac time bar must be read against a lead run of the same hour.
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58464 tool","ca86516d:L58468 tool","ca86516d:L58471 agent"],"by":["claude-code"]} -->
+
+## F-ci-2700 compile.yml cancels the run in progress on the same ref
+compile.yml has concurrency: group: compile-${{ github.ref }} (unverified) with `cancel-in-progress: true`, so a new dispatch or push on the same branch cancels the run already going. Run 50126368217 (claude/v15-alive-body at 21e11114) was cancelled at 15 minutes with no failed step (apple and core-mac, 18:28:13 to 18:43:15 UTC), which fits the no-runner cancellation in F-ci-175.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3825 tool","f14b39fe:L3831 tool"],"by":["claude-code"]} -->
+
+## F-ci-3200 Compile probe runs iPhone UI tests only
+`.github/scripts/compile_probe.py` takes `probe:` names for iPhone UI tests only. The Watch's CrisisUITests and AccessibilityOrderUITests (in AmikaWatchUITests) cannot be probed from a Compile request; the lead's apple-watch job must run them. Found while adding the probe line for swiftui-pro round 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L787 agent","4d16afd1:L796 agent","4d16afd1:L797 agent","4d16afd1:L803 agent","4d16afd1:L820 agent"],"by":["claude-code"]} -->
+
+## F-ci-3201 Compile 50114728557 on claude/v15-swiftui-pro at 261635cf: apple Probe failed on MindDownloadUITests
+Compile 50114728557 on claude/v15-swiftui-pro at 261635c: core-mac success; apple completed failure at the Probe step (failed step: Probe, 'every named test started' also failed). Failed test: AmikaPhoneUITests.MindDownloadUITests testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit (417.786 s). Passed: 6 probe tests (including DynamicTypeUITests testKeyTextsAtAccessibilityXXXL, 499.572 s). xcodebuild reported BUILD SUCCEEDED. Audit lines show AUDIT-DT-STRADDLE on [Chat] (list moved 189 pt) at accessibilityXXXL.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1358 tool","4d16afd1:L1364 tool"],"by":["claude-code"]} -->
+
+## F-ci-3202 compile_probe refuses a class name the file does not declare
+A probe line naming AmikaPhoneUITests/PetUITests was refused: "probe refused: names that would run nothing: AmikaPhoneUITests/PetUITests: no XCTestCase class PetUITests in AmikaPhoneUITests (PetUITests.swift declares PhonePetUITests)". The fix was the class name `AmikaPhoneUITests/PhonePetUITests`, which the probe accepted.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2012 tool","4d16afd1:L2017 tool","4d16afd1:L2021 agent","4d16afd1:L2027 tool"],"by":["claude-code"]} -->

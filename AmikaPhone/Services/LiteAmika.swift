@@ -148,23 +148,27 @@ enum LiteListener {
         let once = Once()
         let cancel = Cancel()
         return try await withCheckedThrowingContinuation { (done: CheckedContinuation<String, Error>) in
+            // Spec 16.10: no spinner forever. Cancelled when an answer comes, so it does not sleep on for nothing
+            // (swiftui-pro round 3, C13).
+            let timeout = Task {
+                try? await Task.sleep(for: .seconds(10))
+                guard !Task.isCancelled else { return }
+                cancel.run()
+                once.run { done.resume(throwing: LiteError.nothingHeard) }
+            }
             let task = recognizer.recognitionTask(with: request) { @Sendable result, error in
                 if let result, result.isFinal {
+                    timeout.cancel()
                     let text = result.bestTranscription.formattedString
                     once.run { text.isEmpty ? done.resume(throwing: LiteError.nothingHeard) : done.resume(returning: text) }
                 } else if error != nil {
+                    timeout.cancel()
                     once.run { done.resume(throwing: LiteError.nothingHeard) }
                 }
             }
             // The recognition task is not Sendable, so the timeout reaches it through a locked box: Swift 6.2 (Xcode
             // 26.3) refuses a Task closure that captures it, even as `nonisolated(unsafe)` (CI run 46957712756).
             cancel.set { task.cancel() }
-            // Spec 16.10: no spinner forever.
-            Task {
-                try? await Task.sleep(for: .seconds(10))
-                cancel.run()
-                once.run { done.resume(throwing: LiteError.nothingHeard) }
-            }
         }
     }
 

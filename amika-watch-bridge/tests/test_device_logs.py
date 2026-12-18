@@ -55,7 +55,7 @@ REPORTS = {
     "AmikaWidgets-2026-12-03-111111.ips": ips("com.example.amikawatch.widgets", "AmikaWidgets"),
     "ProxiedDevice-Test-Watch/Amika-2026-12-02-090000.ips": ips("com.example.amikawatch.watchkitapp"),
     "ProxiedDevice-Test-Watch/AmikaComplication-2026-12-02-091500.ips":
-        ips("com.example.amikawatch.watchkitapp.complication", "AmikaComplication"),
+        ips("com.example.amikawatch.watchkitapp.faces", "AmikaComplication"),
     # Not hers: another app's report, and a report named like hers from another bundle.
     "Safari-2026-12-03-101010.ips": ips("com.apple.mobilesafari", "Safari"),
     "Amika-2026-12-01-080000.ips": ips("com.someoneelse.amikawatch"),

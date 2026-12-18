@@ -149,11 +149,31 @@ def create_app(
         if vetted:
             asked, care = await reminders.vet(asked, body.text, screening)
             asked = agent_gate.gate_reminder(ctx.state, body.session_id, asked, now())
+        # crisis-reach (d), D-469: a turn of their words to her brain is learned from there only once the whole
+        # screening says clear (bridge/crisis.py LearnVerdict); the id rides in the turn's `message`, and her reply
+        # waits for nothing more than before.
+        verdict = None
+        if crisis is not None and asked is None:
+            from .crisis import LearnVerdict
+
+            verdict = await LearnVerdict.follow(ctx.state, openamika, body.text, screening, sends=openamika.talk)
 
         async def care_for_turn():
             if vetted:  # already finished by reminders.vet
                 return care
-            return await screening.finish() if screening is not None else None
+            if screening is None:
+                if verdict is not None:
+                    verdict.done(None)
+                return None
+            try:
+                found = await screening.finish()
+            except Exception as exc:
+                if verdict is not None:
+                    verdict.failed(exc)
+                raise
+            if verdict is not None:
+                verdict.done(found)
+            return found
         try:
             try:
                 if asked is not None:
@@ -165,12 +185,13 @@ def create_app(
                     log_event(logger, "reminder", event="reminder", session_id=body.session_id, status="set" if asked.reminder else "unread")
                 else:
                     # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
-                    answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                    answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id,
+                                                                                   **({"verdict_id": verdict.id} if verdict else {})),
                                                     request_scope.remaining(settings.talk_timeout_s))
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
                 if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})
-                if screening is not None or vetted:
+                if screening is not None or vetted or verdict is not None:
                     answer.care = await care_for_turn()
                 return answer
             except asyncio.TimeoutError:
@@ -179,11 +200,13 @@ def create_app(
                 reply, kind = TalkResponse(text=WAKING_TEXT, avatar_state="thinking", fallback=True, error="warming"), "warming"
             except OpenAmikaDown:
                 reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
-            if screening is not None or vetted:  # her brain is down, but the user's words are still screened
+            if screening is not None or vetted or verdict is not None:  # her brain is down; their words are still screened
                 reply.care = await care_for_turn()
         finally:
             if screening is not None:
                 screening.cancel()
+            if verdict is not None:
+                verdict.close()
         ctx.state["avatar"] = (reply.avatar_state, now())
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)

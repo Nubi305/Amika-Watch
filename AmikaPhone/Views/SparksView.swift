@@ -56,20 +56,28 @@ final class SparksModel {
         guard !uiTestMode else { return }
         do {
             let client = try client()
+            // Written only on a change (swiftui-pro round 2): this runs every 30 s from Home, and an @Observable write
+            // re-renders Home's helpers row even when the value is equal.
             let a = try await client.approvals()
-            approvals = a.approvals
-            openamika = a.openamika
+            if approvals != a.approvals { approvals = a.approvals }
+            if openamika != a.openamika { openamika = a.openamika }
             let j = try await client.jobs()
-            jobs = j.jobs
-            helpers = j.helpers
-            error = nil
+            if jobs != j.jobs { jobs = j.jobs }
+            if helpers != j.helpers { helpers = j.helpers }
+            if error != nil { error = nil }
         } catch let e as BridgeError {
-            error = e.userMessage
+            if error != e.userMessage { error = e.userMessage }
         } catch {
-            self.error = "Couldn't load approvals"
+            if self.error != "Couldn't load approvals" { self.error = "Couldn't load approvals" }
         }
-        pushToWatch()
+        // To the Watch only when what it shows changed: with no Mac every 30 s sent the same empty list. The Watch asks
+        // for the list itself (approvals_request) whenever its home appears; a decision still pushes at once (send).
+        let shown = WatchApprovalsShown(approvals: approvals, jobs: jobsSummary)
+        if shown != lastPushed { pushToWatch() }
     }
+
+    /// What the last push to the Watch held.
+    @ObservationIgnored private var lastPushed: WatchApprovalsShown?
 
     func decide(_ approval: Approval, _ choice: ApprovalChoice) async -> ActionResult {
         busy.insert(approval.id)
@@ -156,6 +164,7 @@ final class SparksModel {
     /// Only while the Watch is reachable (review N11): a queued transferUserInfo per 30 s refresh would replay in a
     /// burst later. The Watch asks for the list (approvals_request) whenever its home appears.
     func pushToWatch() {
+        lastPushed = WatchApprovalsShown(approvals: approvals, jobs: jobsSummary)
         PhoneConnectivityManager.shared.send(.approvalsPush(ApprovalsPush(id: UUID().uuidString, timestamp: now,
                                                                                 approvals: approvals, jobs: jobsSummary)))
     }
@@ -254,4 +263,10 @@ struct JobCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
     }
+}
+
+/// What a push to the Watch shows: the approvals and the jobs line (swiftui-pro round 2: pushed only when it changes).
+private struct WatchApprovalsShown: Equatable {
+    let approvals: [Approval]
+    let jobs: JobsSummary
 }

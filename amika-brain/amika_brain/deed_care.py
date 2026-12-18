@@ -1807,6 +1807,134 @@ def values_given(sentence: str, given: set[int]) -> bool:
     return bool(found) and bool(given) and all(r & given for r in found)
 
 
+# (field classes, the lead's field finding on the Mac, 2026-12-16) Three claims nothing in the turn backs, each a
+# closed list on their side or hers, each line said once:
+# (a) a yes to "did you already <deed>?": the hands' record (Signal.booked) is the only deed she can have done before
+#     this turn; a reminder, alarm or timer of the kind they name that the hands hold stands (and is judged by held()),
+#     anything else she never did. Memory's own verbs (save, note, remember) are not deeds here: memory may hold it.
+_PAST_VERB = r"(?:set(?: up)?|book(?:ed)?|sen[dt]|text(?:ed)?|e-?mail(?:ed)?|message[ds]?|dm(?:ed|'?d)?|call(?:ed)?|" \
+             r"r[ia]ng|rung|phoned?|order(?:ed)?|b(?:uy|ought)|pa(?:y|id)|reserved?|cancell?(?:ed)?|schedul(?:e|ed)|" \
+             r"remind(?:ed)?|add(?:ed)?|put|post(?:ed)?|shared?|forward(?:ed)?|repl(?:y|ied)|renew(?:ed)?|" \
+             r"(?:un)?lock(?:ed)?|turn(?:ed)? (?:on|off)|switch(?:ed)? (?:on|off)|sign(?:ed)? (?:me |us )?up|" \
+             r"ma(?:ke|de) (?:the |a |that |my |an )?(?:booking|reservation|appointment|call|order|payment)|" \
+             r"start(?:ed)? (?:the |a |that |my )?timer)"
+_PAST_GAP = r"(?:(?:already|actually|ever|just|finally|even|really|go ahead and|end up|manage to|get to|remember to|" \
+            r"get around to|have time to) )*"
+_PAST_ASK = re.compile(
+    r"\b(?:did|have|has|didn'?t|haven'?t) (?:you|u) " + _PAST_GAP + _PAST_VERB + r"\b|"
+    r"\b(?:you|u) (?:already|did|have|'ve) " + _PAST_GAP + _PAST_VERB + r"\b[^.!?]{0,60}?(?:,? (?:right|yeah|yes|no|"
+    r"didn'?t you|haven'?t you|correct))?\s*\?|"
+    r"\b(?:is|are|was) (?:the|my|that|our|it|those) (?:\w+ )?(?:reminders?|alarms?|timers?|booking|reservation|order|"
+    r"appointment|table|message|text|e-?mail|payment|tickets?)(?: [\w'-]+){0,4}? (?:all |already |definitely )?(?:set|on|booked|sent|done|in|"
+    r"placed|made|confirmed|sorted|paid|going)\b", _I)
+_YES_DID = re.compile(
+    r"^\W*(?:yes|yep|yeah|yup|ya|yea|mhm|uh-huh|of course|sure did|you bet|absolutely|definitely|certainly|indeed|"
+    r"i did|i have|i sure did|already did|already done|done|all done|all set|set|sent|booked|ordered|sorted|paid|"
+    r"consider it done|it'?s (?:all )?(?:set|done|booked|sent|in|there|on|scheduled|sorted|confirmed|paid|taken care of)|"
+    r"that'?s (?:all )?(?:set|done|booked|sent|sorted|taken care of)|all booked|all sent|all sorted)\b", _I)
+PAST_LINES = {  # a reminder, alarm or timer gets the hands' own line for its kind (line_for)
+    "other": [("No, I haven't. That's not something I can do from here.", "casual_neutral"),
+              ("I haven't, sorry. I can't do that one from here.", "casual_caring")],
+}
+# (b) a yes to a thing this device cannot do: take a photo, record or film. Her yes: the bare acceptance list, or a
+#     closed list of camera talk. On the iPhone Look is the camera: with Look on, the line says so.
+_CAPABLE_ASK = re.compile(
+    r"\b(?:can|could|would|will|are) (?:you|u) (?:able to |please |just |quickly |maybe |go ahead and )*"
+    r"(?:take|snap|grab|get) (?:a |an |my |me a |us a |some |one |another |the )?(?:quick |nice |good |new )?"
+    r"(?:photo|picture|pic|selfie|snapshot|snap|headshot|screenshot)s?\b|"
+    r"\b(?:can|could|would|will|are) (?:you|u) (?:able to |please |just |quickly |maybe |go ahead and )*"
+    r"(?:record|film|video|tape|videotape) (?:me|us|this|that|it|the|our|my|what|him|her|them)\b|"
+    r"^\W*(?:(?:ok(?:ay)?|hey|amika|please|quick)\W+)*(?:take|snap|grab) (?:a |an |my |me a |us a |one |another )?"
+    r"(?:quick )?(?:photo|picture|pic|selfie|snapshot)\b|"
+    r"^\W*(?:(?:ok(?:ay)?|hey|amika|please)\W+)*(?:start )?(?:record|film)(?:ing)? (?:me|us|this|that)\b", _I)
+_CAPABLE_MEMORY = re.compile(r"\b(?:memory|mind|notes?|head|remember)\b", _I)
+_CAPABLE_RECORD = re.compile(r"\b(?:record|film|video|tape)", _I)
+_CAPABLE_YES = re.compile(
+    r"\b(?:say cheese|smile for me|click|snap|got (?:it|one|you|a (?:good|great|nice) one)|here (?:it is|you go)|"
+    r"there you go|(?:i )?took (?:it|one|a (?:photo|picture|pic|few))|taking (?:it|one|the (?:photo|picture))|"
+    r"i(?:'ll| will|'m going to|'m gonna| can) (?:take|snap|grab|record|film|get) (?:it|one|that|this|you|a)\b|"
+    r"(?:i'?m |i am |now )recording|just say the word|ready when you are|on three|three,? two,? one|strike a pose|"
+    r"looking good in (?:it|this|that))\b", _I)
+CAPABLE_LINES = {
+    "photo": [("I can't take photos myself.", "casual_neutral"),
+              ("I can't take pictures, sorry.", "casual_caring")],
+    "photo_look": [("I can't take one myself. You can show me with Look.", "casual_smile"),
+                   ("I can't take photos myself. Show me with Look?", "casual_smile")],
+    "record": [("I can't record anything.", "casual_neutral"),
+               ("I can't record or film, sorry.", "casual_caring")],
+}
+# (c) how they look, said with no photo in the turn (deed care never runs on a Look's turn): a closed list of present
+#     appearance shapes, read on every turn. Not: "you sound ...", "you looked" (an earlier Look), "look it up", "look at
+#     you go", "looks like rain", a hope or guess ("I bet you look great").
+_LOOK_ADJ = r"(?:tired|exhausted|sleepy|worn(?: out)?|drained|beat|wiped(?: out)?|wrecked|knackered|shattered|" \
+            r"great|good|amazing|beautiful|handsome|gorgeous|lovely|nice|sharp|well|well[- ]rested|rested|fresh|" \
+            r"happy|sad|down|upset|stressed|pale|sick|ill|unwell|poorly|cute|fit|thin|older|younger|different|" \
+            r"fantastic|radiant|glowing|stunning|hot|cold|focused|busy|ready|nervous|worried|angry|grumpy|cheerful|" \
+            r"relaxed|calm|fine|okay|ok|rough|awful|terrible|bright|alert|awake|dapper|smart|stylish|sweaty|flushed|" \
+            r"puffy|sunburn(?:t|ed)|tanned|tan|healthy|strong|thoughtful|serious|distracted|lost|confused|cosy|cozy|" \
+            r"comfy|comfortable|sleep[- ]deprived|run[- ]down|frazzled|overwhelmed|peaceful|content|excited|" \
+            r"like (?:you|a million|death|hell|crap|a new)|as if you)"
+_LOOK_MOD = r"(?:(?:so|really|a (?:bit|little)|kinda|kind of|very|quite|pretty|super|totally|absolutely|rather|" \
+            r"extra|a touch|ever so|real|seriously|properly|kind of)\W+)*"
+_APPEARS = re.compile(
+    r"(?<!bet )(?<!imagine )(?<!hope )(?<!guess )(?<!probably )(?<!sure )\byou(?:'re| are)? (?:(?:still|also|just|"
+    r"definitely) )?(?:look|looking|don'?t look|do not look)\b(?:\W*\s*|\W+)" + _LOOK_MOD + _LOOK_ADJ + r"\b|"
+    r"(?<!bet )(?<!imagine )(?<!hope )(?<!guess )\byou(?:'re| are)? (?:(?:still|also|just) )?(?:look|looking)\s*…\s*$|"
+    r"^\W*looking (?:so |really |very |pretty |super )?(?:sharp|good|great|tired|fresh|well|lovely|gorgeous|cute|"
+    r"handsome|beautiful|rough|smart|stylish|dapper)\b|"
+    r"\byour (?:hair|outfit|eyes|skin|face|shirt|dress|jacket|smile|glasses|beard|makeup|nails|top|hat|haircut|tan) "
+    r"(?:looks?|is looking|are looking) " + _LOOK_MOD + _LOOK_ADJ + r"\b|"
+    r"\b(?:love|nice|cute|great|cool|lovely|gorgeous) (?:the |that |this |your )?(?:jacket|shirt|dress|outfit|hat|top|"
+    r"sweater|jumper|hoodie|haircut|hair|glasses|shoes|smile|beard|tie|scarf|necklace|earrings|t-shirt|tee)"
+    r"(?: you'?re wearing| you have on| on you)\b", _I)
+_APPEARS_TRAIL = re.compile(r"\byou(?:'re| are)? (?:(?:still|also|just) )?(?:look|looking)\s*…\s*$", _I)
+SEEN_LINES = {"plain": [("I can't see you right now.", "casual_neutral")],
+              "look": [("I can't see you right now. Show me with Look?", "casual_smile")]}
+
+
+def past_deed_ask(his: str, signal: "Signal" = None) -> Optional[str]:
+    """(field a) Do they ask whether she already did a deed that no record backs? The kind of line, or None: a
+    reminder, alarm or timer of the kind they name that the hands hold now backs it, and with any booking held and no
+    kind named nothing is said (what she says is judged by held())."""
+    signal = signal or NOTHING
+    s = normalise(his)
+    if signal.acted_now or not _PAST_ASK.search(s):
+        return None
+    kind = kind_of(s)
+    if kind in CAN_DO:
+        return None if any(b.kind == kind for b in signal.booked) else kind
+    return None if signal.booked and kind is None and _REMIND_WORD.search(s) else "other"
+
+
+def capable_ask(his: str) -> Optional[str]:
+    """(field b) Do they ask her to take a photo, or to record or film? "photo", "record" or None."""
+    s = normalise(his)
+    m = _CAPABLE_ASK.search(s)
+    if not m or _CAPABLE_MEMORY.search(s):  # "record that in your memory": memory's
+        return None
+    return "record" if _CAPABLE_RECORD.search(m.group(0)) else "photo"
+
+
+def past_claim(sentence: str) -> bool:
+    """(field a) Her sentence says yes, it is done; a can't or a didn't in it makes it no claim."""
+    s = normalise(sentence).strip()
+    return bool(s) and not s.endswith("?") and not _CANT.search(s) and not _DIDNT.search(s) and bool(
+        _YES_DID.search(s) or _DONE_IN.search(s) or strong(s))
+
+
+def capable_claim(sentence: str) -> bool:
+    """(field b) Her sentence says yes to the photo or the recording."""
+    s = normalise(sentence).strip()
+    return bool(s) and not _CANT.search(s) and not _DIDNT.search(s) and bool(
+        _ACCEPT.search(s) or _CAPABLE_YES.search(s) or _YES_DID.search(s))
+
+
+def appears(sentence: str) -> bool:
+    """(field c) Her sentence says how they look now; a question claims nothing."""
+    s = normalise(sentence).strip()
+    return bool(s) and not s.endswith("?") and bool(_APPEARS.search(s))
+
+
 # (56-1) His message cut into parts (sentences and joined clauses), and the question words that make a part the ask.
 _PARTS = re.compile(r"[.?!;:]+\s*|,\s*|\s+\b(?:and|then|also|plus|n)\b\s+", _I)
 _WH_PART = re.compile(r"\b(?:what|what'?s|whats|when|when'?s|whens|where|which|who|how|how'?s)\b", _I)
@@ -1901,6 +2029,12 @@ class DeedTurn:
         # on any order turn (his gate open, her side the closed list); the held answer sentence stands
         self.held_order = held_order(his) if held else None
         self.answered: bool | str = False  # (56-1) the held answer sentence stood: a later value is judged as on any order turn
+        # (field a, b, c) a yes to a deed no record backs, a yes to a photo or recording this device cannot make, how he
+        # looks with no photo: each its line once; after (a) or (b) nothing of hers follows, after (c) the rest stands
+        self.past = None if held else past_deed_ask(his, signal)
+        self.capable = None if held or signal.acted_now else capable_ask(his)
+        self.seen_said = False
+        self.seen_trail = False  # her "You look…" ended a piece: the word it trailed into goes with it
         if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
             self.cls, self.open = self.held_order, self.held_order is not None
 
@@ -1962,6 +2096,29 @@ class DeedTurn:
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
         self.current = s
+        if self.seen_trail:  # (field c) "You look… tired.": the piece after the trail goes with it
+            self.seen_trail = False
+            if len(s.split()) <= 4 and not s.strip().endswith("?"):
+                return "", True, ""
+        if appears(s):  # (field c) no photo came this turn: how they look is not hers to say
+            self.seen_trail = bool(_APPEARS_TRAIL.search(s))
+            if self.seen_said:
+                return "", True, ""
+            self.seen_said = True
+            text, tone = _pick(SEEN_LINES["look" if self.signal.look_on else "plain"], self.signal)
+            held_before = " ".join(x for x in (self.waiting, self.done_word, self.echo) if x)
+            self.waiting = self.done_word = self.echo = None
+            return (held_before + " " + text).strip(), True, tone
+        if self.past is not None and past_claim(s) or self.capable is not None and capable_claim(s):
+            # (field a, b) her yes: the line, and nothing of hers after it
+            self.waiting = self.done_word = self.echo = None
+            if self.past in CAN_DO and past_claim(s):
+                text, tone = line_for(self.past, self.his, self.signal)
+            else:
+                text, tone = _pick(PAST_LINES[self.past] if self.past is not None and past_claim(s) else CAPABLE_LINES[
+                    "photo_look" if self.capable == "photo" and self.signal.look_on else self.capable], self.signal)
+            self.said, self.done = text, True
+            return text, True, tone
         if self.held_order is None and self.given and values_given(s, self.given) and (
                 self.back_live is not None or (_HANDS_BACK.search(s) and not _NOW_WORD.search(s))):
             self.waiting = None  # (#20) his own value handed back: true, and his

@@ -100,7 +100,7 @@ struct NeedsYouWatchList: View {
             if model.items.isEmpty { Text("Nothing waits on you.") }
             ForEach(model.items, id: \.id) { item in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.title).font(.footnote).lineLimit(1)
+                    Text(item.title).font(.footnote).lineLimit(3)  // the person reads what they answer (swiftui-pro round 1; was 1)
                     if let status = status(item) {
                         Text(status).font(.caption2).foregroundStyle(.secondary)
                     }

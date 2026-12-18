@@ -310,7 +310,7 @@ python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/Model
 ## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
 On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
 `swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
@@ -560,7 +560,7 @@ A single try write([...]) (unverified) dictionary literal with many nested `??` 
 ## F-build-101 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
 Tried: `lock.lock()` and `lock.unlock()` inside `public func screen(_ text: String) async` in AmikaCore/Sources/AmikaCore/CrisisScreen.swift. Error from `swift build` on Linux: `error: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead`. Worked: a synchronous care(for:) (unverified) that runs the work inside a locked { } (unverified) helper; `screen` calls it.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"],"missed":["2026-12-12 known_failure"]} -->
 
 ## F-build-102 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
 Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: [Float] = [], half: [UInt16] = [], full: [Float] = [], rows: Int, cols: Int, group: Int = 0` on one line. The check_all run (AmikaCore swift test) failed with `error: return from initializer without initializing all stored properties` (note: 'self.cols' not initialized, 'self.rows' not initialized).
@@ -1191,3 +1191,33 @@ After round 32, TurnDoor.Screened.of takes modelRead:, and ways-in's IntentDoorT
 `bash .github/scripts/check_all.sh` on the lead: the Python part is about 350 s (Bridge 3704 tests), the Swift AmikaCore part is about 110 s (2886 to 2904 tests in 523 to 525 suites). It ends with `ALL PASSED` and `exit=0` in its log. Run one gate at a time to a fresh log.
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57066 tool","ca86516d:L57109 tool","ca86516d:L57636 tool"],"by":["claude-code"]} -->
+
+## F-build-2700 Swift closures with explicit arguments cannot use $0
+In BodyRigTests.swift a closure with explicit arguments used `$0` and failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments; did you mean 'p'?` (BodyRigTests.swift:175). Name the parameter instead ({ f in ... } (unverified)).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L889 tool","f14b39fe:L899 agent"],"by":["claude-code"]} -->
+
+## F-build-2701 AliveManifest.swift CodingKeys: a case list line without a trailing comma fails the build
+Tried: a CodingKeys edit that put `case fullBody = "full_body" sequences, emotions, credits` on one line after `layers,`. Result: `error: expected identifier after comma in enum 'case' declaration` and `consecutive declarations on a line must be separated by ';'` from swift build. Worked: one `case` per line (case schema, ... layers, sequences, emotions, credits (unverified) then `case fullBody = "full_body"`), after which `swift build` printed `Build complete!`.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1365 tool","f14b39fe:L1370 tool","f14b39fe:L1375 tool"],"by":["claude-code"]} -->
+
+## F-build-2702 check_all's evals step fails on a binary older than a comment-only source edit
+check_all.sh's evals step failed with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/ArmSkin.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. The source edit had only changed a comment, and `swift build --product amika-phone-turn` printed `Build of product 'amika-phone-turn' complete!` without relinking (binary timestamp unchanged). What worked: `rm .build/debug/amika-phone-turn`, then the rebuild, then the gate rerun passed (evals 411 passed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2250 tool","f14b39fe:L2279 agent","f14b39fe:L2285 tool","f14b39fe:L2290 agent","f14b39fe:L2302 tool"],"by":["claude-code"]} -->
+
+## F-build-2703 AmikaCore swift test filter accepts alternation
+Run from AmikaCore/ on Linux after `export PATH=/opt/swift/usr/bin:$PATH`: `swift test --filter "BodyClip|BodyRig|ArmSkin|Alive|ArtPack"` ran 161 tests in 21 suites and all passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3568 tool"],"by":["claude-code"]} -->
+
+## F-build-2704 Alive-body Compile 50119673724: preparingForDisplay() is unavailable on watchOS
+Compile 50119673724 on claude/v15-alive-body at 975fe41d: apple failed with `/Users/runner/work/Amika-Watch/Amika-Watch/Shared/AliveBodyView.swift:230:31: error: 'preparingForDisplay()' is unavailable in watchOS`, which broke the iPhone, Watch and device builds (core-mac passed). Fixed in 6aaf8c3e so the call no longer compiles on watchOS.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3759 tool","f14b39fe:L3765 agent"],"by":["claude-code"]} -->
+
+## F-build-2705 AliveConditions is not in scope in AmikaPhoneApp.swift
+Compile 50123752469 on claude/v15-alive-body at 6aaf8c3: `AmikaPhone/AmikaPhoneApp.swift:26:37: error: cannot find 'AliveConditions' in scope`. Worked: `SpeaksFirstPhone.careHolds` in AmikaPhone/Interaction/HeartRelay.swift (a static var returning `AliveConditions.care(ledger: book.ledger)`), which `AliveCareSource.reading` now calls; fixed in 21e11114. Watch and core-mac built in that run.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3786 tool","f14b39fe:L3792 agent","f14b39fe:L3798 agent"],"by":["claude-code"]} -->

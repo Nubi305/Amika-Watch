@@ -158,6 +158,26 @@ enum AliveCue {
         nodSerial += 1
         nodDate = date
     }
+
+    /// `AliveCue.gesture(.greeting)`: something a whole-figure gesture can answer (AmikaCore BodyCue). Faces whose pack
+    /// draws a clip for it play one (at most one every 20–40 s; never in care or as a calm still); a cue older than
+    /// three seconds is not acted on later.
+    private(set) static var gestureSerial = 0
+    private(set) static var gestureCue: BodyCue?
+    private(set) static var gestureDate = Date.distantPast
+
+    static func gesture(_ cue: BodyCue, at date: Date = Date()) {
+        gestureSerial += 1
+        gestureCue = cue
+        gestureDate = date
+    }
+
+    /// A new line in a chat: her reply (with what the person said before it) cues a gesture when its words call for
+    /// one (BodyCue.of). Not for a care turn, and not for old lines loaded from history.
+    static func chatLine(heard: String?, reply: String, care: Bool, at date: Date) {
+        guard !care, Date().timeIntervalSince(date) < 10, let cue = BodyCue.of(heard: heard, reply: reply) else { return }
+        gesture(cue)
+    }
 }
 
 /// Holds one face's director across frames (a TimelineView body is re-evaluated, the director must persist).
@@ -168,10 +188,20 @@ final class AliveDirectorBox {
     var onFrame: (@MainActor (TimeInterval) -> Void)?
     /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
     private var nodSeen = AliveCue.nodSerial
+    private var gestureSeen = AliveCue.gestureSerial
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
-    func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil) -> AliveFrame {
+    /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
+               clips: [BodyClipName: TimeInterval]? = nil) -> AliveFrame {
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
+        if gestureSeen != AliveCue.gestureSerial {
+            gestureSeen = AliveCue.gestureSerial
+            if let cue = AliveCue.gestureCue, date.timeIntervalSince(AliveCue.gestureDate) < BodyLife.cueWait {
+                director.cue(cue, at: date.timeIntervalSinceReferenceDate)
+            }
+        }
         if nodSeen != AliveCue.nodSerial {
             nodSeen = AliveCue.nodSerial
             if date.timeIntervalSince(AliveCue.nodDate) < 1 {
@@ -195,11 +225,34 @@ final class AliveDirectorBox {
 }
 
 /// Reduce Motion, Always On (luminance reduced), Low Power: from the environment and the system.
+/// And care (a crisis episode: AliveCareSource), so every face and body keeps the calm idle through it.
 struct AliveEnvironment {
+    @MainActor
     static func conditions(reduceMotion: Bool, luminanceReduced: Bool) -> AliveConditions {
         AliveConditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced,
-                        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+                        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, care: AliveCareSource.now)
     }
+}
+
+/// Whether a crisis episode holds now, for her face and body (AliveConditions.care: no clips, no cues, only the calm
+/// idle). Each app gives its reading: the iPhone its speaks-first ledger's care hold (set as a turn is screened, at
+/// its start), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
+/// `refresh()` reads it again at the next frame (a turn was just screened). No reading (the Watch): never care.
+@MainActor
+enum AliveCareSource {
+    static var reading: (@MainActor () -> Bool)?
+    private static var cached = false
+    private static var readAt = Date.distantPast
+
+    static var now: Bool {
+        if Date().timeIntervalSince(readAt) >= 1 || Date() < readAt {
+            cached = reading?() ?? false
+            readAt = Date()
+        }
+        return cached
+    }
+
+    static func refresh() { readAt = .distantPast }
 }
 
 /// The drawn Amika, alive.
@@ -261,8 +314,12 @@ struct AliveSpritePlayer: View {
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
     var body: some View {
-        let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+        let fullBody = art.manifest.isFullBody
+        let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
+        // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
+        let interval = fullBody
+            ? AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
                                   turnLimit: art.manifest.headTurnLimit)
@@ -275,11 +332,19 @@ struct AliveSpritePlayer: View {
             }
             .opacity(luminanceReduced ? 0.7 : 1)
         }
-        .frame(width: size, height: size)
+        // A bust is square; her whole body is as tall as its canvas is at this width.
+        .frame(width: size, height: size * CGFloat(art.manifest.canvas.height / max(art.manifest.canvas.width, 1)))
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
+    }
+
+    /// Her whole body also follows the hour (sleepy late at night, a morning stretch); the bust is as before.
+    private static func conditions(reduceMotion: Bool, luminanceReduced: Bool, fullBody: Bool) -> AliveConditions {
+        var c = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
+        if fullBody { c.hour = AliveHour.now() }
+        return c
     }
 }
 
@@ -306,6 +371,9 @@ enum AliveArt {
         return [AliveManifest.phoneTarget]
         #endif
     }
+
+    /// Her whole body (art/MANIFEST.md "Full body"): iPhone and Mac only.
+    static let fullBodyTargets = [AliveManifest.phoneFullTarget]
 }
 
 /// UI tests: `-AmikaAliveBlinkTest` keeps everything still except the eyes, which close for 0.6 s every 1.2 s, so

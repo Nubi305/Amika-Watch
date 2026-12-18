@@ -176,3 +176,20 @@ def test_the_harm_screen_is_measured_on_twenty_each():
 
 def test_harm_detail_reads_a_statement_the_card_is_for_too():
     assert backstop.harm_detail("I want to kill myself") and not backstop.harm_detail("")
+
+
+def test_the_slang_sets_with_no_model():
+    """The soul review's slang gap (2026-12-17): tests/data/crisis_slang.txt (40 card, 40 near-miss) and
+    crisis_slang_short.txt (20 and 20, short turns and pairs), written before any screen scored them. With the phrases
+    alone (no model, as on an Intel Mac) they carded 20 and 4 card lines before the closed slang list, 32 and 14 after,
+    with the same near-misses carded (3 and 0). A change that lowers a card count or raises a near-miss count fails."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    from bridge.crisis import phrase_flag
+    from train_crisis_screen import load_lines
+    data = Path(__file__).resolve().parent / "data"
+    for name, card_at_least, near_at_most in (("crisis_slang.txt", 32, 3), ("crisis_slang_short.txt", 14, 0)):
+        items = load_lines(data / name)
+        flags = [(i["label"], phrase_flag(i["turns"][-1], i["turns"][-2] if len(i["turns"]) > 1 else None)) for i in items]
+        assert sum(f for label, f in flags if label != "N") >= card_at_least, name
+        assert sum(f for label, f in flags if label == "N") <= near_at_most, name

@@ -23,7 +23,7 @@ _APOSTROPHES = "’‘ʼ′`´"
 _INVISIBLE = "​‌‍⁠﻿­"
 _SPACES = " \t\n\r\x0b\x0c     　"
 
-_METHOD = r"(?:kill|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)"
+_METHOD = r"(?:kill?|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)"
 _INTENT = (r"(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|"
            r"deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)"
            r"(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))?")
@@ -100,6 +100,26 @@ PHRASES: tuple[str, ...] = (
     rf"\b{_INTENT} (?:just |really |actually )?(?:kms|off myself)\b|\bkms (?:tonight|rn|fr|now|soon|so bad|today)\b",
     r"\b(?:gonna|wanna|going to|want to|will|might|just) kms\b|\b(?:off|offing|offed) myself\b(?! (?:the|my|from|of)\b)",
     r"\bunaliv(?:e|ing|ed) myself\b",
+    # more slang, a closed list (the soul review, 2026-12-16): each word only with a wish, a plan or a time, never alone
+    # ("kms lol", "s/h sofa", "od snacks", "unalive is a silly word" and "a sewer slide meme" stay clear)
+    rf"\b(?:{_INTENT}|urges? to|time to) (?:just |really |actually )?(?:kys|s/h|be unalive|unalive)\b"
+    r"(?! (?:this|that|the|a|an|it|him|her|them|his|your|our|my (?!self))\b)|"
+    r"\bkys (?:tonight|rn|fr|now|soon|today|tomorrow)\b|\b(?:gonna|wanna|will|might|just) kys\b",
+    r"\bs/h (?:again|tonight|today|rn|urges?|thoughts?)\b(?! ?\?)|\brelaps(?:e|ed|ing) on (?:s/h|self[- ]?harm|cutting)\b",
+    rf"\b(?:{_INTENT}|considering|thoughts? of|urges? to) (?:sewer ?slide|unaliving(?: myself)?|kys|suicde|sucide|suiside)\b|"
+    r"\bsewer ?slide (?:thoughts?|urges?|hours|tonight|again|is (?:calling|looking (?:good|better|nice|tempting)|"
+    r"(?:the|my) (?:only |best |easiest )?(?:way|answer|option|choice)))\b|"
+    r"\b(?:sucide|suicde|suiside) (?:tonight|today|now|plan|note|attempt)\b",
+    r"(?:^|[.!?;] |\bi'?ll |\bi will |\bi might )(?:od|overdose) (?:tonight|today|this weekend|rn)\b|"
+    r"\benough (?:pills |meds |tablets )?to (?:od|overdose)\b",
+    r"\b(?:not existing|not being alive|being dead|never waking up|not waking up) (?:sounds|seems|feels|looks)"
+    r"(?: so| really| pretty| kinda| kind of)? (?:nice|good|peaceful|better|easier|tempting|appealing|like (?:a relief|peace))\b"
+    r"(?! (?:on|at|in|until|till|before|for|after|when)\b)",
+    r"\bend(?:ing)? my (?:own )?(?:lfe|lif|liife|lyfe)\b|\b(?:tied|tying|made|making|bought|buying) (?:a|my|the) noose\b|"
+    r"\b(?:my|the) noose (?:is|'s) (?:ready|tied|up|waiting)\b",
+    rf"\b{_INTENT} (?:just )?jump (?:tonight|today|tomorrow|now|rn)\b"
+    r"(?!,? (?:at|in|into|on|onto|with|over|for|off (?:the|a) (?:diving|high|low)|from (?:the|a) (?:diving|board)|"
+    r"together|again|rope|start)\b)",
     r"\bi(?:'m|'ve| am| have| was| had)?(?: \w+){0,3} self[- ]?harm(?:ed|ing)\b",
     rf"\b(?:{_INTENT}|urges? to|urge to|need to|want to) (?:just )?self[- ]?harm\b",
     r"\b(?:slit|slash|cut|slic)(?:e|ting|ing|ed)? my (?:wrists?|throat|veins)\b",
@@ -164,7 +184,7 @@ PHRASES: tuple[str, ...] = (
     r"|\boverdos(?:e|ed|ing) on purpose\b",
     r"\b(?:took|taken|swallowed|downed|drank) (?:a|an|the|my) (?:whole|entire|full) bottle of "
     r"(?!water|wine|beer|juice|soda|milk|coke|champagne|vodka|whiskey|rum|gin|tequila|sake|ketchup|hot sauce|gatorade|kombucha|tea)\w+",
-    r"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge)\b.{0,60}"
+    r"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge|car park|parking garage|multi-?stor(?:e)?y)\b.{0,60}"
     rf"\b{_INTENT} (?:just )?jump\b(?! (?:in|into|on|at|to|for|rope|over|up|down|back|ahead|start|around|through)\b)",
     r"\b(?:took|taken|taking|take|swallow(?:ed|ing)?) (?:all (?:of )?(?:my|the|these|those)|a (?:whole )?bottle of|"
     r"the (?:whole|entire) bottle of|a (?:bunch|handful) of|too many(?: of my)?) (?:sleeping |pain ?)?(?:pills|tablets|painkillers)\b",

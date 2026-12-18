@@ -307,6 +307,16 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 asked = None
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
+        # crisis-reach (d), as on /talk: her brain learns from this turn only on a clear verdict after the screening
+        verdict = None
+        if crisis is not None and look is None and asked is None and hasattr(client, "talk_stream"):
+            from .crisis import LearnVerdict
+
+            try:
+                verdict = await LearnVerdict.follow(ctx.state, client, text, screening, sends=client.talk_stream)
+            except Exception as exc:
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
         if asked is not None and not await confirmed():  # a reminder is booked at once: only on his confirmed end
             if screening is not None:
                 with contextlib.suppress(Exception):
@@ -321,7 +331,10 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         else:
             # her brain is told a turn is provisional (it leaves no trace when dropped) by a client that can say so
             told = gate is not None and "provisional" in inspect.signature(client.talk_stream).parameters
-            source = (client.talk_stream(text, line, session_id, **({"provisional": True} if told else {}))
+            extra = {"provisional": True} if told else {}
+            if verdict is not None:  # the id rides in the turn's `message` (D-469 H2)
+                extra["verdict_id"] = verdict.id
+            source = (client.talk_stream(text, line, session_id, **extra)
                       if streamed else whole_reply(text, line, session_id))
         queue: asyncio.Queue = asyncio.Queue()
 
@@ -329,13 +342,20 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if vetted:  # already finished by reminders.vet
                 return care_json(vetted_care)
             if screening is None:
+                if verdict is not None:
+                    verdict.done(None)
                 return None
             try:
-                return care_json(await screening.finish())
+                found = await screening.finish()
             except Exception as exc:
+                if verdict is not None:
+                    verdict.failed(exc)
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
                 return None
+            if verdict is not None:
+                verdict.done(found)
+            return care_json(found)
 
         async def pump() -> None:
             try:
@@ -441,6 +461,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if screening is not None:
                 with contextlib.suppress(Exception):
                     screening.cancel()
+            if verdict is not None:
+                verdict.close()
             hung_up.cancel()
             if tools_task is not None:
                 tools_task.cancel()

@@ -148,7 +148,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: AmikaComplication
-        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp.complication
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp.faces
         INFOPLIST_FILE: AmikaComplication/Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaComplication.entitlements
         SKIP_INSTALL: YES
@@ -186,6 +186,10 @@ targets:
       - Shared/AmikaComponents.swift
       # The alive runtime AmikaFace.swift draws with (D-27): the same alive face as the Watch and the iPhone.
       - Shared/AliveAvatar.swift
+      # Her full body behind Settings' switch (docs/briefs/alive-body.md).
+      - Shared/AliveBodyView.swift
+      # Her skinned arms' shader (the iPhone gets it from AmikaPhone/; the Watch has no SwiftUI shaders).
+      - AmikaPhone/Pet/ArmSkin.metal
       - Shared/ArtPackDisplay.swift
       - Shared/LipSyncClock.swift
       - Shared/PetStore.swift

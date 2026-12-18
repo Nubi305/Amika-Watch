@@ -61,7 +61,7 @@ def test_a_watch_bundle_id_outside_the_phone_prefix_fails(repo):
 
 
 def test_a_complication_id_not_under_the_watch_app_fails(repo):  # D-011: Apple rejects it otherwise
-    edit(repo, "project.yml", ".amikawatch.watchkitapp.complication", ".amikawatch.complication")
+    edit(repo, "project.yml", ".amikawatch.watchkitapp.faces", ".amikawatch.faces")
     assert any("AmikaComplication PRODUCT_BUNDLE_IDENTIFIER" in p for p in lint_plists.lint(repo))
 
 

@@ -425,6 +425,8 @@ class DebugResponse(BaseModel):
     openamika_pinned: Optional[bool] = None
     openamika_api_fingerprint: Optional[str] = None
     persona_hash: Optional[str] = None
+    # crisis-reach (d), D-469: counts only (clear, flagged, no_id); None without a crisis screen or a brain that settles
+    crisis_verdicts: Optional[Dict[str, int]] = None
 
 
 class PcStatus(BaseModel):

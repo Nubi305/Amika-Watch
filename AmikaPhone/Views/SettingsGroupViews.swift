@@ -256,6 +256,7 @@ struct CrisisSettingsSection: View {
 
 struct AppearanceSettingsSection: View {
     @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
+    @AppStorage(FullBodySwitch.key) var fullBody = FullBodySwitch.defaultOn
 
     var body: some View {
         Section("Appearance") {
@@ -264,6 +265,9 @@ struct AppearanceSettingsSection: View {
                 ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
             }
             .accessibilityIdentifier("themePicker")
+            // docs/briefs/alive-body.md: her whole drawn body on Home instead of head and shoulders.
+            Toggle(FullBodySwitch.title, isOn: $fullBody)
+                .accessibilityIdentifier("fullBodySwitch")
         }
     }
 }

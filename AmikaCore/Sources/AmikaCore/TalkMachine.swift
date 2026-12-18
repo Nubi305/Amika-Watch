@@ -103,7 +103,7 @@ public enum TalkEvent: Sendable, Equatable {
     case micFault
 }
 
-public struct TalkMachine: Sendable {
+public struct TalkMachine: Sendable, Equatable {
     public static let maxListen: TimeInterval = AudioFormat.maxRecordSeconds
     public static let slowAfter: TimeInterval = 10
     /// After this long with no reply at all, give up and offer Retry (spec 22.5 "Reply timeout"). Longer than the

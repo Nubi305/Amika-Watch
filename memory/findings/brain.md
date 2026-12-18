@@ -23,3 +23,8 @@ Measured on GitHub's Intel test machine (not the user's Mac), 2026-12-03. Time t
 Found by mind-next: the engine's conversation format was Gemma 3's, so Gemma 4 ended its replies before saying anything. mind-next wrote the correct formats for Gemma 4 and Qwen 3.5 and checked them against the model files. It now scores gemma3:4b, Gemma 4 in two sizes and Qwen 3.5 on the test sets, and switches her mind only if one clearly beats gemma3:4b. Results pending.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L32069 agent"],"by":["claude-code"]} -->
+
+## F-brain-23600 Mac brain's crisis hold moves a fact to the turn after next
+With the verdict hold on (D-469 H4), a fact from turn N reaches the prompt of turn N+2, not N+1; turn N's words are in N+1's history. On a made-up 40-turn script: 0 of 39 next-turn prompts missed both the words and the fact; without the hold, 16 carried N's fact. Tests that expected a fact after one turn must change: amika-brain/tests/test_bridge_live.py test_she_remembers_and_delete_all_wipes_her_memory (now three turns), and amika-brain/tests/test_phone_turns_bridge.py (fails check_all; two-turn patch proposed).
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13654 agent","169e526f:L13659 agent","169e526f:L13699 tool","169e526f:L13989 agent","169e526f:L14003 agent"],"by":["claude-code"]} -->

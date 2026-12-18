@@ -53,6 +53,142 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
 - **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power or Reduce Motion while she speaks, otherwise paused.
 
+## Her full body (step 1 of docs/briefs/alive-body.md)
+
+Behind the switch "Show her full body" (FullBodySwitch, off by default until the person's verdict on the preview,
+docs/previews/alive-body-step1.png). AmikaCore draws her as one vector scene (VectorScene.swift, BodyFigure.swift):
+the bust's face shape for shape on a body with a skeleton (BodySkeleton), two-bone reach for arms and legs (TwoBone)
+and springs for twin tails, sleeves and skirt (BodySpring). AliveDirector's BodyLife puts a BodyPose in every
+AliveFrame: breath, weight shifts, idle fidgets in quiet states, a morning stretch, a sleepy late night (the hour is
+passed in, AliveConditions.hour), leaning in while the person speaks, and `attend(x:y:at:)` for a touch (wired to
+gestures in step 2). `AliveConditions.care` (a flagged turn) keeps her body still and soft: no fidget, stretch,
+weight shift or touch glance, only breath and blinks (the app sets it in step 2). Shared/AliveBodyView.swift draws the scene in a Canvas at 60 fps (bodyFrameInterval); calm
+conditions give the body at rest. Framings: BodyFraming.headAndShoulders (the Watch, step 3), .threeQuarter (iPhone
+Home), .full (the Mac); AliveBodyTests checks her head is inside each one, and her hands where they show. Research:
+docs/research/ALIVE_BODY_2026-12.md.
+
+### Her painted full body (step 2)
+
+The person's verdict on the vector preview ("This looks like a third grader") and their approval of a painted full
+body, relayed by the lead: the full body is now a raster pack target, `phone-full` (art/MANIFEST.md "Full body"). The
+art tool frames her head to toe on a tall canvas (`alive.full_body_box`), writes `full_body` (head top, waist, feet)
+and can cut a swaying `skirt` group. AmikaCore: `AliveManifest.fullBody`, `torsoStretch` (a quarter of the breath,
+above the waist), `neckRise` from the waist, `placement(for:frame:)` (the skirt turns with `BodyPose.skirtSwing`),
+`PhoneHomeLayout.fullBodyFrame` (inside the screen at every iPhone size). The apps: `AliveArtLibrary.fullBody`,
+`AliveComposite` draws the body in two halves meeting at the waist, `AliveBodyView` shows the pack when it is there.
+Arms do not move yet (they need pre-rendered clips).
+
+### Her own art on the full body (decision D-2701)
+
+The person's verdict on the step-1 preview: the drawn body is not her. Her likeness comes only from the private art
+pack (D-009), so the pack's manifest can now carry `body` (art/MANIFEST.md "Body"): her joints on the canvas and her
+parts (tails, legs, skirt, torso, arms, hands, head). `BodyJoints.posed` (AmikaCore BodyRig.swift) gives the joints
+the vector body is drawn with; `AliveManifest.BodyRig.transform` turns, stretches and moves each part with its bone,
+the head and torso exactly as the drawn ones; `bodyDrawList` puts the face patches on the head. `AliveBodyView`
+draws that list when the pack has a body and every image is there, else the vector body. `art/bodyrig.py` cuts one
+standing picture plus its joints into the parts. Tested on made-up rigs and drawn stick figures only.
+
+### How far a painted part turns (step 3)
+
+A painted limb is one rigid picture: turned too far it flips or shows its cut ends. `AliveManifest.BodyRig.transform`
+keeps each bone's turn from rest inside these ranges (constants on `AliveManifest.BodyRig`; `bodyrig.py` has the same):
+
+| Part | Range from rest | Measured from |
+| --- | --- | --- |
+| Upper arm | ±35° | its rest direction |
+| Forearm, hand | ±70° | the (limited) upper arm |
+| Head, and the twin tails with it | ±12° | the rest head; the rotation past it is taken back about the moved neck |
+| Skinned arm (`arm_left`, `arm_right`): shoulder | −45° to +20° (negative lifts it away from her) | the painting |
+| Skinned arm: elbow | 0° to +100° (bends it) | the upper arm |
+| Thighs, shins | not limited | the skeleton barely bends them |
+| Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±10) | the waist |
+| Torso | not limited (it is the drawn upper body: a lean of a few degrees) | |
+
+The drawn body is not limited; only the painted parts are. A pose past a limit keeps the part at the limit, so the
+hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverTurnsPastItsLimits`,
+`herHeadNeverTurnsPastTwelveDegrees`).
+
+### Her weight and her gestures (step 5)
+
+Contrapposto, from docs/research/POSE_RULES.md, in `BodyLife` (AmikaCore AliveBody.swift):
+
+- Her weight moves to the other leg (or deeper, or lighter, on the same one) every 2–4 s (slower when sleepy), each
+  time a different share (0.55–1), and never back to both feet: never symmetric. The spring that carries it takes
+  about two seconds.
+- The hip rises on the weight leg: the relaxed hip drops (up to 3 body units) and its knee bends. Her shoulders tilt
+  the other way (up to 1.6°): the shoulder over the weight leg drops. (Before step 5 the shoulders tilted the same way
+  as the hips; the sign is flipped.)
+- Not done: her torso does not lean toward the relaxed side, beyond the shoulder tilt; with a rigid painted torso
+  the waist must meet the skirt.
+- Each arm fidget moves her weight to a leg and holds it there until it ends. A clip holds her weight where it was,
+  so it ends on the idle body as it began.
+
+Gestures are whole-figure clips (`BodyClip.swift`; art/MANIFEST.md "Clips"). The person turned down every arm-only
+gesture, drawn arm sprites included ("they don't look real"), and approved her whole figure redrawn per pose, so:
+
+- A clip's frames take the place of her body while it plays, fading in over the idle body and back out.
+- Her live head (blinks, lip sync, expressions, head turn) is drawn on each frame at its neck point, feathered into
+  the clip's hair and neck: her face stays the pack's and keeps talking while she gestures.
+- What brings one (`BodyCue`): a greeting (wave); a touch or thanks (hand to chest); shy (hair tuck or hands clasped);
+  teased (hair tuck or hands on hips); playful (hands on hips); thinking or asking you back (hand at chin); "I don't
+  know" (shrug). Words come from her reply and what was said before it (`BodyCue.of`, English, whole words);
+  thinking from her state; a touch from `attend`. The iPhone and the Mac cue from each new reply in Chat.
+- At most one every 20–40 s; a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
+  Thinking cues the chin only once she has thought for 1.5 s, once per think.
+- Care: no clip and no cue while care holds, only the calm idle. On the iPhone it is read from the speaks-first ledger
+  (`AliveConditions.care(ledger:)`: `SpeaksFirstLedger.careHold`, from a flagged turn until one read in full and
+  clear), refreshed at each screening; on the Mac, from her last reply in Chat carrying a care notice
+  (`AliveCareSource`).
+- Memory: a clip's frames are decoded a few ahead and dropped once played, in their own cache, at most 64 MB
+  (`ClipFrameCache`, `AliveClipCache`), emptied when the clip ends, when the art reloads and on a memory warning. A
+  frame that will not decode leaves the last good one showing. A pack whose clip is missing a frame file loses that
+  clip whole as it loads (`keepingClips`).
+- On a clip her head is blended by its angle and neck point (never by matrix entries), so it keeps its size.
+- A skinned arm's shader runs only on the box the arm can reach this frame (`ArmSkin.reach`), not the whole screen.
+- Her painted (skinned) arms keep to small sways: shoulder −6…+4°, elbow 0…10° as drawn. Bigger moves are clips.
+
+Tested on Linux in AmikaCore (BodyClipTests, BodyRigFramesTests) and art/test_bodyrig.py, with made-up frames only.
+Not measured: frame time (BodyFrameProbe needs the Compile and a pack with clips), and how it looks on a device. The
+apps' wiring (the feathered head, the cues from Chat) compiles only on the lead's Compile.
+
+### Her skinned arms (step 4)
+
+The person on the rigid-part preview: "Better but the arms are cut off". A rigid upper arm, forearm and hand tear apart
+at the shoulder and elbow once they turn, so a pack may carry each arm as one image, shoulder to fingertips (bone
+`arm_left` / `arm_right`, art/MANIFEST.md "Body"; `art/bodyrig.py --skinned-arms` cuts it). AmikaCore `ArmSkin`:
+
+- Every pixel moves by a blend of three bones (linear blend skinning): the torso (the drawn upper body), the upper
+  arm (a turn about the shoulder, then the torso) and the forearm (a turn about the elbow, then the upper arm); the
+  hand rides the forearm. Weights by where the pixel sits along shoulder → elbow → wrist: the torso's fades out over
+  the first 16 px below the shoulder, the forearm's ramps in over ±34 px across the elbow (smoothstep).
+- The angles are deltas from the painting (zero draws it exactly as painted), found from the pose's joints (the
+  director's IK) and kept in the ranges above: hand on hip is about shoulder −38°, elbow +80°.
+- Drawing is the inverse map, per pixel: three starts (each bone's own inverse), 12 damped steps
+  p ← p + 0.85·M⁻¹(q − T(p)) in the start bone's frame, kept where the residual is under 0.75 px and the painting
+  is opaque; where the arm folds over itself, the start with more forearm weight wins. The plain step
+  p ← p + 0.85·(q − T(p)) found no source for 3,974 of 125,356 pixels of a made-up arm over the whole angle range
+  (3.2%); the bone-frame step finds all of them (ArmSkinTests, art/test_bodyrig.py).
+- The iPhone and the Mac run it in a SwiftUI layer shader (`AmikaPhone/Pet/ArmSkin.metal`, from
+  `ArmSkin.shaderUniforms`; `ArmSkin.shaderInverse` is the same steps in Float and is tested against the Double
+  version). SwiftUI shaders are not on watchOS: the Watch draws the arm unbent with her torso (it shows her bust
+  anyway). Xcode 26 ships the Metal toolchain separately: `.github/scripts/metal_toolchain.sh` downloads it on a
+  runner that lacks it.
+- Parity: `Fixtures/arm-skin.json` (forward and inverse maps for 20 angle pairs) and the skinned right arm in
+  `Fixtures/body-rig-frames.json`; art/test_bodyrig.py recomputes both. `render` bends skinned arms the same way.
+- Frame time on a device or the simulator: not measured (BodyFrameProbe runs in the Compile's probe, with the drawn
+  body and no art).
+
+### Previewing a pack as the apps draw it (step 3)
+
+`python art/bodyrig.py render --manifest <pack manifest> --parts <pack folder> --out art/out/body_frames` writes one
+PNG per pose. The poses are AmikaCore's own (BodyRigFrames JSON, by default
+`AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json`: raised hands, a morning stretch, a happy bounce, talking,
+and a frame pushed past every limit). For each pose the part moves and the face patches (riding the last head part)
+are computed in Python the way `BodyRig.transform` and `bodyDrawList` do; art/test_bodyrig.py checks every transform
+and opacity against the numbers Swift wrote (within 1e-6). To refresh the fixture after a rig change, run
+`AMIKA_BODY_RIG_FRAMES=/abs/path.json swift test --filter BodyRigFrames` and copy the file over it. Paths are checked
+(D-009): the pack and the frames out stay in art/private/, art/out/ or outside the repository.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

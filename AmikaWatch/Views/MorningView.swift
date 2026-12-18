@@ -68,10 +68,9 @@ struct MomentsHomeRow: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { moments.wristRaised() }
         }
-        .sheet(isPresented: Binding(get: { moments.presented != nil }, set: { if !$0 { moments.dismiss() } })) {
-            if let push = moments.presented {
-                NavigationStack { MomentSheet(push: push) }
-            }
+        // `item:` keeps the moment on the sheet while it slides away; an `if let` inside went blank (swiftui-pro round 3).
+        .sheet(item: Binding(get: { moments.presented }, set: { if $0 == nil { moments.dismiss() } })) { push in
+            NavigationStack { MomentSheet(push: push) }
         }
     }
 }

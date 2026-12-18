@@ -2,6 +2,7 @@
 // the watchOS complication, the iPhone app, the iPhone widgets and the Live Activity.
 // What each state looks like and how it moves is decided in AmikaCore (Pet.swift, tested on Linux); this only draws it.
 import SwiftUI
+import os
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -517,10 +518,17 @@ struct AmikaAvatar: View {
 }
 
 enum AmikaArt {
+    /// What the catalog was found to hold, by name: the catalog never changes while the app runs, and the PNG avatar
+    /// asks up to 20 times a second (swiftui-pro round 1; each ask was an asset-catalog lookup on main).
+    private static let known = OSAllocatedUnfairLock(initialState: [String: Bool]())
+
     /// True when the app's asset catalog has this image (none ship yet: generated art comes from another session).
     static func has(_ name: String) -> Bool {
         #if canImport(UIKit)
-        return UIImage(named: name) != nil
+        if let found = known.withLock({ $0[name] }) { return found }
+        let found = UIImage(named: name) != nil
+        known.withLock { $0[name] = found }
+        return found
         #else
         return false
         #endif

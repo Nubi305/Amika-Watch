@@ -43,7 +43,16 @@ final class PhoneModel {
     private(set) var urlWarning: String?
     private(set) var digest: DigestResponse?
     private(set) var digestError: String?
-    private(set) var chat: [ChatLine] = [] { didSet { wiring.chatChanged(chat) } }
+    private(set) var chat: [ChatLine] = [] {
+        didSet {
+            wiring.chatChanged(chat)
+            // Her new reply, just in: a gesture when its words call for one (AliveCue.chatLine; BodyCue).
+            if chat.count == oldValue.count + 1, let line = chat.last, line.fromAmika, oldValue.last?.id != line.id {
+                let heard = chat.dropLast().last { !$0.fromAmika }?.text
+                AliveCue.chatLine(heard: heard, reply: line.text, care: line.care != nil, at: line.at)
+            }
+        }
+    }
 
     /// speaks-first: her lines that have rung go into Chat at their ring time, in order, once each (no turnId: the turn
     /// door never hands one back as a reply).
@@ -163,6 +172,7 @@ final class PhoneModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
         }
+        ticker?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") { seedCrisisForUITest() }
@@ -942,6 +952,8 @@ final class PhoneModel {
     @ObservationIgnored var petDigestAt = Date()
     @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
     @ObservationIgnored var petActivityContent: PetActivityContent?
+    /// The last Live Activity update or end sent; the next waits for it, so they land in order (swiftui-pro round 3).
+    @ObservationIgnored var petActivityChain: Task<Void, Never>?
 
     // MARK: - v1.5 streaming (streaming piece; logic in the extension at the end of this file)
 
