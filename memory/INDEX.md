@@ -1291,7 +1291,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
   - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
-- `findings/art.md`: 20 findings
+- `findings/art.md`: 21 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -1312,6 +1312,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-17 FLUX.2 Klein 4B re-poses her whole figure naturally on CPU (~5.5 min); arm-only inpainting never looked real
   - F-art-18 Gesture clips: RIFE ghosts far arm moves; Klein may move the other arm
   - F-art-19 Klein in-betweens follow a red arm guide when the prompt names positions, not the gesture
+  - F-art-20 Guided Klein in-betweens leave the old arm unless it is painted out first
 - `findings/brain.md`: 5 findings
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)

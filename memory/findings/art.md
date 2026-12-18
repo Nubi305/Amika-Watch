@@ -113,3 +113,9 @@ FLUX.2 [klein] 4B draws a true halfway arm pose when the idle drawing carries a 
 Why: Tested pose guides for her gesture in-betweens after Klein kept jumping to the finished pose
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-20 Guided Klein in-betweens leave the old arm unless it is painted out first
+With only a red guide line over the idle drawing, FLUX.2 [klein] drew the new arm along the line but kept her original hanging forearm and hand at her thigh, so the hair tuck's stomach and collarbone frames (and the first wave frames) had two arms on one side. Fixed by painting the moving arm out of the idle drawing before drawing the guide: skin near the idle shoulder-elbow-wrist line plus its outline and hand, filled with OpenCV Telea from the hair and skirt around it; Klein redraws the fill cleanly. A skin-area check did not tell bad frames from good (1.25 to 1.27 against 1.19 to 1.27 of the idle frame), so every frame is checked by eye.
+Why: The user saw two arms on one side in the first guided hair clip
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
