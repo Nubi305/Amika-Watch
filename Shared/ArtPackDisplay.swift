@@ -136,19 +136,48 @@ struct AliveArtSet {
     }
 }
 
-/// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time.
+/// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time. Bounded
+/// by the pack (clip frames go through AliveClipCache instead); emptied on reload and on a memory warning (the next
+/// draw decodes what it needs again).
 @MainActor
 enum AliveImageCache {
     private static var images: [String: AmikaPlatformImage] = [:]
 
     static func image(at url: URL) -> AmikaPlatformImage? {
         if let image = images[url.path] { return image }
+        AliveMemoryWarning.watch()
         guard let image = AmikaPlatformImage(contentsOfFile: url.path) else { return nil }
         images[url.path] = image
         return image
     }
 
+    /// How many images it holds (tests).
+    static var count: Int { images.count }
+
     static func clear() { images.removeAll() }
+}
+
+/// On a memory warning (iPhone), her decoded art goes: the pack images and the playing clip's frames. Watched from
+/// the first decode; watchOS and the Mac have no such notification here.
+@MainActor
+enum AliveMemoryWarning {
+    private static var watching = false
+
+    static func watch() {
+        guard !watching else { return }
+        watching = true
+        #if canImport(UIKit) && !os(watchOS)
+        _ = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil,
+                                                   queue: .main) { @Sendable _ in
+            MainActor.assumeIsolated { clearAll() }
+        }
+        #endif
+    }
+
+    static func clearAll() {
+        AliveImageCache.clear()
+        AliveClipCache.clear()
+    }
 }
 
 /// The art the alive players draw on this device. Reloaded when a pack is committed or deleted.

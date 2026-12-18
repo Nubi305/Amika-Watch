@@ -140,7 +140,8 @@ gesture, drawn arm sprites included ("they don't look real"), and approved her w
   clear), refreshed at each screening; on the Mac, from her last reply in Chat carrying a care notice
   (`AliveCareSource`).
 - Memory: a clip's frames are decoded a few ahead and dropped once played, in their own cache, at most 64 MB
-  (`ClipFrameCache`, `AliveClipCache`), emptied when the clip ends, when the art reloads and on a memory warning. A
+  (`ClipFrameCache`, `AliveClipCache`), emptied when the clip ends, when the art reloads and on a memory warning. The
+  pack's other images (`AliveImageCache`) are emptied on a memory warning too (`AliveMemoryWarning`). A
   frame that will not decode leaves the last good one showing. A pack whose clip is missing a frame file loses that
   clip whole as it loads (`keepingClips`).
 - On a clip her head is blended by its angle and neck point (never by matrix entries), so it keeps its size.

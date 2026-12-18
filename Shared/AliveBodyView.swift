@@ -219,10 +219,9 @@ enum BodySprites {
 @MainActor
 enum AliveClipCache {
     private static var cache = ClipFrameCache<AmikaPlatformImage>()
-    private static var watching = false
 
     static func frame(clip: String, index: Int, files: [String], folder: URL) -> AmikaPlatformImage? {
-        watchMemory()
+        AliveMemoryWarning.watch()
         return cache.frame(clip: clip, index: index, files: files) { file in
             guard let image = AmikaPlatformImage(contentsOfFile: folder.appendingPathComponent(file).path) else { return nil }
             #if canImport(UIKit)
@@ -247,16 +246,8 @@ enum AliveClipCache {
         if cache.clip != nil { cache.clear() }
     }
 
-    private static func watchMemory() {
-        guard !watching else { return }
-        watching = true
-        #if canImport(UIKit) && !os(watchOS)
-        _ = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil,
-                                                   queue: .main) { @Sendable _ in
-            MainActor.assumeIsolated { AliveClipCache.clear() }
-        }
-        #endif
-    }
+    /// Whether it holds a clip's frames (tests).
+    static var holdsFrames: Bool { cache.clip != nil }
 }
 
 /// Draws a VScene into a Canvas, `view` (design units) fitted into `size`.
