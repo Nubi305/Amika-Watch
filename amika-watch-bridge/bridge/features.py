@@ -58,6 +58,7 @@ FEATURES: list[str] = [
     "bridge.avatar",  # GET /avatar-state
     "bridge.feedback",  # POST /feedback, kept 30 days
     "bridge.data_lifecycle",  # DELETE /data, daily 03:00 purge, backup reminder
+    "bridge.hands.routes",  # the Mac tool host: /hands/tools, /hands/call, /hands/answer, /hands/presence, /mcp
     "bridge.gpu_guard",  # bridge-ops: heavy routes wait while the GPU is too hot or full (spec 17.4); inside LAN-only
     "bridge.ops",  # GET /debug, LAN-only guard, file permissions, API key reload
     "bridge.discovery",  # Bonjour _amika._tcp

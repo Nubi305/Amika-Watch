@@ -233,8 +233,21 @@ class Client:
         self._thread = threading.Thread(target=self.loop.run_forever, daemon=True, name="amika-brain-test-client")
         self._thread.start()
         self.aio = self.run(_build(lambda: socketio.AsyncClient(reconnection=False)))
-        for name in ("begin", "surface_done", "deep_done", "error", "end"):
+        for name in ("begin", "surface_done", "deep_done", "error", "end", "soul_proposal"):
             self.aio.on(name, self._keep(name))
+        # The Bridge's `screen` (bridge/openamika_live.py), made up: the texts it reads, and the words that flag
+        # (`screen_flags`); `screen_on` False answers as a Bridge with no screen does.
+        self.screened: list[str] = []
+        self.screen_flags: tuple[str, ...] = ()
+        self.screen_on = True
+
+        async def screen(data=None):
+            text = str((data or {}).get("text") or "")
+            self.screened.append(text)
+            if not self.screen_on:
+                return {"screened": False}
+            return {"screened": True, "flagged": any(w in text.lower() for w in self.screen_flags)}
+        self.aio.on("screen", screen)
         self.run(self.aio.connect(url, transports=["websocket"], wait_timeout=5))
         self.sio = _Calls(self)
 
@@ -255,7 +268,7 @@ class Client:
         return [name for name, _ in self.events]
 
     def say(self, text: str, turn_id: str, context: str = "", wait: bool = True, keep: bool = True,
-            image: Optional[str] = None, verdict_id: Optional[str] = None) -> list[tuple[str, dict]]:
+            image: Optional[str] = None, verdict_id: Optional[str] = None, **fields) -> list[tuple[str, dict]]:
         """One whole turn as the Bridge runs it: message, wait for `end`, then protect and speech_done. `image`: a
         Look's photo (base64 JPEG). `verdict_id`: the Bridge's crisis verdict follows for this turn (D-469)."""
         self.events.clear(); self.times.clear(); self.ended.clear()
@@ -264,6 +277,7 @@ class Client:
             message["image"] = image
         if verdict_id is not None:
             message["verdict_id"] = verdict_id
+        message.update(fields)  # more of what the Bridge sends (person_turn)
         self.sio.emit("message", message)
         if wait:
             assert self.ended.wait(10), f"no end: {self.names()}"

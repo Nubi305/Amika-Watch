@@ -25,6 +25,8 @@ struct ChatLine: Identifiable, Equatable {
 @MainActor
 @Observable
 final class PhoneModel {
+    /// SOUL.md: a change she proposed by talking, waiting for the Save card or their yes (PhoneSoul.talk).
+    var soulProposal: SoulProposal?
     /// What the Bridge field holds. Empty until he pairs or saves one: the example address is hint text only
     /// (BridgePairing.hint), never an address a request goes to.
     var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? ""
@@ -506,6 +508,7 @@ final class PhoneModel {
                 if case .look(let side) = SpokenRequest.route(request.text) {
                     // A Watch Look holds the turn door as a Watch Talk does (36-3). No screen: SpokenRequest.route makes
                     // a Look only of a fixed command ("look at me"), nothing of his own to read.
+                    self.soulTurnBegan()  // a Look is a turn of theirs: a waiting soul proposal does not outlive it
                     self.watchTurns.begin(request.id, now: Date())
                     defer { self.watchTurns.end(request.id) }
                     await answerWithLook(id: request.id, sessionId: request.sessionId, camera: side)
@@ -567,6 +570,7 @@ final class PhoneModel {
                     await AmikaNotifications.shared.requestLook(ask)
                     return
                 }
+                self.soulTurnBegan()  // the Watch's Look button: a turn of theirs, counted for SOUL.md
                 self.watchTurns.begin(ask.id, now: Date())  // the Watch's Look button holds the turn door too (36-3)
                 defer { self.watchTurns.end(ask.id) }
                 if await lookAsHerTurn(ask) { return }  // docs/LOOK.md: she answers, in her voice
@@ -675,6 +679,7 @@ final class PhoneModel {
         guard !gone(id) else { return }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
+        soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }
@@ -752,6 +757,7 @@ final class PhoneModel {
         guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: text) }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
+        soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         await screenFirst(id, text).value  // told before her first word (round 32-5)
@@ -1151,6 +1157,10 @@ extension PhoneModel {
         // 46-2: a second Delete All while one runs (launch + Settings): the wipe ends with the last. 48-2: only the
         // first sets the start, so a line he typed during run 1 is not made "before" by run 2.
         watchDoor.wipeBegins(at: Date())
+        // SOUL.md (the lead's review 2): a proposal waiting for their yes or the Save card goes now, card included,
+        // so nothing of it can be written onto the soul Delete All puts back.
+        PhoneSoul.talk?.forget()
+        soulProposal = nil
         let background = DeleteAllBackgroundTask()
         defer {
             if watchDoor.wipeEnds() {  // the last run; 49-3: the door lets the dropped talks go (bounded)
@@ -1717,6 +1727,7 @@ extension PhoneModel {
         busyNotice.turnTaken()  // a turn is taken: the notice from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
+        soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
         defer { intentTurns[id] = nil }
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
@@ -1862,10 +1873,20 @@ extension PhoneModel {
         PhonePocket.shared.screened(id, ms: timed?.ms, late: timed?.late ?? true)
     }
 
+    /// SOUL.md (the lead's review 3): a turn of theirs began, from any source (the iPhone, the Watch, a Look): counted,
+    /// so a proposal lives one turn; the card of one no tap can save any more goes.
+    private func soulTurnBegan() {
+        guard let talk = PhoneSoul.talk else { return }
+        talk.began()
+        if soulProposal != nil, !talk.isLive(tap: true) { soulProposal = nil }
+    }
+
     /// A stop phrase took the turn (StopPhrase): her voice stops, a short haptic here, and on a Watch turn the end of a
     /// stopped turn (StopEnding), which the Watch already takes as Stop. Nothing is shown in Chat or kept.
     private func endTalkQuietly(_ stop: StopPhrase.Outcome, id: String, sessionId: String, fromWatch: Bool) {
         PhoneBrain.shared.untimed(id)
+        PhoneSoul.talk?.forget()  // the lead's review 3: a stop phrase ends a waiting soul proposal; "yes" after it saves nothing
+        soulProposal = nil
         if streaming.isBusy { stopAmika() }
         if fromWatch {
             connectivity.send(.talkReply(StopEnding.watchMessage(stop, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970)))
@@ -1946,6 +1967,8 @@ extension PhoneModel {
         // backstop's verdict after TurnVerdicts.replyWait, and its own is kept for the turn when it comes.
         let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: Delete All during the screen books nothing
+        // AGENT.md (the lead's review 2): an App Intent turn (Shortcuts, Siri) never answers what waits for their yes.
+        if intentTurns.index(forKey: id) != nil { PhoneHands.shared.notTheirs.insert(id) }
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
@@ -1974,7 +1997,32 @@ extension PhoneModel {
                                       careShown: verdict?.showsCard == true, herMindReady: herReady, herTurnReady: herMind.turn != nil)
         let careFirst = route.careFirst
         let awayLine = route.line
+        // SOUL.md by talking (PhoneSoul, docs/briefs/soul.md): only their own words (`heard`) propose a change; their
+        // next closed yes or the Save card saves it. A flagged turn is crisis care's and never edits her soul. An App
+        // Intent turn (Shortcuts, Siri: not spoken or typed by them here) never proposes or saves, and any turn the soul
+        // talk does not take (hands, the Mac) drops a waiting proposal (the lead's review).
+        let fromIntent = intentTurns.index(forKey: id) != nil
+        if handsLine != nil || route.path == .mac || fromIntent {
+            PhoneSoul.talk?.forget()
+            soulProposal = nil
+        }
         guard route.path != .mac else { return false }
+        // The lead's review 2: before a line is proposed, the whole screen here reads their words and the line itself
+        // (CrisisScreen.flags, the card's switch aside); either flagged: crisis care's turn, never an edit.
+        var soulFlagged = verdict?.kind == "crisis"
+        if handsLine == nil, !fromIntent, !soulFlagged, PhoneSoul.talk != nil, let line = SoulTalk.lineFor(heard) {
+            let said = line.replacingOccurrences(of: "{user_name}", with: "you"), screen = PhoneCrisisScreen.shared
+            soulFlagged = await Task.detached { screen.flags(heard) || screen.flags(said) }.value
+            guard !gone(id) else { brain.untimed(id); return true }
+        }
+        if handsLine == nil, !fromIntent, let answer = PhoneSoul.talk?.turn(heard, flagged: soulFlagged) {
+            brain.untimed(id)
+            soulProposal = PhoneSoul.talk?.pending
+            if answer == Soul.savedReply { herMind.soulChanged() }
+            relay(await onPhone(TalkResponse(text: answer, avatarState: "talking"), id: id, userText: heard, original: nil),
+                  id: id, sessionId: sessionId)
+            return true
+        }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
         // her model unloaded here too.

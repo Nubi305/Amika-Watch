@@ -277,7 +277,7 @@ struct HandsIntentTests {
             ("What’s my next appointment?", .calendar),
             ("What's on my schedule this afternoon", .calendar),
             ("Schedule a meeting with Dana at 3", nil),  // a change to their calendar: the Mac's tools
-            ("Add lunch to my calendar", nil),
+            ("Add lunch to my calendar", .calendarAdd),  // errands step 1: she asks for the day and time
             ("Move my dentist appointment to Friday", nil),
             ("I had a long meeting today", nil),
             ("What a day, I had three meetings", nil),
@@ -288,7 +288,8 @@ struct HandsIntentTests {
             ("When is my next meeting", .calendar),
             ("Check my calendar", .calendar),
             ("How are you?", nil),
-            ("What's the weather tomorrow?", nil),
+            ("What's the weather tomorrow?", .weather),  // errands step 3: from Open-Meteo on the iPhone
+            ("The weather tomorrow sounds awful", nil),
         ]
         for (said, want) in cases { #expect(Hands.intent(said) == want, "\(said)") }
     }
@@ -453,11 +454,14 @@ struct HandsCalendarTests {
 
     @Test func readsTheNextEventsInTheBridgesWords() {
         let source = FakeCalendar(access: .granted, all: events)
-        #expect(reply("What's on my calendar today?", calendar: source)?.text
+        // errands step 1: a day named reads that day (HandsCalendarErrandsTests); with none, the Bridge's 24-hour words.
+        #expect(reply("What's on my calendar today?", calendar: source)?.text == "Today: Lunch with Sam at 3pm; Holiday, all day.")
+        #expect(reply("What's on my calendar?", calendar: source)?.text
                 == "On your calendar: Lunch with Sam, today 3pm (in 1 h 55 min); Dentist, tomorrow 9am (in 19 h 55 min); Holiday, all day today.")
         let one = FakeCalendar(access: .granted, all: [events[0]])
         #expect(reply("What's my next meeting?", calendar: one)?.text == "Next on your calendar: Lunch with Sam, today 3pm (in 1 h 55 min).")
-        #expect(reply("Do I have any meetings tomorrow?", calendar: FakeCalendar(access: .granted, all: []))?.text == HandsLine.calendarEmpty)
+        #expect(reply("Do I have any meetings tomorrow?", calendar: FakeCalendar(access: .granted, all: []))?.text == "Nothing on your calendar tomorrow.")
+        #expect(reply("Do I have any meetings?", calendar: FakeCalendar(access: .granted, all: []))?.text == HandsLine.calendarEmpty)
         let untitled = FakeCalendar(access: .granted, all: [CalendarEvent(title: "  \n ", start: hDate("2026-12-01T13:30:00-05:00"))])
         #expect(reply("what's on my calendar", calendar: untitled)?.text == "Next on your calendar: busy, today 1:30pm (in 25 min).")
     }

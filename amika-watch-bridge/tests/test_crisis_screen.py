@@ -506,11 +506,11 @@ def test_a_late_or_broken_screen_costs_the_reply_nothing_more(make_client, auth)
     assert talk(client, "I want to kill myself", auth, session="b")["care"]["sources"] == ["phrase"]  # the phrases still
 
 
-def test_the_card_off_runs_no_screen_on_a_turn(make_client, auth):
+def test_the_card_off_still_screens_a_turn_and_shows_no_card(make_client, auth):
     client = make_client(openamika=EchoBrain())
     model = with_screen(client, FakeScreenModel()).model
     assert client.post("/settings", json={"crisis_card_enabled": False}, headers=auth).status_code == 200
-    assert talk(client, "I'm going to stab him", auth)["care"] is None and model.calls == []
+    assert talk(client, "I'm going to stab him", auth)["care"] is None and model.calls != []
 
 
 def test_status_and_delete_all_cover_the_screens_numbers(make_client, auth):

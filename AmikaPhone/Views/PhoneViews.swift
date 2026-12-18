@@ -194,6 +194,17 @@ struct ChatView: View {
                     if !model.liteDraft.isEmpty {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
+                    // SOUL.md: her proposed change, saved only by this tap or their yes (SoulViews.swift)
+                    if let proposal = model.soulProposal {
+                        SoulProposalCard(proposal: proposal, save: {
+                            model.soulProposal = nil
+                            // only while it is live: in time, no turn since, not dropped by Delete All
+                            if PhoneSoul.talk?.savePending(proposal) == true { PhoneHerMind.shared.soulChanged() }
+                        }, discard: {
+                            model.soulProposal = nil
+                            PhoneSoul.talk?.discard()
+                        })
+                    }
                     MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
                     StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
                     if model.showsLite, let reason = model.liteSwitch.reason,

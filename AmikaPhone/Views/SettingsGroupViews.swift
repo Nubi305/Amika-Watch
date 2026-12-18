@@ -56,6 +56,7 @@ struct SettingsGroupScreen: View {
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
+                SoulSettingsSection(model: model)  // SOUL.md and AGENT.md (SoulViews.swift, docs/briefs/soul.md)
             case .privacy:
                 MemorySettingsSection()  // what she remembers: see, fix, forget (MemoryViews.swift)
                 PrivacySettingsSection(model: model)

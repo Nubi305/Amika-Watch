@@ -457,6 +457,8 @@ struct MemoryView: View {
                     .accessibilityIdentifier("memoryExportNote")
                     .listRowBackground(Color.clear)
             }
+            // errands step 2: their lists (facts of kind `list`), apart from her memories of them.
+            MemoryListsSection()
             if !memory.loaded {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             } else if memory.unavailable || memory.entries.isEmpty {

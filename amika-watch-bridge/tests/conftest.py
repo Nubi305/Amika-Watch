@@ -212,6 +212,8 @@ def no_real_home(tmp_path_factory, monkeypatch):
     one, whatever settings it builds."""
     monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
     monkeypatch.setenv("USERPROFILE", os.environ["HOME"])
+    # AGENT.md (bridge/agent_gate.py) is read from the brain's home: the test's own, never the machine's
+    monkeypatch.setenv("AMIKA_BRAIN_HOME", str(tmp_path_factory.mktemp("brain-home")))
 
 
 @pytest.fixture(autouse=True)

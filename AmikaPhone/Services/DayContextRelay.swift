@@ -186,6 +186,13 @@ final class DayContextRelay {
 
     private func refreshCalendar(asked: Bool = false) async {
         guard let model, let settings else { return }
+        // AGENT.md (the lead's review 2): calendar.read off, or ask first (no turn here to ask in, as on the Bridge),
+        // reads nothing and asks iOS for nothing; what was shown goes.
+        guard PhoneSoul.policy().gate("calendar.read") == .run else {
+            calendarLine = nil
+            clearWatch()
+            return
+        }
         let started = gate.epoch
         // EventKit's query is synchronous and can take a while on a full calendar: off the main thread, so a calendar
         // change does not hitch the screen (swiftui-pro round 3, A15).
@@ -245,7 +252,8 @@ final class DayContextRelay {
     }
 
     private func refreshWeather() async {
-        guard let model, settings?.weatherContext == true else {
+        // AGENT.md (the lead's review 3): weather off, or ask first (no turn here to ask in), sends no location
+        guard let model, settings?.weatherContext == true, PhoneSoul.policy().gate("weather") == .run else {
             weatherLine = nil
             weatherSentAt = nil
             location = nil
