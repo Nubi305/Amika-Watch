@@ -283,3 +283,20 @@ Swift in AmikaCore does not have `pySlice` or `pyUpper` (the build fails on them
 The first full gate run on the review 7 change failed in the Bridge: `FAILED tests/test_agent_gate.py::test_the_bridges_reader_gives_what_both_brains_give`. Cause: bridge/agent_gate.py kept its own normalise and did not use the canonical text. Fix: port the canonical normaliser into agent_gate.py; the rerun gave 3817 Bridge tests passed and gate exit 0.
 
 <!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5153 tool","7cf8833f:L5155 agent","7cf8833f:L5160 tool","7cf8833f:L5184 tool","7cf8833f:L5282 tool"],"by":["claude-code"]} -->
+
+## D-75429 Soul patterns read text unchanged: PyRegex(straighten: false)
+Decision: `PyRegex` gets a `straighten` switch (default on, so the memory rules are unchanged). The 11 soul patterns in `Soul.swift` pass `straighten: false`.
+Why: soul.py does not straighten marks; the lead's review 8 (MUST 3a) treats U+02BC as a mark inside a word. Matching Python needed the Swift soul patterns to read text unchanged.
+Rejected: changing memory's shared straightening for all rules, which would change memory behaviour.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6195 agent","7cf8833f:L6196 agent","7cf8833f:L6203 agent","7cf8833f:L6204 tool"],"by":["claude-code"]} -->
+
+## F-parity-75401 Swift String == treats canonically equivalent text as equal
+Swift's `==` on String treats the Hangul jamo pair U+1100 U+1161 and the single character U+AC00 as equal, so a dedupe with `contains` drops the canonical form. Python compares code points. Fix: compare `unicodeScalars.elementsEqual` in `Soul.screenTexts`. Seen while matching soul.py `screen_texts` (review 8).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6226 tool","7cf8833f:L6230 agent","7cf8833f:L6232 tool","7cf8833f:L6237 agent"],"by":["claude-code"]} -->
+
+## F-parity-75402 MemoryRules PyRegex straightens apostrophe marks before matching
+`PyRegex` in `AmikaCore/Sources/AmikaCore/MemoryRules.swift` replaces every apostrophe-like mark (U+2019, U+02BC and others, MemoryRules.marks (unverified)) with ' before matching. Python's soul.py does not, so `suʼicide` matched in Python (['suicide']) and not in Swift (DBG1 []). The ICU regex itself was fine; the wrapper was the cause.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6127 tool","7cf8833f:L6168 tool","7cf8833f:L6180 tool","7cf8833f:L6184 agent"],"by":["claude-code"]} -->
