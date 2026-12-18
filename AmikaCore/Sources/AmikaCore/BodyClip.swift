@@ -105,6 +105,13 @@ extension AliveManifest {
             public var file: String
             /// Frames at 24 fps.
             public var hold: Int
+            /// What lies over her live head in this frame (a hand at her ear, a finger at her chin): a plain PNG of the
+            /// clip's canvas size, mostly clear, drawn after her head and face at the frame's place and opacity.
+            public var front: String? = nil
+
+            public init(file: String, hold: Int, front: String? = nil) {
+                (self.file, self.hold, self.front) = (file, hold, front)
+            }
         }
 
         public struct Neck: Codable, Sendable, Equatable {
@@ -156,6 +163,7 @@ extension AliveManifest {
             if canvas.width <= 0 || canvas.height <= 0 { return "clip \(name): canvas" }
             if neckTrack.count != frames.count { return "clip \(name): neck_track needs one point per frame" }
             for f in frames where !Self.plainName(f.file) || !(1...6).contains(f.hold) { return "clip \(name): frame \(f.file)" }
+            for f in frames where !(f.front.map(Self.plainName) ?? true) { return "clip \(name): front of \(f.file)" }
             for n in neckTrack where !n.x.isFinite || !n.y.isFinite || abs(n.angle) > 45 {
                 return "clip \(name): neck_track"
             }
@@ -171,21 +179,21 @@ extension AliveManifest {
         clips?.first { $0.name == name.rawValue }
     }
 
-    /// The clips whose every frame `exists` (a pack's kept files, checked as it loads): a clip with a missing frame
-    /// is left out whole rather than shown with a hole.
+    /// The clips whose every frame and front `exists` (a pack's kept files, checked as it loads): a clip with a
+    /// missing frame or front is left out whole rather than shown with a hole (or a hand lost under her head).
     public func keepingClips(whereFilesExist exists: (String) -> Bool) -> AliveManifest {
         var m = self
-        m.clips = clips.map { $0.filter { $0.frames.allSatisfy { exists($0.file) } } }
+        m.clips = clips.map { $0.filter { $0.frames.allSatisfy { exists($0.file) && ($0.front.map(exists) ?? true) } } }
         return m
     }
 
-    /// The clip frame `frame` shows (bodyDrawList draws it over the canvas): the clip's name, the frame's index and
-    /// all its frames' files, for the app's ClipFrameCache. nil: no clip plays.
-    public func playingClipFrame(for frame: AliveFrame) -> (clip: String, index: Int, files: [String])? {
+    /// The clip frame `frame` shows (bodyDrawList draws it over the canvas, its front over her head): the clip's
+    /// name, the frame's index and all its frames, for the app's ClipFrameCache. nil: no clip plays.
+    public func playingClipFrame(for frame: AliveFrame) -> (clip: String, index: Int, frames: [BodyClip.Frame])? {
         guard body != nil, let now = frame.body.clip, let c = clip(now.name), let shown = c.play(elapsed: now.elapsed) else {
             return nil
         }
-        return (c.name, shown.frame, c.frames.map(\.file))
+        return (c.name, shown.frame, c.frames)
     }
 
     /// How long each of the pack's clips plays (the director picks only among these).
@@ -201,7 +209,8 @@ extension AliveManifest {
 /// decoded and kept (the next first to go when over the cap), frames already played are dropped, and another clip
 /// starts it afresh. A frame that will not decode leaves the last good one showing (her figure never flips to the
 /// drawn body for a frame). The app empties it when a clip ends and on a memory warning. Plain Swift, so the cap is
-/// tested on Linux; `Value` is the platform's image.
+/// tested on Linux; `Value` is the platform's images for a frame (the frame and its front, if it has one: `load`
+/// counts both in its bytes).
 public struct ClipFrameCache<Value> {
     public let capBytes: Int
     public let ahead: Int
@@ -220,16 +229,16 @@ public struct ClipFrameCache<Value> {
     /// The frames it holds (tests).
     public var indices: [Int] { kept.keys.sorted() }
 
-    /// Frame `index` of clip `name` (whose frames are `files`), decoding with `load` (the image and its decoded bytes,
-    /// or nil when the file will not decode). nil only when no frame of this clip has decoded yet.
-    public mutating func frame(clip name: String, index: Int, files: [String],
-                               load: (String) -> (value: Value, bytes: Int)?) -> Value? {
+    /// Frame `index` of clip `name` (whose frames are `frames`), decoding with `load` (the images and their decoded
+    /// bytes, or nil when a file will not decode). nil only when no frame of this clip has decoded yet.
+    public mutating func frame(clip name: String, index: Int, frames: [AliveManifest.BodyClip.Frame],
+                               load: (AliveManifest.BodyClip.Frame) -> (value: Value, bytes: Int)?) -> Value? {
         if name != clip { clear(); clip = name }
-        guard index >= 0, index < files.count else { return lastGood?.value }
+        guard index >= 0, index < frames.count else { return lastGood?.value }
         for i in kept.keys where i < index { kept[i] = nil }   // played
-        let wanted = Array(index...min(files.count - 1, index + ahead))
+        let wanted = Array(index...min(frames.count - 1, index + ahead))
         for i in wanted where kept[i] == nil {
-            guard let loaded = load(files[i]) else { continue }
+            guard let loaded = load(frames[i]) else { continue }
             // Room for the frame: the furthest ahead go first; the frame being drawn always gets in.
             while bytes + loaded.bytes > capBytes, let far = kept.keys.filter({ $0 > i }).max() ?? (i == index ? kept.keys.max() : nil) {
                 kept[far] = nil

@@ -266,3 +266,9 @@ Why: the lead's cross-session request: the clip's frame must not show without it
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4527 agent","f14b39fe:L4568 agent","f14b39fe:L4588 agent","f14b39fe:L4608 agent"],"by":["claude-code"]} -->
+
+## D-2718 Clip frames carry an optional front occluder drawn after the live head
+BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; ClipFrameCache loads it with its frame and counts its bytes; art/bodyrig.py mirrors it.
+Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her face
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->

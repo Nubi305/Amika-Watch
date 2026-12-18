@@ -264,14 +264,17 @@ struct BodyClipTests {
         // The clip covers the canvas, solid; everything of the idle body under it is gone; the head and face on top.
         #expect(list[clipAt].rect == VRect(x: 0, y: 0, width: 600, height: 1000) && list[clipAt].opacity == 1)
         #expect(list[..<clipAt].allSatisfy { $0.opacity == 0 })
-        let top = list[(clipAt + 1)...]
+        // The frame's front (the hand over her head) is drawn last of all, where the frame is, as solid as it.
+        #expect(list.last?.file == "c_chest_3_front.png" && list.last?.rect == list[clipAt].rect)
+        #expect(list.last?.opacity == list[clipAt].opacity && list.last?.transform == .identity)
+        let top = list[(clipAt + 1)..<(list.count - 1)]
         #expect(top.first?.file == "head.png" && top.contains { $0.file == "mouth_a.png" })
         #expect(top.allSatisfy { $0.opacity > 0 && $0.transform == top.first!.transform })
         #expect(top.first?.feather == AliveManifest.BodyClip.defaultFeather && top.dropFirst().allSatisfy { $0.feather == 0 })
-        #expect(list.count == idle.count + 1)
+        #expect(list.count == idle.count + 2)
         // The app's clip cache is told the same frame the list draws.
         let shown = try #require(m.playingClipFrame(for: f))
-        #expect(shown.clip == "chest" && shown.files[shown.index] == "c_chest_3.png")
+        #expect(shown.clip == "chest" && shown.frames[shown.index].file == "c_chest_3.png")
         // Her neck sits on the frame's neck point; her head keeps its own tilt, plus the frame's angle.
         let head = top.first!.transform
         let at = head.apply(neck)
@@ -313,25 +316,49 @@ struct BodyClipTests {
         }
     }
 
+    func frames(_ files: [String]) -> [AliveManifest.BodyClip.Frame] { files.map { .init(file: $0, hold: 1) } }
+
+    @Test func aFrameCanCarryAFrontThatLiesOverHerHead() throws {
+        // Decoded from the manifest, optional.
+        let clip = try JSONDecoder().decode(AliveManifest.BodyClip.self, from: Data("""
+        {"name": "hair", "canvas": {"width": 600, "height": 1000},
+         "frames": [{"file": "clip_hair_04.png", "hold": 3}, {"file": "clip_hair_05.png", "hold": 6, "front": "clip_hair_05_front.png"}],
+         "neck_track": [{"x": 300, "y": 240, "angle": 0}, {"x": 300, "y": 240, "angle": 2}]}
+        """.utf8))
+        #expect(clip.frames.map(\.front) == [nil, "clip_hair_05_front.png"])
+        #expect(clip.problem() == nil)
+        // A front is a plain PNG name in the pack, like a frame.
+        for bad in ["../x.png", ".front.png", "a/b.png", "front.jpg", ""] {
+            var c = clip
+            c.frames[1].front = bad
+            #expect(c.problem() == "clip hair: front of clip_hair_05.png", "\(bad)")
+        }
+        // A pack without the front file loses the clip whole (her hand would be lost under her head).
+        let m = try BodyRigFramesTests.manifest()
+        let all = Set(ArtPackImport.drawnFiles(m).files.union(ArtPackImport.drawnFiles(m).clipFrames))
+        #expect(m.keepingClips { all.contains($0) }.clips?.map(\.name) == ["wave", "chest"])
+        #expect(m.keepingClips { all.contains($0) && $0 != "c_chest_3_front.png" }.clips?.map(\.name) == ["wave"])
+    }
+
     @Test func clipFramesStayWithinTheCap() {
         // 240 frames of 10 MB each against a 64 MB cap: never more than the cap, played frames gone, a few ahead.
         var cache = ClipFrameCache<String>(capBytes: 64 * 1024 * 1024, ahead: 3)
         let files = (0..<240).map { "f\($0).png" }
         var loads = 0
         for i in 0..<240 {
-            let shown = cache.frame(clip: "wave", index: i, files: files) { name in loads += 1; return (name, 10 * 1024 * 1024) }
+            let shown = cache.frame(clip: "wave", index: i, frames: frames(files)) { f in loads += 1; return (f.file, 10 * 1024 * 1024) }
             #expect(shown == files[i])
             #expect(cache.bytes <= cache.capBytes && cache.indices.first == i && cache.indices.count <= 4)
         }
         #expect(loads == 240)   // each frame decoded once
         // A frame bigger than the cap still shows, alone.
         var small = ClipFrameCache<String>(capBytes: 15, ahead: 3)
-        #expect(small.frame(clip: "a", index: 0, files: ["x", "y"]) { ($0, 20) } == "x" && small.indices == [0])
+        #expect(small.frame(clip: "a", index: 0, frames: frames(["x", "y"])) { ($0.file, 20) } == "x" && small.indices == [0])
         // A frame that will not decode keeps the last good one; another clip, or clear(), empties it.
         var held = ClipFrameCache<String>(ahead: 1)
-        _ = held.frame(clip: "chin", index: 0, files: ["a", "b", "c"]) { $0 == "b" ? nil : ($0, 1) }
-        #expect(held.frame(clip: "chin", index: 1, files: ["a", "b", "c"]) { $0 == "b" ? nil : ($0, 1) } == "a")
-        #expect(held.frame(clip: "hips", index: 0, files: ["h"]) { _ in nil } == nil && held.bytes == 0)
+        _ = held.frame(clip: "chin", index: 0, frames: frames(["a", "b", "c"])) { $0.file == "b" ? nil : ($0.file, 1) }
+        #expect(held.frame(clip: "chin", index: 1, frames: frames(["a", "b", "c"])) { $0.file == "b" ? nil : ($0.file, 1) } == "a")
+        #expect(held.frame(clip: "hips", index: 0, frames: frames(["h"])) { _ in nil } == nil && held.bytes == 0)
         held.clear()
         #expect(held.clip == nil && held.indices.isEmpty)
     }
@@ -346,7 +373,7 @@ struct BodyClipTests {
         var manifest = m
         manifest.target = "watch-41"
         let json = try JSONEncoder().encode(manifest)
-        let names = ["base.png"] + (1...4).map { "c_chest_\($0).png" } + ["c_wave_1.png"]
+        let names = ["base.png"] + (1...4).map { "c_chest_\($0).png" } + ["c_chest_3_front.png", "c_wave_1.png"]
         let files = [ArtPackTests.file("manifest.json", String(decoding: json, as: UTF8.self))]
             + names.map { ArtPackTests.file($0, "made-up \($0)") }
         let target = ArtPackIndex.Target(method: "layers", files: files.map(\.0))

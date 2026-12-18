@@ -124,7 +124,7 @@ public enum ArtPackImport {
         for sequence in (m.sequences ?? [:]).values { files.formUnion(sequence.frames.compactMap(\.file)) }
         files.formUnion((m.groups ?? []).map(\.file))
         files.formUnion((m.body?.parts ?? []).map(\.file))
-        let frames = Set((m.clips ?? []).flatMap { $0.frames.map(\.file) })
+        let frames = Set((m.clips ?? []).flatMap { $0.frames.flatMap { [$0.file] + ($0.front.map { [$0] } ?? []) } })
         return (files, frames)
     }
 

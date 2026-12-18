@@ -129,6 +129,9 @@ gesture, drawn arm sprites included ("they don't look real"), and approved her w
 - A clip's frames take the place of her body while it plays, fading in over the idle body and back out.
 - Her live head (blinks, lip sync, expressions, head turn) is drawn on each frame at its neck point, feathered into
   the clip's hair and neck: her face stays the pack's and keeps talking while she gestures.
+- A frame can carry a `front`: what lies over her head in that pose (a hand at her hair or chin), drawn after her
+  live head and face at the frame's place and opacity, so the hand is not hidden behind her face. Its bytes count in
+  the clip cache with its frame, and a clip whose front file is missing is dropped like one missing a frame.
 - What brings one (`BodyCue`): a greeting (wave); a touch or thanks (hand to chest); shy (hair tuck or hands clasped);
   teased (hair tuck or hands on hips); playful (hands on hips); thinking or asking you back (hand at chin); "I don't
   know" (shrug). Words come from her reply and what was said before it (`BodyCue.of`, English, whole words);

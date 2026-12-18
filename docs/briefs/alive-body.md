@@ -209,3 +209,12 @@ The app code compiles only on the Compile dispatched for this step.
 
 Not measured: import time on a phone. A zip made with Finder's Compress has `__MACOSX/` entries and is refused, as the
 review asked (no hidden files): art/MANIFEST.md says to zip from a terminal.
+
+## Step 6b (the lead, 2026-12-18): clip occluders (`front`)
+
+A frame may name a `front` PNG (the clip's canvas size, mostly transparent): drawn last, after the live head and its
+face patches, at the frame's rect and opacity (`BodyRig.bodyDrawList`, art/bodyrig.py `draw_list`). `problem()`
+checks it is a plain name; `keepingClips` and the importer's `drawnFiles` require it; `ClipFrameCache` loads it with
+its frame and counts both in the 64 MB cap (`AliveClipCache.Images`), and a front that will not decode keeps the last
+good frame. Tests: BodyClipTests (decode, bad name, missing front drops the clip, front after the head, cache),
+BodyRigFramesTests fixture, art/test_bodyrig.py, AliveMemoryWarningTests. Not measured: how it looks on a device.

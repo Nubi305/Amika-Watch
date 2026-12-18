@@ -535,7 +535,8 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
               clips: list[dict] | None = None, canvas: dict | None = None) -> list[dict]:
     """Everything drawn for her body this frame, bottom first, the face patches right after the last head part and
     moved with it (AliveManifest.bodyDrawList). While a clip plays: the idle body whole under it while it fades in,
-    then gone; the clip frame over the canvas; her head parts and face on top at the frame's neck point, feathered."""
+    then gone; the clip frame over the canvas; her head parts and face on top at the frame's neck point, feathered;
+    then the frame's `front` (a hand over her head), if it has one."""
     heads = [i for i, part in enumerate(rig["parts"]) if part["bone"] == "head"]
     last_head = heads[-1] if heads else None
     playing = None
@@ -576,6 +577,10 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
         out.append({"file": frame["file"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
                     "transform": list(IDENTITY), "opacity": playing[1][1]})
         out.extend(head)
+        # What lies over her head in this frame (a hand, fingers): last, where the frame is, as solid as it.
+        if frame.get("front"):
+            out.append({"file": frame["front"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
+                        "transform": list(IDENTITY), "opacity": playing[1][1]})
     return out
 
 

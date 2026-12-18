@@ -1,6 +1,7 @@
 // Runs on the macOS CI runner, hosted in the iPhone app (project.yml AmikaPhoneTests); not compiled on Linux.
 import UIKit
 import XCTest
+import AmikaCore
 @testable import Amika
 
 /// The lead's review of step 5c: her decoded pack images (AliveImageCache) and the playing clip's frames
@@ -31,7 +32,10 @@ final class AliveMemoryWarningTests: XCTestCase {
 
     func testAMemoryWarningEmptiesBothCaches() throws {
         XCTAssertNotNil(AliveImageCache.image(at: folder.appendingPathComponent("a.png")))
-        XCTAssertNotNil(AliveClipCache.frame(clip: "wave", index: 0, files: ["f0.png", "f1.png"], folder: folder))
+        let frames = [AliveManifest.BodyClip.Frame(file: "f0.png", hold: 1, front: "a.png"),
+                      AliveManifest.BodyClip.Frame(file: "f1.png", hold: 1)]
+        let images = try XCTUnwrap(AliveClipCache.frame(clip: "wave", index: 0, frames: frames, folder: folder))
+        XCTAssertNotNil(images.front, "a frame's front is decoded and kept with it")
         XCTAssertEqual(AliveImageCache.count, 1)
         XCTAssertTrue(AliveClipCache.holdsFrames)
 

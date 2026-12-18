@@ -309,7 +309,15 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
   `clasped` (hands clasped: shy). At most one clip every 20–40 s; none in a care turn; none with Reduce Motion, Always
   On or Low Power. A pack without a clip for the moment plays nothing.
-- Every frame file must be in the pack: a clip with a missing frame is dropped whole when the pack loads.
+- `front` (optional, per frame): a plain PNG name, the clip's canvas size, mostly transparent, holding only what
+  lies over her head in that frame (a hand at her hair, a hand at her chin). It is drawn after her live head and its
+  face, at the frame's place, scale and opacity, so the hand stays in front of her face:
+
+  ```
+  {"file": "clip_hair_05.png", "hold": 6, "front": "clip_hair_05_front.png"}
+  ```
+- Every frame file must be in the pack, fronts included: a clip with a missing frame or front is dropped whole when
+  the pack loads.
 
 ## Example
 

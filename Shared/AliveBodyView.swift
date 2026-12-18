@@ -137,12 +137,17 @@ enum BodySprites {
         if playing == nil, ownsClipCache { AliveClipCache.clear() }
         var items: [Item] = []
         for draw in list {
-            // A clip frame from a pack: through the clip cache (a few frames ahead, the played ones dropped, a cap).
-            if let playing, case .pack(let folder) = art.source, draw.file == playing.files[playing.index] {
-                guard let image = AliveClipCache.frame(clip: playing.clip, index: playing.index, files: playing.files,
-                                                       folder: folder) else { return nil }
-                items.append(Item(image: Image(platformImage: image), draw: draw))
-                continue
+            // A clip frame (or its front, the hand over her head) from a pack: through the clip cache (a few frames
+            // ahead, the played ones dropped, a cap).
+            if let playing, case .pack(let folder) = art.source {
+                let shown = playing.frames[playing.index]
+                if draw.file == shown.file || draw.file == shown.front {
+                    guard let images = AliveClipCache.frame(clip: playing.clip, index: playing.index, frames: playing.frames,
+                                                            folder: folder),
+                          let image = draw.file == shown.file ? images.frame : images.front else { return nil }
+                    items.append(Item(image: Image(platformImage: image), draw: draw))
+                    continue
+                }
             }
             // A missing image would leave a hole in her: draw the vector body instead.
             guard let image = art.image(draw.file) else { return nil }
@@ -218,28 +223,43 @@ enum BodySprites {
 /// AliveImageCache, which keeps everything it has decoded.
 @MainActor
 enum AliveClipCache {
-    private static var cache = ClipFrameCache<AmikaPlatformImage>()
+    /// A clip frame's images: the frame, and what lies over her head in it (its `front`), kept and counted together.
+    struct Images {
+        let frame: AmikaPlatformImage
+        let front: AmikaPlatformImage?
+    }
 
-    static func frame(clip: String, index: Int, files: [String], folder: URL) -> AmikaPlatformImage? {
+    private static var cache = ClipFrameCache<Images>()
+
+    static func frame(clip: String, index: Int, frames: [AliveManifest.BodyClip.Frame], folder: URL) -> Images? {
         AliveMemoryWarning.watch()
-        return cache.frame(clip: clip, index: index, files: files) { file in
-            guard let image = AmikaPlatformImage(contentsOfFile: folder.appendingPathComponent(file).path) else { return nil }
-            #if canImport(UIKit)
-            // Decoded now, not on the first draw: the bytes counted are the bytes held (watchOS has no
-            // preparingForDisplay, and never plays a clip: it keeps the bust).
-            #if os(watchOS)
-            let ready = image
-            #else
-            let ready = image.preparingForDisplay() ?? image
-            #endif
-            let pixels = (ready.cgImage?.width ?? 0) * (ready.cgImage?.height ?? 0)
-            return (ready, max(1, pixels) * 4)
-            #else
-            let rep = image.representations.first
-            let pixels = (rep?.pixelsWide ?? Int(image.size.width)) * (rep?.pixelsHigh ?? Int(image.size.height))
-            return (image, max(1, pixels) * 4)
-            #endif
+        return cache.frame(clip: clip, index: index, frames: frames) { frame in
+            guard let image = decode(frame.file, in: folder) else { return nil }
+            guard let front = frame.front else { return (Images(frame: image.image, front: nil), image.bytes) }
+            // A front that will not decode: the frame is not shown without it (the last good one stays).
+            guard let over = decode(front, in: folder) else { return nil }
+            return (Images(frame: image.image, front: over.image), image.bytes + over.bytes)
         }
+    }
+
+    /// One image decoded now (not on its first draw), with the bytes it holds.
+    private static func decode(_ file: String, in folder: URL) -> (image: AmikaPlatformImage, bytes: Int)? {
+        guard let image = AmikaPlatformImage(contentsOfFile: folder.appendingPathComponent(file).path) else { return nil }
+        #if canImport(UIKit)
+        // The bytes counted are the bytes held (watchOS has no preparingForDisplay, and never plays a clip: it keeps
+        // the bust).
+        #if os(watchOS)
+        let ready = image
+        #else
+        let ready = image.preparingForDisplay() ?? image
+        #endif
+        let pixels = (ready.cgImage?.width ?? 0) * (ready.cgImage?.height ?? 0)
+        return (ready, max(1, pixels) * 4)
+        #else
+        let rep = image.representations.first
+        let pixels = (rep?.pixelsWide ?? Int(image.size.width)) * (rep?.pixelsHigh ?? Int(image.size.height))
+        return (image, max(1, pixels) * 4)
+        #endif
     }
 
     static func clear() {
