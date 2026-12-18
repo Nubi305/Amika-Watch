@@ -8716,3 +8716,9 @@ Lead claude/epic-brown-wgr4lg fast-forwarded 77b7ee9ce..f0512acdd = mac-hands a8
 Why: Compile 50381499797 green on attempt 2 (attempt 1 lost its runner); gate full94 ALL PASSED
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-605 Two tracks for real-person motion: video clips from her drawings now, and a live 3D version of her
+Asked: build a live 3D version of her (free VRoid-style VRM model of her look, real motion-capture moves, hair and skirt physics, eyes and lip sync driven live; iPhone first, Watch gets pre-rendered versions; about 6 weeks), alongside the video clips? The person: 'yes lets go'. This widens R-015 (drawn character) for the 3D track; the drawn look stays the default until the 3D version is shown and approved. Track 1: body clips made locally from her drawings with an open video model (rest -> key -> rest, F-art-25, docs/research/VIDEO_MODELS.md) plus live face and eye layers built to docs/research/MOTION_SPEC.md. Track 2: RealityKit + VRMKit (MIT) runtime on iOS 18+, spring bones, mocap-style clips retargeted to the VRM humanoid, procedural gaze/blink/breath, visemes from KokoroSpeech tokens; the Watch plays sprite atlases rendered from the 3D clips (docs/research/AVATARS_REALTIME.md). Her model and textures stay private (D-009): the public repo gets the runtime and a placeholder model only. Supersedes the video-model rejection in D-599.
+Why: The person, 2026-12-18, asked whether to build the live 3D version alongside the clips: 'yes lets go'
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->

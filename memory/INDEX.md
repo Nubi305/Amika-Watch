@@ -57,7 +57,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
   - R-28900 Worker pushes: commit subject names the step and the gate exit code
-- `decisions.md`: 1254 decisions
+- `decisions.md`: 1255 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1312,6 +1312,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-3004 Web-eyes takes its care from mac-hands' crisis hooks only
   - D-3005 A turn web-eyes answers gets no learn verdict
   - D-604 batch47 (mac-hands + web-eyes) on the lead at f0512acdd
+  - D-605 Two tracks for real-person motion: video clips from her drawings now, and a live 3D version of her
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
