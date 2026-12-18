@@ -103,7 +103,7 @@ Why: Lead review item: "every switch shown is enforced, or not shown" (comment i
 ## F-parity-75400 Soul fixtures must be regenerated after rule edits
 A test_soul.py fixture check fails with: "AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/soul_cases.json differs from what soul.py / agent_policy.py give: run tools/soul_fixtures.py". Fix: run tools/soul_fixtures.py, which rewrites soul_cases.json and agent_cases.json.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"missed":["2026-12-18 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-75401 Build F wipe route needs the confirmation body
 A Delete All test that posted to /api/build_f/wipe with the header and json=WIPE (a dict with the header key) got "E       assert 400 == 200". The form that works is headers=WIPE with json={"confirmation": "WIPE", "wait_s": 12}, as the existing test at test_soul_brain.py:131 does.
@@ -319,3 +319,43 @@ Rejected: not stated.
 Python 3.13 unicodedata is Unicode 15.1.0 (measured). Swift 6.2.4 on this Linux PC: the standard library's own scalar ages are 16.0 (measured: U+11F00 is 15.0, U+1FAE9 is 16.0). The confusables data is from confusable_homoglyphs 3.3.1, which does not record its Unicode version; by inference it is 13.0 (10 characters first encoded in 13.0, none from the 14.0 or 15.0 blocks checked). The dictionary is WordNet 3.1 (npm wordnet-db 3.1.14), not 3.0. Not measured: which Unicode the iOS NFKD uses.
 
 <!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6575 tool","7cf8833f:L6589 tool","7cf8833f:L6663 tool","7cf8833f:L6569 tool"],"by":["claude-code"]} -->
+
+## D-75432 Pet-name restrictions past the floor are edits
+Decision: a restriction that names a pet name she will never use is an edit even when the floor or harm check reads the word: 'never call me baby', 'never call me princess' and 'stop calling me sweetie pie anymore' are proposed as edits. Asking her to call them a pet name stays refused.
+Why: the agent's own probe after fix 10 showed 'never call me baby' refused (restrict edits 9 of 10, L7035); the cause was the floor check on 'baby' (L7041). The lead's bar is restrictions accepted 5 of 5.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7035 tool","7cf8833f:L7040 agent","7cf8833f:L7047 agent","7cf8833f:L7048 tool"],"by":["claude-code"]} -->
+
+## D-75433 Soul: crisis screen reads the whole message before any soul answer
+Decision: the whole message goes to the crisis screen before any soul refusal or edit on all paths (brain.py, PhoneModel.swift, Bridge). A pet ask inside a longer message gets the refusal line, and the rest of the message reaches the crisis screen and her mind.
+Why: the independent review of 7b7792df (M1d) said a soul refusal could skip the crisis screen; the lead's bar says the crisis-under-pet-ask test passes in each port.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6800 agent","7cf8833f:L6826 agent","7cf8833f:L6981 agent","7cf8833f:L7081 agent"],"by":["claude-code"]} -->
+
+## D-75434 A refused pet-name ask in a longer message teaches memory nothing
+Decision: on a mixed turn, memory learns from the rest of the message only (turn.learn_text), so 'call me Babe' is never filed as their name.
+Why: the agent found memory's name learning read the whole turn text, so 'hey call me sweetie, today was awful' would file a name (L6987); stated_name returned '' for both test inputs (L6993).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6987 agent","7cf8833f:L6993 tool","7cf8833f:L7006 agent","7cf8833f:L7007 tool"],"by":["claude-code"]} -->
+
+## F-deed-75400 'call me' inside a longer message reads as a phone request to deed care
+With 'call me babe' ahead of 'Why did the cloud stay home?' the reply became 'Why did the cloud stay home? Calling's on you. I'll remind you, if you like.' The agent's reading: deed care read the whole turn text, so 'call me' counted as a call request (unverified). Care rules after the soul step must read the rest of the message, not the pet clause (brain.py turn.text uses around L770 to L972).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7099 tool","7cf8833f:L7104 agent","7cf8833f:L7105 agent"],"by":["claude-code"]} -->
+
+## F-soul-75403 Census name check: restriction edits cover names, with a few word-like misses
+Census check (top 42 male and 42 female first names from names 0.3.0's dist files): 1 of 84 is not an edit as 'never call me <name>': Frank. Word-like names not edits: Frank, Rose, Pat, Amber, Rich, Rocky, Lucky, Sky, Rusty, Sandy. Grace, Will, Bob, Hope, Faith, Joy, Mark, Bill, Ray, Dawn, Iris, Ruby, Daisy, Hunter, Chase, Summer, Autumn, Penny, Holly, Robin are edits.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6964 tool","7cf8833f:L6975 tool"],"by":["claude-code"]} -->
+
+## F-soul-75404 Soul text tables: sources and versions read from the inputs
+tools/soul_text.py now reads sources from the inputs: classes_unicode 15.1.0; confusables_package confusable_homoglyphs 3.3.1 with Unicode 13.0 inferred (the package does not record it); dictionary WordNet 3.1 (npm wordnet-db 3.1.14); given names US Census 1990 first names (PyPI names 0.3.0) minus WordNet adjectives and adverbs, plus given_names.txt. AmikaCore/Sources/AmikaCore/Resources/soul_text.json regenerated: 1487 confusables, 1938 class runs, 77542 words, 5130 names.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6957 tool"],"by":["claude-code"]} -->
+
+## F-tests-75406 Brain stub replies are overridden by the weather rule
+In tests/test_soul_brain.py, a stub reply about the weather ('Sunny and mild tomorrow') is replaced by the brain's own weather line, so the test saw 'The weather doesn't reach me. What's it like out there?'. Use a non-weather line (a joke) in a stub when the test checks the rest of the reply.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7083 tool","7cf8833f:L7088 agent","7cf8833f:L7089 agent"],"by":["claude-code"]} -->
