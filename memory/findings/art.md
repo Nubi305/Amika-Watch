@@ -169,3 +169,9 @@ Layer bending (F-art-24) can't redraw folds, light or strands; a video model can
 Why: Measured on the private picture (D-009), local only; 4 cores with AMX bf16, 15 GB RAM, no GPU
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-26 Three research reports on real-person motion: motion spec, video models, real-time avatars
+Motion spec: no fixed loop (base + additive layers on random timing), blinks 17/min idle and 26 talking, saccades jump, listening gaze 70-80%, weight shift every 20-60 s, self-touch every 1-4 min, mouth leads voice 100-300 ms, hair/skirt lag 100-250 ms; repetition and frozen faces are the main tells. Video models: on the CPU box only LTX 2B distilled is practical (keyframes at any frame); build every clip rest->key->rest so drift can't accumulate, 49-73 frames; pose-driven or anime-tuned models (Wan-Animate 14B, AniSora) need a 64 GB-class Mac or an NVIDIA GPU; a character LoRA needs a GPU. Real-time: products like Grok's Ani use a live 3D character; on iPhone the open path is a VRoid VRM model in RealityKit with VRMKit (MIT, iOS 18, experimental), mocap clips, spring bones, procedural gaze/blink/breath and visemes from KokoroSpeech tokens and durations; Watch gets pre-rendered sprite atlases. Going 3D changes her from a drawing (R-015, D-478): the person's call.
+Why: Research agents, 2026-12-18; docs/research/MOTION_SPEC.md, VIDEO_MODELS.md, AVATARS_REALTIME.md
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
