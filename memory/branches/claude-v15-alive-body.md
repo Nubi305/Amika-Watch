@@ -213,3 +213,34 @@ Why: the lead's review of step 5c asked for it: "clear it on the memory warning 
 AliveBodyUITests.testHerFullBodyFrameTime prints BODY-FRAME-TIME simulator ... (unverified) with print(), but the apple job log of Compile 50193473720 (e15ea611) has no such line; grepping the log for the frame-time text returned nothing. The test passes its own bars (at least 300 frames, p95 under 33.3 ms), so the pass is the only frame-time evidence. Exact number not measured; device not measured.
 
 <!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L3887 tool","f14b39fe:L3893 agent","f14b39fe:L3895 tool"],"by":["claude-code"]} -->
+
+## D-2715 Alive-body step 6: Import Her Art on the iPhone from a pack zip
+AmikaCore ArtPackZip (plain-Swift zip reader + RFC 1951 inflate, CRC-32) and ArtPackImport (every entry checked from the listing before writing: layers/<target>/<plain name> only, no links/hidden/../absolute, <=2000 files, <=150 MB; each manifest via AliveManifest.decode and every drawn file incl. clip frames required; staged one file at a time; ArtPackStore.commit switches whole; one sentence per problem). ArtPackStore now keeps phone-full (ArtPackIndex.keptTargets) and records ArtPackInstalled.source; a pack from a file is left alone by the Bridge sync. Finder-made zips (__MACOSX) are refused per the review's no-hidden-files rule.
+Why: The lead's step 6: phone-first, the iPhone could get art only through the Mac's Bridge.
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-2707 ArtPackIndex.knownTargets left out phone-full
+AmikaCore/Sources/AmikaCore/ArtPack.swift:60 built knownTargets from [AliveManifest.phoneTarget] plus the Watch targets only, so the pack store and BridgeClient could not hold the phone-full target (her whole body) even though AliveManifest.phoneFullTarget exists. Found while planning Import Her Art; the import path keeps phone-full through ArtPackIndex.keptTargets (D-2715).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4102 agent","f14b39fe:L4104 tool","f14b39fe:L4353 agent"],"by":["claude-code"]} -->
+
+## F-art-2708 Pack zips from real tools import (zip -r and Python zipfile)
+A pack zip made by zip -r -X (unverified) and by Python's zipfile (ZIP_DEFLATED) from art/proofpack.py output imports with ArtPackImport. Checked by ArtPackImportRealZipTests, which reads paths from AMIKA_IMPORT_ZIPS (colon-separated) and runs only when that is set; it is not run in the gate.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4268 agent","f14b39fe:L4279 agent","f14b39fe:L4286 agent","f14b39fe:L4287 tool"],"by":["claude-code"]} -->
+
+## F-build-2706 AmikaCore test: #expect with a throwing call needs try on the expression
+Tried: `#expect(full.body != nil && full.clips?.count == (try BodyRigFramesTests.manifest()).clips?.count)` in AmikaCore/Tests/AmikaCoreTests/ArtPackImportTests.swift. Error from `swift test`: `error: operator can throw but expression is not marked with 'try'`. Worked: hoist the throwing call to its own line (`let clipCount = try BodyRigFramesTests.manifest().clips?.count`) and compare the value inside #expect.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4229 tool","f14b39fe:L4233 agent","f14b39fe:L4238 tool","f14b39fe:L4242 agent"],"by":["claude-code"]} -->
+
+## F-ci-2702 Alive-body memory-warning change: Compile 50218437419 green on d3f2cad0
+Compile run 50218437419 on claude/v15-alive-body at d3f2cad0 finished success: apple and core-mac both green. The core-mac probe `-only-testing:AmikaPhoneTests/AliveMemoryWarningTests` passed testAMemoryWarningEmptiesBothCaches (0.027 s). The branch then carries the notes commit at 1e500693.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4030 tool","f14b39fe:L4034 agent","f14b39fe:L4040 tool"],"by":["claude-code"]} -->
+
+## F-tests-2704 JSONEncoder key order is not stable between runs
+A test that built the same pack zip twice with JSONEncoder() got different pack versions (the version is a hash of the manifest bytes), so `aMadeUpPackImportsWholeAndHerBodyAndClipsLoad` failed at ArtPackImportTests.swift:159. Worked: set encoder.outputFormatting = .sortedKeys for every manifest the test encodes.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4243 tool","f14b39fe:L4254 agent","f14b39fe:L4255 agent","f14b39fe:L4256 tool"],"by":["claude-code"]} -->
