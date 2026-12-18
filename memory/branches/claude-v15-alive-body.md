@@ -244,3 +244,18 @@ Compile run 50218437419 on claude/v15-alive-body at d3f2cad0 finished success: a
 A test that built the same pack zip twice with JSONEncoder() got different pack versions (the version is a hash of the manifest bytes), so `aMadeUpPackImportsWholeAndHerBodyAndClipsLoad` failed at ArtPackImportTests.swift:159. Worked: set encoder.outputFormatting = .sortedKeys for every manifest the test encodes.
 
 <!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4243 tool","f14b39fe:L4254 agent","f14b39fe:L4255 agent","f14b39fe:L4256 tool"],"by":["claude-code"]} -->
+
+## D-2716 Import Her Art refuses Finder-made zips and zip64 archives
+Decision: the iPhone import refuses any zip with an entry under `__MACOSX/`, a hidden file, encryption, zip64, more than 2,000 files, or more than 150 MB unzipped, and changes nothing. Why: the review said no hidden files, and `art/MANIFEST.md` says to zip from a terminal (`zip -r pack.zip layers`). Offered, not done: silently skip `__MACOSX/` and `.DS_Store` if the user wants Finder zips to work.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4503 agent"],"by":["claude-code"]} -->
+
+## F-build-2707 Watch device build (arm64_32): Int is 32 bits, so 32-bit zip literals overflow
+Compile 50366291311 on claude/v15-alive-body at 5cb029c3: apple failed on the real-Watch device build (arm64_32) with `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaCore/Sources/AmikaCore/ArtPackZip.swift:60:71: error: integer literal '4294967295' overflows when stored into 'Int'` (also lines 60:49, 60:28, 44:67, 44:42). Core-mac passed. Linux tests did not catch it. Fixed at 4a9c3ede: sizes and offsets are read as UInt32 and converted with Int(exactly:), and offset arithmetic is done in Int64. Compile 50369892561 on 4a9c3ede was green.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4430 tool","f14b39fe:L4446 agent","f14b39fe:L4488 tool","f14b39fe:L4503 agent"],"by":["claude-code"]} -->
+
+## F-build-2708 Whole-package release swift test is too slow to wait on here
+On this Linux PC, swift test -c release --filter ArtPackImportRealZipTests (unverified) in AmikaCore/ was still compiling the whole package after about 20 minutes, so it was stopped with TaskStop. Timing was done on the debug build instead (`swift build --build-tests`, then swift test --skip-build --filter ArtPackImportRealZipTests (unverified)), which gave the 40 MB pack import time of 11.6 s (unoptimized Linux only; phone not measured).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4364 tool","f14b39fe:L4370 agent","f14b39fe:L4373 agent","f14b39fe:L4379 tool"],"by":["claude-code"]} -->
