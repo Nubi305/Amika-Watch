@@ -157,3 +157,9 @@ In the shrug's 25% in-between, Klein's first-arm pass drew one upper arm with tw
 Why: The user circled a glitch in the shrug clip's first in-between
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-24 Real hair and skirt motion needs separate layers, a node chain that hangs from its root, and a warp; follower chains flu
+The v5 pack had the long hair baked into the body layer (only a neck strip moved) and the skirt as a rigid tilt with finger pieces and a blurred hole behind it. Re-cut (private rig/v6_cut.py): back_hair (behind body, hair painted ~20 px under the arms so a swing never opens a gap), front_hair (hair lying over the shoulders, drawn over the body; shoulder under it inpainted), body (lining under the skirt: skirt colours x0.84, shrunk 8 px at the waist to 48 px at the hem), skirt (with its own outline; under-hand area filled), arms (forearms and hands over the skirt), head. Rest composite = base (mean error 0.11/255). Physics: a chain whose node goal turns with its parent segment (spring-bone 'follower' form) fed itself energy: offsets grew to 692 px; adding velocity from the length constraint made it worse. Stable form: Verlet nodes, each a damped spring toward bend_i*anchor-carried rest + (1-bend_i)*(rest hung straight down from the moved root), length constraint, clamp to a limit. Measured on 16 s of weight shifts, a 5 deg head tilt, talking nods and a hop: hair tips up to 29 px, hem up to 14 px, bounded, settles. The skirt must hang from the hips (translation of its root), not turn with a whole-figure lean about the feet, or the hem barely moves.
+Why: v6 prototype on the private pack (D-009): two physics formulations tried, offsets measured over 16 s of life drive
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->

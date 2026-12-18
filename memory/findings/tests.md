@@ -340,3 +340,33 @@ Full gate on the swiftui-pro round 2 merge: 3438 Swift tests in 634 suites passe
 theRelayChecksItsSwitchAfterEveryAwait in AmikaCore/Tests/AmikaCoreTests/DayContextWipeTests.swift scans AmikaPhone/Services/DayContextRelay.swift. After an await in refreshCalendar, refreshWeather or refreshHome, a write to calendarLine, weatherLine, homeLine, weatherSentAt, watchHasEvents, location or a sendOrQueue( call needs a guard keeps( check first. It failed with: `calendarLine = nil` after an await, with no check. Moving the check ahead of the write fixed it, and the test passes.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1916 tool","4d16afd1:L1925 tool","4d16afd1:L1930 agent","4d16afd1:L1931 tool"],"by":["claude-code"]} -->
+
+## F-tests-2900 test_hands_review3.py against the old commit hits the 900 s cap with 600 s waits
+Running tests/test_hands_review3.py against 9c432df with its bounded 600 s waits went past the 900 s limit: each failing test waits the full 600 s because the flag never arrives on the old code. Worked instead: rerun in a worktree copy with the wait limit set to 5 s (test-only edit in the copy) plus a shim for the missing `invisible` helper; result 23 failed, 12 passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1525 agent","610063b1:L1565 tool","610063b1:L1574 agent","610063b1:L1577 tool"],"by":["claude-code"]} -->
+
+## F-tests-75400 Full gate: the Bridge seam test fails on brain-client routes
+Full gate `check_all.sh` on the soul branch: `FAILED tests/test_seam_routes.py::test_every_route_the_swift_client_names_is_served_by_the_real_app` with `1 failed, 3797 passed, 24 skipped, 4 warnings in 416.93s`. The seam scanner read the Mac brain client's calls as Bridge routes, so it reported them missing. Fixed by excluding the brain client from the Bridge seam check in amika-watch-bridge/tests/test_seam_routes.py and testing those routes against the brain's own router in amika-brain/tests/test_soul_brain.py (11 passed; 13 passed).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1208 tool","7cf8833f:L1211 tool","7cf8833f:L1229 tool"],"by":["claude-code"]} -->
+
+## F-tests-75401 Build F wipe route needs the confirmation body
+A Delete All test that posted to /api/build_f/wipe with the header and json=WIPE (a dict with the header key) got "E       assert 400 == 200". The form that works is headers=WIPE with json={"confirmation": "WIPE", "wait_s": 12}, as the existing test at test_soul_brain.py:131 does.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1694 tool","7cf8833f:L1701 tool","7cf8833f:L1704 agent"],"by":["claude-code"]} -->
+
+## F-tests-75402 Brain soul tests need the Bridge's screen answer on the socket
+amika-brain/tests/test_soul_brain.py failed with `AssertionError: assert ['begin', 'su..._done', 'end'] == ['begin', 'so..._done', 'end']` (At index 1 diff: 'surface_done' != 'soul_proposal') until the test client answered the brain's `screen` call. amika-brain/tests/conftest.py's Client now answers `screen` with made-up texts (`screen_flags`).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2410 tool","7cf8833f:L2427 agent"],"by":["claude-code"]} -->
+
+## F-tests-3000 'find me ...' is a web search now, so it cannot be used as a plain talk line in tests
+test_helper_jobs_and_parked_calls_show_up_while_she_works sent 'find me a cafe', which bridge/eyes/grammar.py now answers as a web search, so the test failed. The test now sends 'help me pick a quiet cafe'. Any test that uses a plain line starting with 'find me' must check bridge/eyes/grammar.py first.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L715 tool","f1e513cd:L720 agent","f1e513cd:L728 agent"],"by":["claude-code"]} -->
+
+## F-tests-3001 Delete All test assumed no hands host at start
+test_should_delete_all_clears_captures_from_an_earlier_run asserted "hands" not in client.app.state.ctx.state. Web-eyes puts its tools on the host at Bridge start, so it failed: AssertionError: assert 'hands' not in {'inbox': ...}. The test now pops state['hands'] before DELETE /data.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1769 tool","f1e513cd:L1796 agent"],"by":["claude-code"]} -->

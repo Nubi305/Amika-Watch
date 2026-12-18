@@ -172,3 +172,13 @@ Replaces F-general-97201.
 Voice & Listening in dark: 0, 5, 0 named contrast failures across three runs; download screen at the largest size: 2, 2, 0. Each failure placed was text behind the top bar or the Demo Mode banner when audited, because the audit scrolls the page itself. 'Keep downloaded model files' failed at 21:1 while fully in view and was not explained. Again on swiftui-pro runs 50114728557 and 50132019832 (2026-12-17): MindDownloadUITests/testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit failed at the largest size on named contrast flags for 'Keep downloaded model files' (measured 21.00:1) and 'Amika's mind is a 2.5 GB download.' (20.24:1). No change on that branch touched the card or the Demo Mode banner.
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-general-75400 Swift on Linux drops a leading BOM in JSON fixtures
+Swift JSON reading on Linux drops a byte-order mark at the start of a JSON string, so `Soul.problem` returned "" and the test failed: 'linesProblemsFloorAndWordsAreTheSameAsPython() recorded an issue at SoulParityTests.swift:47:13: Expectation failed: (Soul.problem(p["text"]!, shipped: shipped) → "") == (p["problem"]! → "hidden characters")'. Fix: put the BOM mid-text in the fixture (tools/soul_fixtures.py), not at the start.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1290 tool","7cf8833f:L1305 agent"],"by":["claude-code"]} -->
+
+## F-general-75401 Soul worker's messages to the lead refused from a cloud session
+send_message from the soul worker's cloud session to the lead session failed with 'non-retryable (elevated_session_untrusted_device)'; messages to the errands session were delivered. The user must pass the message from a trusted device. Same as F-tools-75401.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1445 tool","7cf8833f:L1447 tool"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->

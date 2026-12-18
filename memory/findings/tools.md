@@ -192,7 +192,7 @@ gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified)
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-13 known_failure","2026-12-12 known_failure","2026-12-12 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-17 known_failure","2026-12-13 known_failure","2026-12-12 known_failure","2026-12-12 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
@@ -207,7 +207,7 @@ SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-18 known_failure","2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
@@ -915,3 +915,43 @@ A Bash call that runs past 600 s is moved to the background and keeps running (`
 Calling update_note with a `reason` key was refused: Input validation error: Unrecognized key: "reason". Only id, title and body are accepted. The update result for F-general-97201 also reported the id F-general-3200 (changed true, version 1), so check the entry after an update.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2032 agent","4d16afd1:L2048 tool","4d16afd1:L2057 tool"],"by":["claude-code"]} -->
+
+## F-tools-28900 handoff refuses a branch that is checked out in this session
+Tried: `node .context-librarian/cli.mjs handoff claude/v15-errands --task docs/briefs/errands.md` from the checkout of claude/v15-errands. Output: "`claude/v15-errands` is the branch checked out here: a handoff is for the branch another session will work on. Make the worker's branch, then hand that one over." Worked: read docs/briefs/errands.md directly with cat.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L31 agent","4cb2a130:L32 tool","4cb2a130:L45 agent"],"by":["claude-code"]} -->
+
+## F-tools-28901 A cloud session's send to the lead is refused
+Tried: mcp__claude-code-remote__send_message to the lead session from a cloud session. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions". Nothing was sent. A send to the soul worker's session was delivered. Worked: nothing automatic; the plan text was written for the user to paste from a trusted device.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L92 agent","4cb2a130:L93 tool","4cb2a130:L94 agent","4cb2a130:L96 tool","4cb2a130:L109 agent","4cb2a130:L362 agent"],"by":["claude-code"]} -->
+
+## F-tools-2900 Bridge tests need the bridge venv; system python3 lacks fastapi
+Running `python -m pytest` from amika-watch-bridge/ with the system interpreter fails at conftest import: ImportError while loading conftest ... ModuleNotFoundError: No module named 'fastapi' (unverified). Use amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider ... (unverified), which ran 129 passed on the hands suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1143 tool","610063b1:L1151 agent"],"by":["claude-code"]} -->
+
+## F-tools-2901 Messages from a worker session to the lead's session are refused from a cloud session
+send_message to the lead's session failed first with a pending approval that was closed: "an approval request was still unanswered when the message that follows arrived and was closed", then with "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... Nothing was sent." The owner can send it from the Claude app on a trusted device. Use WrapUp to hand the report to the user and put the report text in the final message.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1375 tool","610063b1:L1628 tool","610063b1:L1632 agent"],"by":["claude-code"]} -->
+
+## F-tools-75400 handoff refuses a branch checked out in the worker's own folder
+Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/briefs/soul.md` from the soul worker's checkout printed: "`claude/v15-soul` is the branch checked out here: a handoff is for the branch another session will work on. Make the worker's branch, then hand that one over." Worked instead: read docs/briefs/soul.md and run `brief --topic` by hand.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L32 tool","7cf8833f:L39 agent"],"by":["claude-code"]} -->
+
+## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
+mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-3000 Cloud session cannot send messages to the lead's session
+A send_message from the web-eyes cloud session to the lead's session is refused: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions, and this one may not." Nothing is sent. The owner must send it from the Claude app on a trusted device. Seen twice (L1455 and L1864).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1455 tool","f1e513cd:L1864 tool"],"by":["claude-code"]} -->
+
+## F-tools-3001 Background Bash tasks are stopped after 30 minutes
+A background Bash task is stopped after 30 minutes by default: "If it is still running after 30m in the background, it will be stopped". The first full gate run was stopped this way at about 30 minutes (L1757). The gate needs a timeout of 7200000 ms when run with run_in_background; the rerun with that timeout finished with EXIT 0 (L1803 to L1826).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1757 agent","f1e513cd:L1803 agent","f1e513cd:L1826 tool"],"by":["claude-code"]} -->

@@ -558,3 +558,8 @@ Why: Lead's request 2026-12-17: measure, report, don't ship
 On 243 pair lines (tests/data, held-out, slang sets), carrying the previous turn's flag to a short follow-up. Today: 108 of 115 crisis lines carded, 11 of 128 ordinary lines wrongly carded. At <=3 words: 112 of 115 and 11 of 128 (near-misses unchanged). At <=5 words: 113 and 14. At <=8 words: 114 and 27. The 3-word limit repeats the card on 17 of 20 short replies (today 1 of 20). A bare 'kms' after an unflagged hard message is still missed. Reported in docs/reports/crisis-reach-carry-2026-12-17.md, commit 5387d334. Not shipped; lead decides.
 
 <!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14752 tool","169e526f:L14760 agent","169e526f:L14770 agent"],"by":["claude-code"]} -->
+
+## F-crisis-75400 Crisis screen model files are absent in this container
+The Bridge's real crisis screen model is not in this container, so its verdicts on soul phrases cannot be measured here. The model is fetched by `tools/get_crisis_screen_model.py` (bridge/crisis.py: ScreenModelMissing, 'not downloaded'). Tests use made-up screens instead.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2283 agent"],"by":["claude-code"]} -->

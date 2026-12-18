@@ -1303,3 +1303,19 @@ Voice & Listening in dark: 0, 5, 0 named contrast failures across three runs; do
 **Superseded 2026-12-18:** replaced by F-general-3200 (from branch claude/v15-swiftui-pro)
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-18","evidence":["01e77706:L5838 agent","01e77706:L5922 agent"],"by":["claude-code"]} -->
+
+## D-2900 Mac tool host: every tool through one Hands gate; only voice/typed turns act; MCP calls read-only unless --as-person
+bridge/hands (docs/MAC_HANDS.md): Tool(name, policy=AGENT.md id, schema, kind, confirm) in a Registry; Hands.call gates by AGENT.md (refuse/ask/run), holds send/capture/delete for a yes even when on (messages.send alone may skip it when on, WARN_ON), runs nothing on a flagged turn, and lets only origins voice/typed act or answer a hold; any other origin (message, mail, web, app_intent, listen_ahead, tool, mcp) runs only reads that are on. Stop-recording tools (stops=True) always run. MCP over HTTP (/mcp) is localhost-only and origin mcp; stdio --as-person makes the client's calls typed turns with a confirm tool. 13 new AGENT.md ids (messages.*, mail.read, apps.open, shortcuts.run, files.*, notes.*, capture.*, presence) in agent_policy.py, agent_gate.py, AgentPolicy.swift and soul fixtures. Rejected: per-tool gating (a tool could skip a floor).
+Why: The brief's floors (ask first holds for a plain yes from the person's own turn; read content never starts an action) mus
+
+**Superseded 2026-12-17:** The lead's security review of 95a0501 (6 MUSTs): a yes could run another held call, an MCP client could approve itself, ; replaced by D-2901
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-3000 web-eyes tools live in bridge/eyes/, in mac-hands' Tool shape, not inside bridge/hands/
+web-eyes (claude/v15-web-eyes) builds its eight tools (web.search, web.read, social.trending, social.feed, social.search, social.post, history.recent, news.today) in amika-watch-bridge/bridge/eyes/: tool.Tool (name, description, JSON schema, AGENT.md id, run, writes, preview, keep) and EyesHost (gates, floors, ask-first holds). Served on the Bridge at /eyes/tools, /eyes/call, /eyes/answer and in the closed grammar on /talk and /talk/stream. When mac-hands' host lands, it registers bridge.eyes.catalog.build(parts) beside its own tools; if its Tool dataclass differs, adapt EyesHost to it then. social.post is always ask first whatever AGENT.md says; history.recent defaults to ask first and is never kept in her notes.
+Why: mac-hands had pushed no bridge/hands/__init__.py yet; a separate package avoids a merge conflict on that file, and Tool.
+
+**Superseded 2026-12-17:** Lead's Opus security review of 8f2e60f76: 5 MUSTs (self-approval, yes not tied to preview, args unscreened, no care epis; replaced by D-3002
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

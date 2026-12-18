@@ -63,3 +63,9 @@ Soul d94d60c5 is not ready. (1) The talk path's free 'when' clause (soul.py:191,
 Why: Independent Opus re-review of soul d94d60c5 and errands bad3789b with fresh sets
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-review-10 Soul fix 9 (7b7792df): ports agree, but the pet-name refusal is too broad and too narrow; initials take fillers
+Parity: 0/91 held-out + 0/3073 fixture + 0/1500 fuzz disagreements between Python asked_line and Swift Soul.askedLine; no harm/floor fixture lost its refusal (17 intended changes). MUSTs: M1 PET_ASK_PATTERNS uses search with lead word 'you', so complaints ('why do you call me buddy?'), restrictions and whole turns are refused, and brain.py/PhoneModel return early (crisis text after a pet ask never reaches her mind; Mac path relies on the Bridge backstop, not measured). M2 34/41 add-requests bypass (after . ! , newline; 'you can call me', 'I want you to', plurals, quotes, 'use more petnames'). M3 initials() checks only NOT_NAME_PARTS, so 'DON'T CALL ME NOW' proposes NOW (also YET ALL OK HI AM PM TV). SHOULDs: baby/bae/princess not listed; 20/84 common first names rejected (KNOWN_ISSUES understates); confusables_unicode ValueError on 'unknown'. Ruled fix 10 with crisis screen before any soul refusal on every path; reviewer reruns the held-out probes (scratchpad probes.py) on the fix sha.
+Why: Independent reviewer, held-out probes, both ports run (Swift 6.2.4 on Linux)
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->

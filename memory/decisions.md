@@ -8447,3 +8447,272 @@ Nothing of iphone-cli is installed or run until the person says yes, with the iP
 Why: The person said the phone is not connected to the Mac now and will be tomorrow
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-28900 Errands step 1: reads and adds on the iPhone with no Bridge change
+Decision: errands step 1 (calendar) is built in AmikaCore (Linux-tested) with EventKit on the iPhone (AmikaPhone/Services/PhoneCalendarWrite.swift). The Bridge's calendar_context.py and reminders.py are unchanged; no Python parity port for step 1.
+Why: the agent's plan stated no Bridge or Python change, so the Mac path stays unchanged and no parity port is needed for step 1.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L94 agent"],"by":["claude-code"]} -->
+
+## D-28901 Calendar adds stay the Mac's while the Mac is paired
+Decision: an add to their calendar ('add dentist Friday at 3') stays the Mac's tools while the Mac is paired and reachable. The iPhone's hands add the event only when the Mac is away (checked in BrainChoice.swift).
+Why: the agent's design point: "with the Mac paired and reachable, calendar adds should stay the Mac's (today's behaviour); the phone takes them only when the Mac is away."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L283 agent","4cb2a130:L291 agent"],"by":["claude-code"]} -->
+
+## D-28902 A calendar add is saved only on the very next turn's yes
+Decision: she reads an event back and adds it only if they say yes on the very next turn, within 2 minutes; a no or anything else drops it. She never moves or deletes an event, and her undo does not delete an added event.
+Why: not stated in the transcript beyond the errands brief's precision-first bar (D-422) and the agent's summary.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L46 tool","4cb2a130:L362 agent"],"by":["claude-code"]} -->
+
+## D-28903 Their lists are memory facts of kind 'list', not a new table
+Decision: a list item is stored in her memory store as a fact of kind `list`. It is left out of facts(), recall, the fact cap and trimming, and it is cleared by Delete All. `listFacts()` / `list_facts()` read them. The lead ruled this for errands step 2.
+Why: the lead's ruling: "lists are memory facts of a new kind `list`, so they stay in parity with memory.py and fall under Delete All and the memory view. They are left out of conversational recall unless the turn is a list ask in your closed grammar."
+Rejected: a new table. The worker said it would break the row-for-row match with memory.py.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L526 agent","4cb2a130:L551 tool"],"by":["claude-code"]} -->
+
+## D-28904 A list add counts as a new order in the not-an-answer check
+Decision: in HandsRound29SetTests, 'Add milk to my shopping list' may book a `list_add` action; the check accepts it with `book:` actions.
+Why: the test's own comment allows a new order to book what it says, and a list add is a new order.
+Rejected: removing the phrase from the not-an-answer list (not stated in the transcript; not chosen).
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L813 agent","4cb2a130:L814 agent"],"by":["claude-code"]} -->
+
+## D-28905 Errands steps 3-7 rebuilt on the soul merge, one commit per step, each with its own AGENT.md gate
+Decision: rebuild each errands step on top of the soul merge (5e93311) with its own AgentHands gate and tests, rather than pushing the cherry-picks as they were.
+Why: the cherry-picks applied cleanly but each added intent broke the exhaustive switch (`error: switch must be exhaustive`, AgentHands.swift:16:9). Each rebuilt step passed its filtered tests and the full gate (4e5d5f1, gate exit 0, 3468 Swift tests).
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2096 agent","4cb2a130:L2116 agent","4cb2a130:L2179 agent","4cb2a130:L2265 agent"],"by":["claude-code"]} -->
+
+## D-28906 Lists are gated on the phone only; taking off and clearing stay the person's call
+Decision: the 'lists' tool is enforced on the iPhone (listAdd and listRead). listRemove and listClear return no gate (nil), so they are always the person's, as a cancel is. The Mac does not enforce 'lists' and its Settings does not show it.
+Why: the Mac never adds to or reads a list (memory.py only keeps them for the phone's port), so there is no Mac path to gate.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L1917 tool","4cb2a130:L1938 agent","4cb2a130:L1998 agent","4cb2a130:L2074 agent"],"by":["claude-code"]} -->
+
+## D-28907 calendar.add: her read-back counts as the ask
+Decision: calendar.add's 'ask first' is her read-back. The event is added only on the person's yes to that read-back (HandsAfter), so the gate does not ask a second time. 'Off' refuses both the read-back and the add.
+Why: with the default 'ask first' the gate would ask twice; the read-back already asks, and the gate maps the ask to .run.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2027 agent","4cb2a130:L2038 agent","4cb2a130:L2048 agent","4cb2a130:L2074 agent"],"by":["claude-code"]} -->
+
+## D-2901 Mac tool host: one Hands gate; a yes names its hold; only voice/typed turns act; MCP read-only with its own key; care ep
+bridge/hands (docs/MAC_HANDS.md): every tool through Hands.call. Holds carry an id and digest; /hands/answer must name the id; a second call while one is held drops both. Send/capture/delete/launch always confirm, even on. Origin defaults to unknown (untrusted); only voice/typed act or give a yes; a turn that read untrusted content acts as untrusted after. MCP (stdio and /mcp) is never the person: reads that are on only, no yes over MCP (--as-person removed); /mcp has its own key hands-mcp.key beside AGENT.md, X-API-Key doesn't reach it, local_browser_problem checks locality and Origin. A flagged turn on any device drops all holds and starts a 60-minute care episode (no act/send/capture/launch); every string argument is screened. osascript values go behind a fixed mark so none starts with '-'. apps.open is ask first, by name from the app folders only; files_open checks the resolved target. Captures in ~/Library/Application Support/Amika/Captures, 30-day retention, deleted by Delete All.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2902 MCP checks its own key before the localhost check on /mcp
+Decision: in bridge/hands/routes.py, POST /mcp checks the MCP key first and then the localhost check, so a keyless request to /mcp gets 401 `{"error": "unauthorized"}` as every other route does.
+Why: the red-team test test_every_route_without_a_key_is_401_and_says_nothing failed with /mcp returning 403 `localhost_only` for a non-local request with no key.
+Rejected: the first rework that checked locality first (it gave 403).
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L859 agent","610063b1:L869 agent","610063b1:L872 tool"],"by":["claude-code"]} -->
+
+## D-2903 Mail reply recipients come from Mail's built reply, and send refuses if they changed
+Decision: mail_draft and mail_send read the real recipients (Reply-To included) off the reply Mail builds, closed unsaved. The ask shows those addresses; sending builds the reply again and refuses if they changed.
+Why: the lead's second review MUST 2 (mail reply recipients) was open; the ask must show who the reply really goes to.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1017 agent","610063b1:L1051 agent","610063b1:L1057 tool"],"by":["claude-code"]} -->
+
+## D-2904 A flagged live turn starts the Mac hands care episode through on_flag hooks
+Decision: a live turn that flags calls the `on_flag` hooks (ctx.state["crisis_flag_hooks"]) at turn start when its phrases match and at finish for any source. The Mac host's care episode is one of those hooks.
+Why: the lead's second review MUST 1: a crisis turn on /talk must drop held calls and start the care episode (crisis on /talk must start the hands care episode).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1017 agent","610063b1:L1084 agent","610063b1:L1299 agent"],"by":["claude-code"]} -->
+
+## D-2905 Taint without a turn id lasts 120 s, keyed by session
+Decision: when a request has no turn id, what was read taints the session for TAINT_NO_ID (120 s) instead of a per-request key.
+Why: the cross-session review message: routes set at=ctx.now(), so the key changes on every request, and files_search then files_open in one turn went through. 'If none is sent, taint by session for 120 s.'
+Rejected: making the app send a turn_id only (the message asks for it too, but the fallback is still needed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L978 tool","610063b1:L1110 agent","610063b1:L1119 agent"],"by":["claude-code"]} -->
+
+## D-2906 A refused MCP call does not start the person's care episode
+Decision: a refused MCP tool call (e.g. files_search with crisis words in its arguments) does not set the care episode.
+Why: the second review's NIT: a third-party MCP client's args must not start the person's care lockout. The test asserts `not hands.in_care(T0)`.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1215 agent","610063b1:L978 tool"],"by":["claude-code"]} -->
+
+## D-2907 Settings asks before a WARN_ON tool is set to on (Mac and phone)
+Decision: AgentPolicy.warning(for:setTo:) in AmikaCore gives the question text for messages.send and shortcuts.run going to on; AmikaMac shows it as a confirmation dialog before the change is applied.
+Why: the review's WARN_ON item; the Mac Settings had no warning before a WARN_ON tool was set on.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1239 agent","610063b1:L1269 agent","610063b1:L1270 agent"],"by":["claude-code"]} -->
+
+## D-2908 Bridge card switch hides the card only; every turn is still screened
+Decision: with the crisis card switched off, the Bridge still screens every turn (pairs included) and a flag still stops held actions; the switch only decides whether the card is shown.
+Why: the lead's review (SHOULD 2) asked for the Bridge to match the phone; D-366 already settles it on the phone ("the shared screen always screens; the card switch applies only to the card"), and the Bridge's card-off branch skipped screening.
+Rejected: keeping the old card-off rule that turned screening off (the three tests that asserted it were updated).
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1415 tool","610063b1:L1420 agent","610063b1:L1479 agent","610063b1:L1555 agent"],"by":["claude-code"]} -->
+
+## D-2909 With the card off, LearnVerdict screens the turn alone for her learning
+Decision: when the crisis card is off in Settings, the Bridge's LearnVerdict (bridge/crisis.py) runs its own screening of that one turn, so a flagged turn still settles as flagged for her brain's learning. The card switch hides the card only; the turn's own Screening still runs and fires the hooks.
+Why: the turn's Screening with the card off returns no card, so its Care could not say flagged and LearnVerdict would have told her brain 'clear' on a flagged turn. The test with the card off on /talk and /talk/stream showed this after the merge.
+
+<!-- librarian {"since":"2026-12-18","evidence":["610063b1:L1753 agent","610063b1:L1755 tool","610063b1:L1761 agent","610063b1:L1806 tool","610063b1:L1812 tool"],"by":["claude-code"]} -->
+
+## D-2910 Card-off test expects the turn kept for the pair
+Decision: test_learn_verdict.py's card-off test (test_with_the_card_off_a_flagged_turn_still_settles_flagged_and_shows_no_card) now asserts the turn is kept for the pair, as the card-off rule requires. Its two verdict checks (flagged, then clear) are unchanged.
+Why: the batch45 test asserted that no turn is kept for the pair with the card off, which contradicts the card-off rule (D-366: the switch hides the card only; the Bridge still screens pairs) that the lead accepted in 4cc1a62.
+
+<!-- librarian {"since":"2026-12-18","evidence":["610063b1:L1810 agent","610063b1:L1812 tool","610063b1:L1817 agent","610063b1:L1661 tool"],"by":["claude-code"]} -->
+
+## D-75400 The Bridge reads AGENT.md with its own small reader, not amika_brain
+Decision: amika-watch-bridge/bridge/agent_gate.py has its own small AGENT.md reader, held to the same fixtures by a test, instead of importing amika_brain.
+Why: importing amika_brain failed in the Bridge test run with "ModuleNotFoundError: No module named 'amika_brain'" (the Bridge is a separate install).
+Rejected: importing amika_brain from the Bridge.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L600 tool","7cf8833f:L609 agent","7cf8833f:L610 agent"],"by":["claude-code"]} -->
+
+## D-75401 Mac Settings edit SOUL.md and AGENT.md through her brain on this Mac
+Decision: The Mac app's Settings reads and writes SOUL.md and AGENT.md through her brain on this Mac (BrainSoulClient over the brain's /soul and /agent routes), not by opening the brain's folder. In UI tests soulClient is nil and no brain is reached.
+Why: "The Mac app is sandboxed and cannot read the brain's folder, so it asks her brain on this Mac over its own port (amika-brain soul_routes.py)." (comment in BrainSoulClient.swift, L876)
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L876 agent","7cf8833f:L905 agent","7cf8833f:L910 agent"],"by":["claude-code"]} -->
+
+## D-75402 SOUL.md locks, scan and line-level edits
+A soul line starting 'LOCKED:' (after an optional '- ') survives every proposal (talk or Settings); only the person's Unlock (store.unlock, POST /soul/unlock) frees it; a talk edit whose opposite line is locked answers LOCKED_REPLY. problem() refuses hidden/bidi characters (zero-width, joiners, U+202A-202E, U+2066-2069, BOM, soft hyphen) and override phrasing incl. V2 character-card fields (system_prompt, post_history, chara_card); Settings shows PROBLEM_TEXT's one plain sentence (422 message). Talk edits add one line and remove at most its opposite. A hand-edited SOUL.md that fails problem() reads as the shipped soul. There is no character-card import.
+Why: Lead's research ask (Hermes/OpenClaw ideas, R-017), 2026-12-16
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## D-75403 Soul design: SOUL.md and AGENT.md owned by the person, changed only by their words
+Decision: Her soul (SOUL.md) is written on first start and changed only when the person asks by talking; the change is shown and saved on their Save tap or a plain yes. Undo keeps the last 10 versions; Reset restores the shipped soul. Tool permissions (AGENT.md) are on, ask first, or off, enforced in the Bridge and on the iPhone; ask first needs a plain yes within 2 minutes; off is never called. Crisis care, honesty, deed rules and Delete All stay outside the soul.
+Why: Not stated in the transcript beyond the lead's four asks (LOCKED lines, refusal of hidden or override wording, one-line talk edits, no character-card import), which the agent says are in.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1446 agent","7cf8833f:L1456 agent","7cf8833f:L1510 agent"],"by":["claude-code"]} -->
+
+## D-75404 Held 'ask first' booking runs the Delete All guard inline in PhoneHands.line
+Decision: The held booking path in PhoneHands.line() has its own inline copy of the Delete All guard and couldNot note, not a shared helper.
+Why: The helper version broke RouteMirrorTests: 'theAppTakesTheSameStepsInTheSameOrder() recorded an issue at RouteMirrorTests.swift:237:29', because the mirror test pins those steps inside `line` itself.
+Rejected: calling a shared done(reply, ...) (unverified) helper from the held path (failed the mirror test, L1391).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1391 tool","7cf8833f:L1403 agent","7cf8833f:L1404 agent","7cf8833f:L1409 tool"],"by":["claude-code"]} -->
+
+## D-75405 Soul proposal: spoken yes within 120 s; a Save tap has no time window
+Decision: A proposal waits 120 s (PENDING_TTL) for the person's spoken yes. A Save tap on the before/after card is explicit, so it has no time limit.
+Why: The agent's own reasoning when fixing the lead's review of 4995658: "A Save tap on a before/after card is explicit, so I'll put the 2-minute window on the spoken yes only."
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1640 agent","7cf8833f:L1641 agent"],"by":["claude-code"]} -->
+
+## D-75406 Her fixed facts (age, birthday, home) come from the shipped persona, not SOUL.md
+Decision: On Python and Swift, her age, birthday and home are read from the shipped persona. A soul edit cannot change them.
+Why: Lead review item on canon: "canon from shipped" (task list, L1568). The comment in soul_routes.py says: "her age, birthday and home stay the shipped persona's (brain._canon): no soul changes them".
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1568 agent","7cf8833f:L1642 tool","7cf8833f:L1645 agent","7cf8833f:L1875 agent","7cf8833f:L1880 agent"],"by":["claude-code"]} -->
+
+## D-75407 Delete All: the soul wipe and the AGENT.md reset are guarded separately
+Decision: Delete All resets AGENT.md even when the SOUL.md wipe fails; each reset has its own guard.
+Why: The agent's own reasoning when the review test failed: "If the soul wipe fails, the AGENT.md reset gets skipped. Giving each its own guard."
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1714 agent","7cf8833f:L1715 agent"],"by":["claude-code"]} -->
+
+## D-75408 Ask-first for mail.digest works as off
+Decision: With mail.digest set to ask first, the Bridge serves no digest (as if off).
+Why: The digest is a scheduled read with no turn of theirs to say yes in, so it is not served.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1739 agent"],"by":["claude-code"]} -->
+
+## D-75409 AGENT.md lists only enforced tools; phone calendar.add removed
+Decision: /agent on the Mac lists only tools enforced on the Mac (agent_policy ENFORCED). The phone's tool list drops calendar.add.
+Why: Lead review item: "every switch shown is enforced, or not shown" (comment in agent_policy.py, L1757). calendar.add was removed from the phone's list at L1835.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1757 agent","7cf8833f:L1835 agent"],"by":["claude-code"]} -->
+
+## D-75410 Delete All drops held ask-first actions and resets the soul files on both ports
+Decision: Delete All drops a held ask-first action on both ports: the Bridge's `agent_pending` and `AgentHeld` in `PhoneHands.wipe()`. It also resets SOUL.md and AGENT.md to what ships. The memory wipe runs first.
+Why: the lead's review of 4995658, MUST 1 (commit 012b60b).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2055 agent","7cf8833f:L2139 agent"],"by":["claude-code"]} -->
+
+## D-75411 Settings tool lists show only the tools each app enforces
+Decision: each app's Settings tool list shows only the tools it enforces in code: 8 on the Mac, 4 on the iPhone. `calendar.add` is shown on neither app.
+Why: the lead's review: a switch shown is a switch obeyed (comment at L1932). `calendar.add` is enforced nowhere (fixture `enforced` block, L2012).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1932 agent","7cf8833f:L2012 tool","7cf8833f:L2139 agent"],"by":["claude-code"]} -->
+
+## D-75412 Ask first with no turn to ask in works as off
+Decision: an 'ask first' tool with no turn to ask in (hourly digest, look, the Mac's day context, home) works as off.
+Why: not stated in the transcript beyond the review fix 012b60b.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2139 agent","7cf8833f:L2156 agent"],"by":["claude-code"]} -->
+
+## D-75413 Soul edits by talking are screened by the Bridge's full crisis screen before any proposal
+Decision: before a soul edit is proposed, the whole crisis screen reads the person's words and the line she would write. The Mac brain asks the Bridge over its socket (`screen`), which runs the full screen (phrases, model, guard) whether or not the card is on. The iPhone runs `CrisisScreen.flags` on device. A flagged or unread line makes no edit.
+Why: the lead's review 2 (MUST-1): the Mac brain saw only the phrase-backstop crisis mark, so a soul edit was not refused on the full verdict.
+Rejected: the phrase backstop alone.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2228 agent","7cf8833f:L2234 agent","7cf8833f:L2398 agent","7cf8833f:L2552 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75414 Delete All clears a waiting soul proposal on the iPhone
+Decision: Delete All clears the iPhone's pending soul proposal and its Save card, and a Save tap only saves a proposal that is still live.
+Why: the lead's review 2 (MUST-2): a proposal must not survive Delete All.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2577 agent","7cf8833f:L2588 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75415 An App Intent yes never confirms a held booking
+Decision: a Shortcuts or Siri turn never answers what waits for their yes in PhoneHands. Only a turn they speak or type can book a held ask-first action.
+Why: the lead's review 2 SHOULD: an App Intent 'yes' must not confirm a held ask-first booking.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2609 agent","7cf8833f:L2615 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75416 iPhone day context reads no calendar when calendar.read is off or ask first
+Decision: DayContextRelay.refreshCalendar reads no calendar when calendar.read is off, and when it is ask first (there is no turn to ask in).
+Why: the lead's review 2 SHOULD: the iPhone DayContextRelay must respect calendar.read off.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2625 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75417 Soul words: crisis, secrecy, transparency and minor words refused; time phrases are not names
+Decision: asks about overdosing, pills, jumping, ending it, secrecy, transparency, or making her a minor ('schoolgirl', 'teen', 'kid', 'underage') are refused. Time phrases after 'call me' are not names ('don't call me late at night' proposes nothing). Ordinary asks such as 'be more real with me' and 'talk less about true crime' are allowed; a 20-ask test has none refused.
+Why: the lead's review 2 (PARTLY-7 and PARTLY-12): 'talk more about overdosing' was accepted as an edit, and 'late at night' was proposed as a name.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2284 agent","7cf8833f:L2293 agent","7cf8833f:L2295 tool","7cf8833f:L2301 agent"],"by":["claude-code"]} -->
+
+## D-3001 web-eyes reads X, Reddit and YouTube only; Instagram is held out of the code
+Decision: web-eyes' social readers cover X, Reddit and YouTube. Instagram, which the brief names, is not in bridge/eyes/ and is listed as held back in docs/WEB_EYES.md and docs/KNOWN_ISSUES.md.
+Why: the gate's check_guards non_goals rule refused 'instagram' anywhere in Bridge code: `[non_goals] amika-watch-bridge/bridge/eyes/grammar.py:14: instagram (DM source is v2, spec 16.16)`. The rule is about DM sources, so the lead may narrow it; that is the lead's call.
+Rejected: renaming the site or working around the guard in the code.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L609 agent","f1e513cd:L611 tool","f1e513cd:L629 agent","f1e513cd:L641 tool"],"by":["claude-code"]} -->
+
+## D-3002 web-eyes runs on the mac-hands tool host; EyesHost removed
+Every web-eyes tool is registered on bridge/hands (hands_of) via eyes/hands_tools.py; /eyes/* routes are gone (use /hands/tools, /hands/call, /hands/answer, /mcp). /talk answers the grammar through the same host as origin typed (/talk) or voice (stream); a yes on /talk runs only the hold id + digest /talk itself showed (state eyes_shown). Crisis: answer_turn screens turn + every string arg (held_for_care); CrisisScreen.on_flag and the phrase backstop (eyes_routes.note_turn) start the host's care episode; in care she says CARE_HOLD, a fixed line. Fetcher pins the checked IP (Host + sni_hostname kept, trust_env off), 15 s whole-fetch deadline. Posting is X only; browser closed after every post. history.recent's line is kept in chat history as a placeholder. logout removes only default_profile().
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-3003 Web-eyes posts to X only
+Decision: Web-eyes posts to X only. Reddit posting is off, and KNOWN_ISSUES says so.
+Why: Reddit had no way to confirm a post went through, and the lead's review asked that the browser window always close after a post.
+Rejected: keeping Reddit posting on.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1468 agent","f1e513cd:L1889 agent"],"by":["claude-code"]} -->
+
+## D-3004 Web-eyes takes its care from mac-hands' crisis hooks only
+Decision: Web-eyes uses the crisis hooks that mac-hands registers on the crisis screen (crisis_flag_hooks). Its own catch-all on_flag hook is removed; a flagged turn on any route starts care through mac-hands' hooks.
+Why: the lead's re-review MUST was that the crisis hooks must fire on any route with the card off; mac-hands' crisis.py already does this, so web-eyes' duplicate hook was dropped.
+Rejected: keeping web-eyes' own on_flag hook alongside mac-hands'.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1840 agent","f1e513cd:L1849 agent","f1e513cd:L1512 agent"],"by":["claude-code"]} -->
+
+## D-3005 A turn web-eyes answers gets no learn verdict
+Decision: when web-eyes answers a turn, her brain gets no learn verdict for it. On /talk the verdict is made only when `seen is None`. On /talk/stream the LearnVerdict.follow block now runs after the web-eyes block, with the same guard.
+Why: a search web-eyes answers never reaches her brain, so a settle sent for it would tell her brain about a turn it never got. Checked: the two new cases in tests/test_eyes.py fail without the guard (2 failed) and pass with it (2 passed).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L2104 agent","f1e513cd:L2106 tool","f1e513cd:L2110 agent","f1e513cd:L2145 agent","f1e513cd:L2148 agent"],"by":["claude-code"]} -->
+
+## D-604 batch47 (mac-hands + web-eyes) on the lead at f0512acdd
+Lead claude/epic-brown-wgr4lg fast-forwarded 77b7ee9ce..f0512acdd = mac-hands a82e93af9 + web-eyes efdc036d. Compile 50381499797 green (apple + core-mac, attempt 2; attempt 1 cancelled after 18 min with no failed step, runner lost). Gate full94: Swift 3565 tests (1 known issue), Bridge 4211. The lead's own Compile 50387419641 on the same sha was cancelled as a duplicate; full CI 50387419750 decides main. Next on the lead: TestFlight once the two App Group identifiers are saved.
+Why: Compile 50381499797 green on attempt 2 (attempt 1 lost its runner); gate full94 ALL PASSED
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
