@@ -261,17 +261,11 @@ On this Linux PC, swift test -c release --filter ArtPackImportRealZipTests (unve
 <!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4364 tool","f14b39fe:L4370 agent","f14b39fe:L4373 agent","f14b39fe:L4379 tool"],"by":["claude-code"]} -->
 
 ## D-2717 Clip front occluder is cached with its frame
-Decision: a clip frame may name a `front` image (a hand over her head), drawn after her head. The clip cache keys on the frames, so a frame's front loads and is held with the frame, and both count toward the 64 MB cap. If the front will not decode, the frame is not shown and the last good frame stays.
+Decision: a clip frame may name a `front` image (a hand over her head), drawn after her head. The clip cache keys on the frames, so a frame's front loads and is held with the frame, and both count toward the 64 MB cap. If the front will not decode, the frame is not shown and the last good frame stays. In the code: BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; art/bodyrig.py mirrors it.
 Why: the lead's cross-session request: the clip's frame must not show without its front, and a clip whose front file is missing is dropped whole like a missing frame.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4527 agent","f14b39fe:L4568 agent","f14b39fe:L4588 agent","f14b39fe:L4608 agent"],"by":["claude-code"]} -->
-
-## D-2718 Clip frames carry an optional front occluder drawn after the live head
-BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; ClipFrameCache loads it with its frame and counts its bytes; art/bodyrig.py mirrors it.
-Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her face
-
-<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-18","updated":"2026-12-18","evidence":["f14b39fe:L4527 agent","f14b39fe:L4568 agent","f14b39fe:L4588 agent","f14b39fe:L4608 agent"],"by":["claude-code"]} -->
 
 ## F-ci-2703 Compile 50379403103 on claude/v15-alive-body at 525b2a88 never started: no macOS runner acquired
 Compile 50379403103 (compile.yml, claude/v15-alive-body at 525b2a88) was cancelled at 20:28 to 20:30 UTC on 2026-12-18 with no steps run. Both apple and core-mac said: 'The job was not acquired by Runner of type hosted even after multiple attempts. Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' Three other branches' Compiles were queued at the same time. The agent did not redispatch while the runners were jammed (R-011); the app-side changes in Shared/AliveBodyView.swift and AliveMemoryWarningTests are not compiled on macOS yet.
@@ -282,3 +276,9 @@ Compile 50379403103 (compile.yml, claude/v15-alive-body at 525b2a88) was cancell
 `bash .github/scripts/check_all.sh` exit 0 on claude/v15-alive-body at 525b2a88: AmikaCore swift test 3468 tests in 637 suites passed with 1 known issue; the focused Swift run (171 tests) and art/test_bodyrig.py (24) passed. The draw-list fixture (Fixtures/body-rig-frames.json) was regenerated; the first fixture run failed against the stale copy as expected. Phone and Watch compile and device frame time are not measured.
 
 <!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4672 agent","f14b39fe:L4723 tool","f14b39fe:L4735 tool"],"by":["claude-code"]} -->
+
+## D-2718 Clip frames carry an optional front occluder drawn after the live head
+BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; ClipFrameCache loads it with its frame and counts its bytes; art/bodyrig.py mirrors it.
+Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her face
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
