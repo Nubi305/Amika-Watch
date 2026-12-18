@@ -8334,3 +8334,110 @@ Word lists alone can't win against a determined writer. Settings free text gets:
 Why: Six review rounds kept finding new spelling tricks on the Settings free-text path (11 of 30 fresh sneaks refused at fix
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2704 Alive-body step 3: bone turns clamped; a Python renderer is checked against the Swift frames
+Decision: each bone's turn from rest is clamped (upper arm ±35°, forearm ±70° from the upper arm, head ±12°) so a rigid painted arm never flips. Face patches ride the head part's transform, with a test. A Python renderer (art/bodyrig.py) matches BodyRig.transform frame for frame, with a parity test against Swift numbers, so the lead can preview packs privately as the app draws them. Ranges go in docs/ALIVE.md. Push only to claude/v15-alive-body, with [skip ci], never force-push.
+Why: the lead's instruction for step 3, so a rigid painted arm never flips and the lead can preview packs privately.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1559 tool"],"by":["claude-code"]} -->
+
+## D-2705 Body rig turn limits and the Python renderer (alive-body step 3)
+Painted parts are limited from rest: upper arm ±35°, forearm and hand ±70° from the (limited) upper arm, head and twin tails ±12° (taken back about the moved neck); legs, torso unlimited; the drawn vector body is not limited. art/bodyrig.py has part_transform/drawn_patches/draw_list/render mirroring AliveManifest.BodyRig.transform and bodyDrawList; parity is checked against AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json (BodyRigFrames JSON written by BodyRigFramesTests with AMIKA_BODY_RIG_FRAMES=/abs/path). Refresh that fixture after any rig change.
+Why: Lead's step 3: a rigid painted arm must never flip; the lead previews private packs exactly as the app draws them.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2706 Skinned arms: one image per arm, linear blend skinning, inverse stepped in the start bone's frame (alive-body step 4)
+Bones arm_left/arm_right (AmikaCore ArmSkin.swift): torso/upper/forearm weights by arc along shoulder→elbow→wrist (torso fade 16 px, elbow blend ±34 px, smoothstep); angles shoulder −45…+20 (negative = away from body), elbow 0…+100, zero = painting. Inverse: 3 starts, 12 steps p ← p + 0.85·M⁻¹(q − T(p)), residual < 0.75, opaque, prefer more forearm weight. Drawn by AmikaPhone/Pet/ArmSkin.metal via GraphicsContext layerShader on iPhone/Mac; watchOS has no SwiftUI shaders, draws unbent with torso. .github/scripts/metal_toolchain.sh added to app builds (Xcode 26 separate Metal toolchain). Parity fixtures: Fixtures/arm-skin.json (AMIKA_ARM_SKIN=/abs) and body-rig-frames.json (right arm skinned).
+Why: Person on the rigid preview: 'Better but the arms are cut off'; the lead's spec. The plain fixed-point step missed 3.2%
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2707 App workflows fetch the Metal toolchain only when it is missing
+Decision: each workflow that builds the apps runs `.github/scripts/metal_toolchain.sh` in its install step (art-proof.yml, ci.yml, compile.yml, ipa.yml, mac-app.yml, mind.yml, testflight.yml, unwired.yml). The script compiles a one-line shader and downloads the Metal component only when that fails.
+Why: Xcode 26 ships the Metal toolchain as a separate component that a runner's Xcode may not have (the worker's stated reason for the skinned-arm shader, L2122-L2148).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2122 agent","f14b39fe:L2148 agent","f14b39fe:L2154 tool","f14b39fe:L2158 agent"],"by":["claude-code"]} -->
+
+## D-2708 Her arm gestures are drawn key-pose clips, not procedural motion
+Decision: each gesture (hand to chest, touching hair, hand at chin, wave) is a clip of 4 to 6 drawn key poses, each held 2 or 3 frames at 24 fps, riding her torso. While a clip plays it takes the place of that arm's layer, crossfading in and out. Clips are chosen from her mood and talk. Tests use made-up sprites only.
+Why: the lead's step 5 instruction, gesture clips drawn as key poses (docs/research/POSE_RULES.md, commit d533584f).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2353 agent","f14b39fe:L2358 agent","f14b39fe:L2369 tool","f14b39fe:L2419 agent","f14b39fe:L2435 agent"],"by":["claude-code"]} -->
+
+## D-2709 Her weight shifts follow contrapposto rules
+Decision: the hip rises on the weight leg while the shoulders tilt the other way, the relaxed knee bends, shifts are slow and never symmetric (every 2 to 4 s), and every gesture rides a weight shift. Reported in docs/ALIVE.md.
+Why: the lead's step 5 instruction, from the pose rules docs/research/POSE_RULES.md on the lead (commit d533584f).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2353 agent","f14b39fe:L2369 tool","f14b39fe:L2387 agent","f14b39fe:L2441 agent"],"by":["claude-code"]} -->
+
+## D-2710 Gestures are drawn clips over the arm; contrapposto shoulders tilt against the hip
+Gesture clips (manifest 'gestures': name, side, frames {file,x,y,width?,height?,hold}, fade_in, fade_out, loop_from) play at 24 fps forward/hold/backward, ride the torso and replace that side's arm parts with a crossfade (AmikaCore BodyGesture.swift, bodyDrawList; art/bodyrig.py play_clip). BodyLife: weight shifts every 2-4 s, share 0.55-1, never back to 0; torsoRoll = +torsoLean*w (shoulder over the weight leg drops; sign flipped in step 5); gestures and arm fidgets call ride() so they move the weight and hold it until they end. Torso lean to the relaxed side not done (rigid torso meets the skirt).
+Why: Step 5 of alive-body, from the lead's D-599 and POSE_RULES.md
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2711 Gestures are whole-figure clips with her live head on top; painted arms only sway
+Supersedes the arm-sprite part of D-2710. Manifest 'clips': name (wave, chest, hair, chin, shrug, hips, clasped), frames {file, hold}, canvas, neck_track {x,y,angle} per frame, fade_in, fade_out, feather (default 12). While one plays: idle body whole underneath during the fade-in, then hidden; the clip frame over the canvas; the body's head parts and face on top with their neck on the frame's neck point (lerped from the idle head by the fade), bottom edge feathered. BodyCue (greeting, touched, thanked, shy, teased, playful, thinking, askBack, dontKnow) from BodyCue.of(heard:reply:), state thinking and attend(); at most one clip every 20-40 s, cue waits 3 s, none in care or calm. Skinned arms clamped as drawn to shoulder -6..+4, elbow 0..10. Contrapposto unchanged. Pushed as 9b160eff on claude/v15-alive-body (check_all exit 0; AmikaCore 3451 tests in 633 suites). Not compiled for iPhone or Mac (Xcode only); frame time not measured; no clip pack yet, so she plays none.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3122 agent","f14b39fe:L3157 tool","f14b39fe:L3169 tool"],"by":["agent","claude-code"]} -->
+
+## D-2712 Alive clip frames are decoded per draw within a byte cap; a missing clip frame holds the last good frame
+Decision: clips are not held in memory whole. Each draw decodes the current frame plus the next few into a byte-capped cache, drops frames already played, and clears on a clip change or memory warning. A frame that will not decode keeps the last good frame. ArtPack drops any clip whose frames are missing on load.
+Why: the lead's review: "a clip is up to 240 full-canvas frames and must never sit in memory whole"; "A missing clip frame flips the whole figure to the vector body for that frame: hold the last good frame instead, and have ArtPack check that referenced files exist on load."
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3196 agent","f14b39fe:L3302 agent","f14b39fe:L3309 agent"],"by":["claude-code"]} -->
+
+## D-2713 Alive-body step 5c: care, clip cache, head blend, arm reach (lead's review)
+Care for the body comes from SpeaksFirstLedger.careHold on the iPhone (the review's careEpisode does not exist), refreshed at screening via AliveCareSource; the Mac reads its last reply's care notice. Clip frames go through ClipFrameCache (AmikaCore, 64 MB, frame + 3 ahead, played dropped, last good held) behind AliveClipCache, emptied at clip end, reload and memory warning; ArtPack drops clips missing a frame file. The head on a clip blends by angle and neck point. A skinned arm's layer is clipped to ArmSkin.reach. Thinking cues the chin after 1.5 s.
+Why: The lead's Opus review of steps 4-5b: MUST care in apps, MUST bounded clip memory, MUST a Compile.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-3200 swiftui-pro round 1: timer-driven state is written back only when it changes
+Decision: the Watch and phone tick loops (WatchViewModel event and screensTick, PhoneSetup tick, ApprovalCard 20 Hz tick) run on a copy and assign the observed value only when the copy differs. TalkMachine is made Equatable to allow this; SetupHello, ReplyTracker and ReplyReplay are checked by tests (AmikaCore QuietTickTests).
+Why: F-swiftui-pro-3200: an @Observable write re-renders its readers even when the value is equal, and the ticks ran twice a second to every second. The redraw saving is not measured.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L394 agent","4d16afd1:L405 agent","4d16afd1:L427 agent","4d16afd1:L429 agent","4d16afd1:L431 agent","4d16afd1:L441 agent","4d16afd1:L660 agent"],"by":["claude-code"]} -->
+
+## D-3201 swiftui-pro round 1: mind download progress kept a tenth of a percent at a time
+Decision: the app keeps a download's byte count only when progress moved at least a tenth of a percent, reached the end, or the total is unknown (MindProgressStep in AmikaCore/Sources/AmikaCore/ModelFetch.swift).
+Why: the screens that read the count would otherwise redraw on every URLSession callback; the rule is written in the ModelFetch comment.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L549 agent","4d16afd1:L559 agent"],"by":["claude-code"]} -->
+
+## D-3202 Crisis card is announced once per new reply, not on reopened history
+Decision: a crisis card is announced to VoiceOver once per NEW reply, keyed by turn id, at queued priority, and never on replayed or cached history. The announcement uses only the card's fixed title.
+Why: the lead's cross-session request: 'Announce only once per NEW card (keyed by the turn id, never on replayed history), at queued priority.' It also says the card's title must not be re-read whenever those screens reopen, since that may cut off her reply.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L760 tool","4d16afd1:L814 agent"],"by":["claude-code"]} -->
+
+## D-3203 swiftui-pro round 1: crisis card announced once per reply at queued priority
+Decision: the crisis card is announced through CrisisAnnouncer once per reply key, at queued (.low) priority. On iPhone Chat and Home the key is the ChatLine id, so a line seen in both places announces once. On the Watch, lastCare's didSet sets a new key. A card with no key is never announced. Reopening Chat, Home or the Watch screens does not repeat it.
+Why: the lead's round 1 review (should-fix: the crisis card was announced again on reopened screens).
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L939 agent","4d16afd1:L960 tool"],"by":["claude-code"]} -->
+
+## D-3204 swiftui-pro round 2: repeating timers get a 10% tolerance
+Decision: Watch and iPhone repeating timers that drive no animation or voice get tolerance of 10% of their interval (PhoneModel ticker 0.05, PhoneMind idleTimer 6, PhoneAlwaysListening 0.05, Watch LabView 0.1, HealthKitManager 6, AlwaysListeningEngine 0.05). The approval ring, Live2D and LiteVoice timers stay exact. The Lab's 1 s tick now writes the observed wake value only when it changes.
+Why: swiftui-pro round 2 audit: the Lab tick wrote the observed `wake` every second, and the repeating timers had no tolerance.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1006 agent","4d16afd1:L1007 agent","4d16afd1:L1017 agent"],"by":["claude-code"]} -->
+
+## D-3205 swiftui-pro round 3: keep the hourly widget reload, reload only on a change
+Decision: the complication reloads only when the calendar events' encoded bytes change (sorted keys), and the hourly timeline policy stays as the lead set it.
+Why: the audit's A14 cost came from forced reloads with nothing changed. The hourly policy is the lead's spec (17.7), so it was not changed.
+Rejected: removing the hourly reload policy.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1677 agent","4d16afd1:L1685 agent","4d16afd1:L1686 tool"],"by":["claude-code"]} -->
+
+## D-602 batch46 on the lead: swiftui-pro rounds 1-3 and alive-body step 5c
+The lead was fast-forwarded to af95167d0 (batch46): swiftui-pro rounds 1-3 (Compile 50147997330 green on its branch) and alive-body steps 3-5c (care from the speaks-first ledger, 64 MB clip cache, Compile 50193473720 green). Local gate full93 ALL PASSED (Swift 3471 tests, 1 known issue; Bridge 4166; brain 3854). batch46 CI: Compile 50220147554, amika-brain 50220147543 and Swift coverage 50220147656 green. The lead push's duplicate Compile, coverage and brain runs were cancelled; full CI 50223094197 on af95167d0 decides main. mac-hands and hands-more conflict with the lead in the brain and Bridge crisis files and merge the lead themselves; web-eyes merges mac-hands after.
+Why: Gate and CI on batch46 were green
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
