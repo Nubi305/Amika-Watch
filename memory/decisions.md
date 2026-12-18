@@ -8441,3 +8441,9 @@ The lead was fast-forwarded to af95167d0 (batch46): swiftui-pro rounds 1-3 (Comp
 Why: Gate and CI on batch46 were green
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-603 iphone-cli waits for the person's yes, with the iPhone plugged into the Mac
+Nothing of iphone-cli is installed or run until the person says yes, with the iPhone connected to the Mac (expected 2026-12-19). phone-eyes prepares tools/device/install_iphone_cli.sh (pinned v0.1.17 from source with --locked, restart_accessibility = false, idle_exit_secs = 300, USB only, under ~/Amika-Private/iphone-cli, dry-run mode) and a 'Tomorrow, with the phone plugged in' section in docs/PHONE_EYES.md. The lead asks the person once the phone is connected.
+Why: The person said the phone is not connected to the Mac now and will be tomorrow
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->

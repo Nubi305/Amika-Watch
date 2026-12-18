@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds (finding, review, 2026-12-18)
 - F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing (finding, art, 2026-12-18)
+- D-603 iphone-cli waits for the person's yes, with the iPhone plugged into the Mac (decision, 2026-12-18)
 - D-602 batch46 on the lead: swiftui-pro rounds 1-3 and alive-body step 5c (decision, 2026-12-18)
 - F-tools-23606 send_message to the lead is refused from a cloud session (finding, tools, 2026-12-17)
 - F-tools-3201 update_note takes only id, title and body (finding, tools, 2026-12-17)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tests-2703 Speaks-first source pin expects the one-line onScreened wiring (finding, tests, 2026-12-17)
 - F-tests-2702 Body rig parity fixture: keyNotFound until regenerated with AMIKA_BODY_RIG_FRAMES (finding, tests, 2026-12-17)
 - F-swiftui-pro-3200 An @Observable stored struct re-renders its readers on every mutating call, even with no change; tick a copy and write b (finding, swiftui-pro, 2026-12-17)
-- F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un (finding, review, 2026-12-17)
 
 ## Every entry
 
@@ -56,7 +56,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1211 decisions
+- `decisions.md`: 1212 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1268,6 +1268,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-3204 swiftui-pro round 2: repeating timers get a 10% tolerance
   - D-3205 swiftui-pro round 3: keep the hourly widget reload, reload only on a change
   - D-602 batch46 on the lead: swiftui-pro rounds 1-3 and alive-body step 5c
+  - D-603 iphone-cli waits for the person's yes, with the iPhone plugged into the Mac
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
