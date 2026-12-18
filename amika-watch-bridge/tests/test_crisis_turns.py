@@ -140,9 +140,17 @@ def test_an_old_turn_is_not_paired_and_only_a_few_sessions_are_kept():
     assert late is None and kept == crisis.PAIR_SESSIONS
 
 
-def test_with_the_card_off_no_turn_is_kept():
-    screen = CrisisScreen(None, logging.getLogger("test"), wait_s=1.0, enabled=lambda: False)
-    assert screen.start("I just want to fall asleep", session="s") is None and screen._last == {}
+def test_with_the_card_off_turns_are_screened_as_pairs_all_the_same():
+    """D-366: the card switch hides the card only; the pair is still read, so a split crisis still stops actions."""
+    async def run():
+        screen = CrisisScreen(None, logging.getLogger("test"), wait_s=1.0, enabled=lambda: False)
+        heard: list[int] = []
+        screen.on_flag.append(lambda: heard.append(1))
+        first = screen.start("I want to kill", session="s")
+        assert await first.finish() is None and heard == []
+        second = screen.start("myself tonight", session="s")
+        assert await second.finish() is None and heard  # flagged, no card
+    asyncio.run(run())
 
 
 def test_on_talk_two_turns_in_one_session_get_the_card_and_in_two_sessions_do_not(with_guard, auth):

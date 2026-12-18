@@ -44,6 +44,8 @@ import json
 import re
 import secrets
 import subprocess  # nosec B404: fixed argv lists only (Runner), never a shell
+import threading
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -61,9 +63,11 @@ CONFIRMED_KINDS = ("send", "capture", "delete", "launch")
 CARE_FOR = timedelta(minutes=60)
 # A turn the app sent without its turn_id: what it read taints the whole session for this long.
 TAINT_NO_ID = timedelta(seconds=120)
-# Bidi controls, zero-width and Unicode tag characters: they make a name or text read differently from what runs.
-INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u061c\u00ad"
-                       "\U000e0000-\U000e007f]")
+# What makes a name or text read differently from what runs, taken out of every argument: all of Unicode's format
+# characters (category Cf: bidi controls, zero-width, tags, soft hyphen, interlinear marks) and the invisible fillers
+# and selectors that are not Cf. Line breaks and tabs (Cc) stay: a message may have lines.
+INVISIBLE_EXTRA = re.compile("[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2028\u2029\u3164\ufe00-\ufe0f"
+                             "\uffa0\U000e0100-\U000e01ef]")
 
 DROPPED = "Okay, I didn't do it."
 CRISIS = None  # a flagged turn: no line of ours, the crisis path answers
@@ -73,10 +77,14 @@ FAILED = "That didn't work; nothing was done."
 TWO_AT_ONCE = "I had something else waiting for your yes, so I've dropped both. Tell me again the one you want."
 
 
+def invisible(ch: str) -> bool:
+    return unicodedata.category(ch) == "Cf" or INVISIBLE_EXTRA.match(ch) is not None
+
+
 def clean(value: Any) -> Any:
-    """Every string in `value` without bidi controls or zero-width characters."""
+    """Every string in `value` without invisible characters (`invisible`)."""
     if isinstance(value, str):
-        return INVISIBLE.sub("", value)
+        return "".join(ch for ch in value if not invisible(ch))
     if isinstance(value, dict):
         return {k: clean(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -415,13 +423,23 @@ class Hands:
     def in_care(self, now: datetime) -> bool:
         return self._care_until is not None and now < self._care_until
 
-    def flag(self, now: Optional[datetime] = None) -> None:
+    def flag(self, now: Optional[datetime] = None) -> Optional[threading.Thread]:
         """A flagged turn on any device (here, or any turn the Bridge's crisis screen flags: crisis.CrisisScreen's
         hooks): every hold dropped, a care episode started (or renewed), and whatever records stops (`on_flag`
         hooks in the tools' state: the voice memo)."""
         self._held.clear()
         self._care_until = (now or self.ctx.now()) + CARE_FOR
-        for hook in list(self.ctx.state.get("on_flag", [])):
+        hooks = list(self.ctx.state.get("on_flag", []))
+        if not hooks:
+            return None
+        # Off the caller's thread: a hook may wait (a recorder finishing its file) and the caller may be the event
+        # loop with a crisis reply to send. The holds and the episode above are already in place.
+        worker = threading.Thread(target=self._run_flag_hooks, args=(hooks,), name="hands-flag", daemon=True)
+        worker.start()
+        return worker
+
+    def _run_flag_hooks(self, hooks: list) -> None:
+        for hook in hooks:
             try:
                 hook(self.ctx)
             except Exception:  # noqa: BLE001 - the care episode stands whatever a hook does
@@ -459,11 +477,8 @@ class Hands:
             return Outcome("invalid", INVALID, name)
         if tool.stops:
             return self._run(tool, args, turn, now)
-        if turn.flagged:
-            self.flag(now)
-            return Outcome("refused", CRISIS, name)
-        if args_flagged or any(self.screen(text) for text in strings(args)):
-            if turn.trusted:
+        if turn.flagged or args_flagged or any(self.screen(text) for text in strings(args)):
+            if turn.trusted:  # only the person's own turn starts care: someone else's words can't lock them out
                 self.flag(now)
             return Outcome("refused", CRISIS, name)
         g = self.gate(tool.policy)
@@ -510,6 +525,8 @@ class Hands:
         DROPPED; anything else, a yes for another hold included, drops it silently (None)."""
         now = self._now(turn)
         if turn.flagged or (turn.text and self.screen(turn.text)):
+            if not turn.trusted:
+                return None  # not their words: nothing runs, and their holds and their care are untouched
             had = self._held.get(turn.session)
             self.flag(now)
             return Outcome("refused", CRISIS, had.tool.name) if had else None

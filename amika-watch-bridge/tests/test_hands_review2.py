@@ -210,7 +210,8 @@ def test_nit_a_flag_stops_a_running_memo(home, tmp_path):
     hands = mac(home, tmp_path, FakeRunner())
     process = FakeProcess(out=tmp_path / "memo.m4a")
     hands.ctx.state["voice_memo"] = {"process": process, "path": tmp_path / "memo.m4a", "at": T0}
-    hands.flag(T0)
+    worker = hands.flag(T0)
+    worker.join(600)  # the hooks run off the caller's thread (third review); bounded, never a fixed wait
     assert process.stdin_got == b"q" and "voice_memo" not in hands.ctx.state
 
 

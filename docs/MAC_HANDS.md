@@ -36,7 +36,7 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
 | `messages_send` | messages.send | ask first, always confirmed | one message through Messages (AppleScript); the ask names the resolved contact and address; "on" still asks per message (`WARN_ON`: Settings warns) |
 | `mail_unread`, `mail_latest`, `mail_today` | mail.read | ask first | Mail.app: unread count, latest from a sender / with a subject, today's summary |
 | `mail_draft` | mail.send | on | a reply drafted and opened in Mail; nothing is sent |
-| `mail_send` | mail.send | on, always confirmed | a reply sent by Mail on the person's yes. Mail builds the reply first and its real recipients (a Reply-To included) are read off it: the ask names those addresses and the subject, says so when they aren't who wrote the mail, and the digest holds them; sending builds the reply again and refuses if the recipients changed |
+| `mail_send` | mail.send | on, always confirmed | a reply sent by Mail on the person's yes. Mail builds the reply first and its real recipients (a Reply-To included) are read off it: the ask names those addresses and the subject, says so when they aren't who wrote the mail, and the digest holds them; sending builds the reply again and refuses if the recipients changed. Every field Mail gives (sender, subject, address, body) has the separator characters taken out in the script, and a reply or list record with a forged field count is refused or skipped |
 | `apps_open` | apps.open | ask first, always confirmed | an app found by name in /Applications(/Utilities), /System/Applications(/Utilities) or ~/Applications, opened by its bundle path |
 | `shortcuts_run` | shortcuts.run | ask first, always confirmed | `shortcuts run <name>`, only a shortcut `shortcuts list` names; the ask shows its input; "on" still asks per run (`WARN_ON`) |
 | `files_search` | files.search | on | Spotlight (`mdfind -onlyin ~ -name`), with a kind filter |
@@ -69,13 +69,18 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
   or is held; reads still run; a voice memo that is recording stops. The crisis path answers, with its fixed
   check-in (R-2200); the host adds no line. Any turn the Bridge's crisis screen flags counts, whatever route it came
   by (`/talk`, `/talk/stream`, `/live`, `/audio`, the phone's `/brain/screen`): one hook in `crisis.CrisisScreen`
-  (`on_flag`, shared as `crisis_flag_hooks`) calls `Hands.flag`, at the turn's start for the phrases and at its end
-  for the screen's model and guard. With the crisis card off in Settings, the phrases still drop holds. A check
-  before an action (`held_for_care`) never starts an episode by itself. The Bridge screens the turn's words and
-  every string argument; the host screens every argument with the phrase backstop too. Flagged arguments never run,
-  but they start an episode only on the person's own turn: an MCP client or a message can't lock them out.
-- **Arguments are clean.** Bidi controls, zero-width and Unicode tag characters (U+E0000 to U+E007F) are taken out
-  of every string argument; an address
+  (`on_flag`, shared as `crisis_flag_hooks`) calls `Hands.flag` the moment any layer flags: the phrases at the
+  turn's start, the screen's model and the guard as each answers. A turn dropped first (a hang-up, a barge-in, an
+  error) leaves its model and guard running, so their flag still counts. The crisis card switch only hides the card:
+  the turn is screened and holds stop whatever it says (as on the phone, D-366). A check before an action
+  (`held_for_care`) never starts an episode by itself. The hooks run on a thread of their own, so a recorder
+  finishing its file never holds a crisis reply. The Bridge screens the turn's words and every string argument; the
+  host screens every argument with the phrase backstop too. Only the person's own turn (voice or typed) starts an
+  episode: a flagged turn or argument from a message, an MCP client or an unnamed origin runs nothing and leaves
+  their holds and their care as they were.
+- **Arguments are clean.** Every Unicode format character (category Cf: bidi controls, zero-width, tags, U+206A to
+  206F, U+FFF9 to FFFB, U+180E) and the invisible fillers and selectors that aren't Cf (U+034F, U+2028, U+3164,
+  U+FE00 to FE0F, U+E0100 and on) are taken out of every string argument; line breaks and tabs stay; an address
   with unusual characters is called out in the ask. AppleScript gets values only as argv, each behind a fixed first
   character, so none can start with "-" and be read by osascript as an option; other commands refuse a value that
   starts with "-". (Checked against a stubbed runner here; not yet on a hosted Mac.)
