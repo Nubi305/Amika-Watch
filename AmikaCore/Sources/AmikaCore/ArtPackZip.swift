@@ -40,9 +40,9 @@ public enum ZipArchive {
         let e = endInTail
         guard u16(tail, e + 4) == 0, u16(tail, e + 6) == 0 else { throw Problem.unsupported("multi-disk") }
         let count = Int(u16(tail, e + 10))
-        let cdSize = Int(u32(tail, e + 12)), cdOffset = Int(u32(tail, e + 16))
-        guard count != 0xFFFF, cdSize != 0xFFFF_FFFF, cdOffset != 0xFFFF_FFFF else { throw Problem.unsupported("zip64") }
-        guard cdOffset + cdSize <= tailStart + endInTail else { throw Problem.damaged }
+        guard count != 0xFFFF else { throw Problem.unsupported("zip64") }
+        let cdSize = try size(u32(tail, e + 12)), cdOffset = try size(u32(tail, e + 16))
+        guard Int64(cdOffset) + Int64(cdSize) <= Int64(tailStart) + Int64(endInTail) else { throw Problem.damaged }
         let cd = [UInt8](data[(data.startIndex + cdOffset)..<(data.startIndex + cdOffset + cdSize)])
         var out: [ZipEntry] = []
         var at = 0
@@ -52,17 +52,16 @@ public enum ZipArchive {
             let flags = u16(cd, at + 8)
             let method = Int(u16(cd, at + 10))
             let crc = u32(cd, at + 16)
-            let csize = Int(u32(cd, at + 20)), size = Int(u32(cd, at + 24))
+            let csize = try size(u32(cd, at + 20)), length = try size(u32(cd, at + 24))
             let nameLength = Int(u16(cd, at + 28)), extraLength = Int(u16(cd, at + 30))
             let commentLength = Int(u16(cd, at + 32))
             let external = u32(cd, at + 38)
-            let local = Int(u32(cd, at + 42))
-            guard csize != 0xFFFF_FFFF, size != 0xFFFF_FFFF, local != 0xFFFF_FFFF else { throw Problem.unsupported("zip64") }
+            let local = try size(u32(cd, at + 42))
             let nameStart = at + 46
             guard nameStart + nameLength + extraLength + commentLength <= cd.count else { throw Problem.damaged }
             // A name that is not UTF-8 is kept as something no check accepts.
             let name = String(bytes: cd[nameStart..<(nameStart + nameLength)], encoding: .utf8) ?? "\u{FFFD}"
-            out.append(ZipEntry(name: name, method: method, crc32: crc, compressedSize: csize, size: size,
+            out.append(ZipEntry(name: name, method: method, crc32: crc, compressedSize: csize, size: length,
                                 unixMode: madeBy == 3 ? external >> 16 : nil, encrypted: flags & 1 != 0,
                                 localHeaderOffset: local))
             at = nameStart + nameLength + extraLength + commentLength
@@ -75,11 +74,11 @@ public enum ZipArchive {
     public static func contents(of entry: ZipEntry, in data: Data) throws -> Data {
         guard !entry.encrypted else { throw Problem.unsupported("encrypted") }
         let start = entry.localHeaderOffset
-        guard start >= 0, start + 30 <= data.count else { throw Problem.damaged }
+        guard start >= 0, Int64(start) + 30 <= Int64(data.count) else { throw Problem.damaged }
         let header = [UInt8](data[data.startIndex + start ..< data.startIndex + start + 30])
         guard u32(header, 0) == 0x0403_4b50 else { throw Problem.damaged }
         let body = start + 30 + Int(u16(header, 26)) + Int(u16(header, 28))
-        guard body + entry.compressedSize <= data.count else { throw Problem.damaged }
+        guard Int64(body) + Int64(entry.compressedSize) <= Int64(data.count) else { throw Problem.damaged }
         let packed = [UInt8](data[data.startIndex + body ..< data.startIndex + body + entry.compressedSize])
         let out: [UInt8]
         switch entry.method {
@@ -93,6 +92,14 @@ public enum ZipArchive {
         }
         guard out.count == entry.size, CRC32.of(out) == entry.crc32 else { throw Problem.damaged }
         return Data(out)
+    }
+
+    /// A 32-bit size or offset as an Int: the zip64 marker is refused, and on a 32-bit Watch a value past Int.max is
+    /// damage rather than a trap (the Watch never imports a zip, but this compiles there).
+    static func size(_ v: UInt32) throws -> Int {
+        guard v != 0xFFFF_FFFF else { throw Problem.unsupported("zip64") }
+        guard let n = Int(exactly: v) else { throw Problem.damaged }
+        return n
     }
 
     /// The end of central directory record: the last signature whose comment runs exactly to the end of the file.

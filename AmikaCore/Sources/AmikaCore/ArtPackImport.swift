@@ -97,9 +97,10 @@ public enum ArtPackImport {
                   ArtPackIndex.isSafeName(parts[2]) else { throw Problem.unsafeEntry }
             guard entry.method == 0 || entry.method == 8 else { throw Problem.unreadable }
             files += 1
-            bytes += entry.size
             guard files <= maxFiles else { throw Problem.tooManyFiles }
-            guard bytes <= maxUnzippedBytes else { throw Problem.tooBig }
+            // Compared before adding, so the total never overflows a 32-bit Int.
+            guard entry.size <= maxUnzippedBytes - bytes else { throw Problem.tooBig }
+            bytes += entry.size
             byTarget[parts[1], default: []].append(entry)
         }
         var out: [String: [ZipEntry]] = [:]
