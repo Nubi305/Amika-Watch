@@ -27,7 +27,7 @@ Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/bri
 ## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
 mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-17 known_failure","2026-12-16 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-18 known_failure","2026-12-17 known_failure","2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## D-75401 Mac Settings edit SOUL.md and AGENT.md through her brain on this Mac
 Decision: The Mac app's Settings reads and writes SOUL.md and AGENT.md through her brain on this Mac (BrainSoulClient over the brain's /soul and /agent routes), not by opening the brain's folder. In UI tests soulClient is nil and no brain is reached.
@@ -252,3 +252,34 @@ Rejected: applying the full floor list in Settings.
 The Swift gate's full run failed once with '✘ Test run with 3404 tests in 627 suites failed after 160.258 seconds with 2 issues (including 1 known issue)', including a 60 s time limit in MeaningSharesAThreadTests. The same test passed alone in 0.03 s, and the full gate rerun passed ('gate exit 0').
 
 <!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4115 tool","7cf8833f:L4120 agent","7cf8833f:L4126 tool","7cf8833f:L4132 agent","7cf8833f:L4151 tool"],"by":["claude-code"]} -->
+
+## D-75426 Soul text tables shared by all three ports
+Decision: `AmikaCore/Sources/AmikaCore/Resources/soul_text.json`, built by `tools/soul_text.py`, is the one table soul.py, Soul.swift/SoulText.swift and the Bridge's agent_gate.py read for character classes, lookalikes and word lists.
+Why: the lead's review 8 (MUST 3b, 4) required the ports to agree on every character; the tools/soul_text.py docstring says they read this file "not their platform's own Unicode tables, so they agree on every character".
+Rejected: each port using its own platform Unicode tables (the review 7 approach).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5430 agent","7cf8833f:L5432 agent"],"by":["claude-code"]} -->
+
+## D-75427 Name and word lists from census names and WordNet
+Decision: dictionary words come from WordNet 3.1 (npm wordnet-db 3.1.14) lemmas in a-z; given names come from census first-name lists (names 0.3.0), minus the ones WordNet lists as adjectives.
+Why: the transcript says "dropping the ones WordNet lists as adjectives, so 'precious' stays refused".
+Rejected: /usr/share/dict (not used; the agent sized a WordNet lemma list instead).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5424 agent","7cf8833f:L5537 agent","7cf8833f:L5553 agent"],"by":["claude-code"]} -->
+
+## D-75428 Confusables stored as code point pairs
+Decision: `confusables` in soul_text.json is a list of [code point, letters] pairs, not an object keyed by character.
+Why: the generator's comment: "pairs, not an object, so no port reads two keys as one (Swift's String keys compare canonically equivale..." (truncated in the transcript).
+Rejected: a JSON object keyed by the lookalike character.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5939 agent"],"by":["claude-code"]} -->
+
+## F-build-75402 AmikaCore has no pySlice or pyUpper helpers
+Swift in AmikaCore does not have `pySlice` or `pyUpper` (the build fails on them). Use String(String.UnicodeScalarView(w.unicodeScalars.prefix(n))) (unverified) for a prefix slice and `uppercased()` for upper case.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5978 agent"],"by":["claude-code"]} -->
+
+## F-tests-75405 Bridge's own normaliser failed the first gate run after review 7
+The first full gate run on the review 7 change failed in the Bridge: `FAILED tests/test_agent_gate.py::test_the_bridges_reader_gives_what_both_brains_give`. Cause: bridge/agent_gate.py kept its own normalise and did not use the canonical text. Fix: port the canonical normaliser into agent_gate.py; the rerun gave 3817 Bridge tests passed and gate exit 0.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5153 tool","7cf8833f:L5155 agent","7cf8833f:L5160 tool","7cf8833f:L5184 tool","7cf8833f:L5282 tool"],"by":["claude-code"]} -->
