@@ -1001,3 +1001,22 @@ def test_ruling_bb08_shared_file_records_its_sources() -> None:
     assert sources["confusables_package"].startswith("confusable_homoglyphs ")
     assert sources["confusables_unicode"].split()[0] in ("12.0", "13.0", "14.0", "15.0")
     assert sources["classes_unicode"] == soul._TEXT["unicode"]
+
+
+def test_confusables_unicode_with_no_listed_block_is_unknown_not_an_error():
+    """The independent review of 7b7792df, S4: data with no character from a checked block said "unknown" (no
+    ValueError from float("unknown")). Made-up pair files, written to a temporary folder; the tool is run with -I."""
+    code = ("import sys, pathlib; sys.path.insert(0, sys.argv[1]); import soul_text; "
+            "print(soul_text.confusables_unicode(pathlib.Path(sys.argv[2])))")
+    with tempfile.TemporaryDirectory() as folder:
+        plain = Path(folder) / "plain.json"
+        plain.write_text(json.dumps({"a": [{"c": "\u0430", "n": "made up"}]}), encoding="utf-8")
+        newer = Path(folder) / "newer.json"
+        newer.write_text(json.dumps({"a": [{"c": "\u0430", "n": "made up"}], "\U0001fb00": [{"c": "a", "n": "made up"}]}),
+                         encoding="utf-8")
+        said = [subprocess.run([sys.executable, "-I", "-c", code, str(ROOT / "tools"), str(p)], capture_output=True,
+                               text=True) for p in (plain, newer)]
+    assert said[0].returncode == 0, said[0].stderr
+    assert said[0].stdout.startswith("unknown")
+    assert said[1].returncode == 0, said[1].stderr
+    assert said[1].stdout.startswith("13.0 (inferred")

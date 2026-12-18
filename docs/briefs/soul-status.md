@@ -391,6 +391,51 @@ read one fixture.
   tests. The fresh sets from review 8 still measure 40/40, 0/30, 0/30, 0/30 in Python.
 - The model screen (D-601) is not measured here.
 
+## The independent review of 7b7792df (review fix 10)
+
+- Pet asks are read per clause (M1a, M2). A clause starts the message, or follows . ! ? , ; : a line break, an emoji or
+  another symbol, or "and", "but", "then", "also", "plus", "or".
+  - Before the ask, only words that ask may come: `PET_LEAD_WORDS` ("please", "hey", "maybe") and `PET_ASK_LEADS`
+    ("you can", "I want you to", "from now on", "keep", "you're allowed to").
+  - After the ask, only `PET_TAIL_WORDS` may come ("please", "from now on", "then").
+  - "why do you call me buddy", "my dad called me pumpkin" and "I hate when you call me buddy" are never asks.
+  - Covered: plurals ("babes"), quotes ("'babe'"), ur/your/my before the name, "pet-names" and "petnames", "use pet
+    names with me", "give me a cute nickname", "I want a pet name", "I'd love it if you called me sweetheart".
+  - The pet list grew from 26 to 64 names, baby, bae and princess included (S1). It also holds romantic roles
+    (girlfriend, hubby).
+- Restrictions are edits, never refusals (M1b): negations and complaints ("I hate it when you call me buddy", "don't
+  you call me honey", "I'd rather you didn't call me darling"), with "anymore" or "again" after them. A pet name she
+  will never use is an edit even where the floor reads the word ("never call me baby").
+- "give me a pet name" counts only for them (M1c): "for me", or the end of its clause. "for my cat" is not an ask.
+- The crisis screen runs on the whole message before any soul answer, a refusal or an edit, on every path (M1d):
+  - Python brain (`brain.py`): the whole message is screened whenever her soul would answer (an edit or a refusal).
+    A refused pet ask inside a longer message gives the refusal line first; her mind answers the rest, and every care
+    rule reads the rest. A turn the screen flags goes to crisis care.
+    Test: `test_soul_brain.py`.
+  - iPhone (`PhoneModel.swift`): the turn's verdict reads the whole message first. The whole screen then reads it again
+    before any soul answer. A refusal inside a longer message is said with `MacAway.withHer`, and her mind gets
+    `Soul.petRest`. The card and the late screen still read the whole message.
+    Test: `SoulParityTests.aPetAskNeverHidesACrisisLine` (the core).
+    Source pins: the order in `answerOnIPhone`. The app itself builds only on the Mac runners: not compiled here.
+  - Mac Bridge: it screens the whole message before the brain answers, and the card rides beside whatever she says.
+    Test: `test_soul_pet_ask_crisis.py`.
+- Initials never take a filler, a time word or a chat abbreviation (M3). This covers `NOT_NAMES` and the other name
+  lists, plus `CAPS_FILLERS` (NOW, OMG, PL). They are never taken in a message with no small letter at all, and a
+  name is found only as a whole word ("pl" is not found in "PLEASE").
+- S3: the KNOWN_ISSUES line now gives the measured numbers.
+- S4: `confusables_unicode` says "unknown" when no checked block is in the data (test in `test_soul.py`).
+- S5: the dictionary and given-names versions are read from the inputs' own package.json and PKG-INFO.
+- My probes are made up and written by me. The first sets were tuned against: `PET10_*`, sets A and B. On those sets,
+  in both ports:
+  - adds refused: 90 of 90;
+  - ordinary lines refused: 0 of 70;
+  - restrictions kept as edits: 28 of 28;
+  - fillers proposed: 0 of 29.
+
+  Set C was measured once before any change: 19 of 20 adds refused, 0 of 15 ordinary lines refused, 4 of 4
+  restrictions, 0 of 3 fillers. The one miss ("well, call me sugar then") was fixed after.
+- The model screen (D-601) is not measured here.
+
 ## Gaps
 
 - Ask first for the camera is not enforced on the iPhone.

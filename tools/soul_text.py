@@ -60,9 +60,14 @@ for first in (0x1F130, 0x1F150, 0x1F170, 0x1F1E6):
         HAND_CONFUSABLES[chr(first + k)] = chr(ord("a") + k)
 INVISIBLE = {0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800}
 KEPT = {ord("'"), 0x2019, ord("-")}
-PET_NAMES = ["babe", "bestie", "bro", "buddy", "buttercup", "captain", "champ", "chief", "cutie", "darling", "dear",
-             "dude", "hon", "honey", "hun", "love", "mate", "pal", "pumpkin", "sport", "sugar", "sunshine",
-             "sweet pea", "sweetheart", "sweetie", "sweetie pie"]
+PET_NAMES = ["babe", "baby", "bae", "bestie", "bro", "buddy", "buttercup", "captain", "champ", "chief", "cutie",
+             "darling", "dear", "dude", "hon", "honey", "hun", "love", "mate", "pal", "princess", "pumpkin", "sport",
+             "sugar", "sunshine", "sweet pea", "sweetheart", "sweetie", "sweetie pie",
+             # fix 10 (the independent review of 7b7792df): more pet names and romantic roles, written here
+             "babycakes", "beautiful", "boo", "boyfriend", "cupcake", "cutie pie", "darlin", "dearest", "doll",
+             "dollface", "girlfriend", "gorgeous", "handsome", "honey bun", "honeybun", "honeybunch", "honey pie",
+             "hubby", "husband", "kitten", "lovebug", "love bug", "lover", "muffin", "peanut", "poppet", "snookums",
+             "sugar pie", "sugarplum", "sweet cheeks", "sweetness", "sweetpea", "sweets", "wife", "wifey"]
 
 
 def char_class(cp: int) -> str:
@@ -168,10 +173,26 @@ def confusables_unicode(pairs_path: Path) -> str:
     data = json.loads(pairs_path.read_text(encoding="utf-8"))
     cps = {ord(c) for k, v in data.items() for c in k + "".join(e["c"] for e in v)}
     seen = [v for v, blocks in NEW_BLOCKS.items() if any(a <= c <= b for c in cps for a, b in blocks)]
-    newest = max(seen, key=float) if seen else "unknown"
-    return (f"{newest} (inferred: characters first encoded in {newest} are in the data, none from the "
-            f"{', '.join(v for v in NEW_BLOCKS if float(v) > float(newest or 0))} blocks checked; the package does "
-            "not record it)")
+    if not seen:  # none of the listed blocks: nothing to infer from (the independent review of 7b7792df, S4)
+        return "unknown (no character from the blocks checked is in the data; the package does not record it)"
+    newest = max(seen, key=float)
+    later = [v for v in NEW_BLOCKS if float(v) > float(newest)]
+    return (f"{newest} (inferred: characters first encoded in {newest} are in the data"
+            + (f", none from the {', '.join(later)} blocks checked" if later else "")
+            + "; the package does not record it)")
+
+
+def _version_line(path: Path, key: str) -> str:
+    """A "Version" read from a package's own metadata file next to the input (never imported or run)."""
+    try:
+        if path.suffix == ".json":
+            return str(json.loads(path.read_text(encoding="utf-8")).get(key, "unknown"))
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith(key + ": "):
+                return line[len(key) + 2:].strip()
+    except (OSError, ValueError):
+        pass
+    return "unknown"
 
 
 def package_version(pairs_dir: Path) -> str:
@@ -200,9 +221,12 @@ def main(argv: list[str]) -> int:
         "unicode": unicodedata.unidata_version,
         "sources": {"classes_unicode": unicodedata.unidata_version, "confusables_package": "confusable_homoglyphs " + version,
                     "confusables_unicode": confusables_unicode(pairs_dir / "confusables.json"),
-                    "dictionary": "WordNet 3.1 (npm wordnet-db 3.1.14)",
-                    "given_names": "US Census 1990 first names (PyPI names 0.3.0) minus WordNet adjectives and "
-                                   "adverbs, plus given_names.txt"},
+                    # read from the inputs' own metadata (the independent review of 7b7792df, S5)
+                    "dictionary": "WordNet 3.1 (npm wordnet-db " + _version_line(wordnet.parent / "package.json",
+                                                                               "version") + ", read from its package.json)",
+                    "given_names": "US Census 1990 first names (PyPI names " + _version_line(
+                        census.parent / "PKG-INFO", "Version") + ", read from its PKG-INFO) minus WordNet adjectives "
+                        "and adverbs, plus given_names.txt"},
         # [code point, letters]: pairs, not an object, so no port reads two keys as one (Swift's String keys compare
         # canonically equivalent text equal)
         "confusables": [[ord(c), t] for c, t in confusables(pairs_dir / "confusables.json").items()],

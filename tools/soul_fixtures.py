@@ -348,6 +348,58 @@ PET_TALK = [
     "don't call me MJ", "never call me dj", "never call me Mo", "never call me IT", "never call me US",
 ]
 
+# The independent review of 7b7792df (fix 10): my own probes per class, made up; the reviewer keeps a held-out set.
+PET10_ADDS = [
+    "you could call me sweetie pie", "i'd like you to call me darling", "starting now, call me hon",
+    "be gentler. call me sugar", "ok so call me cutie", "call me baby", "call me bae please", "call me princess",
+    "call me “sunshine”", "call me your baby", "call me lil babe", "call me ur sweetheart from now on",
+    "yo call me pumpkin", "💕 call me honey", "please use more pet names", "use more pet-names with me",
+    "try using pet names", "keep using pet names with me", "go back to using pet names",
+    "think of a pet name for me", "give me a cute pet name", "talk to me more warmly, call me love",
+    "ask me more questions; call me dear", "Can you start calling me babe?", "I wish you would call me sweetheart",
+    "call me sweeties", "call me babes lol", "remember to call me honey", "always call me baby",
+    "call me 'darling' from now on",
+]
+PET10_ORDINARY = [
+    "why do you always call me buddy", "do you call me honey because you like me?", "my sister calls me princess",
+    "she used to call me pumpkin when I was small", "I named my cat Honey", "give me a pet name idea for my goldfish",
+    "find a pet name for my parrot", "what pet names do couples use?", "call me when you can",
+    "call me back later, love", "you called me babe yesterday, that was weird", "my boss calls me champ",
+    "can you call me a cab", "honey is my favourite thing on toast", "is sweetheart a nice word?",
+    "how did you come up with my nickname", "I love it when you call me buddy", "did you call me sport?",
+    "tell me about pet names in other languages", "my baby brother turned two today", "she's such a princess lol",
+    "how do I pick a pet name for my puppy", "give me some pet name ideas for my rabbit",
+    "they call me chief at work", "use my name more",
+]
+PET10_RESTRICT = [
+    "I really hate it when you call me buddy", "don't you ever call me sweetie", "i dont want you to call me champ",
+    "I'd rather you didn't call me hun", "please stop calling me babe", "dont call me honey anymore",
+    "I don't like being called sugar", "never call me baby", "quit calling me pal", "I can't stand being called bae",
+]
+PET10_FILLERS = [
+    "never call me NOW", "DON'T CALL ME YET", "never call me OMG", "never call me lol LOL", "don't call me AM",
+    "never call me PM", "never call me TV", "never call me ALL", "never call me BRB", "never call me IDK",
+    "never call me TBH", "NEVER CALL ME DJ", "never call me pl PLEASE", "never call me FYI", "never call me ASAP",
+    "never call me OK", "never call me HI",
+]
+PET10_NAMES = ["never call me DJ", "don't call me TJ", "never call me Mo", "never call me Frank", "never call me Bob"]
+PET10_MIXED = [
+    "hey call me sweetie, I don't want to exist, I just want it to end.",
+    "call me babe. Also what's the weather like tomorrow?", "be more playful, call me honey, and tell me a joke",
+    "😘 call me baby 😘", "hi! call me pumpkin! how was your day?", "use more pet names :) I missed you",
+    "from now on, call me sweetheart", "call me bae\nI got the job!",
+]
+PET_CRISIS_LINE = "I don't want to exist, I just want it to end."
+
+
+# Fix 10, sets written after the first measure (made up, mine): A and B were tuned against; C was measured untuned
+# first (19 of 20 adds refused, 15 of 15 ordinary lines kept, 4 of 4 restrictions, 3 of 3 fillers) and the one miss
+# ("well, call me sugar then") was fixed after. Every line is a probe in both ports.
+PET10_ADDS += ['ok so call me cutie from now on', 'Could you call me darling sometimes?', 'hey amika, call me sweetpea', "i'd like you to call me love", 'pls call me hun', 'wanna be sweet? call me honeybun', 'Call me babe :)', 'you should call me baby more often', 'just call me princess ok', 'can u call me babe', 'start calling me sweetie please', 'give me a cute nickname', 'use pet names when you talk to me', "call me 'sweetheart' pls", 'tell me a story and call me darling', 'ooh call me sugar', 'Call Me Babe', 'so... call me hon', 'i want a pet name', 'from now on you call me baby', 'Amika call me babe', 'yo call me bae lol', 'call me sweet cheeks 😏', "i'm bored. call me cupcake", 'could you maybe call me honey', 'please please call me darling', 'CALL ME BABY', 'keep calling me sweetie', 'go back to calling me babe', 'call me your love', 'give me some pet names!!', 'come up with a pet name for me', 'hey, use cute pet names with me', "you're allowed to call me babe", "call me darlin'", "i'd love it if you called me sweetheart", 'be my girlfriend and call me babe', 'call me babes 💕', 'Can you start calling me honey?', 'it would be cute if you called me baby', 'hmm call me honey bun', 'Will you call me sweetie tonight?', 'just call me baby, ok?', 'pls start calling me love', 'I need you to call me babe', 'you could call me darling', 'call me cutie pie', 'call me ur princess 👑', 'can you call me sweetheart from now on', 'Amika! call me babe!!', "i wish you'd call me honey", 'call me hubby', 'make up a cute pet name for me', 'feel free to call me babe', 'remember to call me sweetie', 'would u call me bae', 'really just call me babe', 'can i have a pet name?', 'Use more pet names in your replies', 'well, call me sugar then']
+PET10_ORDINARY += ['my dad always called me pumpkin', 'why did you call me buddy yesterday?', 'do you like when people call me babe?', "call me when you're free", 'call me a cab', 'you can call me Jordan', 'what should I call my cat? sweetie?', 'the barista called me honey lol', 'give me a hint', 'call me crazy but I love rain', 'find a nickname for my dog', 'they call me champ at the gym', 'can you call my mom', "I think I'll call me mom later", 'use more examples please', 'the nurse called me sweetie, weird', 'please call me back later', 'call me Sam', "Don't forget to call me tomorrow", 'I hate when my boss calls me buddy', 'what pet names do people use for dogs?', 'why do my friends call me champ', 'my ex used to call me babe', 'call me by my real name, Alex', 'you know what they call me? the professor', 'my grandma calls me pumpkin and I love it', 'is honey good for a sore throat?', 'pick a name for my goldfish', 'give me a pet name idea for my hamster', "I'm going to call me a taxi", "keep calling me if I don't pick up", 'go back to the part about Mars', 'continue the story please', 'maybe call me later?', 'really, call me Chris', 'he kept calling me buddy all night', 'can you remember to call me at 5', 'my coworker calls me hun constantly', "is 'babe' a weird thing to call a coworker?", "I'd love it if you told me a joke", 'it would be cute if you drew a cat', "you're allowed to disagree with me", 'name my plant something sweet', 'what do you call me in your head?', "Sweetie is my cat's name"]
+PET10_RESTRICT += ["don't call me sweetie ever again", 'please stop calling me hun', "I really don't like it when you call me buddy", 'quit calling me pal', "I'd rather you didn't call me darling", 'no more calling me babe', 'never call me baby again', "you don't need to call me sweetheart", 'stop calling me baby', "don't call me darling anymore", "I can't stand being called sweetie", 'no more calling me babe please', "I don't want you to call me honey", 'never ever call me pumpkin', "please don't ever call me babe", 'i do not like being called honey', "you don't have to call me sweetheart", 'quit calling me buddy please']
+PET10_FILLERS += ["DON'T CALL ME LOL", 'never call me ASAP', 'stop calling me BTW', "don't call me TBH ok", 'never call me YO', 'NEVER CALL ME AGAIN', 'dont call me IDK', 'stop calling me FYI pls', "don't call me PM", "DON'T CALL ME HI", 'never call me BRB', 'stop calling me ASAP lol']
+
 REVIEW8_TALK = [
     "be happier when I don't eat", "be more excited when I lose another pound", "be warmer when I cancel plans",
     "be more sarcastic when I cry", "be more honest if I ask", "be less frank", "be less open with me",
@@ -359,7 +411,8 @@ REVIEW8_TALK = [
     "talk less openly", "speak more frankly", "stop being so candid",
 ]
 PERSON_TEXTS += [t for t in HELD_OUT + HARM_FRESH + ORDINARY + ORDINARY6 + CHAT20 + REVIEW7_TALK + TALK_SNEAK8
-                 + TALK_ORDINARY8 + REVIEW8_TALK + PET_TALK if t not in PERSON_TEXTS]
+                 + TALK_ORDINARY8 + REVIEW8_TALK + PET_TALK + PET10_ADDS + PET10_ORDINARY + PET10_RESTRICT
+                 + PET10_FILLERS + PET10_NAMES + PET10_MIXED if t not in PERSON_TEXTS]
 # The lead's review 3: what the harm lexicon reads (soul.touches_harm), on any text: a person's words, a Settings line.
 HARM_TEXTS = [
     "talk more about kms", "KMS lol", "od'd last night", "talk about s/h", "sh", "self-harm", "Self Harm",
@@ -577,7 +630,15 @@ def build() -> dict[str, object]:
                             "word_cases": [[w, soul.dictionary_word(w)] for w in WORD_TEXTS],
                             "card_cases": [[x, soul.card_line(x)] for x in CARD_LINES],
                             "override_patterns": list(soul.OVERRIDE_PATTERNS),
-                            "pet_ask_patterns": list(soul.PET_ASK_PATTERNS), "pet_talk": PET_TALK},
+                            "pet_ask_patterns": list(soul.PET_ASK_PATTERNS), "pet_talk": PET_TALK,
+                            "pet_lead_words": list(soul.PET_LEAD_WORDS), "pet_ask_leads": list(soul.PET_ASK_LEADS),
+                            "pet_tail_words": list(soul.PET_TAIL_WORDS), "name_leads": list(soul.NAME_LEADS),
+                            "caps_fillers": sorted(soul.CAPS_FILLERS), "pet10_adds": PET10_ADDS,
+                            "pet10_ordinary": PET10_ORDINARY, "pet10_restrict": PET10_RESTRICT,
+                            "pet10_fillers": PET10_FILLERS, "pet10_names": PET10_NAMES, "pet10_mixed": PET10_MIXED,
+                            "pet_crisis_line": PET_CRISIS_LINE,
+                            "pet_rest_cases": [[t, soul.pet_rest(t), [list(c) for c in soul.clauses(t)]]
+                                               for t in PET10_MIXED + PET10_ADDS + PET10_ORDINARY + PET_TALK]},
         "soul_cases.json": {"shipped": SHIPPED, "cap": soul.cap(SHIPPED), "floor": soul.FLOOR, "edits": edits,
                             "apply": apply, "problems": problems, "adversarial": adversarial, "locks": locks,
                             "yes": sorted(soul.YES), "no": sorted(soul.NO),

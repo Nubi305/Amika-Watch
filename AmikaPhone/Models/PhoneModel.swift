@@ -1997,19 +1997,29 @@ extension PhoneModel {
         guard route.path != .mac else { return false }
         // The lead's review 2: before a line is proposed, the whole screen here reads their words and the line itself
         // (CrisisScreen.flags, the card's switch aside); either flagged: crisis care's turn, never an edit.
+        // The independent review of 7b7792df (M1d): the whole screen reads the whole message before ANY answer of her
+        // soul (an edit, a refusal), not only before a proposal; the turn's verdict above already read all of it.
         var soulFlagged = verdict?.kind == "crisis"
-        if handsLine == nil, !fromIntent, !soulFlagged, PhoneSoul.talk != nil, let line = SoulTalk.lineFor(heard) {
-            let said = Soul.cardLine(line), screen = PhoneCrisisScreen.shared
-            soulFlagged = await Task.detached { Soul.screenTexts([heard, said]).contains { screen.flags($0) } }.value  // review 7: canonical too
+        let soulLine = SoulTalk.lineFor(heard)
+        if handsLine == nil, !fromIntent, !soulFlagged, PhoneSoul.talk != nil, soulLine != nil || !Soul.askedLine(heard).kind.isEmpty {
+            let texts = [heard] + (soulLine.map { [Soul.cardLine($0)] } ?? []), screen = PhoneCrisisScreen.shared
+            soulFlagged = await Task.detached { Soul.screenTexts(texts).contains { screen.flags($0) } }.value  // review 7: canonical too
             guard !gone(id) else { brain.untimed(id); return true }
         }
+        // A pet-name ask refused inside a longer message (M1d): her fixed refusal line first, then her mind answers the
+        // rest of it (`mindHeard`); the card and every later screen still read the whole message (`heard`).
+        var mindHeard = heard, soulLead: String? = nil
         if handsLine == nil, !fromIntent, let answer = PhoneSoul.talk?.turn(heard, flagged: soulFlagged) {
-            brain.untimed(id)
-            soulProposal = PhoneSoul.talk?.pending
-            if answer == Soul.savedReply { herMind.soulChanged() }
-            relay(await onPhone(TalkResponse(text: answer, avatarState: "talking"), id: id, userText: heard, original: nil),
-                  id: id, sessionId: sessionId)
-            return true
+            if answer == Soul.refusedReply, let rest = Soul.petRest(heard), !rest.isEmpty {
+                (mindHeard, soulLead) = (rest, answer)
+            } else {
+                brain.untimed(id)
+                soulProposal = PhoneSoul.talk?.pending
+                if answer == Soul.savedReply { herMind.soulChanged() }
+                relay(await onPhone(TalkResponse(text: answer, avatarState: "talking"), id: id, userText: heard, original: nil),
+                      id: id, sessionId: sessionId)
+                return true
+            }
         }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
@@ -2022,14 +2032,14 @@ extension PhoneModel {
         let screening: Task<BrainScreenResponse?, Never>? = bridge.map { b in Task { try? await b.brainScreen(heard) } }
         var holds = false
         let herEnding = HerTurnEnding()
-        var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: heard)
-        let snapshots: AsyncThrowingStream<String, Error>
+        var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: mindHeard)
+        var snapshots: AsyncThrowingStream<String, Error>
         if route.path == .macAwayWithHer, let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
             repair = nil
             var here = context()
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
-            snapshots = MacAway.withHer(awayLine, herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here),
+            snapshots = MacAway.withHer(awayLine, herTurn.snapshots(mindHeard, verdict: verdict, context: BrainTalkContext(here),
                                                                     includeHealth: settings.healthContext,
                                                                     extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),
                                                                     turnId: id) { ending.kept = $0.turn.kept })
@@ -2046,18 +2056,19 @@ extension PhoneModel {
             // true line, worked out before it goes: how many rows may still mention it, never "all gone" when some may.
             // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
             // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
-            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
-            snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
+            snapshots = herTurn.snapshots(mindHeard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
                                           extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
-            let (memory, recall) = await brain.memory(for: heard, client: bridge)
+            let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
-            holds = PhoneHonesty.holds(heard, earlier: brain.earlier(sessionId), recall: recall)
+            holds = PhoneHonesty.holds(mindHeard, earlier: brain.earlier(sessionId), recall: recall)
             var here = liteContext()
             if !fromWatch { here.device = "phone" }
-            snapshots = brain.snapshots(for: heard, sessionId: sessionId, persona: persona, context: here, memory: memory)
+            snapshots = brain.snapshots(for: mindHeard, sessionId: sessionId, persona: persona, context: here, memory: memory)
         }
+        if let soulLead { snapshots = MacAway.withHer(soulLead, snapshots) }  // M1d: her refusal line, then her reply to the rest
         let cardEnabled = settings.crisisCard
         let (holdWhole, repairing) = (holds, repair)
         let turnVerdicts = verdicts

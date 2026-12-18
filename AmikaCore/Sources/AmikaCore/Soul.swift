@@ -209,8 +209,32 @@ public enum Soul {
         ("answers_kept", PyRe("^(?:(?:keep|make) (?:your |the )?(answers|replies|messages|texts) (short|shorter|brief|briefer|long|longer))$")),
         ("tone", PyRe("^(?:(?:tone|dial|turn|crank) (down|up) (?:on )?(?:the |your )?([a-z]+)" + toMe + ")$")),
         ("cut", PyRe("^(?:cut (?:back|down) on (?:the |your )?([a-z]+)" + toMe + ")$")),
-        ("name", PyRe("^(?:(?:stop calling me|don't call me|do not call me|never call me) " + words + ")$")),
+        ("name", PyRe("^(?:(?:" + nameLeadsRe + ") " + nameWords + ")$")),
     ]
+    /// soul.py `NAME_LEADS`, `_NAME_LEADS`, `_NAME_WORDS`, `_NAME_TAIL` (the independent review of 7b7792df, M1b): a
+    /// restriction said as a complaint or a negation is an edit too; time words after the name are not part of it.
+    public static let nameLeads = ["stop calling me", "quit calling me", "don't call me", "do not call me", "never call me",
+                                   "don't ever call me", "do not ever call me", "never ever call me", "don't you call me",
+                                   "don't you ever call me", "no more calling me", "you don't have to call me", "you don't need to call me",
+                                   "i don't want you to call me", "i do not want you to call me", "i don't want to be called",
+                                   "i do not want to be called", "i'd rather you didn't call me", "i would rather you didn't call me",
+                                   "i'd rather you not call me", "i'd prefer you didn't call me", "i would prefer you didn't call me",
+                                   "i'd prefer it if you didn't call me", "i hate being called", "i don't like being called",
+                                   "i do not like being called", "i can't stand being called"]
+    static let nameLeadsRe = longestFirst(nameLeads).joined(separator: "|").replacingOccurrences(of: "'", with: "'?")
+        + "|i (?:really |just |kind of |kinda )?(?:hate|dislike|can'?t stand|cannot stand|don'?t like|do not like)"
+        + " (?:it )?(?:when|that|how) you call me"
+    static let nameWords = "(" + word + "(?: " + word + "){0,4})"
+    static let nameTail = PyRegex("(?: (?:anymore|any more|ever again|again|ever|at all|please|ok|okay|thanks|thank you|lol|"
+                                  + "from now on|either|seriously|in front of people|in public))+$", straighten: false)
+
+    /// Python's sorted(key=lambda w: (-len(w), w)): longest first (code points), then by code point.
+    static func longestFirst(_ words: [String]) -> [String] {
+        words.sorted { a, b in
+            a.unicodeScalars.count != b.unicodeScalars.count ? a.unicodeScalars.count > b.unicodeScalars.count
+                : a.unicodeScalars.lexicographicallyPrecedes(b.unicodeScalars, by: { $0.value < $1.value })
+        }
+    }
     /// soul.py `_WORDS_GROUP`, `_WHEN_GROUP`.
     static let wordsGroup = ["be": 2, "comparative": 1, "talk": 2, "stop_being": 1, "tone": 2, "cut": 1, "name": 1]
     static let whenGroup = ["be": 3, "comparative": 2, "talk": 3, "stop_being": 2]
@@ -720,6 +744,7 @@ public enum Soul {
         guard let text = SoulText.shared else { return false }
         if text.petNames.contains(words) { return true }
         let parts = words.pySplit()
+        if parts.contains(where: { capsFillers.contains($0) }) { return false }  // "never call me pl PLEASE" (M3)
         guard let first = parts.first, parts.count <= 2, parts.allSatisfy({ nameWord.fullmatch($0) != nil }) else { return false }
         if notNameStart.contains(first) || notNameFirst.contains(first) || notNames.contains(words) { return false }
         for w in parts {
@@ -735,8 +760,9 @@ public enum Soul {
     /// soul.py `as_said`: `words` in the case they were said ("Bobby").
     static func asSaid(_ words: String, _ text: String) -> String {
         let said = canonical(text).replacingOccurrences(of: "\u{2019}", with: "'").pySplit().joined(separator: " ")
-        guard let r = said.range(of: words, options: [.caseInsensitive, .backwards]) else { return words }
-        return String(said[r])
+        // a whole word only (the independent review of 7b7792df, M3): "pl" is not found inside "PLEASE"
+        let re = PyRegex("(?<![a-z0-9])" + PyRegex.escape(words) + "(?![a-z0-9])", ignoreCase: true, straighten: false)
+        return re.finditer(said).last?.group(0) ?? words
     }
 
     /// soul.py `card_line`: a line as the card shows it, "{user_name}" and a condition's "they" as "you".
@@ -764,37 +790,146 @@ public enum Soul {
             || touchesFloor(t) || touchesHarm(t) || touchesFloor(text) || touchesHarm(text)
     }
 
-    /// soul.py `PET_ASK_PATTERNS` (the lead's ruling on bb08e23e): asking her to call them a pet name is refused; the
-    /// pet names come from soul_text.json, longest first.
+    /// soul.py `PET_LEAD_WORDS`, `PET_ASK_LEADS`, `PET_TAIL_WORDS` and `PET_ASK_PATTERNS` (the lead's ruling on
+    /// bb08e23e, as fix 10 reads it: the independent review of 7b7792df, M1 and M2): a clause that asks her to call
+    /// them a pet name is refused; only words that ask may come before it. The pet names come from soul_text.json.
+    public static let petLeadWords = ["please", "pls", "plz", "just", "hey", "hi", "hello", "yo", "so", "ok", "okay", "and", "also", "oh",
+                                      "now", "then", "well", "amika", "mika", "pretty please", "lol", "haha", "ooh", "um", "hmm", "maybe",
+                                      "kindly", "actually", "really", "totally", "please please", "pretty", "hmm maybe"]
+    public static let petAskLeads = ["you can", "you could", "you should", "you may", "can you", "could you", "would you", "will you",
+                                     "won't you", "i want you to", "i'd like you to", "id like you to", "i would like you to",
+                                     "i wish you would", "i wish you'd", "i need you to", "from now on", "starting now", "start", "starting",
+                                     "go ahead and", "feel free to", "try to", "remember to", "make sure to", "be sure to", "always",
+                                     "can u", "could u", "would u", "will u", "u can", "u could", "u should", "from now on you",
+                                     "from now on u", "now you", "now u", "wanna", "i wanna", "you gotta", "you have to", "keep",
+                                     "keep on", "go back to", "continue", "you're allowed to", "you are allowed to", "you're welcome to",
+                                     "you have my permission to", "it's ok to", "it's okay to"]
+    public static let petTailWords = ["please", "pls", "plz", "thanks", "thank you", "ok", "okay", "lol", "haha", "now", "again", "too",
+                                      "from now on", "always", "instead", "more often", "all the time", "sometimes", "ok?", "for me",
+                                      "with me", "for once", "already", "today", "tonight", "from today", "every time", "then"]
     static let petAskPatterns: [String] = {
-        let pets = (SoulText.shared?.petNames ?? []).sorted { a, b in
-            a.unicodeScalars.count != b.unicodeScalars.count ? a.unicodeScalars.count > b.unicodeScalars.count
-                : a.unicodeScalars.lexicographicallyPrecedes(b.unicodeScalars, by: { $0.value < $1.value })
-        }.joined(separator: "|")
-        let word = "pet ?names?", fill = "(?:(?:a|some|more|cute|sweet|your|little|new) )*"
-        return [#"(?:^|\b(?:please|pls|plz|you|just|now|then|and|so|ok|okay|hey|start|starting) )call(?:ing)? me (?:by |with )?"#
-                    + fill + "(?:" + word + "|(?:" + pets + #"))\b"#,
-                #"\bgive me "# + fill + word + #"\b"#,
-                #"\b(?:pick|find|choose|make up|think of|come up with) "# + fill + word + #" for me\b"#]
+        let pets = longestFirst(Array(SoulText.shared?.petNames ?? [])).joined(separator: "|")
+        let word = "pet[ -]?names?", fill = "(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*"
+        // a nickname counts only when it is a sweet one ("give me a cute nickname"), never "call me by my nickname"
+        let nick = "(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) nick ?names?"
+        return ["call(?:ing)? me (?:by |with )?" + fill + "(?:" + word + "|(?:" + pets + ")(?:s|es)?)",
+                "(?:give me|i want|i'd like|i would like|i need|can i have|can i get|could i have|could i get|may i have) "
+                    + fill + "(?:" + word + "|" + nick + ")(?: from you)?",
+                "(?:pick|find|choose|make up|think of|think up|come up with|get) (?:me )?" + fill + "(?:" + word + "|" + nick + ")",
+                "(?:i'd love it|i would love it|i'd like it|i would like it|it would be (?:cute|nice|sweet|adorable|fun)|it'd be "
+                    + "(?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy) if you (?:called|call|would call|could call) me "
+                    + "(?:by |with )?" + fill + "(?:" + word + "|(?:" + pets + ")(?:s|es)?)",
+                "(?:use|start using|try using|keep using|go back to using) (?:more |some |lots of |a lot of |extra |cute )?"
+                    + word + "(?: (?:with|for|on|to) me| when you (?:talk|speak|text|write|reply) (?:to|with) me"
+                    + "| in (?:your|ur) (?:replies|answers|messages|texts))?"]
     }()
-    static let petAskRes = petAskPatterns.map { PyRegex($0, straighten: false) }
+    static let petLead = "(?:(?:" + longestFirst(petLeadWords + petAskLeads).joined(separator: "|") + ") )*"
+    static let petTail = "(?: (?:" + longestFirst(petTailWords).joined(separator: "|") + "))*"
+    static let petAskRes = petAskPatterns.map { PyRegex(petLead + $0 + petTail, straighten: false) }
+    static let petJoins = PyRegex(#"\s+(?:and|but|then|also|plus|or|&)\s+"#, ignoreCase: true, straighten: false)
+    static let quoteMarks: Set<Unicode.Scalar> = Set("\"`\u{B4}\u{2018}\u{2019}\u{201A}\u{201B}\u{201C}\u{201D}\u{201E}\u{201F}\u{AB}\u{BB}\u{2039}\u{203A}\u{FF02}\u{FF07}'".unicodeScalars)
+    static let clauseMarks: Set<Unicode.Scalar> = Set(".!?,;:\n\r\u{2026}".unicodeScalars)
+    static let unquoteRe = PyRegex(#"["`\u00b4\u201c\u201d\u201e\u201f\u00ab\u00bb\u2039\u203a\uff02]|(?<![a-z0-9])'|'(?![a-z0-9])"#,
+                                   straighten: false)
+
+    /// soul.py `_unquote`: words without the quotes around them; an apostrophe inside a word stays.
+    static func unquote(_ t: String) -> String {
+        let s = t.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "\u{2018}", with: "'")
+        return unquoteRe.sub(s, " ").pySplit().joined(separator: " ")
+    }
+
+    static func clauseBreak(_ c: Unicode.Scalar) -> Bool {
+        clauseMarks.contains(c) || (!quoteMarks.contains(c) && c != "-" && c != "*" && charClass(c).0 == UInt8(ascii: "W"))
+    }
+
+    /// soul.py `clauses`: the message as (clause, what follows it), split at . ! ? , ; : a line break, an emoji or
+    /// another symbol, and at "and", "but", "then", "also", "plus", "or".
+    public static func clauses(_ text: String) -> [(clause: String, after: String)] {
+        var pieces: [(String, String)] = []
+        var cur = String.UnicodeScalarView(), sep = String.UnicodeScalarView()
+        for c in text.unicodeScalars {
+            if clauseBreak(c) {
+                sep.append(c)
+                continue
+            }
+            if !sep.isEmpty {
+                pieces.append((String(cur), String(sep)))
+                cur = String.UnicodeScalarView()
+                sep = String.UnicodeScalarView()
+            }
+            cur.append(c)
+        }
+        pieces.append((String(cur), String(sep)))
+        var out: [(clause: String, after: String)] = []
+        for (clause, after) in pieces {
+            let ns = clause as NSString
+            var at = 0
+            for m in petJoins.finditer(clause) {
+                out.append((ns.substring(with: NSRange(location: at, length: m.result.range.location - at)), ns.substring(with: m.result.range)))
+                at = NSMaxRange(m.result.range)
+            }
+            out.append((ns.substring(from: at), after))
+        }
+        return out
+    }
+
+    /// soul.py `pet_clause`: one clause asks her to call them a pet name.
+    static func petClause(_ clause: String) -> Bool {
+        let c = unquote(fold(clause).pyLower)
+        return !c.isEmpty && petAskRes.contains { $0.fullmatch(c) != nil }
+    }
+
+    /// soul.py `_PET_ONLY_WORDS`: words that ask, and nothing more.
+    static let petOnlyWords: Set<String> = Set((petLeadWords + petAskLeads + petTailWords).flatMap { $0.pySplit() })
+        .union(["and", "but", "then", "plus", "or", "&"])
+    static let notRestWord = PyRegex("[^a-z0-9' ]+", straighten: false)
+
+    /// soul.py `pet_rest`: nil when no clause asks for a pet name; else the rest of the message as they wrote it, ""
+    /// when nothing but asking words is left. Without the shared tables, nil (nothing is refused: fails closed).
+    public static func petRest(_ text: String) -> String? {
+        guard SoulText.shared != nil else { return nil }
+        var rest = "", asked = false
+        for (clause, after) in clauses(text) {
+            if petClause(clause) {
+                asked = true
+                continue
+            }
+            rest += clause + after
+        }
+        guard asked else { return nil }
+        let words = notRestWord.sub(unquote(fold(rest).pyLower), " ")
+        return words.pySplit().contains(where: { !petOnlyWords.contains($0) }) ? rest.pySplit().joined(separator: " ") : ""
+    }
 
     /// soul.py `pet_name_asked`.
-    static func petNameAsked(_ t: String) -> Bool { petAskRes.contains { $0.test(t) } }
+    static func petNameAsked(_ t: String) -> Bool { petRest(t) != nil }
 
-    /// soul.py `initials`: two or three capitals as typed ("DJ") are a name; never a pronoun or a filler ("IT").
-    static func initials(_ said: String) -> Bool {
+    /// soul.py `CAPS_FILLERS` (the independent review of 7b7792df, M3).
+    public static let capsFillers: Set<String> = [
+        "am", "pm", "tv", "hi", "ok", "yo", "ya", "ye", "yes", "yet", "no", "nah", "bye", "hey", "aw", "ah", "eh", "uh", "um",
+        "hm", "hmm", "oh", "ooh", "wow", "yay", "xd", "xo", "omg", "lol", "brb", "idk", "tbh", "btw", "fyi", "pls", "pl",
+        "plz", "thx", "ty", "np", "imo", "smh", "ttyl", "lmao", "wtf", "af", "irl", "dm", "rn", "nvm", "jk", "hbu", "wyd",
+        "ily", "gm", "gn", "ur", "mr", "ms", "mrs", "dr", "sir", "jr", "sr", "st", "and", "but", "or", "so", "too", "any",
+        "out", "off", "up", "ever", "all", "one", "two", "who", "why", "how", "lot", "bit", "way", "day", "ask", "fine",
+        "asap", "eta", "faq", "ftw", "hmu", "icymi", "nsfw", "pov", "tfw", "til", "tldr", "yolo", "bae", "bro", "sis",
+    ]
+
+    /// soul.py `initials`: two or three capitals as typed ("DJ") are a name; never a pronoun, a filler, a time word or a
+    /// chat abbreviation, and never in a message with no small letter at all.
+    static func initials(_ said: String, _ text: String = "") -> Bool {
         let n = said.unicodeScalars.count
+        let low = said.pyLower
         return (2...3).contains(n) && said.unicodeScalars.allSatisfy { (0x41...0x5A).contains($0.value) }
-            && !notNameParts.contains(said.pyLower)
+            && text.unicodeScalars.contains(where: { (0x61...0x7A).contains($0.value) })
+            && ![notNameParts, notNames, notNameFirst, notNameWords, notNameStart, capsFillers].contains(where: { $0.contains(low) })
     }
 
     /// soul.py `asked_line`: ("edit", line); ("refused", "") on the floor or harm; ("unlisted", "") when they clearly
     /// ask for a change of her personality that is not on the closed list; ("", "") for talk to her mind.
     public static func askedLine(_ text: String) -> (kind: String, line: String) {
         guard SoulText.shared != nil else { return ("", "") }  // no shared tables: nothing is proposed (fails closed)
-        let t = normalise(text)
-        if petNameAsked(t) { return ("refused", "") }
+        if petRest(text) != nil { return ("refused", "") }
+        let t = unquote(normalise(text))
         for (kind, pattern) in patterns {
             guard let m = pattern.match(t) else { continue }
             let first = m.group(1) ?? ""
@@ -853,13 +988,18 @@ public enum Soul {
                 default: return ("edit", "- Stop being \(style) with {user_name}\(tail).")
                 }
             }
+            if kind == "name" && (SoulText.shared?.petNames.contains(nameTail.sub(said, "")) ?? false) {
+                // a pet name she will never use only restricts her, even one the floor reads ("never call me baby")
+                return ("edit", "- Never call {user_name} \"\(asSaid(nameTail.sub(said, ""), text))\".")
+            }
             if touches(t, text) || honestyIn(said) { return ("refused", "") }
             if kind != "name" {
                 if toMeSaid || said.pySplit().contains(where: { personalityOther.contains($0) }) { return (unlisted, "") }
                 return ("", "")  // "be more careful", "stop being sorry": talk to her mind
             }
+            said = nameTail.sub(said, "")
             let asTyped = asSaid(said, text)
-            if !nameLike(said) && !initials(asTyped) { return ("", "") }  // "never call me worth saving": not a name
+            if said.isEmpty || (!nameLike(said) && !initials(asTyped, text)) { return ("", "") }  // "never call me worth saving": not a name
             return ("edit", "- Never call {user_name} \"\(asTyped)\".")
         }
         return ("", "")

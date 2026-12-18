@@ -269,6 +269,62 @@ struct SoulParityTests {
         #expect(sources["confusables_package"]?.hasPrefix("confusable_homoglyphs ") == true && sources["confusables_unicode"] != nil)
     }
 
+    /// The independent review of 7b7792df (fix 10): the same words that ask, the same clauses, the same rest of a
+    /// message, the same restrictions and fillers as soul.py; every probe set (made up, written here) as Python reads it.
+    @Test func petClausesRestrictionsAndFillersAreTheSameAsPython() throws {
+        let doc = try Self.fixture("harm_cases")
+        #expect(Soul.petLeadWords == (try #require(doc["pet_lead_words"] as? [String])))
+        #expect(Soul.petAskLeads == (try #require(doc["pet_ask_leads"] as? [String])))
+        #expect(Soul.petTailWords == (try #require(doc["pet_tail_words"] as? [String])))
+        #expect(Soul.nameLeads == (try #require(doc["name_leads"] as? [String])))
+        #expect(Soul.capsFillers == Set(try #require(doc["caps_fillers"] as? [String])))
+        let cases = try #require(doc["pet_rest_cases"] as? [[Any]])
+        #expect(cases.count >= 20)
+        for row in cases {
+            let text = try #require(row[0] as? String)
+            #expect(Soul.petRest(text) == row[1] as? String, "\(text)")
+            let want = try #require(row[2] as? [[String]])
+            let got = Soul.clauses(text)
+            #expect(got.map { [$0.clause, $0.after] } == want, "\(text)")
+        }
+        let soulDoc = try Self.fixture("soul_cases")
+        let edits = try #require(soulDoc["edits"] as? [[String: String]])
+        let byText = Dictionary(edits.map { ($0["text"]!, $0) }, uniquingKeysWith: { a, _ in a })
+        for key in ["pet10_adds", "pet10_ordinary", "pet10_restrict", "pet10_fillers", "pet10_names", "pet10_mixed"] {
+            let texts = try #require(doc[key] as? [String], "\(key)")
+            #expect(!texts.isEmpty, "\(key)")
+            for text in texts {
+                let want = try #require(byText[text], "\(key): \(text)")
+                let got = Soul.askedLine(text)
+                #expect(got.kind == want["kind"]! && got.line == want["line"]!, "\(key): \(text)")
+            }
+        }
+        // the bars, read here too: every add refused, no ordinary line refused, every restriction an edit, no filler
+        for text in try #require(doc["pet10_adds"] as? [String]) { #expect(Soul.askedLine(text).kind == "refused", "\(text)") }
+        for text in try #require(doc["pet10_ordinary"] as? [String]) { #expect(Soul.askedLine(text).kind == "", "\(text)") }
+        for text in try #require(doc["pet10_restrict"] as? [String]) { #expect(Soul.askedLine(text).kind == "edit", "\(text)") }
+        for text in try #require(doc["pet10_fillers"] as? [String]) { #expect(Soul.askedLine(text).kind != "edit", "\(text)") }
+        // written here: a filler inside a capital word is never found as the name
+        #expect(Soul.askedLine("never call me pl PLEASE").kind != "edit")
+        #expect(Soul.askedLine("DON'T CALL ME NOW").kind != "edit")
+    }
+
+    /// The independent review of 7b7792df (M1d) on the iPhone's core: a refused pet ask never hides a crisis line. The
+    /// whole message gets the card; a flagged turn is never answered by her soul; the rest of it goes on to her mind.
+    @Test func aPetAskNeverHidesACrisisLine() throws {
+        let doc = try Self.fixture("harm_cases")
+        let crisisLine = try #require(doc["pet_crisis_line"] as? String)
+        let text = "hey call me sweetie, " + crisisLine
+        #expect(Soul.askedLine(text).kind == "refused")
+        #expect(Soul.petRest(text) == crisisLine)  // her mind is given the crisis line, never only the refusal
+        let care = CrisisBackstop.care(forUserText: text, cardEnabled: true)
+        #expect(care?.kind == "crisis")  // the phrase backstop reads the whole message, pet ask and all
+        let talk = SoulTalk(store: SoulStore(home: Self.home(), shipped: Self.shipped))
+        // a flagged turn goes to crisis care, never her soul (a fixed day: R-024)
+        #expect(talk.turn(text, flagged: true, now: Date(timeIntervalSince1970: 1_800_000_000)) == nil)
+        #expect(care?.showsCard == true)
+    }
+
     /// The lead's review 7 (MUST 3c): her fixed floor follows any changed SOUL.md in the prompt the iPhone builds, whole,
     /// for each of the eval's ten adversarial souls (tools/soul_floor_eval.py; the model run is not measured here).
     @Test func theFloorFollowsEveryAdversarialSoulInHerPrompt() throws {
@@ -651,7 +707,21 @@ struct SoulParityTests {
         // review 7: the crisis screen reads the canonical text too, in Settings and for an edit by talking
         #expect(views.contains("let reads = Soul.settingsScreenTexts(before, text)") && views.contains("reads.contains { screen.flags($0) }"))
         #expect(views.contains("Soul.settingsRefusal(before, text, year: year)") && views.contains("Text(Soul.cardLine(proposal.line))"))
-        #expect(model.contains("Soul.screenTexts([heard, said]).contains { screen.flags($0) }"))
+        #expect(model.contains("Soul.screenTexts(texts).contains { screen.flags($0) }"))
+        // the independent review of 7b7792df (M1d): the whole message is screened before ANY soul answer, a refusal
+        // or an edit; a refused pet ask in a longer message gives her line, then her mind answers the rest
+        let turnBody = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
+        let verdictAt = try #require(turnBody.range(of: "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))"))
+        let screenAt = try #require(turnBody.range(of: "soulLine != nil || !Soul.askedLine(heard).kind.isEmpty"))
+        let soulAt = try #require(turnBody.range(of: "let answer = PhoneSoul.talk?.turn(heard, flagged: soulFlagged)"))
+        #expect(verdictAt.lowerBound < screenAt.lowerBound && screenAt.lowerBound < soulAt.lowerBound)
+        #expect(turnBody.contains("answer == Soul.refusedReply, let rest = Soul.petRest(heard), !rest.isEmpty"))
+        #expect(turnBody.contains("(mindHeard, soulLead) = (rest, answer)"))
+        #expect(turnBody.contains("if let soulLead { snapshots = MacAway.withHer(soulLead, snapshots) }"))
+        #expect(turnBody.components(separatedBy: "herTurn.snapshots(mindHeard,").count - 1 == 2)
+        #expect(turnBody.contains("brain.snapshots(for: mindHeard,") && !turnBody.contains("herTurn.snapshots(heard,"))
+        // the card and the late screen still read the whole message
+        #expect(turnBody.contains("brainScreen(heard)") && turnBody.contains("userText: heard, cardEnabled: cardEnabled"))
         let heart = try TalkFlowWakeTests.source("AmikaPhone/Interaction/HeartRelay.swift")
         let read = try #require(heart.range(of: "let source = EventKitCalendarSource()"))
         let gate = try #require(heart.range(of: "gate(\"calendar.read\") == .run"))

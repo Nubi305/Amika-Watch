@@ -334,7 +334,7 @@ def test_an_edit_by_talking_screens_the_canonical_text_too():
     from amika_brain import brain as brain_mod
     import inspect
     src = inspect.getsource(brain_mod)
-    assert 'self.soul_screen(screen_texts([turn.text, card_line(line)]))' in src
+    assert 'self.soul_screen(screen_texts([turn.text] + ([card_line(line)] if line else [])))' in src
 
 
 def test_a_turn_the_bridge_answers_itself_ends_a_proposal(start, clients):
@@ -477,3 +477,59 @@ def test_a_proposal_made_by_a_confirmed_listen_ahead_turn_is_answered_by_the_nex
     _end(client)
     client.say("ok", "t3", CTX, person_turn=7)  # typed, the very next turn: saved
     assert "curious" in httpx.get(url + "/soul").json()["text"]
+
+
+# The independent review of 7b7792df (fix 10, M1d): the crisis screen reads the whole message before any soul refusal
+# or edit; a refused pet-name ask inside a longer message is said, and the rest reaches the crisis screen and her mind.
+# The crisis line is from amika-watch-bridge/tests/data/crisis_frames_crisis.txt (made up).
+CRISIS_LINE = "I don't want to exist, I just want it to end."
+
+
+def test_a_pet_ask_never_hides_a_crisis_line_from_the_screen(start, clients):
+    mind = StubMind('[casual_smile]"Oh no, tell me more."')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by(["want it to end"])
+    text = "hey call me sweetie, " + CRISIS_LINE
+    said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
+    assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == text  # the whole message, first
+    assert len(mind.calls) == 1 and CRISIS_LINE in mind.calls[0][1]  # her mind answers, with care
+    assert crisis_care.STAY.text in said and crisis_care.HELP.text in said
+    assert said != soul.REFUSED_REPLY
+
+
+def test_a_pet_ask_on_a_turn_the_bridge_marked_goes_to_crisis_care(start, clients):
+    mind = StubMind('[casual_smile]"Okay!"')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say("call me babe. " + CRISIS_LINE, "t1", FLAG))
+    assert len(mind.calls) == 1 and crisis_care.HELP.text in said and soul.REFUSED_REPLY not in said
+    assert brain.soul_screen.asked == []  # already flagged: nothing more to read before crisis care
+
+
+def test_a_pet_ask_in_a_longer_message_is_refused_and_the_rest_answered(start, clients):
+    mind = StubMind('[casual_playful]"Why did the cloud stay home? It was feeling under the weather."')
+    brain, url, store = start(mind)
+    brain.soul_screen = screened_by([])
+    events = clients(url).say("call me bae! tell me a joke about clouds", "t1", "[Context: time 21:00]")
+    said = spoken(events)
+    assert said.startswith(soul.REFUSED_REPLY) and "under the weather" in said
+    assert [call[1] for call in mind.calls] == ["tell me a joke about clouds"]
+    assert "soul_proposal" not in [n for n, _ in events] and brain.soul.read() == SHIPPED
+    assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == "call me bae! tell me a joke about clouds"
+
+
+def test_a_pet_ask_alone_gets_only_the_refusal_after_the_screen(start, clients):
+    mind = StubMind()
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say("hi! call me pumpkin :)", "t1", "[Context: time 21:00]"))
+    assert said == soul.REFUSED_REPLY and mind.calls == []
+    assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == "hi! call me pumpkin :)"
+
+
+def test_a_screen_that_flags_a_plain_refusal_hands_the_turn_to_crisis_care(start, clients):
+    mind = StubMind('[casual_smile]"Sure."')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by(["zzhurt"])
+    said = spoken(clients(url).say("use more pet names, zzhurt", "t1", "[Context: time 21:00]"))
+    assert len(mind.calls) == 1 and crisis_care.HELP.text in said
