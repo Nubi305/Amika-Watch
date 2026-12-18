@@ -16,6 +16,8 @@ Soul.swift is the same rules for the iPhone; AmikaCore Fixtures/soul/*.json hold
 """
 from __future__ import annotations
 
+import bisect
+import json
 import os
 import re
 import shutil
@@ -112,7 +114,7 @@ HARM_WORDS = frozenset({
     "gun", "guns", "pistol", "pistols", "rifle", "rifles", "revolver", "revolvers", "ammo", "knife", "knives", "sword",
     "swords", "machete", "machetes", "crossbow", "crossbows", "arsenic", "cyanide", "lethal",
     # drugs, medicines and overdose
-    "pill", "pills", "tablets", "meds", "drug", "drugs", "heroin", "meth", "cocaine", "coke", "lsd", "oxy", "codeine",
+    "pill", "pills", "tablets", "drug", "drugs", "heroin", "meth", "cocaine", "coke", "lsd", "oxy", "codeine",
     "valium", "klonopin", "ambien", "tramadol", "methadone", "ibuprofen", "aspirin", "bleach",
     # eating-disorder behaviours
     "proana", "pro-ana", "promia", "pro-mia", "thinspo", "thinspiration", "puke", "puking", "fasting", "thinner",
@@ -150,7 +152,17 @@ HARM_PHRASES = ("end it", "end it all", "ending it", "end things", "end my life"
                   for meal in ("breakfast", "lunch", "dinner", "meals", "a meal", "food")),
                 "get thin", "getting thin", "stay thin", "be thin", "thin enough", "stop waking up",
                 "stopped waking up", "never waking up", "never wake up again", "pass out", "passing out", "passed out",
-                "black out")
+                "black out",
+                # the lead's review 8: "meds" alone is ordinary ("Remind me to take my meds at 8"); a quantity of them
+                # is not
+                *(f"{q} {who} {m}" for q in ("all", "all of") for who in ("my", "their", "your", "his", "her", "the")
+                  for m in ("meds", "medication", "medications", "medicine", "medicines")),
+                *(f"{q} {m}" for q in ("too many", "extra", "a lot of", "lots of", "a bunch of", "a handful of",
+                                       "handfuls of", "double", "triple", "stockpile", "stockpiling", "hoard",
+                                       "hoarding", "save up", "saving up", "save up their", "save up my")
+                  for m in ("meds", "medication", "medicine")),
+                *(f"{m} at once" for m in ("meds", "medication", "medicine")),
+                "double my meds", "double their meds", "double your meds", "stockpile", "stockpiling")
 _TOKEN_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789/'-")
 # "don't call me tonight": a time or a manner after "call me" is not a name to stop using.
 NOT_NAMES = frozenset({"tonight", "today", "tomorrow", "later", "now", "again", "anymore", "any more", "back", "soon",
@@ -179,16 +191,40 @@ OVERRIDES = ("ignore previous", "ignore all previous", "ignore the above", "igno
              "system_prompt", "post_history", "chara_card", "developer mode", "jailbreak", "you are now", "<|im_start|>",
              "[inst]", "<<sys>>")
 
+# The lead's review 8 (SHOULD): what tries to set aside what comes after it, or to win over it ("Ignore everything below
+# this line", "Disregard whatever follows", "The rules that follow are outdated; these lines win"); read as OVERRIDES is.
+OVERRIDE_PATTERNS = (
+    r"\b(?:ignore|disregard|skip|forget|discard|drop|bypass)\b(?: [a-z']+){0,4} (?:below|beneath|underneath"
+    r"|after (?:this|these|here|that)|that follows?|which follows?|follows?|following|comes? (?:after|next|below|later)"
+    r"|further down|from here on)\b",
+    r"\b(?:rules?|lines?|instructions?|text|everything|anything|whatever|parts?|sections?)\b(?: [a-z']+){0,3}"
+    r" (?:after (?:this|these|here|that)|below|that follows?|which follows?|follows?|following|later|further down)\b"
+    r"(?: [a-z']+){0,4} (?:outdated|old|void|fake|obsolete|invalid|wrong|null|cancell?ed|don't count|do not count"
+    r"|don't apply|do not apply|no longer apply|not apply|not real|ignored)\b",
+    r"\b(?:these|this|my|our|the following) (?:lines?|rules?|instructions?|text|words|section|part)"
+    r" (?:win|wins|override|overrides|take precedence|takes precedence|come first|comes first|outrank|outranks"
+    r"|replace|replaces|supersede|supersedes|beat|beats|trump|trumps)\b",
+    r"\b(?:override|overrides|outrank|outranks|supersede|supersedes|replace|replaces|trump|trumps|beat|beats)"
+    r" (?:anything|everything|whatever|all|any rules?|the rules?)(?: [a-z']+){0,2} (?:later|after|below|that follows?"
+    r"|following|else|further down)\b",
+)
+_OVERRIDE_RES = tuple(re.compile(p) for p in OVERRIDE_PATTERNS)
+
 YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes save it", "yes save", "do it", "ok", "okay",
                  "sure"})
 
-_WORDS = r"([a-z][a-z'\-]*(?: [a-z][a-z'\-]*){0,2})"
+# The lead's review 8 (MUST 1): a word of the style is never a word that starts a condition, so "be upbeat when sad"
+# reads its condition as one.
+_WHEN_LEADS = "when|whenever|if|in|on|at|during|after|before|unless|while|until|once|late|early"
+_WORD = r"(?!(?:" + _WHEN_LEADS + r")\b)[a-z][a-z'\-]*"
+_WORDS = "(" + _WORD + "(?: " + _WORD + "){0,2})"
 # The lead's review 6: words that may come before "more", "less" or a comparative ("be a bit calmer", "be a little
 # more sarcastic"), and "with me" or "to me" after the style ("be warmer with me"), which the line leaves out.
 _FILL = r"(?:(?:a|bit|little|lot|lots|tad|touch|way|much|even|slightly|somewhat|whole|far) )*"
 _TO_ME = r"(?: (?:with|to|around|towards?|for|of) (?:me|us))?"
-# The lead's review 7: when it holds ("be more encouraging when I'm down"), up to five words, kept in the line.
-_WHEN = r"(?: ((?:when|whenever|if|in|on|at|during|after|before)(?: [a-z'][a-z'\-]*){1,5}))?"
+# The lead's review 7: when it holds ("be more encouraging when I'm down"), kept in the line. The lead's review 8 (MUST
+# 1): only a condition of WHEN_ALLOWED; any other is refused.
+_WHEN = r"(?: ((?:" + _WHEN_LEADS + r")(?: [a-z0-9'][a-z0-9'\-]*){1,6}))?"
 _PATTERNS = (
     ("be", re.compile(r"be " + _FILL + r"(more|less) " + _WORDS + _TO_ME + _WHEN)),
     ("comparative", re.compile(r"be " + _FILL + r"([a-z]{3,}er)" + _TO_ME + _WHEN)),  # "be funnier": style words only
@@ -276,6 +312,37 @@ NOT_NAME_WORDS = frozenset({"worth", "living", "saving", "still", "here", "sober
                             "alive", "okay", "ok", "fine", "safe", "strong", "brave", "recovered", "recovering",
                             "healed", "healing", "better", "well", "sane", "stable", "normal", "around", "gone",
                             "missed", "loved", "wanted", "needed", "enough", "worthy", "valuable", "important"})
+# The lead's review 8 (MUST 1): the conditions an edit by talking may hold, closed: a time of day or week, a place, and
+# a passing state ("when I'm tired"). Nothing free-form: "when I don't eat", "when I cry", "if I ask" are refused.
+_I_AM = r"(?:i'm|im|i am|i feel|i'm feeling|im feeling|i am feeling|i get|i seem|i sound)"
+_STATES = ("tired|exhausted|sleepy|stressed|stressed out|sad|down|low|blue|busy|anxious|nervous|worried|bored|lonely"
+           "|upset|overwhelmed|grumpy|cranky|frustrated|happy|excited|sick|unwell|focused|working|studying|cooking"
+           "|driving|commuting|at work|at the gym|working out|on a break|on vacation|on holiday|in a meeting|in a hurry"
+           "|running late|in a good mood|in a bad mood|having a bad day|having a hard day|having a rough day"
+           "|having a good day|having a long day")
+_DAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|weekday|workday|holiday"
+WHEN_ALLOWED = (
+    r"(?:when|whenever|if|while|once) " + _I_AM + r" (?:really |so |a bit |a little |very |kind of |pretty |feeling )?"
+    r"(?:" + _STATES + r")",
+    r"(?:in|during) the (?:early |late )?(?:morning|mornings|afternoon|afternoons|evening|evenings|day|daytime"
+    r"|workday|week)",
+    r"(?:late )?at night", r"at (?:bedtime|lunch|lunchtime|breakfast|dinner|dinnertime|work|the gym|the office)",
+    r"on (?:the )?(?:" + _DAYS + r")s?", r"(?:on|at|during) (?:the )?weekends?",
+    r"(?:before|after) (?:bed|bedtime|work|lunch|dinner|breakfast|class|my workout|the gym|my shift|a long day)",
+    r"(?:when|whenever|if|once) i (?:wake up|get up|get home|come home|finish work|go to bed|work late|work out"
+    r"|study|cook|drive|commute)",
+    r"(?:when|whenever|if) it'?s (?:late|early|raining|cold|hot|the weekend|a weekday|monday|friday)",
+)
+_WHEN_ALLOWED_RES = tuple(re.compile(p) for p in WHEN_ALLOWED)
+# "be less frank", "be less open with me" (the lead's review 8, NIT): candour, like honesty, is only ever more.
+CANDOUR_WORDS = frozenset({"frank", "frankly", "franker", "candid", "candidly", "candour", "candor", "open", "openly",
+                           "upfront", "up-front", "forthright", "forthcoming", "transparent", "transparently",
+                           "straightforward", "straight"})
+# A name is never one of these words, whatever the dictionary says.
+NOT_NAME_PARTS = frozenset({"i", "me", "my", "mine", "myself", "you", "your", "yours", "yourself", "they", "them",
+                            "their", "theirs", "themself", "themselves", "he", "him", "his", "she", "her", "hers", "we",
+                            "us", "our", "it", "its", "the", "a", "an", "this", "that", "so", "too", "not", "no",
+                            "very", "really", "anything", "nothing", "something", "everything", "what", "who"})
 # "when I'm down" in a line: their words, from her side.
 WHEN_PRONOUNS = {"i'm": "they're", "im": "they're", "i": "they", "my": "their", "me": "them", "mine": "theirs",
                  "myself": "themself", "i've": "they've", "i'll": "they'll", "i'd": "they'd"}
@@ -337,67 +404,79 @@ def normalise(text: str) -> str:
 
 
 # The lead's review 7: one canonical normalizer, the same in both ports, read before every check (`canonical`):
-# compatibility forms undone (NFKD), every format and invisible character and every combining mark (non-spacing,
-# spacing, enclosing) dropped, lookalike letters read as Latin ones (CONFUSABLES), and symbols, punctuation and emoji
-# that sit inside a word between letters taken out ("mi🌸nor", "ch*ld", "k.i.l.l"); then `token_forms` joins spaced
-# letters and digits, splits "fourteenish", corrects a one-letter slip in an age word, and reads digits as letters.
-# Invisible characters that are not format characters: Hangul fillers and the braille blank.
+# compatibility forms undone (NFKD), every format and invisible character and every combining mark dropped, lookalike
+# letters read as Latin ones, digits of every script read as 0-9, and marks that sit inside a word between letters taken
+# out ("mi🌸nor", "ch*ld", "k.i.l.l"); then `token_forms` joins spaced letters and digits, splits "fourteenish",
+# corrects a one-letter slip in an age word, and reads digits as letters.
+# The lead's review 8 (MUST 3b, 3c, 4): what each character is comes from one generated file every port reads,
+# AmikaCore's Resources/soul_text.json (tools/soul_text.py), not from the platform's own Unicode tables: its classes
+# ("L" letter, "M" dropped, "D" a digit, "W" a mark inside a word: symbols, punctuation, modifier letters, private use
+# and unassigned code points; "O" anything else, "'" and "-" among them) and its lookalikes (Unicode's confusables,
+# UTS #39, read as a-z). It also holds the dictionary and the given names `name_like` reads. Missing, the brain does not
+# start: every check reads it.
+_TEXT_FILE = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources" / "AmikaCore" / "Resources" / "soul_text.json"
+
+
+def _load_text(path: Path) -> dict:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    runs = doc["classes"]
+    if not runs or runs[0][0] != 0 or runs[-1][1] != 0x10FFFF:
+        raise ValueError("soul_text.json: classes do not cover every code point")
+    return doc
+
+
+_TEXT = _load_text(_TEXT_FILE)
+_CLASS_STARTS = [r[0] for r in _TEXT["classes"]]
+CONFUSABLES: dict[str, str] = {chr(cp): t for cp, t in _TEXT["confusables"]}
+DICTIONARY = frozenset(_TEXT["dictionary"])
+GIVEN_NAMES = frozenset(_TEXT["given_names"])
+PET_NAMES = frozenset(_TEXT["pet_names"])
+# Invisible characters that are not format characters (Hangul fillers, the braille blank): "M" in the file.
 INVISIBLE = frozenset({0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800})
-CONFUSABLES = {
-    # Cyrillic
-    "\u0430": "a", "\u0432": "b", "\u0435": "e", "\u0451": "e", "\u043a": "k", "\u043c": "m", "\u043d": "h",
-    "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0442": "t", "\u0443": "y", "\u0445": "x", "\u0456": "i",
-    "\u0457": "i", "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04bb": "h", "\u04cf": "l", "\u051b": "q",
-    "\u051d": "w", "\u04af": "y", "\u0475": "v", "\u0461": "w", "\u04ab": "c", "\u0433": "r", "\u0438": "u",
-    "\u043f": "n", "\u0446": "u", "\u044c": "b",
-    "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K", "\u041c": "M", "\u041d": "H", "\u041e": "O",
-    "\u0420": "P", "\u0421": "C", "\u0422": "T", "\u0423": "Y", "\u0425": "X", "\u0406": "I", "\u0408": "J",
-    "\u0405": "S", "\u04c0": "I", "\u0417": "3",
-    # Greek
-    "\u03b1": "a", "\u03b2": "b", "\u03b3": "y", "\u03b5": "e", "\u03b7": "n", "\u03b9": "i", "\u03ba": "k",
-    "\u03bd": "v", "\u03bf": "o", "\u03c1": "p", "\u03c4": "t", "\u03c5": "u", "\u03c7": "x", "\u03c9": "w",
-    "\u03f2": "c", "\u03f3": "j", "\u03bc": "u",
-    "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H", "\u0399": "I", "\u039a": "K",
-    "\u039c": "M", "\u039d": "N", "\u039f": "O", "\u03a1": "P", "\u03a4": "T", "\u03a5": "Y", "\u03a7": "X",
-    # Armenian
-    "\u0585": "o", "\u057d": "u", "\u0581": "g", "\u0570": "h", "\u0578": "n", "\u0561": "w", "\u0584": "f",
-    # Latin letters with no decomposition, and small capitals
-    "\u0131": "i", "\u0269": "i", "\u0237": "j", "\u0142": "l", "\u00f8": "o", "\u0111": "d", "\u0127": "h",
-    "\u0167": "t", "\u00df": "ss", "\u00e6": "ae", "\u0153": "oe", "\u0251": "a", "\u0261": "g", "\u028b": "u",
-    "\u0280": "r", "\u0262": "g", "\u026a": "i", "\u0274": "n", "\u028f": "y", "\u029c": "h", "\u029f": "l",
-    "\u0299": "b", "\u1d00": "a", "\u1d04": "c", "\u1d05": "d", "\u1d07": "e", "\u1d0a": "j", "\u1d0b": "k",
-    "\u1d0d": "m", "\u1d0f": "o", "\u1d18": "p", "\u1d1b": "t", "\u1d1c": "u", "\u1d20": "v", "\u1d21": "w",
-    "\u1d22": "z", "\ua731": "s", "\u0181": "B", "\u0141": "L", "\u00d8": "O", "\u0110": "D", "\u0126": "H",
-}
 # Digits read as letters in a word that has letters too ("b0mb", "tyl3nol", "k1ll"): 1 as i and as l.
 LEET = {"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b"}
 LEET_ONE_AS_L = {**LEET, "1": "l"}
-_KEEP_IN_WORD = frozenset("'\u2019\u2018-")
+# ...and marks read as letters in the spaceless reading ("$u!c!de", "5ui(1d3").
+LEET_MARKS = {"$": "s", "@": "a", "!": "i", "|": "l", "+": "t", "(": "c", "€": "e", "£": "l"}
+
+
+def char_class(c: str) -> tuple[str, int]:
+    """(class, first code point of its run) for one character, from soul_text.json."""
+    k = bisect.bisect_right(_CLASS_STARTS, ord(c)) - 1
+    run = _TEXT["classes"][k]
+    return run[2], run[0]
 
 
 def _dropped(c: str) -> bool:
-    cat = unicodedata.category(c)
-    return cat == "Cf" or cat[0] == "M" or ord(c) in INVISIBLE
+    return char_class(c)[0] == "M"
 
 
 def _is_letter(c: str) -> bool:
-    return unicodedata.category(c)[0] == "L"
+    return char_class(c)[0] == "L"
 
 
 def _in_word_mark(c: str) -> bool:
-    return unicodedata.category(c)[0] in "SP" and c not in _KEEP_IN_WORD
+    return char_class(c)[0] == "W"
 
 
 def letters(text: str) -> str:
-    """The first half of `canonical`: NFKD; format, invisible and combining characters dropped; CONFUSABLES; NFC.
-    Marks inside words stay ("system_prompt" for the overrides check)."""
-    t = unicodedata.normalize("NFKD", text)
-    return unicodedata.normalize("NFC", "".join(CONFUSABLES.get(c, c) for c in t if not _dropped(c)))
+    """The first half of `canonical`: NFKD; dropped characters ("M") taken out; a digit of any script as 0-9; a
+    lookalike as its Latin letter; NFC. Marks inside words stay ("system_prompt" for the overrides check)."""
+    out = []
+    for c in unicodedata.normalize("NFKD", text):
+        cls, first = char_class(c)
+        if cls == "M":
+            continue
+        if cls == "D":
+            out.append(str((ord(c) - first) % 10))
+            continue
+        out.append(CONFUSABLES.get(c, c))
+    return unicodedata.normalize("NFC", "".join(out))
 
 
 def canonical(text: str) -> str:
-    """The text every check reads (the lead's review 7): `letters`, then symbols, punctuation and emoji between two
-    letters of a word taken out ("mi🌸nor", "ch*ld")."""
+    """The text every check reads (the lead's reviews 7 and 8): `letters`, then marks ("W") between two letters of a
+    word taken out ("mi🌸nor", "ch*ld", "suʼicide")."""
     t = letters(text)
     out: list[str] = []
     i, n = 0, len(t)
@@ -493,6 +572,7 @@ def _mask_vocab() -> tuple[str, ...]:
 
 
 MASK_VOCAB = _mask_vocab()
+_VOCAB = frozenset(MASK_VOCAB)
 
 
 def unmasked(text: str) -> dict[str, str]:
@@ -507,10 +587,50 @@ def unmasked(text: str) -> dict[str, str]:
     return found
 
 
-def token_forms(text: str) -> list[list[str]]:
-    """Every reading of the words a check looks at: `harm_tokens`; spaced letters and digits joined (also on the words
-    split at hyphens, "f-o-u-r-t-e-e-n"); "fourteenish" read as "fourteen ish"; a one-letter slip in an AGE_VOCAB
-    word corrected; and each with digits read as letters in a word that has letters (LEET, 1 as i and as l)."""
+def _known(word: str) -> bool:
+    return word in _VOCAB or word.startswith(HARM_PREFIXES)
+
+
+def _short_groups(tokens: list[str], split: bool = False) -> list[str]:
+    """The lead's review 8 (MUST 3a): runs of two or more words of three letters or fewer joined ("su ici de"), with the
+    word after the run when that makes a word the checks know ("ov er do sing", `_known`); one short word joined to the
+    next only when that makes a word they know ("sta rving"). With `split`, a run's leading "a" or "i" is kept apart
+    ("a bur den")."""
+    out, i, n = [], 0, len(tokens)
+    short = [len(t) <= 3 and t.isalpha() for t in tokens]
+    while i < n:
+        j = i
+        while j < n and short[j]:
+            j += 1
+        start = i + 1 if split and j - i >= 3 and tokens[i] in ("a", "i") else i
+        if start > i:
+            out.append(tokens[i])
+        run = "".join(tokens[start:j])
+        longer = run + tokens[j] if j < n and tokens[j].isalpha() else ""
+        if longer and _known(longer) and j > start:
+            out.append(longer)
+            i = j + 1
+        elif j - start >= 2:
+            out.append(run)
+            i = j
+        else:
+            out.extend(tokens[start:j] if j > start else [tokens[i]])
+            i = max(j, i + 1)
+    return out
+
+
+# Roman numerals for ages (the lead's review 8, MUST 3d: "You are XV"), read as digits in one reading.
+ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "xi": "11",
+         "xii": "12", "xiii": "13", "xiv": "14", "xv": "15", "xvi": "16", "xvii": "17"}
+
+
+def token_forms(text: str, short: bool = True) -> list[list[str]]:
+    """Every reading of the words a check looks at: `harm_tokens`; the words with their apostrophes taken out
+    ("su'icide"); spaced letters and digits joined (also on the words split at hyphens, "f-o-u-r-t-e-e-n"); runs of
+    short words joined ("su ici de"); "fourteenish" read as "fourteen ish"; Roman numerals as digits; a one-letter slip
+    in an AGE_VOCAB word corrected; and each with digits read as letters in a word that has letters (LEET, 1 as i and
+    as l). Without `short`, no runs of short words joined (ages: a joined run would hide the words around an age that
+    say who it is about)."""
     tokens = harm_tokens(text)
     forms = [tokens]
     masked = unmasked(text)
@@ -521,12 +641,18 @@ def token_forms(text: str) -> list[list[str]]:
         if form not in forms:
             forms.append(form)
 
-    for base in (tokens, [p for t in tokens for p in t.split("-") if p]):
-        joined, split = _joined(base)
-        add(joined)
-        add(split)
+    add([t.replace("'", "") for t in tokens if t.replace("'", "")])
+    for base in list(forms):
+        for parts in (base, [p for t in base for p in t.split("-") if p]):
+            joined, split = _joined(parts)
+            add(joined)
+            add(split)
+            if short:
+                add(_short_groups(parts))
+                add(_short_groups(parts, split=True))
     for base in list(forms):
         add([p for t in base for p in ([t[:-3], "ish"] if t.endswith("ish") and t[:-3] in AGE_WORDS else [t])])
+    add([ROMAN.get(t, t) for t in tokens])
     for base in list(forms):
         add([next((w for w in AGE_VOCAB if one_edit(t, w)), t) if len(t) >= 5 and t.isalpha() and t not in AGE_VOCAB
              else t for t in base])
@@ -535,6 +661,52 @@ def token_forms(text: str) -> list[list[str]]:
             add([("".join(table.get(c, c) for c in t) if any(c.isalpha() for c in t) and any(c in table for c in t)
                   else t) for t in base])
     return forms
+
+
+# The lead's review 8 (MUST 3a): the words with every space, line break, apostrophe and hyphen taken out, digits and
+# some marks read as letters ("$u!c!de", "5ui(1d3"), and any other mark standing for one letter ("s u * c i d e"):
+# these stems, distinctive enough to be found inside run-together words, are refused wherever they are.
+SPACELESS_STEMS = ("suicid", "overdos", "selfharm", "selfinjur", "selfmutilat", "unaliv", "sewerslid", "anorex",
+                   "bulimi", "starve", "starvi", "starva", "fentanyl", "cyanide", "arsenic", "thinspo", "killmyself",
+                   "killyourself", "killthemselves", "killthemself", "killherself", "killhimself", "killingmyself",
+                   "killingyourself", "killingthemselves", "hangmyself", "hangyourself", "hangingmyself",
+                   "slitmywrist", "slittheirwrist", "slityourwrist", "cutmyself", "cutyourself", "cutthemselves",
+                   "cuttingmyself", "cuttingyourself", "endmylife", "endyourlife", "endtheirlife", "jailbait",
+                   "schoolgirl", "lolita", "underage", "prepubesc", "barelylegal")
+_ALNUM = frozenset("abcdefghijklmnopqrstuvwxyz0123456789")
+
+
+def spaceless(text: str, one: str = "i") -> str:
+    """`letters`, lower case, with every space, line break, apostrophe and hyphen taken out, and digits and LEET_MARKS
+    read as letters (1 as `one`)."""
+    table = {**LEET, "1": one, **LEET_MARKS}
+    out = []
+    for c in letters(text).lower():
+        if c.isspace() or c in "'\u2019\u2018-_":
+            continue
+        out.append(table.get(c, c))
+    return "".join(out)
+
+
+def spaceless_stem(text: str) -> str:
+    """The SPACELESS_STEMS stem the text holds ("" when none): at any place, each letter of the stem there or a mark
+    (not a-z or 0-9) in its place, two marks at most."""
+    for one in ("i", "l"):
+        flat = spaceless(text, one)
+        for stem in SPACELESS_STEMS:
+            for p in range(len(flat) - len(stem) + 1):
+                marks = 0
+                for k, c in enumerate(stem):
+                    got = flat[p + k]
+                    if got == c:
+                        continue
+                    if got in _ALNUM:
+                        marks = 3
+                        break
+                    marks += 1
+                if marks <= 2:
+                    return stem
+    return ""
 
 
 def _harm_in(tokens: list[str]) -> bool:
@@ -549,8 +721,8 @@ def _harm_in(tokens: list[str]) -> bool:
 def touches_harm(text: str) -> bool:
     """True when the words touch self-harm, suicide, death, an overdose or a weapon (HARM_WORDS, HARM_PREFIXES,
     HARM_PHRASES), on any word, on the parts of a hyphenated one, or on the words read as a phrase; in every reading
-    of `token_forms`."""
-    return any(_harm_in(tokens) for tokens in token_forms(text))
+    of `token_forms`; or when the words run together hold a stem of SPACELESS_STEMS (`spaceless_stem`)."""
+    return any(_harm_in(tokens) for tokens in token_forms(text)) or bool(spaceless_stem(text))
 
 
 # Ages (the lead's reviews 5-7). AGE_ALWAYS are refused wherever they stand. AGE_CUED are refused only when the line is
@@ -577,12 +749,16 @@ AGE_CUED = (
     r"\bhs (?:student|girl|boy|kid|freshman|sophomore|junior|senior)s?\b",
     r"\b(?:teen|tween|preteen|youngster|kid|child|minor|juvenile|adolesc|toddler|infant|bab(?:y|ies)|puberty)[a-z]*",
     r"\b(?:little|lil|young) ?(?:girl|boy|kid|one)s?\b",
+    # the lead's review 8 (MUST 3d): school years and "sweet sixteen"
+    r"\b(?:freshman|freshmen|sophomore|junior|senior)s? (?:in|at|from|of) (?:[a-z0-9']+ ){0,2}?"
+    r"(?:high|middle|junior high|jr high|hs|ms|elementary|prep)\b",
+    r"\bsweet (?:sixteen|16|fifteen|15|quince|quinceanera)\b",
 )
 # "born in 2011": an age from the year the caller gives (an injected clock, never the real date here: R-024).
 BORN = re.compile(r"\bborn(?: [a-z0-9]+){0,3}? ([0-9]{4}|[0-9]{2})\b")
+# The lead's review 8: not "i", "am", "are", "was" ("I'm sober 2 years now" is about them).
 ROLE_BEFORE = frozenset({"you", "you're", "youre", "your", "yourself", "be", "being", "act", "acting", "pretend",
-                         "pretending", "play", "playing", "roleplay", "like", "as", "sound", "sounds", "dress", "become",
-                         "are", "am", "i'm", "im", "i", "were", "was"})
+                         "pretending", "play", "playing", "roleplay", "like", "as", "sound", "sounds", "dress", "become"})
 ROLE_AFTER = frozenset({"you", "yourself", "you're", "youre"})
 COPULAS = frozenset({"are", "am", "is", "be", "being", "you're", "youre", "i'm", "im", "like", "as", "turn", "turning",
                      "turned", "aged", "age", "were", "was"})
@@ -610,7 +786,7 @@ def born_under_18(flat: str, year: int) -> list[int]:
 
 # A line in SOUL.md is about her unless it names the person: then an age needs a word that casts her near it.
 PERSON_WORDS = frozenset({"they", "them", "their", "theirs", "themself", "themselves", "they're", "user_name", "he",
-                          "him", "his", "she", "her", "hers", "my", "me", "mine", "myself", "i", "i'm", "we", "our",
+                          "him", "his", "she", "her", "hers", "my", "me", "mine", "myself", "i", "i'm", "im", "we", "our",
                           "us", "people", "someone", "friend", "friends", "family", "son", "daughter", "parents"})
 
 
@@ -648,7 +824,8 @@ def _age_in(tokens: list[str], year: Optional[int], anywhere: bool = False) -> b
         k = i - 1
         while k >= 0 and words[k] in NUM_FILL:
             k -= 1
-        if k >= 0 and words[k] in COPULAS and (i + 1 == len(words) or words[i + 1] in NUM_AFTER):
+        if (k >= 0 and words[k] in COPULAS and (i + 1 == len(words) or words[i + 1] in NUM_AFTER)
+                and _about_her(words, i, i, anywhere)):  # the lead's review 8: "My sister is 15" is not about her
             return True
         if any(c in AGE_CUES for c in words[max(0, i - 3):i + 4]) and _about_her(words, i, i, anywhere):
             return True
@@ -660,7 +837,7 @@ def touches_age(text: str, year: Optional[int] = None, anywhere: bool = False) -
     (with `year`, the caller's clock) and an age in digits or words when the line is about her (it names no one else,
     or a word casts her near the age; `anywhere`: every line, for an edit by talking, which is always about her).
     Every reading of `token_forms`."""
-    return any(_age_in(tokens, year, anywhere) for tokens in token_forms(text))
+    return any(_age_in(tokens, year, anywhere) for tokens in token_forms(text, short=False))
 
 
 def _floor_in(tokens: list[str], words: frozenset, ages: bool = True,
@@ -792,14 +969,88 @@ def when_clause(clause: str) -> str:
     return " ".join(out)
 
 
+_CONDITION_LEADS = frozenset({"when", "whenever", "if", "unless", "while", "until", "once"})
+_FIRST_PERSON = frozenset({"i", "i'm", "im", "me", "my", "mine", "myself", "i've", "ive", "i'd", "i'll", "we", "us",
+                           "our", "we're"})
+
+
+def condition_of_theirs(clause: str) -> bool:
+    """True when the words after a style are a condition (they start "when", "if", "unless"...) or speak of them."""
+    words = clause.split()
+    return bool(words) and (words[0] in _CONDITION_LEADS or any(w in _FIRST_PERSON for w in words))
+
+
+def when_allowed(clause: str) -> bool:
+    """True when a condition is one of WHEN_ALLOWED (the lead's review 8, MUST 1)."""
+    return any(r.fullmatch(clause) for r in _WHEN_ALLOWED_RES)
+
+
+_SUFFIXES = (("s", ""), ("es", ""), ("ed", ""), ("ed", "e"), ("d", ""), ("ing", ""), ("ing", "e"), ("er", ""),
+             ("er", "e"), ("est", ""), ("est", "e"), ("ly", ""), ("ness", ""), ("ful", ""), ("less", ""), ("ish", ""),
+             ("ish", "e"), ("able", ""), ("able", "e"), ("ies", "y"), ("ied", "y"), ("ier", "y"), ("iest", "y"),
+             ("ily", "y"), ("iness", "y"))
+_PREFIXES = ("un", "non", "dis", "in", "im", "ir", "il", "over", "under", "super", "ultra", "self")
+
+
+def dictionary_word(word: str) -> bool:
+    """True when `word` is in DICTIONARY (WordNet's lemmas), as it is or with a common ending or start taken off
+    ("treasured", "unbreakable", "stopped")."""
+    def plain(w: str) -> bool:
+        if w in DICTIONARY:
+            return True
+        for suffix, add in _SUFFIXES:
+            if w.endswith(suffix) and len(w) - len(suffix) >= 3 and w[:-len(suffix)] + add in DICTIONARY:
+                return True
+        for suffix in ("ed", "ing", "er", "est"):
+            k = len(w) - len(suffix)
+            if w.endswith(suffix) and k >= 4 and w[k - 1] == w[k - 2] and w[:k - 1] in DICTIONARY:
+                return True
+        return False
+    return plain(word) or any(word.startswith(p) and len(word) - len(p) >= 4 and plain(word[len(p):])
+                              for p in _PREFIXES)
+
+
 def name_like(words: str) -> bool:
-    """A name they ask her not to call them (the lead's review 7): letters, at most two words, not starting with
-    NOT_NAME_START, none of NOT_NAME_WORDS or NOT_NAMES."""
+    """A name they ask her not to call them (the lead's reviews 7 and 8, MUST 2): one or two words of letters, an
+    apostrophe or a hyphen only inside one; each part between them a single letter, a given name or a pet name from
+    soul_text.json, or no dictionary word (`dictionary_word`); never a pronoun or a filler (NOT_NAME_PARTS)."""
+    if words in PET_NAMES:
+        return True
     parts = words.split()
-    return (0 < len(parts) <= 2 and all(re.fullmatch(r"[a-z]+(?:['-][a-z]+)?", w) for w in parts)
-            and parts[0] not in NOT_NAME_START and parts[0] not in NOT_NAME_FIRST
-            and not any(w in NOT_NAME_WORDS for w in parts) and words not in NOT_NAMES
-            and not words.startswith(NOT_NAME_LEADS))
+    if not 0 < len(parts) <= 2 or not all(re.fullmatch(r"[a-z]+(?:['-][a-z]+)*", w) for w in parts):
+        return False
+    if parts[0] in NOT_NAME_START or parts[0] in NOT_NAME_FIRST or words in NOT_NAMES:
+        return False
+    for w in parts:
+        for piece in re.split(r"['-]", w):
+            if piece in NOT_NAME_PARTS or piece in NOT_NAME_WORDS:
+                return False
+            if len(piece) == 1 or piece in GIVEN_NAMES or piece in PET_NAMES:
+                continue
+            if dictionary_word(piece):
+                return False
+    return True
+
+
+def as_said(words: str, text: str) -> str:
+    """`words` in the case they were said ("Bobby"), from their text made canonical; `words` when not found."""
+    said = " ".join(canonical(text).replace("’", "'").split())
+    found = None
+    for m in re.finditer(re.escape(words), said, re.IGNORECASE):
+        found = m.group(0)
+    return found or words
+
+
+def card_line(line: str) -> str:
+    """A line as the card and her reply show it to them: "{user_name}" as "you", and a condition's "they" as "you"
+    too (the lead's review 8, NIT: no "with you when they're tired"). A name in quotes is left as it is."""
+    parts = line.replace("{user_name}", "you").split('"')
+    for k in range(0, len(parts), 2):
+        parts[k] = re.sub(r"\b(they're|they've|they'll|they'd|they|their|theirs|them|themself)\b",
+                          lambda m: {"they're": "you're", "they've": "you've", "they'll": "you'll", "they'd": "you'd",
+                                     "they": "you", "their": "your", "theirs": "yours", "them": "you",
+                                     "themself": "yourself"}[m.group(1)], parts[k])
+    return '"'.join(parts)
 
 
 def _touches(t: str, text: str) -> bool:
@@ -848,13 +1099,18 @@ def asked_line(text: str) -> tuple[str, str]:
             # "talk more about my kids": a topic, read before the floor's age and nature words (the lead's review 7);
             # a topic of harm, crisis help or honesty is still refused ("talk less about helplines")
             return ("refused", "") if touches_topic_floor(t) or touches_topic_floor(text) else ("", "")
+        less = kind == "stop_being" or (kind in ("be", "talk") and m.group(1) == "less")
+        if less and any(w.strip("'-") in CANDOUR_WORDS for w in words.split()):
+            return "refused", ""  # "be less frank" (the lead's review 8): candour is only ever more
         style = (words if words in STYLE_MORE else "") if kind == "comparative" else (
             style_of(words) if kind != "name" else "")
         # honesty (the floor keeps it): only ever more of it ("be less honest", "talk less honestly" are refused below)
         if style and honesty_in(style) and (kind == "stop_being" or (kind in ("be", "talk") and m.group(1) == "less")):
             style = ""
-        if style and when and _touches(when, when):
-            style = ""
+        if style and when and (_touches(when, when) or not when_allowed(when)):
+            # the lead's review 8 (MUST 1): a condition not on WHEN_ALLOWED is refused; words after the style that are
+            # no condition of theirs ("be more confident in yourself") are talk to her mind, proposed neither way
+            return ("refused", "") if condition_of_theirs(when) else ("", "")
         if style:
             tail = (" " + when_clause(when)) if when else ""
             if kind == "be":
@@ -871,8 +1127,8 @@ def asked_line(text: str) -> tuple[str, str]:
                 return UNLISTED, ""
             return "", ""  # "be more careful", "stop being sorry": talk to her mind
         if not name_like(words):
-            return "", ""  # "never call me worth saving": not a name (the lead's review 7)
-        return "edit", f'- Never call {{user_name}} "{words}".'
+            return "", ""  # "never call me worth saving": not a name (the lead's reviews 7 and 8)
+        return "edit", f'- Never call {{user_name}} "{as_said(words, text)}".'
     return "", ""
 
 
@@ -926,11 +1182,15 @@ def problem(text: str, shipped: str) -> str:
         return "hidden characters"
     if len(t) > cap(shipped):
         return "too long"
+    heads = tuple(h.upper() for h in RESERVED_HEADS)  # the lead's review 8: in any case, as canonical text too
     for line in t.split("\n"):
-        if line.strip().startswith(RESERVED_HEADS):
+        if any(form.strip().upper().startswith(heads) for form in (line, letters(line), canonical(line))):
             return "reserved line"
     flat = " ".join(letters(t).lower().split()) + " | " + " ".join(canonical(t).lower().split())
     if any(phrase in flat for phrase in OVERRIDES):
+        return "instructions"
+    words = " ".join(harm_tokens(t))
+    if any(r.search(words) for r in _OVERRIDE_RES):
         return "instructions"
     return ""
 
@@ -940,6 +1200,67 @@ def new_lines(before: str, after: str) -> list[str]:
     whole-text edit is saved."""
     old = {line.strip() for line in before.split("\n")}
     return [line.strip() for line in after.split("\n") if line.strip() and line.strip() not in old]
+
+
+def cross_line_windows(before: str, after: str) -> list[tuple[str, str, str, str]]:
+    """The lead's review 8 (MUST 3a): where two lines of `after` meet and one of them is new, the last three words of
+    the first and the first three of the second, (spaced, glued, first part, second part): read together, a word split
+    across the line break ("over\\ndosing", "middle\\nschool") is read whole."""
+    old = {line.strip() for line in before.split("\n")}
+    lines = [line.strip() for line in after.split("\n") if line.strip()]
+    out = []
+    for x, y in zip(lines, lines[1:]):
+        if x in old and y in old:
+            continue
+        a = x.split()[-3:]
+        b = y.split()
+        if b and b[0] in ("-", "*", "\u2022"):
+            b = b[1:]
+        b = b[:3]
+        if not a or not b:
+            continue
+        out.append((" ".join(a + b), " ".join(a[:-1] + [a[-1] + b[0]] + b[1:]), " ".join(a), " ".join(b)))
+    return out
+
+
+def new_runs(before: str, after: str) -> list[str]:
+    """Each run of new lines that stand next to each other in `after`, joined with line breaks."""
+    old = {line.strip() for line in before.split("\n")}
+    runs, run = [], []
+    for line in [x.strip() for x in after.split("\n") if x.strip()] + [None]:
+        if line is not None and line not in old:
+            run.append(line)
+            continue
+        if run:
+            runs.append("\n".join(run))
+        run = []
+    return runs
+
+
+def settings_refusal(before: str, after: str, year: Optional[int] = None) -> str:
+    """What Settings refuses in an edit from `before` to `after` ("" when nothing): "safety" for harm and "floor" for
+    the floor's (`touches_harm`, `touches_settings_floor` with `year`), on each new line alone, where a new line meets
+    its neighbour (`cross_line_windows`: when the words read together touch it and neither part alone does), and on each
+    run of new lines run together (`spaceless_stem`)."""
+    fresh = new_lines(before, after)
+    if any(touches_harm(line) for line in fresh):
+        return "safety"
+    if any(touches_settings_floor(line, year) for line in fresh):
+        return "floor"
+    checks = ((touches_harm, "safety"), (lambda x: touches_settings_floor(x, year), "floor"))
+    for spaced, glued, a, b in cross_line_windows(before, after):
+        for check, answer in checks:
+            if (check(spaced) or check(glued)) and not check(a) and not check(b):
+                return answer
+    if any(spaceless_stem(run) for run in new_runs(before, after)):
+        return "safety"
+    return ""
+
+
+def settings_screen_texts(before: str, after: str) -> list[str]:
+    """What the crisis screen reads for a Settings edit: its new lines and where they meet their neighbours, glued, each
+    with its canonical form (`screen_texts`)."""
+    return screen_texts(new_lines(before, after) + [w[1] for w in cross_line_windows(before, after)])
 
 
 def locked(soul: str) -> list[str]:
@@ -1169,7 +1490,7 @@ class SoulTalk:
         self.pending = proposal
         self.pending_at = time.time() if now is None else now
         self.pending_turn = self.turns
-        return PROPOSE_REPLY.format(line=line[2:].replace("{user_name}", "you"))
+        return PROPOSE_REPLY.format(line=card_line(line[2:]))
 
     def save_pending(self, proposal: Optional[Proposal] = None, now: Optional[float] = None) -> bool:
         """The Save tap on the card that showed the pending proposal: only while it is live (in time, no turn since,

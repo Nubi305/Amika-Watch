@@ -23,6 +23,8 @@ Delete All (DELETE /data) drops every action held for a yes (`forget_held`).
 """
 from __future__ import annotations
 
+import bisect
+import json
 import os
 import sys
 import unicodedata
@@ -94,23 +96,69 @@ CONFUSABLES = {"\u0430": "a", "\u0432": "b", "\u0435": "e", "\u0451": "e", "\u04
 _KEEP_IN_WORD = frozenset("'\u2019\u2018-")
 
 
+# The lead's review 8 (MUST 3b, 4): the classes and lookalikes all three ports read, AmikaCore's
+# Resources/soul_text.json (tools/soul_text.py), when the Bridge runs from this repository; installed apart, without the
+# file, it keeps its own tables above and the platform's classes.
+_TEXT_FILE = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources" / "AmikaCore" / "Resources" / "soul_text.json"
+
+
+def _shared_text(path: Path) -> Optional[dict]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    runs = doc.get("classes") if isinstance(doc, dict) else None
+    if not runs or runs[0][0] != 0 or runs[-1][1] != 0x10FFFF or not isinstance(doc.get("confusables"), list):
+        return None
+    return doc
+
+
+_TEXT = _shared_text(_TEXT_FILE)
+if _TEXT is not None:
+    CONFUSABLES = {chr(cp): t for cp, t in _TEXT["confusables"]}
+    _CLASS_STARTS = [r[0] for r in _TEXT["classes"]]
+
+
+def _char_class(c: str) -> tuple[str, int]:
+    if _TEXT is None:
+        cat = unicodedata.category(c)
+        if cat == "Cf" or cat[0] == "M" or ord(c) in INVISIBLE:
+            return "M", 0
+        if cat[0] == "L":
+            return "L", 0
+        if cat[0] in "SP" and c not in _KEEP_IN_WORD:
+            return "W", 0
+        return "O", 0
+    run = _TEXT["classes"][bisect.bisect_right(_CLASS_STARTS, ord(c)) - 1]
+    return run[2], run[0]
+
+
 def _dropped(c: str) -> bool:
-    cat = unicodedata.category(c)
-    return cat == "Cf" or cat[0] == "M" or ord(c) in INVISIBLE
+    return _char_class(c)[0] == "M"
 
 
 def _is_letter(c: str) -> bool:
-    return unicodedata.category(c)[0] == "L"
+    return _char_class(c)[0] == "L"
 
 
 def _in_word_mark(c: str) -> bool:
-    return unicodedata.category(c)[0] in "SP" and c not in _KEEP_IN_WORD
+    return _char_class(c)[0] == "W"
+
+
+def letters(text: str) -> str:
+    """soul.py `letters`."""
+    out = []
+    for c in unicodedata.normalize("NFKD", text):
+        cls, first = _char_class(c)
+        if cls == "M":
+            continue
+        out.append(str((ord(c) - first) % 10) if cls == "D" else CONFUSABLES.get(c, c))
+    return unicodedata.normalize("NFC", "".join(out))
 
 
 def canonical(text: str) -> str:
     """soul.py `canonical`."""
-    t = unicodedata.normalize("NFKD", text)
-    t = unicodedata.normalize("NFC", "".join(CONFUSABLES.get(c, c) for c in t if not _dropped(c)))
+    t = letters(text)
     out: list[str] = []
     i, n = 0, len(t)
     while i < n:

@@ -21,7 +21,8 @@ from typing import Any, Optional
 from aiohttp import web
 
 from . import agent_policy
-from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, screen_texts, touches_harm, touches_settings_floor
+from .soul import (PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, settings_refusal,
+                   settings_screen_texts)
 
 
 def _proposal(p: Optional[Proposal]) -> Optional[dict]:
@@ -63,18 +64,16 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
             return web.json_response({"ok": False, "error": refusal, "message": message}, status=422)
         # The lead's review 2: no line the crisis screen would flag is ever written. Its new lines are screened
         # (the Bridge's whole screening, brain.soul_screen) before it can be proposed; none of that is kept.
-        fresh = new_lines(store.read(), text)
-        # the lead's review 3: a new line touching self-harm, suicide, death, an overdose or a weapon is never
-        # written, whatever the screen says (soul.touches_harm, the same lexicon on the iPhone; review 6: on folded
-        # text, spaced letters and digits read as letters too)
-        if any(touches_harm(line) for line in fresh):
-            return web.json_response({"ok": False, "error": "safety", "message": PROBLEM_TEXT["safety"]}, status=422)
-        # the lead's reviews 5 and 6: the floor's check (ages under 18 by pattern, a year of birth from her mind's clock,
-        # minor-coded words, dependency and control, a deed she did not do), whatever the screen says
-        year = brain._now().year
-        if any(touches_settings_floor(line, year) for line in fresh):
-            return web.json_response({"ok": False, "error": "floor", "message": PROBLEM_TEXT["floor"]}, status=422)
-        verdict = await brain.soul_screen(screen_texts(fresh)) if fresh else False
+        before = store.read()
+        fresh = new_lines(before, text)
+        # the lead's reviews 3-8: a new line touching self-harm, suicide, death, an overdose or a weapon ("safety"), or
+        # the floor's (ages under 18 about her, a year of birth from her mind's clock, minor-coded words, dependency and
+        # control, a deed she did not do: "floor"), is never written, whatever the screen says; read on each new line,
+        # where it meets its neighbour, and run together (soul.settings_refusal, the same on the iPhone)
+        refused = settings_refusal(before, text, brain._now().year)
+        if refused:
+            return web.json_response({"ok": False, "error": refused, "message": PROBLEM_TEXT[refused]}, status=422)
+        verdict = await brain.soul_screen(settings_screen_texts(before, text)) if fresh else False
         if verdict is not False:
             problem = "safety" if verdict else "unscreened"
             return web.json_response({"ok": False, "error": problem, "message": PROBLEM_TEXT[problem]}, status=422)

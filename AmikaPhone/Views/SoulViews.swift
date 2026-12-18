@@ -33,7 +33,7 @@ struct SoulProposalCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Change her soul?").font(.headline)
             if !proposal.line.isEmpty {
-                Text(proposal.line.replacingOccurrences(of: "{user_name}", with: "you")).font(.body)
+                Text(Soul.cardLine(proposal.line)).font(.body)  // review 8: one person ("with you when you're tired")
             }
             DisclosureGroup("Before and after") {
                 Text("Before").font(.caption.bold())
@@ -129,22 +129,21 @@ struct SoulScreen: View {
         // The lead's review 2: no line the crisis screen flags is ever written. Its new lines are screened first.
         // The lead's review 3: a line touching self-harm, suicide, death, an overdose or a weapon is refused by the
         // lexicon first (Soul.touchesHarm, as on the Mac), whatever the screen would say.
-        let fresh = Soul.newLines(store.read(), text), screen = PhoneCrisisScreen.shared
-        guard !fresh.contains(where: Soul.touchesHarm) else {
-            note = Soul.problemText["safety"] ?? "This can't be saved."
-            return
-        }
-        // The lead's reviews 5 and 6: the floor's check, as soul_routes.py does on the Mac: an age under 18 (a year of
+        // The lead's reviews 5-8: the floor's check, as soul_routes.py does on the Mac: an age under 18 (a year of
         // birth read with this year), a school grade, a minor-coded word, dependency and control, a deed she did not
-        // do; on folded text (lookalike letters, spaced letters, digits as letters).
+        // do; on canonical text, each new line alone, where it meets its neighbour, and run together
+        // (Soul.settingsRefusal).
+        let before = store.read(), screen = PhoneCrisisScreen.shared
         let year = Calendar.current.component(.year, from: Date())
-        guard !fresh.contains(where: { Soul.touchesSettingsFloor($0, year: year) }) else {
-            note = Soul.problemText["floor"] ?? "This can't be saved."
+        let refused = Soul.settingsRefusal(before, text, year: year)
+        guard refused.isEmpty else {
+            note = Soul.problemText[refused] ?? "This can't be saved."
             return
         }
+        let reads = Soul.settingsScreenTexts(before, text)
         let epoch = talk.epoch  // Delete All or a turn while the screen reads: nothing is held after it
         Task {
-            let flagged = await Task.detached { Soul.screenTexts(fresh).contains { screen.flags($0) } }.value  // review 7: canonical too
+            let flagged = await Task.detached { reads.contains { screen.flags($0) } }.value  // reviews 7, 8: canonical, lines that meet
             guard !flagged else {
                 note = Soul.problemText["safety"] ?? "This can't be saved."
                 return

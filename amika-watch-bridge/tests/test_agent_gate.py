@@ -43,7 +43,11 @@ def test_the_bridges_reader_gives_what_both_brains_give():
     for edit in SOUL["edits"]:
         assert agent_gate.normalise(edit["text"]) == edit["normalised"]
     # the lead's review 7: the same canonical text as both brains
-    assert agent_gate.CONFUSABLES == HARM["confusables"] and sorted(agent_gate.INVISIBLE) == HARM["invisible"]
+    assert agent_gate.CONFUSABLES == {chr(cp): t for cp, t in HARM["confusables"]} and sorted(agent_gate.INVISIBLE) == HARM["invisible"]
+    # the lead's review 8: the shared classes, unassigned and Unicode 16 code points included
+    for case in HARM["code_points"]:
+        assert agent_gate.letters(case["text"]) == case["letters"]
+        assert agent_gate.canonical(case["text"]) == case["canonical"]
 
 
 def test_no_file_is_todays_behaviour():

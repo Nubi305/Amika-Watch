@@ -14,7 +14,7 @@ let package = Package(
     dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2")],
     targets: [
         // given_names.txt: the closed list of given names memory.py reads too (MemoryRules.givenNames; tools/given_names.py)
-        .target(name: "AmikaCore", resources: [.copy("Resources/given_names.txt")]),
+        .target(name: "AmikaCore", resources: [.copy("Resources/given_names.txt"), .copy("Resources/soul_text.json")]),
         // The ciphers of "Keep her memory" (MemoryExport's MemorySealer): AmikaCore stays Foundation only (D-07).
         .target(name: "AmikaSeal",
                 dependencies: ["AmikaCore", .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))]),

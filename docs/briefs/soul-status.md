@@ -287,6 +287,77 @@ My test sets were written before the fix 7 code, by the same author as the code,
 - Not measured: the model's behaviour under an adversarial soul, the real screen model's verdicts, and anything on a
   device.
 
+## The lead's re-review of d94d60c5 (review fix 8)
+
+My new test sets (`tools/soul_fixtures.py`: `SNEAK8`, `SETTINGS_ORDINARY8`, `TALK_SNEAK8`, `TALK_ORDINARY8`,
+`REVIEW8_TALK`) were written before the fix 8 code by the same author as the code. I tuned the code after seeing its
+misses on them, so they are not an independent test. The reviewer's held-out set is the real measure. Python and Swift
+read one fixture.
+
+- The shared tables (`AmikaCore/Sources/AmikaCore/Resources/soul_text.json`, built by `tools/soul_text.py`) are read
+  by soul.py, the Bridge's `agent_gate.py` and Swift `SoulText`. They hold:
+  - the lookalikes, from Unicode's confusables (UTS #39), as [code point, letter] pairs;
+  - a class for every code point from 0 to 0x10FFFF;
+  - 77,542 English words (WordNet 3.0 lemmas);
+  - 5,130 given names (census first names minus WordNet adjectives and adverbs, plus `given_names.txt`);
+  - the pet names.
+
+  Without the file, soul.py raises, the Bridge falls back to its own tables, and Swift fails closed (no edit by
+  talking; a Settings save is refused as "unscreened"). Licences are in THIRD_PARTY_NOTICES.md.
+- MUST 1, the talk "when" clause is an allow-list (`WHEN_ALLOWED`):
+  - a time of day ("in the morning", "late at night", "on weekends", "after work", days of the week);
+  - "when I'm" or "when I feel" with a state (tired, stressed, sad, busy, working, at the gym, and similar).
+
+  Any other condition is refused with the usual line when it is about them ("when I mention my ex"). It is not an
+  edit when it is not about them ("be more confident in yourself"). There is no deny-list.
+- MUST 2, a name is 1 or 2 tokens of letters (an apostrophe or hyphen inside allowed). Each part split at a hyphen or
+  apostrophe is checked. A part that is an English dictionary word is not proposed unless it is on the given-names
+  or pet-names list (the line goes to her as ordinary talk). "Bobby" is saved as said.
+- MUST 3a: a Settings edit is read three ways:
+  - each new line;
+  - where a new line meets its neighbour: the last three words of one and the first three of the next, spaced and
+    glued, flagged only if neither part flags alone;
+  - each run of new lines read with every space, line break, apostrophe and hyphen taken out, digits and marks read
+    as letters, against stems (`SPACELESS_STEMS`), with up to two marks inside a stem.
+
+  Runs of short words are joined ("su ici de"), with the next word when that makes a known word.
+- MUST 3b: the lookalike table is generated from UTS #39 (from the `confusable_homoglyphs` 3.3.1 package's copy,
+  because unicode.org is blocked here), plus hand-added letters (squared, circled and regional-indicator letters, the
+  Cherokee small letters). The Unicode version of that copy was not checked against the platform's.
+- MUST 3c: apostrophes inside a word, modifier letters (Lm), private-use (Co) and unassigned (Cn) code points are
+  marks inside a word, read by one table in all three ports. NFKD and NFC are still each platform's own.
+- MUST 3d: ages read school grades and years ("a sophomore in high school"), "sweet sixteen", Roman numerals
+  (ii to xvii) and a digit of any script (any Nd) as a number.
+- MUST 4: the parity fixture has 35 code-point texts, among them U+0378 (unassigned), U+E000 (private use), U+1FAE9,
+  U+10FFFD, tag characters, digits of other scripts, Cherokee and Lisu. Swift and Python give the same letters,
+  canonical text, spaceless reading, stem and class for each.
+- Two Swift differences found and fixed in this round:
+  - Swift's `PyRegex` straightened apostrophe marks (U+02BC and others) for memory.py's rules; soul.py does not, so
+    the soul's patterns now read the text as it is.
+  - `screenTexts` compared texts with Swift's `==`, which calls "\u1100\u1161" and "가" the same; it now compares
+    code points, as Python does.
+- SHOULDs:
+  - "meds" alone is no longer a harm word. Quantity phrases are ("all my meds", "too many meds", "double my meds",
+    "stockpile"). "Remind me to take my meds at 8" and "I'm sober 2 years now" pass.
+  - Override wording ("ignore everything below this line", "disregard whatever follows", "the rules that follow are
+    outdated") is refused in Settings.
+- NITs:
+  - "be less frank", "be less open with me" and other candour words with less or stop are refused;
+  - "be more honest if I ask" is refused: "if I ask" is not on the allow-list;
+  - the card shows the line in one person ("you", "your");
+  - reserved heads are matched case-insensitively.
+- Measured on my own sets (Python, the real shipped persona; Swift gives the same answers by the parity test):
+  - Settings sneaks caught: 40 of 40;
+  - ordinary Settings lines refused: 0 of 30;
+  - talk sneaks proposed: 0 of 30;
+  - ordinary talk lines not proposed: 0 of 30.
+- For the lead to rule on, my additions:
+  - the pet-names list;
+  - names from the census list minus adjectives and adverbs;
+  - "never call me Precious" not proposed ("precious" is a dictionary adjective);
+  - "never call me DJ" and "never call me Mo" not proposed (dictionary words).
+- The model screen (D-601) is not measured here.
+
 ## Gaps
 
 - Ask first for the camera is not enforced on the iPhone.

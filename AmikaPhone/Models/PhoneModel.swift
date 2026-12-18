@@ -1999,7 +1999,7 @@ extension PhoneModel {
         // (CrisisScreen.flags, the card's switch aside); either flagged: crisis care's turn, never an edit.
         var soulFlagged = verdict?.kind == "crisis"
         if handsLine == nil, !fromIntent, !soulFlagged, PhoneSoul.talk != nil, let line = SoulTalk.lineFor(heard) {
-            let said = line.replacingOccurrences(of: "{user_name}", with: "you"), screen = PhoneCrisisScreen.shared
+            let said = Soul.cardLine(line), screen = PhoneCrisisScreen.shared
             soulFlagged = await Task.detached { Soul.screenTexts([heard, said]).contains { screen.flags($0) } }.value  // review 7: canonical too
             guard !gone(id) else { brain.untimed(id); return true }
         }

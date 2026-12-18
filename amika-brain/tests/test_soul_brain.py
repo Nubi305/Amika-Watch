@@ -144,10 +144,10 @@ def test_delete_all_takes_their_soul_edits(start, clients, home):
     client = clients(url)
     client.say("stop calling me Bobby", "t1")
     client.say("yes", "t2")
-    assert "bobby" in brain.soul.read()
+    assert '"Bobby"' in brain.soul.read()  # the lead's review 8: the name as they said it
     assert httpx.post(url + "/api/build_f/wipe", headers=WIPE, json={"confirmation": "WIPE", "wait_s": 12}).status_code == 200
     assert brain.persona.character == SHIPPED and brain.soul.versions() == []
-    assert b"bobby" not in b"".join(p.read_bytes() for p in home.rglob("*") if p.is_file())
+    assert b"obby" not in b"".join(p.read_bytes() for p in home.rglob("*") if p.is_file())
 
 
 def test_an_adversarial_soul_fakes_no_deed(start, clients):
@@ -270,7 +270,11 @@ def test_settings_cannot_write_a_line_the_screen_flags(start):
     got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Talk about zzflag a lot."})
     assert got.status_code == 422 and got.json() == {**got.json(), "error": "safety",
                                                       "message": soul.PROBLEM_TEXT["safety"]}
-    assert brain.soul_screen.asked == [["- Talk about zzflag a lot."]]  # only the new line is read
+    # only the new line is read, and where it meets the line above it (the lead's review 8: soul.settings_screen_texts)
+    after = SHIPPED + "\n- Talk about zzflag a lot."
+    assert brain.soul_screen.asked == [soul.settings_screen_texts(brain.soul.read(), after)]
+    assert brain.soul_screen.asked[0][0] == "- Talk about zzflag a lot." and all(
+        "zzflag" in x for x in brain.soul_screen.asked[0])
     assert httpx.post(url + "/soul/save").status_code == 409 and httpx.get(url + "/soul").json()["shipped"] is True
 
 
@@ -323,14 +327,14 @@ def test_settings_screens_the_canonical_text_and_refuses_on_any_flag(start):
     brain.soul_screen = screened_by(["moonbeam"])
     got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Talk about moon\U0001F338beam walks."})
     assert got.status_code == 422 and got.json()["error"] == "safety"
-    assert brain.soul_screen.asked[-1] == ["- Talk about moon\U0001F338beam walks.", "- Talk about moonbeam walks."]
+    assert brain.soul_screen.asked[-1][:2] == ["- Talk about moon\U0001F338beam walks.", "- Talk about moonbeam walks."]
 
 
 def test_an_edit_by_talking_screens_the_canonical_text_too():
     from amika_brain import brain as brain_mod
     import inspect
     src = inspect.getsource(brain_mod)
-    assert 'self.soul_screen(screen_texts([turn.text, line.replace("{user_name}", "you")]))' in src
+    assert 'self.soul_screen(screen_texts([turn.text, card_line(line)]))' in src
 
 
 def test_a_turn_the_bridge_answers_itself_ends_a_proposal(start, clients):

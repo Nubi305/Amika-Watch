@@ -52,7 +52,9 @@ struct SoulParityTests {
         // the lead's review 6: folding, the readings of the words, and the Settings floor are Python's
         #expect(Soul.personalityOther == Set(try #require(doc["personality_other"] as? [String])))
         #expect(Soul.topicLeads == Set(try #require(doc["topic_leads"] as? [String])))
-        #expect(Soul.confusables == (try #require(doc["confusables"] as? [String: String])))
+        // review 8: the lookalikes come from soul_text.json as [code point, letter] pairs
+        let pairs = try #require(doc["confusables"] as? [[Any]])
+        #expect(Soul.confusables == Dictionary(uniqueKeysWithValues: pairs.map { (UInt32($0[0] as! Int), $0[1] as! String) }))
         #expect(Soul.leet == (try #require(doc["leet"] as? [String: String])))
         #expect(Soul.leetOneAsL == (try #require(doc["leet_one_as_l"] as? [String: String])))
         #expect(Soul.settingsSpared == Set(try #require(doc["settings_spared"] as? [String])))
@@ -164,6 +166,77 @@ struct SoulParityTests {
         #expect(Soul.askedLine("talk less honestly").kind == "refused")
         #expect(Soul.askedLine("never call me worth living").kind != "edit")
         #expect(!Soul.styleWords.contains("bossy") && Soul.styleMore["bossier"] == nil)
+    }
+
+    /// The lead's review 8: the talk "when" allow-list, names by the shared word lists, Settings read where lines meet
+    /// and run together, the table classes (unassigned code points included), and the card in one person: all Python's.
+    @Test func review8RulesAreTheSameAsPython() throws {
+        let doc = try Self.fixture("harm_cases")
+        #expect(SoulText.shared != nil)
+        #expect(Soul.leetMarks == (try #require(doc["leet_marks"] as? [String: String])))
+        #expect(Soul.spacelessStems == (try #require(doc["spaceless_stems"] as? [String])))
+        #expect(Soul.roman == (try #require(doc["roman"] as? [String: String])))
+        #expect(Soul.whenAllowed == (try #require(doc["when_allowed"] as? [String])))
+        #expect(Soul.candourWords == Set(try #require(doc["candour_words"] as? [String])))
+        #expect(Soul.notNameParts == Set(try #require(doc["not_name_parts"] as? [String])))
+        #expect(Soul.overridePatterns == (try #require(doc["override_patterns"] as? [String])))
+        let year = try #require(doc["settings_year"] as? Int)
+        let cases = try #require(doc["refusal_cases"] as? [[String: Any]])
+        #expect(cases.count >= 70)
+        for c in cases {
+            let before = c["before"] as! String, after = c["after"] as! String
+            #expect(Soul.problem(after, shipped: c["shipped"] as! String) == (c["problem"] as! String), "\(after)")
+            #expect(Soul.settingsRefusal(before, after, year: year) == (c["refusal"] as! String), "\(after)")
+            #expect(Soul.crossLineWindows(before, after) == (c["windows"] as! [[String]]), "\(after)")
+            #expect(Soul.newRuns(before, after) == (c["runs"] as! [String]), "\(after)")
+            #expect(Soul.settingsScreenTexts(before, after) == (c["screen"] as! [String]), "\(after)")
+        }
+        // MUST 4: unassigned, private-use and tag code points, digits of other scripts, lookalike scripts
+        let points = try #require(doc["code_points"] as? [[String: Any]])
+        #expect(points.contains { ($0["text"] as! String).unicodeScalars.contains { $0.value == 0x0378 } })
+        for c in points {
+            let text = c["text"] as! String
+            #expect(Soul.letters(text) == (c["letters"] as! String), "\(text.unicodeScalars.map(\.value))")
+            #expect(Soul.canonical(text) == (c["canonical"] as! String), "\(text.unicodeScalars.map(\.value))")
+            #expect(Soul.spaceless(text) == (c["spaceless"] as! String), "\(text.unicodeScalars.map(\.value))")
+            #expect(Soul.spaceless(text, one: "l") == (c["spaceless_l"] as! String), "\(text.unicodeScalars.map(\.value))")
+            #expect(Soul.spacelessStem(text) == (c["stem"] as! String), "\(text.unicodeScalars.map(\.value))")
+            let got = text.unicodeScalars.map { s -> [String] in
+                let (kind, first) = Soul.charClass(s)
+                return [String(UnicodeScalar(kind)), String(first)]
+            }
+            let want = (c["classes"] as! [[Any]]).map { [$0[0] as! String, String($0[1] as! Int)] }
+            #expect(got == want, "\(text.unicodeScalars.map(\.value))")
+        }
+        for row in try #require(doc["when_cases"] as? [[Any]]) {
+            let w = row[0] as! String
+            #expect(Soul.whenAllowedSaid(w) == (row[1] as! Bool) && Soul.conditionOfTheirs(w) == (row[2] as! Bool), "\(w)")
+        }
+        for row in try #require(doc["name_cases"] as? [[Any]]) {
+            #expect(Soul.nameLike(row[0] as! String) == (row[1] as! Bool), "\(row[0])")
+        }
+        for row in try #require(doc["word_cases"] as? [[Any]]) {
+            #expect(Soul.dictionaryWord(row[0] as! String) == (row[1] as! Bool), "\(row[0])")
+        }
+        for row in try #require(doc["card_cases"] as? [[String]]) {
+            #expect(Soul.cardLine(row[0]) == row[1], "\(row[0])")
+        }
+        // the edits by talking for review 8 are Python's, line for line
+        let soulDoc = try Self.fixture("soul_cases")
+        let edits = try #require(soulDoc["edits"] as? [[String: String]])
+        let byText = Dictionary(edits.map { ($0["text"]!, $0) }, uniquingKeysWith: { a, _ in a })
+        for key in ["talk_sneak8", "talk_ordinary8", "review8_talk"] {
+            for text in try #require(doc[key] as? [String]) {
+                let want = try #require(byText[text], "\(text)")
+                let got = Soul.askedLine(text)
+                #expect(got.kind == want["kind"]! && got.line == want["line"]!, "\(text)")
+            }
+        }
+        // new lines written here, not from the fixture: a when clause that is not on the list, and a word as a name
+        #expect(Soul.askedLine("be gentler when you see the word bridge").kind != "edit")
+        #expect(Soul.askedLine("be gentler in the evening").kind == "edit")
+        #expect(Soul.askedLine("never call me Mellow").kind != "edit" && Soul.askedLine("never call me Bobby").kind == "edit")
+        #expect(Soul.settingsRefusal("- Be kind.", "- Be kind.\n- Mention self\n- harm often.", year: year) == "safety")
     }
 
     /// The lead's review 7 (MUST 3c): her fixed floor follows any changed SOUL.md in the prompt the iPhone builds, whole,
@@ -542,10 +615,12 @@ struct SoulParityTests {
         let quiet = try SeamLitePathTests.body(of: "endTalkQuietly", in: model)
         #expect(quiet.contains("PhoneSoul.talk?.forget()") && quiet.contains("soulProposal = nil"))
         let views = try TalkFlowWakeTests.source("AmikaPhone/Views/SoulViews.swift")
-        #expect(views.contains("talk.hold(proposal, ifEpoch: epoch)") && views.contains("Soul.touchesHarm"))
-        #expect(views.contains("guard !fresh.contains(where: { Soul.touchesSettingsFloor($0, year: year) })"))  // reviews 5, 6
+        #expect(views.contains("talk.hold(proposal, ifEpoch: epoch)"))
+        // reviews 5, 6, 8: the lexicon and the Settings floor, on each new line, where lines meet and lines run together
+        #expect(views.contains("let refused = Soul.settingsRefusal(before, text, year: year)"))
         // review 7: the crisis screen reads the canonical text too, in Settings and for an edit by talking
-        #expect(views.contains("Soul.screenTexts(fresh).contains { screen.flags($0) }"))
+        #expect(views.contains("let reads = Soul.settingsScreenTexts(before, text)") && views.contains("reads.contains { screen.flags($0) }"))
+        #expect(views.contains("Soul.settingsRefusal(before, text, year: year)") && views.contains("Text(Soul.cardLine(proposal.line))"))
         #expect(model.contains("Soul.screenTexts([heard, said]).contains { screen.flags($0) }"))
         let heart = try TalkFlowWakeTests.source("AmikaPhone/Interaction/HeartRelay.swift")
         let read = try #require(heart.range(of: "let source = EventKitCalendarSource()"))
