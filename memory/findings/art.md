@@ -163,3 +163,9 @@ The v5 pack had the long hair baked into the body layer (only a neck strip moved
 Why: v6 prototype on the private pack (D-009): two physics formulations tried, offsets measured over 16 s of life drive
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-25 An open video model (LTX-Video 2B 0.9.8 distilled) runs privately on this CPU box: 4 s of her in about 5.4 min
+Layer bending (F-art-24) can't redraw folds, light or strands; a video model can. LTX-Video 2B 0.9.8 distilled (Lightricks/LTX-Video ltxv-2b-0.9.8-distilled.safetensors, 6.34 GB; VAE from the same file; scheduler from Lightricks/LTX-Video-0.9.5) with diffusers LTXConditionPipeline, image condition at frame 0, guidance 1, 8 distilled timesteps: 480x928, 97 frames = 32 s/step, 325 s with decode. T5-XXL text encoder is 19 GB fp32: load one shard at a time into bf16 in memory (meta model + assign; tie encoder.embed_tokens to shared), encode once, save the embeddings (1x128x4096), free it; needs sentencepiece. Result: real motion (weight shift, head tilt, hair and skirt redrawn every frame, feet move); her look drifts by the clip's end (hair spread narrows, eyes change). Next: pin the last frame to her picture too (seamless loop, no drift), upscale. Anonymous HF downloads hit 429 once; a big quota warning was printed. Private script: rig/ltx_try.py.
+Why: Measured on the private picture (D-009), local only; 4 cores with AMX bf16, 15 GB RAM, no GPU
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
