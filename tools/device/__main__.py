@@ -19,6 +19,7 @@ from .report import render
 from .walk import KEEP_DAYS, KEEP_RUNS, MANUAL, ShotStore, Walk
 
 STORE = Path("~/Library/Application Support/AmikaDeviceCheck")
+INSTALLED = Path("~/Amika-Private/iphone-cli/bin/iph")  # tools/device/install_iphone_cli.sh
 STEPS = ("launch", "home", "settings", "watch", "typed_turn", "lite")
 
 
@@ -26,7 +27,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python3 -m tools.device", description=__doc__.split("\n\n")[0])
     ap.add_argument("--app", default="Amika", help="the app to launch: its name or bundle id")
     ap.add_argument("--store", default=str(STORE), help="where screenshots and reports go (outside the repository)")
-    ap.add_argument("--iph", default=None, help="the iph binary (default: iph on PATH)")
+    ap.add_argument("--iph", default=None,
+                    help="the iph command (default: ~/Amika-Private/iphone-cli/bin/iph, else iph on PATH)")
     ap.add_argument("--device-day", action="store_true", help="also run Device day's 10 scripted turns (minutes)")
     ap.add_argument("--keep-runs", type=int, default=KEEP_RUNS)
     ap.add_argument("--keep-days", type=int, default=KEEP_DAYS)
@@ -38,7 +40,8 @@ def main(argv=None) -> int:
         for line in MANUAL:
             print(" -", line)
         return 0
-    binary = args.iph or shutil.which("iph")
+    installed = INSTALLED.expanduser()
+    binary = args.iph or (str(installed) if installed.is_file() else None) or shutil.which("iph")
     if not binary:
         print("iph is not on this Mac. docs/PHONE_EYES.md says what it is; the person decides before it is installed.",
               file=sys.stderr)

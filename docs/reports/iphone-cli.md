@@ -135,6 +135,9 @@ use AFC, house_arrest or installation_proxy: a search of `src/` for `afc`, `hous
    - If a release binary is used instead, set `IPH_VERSION=v0.1.17` and check the SHA-256 against one taken from a
      build of that tag.
    - Don't update without reading the diff.
+   - `tools/device/install_iphone_cli.sh` does this and step 3, under `~/Amika-Private/iphone-cli`. It writes the
+     config there and points iph at it with `IPH_CONFIG_DIR` / `IPH_STATE_DIR`. The steps are in docs/PHONE_EYES.md,
+     "Tomorrow, with the phone plugged in".
 3. **Configure before first use** (`~/.config/iph/config.toml`):
    - `[daemon] restart_accessibility = false`, so it never kills the phone's accessibility daemon;
    - `idle_exit_secs = 300`, so the unauthenticated socket lives 5 minutes, not 30.

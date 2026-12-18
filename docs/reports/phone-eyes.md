@@ -46,10 +46,37 @@ Branch `claude/v15-phone-eyes`. The brief is docs/briefs/phone-eyes.md.
      - a `CareHeld` exception, answered "refused" with no line;
      - `care_flagged_at`, noted on every flagged turn.
 
+4. **Ready for tomorrow (the lead's 2026-12-18 request).** Nothing was installed or run.
+   - **The install script.** `tools/device/install_iphone_cli.sh` builds tag v0.1.17 from source and checks it is
+     commit `a614a2c7…`, using `cargo build --release --locked`. It goes under `~/Amika-Private/iphone-cli`, owner
+     only.
+     - It writes `config/config.toml` with `restart_accessibility = false`, `idle_exit_secs = 300` and
+       `screen_video = false`.
+     - It writes `bin/iph`, a wrapper that sets `IPH_CONFIG_DIR` / `IPH_STATE_DIR` and refuses `connect`,
+       `--fix-wifi` and `--ip` (USB only).
+     - It prints each step before doing it. `--dry-run` only prints.
+     - No sudo, no PATH change, and it never runs iph. A real run off macOS stops (exit 3) before changing anything.
+   - **Finding the installed iph.** `iphone.py` and `python -m tools.device` now look for
+     `~/Amika-Private/iphone-cli/bin/iph` first (after `AMIKA_IPH`).
+   - **The steps.** docs/PHONE_EYES.md, "Tomorrow, with the phone plugged in", in order:
+     1. the dry run, then the install;
+     2. plug in, then Trust This Computer and the passcode;
+     3. `iph doctor --no-touch-test`, with the Developer Mode switch, restart and "Turn On" alert;
+     4. the device check walk;
+     5. the Watch by hand.
+     It also says how to undo each step.
+
 ## Tests
 
-- `tests/test_hands_iphone.py` (44) and `tools/device/test_device_check.py` (27); the latter is added to check_all's
-  tools pytest.
+- `tests/test_hands_iphone.py` (45), `tools/device/test_device_check.py` (27) and
+  `tools/device/test_install_script.py` (27). The device tests are in check_all's tools pytest. The install script's
+  tests check its dry run:
+  - the steps, in order;
+  - the pinned tag and commit, `--locked`, the config values and the prefix;
+  - no sudo, no PATH change, and nothing created;
+  - the stop off macOS, and bad options;
+  - the wrapper, taken from the dry run and tried against a fake iph: Wi-Fi refused, and everything else passed with
+    Amika's config dirs.
 - Two route tests in `test_hands_routes.py`: the describer wiring, and a flagged call through the route.
 - Defaults updated in `test_agent_gate.py`, `test_hands_tools.py` (listing) and `amika-brain/tests/test_soul.py`.
 
@@ -57,7 +84,10 @@ Branch `claude/v15-phone-eyes`. The brief is docs/briefs/phone-eyes.md.
 
 - Everything on a real phone: no iph was run, and none of the steps or ids were tried against the app on iOS 27.
 - Which accessibility role iOS 27 gives tab-bar items. The walk tries `role=tab`, then `role=button`.
-- Whether v0.1.17 builds with `--locked` on the person's Mac.
+- Whether v0.1.17 builds with `--locked` on the person's Mac. The install script's real run was never done, only
+  its dry run and its stop off macOS.
+- The phone's prompts on iOS 27 (Trust, Developer Mode, macOS's accessory prompt): described from earlier iOS
+  versions, not seen.
 - The `idevice` crate's code (the TSS request): not vendored, not read.
 - The app has no dedicated lite-mode smoke test. The device check's `lite` step reads Lite Amika's availability line,
   and `typed_turn` checks that she answers with no Mac. Whether that answer came from Lite or from the phone brain is

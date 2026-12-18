@@ -395,3 +395,11 @@ def test_any_flagged_turn_opens_the_episode_even_with_nothing_held(origin):
         else:
             assert hands.answer(turn("made-up words", origin=origin, flagged=True)) is None
         assert iphone.in_care(ctx), (step, origin)
+
+
+def test_find_looks_where_the_install_script_puts_it_first(tmp_path):
+    installed = tmp_path.joinpath(*iphone.AMIKA_IPH)
+    assert iphone.PhoneEyes.find({"HOME": str(tmp_path)}) in (None, *iphone.IPH_PATHS)
+    installed.parent.mkdir(parents=True)
+    installed.write_text("made up")
+    assert iphone.PhoneEyes.find({"HOME": str(tmp_path)}) == str(installed)

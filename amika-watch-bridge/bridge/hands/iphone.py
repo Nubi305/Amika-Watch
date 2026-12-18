@@ -32,6 +32,8 @@ from . import CareHeld, Result, Tool, ToolContext, ToolError, schema
 
 # The only iph subcommands this module may run. Each is read-only on the phone.
 ALLOWED = ("read", "screenshot")
+# Where tools/device/install_iphone_cli.sh puts it (under the person's home), then the usual places.
+AMIKA_IPH = ("Amika-Private", "iphone-cli", "bin", "iph")
 IPH_PATHS = ("/opt/homebrew/bin/iph", "/usr/local/bin/iph")
 NOW_TTL = timedelta(minutes=2)
 CARE_HOLD = timedelta(hours=2)
@@ -116,7 +118,8 @@ class PhoneEyes:
         given = env.get("AMIKA_IPH")
         if given:
             return given if Path(given).is_file() else None
-        for path in IPH_PATHS:
+        home = env.get("HOME")
+        for path in ((str(Path(home).joinpath(*AMIKA_IPH)),) if home else ()) + IPH_PATHS:
             if Path(path).is_file():
                 return path
         return None

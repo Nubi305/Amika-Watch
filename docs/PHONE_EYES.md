@@ -3,6 +3,101 @@
 Two uses of one tool, iphone-cli (`iph`). It runs on the person's Mac and reaches their iPhone over USB, with no app on
 the phone. Read docs/reports/iphone-cli.md first. **Nothing is installed until the person says yes**, and then only
 the way that report recommends: a build of the pinned tag, with `restart_accessibility = false`.
+`tools/device/install_iphone_cli.sh` does exactly that (below).
+
+## Tomorrow, with the phone plugged in
+
+Run these in order, in Terminal on the Mac, from the Amika-Watch folder. Every command here is one the person runs
+after saying yes; nothing in this repo runs them by itself.
+
+**Not checked:** nobody has run these steps on this iPhone 17 Pro Max with iOS 27.2.1, or with this Mac. The phone's
+prompts below are Apple's prompts as they appear on recent iOS versions. The words on iOS 27 may differ a little.
+If a prompt looks different from the description, or asks for anything else (a profile, an Apple ID, a VPN), stop and
+don't accept it.
+
+**Before you start:**
+- Amika is already on the iPhone (Xcode or TestFlight). This doesn't install her.
+- Rust 1.88 or newer is on the Mac: `rustc --version`. If it isn't, installing it (https://rustup.rs) is the person's
+  own decision, then `rustup update`.
+- Use a cable, not Wi-Fi. Keep it plugged in for the whole session.
+
+**1. See the install, then do it** (a few minutes; nothing touches the phone yet):
+
+```
+tools/device/install_iphone_cli.sh --dry-run    # prints every step and file; changes nothing
+tools/device/install_iphone_cli.sh              # prints each step, then does it
+```
+
+- **What it does.** Everything goes under `~/Amika-Private/iphone-cli`, owner only (0700): the source at tag
+  `v0.1.17`, checked to be commit `a614a2c7…`, then built with `cargo build --release --locked`. It writes
+  `config/config.toml` with `restart_accessibility = false`, `idle_exit_secs = 300` and `screen_video = false`. Then it
+  writes `bin/iph`, a small wrapper that points iph at that config and refuses `connect`, `--fix-wifi` and `--ip`
+  (USB only).
+- **What it doesn't do.** No sudo, no PATH change, no Homebrew, and it never runs iph.
+- **What it fetches.** The clone comes from github.com. cargo fetches the crates in `Cargo.lock` from crates.io and
+  keeps them in `~/.cargo`.
+- **If it stops**, it says why. Nothing on the phone has changed. A stop at "macOS only", "Rust is missing" or "not
+  the pinned commit" means nothing was built.
+
+**2. Plug the iPhone in and unlock it.** On the phone:
+- **"Trust This Computer?"** with "Your settings and data will be accessible from this computer when connected."
+  Tap **Trust**.
+- **Enter Passcode:** type the phone's passcode.
+- If the alert doesn't appear, unplug the cable, unlock the phone, and plug it back in. If it was trusted before, no
+  alert shows.
+- On a Mac with Apple silicon, macOS may first ask **"Allow accessory to connect?"**. Choose Allow.
+
+**3. Let iph check the phone** (no taps on the phone; `--no-touch-test` keeps it out of Settings):
+
+```
+~/Amika-Private/iphone-cli/bin/iph doctor --no-touch-test
+```
+
+It prints JSON, like every iph command. `"ok": true` means ready; otherwise its `error` says what is missing. What it
+may need from the person:
+- **Developer Mode off.** Doctor makes the switch appear; it can't turn it on. On the phone:
+  1. Go to **Settings → Privacy & Security → Developer Mode** (near the bottom) and turn it on.
+  2. The phone warns that Developer Mode lowers security. Tap **Restart**.
+  3. After the restart, unlock the phone. An alert asks **"Turn On Developer Mode?"** Tap **Turn On**, then type the
+     passcode.
+  4. Run the doctor line again.
+- **The developer disk image.** Doctor puts Apple's developer disk image on the phone. The phone usually shows nothing
+  for this.
+  - Where it comes from: Xcode's own copy if the Mac has Xcode, otherwise the pinned, hash-checked files from GitHub.
+  - Mounting asks Apple's signing server to sign the image for this phone. Xcode does the same.
+  - To fetch nothing, open Xcode once with the phone connected (**Window → Devices and Simulators**) before this step.
+- **The phone locked.** The output says `phone_locked`. Unlock the phone and run it again.
+
+Never add `--fix-wifi`, and never post or attach doctor's or `iph diagnose`'s output anywhere: they hold the phone's
+identifiers.
+
+**4. Walk Amika on the phone:**
+
+```
+amika-watch-bridge/.venv/bin/python -m tools.device --plan    # the steps; touches nothing
+amika-watch-bridge/.venv/bin/python -m tools.device           # launch, Home, Settings, Watch, a typed turn, Lite
+```
+
+- **Python.** Use the Bridge's Python because it has Pillow. Plain `python3` works too, but then "her face is drawn"
+  is not measured, and the walk exits 2.
+- **Finding iph.** The check finds `~/Amika-Private/iphone-cli/bin/iph` by itself. `--iph PATH` picks another one.
+- **During the walk,** keep the phone unlocked, on the cable, and leave it alone. It taps and types in Amika by
+  itself. If Auto-Lock is short, set **Settings → Display & Brightness → Auto-Lock** longer for the run, then set it
+  back.
+- **The report** is printed and saved with the screenshots in `~/Library/Application Support/AmikaDeviceCheck/`.
+  Exit 0 means every step passed. Read section 1 for the rest.
+- **Device day.** Add `--device-day` for its first two steps. It takes up to 10 minutes.
+
+**5. The Watch stays by hand:** docs/WATCH_CHECK_16.md, steps 1-12.
+
+**Afterwards:**
+- **Her eyes stay as they are.** `iphone.now` is off, and `iphone.look` asks first, until AGENT.md says otherwise
+  (section 2).
+- **To undo it all:**
+  - Remove `~/Amika-Private/iphone-cli`.
+  - Turn Developer Mode off in **Settings → Privacy & Security**.
+  - To forget the Mac's trust: **Settings → General → Transfer or Reset iPhone → Reset → Reset Location & Privacy**.
+    This also resets every app's location and privacy permissions.
 
 ## 1. The device check (`tools/device/`)
 
@@ -89,8 +184,9 @@ Two tools on the Mac's tool host (docs/MAC_HANDS.md), each gated by its own AGEN
   - A flag that arrives while a screenshot is being taken stops the look before it is described.
 - **No identifiers:** no UDID, phone name or serial passes through, is kept, or is logged. iph picks the one paired
   phone.
-- **Not set up:** with no `iph` on the Mac (`/opt/homebrew/bin`, `/usr/local/bin`, or `AMIKA_IPH`), both tools say so
-  plainly and run nothing.
+- **Not set up:** with no `iph` on the Mac, both tools say so plainly and run nothing. They look for it in this
+  order: `AMIKA_IPH`, then `~/Amika-Private/iphone-cli/bin/iph` (the install script's), then `/opt/homebrew/bin` and
+  `/usr/local/bin`.
 - **Delete All** drops the kept reading.
 
 **Turning `iphone.now` on:**
