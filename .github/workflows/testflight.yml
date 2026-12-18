@@ -87,6 +87,7 @@ jobs:
           sudo xcode-select -s "$XCODE"
           echo "Archived with: $(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
           echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Her voice files (cache)
         uses: actions/cache@v4
@@ -192,6 +193,7 @@ jobs:
           sudo xcode-select -s "$XCODE"
           echo "Archived with: $(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
           echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
       # The same model files as ipa.yml: her voice (pinned downloads), the crisis screen (built). llama.cpp's framework is fetched below.
       - name: Her voice files (cache)

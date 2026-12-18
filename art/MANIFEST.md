@@ -254,12 +254,45 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   `tie_left`, `tie_right`, where her twin tails hang from.
 - `parts`: drawn in this order, bottom first; each inside the canvas. `bone` is one of `fixed`, `torso`, `head`,
   `tail_left`, `tail_right`, `skirt`, `upper_arm_*`, `forearm_*`, `hand_*`, `thigh_*`, `shin_*` (`*` is `left` or
-  `right`). At least one part follows `head`; the face patches (`layers`, `groups`) are drawn on the head.
+  `right`), or `arm_left` / `arm_right`: a skinned arm, one image from the shoulder to the fingertips, in place of
+  that side's `upper_arm`, `forearm` and `hand` (a side has one kind or the other). At least one part follows
+  `head`; the face patches (`layers`, `groups`) are drawn on the head.
 - How it moves: the scale is her neck-to-ankles height on the canvas over the skeleton's. Each frame, `BodyJoints`
   (the same joints the vector body is drawn with) gives each bone's turn and shift from rest; the part turns about
   its root joint and moves with it. The head moves exactly as the drawn head does; the tails swing about their ties
   and follow the head; the skirt swings about the waist. Feet are `fixed` or follow `shin_*`.
+- Skinned arms: every pixel moves by a blend of the torso, the upper arm (turned about the shoulder) and the forearm
+  (turned about the elbow), by where it sits along shoulder → elbow → wrist: the torso's share fades out over the
+  first 16 px below the shoulder, the forearm's ramps in over ±34 px across the elbow. Joint angles stay within
+  shoulder −45…+20° (negative lifts the arm away from her body) and elbow 0…+100°; zero is the painting as is. The
+  iPhone and the Mac bend it with a shader; the Watch draws it unbent with her torso.
 - Cutting: cut each part with a little overlap at its joints (a round end), so no gap opens as it turns.
+  `art/bodyrig.py --skinned-arms` cuts each arm whole instead.
+
+## Clips (optional): her gestures as whole-figure frames
+
+```
+"clips": [
+  {"name": "wave", "canvas": {"width": 1200, "height": 2000}, "fade_in": 4, "fade_out": 4, "feather": 12,
+   "frames": [{"file": "clip_wave_000.png", "hold": 2}, {"file": "clip_wave_001.png", "hold": 1}],
+   "neck_track": [{"x": 600, "y": 470, "angle": 0}, {"x": 604, "y": 471, "angle": 2}]}
+]
+```
+
+- A clip is her whole figure redrawn per pose: a key pose, a few in-betweens and the frames between them, played at
+  24 fps, each frame held `hold` frames (1–6), at most 240 frames. Each frame is a PNG of `canvas` size, drawn over
+  the pack's whole canvas (scaled if the sizes differ). Needs `body`.
+- `neck_track`, one per frame, in the clip's pixels: where her neck is and how far her head turns there (degrees,
+  clockwise on screen, at most ±45). Her live head (the `body` head parts, with blinks, lip sync, expressions and
+  head turn) is drawn on top with its neck there, so her face stays the pack's face and keeps talking. Its bottom
+  `feather` pixels (0–64, default 12) fade into the clip's hair and neck.
+- `fade_in` / `fade_out` (0–24 frames): the clip fades in over the idle body at its start (the idle body stays whole
+  underneath, and her head eases from its idle place to the neck point) and out at its end. The frames play once.
+- `name`, and when the director plays it: `wave` (a greeting), `chest` (touched, thanked), `hair` (a hair tuck: shy,
+  teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
+  `clasped` (hands clasped: shy). At most one clip every 20–40 s; none in a care turn; none with Reduce Motion, Always
+  On or Low Power. A pack without a clip for the moment plays nothing.
+- Every frame file must be in the pack: a clip with a missing frame is dropped whole when the pack loads.
 
 ## Example
 

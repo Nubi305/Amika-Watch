@@ -168,6 +168,7 @@ final class AliveArtLibrary {
 
     func reload() {
         AliveImageCache.clear()
+        AliveClipCache.clear()
         art = AliveArtSet.load(targets: AliveArt.targets)
         fullBody = Self.loadFullBody()
     }

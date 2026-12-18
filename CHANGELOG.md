@@ -6,6 +6,17 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her weight and gestures (docs/briefs/alive-body.md, step 5)
+- She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight
+  leg, the other knee bent and her shoulders tilted the other way.
+- She gestures with her whole figure: a pack can carry clips of her redrawn per pose (art/MANIFEST.md, Clips), and
+  she waves at a greeting, puts a hand to her chest when thanked or touched, tucks her hair or clasps her hands when
+  shy, puts her hands on her hips when playful, a hand at her chin when thinking or asking back, and shrugs at "I
+  don't know". Her own live face stays on top and keeps talking. At most one every 20–40 s, never in care or with
+  Reduce Motion. Her painted arms keep to small sways. Tested with made-up frames; frame time not measured.
+- While the crisis screen's care holds (the iPhone's speaks-first ledger; on the Mac, a reply with a care notice) she
+  makes no gesture, only the calm idle. A clip's frames are decoded a few at a time within 64 MB, never kept whole.
+
 ### Her full body (docs/briefs/alive-body.md, step 1)
 - Settings > Appearance on the iPhone, and Settings on the Mac, have "Show her full body" (off until the person has
   seen the preview): Home shows her three-quarter and the Mac all of her, drawn vector from her own face, hair and
@@ -19,6 +30,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   the waist, her head turns and her hair lags as on the bust, and her skirt sways with her weight shifts. Reduce Motion
   and Low Power keep her near-still. The drawn body stays as the fallback. Tested on made-up packs and a drawn stand-in
   figure only; the apps are not compiled here.
+- Her painted arms and head never bend too far (step 3): the upper arm turns at most 35° from rest, the forearm and
+  hand 70° from the upper arm, the head (and her twin tails with it) 12°, so a painted part never flips
+  (docs/ALIVE.md). `art/bodyrig.py render` draws a pack's body per pose exactly as the apps do, for a private preview;
+  its numbers are checked against AmikaCore's. Tested on a made-up rig only.
+- Her arms bend smoothly (step 4): an art pack can carry each arm as one painted image, shoulder to fingertips, bent
+  at the shoulder and elbow without tearing (skinned; shoulder −45…+20°, elbow 0…+100°). The iPhone and the Mac draw
+  it with a shader; the Watch draws it unbent. Tested on a made-up arm only; frame time not measured.
 - Her own look on the full body: the person's verdict was that the drawn body does not look like her, so an art pack
   can now carry her whole body cut into parts on joints (art/MANIFEST.md "Body"), moved by the same life layer; the
   drawn body is only the fallback until that art is made privately (art/bodyrig.py cuts it).

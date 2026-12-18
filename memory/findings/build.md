@@ -1196,3 +1196,28 @@ After round 32, TurnDoor.Screened.of takes modelRead:, and ways-in's IntentDoorT
 In BodyRigTests.swift a closure with explicit arguments used `$0` and failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments; did you mean 'p'?` (BodyRigTests.swift:175). Name the parameter instead ({ f in ... } (unverified)).
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L889 tool","f14b39fe:L899 agent"],"by":["claude-code"]} -->
+
+## F-build-2701 AliveManifest.swift CodingKeys: a case list line without a trailing comma fails the build
+Tried: a CodingKeys edit that put `case fullBody = "full_body" sequences, emotions, credits` on one line after `layers,`. Result: `error: expected identifier after comma in enum 'case' declaration` and `consecutive declarations on a line must be separated by ';'` from swift build. Worked: one `case` per line (case schema, ... layers, sequences, emotions, credits (unverified) then `case fullBody = "full_body"`), after which `swift build` printed `Build complete!`.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1365 tool","f14b39fe:L1370 tool","f14b39fe:L1375 tool"],"by":["claude-code"]} -->
+
+## F-build-2702 check_all's evals step fails on a binary older than a comment-only source edit
+check_all.sh's evals step failed with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/ArmSkin.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. The source edit had only changed a comment, and `swift build --product amika-phone-turn` printed `Build of product 'amika-phone-turn' complete!` without relinking (binary timestamp unchanged). What worked: `rm .build/debug/amika-phone-turn`, then the rebuild, then the gate rerun passed (evals 411 passed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2250 tool","f14b39fe:L2279 agent","f14b39fe:L2285 tool","f14b39fe:L2290 agent","f14b39fe:L2302 tool"],"by":["claude-code"]} -->
+
+## F-build-2703 AmikaCore swift test filter accepts alternation
+Run from AmikaCore/ on Linux after `export PATH=/opt/swift/usr/bin:$PATH`: `swift test --filter "BodyClip|BodyRig|ArmSkin|Alive|ArtPack"` ran 161 tests in 21 suites and all passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3568 tool"],"by":["claude-code"]} -->
+
+## F-build-2704 Alive-body Compile 50119673724: preparingForDisplay() is unavailable on watchOS
+Compile 50119673724 on claude/v15-alive-body at 975fe41d: apple failed with `/Users/runner/work/Amika-Watch/Amika-Watch/Shared/AliveBodyView.swift:230:31: error: 'preparingForDisplay()' is unavailable in watchOS`, which broke the iPhone, Watch and device builds (core-mac passed). Fixed in 6aaf8c3e so the call no longer compiles on watchOS.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3759 tool","f14b39fe:L3765 agent"],"by":["claude-code"]} -->
+
+## F-build-2705 AliveConditions is not in scope in AmikaPhoneApp.swift
+Compile 50123752469 on claude/v15-alive-body at 6aaf8c3: `AmikaPhone/AmikaPhoneApp.swift:26:37: error: cannot find 'AliveConditions' in scope`. Worked: `SpeaksFirstPhone.careHolds` in AmikaPhone/Interaction/HeartRelay.swift (a static var returning `AliveConditions.care(ledger: book.ledger)`), which `AliveCareSource.reading` now calls; fixed in 21e11114. Watch and core-mac built in that run.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3786 tool","f14b39fe:L3792 agent","f14b39fe:L3798 agent"],"by":["claude-code"]} -->

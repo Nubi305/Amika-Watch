@@ -16,9 +16,15 @@ enum DayStore {
         let stamp = defaults.double(forKey: DayContextKeys.eventsAt)
         let wipedAt = UserDefaults.standard.object(forKey: DeleteAll.handledAtKey) as? TimeInterval
         guard push.isAccepted(storedAt: stamp, wipedAt: wipedAt) else { return }
-        defaults.set(try? JSONEncoder().encode(push.events), forKey: eventsKey)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys  // the same events give the same bytes
+        let data = try? encoder.encode(push.events)
+        let changed = data != defaults.data(forKey: eventsKey)
+        defaults.set(data, forKey: eventsKey)
         defaults.set(push.timestamp, forKey: DayContextKeys.eventsAt)
-        WidgetCenter.shared.reloadTimelines(ofKind: complicationKind)
+        // The same events again (the iPhone re-sends on every calendar notice): no reload, which spends the Watch's
+        // daily reload budget (swiftui-pro round 3, A14). The hourly timeline still moves on its own.
+        if changed { WidgetCenter.shared.reloadTimelines(ofKind: complicationKind) }
     }
 
     static func read() -> [CalendarEvent] {

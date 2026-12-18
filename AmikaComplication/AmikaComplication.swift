@@ -58,7 +58,9 @@ struct PetComplicationView: View {
                 let badge = snap.circularBadge
                 AmikaStill(state: snap.state, size: 40).offset(y: badge != nil ? -4 : 0)
                 if let badge {
-                    Text(badge.text)
+                    // A hand before an approval count: on a tinted face both badges are one colour, and only the
+                    // glyph tells "to approve" from "needs a reply" (swiftui-pro round 3, B20).
+                    (badge.isApprovals ? Text("\(Image(systemName: "hand.raised.fill"))\(badge.text)") : Text(badge.text))
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .padding(.horizontal, 4)
                         .background(Capsule().fill(Color(amikaHex: badge.isApprovals ? "#FF6FAE" : "#FF453A")))
@@ -97,7 +99,7 @@ struct PetComplicationView: View {
                 .overlay(alignment: .topTrailing) {
                     if let approvals = snap.approvalsBadge {
                         // Something to approve: its count (pink, dark text), also before any digest has arrived.
-                        Text(approvals)
+                        Text("\(Image(systemName: "hand.raised.fill"))\(approvals)")  // the glyph, not only pink (B20)
                             .font(.system(size: 9, weight: .heavy, design: .rounded))
                             .padding(.horizontal, 3)
                             .background(Capsule().fill(Color(amikaHex: "#FF6FAE")))

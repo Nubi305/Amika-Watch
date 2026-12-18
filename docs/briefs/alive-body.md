@@ -111,3 +111,84 @@ the lead makes; the worker never sees it, D-009). Done on this branch:
 
 Waits on the lead: build the private `phone-full` pack (standing, head to toe; `--skirt-mask` and `--hair-bands` as
 the art needs), install it, and dispatch the Compile at this branch's sha.
+
+## Step 3 (the lead, 2026-12-17): the renderer, the face on the head, turn limits
+
+Done on this branch, Linux only, made-up rigs:
+
+1. `art/bodyrig.py render` and `part_transform` / `drawn_patches` / `draw_list`: the body rig in Python, checked
+   frame for frame against Swift (AmikaCore BodyRigFramesTests writes
+   `AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json`; art/test_bodyrig.py recomputes every transform and
+   opacity from it, within 1e-6).
+2. The face patches ride the last head part's transform (Swift `bodyDrawList`, Python `draw_list`), tested both sides,
+   including the mouth's cross-fade and the blush.
+3. Turn limits: upper arm ±35°, forearm and hand ±70° from the upper arm, head and tails ±12°; legs unlimited
+   (docs/ALIVE.md "How far a painted part turns").
+
+Waits on the lead: run `render` on the private pack to look at it (art/out/ only), and the Compile at this sha.
+
+## Step 4 (the lead, 2026-12-17): skinned arms
+
+The person on the rigid-part preview: "Better but the arms are cut off". Done on this branch:
+
+1. `arm_left` / `arm_right` parts (one image each) beside the rigid parts; a side has one kind or the other
+   (AmikaCore ArmSkin.swift, BodyRig validation; art/MANIFEST.md; `art/bodyrig.py --skinned-arms`).
+2. Drawn by a SwiftUI layer shader (AmikaPhone/Pet/ArmSkin.metal) on the iPhone and the Mac; watchOS has no SwiftUI
+   shaders, so the Watch draws the arm unbent with the torso. `.github/scripts/metal_toolchain.sh` in every app build.
+3. Parity, Swift and Python, forward and inverse, on a made-up arm: every painted pixel found within 0.75 px over
+   shoulder −45…+20° and elbow 0…+100°. The inverse steps in the start bone's frame (the plain step misses 3.2%).
+4. Angles clamped to those ranges.
+
+Not measured: frame time (BodyFrameProbe needs the Compile, and a pack with skinned arms to draw). Waits on the lead:
+the Compile at this sha (the shader and `GraphicsContext.Filter.layerShader` compile only there).
+
+## Step 5 (the lead, 2026-12-17): gestures as drawn key poses, contrapposto
+
+Done on this branch:
+
+1. Gesture clips (D-599): `gestures` in the manifest, 4–6 drawings each held 1–6 frames at 24 fps, riding the torso;
+   while one plays it takes the place of that arm, crossfading from the painted arm and back; forward, hold (or
+   `loop_from` for the wave), backward (AmikaCore BodyGesture.swift, `bodyDrawList`; art/bodyrig.py; art/MANIFEST.md).
+2. The director triggers them from her mood and talk (`BodyGesture.pool`): hand on hip, both hands on hips, hand to
+   chest, touching hair, hand at chin, wave. Her drawn hands reach the same places when the pack has no clip.
+3. Contrapposto in `BodyLife`: shifts every 2–4 s, never symmetric, the hip up on the weight leg, the relaxed knee
+   bent, the shoulders tilted the other way (sign flipped), every gesture and arm fidget riding a shift. docs/ALIVE.md.
+
+Not measured: frame time (BodyFrameProbe needs the Compile and a pack with clips). Not done: a torso lean toward the
+relaxed side (the rigid painted torso must meet the skirt). Waits on the lead: the Compile at this sha.
+
+## Step 5, re-aimed (the lead, 2026-12-17): whole-figure clips
+
+The person rejected every arm-only approach, drawn arm sprites included; a whole-figure redraw was approved ("much
+better"). The arm-sprite `gestures` from the first step-5 pass are gone; in their place, on this branch:
+
+1. `clips` in the manifest: whole-figure frames with a hold each, their canvas, a neck point and angle per frame,
+   fades in and out, a feather (AmikaCore BodyClip.swift, AliveManifest validation; art/MANIFEST.md "Clips").
+2. While one plays it replaces the body layers, fading in over the idle body and out; her live head and face are drawn
+   on top at the frame's neck point, eased there from the idle head, the head's lower edge feathered
+   (`bodyDrawList`; `BodySprites.draw` on every platform; `art/bodyrig.py`, Python parity).
+3. The director (`BodyCue`, `AliveDirector.cue`): wave on a greeting, chest when touched or thanked, hair tuck when shy
+   or teased, chin when thinking or asking back, shrug for "I don't know", hands on hips when playful or teasing,
+   hands clasped when shy; at most one every 20–40 s, never in care, never as a calm still. The iPhone and the Mac cue
+   from each new reply in Chat (`AliveCue.chatLine`).
+4. The skinned arms keep to small sways (shoulder −6…+4°, elbow 0…10° as drawn). Contrapposto as before.
+
+Not measured: frame time. Not tested here: the app code (the feathered head, the Chat cues) compiles only on the
+lead's Compile. Waits on the lead: the Compile at this sha, and a pack with clips.
+
+## Step 5c (the lead's review of steps 4–5b)
+
+1. Care in the apps: `AliveEnvironment.conditions` passes `care` from `AliveCareSource`. On the iPhone it reads
+   `AliveConditions.care(ledger:)`, which is `SpeaksFirstLedger.careHold` (the review named `careEpisode`, which does
+   not exist on this branch or the lead's; `careHold` is the same span: from a flagged turn until one read in full and
+   clear), refreshed after each screening. On the Mac it reads her last reply's care notice. Tested with the real
+   ledger (BodyClipTests `careFromTheRealLedgerStopsEveryClipAndCue`).
+2. Clip memory: `ClipFrameCache` (AmikaCore, the cap tested) behind `AliveClipCache` in the apps: the frame drawn and
+   3 ahead, played frames dropped, 64 MB, emptied when a clip ends, on reload and on a memory warning. A frame that
+   fails to decode holds the last good one. `ArtPack.manifest(target:)` drops a clip whose frames the pack lacks.
+3. The head on a clip blends by angle and neck point (Swift and art/bodyrig.py), keeping its size.
+4. A skinned arm's layer is clipped to `ArmSkin.reach` before its shader runs.
+5. Thinking cues the chin only after 1.5 s of thought.
+
+Not measured: frame time (the simulator has no pack with clips or skinned arms, so the probe draws the vector body).
+The app code compiles only on the Compile dispatched for this step.

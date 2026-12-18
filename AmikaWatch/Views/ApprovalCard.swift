@@ -108,9 +108,16 @@ final class ApprovalsWatchModel {
         apply(hold.handle(.pressUp(at: t + ApprovalHold.holdDuration)))
     }
 
+    /// 20 times a second while a card is up: on a copy, written back only on a change (swiftui-pro round 1), so the card
+    /// redraws while the ring fills, not all ten seconds it waits untouched (an @Observable write re-renders when equal).
     private func tick() {
-        apply(hold.handle(.tick(at: now)))
-        ringProgress = hold.progress(at: now)
+        let t = now
+        var next = hold
+        let effect = next.handle(.tick(at: t))
+        if next != hold { hold = next }
+        let progress = hold.progress(at: t)
+        if progress != ringProgress { ringProgress = progress }
+        if effect != .none { apply(effect) }
     }
 
     private func apply(_ effect: ApprovalHold.Effect) {
@@ -250,6 +257,12 @@ struct ApprovalCardView: View {
     /// This touch already sent its "down" (and, after sliding off, its "up").
     @State private var down = false
     @State private var released = false
+    /// The ring grows with the text size so "Hold" stays inside it, up to what a 40 mm row has room for beside Deny
+    /// (swiftui-pro round 2; was a fixed 60 pt).
+    @ScaledMetric(relativeTo: .caption) private var ringSize: CGFloat = 60
+    /// VoiceOver moves to the title when a card comes up: the cover is modal, and focus left on Home under it read
+    /// nothing a double-tap could reach (swiftui-pro round 3, B22).
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -257,8 +270,11 @@ struct ApprovalCardView: View {
             // the ring, and a fixed stack squeezed the title to one line.
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(approval.title).font(.headline).lineLimit(3)
+                    // Whole (swiftui-pro round 2): a line cap inside a scroll view only hid words at large text sizes.
+                    Text(approval.title).font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($titleFocused)
                     Text(approval.detail).font(.footnote).foregroundStyle(.secondary)  // whole: what is offered for Approve is read
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -285,6 +301,7 @@ struct ApprovalCardView: View {
             }
         }
         .padding(8)
+        .task(id: approval.id) { titleFocused = true }  // each new card, not each redraw
     }
 
     private var ring: some View {
@@ -293,9 +310,9 @@ struct ApprovalCardView: View {
             Circle().trim(from: 0, to: model.ringProgress)
                 .stroke(Color.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text("Hold").font(.caption.bold())
+            Text("Hold").font(.caption.bold()).minimumScaleFactor(0.7)
         }
-        .frame(width: 60, height: 60)
+        .frame(width: min(ringSize, 84), height: min(ringSize, 84))
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         // Finger down starts the ring, the model's ticker approves when it is full, finger up (or sliding off)
@@ -323,6 +340,8 @@ struct ApprovalCardView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("approvalHold")
         .accessibilityLabel("Hold to approve")
+        // A double-tap does nothing here: approving is the named action, so the hint says where it is (swiftui-pro round 2).
+        .accessibilityHint("Swipe up or down for Approve, then double-tap.")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "Approve") { model.accessibilityApprove() }
     }
