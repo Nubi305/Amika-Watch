@@ -280,6 +280,33 @@ synthetic audio only.
 Where the art comes from, first found wins: the pack downloaded from your PC (next section), the bundled catalog (a
 local Xcode build with the private assets), the drawn face.
 
+## Art from a file (iPhone, no Mac)
+
+Settings > Amika's art > **Import Her Art** opens Files for a pack zip (`ArtPackSync.importPack`, AmikaCore
+`ArtPackImport`). The zip is laid out as `layers/<target>/manifest.json` plus that manifest's PNGs, for the targets
+`phone`, `phone-full` and `watch-40`..`watch-49` (art/MANIFEST.md "A pack zip").
+
+- Checked before anything is written, from the zip's own listing: only `layers/`, `layers/<target>/` and
+  `layers/<target>/<plain name>` (`manifest.json` or a lower-case PNG name); no `..`, absolute path, backslash,
+  link, hidden file (so no `.DS_Store` or `__MACOSX/`), encryption or zip64; at most 2,000 files and 150 MB
+  unzipped. Each entry is inflated to at most its declared size and checked against its CRC-32.
+- Each target's manifest is checked by the runtime's own loader (`AliveManifest.decode`: schema, patches, body rig,
+  every clip's `problem()`), and every file it draws must be in the zip. A clip with a missing frame is refused, not
+  dropped. A PNG must start with the PNG signature.
+- Then each file is staged (name and SHA-256 again) and the store switches to exactly the zip's targets at once
+  (`ArtPackStore.commit`): the imported pack replaces the kept one whole. Any problem changes nothing and Settings
+  says in one sentence which target failed and why. The work runs off the main thread; the zip is read memory-mapped
+  and one file at a time is held in memory.
+- The pack is kept where the downloaded one is (Application Support, excluded from backup, readable after first
+  unlock). The Watch gets its target from the iPhone over WatchConnectivity as below, never from the zip.
+- A pack from a file stays until it is removed: the Mac's sync neither replaces it nor removes it when the Mac has
+  none. Remove Downloaded Art and Delete All My Amika Data remove it.
+
+Tested on Linux in AmikaCore (`ArtPackImportTests`, `ZipReadingTests`: made-up packs, zip-slip, links, hidden files,
+oversize, too many files, damaged and locked entries, bad manifests, missing files and clip frames, Delete All) and
+against zips made by `zip -r` and Python's `zipfile` from the made-up proof pack. In the app: `AmikaPhoneTests/
+ArtPackImportPhoneTests`. Not measured: how long a 40 MB pack takes on a phone.
+
 ## Art from your PC
 
 The apps are built by CI, and a CI build can never contain the private art (D-009). So the Bridge serves the art the

@@ -6,6 +6,12 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her art from a file (docs/briefs/alive-body.md, step 6)
+- Settings on the iPhone has "Import Her Art": pick a pack zip in Files and her art (her full body and gestures
+  included) comes in with no Mac. A zip with anything unsafe or incomplete is refused and nothing changes; Settings
+  says which part failed. The Watch gets its art from the iPhone as before. Delete All removes it. Tested with made-up
+  packs only; import time on a phone not measured.
+
 ### Her weight and gestures (docs/briefs/alive-body.md, step 5)
 - She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight
   leg, the other knee bent and her shoulders tilted the other way.

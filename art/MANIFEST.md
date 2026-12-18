@@ -30,6 +30,23 @@ git-ignored (D-009): the lead copies the chosen set into the git-ignored private
 | `watch-49` | 304 | 410 px (Ultra) |
 | `phone` | 1024 | the iPhone Home |
 
+## A pack zip (Import Her Art on the iPhone)
+
+The iPhone can import a pack without a Mac (docs/ALIVE.md "Art from a file"). Zip a `layers` folder holding one
+folder per target, each with its `manifest.json` and every PNG it names:
+
+```
+layers/phone/manifest.json
+layers/phone/base.png
+layers/phone-full/manifest.json
+layers/phone-full/clip_wave_000.png
+layers/watch-45/manifest.json
+```
+
+`cd <pack> && zip -r pack.zip layers` makes one. Nothing else may be in the zip (no `__MACOSX/`, no `.DS_Store`: zip
+from a terminal, not Finder's Compress, or remove them); at most 2,000 files and 150 MB unzipped; names are lower case
+PNGs or `manifest.json`. The import replaces the kept pack with exactly the zip's targets.
+
 ## How the runtime draws a frame
 
 1. Draw `base` at canvas size. Alone it is a valid still (complications, widgets, Reduce Motion).

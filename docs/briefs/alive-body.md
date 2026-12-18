@@ -192,3 +192,20 @@ lead's Compile. Waits on the lead: the Compile at this sha, and a pack with clip
 
 Not measured: frame time (the simulator has no pack with clips or skinned arms, so the probe draws the vector body).
 The app code compiles only on the Compile dispatched for this step.
+
+## Step 6 (the lead, 2026-12-18): Import Her Art on the iPhone, no Mac
+
+1. AmikaCore `ArtPackZip.swift`: a zip reader (central directory, stored and deflated entries, CRC-32) and an
+   RFC 1951 inflater in plain Swift, so the iPhone needs no library and Linux tests it.
+2. AmikaCore `ArtPackImport.swift`: every entry checked from the listing before anything is written (zip-slip,
+   links, hidden files, folders outside layers/<target>/, 150 MB, 2,000 files); each manifest checked by
+   `AliveManifest.decode` and every drawn file (clip frames included) required; files staged one at a time and the
+   store switched whole; one sentence per problem.
+3. `ArtPackStore` keeps `phone-full` (`ArtPackIndex.keptTargets`; it could not before, so a stored full body never
+   loaded) and records where a pack came from (`ArtPackInstalled.source`). The Bridge's index and the Watch's wire
+   still use `knownTargets`.
+4. iPhone: Settings "Import Her Art" (`.fileImporter`, `.zip`), `ArtPackSync.importPack` off the main thread; a
+   pack from a file is left alone by the Mac's sync; Delete All removes it; the Watch gets its target as before.
+
+Not measured: import time on a phone. A zip made with Finder's Compress has `__MACOSX/` entries and is refused, as the
+review asked (no hidden files): art/MANIFEST.md says to zip from a terminal.

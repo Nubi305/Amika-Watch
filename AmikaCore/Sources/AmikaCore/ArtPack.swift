@@ -58,6 +58,9 @@ public struct ArtPackIndex: Codable, Sendable, Equatable {
 
     /// The targets the apps know (art/MANIFEST.md).
     public static var knownTargets: [String] { [AliveManifest.phoneTarget] + AliveManifest.watchTargets.map(\.target) }
+    /// The targets a kept pack may hold: the known ones and her full body (phone-full, which comes only from a pack
+    /// imported on the iPhone, ArtPackImport; the Bridge's index and the Watch's wire stay with `knownTargets`).
+    public static var keptTargets: [String] { knownTargets + [AliveManifest.phoneFullTarget] }
 
     /// A file name the apps accept: the manifest, or a plain lower-case PNG name. Nothing with a path in it.
     public static func isSafeName(_ name: String) -> Bool {
@@ -130,10 +133,13 @@ public enum ArtPackPlan {
 public struct ArtPackInstalled: Codable, Sendable, Equatable {
     public var version: String
     public var targets: [String: ArtPackIndex.Target]
+    /// Where it came from: nil for the Bridge (or the Watch's transfer), ArtPackImport.source for a file.
+    public var source: String?
 
-    public init(version: String, targets: [String: ArtPackIndex.Target]) {
+    public init(version: String, targets: [String: ArtPackIndex.Target], source: String? = nil) {
         self.version = version
         self.targets = targets
+        self.source = source
     }
 }
 
@@ -173,7 +179,7 @@ public struct ArtPackStore: Sendable {
 
     /// A kept file's URL, when the target and name are kept.
     public func fileURL(target: String, name: String) -> URL? {
-        guard ArtPackIndex.isSafeName(name), ArtPackIndex.knownTargets.contains(target),
+        guard ArtPackIndex.isSafeName(name), ArtPackIndex.keptTargets.contains(target),
               installed()?.targets[target]?.files.contains(where: { $0.name == name }) == true else { return nil }
         return current.appendingPathComponent(target, isDirectory: true).appendingPathComponent(name)
     }
@@ -263,7 +269,7 @@ public struct ArtPackStore: Sendable {
 
     /// Keeps one downloaded or received file for `version` after checking its name and SHA-256.
     public func stage(version: String, target: String, file: ArtPackIndex.File, data: Data) throws {
-        guard ArtPackIndex.isSafeName(file.name), ArtPackIndex.knownTargets.contains(target),
+        guard ArtPackIndex.isSafeName(file.name), ArtPackIndex.keptTargets.contains(target),
               ArtPackIndex.isHex64(version) else { throw Problem.badName }
         guard data.count == file.bytes, AmikaSHA256.hex(data) == file.sha256 else { throw Problem.hashMismatch }
         let folder = staging(version).appendingPathComponent(target, isDirectory: true)
@@ -299,7 +305,7 @@ public struct ArtPackStore: Sendable {
     }
 
     /// Switches to `version` with exactly `targets`. Throws `incomplete` (and changes nothing) if a file is missing.
-    public func commit(version: String, targets: [String: ArtPackIndex.Target]) throws {
+    public func commit(version: String, targets: [String: ArtPackIndex.Target], source: String? = nil) throws {
         let fm = FileManager.default
         let kept = installed()
         try? fm.removeItem(at: next)
@@ -318,7 +324,7 @@ public struct ArtPackStore: Sendable {
                 protect(copy)
             }
         }
-        let record = try JSONEncoder().encode(ArtPackInstalled(version: version, targets: targets))
+        let record = try JSONEncoder().encode(ArtPackInstalled(version: version, targets: targets, source: source))
         try record.write(to: next.appendingPathComponent("pack.json"), options: .atomic)
         protect(next.appendingPathComponent("pack.json"))
         try? fm.removeItem(at: current)
