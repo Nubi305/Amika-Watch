@@ -1,6 +1,7 @@
 // Amika's components (docs/DESIGN.md): the pieces every screen is built from, so screens stay consistent and every
 // state (empty, loading, error: spec 19.4) has a ready-made look. Liquid Glass only on controls (buttons, chips that
 // act), never on content (Apple HIG, Materials: "Don't use Liquid Glass in the content layer").
+import Accessibility
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -226,6 +227,8 @@ struct ChatBubble: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(fromAmika ? "Amika" : "You"): \(text)")
+        // The label replaces the combined children, so the time shown is read as the value (swiftui-pro round 1).
+        .accessibilityValue(time.map { $0.formatted(date: .omitted, time: .shortened) } ?? "")
     }
 }
 
@@ -253,6 +256,7 @@ struct Banner: View {
     var actionTitle: String?
     var action: (() -> Void)?
     @Environment(\.amikaPalette) var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ kind: Kind, title: String, message: String? = nil, actionTitle: String? = nil, action: (() -> Void)? = nil) {
         self.kind = kind
@@ -297,7 +301,7 @@ struct Banner: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                if let actionTitle, let action, !amikaOnWatch {
+                if let actionTitle, let action, !amikaOnWatch, !typeSize.isAccessibilitySize {
                     Button(actionTitle, action: action).amikaGlassButton()
                 }
             }
@@ -305,6 +309,11 @@ struct Banner: View {
             if let actionTitle, let action, amikaOnWatch {
                 Button(actionTitle, systemImage: AmikaSymbol.retry, action: action)
                     .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap)
+            }
+            // On the iPhone at accessibility sizes too (swiftui-pro round 2): beside a large button the words were squeezed.
+            if let actionTitle, let action, !amikaOnWatch, typeSize.isAccessibilitySize {
+                Button(actionTitle, action: action).amikaGlassButton()
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.leading, AmikaSpacing.xs)
@@ -485,5 +494,18 @@ extension View {
         #else
         buttonStyle(.glass)
         #endif
+    }
+}
+
+// MARK: VoiceOver announcements
+
+/// Something VoiceOver should hear that appeared out of focus (a Look's answer, her finished reply), queued behind what
+/// VoiceOver is saying so nothing is cut off (swiftui-pro round 2). Nothing happens without VoiceOver running.
+enum Announce {
+    @MainActor static func queued(_ words: String) {
+        guard !words.isEmpty else { return }
+        var text = AttributedString(words)
+        text.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(text).post()
     }
 }

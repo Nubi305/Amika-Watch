@@ -94,19 +94,25 @@ extension PhoneModel {
             guard let activity = petActivity else { return }
             // Activity is not Sendable: pass its id and look it up inside the task (Swift 6 strict concurrency).
             let id = activity.id
-            Task.detached {
-                await Self.liveActivity(id)?.update(ActivityContent(state: content, staleDate: Date().addingTimeInterval(15 * 60)))
-            }
+            inOrder { await Self.liveActivity(id)?.update(ActivityContent(state: content, staleDate: Date().addingTimeInterval(15 * 60))) }
         case .end(let content):
             petActivityContent = nil
             guard let activity = petActivity else { return }
             petActivity = nil
             let id = activity.id
-            Task.detached {
-                await Self.liveActivity(id)?.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: .immediate)
-            }
+            inOrder { await Self.liveActivity(id)?.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: .immediate) }
         case .nothing:
             break
+        }
+    }
+
+    /// Each Live Activity change waits for the one before it. Two detached tasks could land out of order and leave the
+    /// Lock Screen on an older state, such as "talking" after the turn ended (swiftui-pro round 3, C8).
+    private func inOrder(_ change: @escaping @Sendable () async -> Void) {
+        let previous = petActivityChain
+        petActivityChain = Task.detached {
+            await previous?.value
+            await change()
         }
     }
 }

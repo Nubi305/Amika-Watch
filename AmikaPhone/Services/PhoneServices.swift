@@ -473,6 +473,12 @@ final class CameraManager: NSObject, AVCapturePhotoCaptureDelegate, @unchecked S
         defer { queue.async { parts.session.stopRunning() } }
         let jpeg: Data = try await withCheckedThrowingContinuation { continuation in
             queue.async {
+                // One shot at a time (swiftui-pro round 2): a Watch Look during an iPhone Look overwrote the slot, and the
+                // first never heard back ("Looking..." for good) or got the second's photo. The second is refused instead.
+                guard self.continuation == nil else {
+                    continuation.resume(throwing: CameraError.unavailable)
+                    return
+                }
                 self.continuation = continuation
                 // Spec 16.5: the smallest capture size that still covers 1024 px (AmikaCore PhotoBudget), only if
                 // the camera lists it for its format.

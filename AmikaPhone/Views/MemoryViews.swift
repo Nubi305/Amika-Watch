@@ -1138,12 +1138,12 @@ struct MemoryLearnedCardsView: View {
             }
         }
         .onAppear { learned.seedForUITest() }
-        .sheet(isPresented: Binding(get: { learned.asking != nil }, set: { if !$0 { learned.keepAsked() } })) {
-            if let ask = learned.asking?.ask {
-                MemoryForgetSheet(ask: ask, busy: learned.tapping) { also in learned.confirmAsked(also) } keep: { learned.keepAsked() }
-                    .id(ask.shown)
-                    .interactiveDismissDisabled(learned.tapping)
-            }
+        // `item:` keeps the ask on the sheet while it slides away; an `if let` inside went blank (swiftui-pro round 3).
+        // Its id is the memory's key, so a new plan for the same memory stays on the same sheet (`.id(ask.shown)`).
+        .sheet(item: Binding(get: { learned.asking?.ask }, set: { if $0 == nil { learned.keepAsked() } })) { ask in
+            MemoryForgetSheet(ask: ask, busy: learned.tapping) { also in learned.confirmAsked(also) } keep: { learned.keepAsked() }
+                .id(ask.shown)
+                .interactiveDismissDisabled(learned.tapping)
         }
     }
 }

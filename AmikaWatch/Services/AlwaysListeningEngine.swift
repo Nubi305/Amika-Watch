@@ -33,8 +33,13 @@ final class WakeCapture: @unchecked Sendable {
     /// dropped, not collected (review of voice, B1). Under `lock`.
     private var deafUntil: TimeInterval = 0
 
-    /// A snippet that passed the gate, as little-endian PCM16 at `sampleRate`, on the gate queue.
-    var onSnippet: (@Sendable (Data) -> Void)?
+    /// A snippet that passed the gate, as little-endian PCM16 at `sampleRate`, on the gate queue. Set on the main actor and
+    /// read on the gate queue: under `lock` (swiftui-pro round 2: was unlocked).
+    var onSnippet: (@Sendable (Data) -> Void)? {
+        get { lock.withLock { snippetSink } }
+        set { lock.withLock { snippetSink = newValue } }
+    }
+    private var snippetSink: (@Sendable (Data) -> Void)?
 
     init(sampleRate: Int = WakeSnippetChunk.sampleRate) {
         var config = WakeSnippetCollector.Config()
@@ -70,8 +75,9 @@ final class WakeCapture: @unchecked Sendable {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AmikaAudioError.noMicrophone }
-        converter = AVAudioConverter(from: format, to: output)
+        let nextConverter = AVAudioConverter(from: format, to: output)
         lock.withLock {
+            converter = nextConverter  // under the lock (swiftui-pro round 2): a restart swaps it while the old tap may run
             collector.reset()
             generation += 1
         }
@@ -152,7 +158,7 @@ final class WakeCapture: @unchecked Sendable {
     }
 
     private func consume(_ buffer: AVAudioPCMBuffer) {
-        guard let converter else { return }
+        guard let converter = lock.withLock({ converter }) else { return }  // read once per buffer, under the lock
         let ratio = output.sampleRate / buffer.format.sampleRate
         let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
         guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
@@ -328,6 +334,7 @@ final class AlwaysListeningEngine {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
             Task { @MainActor in AlwaysListeningEngine.shared.tick() }
         }
+        timer?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         tick()
     }
 

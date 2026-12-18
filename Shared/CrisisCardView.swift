@@ -1,11 +1,15 @@
 // Crisis care (D-31, AmikaCore Crisis.swift, docs/CRISIS.md): the card beside her reply, on the Watch and the iPhone.
 // Fixed words and numbers from AmikaCore; each number is a button (tel: / sms:), so the iPhone dials with one tap.
 // Runs on the macOS CI runner; not compiled in the Linux container.
+import Accessibility
 import SwiftUI
 import AmikaCore
 
 struct CrisisCardView: View {
     let card: CrisisCard
+    /// The reply this card stands beside, for VoiceOver's one announcement of a new card (CrisisAnnouncer). nil: the
+    /// card is never announced (a card the person opened themself, a queued or busy notice).
+    var announceKey: String? = nil
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -19,15 +23,20 @@ struct CrisisCardView: View {
                     Image(systemName: "heart.fill").accessibilityHidden(true)
                 }
                 .foregroundStyle(Color(palette.text))
+                // The title alone is the heading (swiftui-pro round 1): combined with the lines, VoiceOver read the whole
+                // paragraph as one heading. The lines follow as one element.
+                .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
-                ForEach(card.lines, id: \.self) { line in
-                    Text(line)
-                        .amikaFont(amikaOnWatch ? AmikaType.watchAmika : AmikaType.phoneBody)
-                        .foregroundStyle(Color(palette.text))
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                    ForEach(card.lines, id: \.self) { line in
+                        Text(line)
+                            .amikaFont(amikaOnWatch ? AmikaType.watchAmika : AmikaType.phoneBody)
+                            .foregroundStyle(Color(palette.text))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
             ForEach(amikaOnWatch ? card.compactRows : card.rows) { row in
                 // The Watch has no browser: a web row is shown as words to read, not a button that does nothing.
                 if amikaOnWatch, row.opensWebPage {
@@ -53,6 +62,21 @@ struct CrisisCardView: View {
         }
         .accessibilityElement(children: .contain)  // each row stays its own button, with its own identifier
         .accessibilityIdentifier("crisisCard")
+        // VoiceOver hears that the card came (swiftui-pro round 1): it appears under her reply and focus does not move to
+        // it. Once per reply, not on every appear (the lead's review: Chat, Home and three Watch screens show it again).
+        .onAppear { CrisisAnnouncer.announceOnce(card.title, key: announceKey) }
+    }
+}
+
+/// VoiceOver's announcement of a new crisis card: the card's fixed title only, never words her model wrote (R-2200),
+/// once per reply key for the life of the app, queued behind what VoiceOver is saying (her reply is not cut off).
+@MainActor
+enum CrisisAnnouncer {
+    private static var announced: Set<String> = []
+
+    static func announceOnce(_ title: String, key: String?) {
+        guard let key, announced.insert(key).inserted else { return }
+        Announce.queued(title)  // queued: spoken after the current speech
     }
 }
 

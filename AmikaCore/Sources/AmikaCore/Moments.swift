@@ -561,7 +561,7 @@ public struct MomentAsk: Sendable, Equatable {
     }
 }
 
-public struct MomentPush: Sendable, Equatable {
+public struct MomentPush: Sendable, Equatable, Identifiable {
     public var id: String
     public var kind: MomentKind
     public var allowed: Bool

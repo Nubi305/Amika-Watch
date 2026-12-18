@@ -121,7 +121,11 @@ final class PhoneSetup {
             hello.linkChanged(fresh)
             if becameReachable { sayHello() }
         }
-        hello.tick(now: now)
+        // On a copy, written back only on a change (swiftui-pro round 1): Home reads `hello` through `showsOnHome`, and an
+        // @Observable write re-renders it even when equal, so an unguarded write here redrew Home every second.
+        var nextHello = hello
+        nextHello.tick(now: now)
+        if nextHello != hello { hello = nextHello }
         if hello.state == .idle { sayHello() }
         if case .downloading = mind, now.timeIntervalSince(spaceReadAt) >= 30 {  // review E2: space mid-download
             spaceReadAt = now

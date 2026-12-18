@@ -29,9 +29,18 @@ final class PhoneWakeCapture: @unchecked Sendable {
     private let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(PhoneWakeCapture.sampleRate),
                                        channels: 1, interleaved: true)!
 
-    var onSnippet: (@Sendable (Data) -> Void)?
-    /// The request after a wake (nil: nobody spoke).
-    var onRequest: (@Sendable (Data?) -> Void)?
+    /// Set on the main actor, read on the audio thread: under `lock` (swiftui-pro round 2: was unlocked).
+    var onSnippet: (@Sendable (Data) -> Void)? {
+        get { lock.withLock { snippetSink } }
+        set { lock.withLock { snippetSink = newValue } }
+    }
+    /// The request after a wake (nil: nobody spoke). Under `lock`, as onSnippet.
+    var onRequest: (@Sendable (Data?) -> Void)? {
+        get { lock.withLock { requestSink } }
+        set { lock.withLock { requestSink = newValue } }
+    }
+    private var snippetSink: (@Sendable (Data) -> Void)?
+    private var requestSink: (@Sendable (Data?) -> Void)?
 
     init() {
         var config = WakeSnippetCollector.Config()
@@ -60,8 +69,10 @@ final class PhoneWakeCapture: @unchecked Sendable {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw PhoneListeningError.noMicrophone }
-        converter = AVAudioConverter(from: format, to: output)
+        let nextConverter = AVAudioConverter(from: format, to: output)
         lock.withLock {
+            // Under the lock (swiftui-pro round 2): a start after a wake swaps it while the old tap may still be running.
+            converter = nextConverter
             mode = newMode
             collector.reset()
             recorder.wipe()
@@ -93,7 +104,9 @@ final class PhoneWakeCapture: @unchecked Sendable {
     }
 
     private func consume(_ buffer: AVAudioPCMBuffer) {
-        guard let converter else { return }
+        // Read once per buffer under the lock; the buffer finishes with what it read, even if start() swaps them meanwhile.
+        let (current, sendSnippet, sendRequest) = lock.withLock { (converter, snippetSink, requestSink) }
+        guard let converter = current else { return }
         let ratio = output.sampleRate / buffer.format.sampleRate
         guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32)
         else { return }
@@ -113,14 +126,14 @@ final class PhoneWakeCapture: @unchecked Sendable {
             }
         }
         for var snippet in snippets {
-            onSnippet?(PCM16.data(snippet))
+            sendSnippet?(PCM16.data(snippet))
             for i in snippet.indices { snippet[i] = 0 }
         }
         switch request {
         case .recording: break
-        case .nothingHeard: onRequest?(nil)
+        case .nothingHeard: sendRequest?(nil)
         case .done(var pcm):
-            onRequest?(PCM16.data(pcm))
+            sendRequest?(PCM16.data(pcm))
             for i in pcm.indices { pcm[i] = 0 }
             lock.withLock { recorder.wipe() }
         }
@@ -375,6 +388,7 @@ final class PhoneListening {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
             Task { @MainActor in PhoneListening.shared.tick() }
         }
+        timer?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         tick()
     }
 
