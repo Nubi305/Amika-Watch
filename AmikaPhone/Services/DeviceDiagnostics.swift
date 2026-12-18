@@ -33,8 +33,10 @@ final class DeviceDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked S
         if store.files().isEmpty { keep(manager.pastDiagnosticPayloads) }
     }
 
+    /// On MetricKit's thread: under the lock, so it cannot write the store while start() saves the past payloads
+    /// (swiftui-pro round 3, C12).
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
-        keep(payloads)
+        lock.withLock { keep(payloads) }
     }
 
     private func keep(_ payloads: [MXDiagnosticPayload]) {

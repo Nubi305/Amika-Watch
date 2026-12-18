@@ -93,6 +93,7 @@ final class HealthKitManager {
         ticker = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.wake() }
         }
+        ticker?.tolerance = 6  // 10% (swiftui-pro round 2): the system may batch this wake with others
         Task { await wake() }
     }
 

@@ -1296,3 +1296,10 @@ Lead's rule, as restated by the assistant at L5538 (2026-12-06): test waits must
 **Retired 2026-12-15:** merged into R-97200
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["169e526f:L5538 agent"],"by":["claude-code"]} -->
+
+## F-general-97201 Contrast failures on named elements vary between runs on the same code
+Voice & Listening in dark: 0, 5, 0 named contrast failures across three runs; download screen at the largest size: 2, 2, 0. Each failure placed was text behind the top bar or the Demo Mode banner when audited, because the audit scrolls the page itself. 'Keep downloaded model files' failed at 21:1 while fully in view and was not explained.
+
+**Superseded 2026-12-18:** replaced by F-general-3200 (from branch claude/v15-swiftui-pro)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-18","evidence":["01e77706:L5838 agent","01e77706:L5922 agent"],"by":["claude-code"]} -->

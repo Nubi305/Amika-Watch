@@ -119,3 +119,23 @@ With only a red guide line over the idle drawing, FLUX.2 [klein] drew the new ar
 Why: The user saw two arms on one side in the first guided hair clip
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-2703 SwiftUI GraphicsContext.Filter.layerShader is unconfirmed
+A web search for SwiftUI layer shaders on watchOS returned the WWDC26 session 322 about layer shaders, but nothing confirming `GraphicsContext.Filter.layerShader`'s existence, signature or availability. The drawing call in BodySprites.draw (Shared/AliveBodyView.swift) and the claim that watchOS has no SwiftUI shaders are unverified until a Compile on the Apple SDK runs.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1971 tool","f14b39fe:L2334 agent"],"by":["claude-code"]} -->
+
+## F-art-2704 art/testgroups.py testeverymanifestmdexampleisvalid runs json.loads on every json block in…
+art/test_groups.py test_every_manifest_md_example_is_valid runs json.loads on every ```json block in art/MANIFEST.md and asserts validate_manifest passes. A new gestures snippet tagged ```json (starting with "gestures": [) made the test fail (FAILED art/test_groups.py::test_every_manifest_md_example_is_valid - json.dec...). Fix that worked: make the fragment a plain ``` block with no json tag; the test then passed (1 passed, 69 deselected).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2689 agent","f14b39fe:L2691 tool","f14b39fe:L2696 agent","f14b39fe:L2697 tool","f14b39fe:L2708 tool"],"by":["claude-code"]} -->
+
+## F-art-2705 AliveManifest clips need body set first
+Decoding a manifest with `clips` fails validate() with `missing("clips")` when no `body` is set, so the clips must be attached after the body. Tried: putting `clips` in the same JSON as the body in BodyRigFramesTests.manifest(); 8 tests failed with `Caught error: missing("clips")`. Worked: decode the body first, then decode the clips array into m.clips and call validate().
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3009 tool","f14b39fe:L3017 agent","f14b39fe:L3018 tool"],"by":["claude-code"]} -->
+
+## F-art-2706 No symbol `careEpisode` exists; the care state is the ledger's careHold
+The lead's review asked for care in the apps via a `careEpisode`. A search of both the worker branch and origin/claude/epic-brown-wgr4lg found no such symbol. The ledger's care state is SpeaksFirstLedger.careHold (unverified) (AmikaCore/Sources/AmikaCore/SpeaksFirst.swift), read by AmikaPhone/Interaction/HeartRelay.swift through `book.ledger.careHold`, and the book is `SpeaksFirstPhone.book` (SpeaksFirstBook). Use careHold for the alive-body care source.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3221 agent","f14b39fe:L3222 tool","f14b39fe:L3236 agent","f14b39fe:L3237 agent","f14b39fe:L3238 tool","f14b39fe:L3241 agent"],"by":["claude-code"]} -->

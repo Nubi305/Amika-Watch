@@ -74,6 +74,7 @@ final class WatchLab {
         ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        ticker?.tolerance = 0.1  // 10% (swiftui-pro round 2): the system may batch this wake with others
     }
 
     func result(_ check: LabCheck) -> LabResult { results[check] ?? .notMeasured(check) }
@@ -381,9 +382,14 @@ final class WatchLab {
 
     private func tick() {
         if let started = lookStartedAt, now - started > 15 { lookAnswered(ok: false) }
-        let before = wake
-        wake.tick(now: now)
-        if wake != before { publishWake() }
+        // On a copy, written back only on a change (swiftui-pro round 2): an @Observable write re-renders the Lab's readers
+        // even when equal, and this runs every second for the life of the app.
+        var next = wake
+        next.tick(now: now)
+        if next != wake {
+            wake = next
+            publishWake()
+        }
         sampleBattery()
     }
 

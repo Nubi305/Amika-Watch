@@ -188,6 +188,8 @@ targets:
       - Shared/AliveAvatar.swift
       # Her full body behind Settings' switch (docs/briefs/alive-body.md).
       - Shared/AliveBodyView.swift
+      # Her skinned arms' shader (the iPhone gets it from AmikaPhone/; the Watch has no SwiftUI shaders).
+      - AmikaPhone/Pet/ArmSkin.metal
       - Shared/ArtPackDisplay.swift
       - Shared/LipSyncClock.swift
       - Shared/PetStore.swift

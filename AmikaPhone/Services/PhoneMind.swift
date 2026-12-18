@@ -110,6 +110,7 @@ final class PhoneMind: @unchecked Sendable {
             governor.setThermal(PhoneMind.thermal(ProcessInfo.processInfo.thermalState))
         })
         idleTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in governor.unloadIfIdle() }
+        idleTimer?.tolerance = 6  // 10% (swiftui-pro round 2): the system may batch this wake with others
     }
 
     deinit {

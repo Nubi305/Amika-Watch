@@ -46,6 +46,7 @@ final class PhoneLab {
         ticker = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.sampleBattery() }
         }
+        ticker?.tolerance = 3  // 10% (swiftui-pro round 2): the system may batch this wake with others
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }

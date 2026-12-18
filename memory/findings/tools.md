@@ -232,7 +232,7 @@ Decoding the Ollama token file with awk to strip the log's prefix, then `base64 
 ## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
 A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
@@ -446,7 +446,7 @@ node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown
 ## F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
 Bash until-loops that wait for a check file with timeout 590000 or 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-17700 and F-tools-50 say.
 
-<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-97202 context-librarian stopped saving notes over its weekly budget
 context-librarian has not saved notes since 09:48 UTC because it is over its weekly cost budget. Running `context-librarian doctor` shows why. Until it is resolved, notes can only be committed by hand (memory/ files).
@@ -688,7 +688,7 @@ python3 -m pytest testkit/evals/tests/test_brains.py (unverified) fails at colle
 ## F-tools-2202 A foreground until-wait past 600 s is moved to the background (again)
 A foreground until grep -q "^rc=" ...; do sleep 10; done (unverified) with timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait and read its output file, as F-tools-50 says.
 
-<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2661 agent","e16b16d4:L2662 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2661 agent","e16b16d4:L2662 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-2203 Saving a decision note through mcp__context-librarian__save_note can be refused by the auto-mode check
 A call to mcp__context-librarian__save_note (kind decision, the lead's ruling on the held-out file) was refused with: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The agent did not retry by another route; it reported the ruling in its reply and told the user the note could be saved if the save_note permission is allowed.
@@ -884,7 +884,7 @@ Tried: `swift test --filter "Alive body"` (the suite's display name with a space
 ## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
 Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
 
-<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"missed":["2026-12-17 known_failure","2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-23605 git rev-parse on two origin refs failed with exit 128 after a fetch
 Tried: `git fetch -q origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` then `git rev-parse --short origin/claude/v15-crisis-reach origin/claude/epic-brown-wgr4lg`. Error: `fatal: Needed a single revision` (Bash exit code 128). Worked: `git ls-remote origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` returned both heads.
@@ -895,3 +895,23 @@ Tried: `git fetch -q origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` th
 Tried: mcp__claude-code-remote__send_message to session @parent with the crisis-reach report. Error: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had one of its owner's computers attached is allowed only for a session that may reach its owner's other sessions. Nothing was sent. Worked instead: wrote the report to /tmp/claude-0/s/578307323653/scratchpad/to_lead_carry.md and asked the user to forward it.
 
 <!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14690 tool","169e526f:L14695 agent","169e526f:L14702 agent"],"by":["claude-code"]} -->
+
+## F-tools-2702 Art Python tests run with the bridge venv
+Run the art renderer tests with `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider art/test_bodyrig.py` from the repo root (result: 15 passed in 2.55s).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1800 tool","f14b39fe:L1794 agent"],"by":["claude-code"]} -->
+
+## F-tools-2703 A merge of the lead branch is refused while memory/.records.jsonl has local changes
+Tried: `git merge --no-edit origin/claude/epic-brown-wgr4lg` on the worker branch. Error: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting. Merge with strategy ort failed." Worked: commit the memory/ folder first (git add memory && git commit -m "Notes: alive-body [skip ci]" (unverified)), then run the merge; it completed cleanly.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3210 tool","f14b39fe:L3215 agent","f14b39fe:L3216 tool"],"by":["claude-code"]} -->
+
+## F-tools-3200 A foreground Bash call over 600 s is moved to the background
+A Bash call that runs past 600 s is moved to the background and keeps running (`b0k0csczj`, output under the session's tasks folder). It reports: 'the maximum for a foreground command'. Do not start a second copy while it runs; read its output file.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L822 tool"],"by":["claude-code"]} -->
+
+## F-tools-3201 update_note takes only id, title and body
+Calling update_note with a `reason` key was refused: Input validation error: Unrecognized key: "reason". Only id, title and body are accepted. The update result for F-general-97201 also reported the id F-general-3200 (changed true, version 1), so check the entry after an update.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2032 agent","4d16afd1:L2048 tool","4d16afd1:L2057 tool"],"by":["claude-code"]} -->

@@ -22,6 +22,7 @@ struct AmikaHomeView: View {
     @State private var timeHeight: Double = 0
     private let screenHeight = Double(WKInterfaceDevice.current().screenBounds.height)
     @ScaledMetric(relativeTo: .footnote) private var hintRoom: CGFloat = 20
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     var body: some View {
@@ -74,11 +75,13 @@ struct AmikaHomeView: View {
                     WatchDemoHomeRow(model: model)  // Demo Mode (spec 16.2), only with no Bridge and no digest
                     HoldTraceView(model: model)
                     PetCycleButton()
-                    Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika).lineLimit(WatchHomeLayout.lastTextLines)
+                    // Twice the lines at accessibility sizes (swiftui-pro round 2): two lines of large text held a few words.
+                    Text(model.lastAmikaText).amikaFont(AmikaType.watchAmika)
+                        .lineLimit(WatchHomeLayout.lastTextLines * (typeSize.isAccessibilitySize ? 2 : 1))
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     if model.lastReplyMode.madeOnIPhone { WatchLiteBadge(mode: model.lastReplyMode) }
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                     NavigationLink { TalkView(model: model) } label: {
                         Label("Tap to Talk", systemImage: AmikaSymbol.talk).frame(maxWidth: .infinity)
                     }
@@ -123,10 +126,10 @@ struct TalkView: View {
         let streamUp = WatchTalkLayout.showsStream(streamText: model.streaming.text)
         VStack(spacing: streamUp ? AmikaSpacing.xs : AmikaSpacing.s) {
             if streamUp {
-                StreamingTextView(text: model.streaming, minHeight: streamMinHeight) {
+                StreamingTextView(text: model.streaming, minHeight: streamMinHeight, announcesWhenFinal: !model.settings.voice) {
                     // Under her words, in the same scroll: the care she is due.
                     if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                    if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
+                    if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                 }
                 .layoutPriority(1)
                 // Her face takes the room left (32 to 64 pt, WatchTalkLayout.streamFace), with Send to Phone beside her
@@ -153,7 +156,7 @@ struct TalkView: View {
                             ChatBubble(text: line, fromAmika: true)
                         }
                         if model.lastCare?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
-                        if let card = model.crisisCard { CrisisCardView(card: card) }  // crisis care, D-31
+                        if let card = model.crisisCard { CrisisCardView(card: card, announceKey: model.crisisCardKey) }  // crisis care, D-31
                     }
                 }
                 .defaultScrollAnchor(.bottom)
