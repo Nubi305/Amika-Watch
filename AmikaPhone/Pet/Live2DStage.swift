@@ -27,6 +27,8 @@ struct HomeAvatar: View {
     @AppStorage(Live2DSwitch.key) private var live2d = false
     /// Settings > Appearance > "Show her full body" (docs/briefs/alive-body.md): her whole drawn body, three-quarter.
     @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
+    /// Her live 3D look (docs/briefs/live-3d.md), off by default: the drawn look stays until the person approves it.
+    @AppStorage(Look3DSwitch.key) private var look3D = Look3DSwitch.defaultOn
     @State private var status: Live2DStatus = .loading
 
     /// After a failure (OpenAmika off, no model, a load error) the drawn Amika shows; the model is tried again after
@@ -59,6 +61,9 @@ struct HomeAvatar: View {
                     .accessibilityIdentifier("amikaLive2D")
                     .accessibilityHidden(status != .ready)
             }
+        } else if look3D {
+            // Her whole body in her square, as the drawn full body is: Home's layout is unchanged.
+            Live3DStage(state: state, size: size)
         } else if fullBody {
             // Her square, as the bust's: the body is as tall as it and centred, so Home's layout is unchanged and her
             // words, which start below the bust's chin, start far below hers. Her own painted body when the pack has

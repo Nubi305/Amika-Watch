@@ -27,6 +27,11 @@ packages:
   # tools/mind/fetch_llama_xcframework.sh (run it before xcodegen; CI caches it).
   MindLlama:
     path: AmikaCore/MindLlama
+  # Her live 3D look (D-605, docs/briefs/live-3d.md): VRMKit 0.9.0 (MIT, Tatsuya Tanaka) loads a VRM model and renders it
+  # in RealityKit with MToon materials and spring bones. Pinned; used as a package, none of its code copied (R-017).
+  VRMKit:
+    url: https://github.com/tattn/VRMKit.git
+    exactVersion: 0.9.0
 targets:
   AmikaPhone:
     type: application
@@ -49,6 +54,10 @@ targets:
         buildPhase: resources
       - path: THIRD_PARTY_NOTICES.md  # Settings > About > Licenses (check_ipa.py fails a build without it)
         buildPhase: resources
+      # The 3D look's placeholder model (tools/live3d/make_test_humanoid.py), never her own: hers stays private and
+      # comes from the art pack the person imports (D-009).
+      - path: art/placeholder3d/TestHumanoid.vrm
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaCore
@@ -56,6 +65,10 @@ targets:
       - package: AmikaVoiceKit
       - package: MindLlama
         product: MindLlama
+      - package: VRMKit
+        product: VRMKit
+      - package: VRMKit
+        product: VRMRealityKit
       - target: AmikaWatch
         embed: true
       - target: AmikaWidgets
