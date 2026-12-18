@@ -103,3 +103,20 @@ Running tests/test_hands_review3.py against 9c432df with its bounded 600 s waits
 send_message to the lead's session failed first with a pending approval that was closed: "an approval request was still unanswered when the message that follows arrived and was closed", then with "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... Nothing was sent." The owner can send it from the Claude app on a trusted device. Use WrapUp to hand the report to the user and put the report text in the final message.
 
 <!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1375 tool","610063b1:L1628 tool","610063b1:L1632 agent"],"by":["claude-code"]} -->
+
+## D-2909 With the card off, LearnVerdict screens the turn alone for her learning
+Decision: when the crisis card is off in Settings, the Bridge's LearnVerdict (bridge/crisis.py) runs its own screening of that one turn, so a flagged turn still settles as flagged for her brain's learning. The card switch hides the card only; the turn's own Screening still runs and fires the hooks.
+Why: the turn's Screening with the card off returns no card, so its Care could not say flagged and LearnVerdict would have told her brain 'clear' on a flagged turn. The test with the card off on /talk and /talk/stream showed this after the merge.
+
+<!-- librarian {"since":"2026-12-18","evidence":["610063b1:L1753 agent","610063b1:L1755 tool","610063b1:L1761 agent","610063b1:L1806 tool","610063b1:L1812 tool"],"by":["claude-code"]} -->
+
+## D-2910 Card-off test expects the turn kept for the pair
+Decision: test_learn_verdict.py's card-off test (test_with_the_card_off_a_flagged_turn_still_settles_flagged_and_shows_no_card) now asserts the turn is kept for the pair, as the card-off rule requires. Its two verdict checks (flagged, then clear) are unchanged.
+Why: the batch45 test asserted that no turn is kept for the pair with the card off, which contradicts the card-off rule (D-366: the switch hides the card only; the Bridge still screens pairs) that the lead accepted in 4cc1a62.
+
+<!-- librarian {"since":"2026-12-18","evidence":["610063b1:L1810 agent","610063b1:L1812 tool","610063b1:L1817 agent","610063b1:L1661 tool"],"by":["claude-code"]} -->
+
+## F-merge-2900 claude/v15-mac-hands and the lead diverge on batch43
+Finding: claude/v15-mac-hands carries batch43 (soul 91a5eb32 with review fixes 1-3, errands 4e5d5f1d steps 1-7) but the lead branch claude/epic-brown-wgr4lg at 6ebcc1d does not. Merging the lead into mac-hands gave 7 conflicted files (brain.py, conftest.py, bridge app.py, crisis.py, openamika_live.py, docs/CRISIS.md, docs/compile/REQUEST.md; 21 unmerged entries). Resolved keeping both sides; git merge-base was c539989983b8dcbb5602f9e4a4d35ebc234dc1f6. Gate exit 0 after resolution (74accd6).
+
+<!-- librarian {"since":"2026-12-18","evidence":["610063b1:L1693 tool","610063b1:L1699 tool","610063b1:L1711 tool","610063b1:L1839 tool","610063b1:L1847 tool"],"by":["claude-code"]} -->
