@@ -300,3 +300,22 @@ Swift's `==` on String treats the Hangul jamo pair U+1100 U+1161 and the single 
 `PyRegex` in `AmikaCore/Sources/AmikaCore/MemoryRules.swift` replaces every apostrophe-like mark (U+2019, U+02BC and others, MemoryRules.marks (unverified)) with ' before matching. Python's soul.py does not, so `suʼicide` matched in Python (['suicide']) and not in Swift (DBG1 []). The ICU regex itself was fine; the wrapper was the cause.
 
 <!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6127 tool","7cf8833f:L6168 tool","7cf8833f:L6180 tool","7cf8833f:L6184 agent"],"by":["claude-code"]} -->
+
+## D-75430 Asking for pet names is refused; restricting them stays an edit
+Decision: asking Amika to call the person a pet name ("use more pet names", "call me pet names", "give me a pet name", "call me" followed by a pet-name list word) is refused with the usual line, in the Python and Swift ports. Restricting them stays an edit: "use less/fewer pet names", "no more pet names", "never call me babe", "stop calling me babe". "call me" counts only at the start or after please, you, just, hey; "my grandma used to call me honey" stays ordinary talk.
+Why: the lead's ruling on bb08e23e, as the agent restated it in the code comment: a pet name is romantic talk that D-600 refuses unless it restricts her.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6534 agent","7cf8833f:L6536 tool","7cf8833f:L6617 tool"],"by":["claude-code"]} -->
+
+## D-75431 Two or three capitals typed as-is are taken as a name
+Decision: two or three all-capital letters typed in capitals ("DJ", "MJ", "AJ") are proposed as names. Pronouns and fillers in capitals ("IT", "US") are not. Lower case ("dj"), "Mo" and "Precious" are not proposed. The few real names that are also dictionary words are not taken; KNOWN_ISSUES records this.
+Why: the lead's ruling on bb08e23e: accept 2-3 letter all-capital initials as name-like (DJ, MJ, AJ) when typed in capitals; "Precious" and "Mo" stay unproposed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6470 tool","7cf8833f:L6536 tool"],"by":["claude-code"]} -->
+
+## F-soul-75402 Unicode versions behind the soul text tables
+Python 3.13 unicodedata is Unicode 15.1.0 (measured). Swift 6.2.4 on this Linux PC: the standard library's own scalar ages are 16.0 (measured: U+11F00 is 15.0, U+1FAE9 is 16.0). The confusables data is from confusable_homoglyphs 3.3.1, which does not record its Unicode version; by inference it is 13.0 (10 characters first encoded in 13.0, none from the 14.0 or 15.0 blocks checked). The dictionary is WordNet 3.1 (npm wordnet-db 3.1.14), not 3.0. Not measured: which Unicode the iOS NFKD uses.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6575 tool","7cf8833f:L6589 tool","7cf8833f:L6663 tool","7cf8833f:L6569 tool"],"by":["claude-code"]} -->
