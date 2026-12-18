@@ -272,3 +272,13 @@ BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bod
 Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her face
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-ci-2703 Compile 50379403103 on claude/v15-alive-body at 525b2a88 never started: no macOS runner acquired
+Compile 50379403103 (compile.yml, claude/v15-alive-body at 525b2a88) was cancelled at 20:28 to 20:30 UTC on 2026-12-18 with no steps run. Both apple and core-mac said: 'The job was not acquired by Runner of type hosted even after multiple attempts. Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' Three other branches' Compiles were queued at the same time. The agent did not redispatch while the runners were jammed (R-011); the app-side changes in Shared/AliveBodyView.swift and AliveMemoryWarningTests are not compiled on macOS yet.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4764 tool","f14b39fe:L4782 tool","f14b39fe:L4788 agent","f14b39fe:L4789 tool"],"by":["claude-code"]} -->
+
+## F-tests-2705 alive-body clip front layers: Linux gate and art tests pass on 525b2a88
+`bash .github/scripts/check_all.sh` exit 0 on claude/v15-alive-body at 525b2a88: AmikaCore swift test 3468 tests in 637 suites passed with 1 known issue; the focused Swift run (171 tests) and art/test_bodyrig.py (24) passed. The draw-list fixture (Fixtures/body-rig-frames.json) was regenerated; the first fixture run failed against the stale copy as expected. Phone and Watch compile and device frame time are not measured.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4672 agent","f14b39fe:L4723 tool","f14b39fe:L4735 tool"],"by":["claude-code"]} -->
