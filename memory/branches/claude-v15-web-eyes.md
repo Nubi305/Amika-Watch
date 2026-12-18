@@ -85,3 +85,14 @@ A send_message from the web-eyes cloud session to the lead's session is refused:
 A background Bash task is stopped after 30 minutes by default: "If it is still running after 30m in the background, it will be stopped". The first full gate run was stopped this way at about 30 minutes (L1757). The gate needs a timeout of 7200000 ms when run with run_in_background; the rerun with that timeout finished with EXIT 0 (L1803 to L1826).
 
 <!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1757 agent","f1e513cd:L1803 agent","f1e513cd:L1826 tool"],"by":["claude-code"]} -->
+
+## D-3005 A turn web-eyes answers gets no learn verdict
+Decision: when web-eyes answers a turn, her brain gets no learn verdict for it. On /talk the verdict is made only when `seen is None`. On /talk/stream the LearnVerdict.follow block now runs after the web-eyes block, with the same guard.
+Why: a search web-eyes answers never reaches her brain, so a settle sent for it would tell her brain about a turn it never got. Checked: the two new cases in tests/test_eyes.py fail without the guard (2 failed) and pass with it (2 passed).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L2104 agent","f1e513cd:L2106 tool","f1e513cd:L2110 agent","f1e513cd:L2145 agent","f1e513cd:L2148 agent"],"by":["claude-code"]} -->
+
+## F-web-eyes-3001 On /talk/stream the learn verdict ran before web-eyes answered
+In bridge/streaming.py the LearnVerdict.follow block ran before web-eyes' answer block. A search turn web-eyes answered therefore sent her brain a flagged settle for a turn it never got. Fixed by moving the block after the web-eyes block with the same `seen is None` guard (web-eyes efdc036d).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L2062 agent","f1e513cd:L2068 agent","f1e513cd:L2070 tool","f1e513cd:L2075 agent","f1e513cd:L2148 agent"],"by":["claude-code"]} -->
