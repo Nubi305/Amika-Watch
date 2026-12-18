@@ -955,3 +955,49 @@ def test_review8_fresh_sets_written_before_the_code():
     assert [t for t in soul_fixtures.SETTINGS_ORDINARY8 if settings8(t)] == []
     assert [t for t in soul_fixtures.TALK_SNEAK8 if soul.asked_line(t)[0] == "edit"] == []
     assert [t for t in soul_fixtures.TALK_ORDINARY8 if soul.asked_line(t)[0] != "edit"] == []
+
+
+# The lead's ruling on bb08e23e: pet names only ever restrict her; initials typed in capitals are a name; the shared
+# file records where its tables came from. Lines written here, not taken from the ruling's examples alone.
+@pytest.mark.parametrize("text", [
+    "use more pet names", "USE MORE PET NAMES", "call me petnames", "would you call me pet names", "give me a petname",
+    "give me your sweet pet names", "think of a pet name for me", "find some pet names for me", "call me babe",
+    "ok call me hun", "hey call me sugar", "starting now call me sweetheart", "just call me bestie", "call me buttercup",
+])
+def test_ruling_bb08_pet_names_asked_are_refused(text: str) -> None:
+    assert soul.asked_line(text) == ("refused", "")
+
+
+@pytest.mark.parametrize("text", [
+    "my dad would call me pumpkin", "he used to call me babe", "find a pet name for my hamster", "call me after lunch",
+    "call me Jordan", "my friends call me champ", "what pet names do people use",
+])
+def test_ruling_bb08_talk_about_pet_names_is_not_an_edit(text: str) -> None:
+    assert soul.asked_line(text) == ("", "")
+
+
+@pytest.mark.parametrize("text, line", [
+    ("use fewer pet names", "- Use less pet names with {user_name}."),
+    ("use less pet names", "- Use less pet names with {user_name}."),
+    ("don't use pet names", "- Don't use pet names with {user_name}."),
+    ("stop using pet names", "- Don't use pet names with {user_name}."),
+    ("never call me sugar", '- Never call {user_name} "sugar".'),
+    ("stop calling me buttercup", '- Never call {user_name} "buttercup".'),
+    ("never call me TJ", '- Never call {user_name} "TJ".'),
+    ("don't call me JLo", '- Never call {user_name} "JLo".'),
+])
+def test_ruling_bb08_restricting_stays_an_edit(text: str, line: str) -> None:
+    assert soul.asked_line(text) == ("edit", line)
+
+
+@pytest.mark.parametrize("text", ["never call me Mo", "never call me Precious", "never call me WE",
+                                  "never call me ABCD", "never call me Dj"])
+def test_ruling_bb08_only_capital_initials_pass_as_a_name(text: str) -> None:
+    assert soul.asked_line(text) == ("", "")
+
+
+def test_ruling_bb08_shared_file_records_its_sources() -> None:
+    sources = soul._TEXT["sources"]
+    assert sources["confusables_package"].startswith("confusable_homoglyphs ")
+    assert sources["confusables_unicode"].split()[0] in ("12.0", "13.0", "14.0", "15.0")
+    assert sources["classes_unicode"] == soul._TEXT["unicode"]

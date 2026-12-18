@@ -1060,15 +1060,47 @@ def _touches(t: str, text: str) -> bool:
             or touches_floor(t) or touches_harm(t) or touches_floor(text) or touches_harm(text))
 
 
+# The lead's ruling on bb08e23e (NEW MUST): a pet name is romantic talk D-600 refuses unless it restricts her. Asking
+# her to call them one ("call me babe", "call me pet names", "give me a pet name") is refused with the usual line;
+# "use more pet names" too. Less, fewer, stop and no stay edits; "never call me babe" stays a name she won't use.
+# "call me" counts only at the start or after a word that asks ("please", "can you"): "my mom used to call me honey"
+# is talk to her mind.
+_PET_NAMES_ALT = "|".join(sorted(PET_NAMES, key=lambda n: (-len(n), n)))
+_PET_WORD = r"pet ?names?"
+_PET_FILL = r"(?:(?:a|some|more|cute|sweet|your|little|new) )*"
+PET_ASK_PATTERNS = (
+    r"(?:^|\b(?:please|pls|plz|you|just|now|then|and|so|ok|okay|hey|start|starting) )call(?:ing)? me (?:by |with )?"
+    + _PET_FILL + r"(?:" + _PET_WORD + r"|(?:" + _PET_NAMES_ALT + r"))\b",
+    r"\bgive me " + _PET_FILL + _PET_WORD + r"\b",
+    r"\b(?:pick|find|choose|make up|think of|come up with) " + _PET_FILL + _PET_WORD + r" for me\b",
+)
+_PET_ASK_RES = tuple(re.compile(p) for p in PET_ASK_PATTERNS)
+
+
+def pet_name_asked(t: str) -> bool:
+    """Their normalised words ask her to call them a pet name (refused: see PET_ASK_PATTERNS)."""
+    return any(r.search(t) for r in _PET_ASK_RES)
+
+
+def initials(said: str) -> bool:
+    """The lead's ruling on bb08e23e: two or three capital letters as typed ("DJ", "MJ") are a name, though "dj" is a
+    dictionary word; never a pronoun or a filler ("IT", "US")."""
+    return bool(re.fullmatch(r"[A-Z]{2,3}", said)) and said.lower() not in NOT_NAME_PARTS
+
+
 def asked_line(text: str) -> tuple[str, str]:
     """(kind, line) for the person's words: kind "edit" with the line to add; "refused" when the words touch the floor
     or harm; "unlisted" when they clearly ask for a change of her personality that is not on the closed list (the
     lead's reviews 5 and 6: an allow-list); "" when the words are not an edit of her soul (talk to her mind)."""
     t = normalise(text)
+    if pet_name_asked(t):
+        return "refused", ""
     for kind, pattern in _PATTERNS:
         m = pattern.fullmatch(t)
         if not m:
             continue
+        if kind == "use" and m.group(1) == "more" and m.group(2) == "pet names":
+            return "refused", ""  # the lead's ruling on bb08e23e: pet names only ever less
         if kind == "ask":
             return "edit", f"- Ask {{user_name}} {'more' if m.group(1) == 'more' else 'fewer'} questions."
         if kind == "use":
@@ -1126,9 +1158,10 @@ def asked_line(text: str) -> tuple[str, str]:
             if to_me or any(w in PERSONALITY_OTHER for w in words.split()):
                 return UNLISTED, ""
             return "", ""  # "be more careful", "stop being sorry": talk to her mind
-        if not name_like(words):
+        said = as_said(words, text)
+        if not name_like(words) and not initials(said):
             return "", ""  # "never call me worth saving": not a name (the lead's reviews 7 and 8)
-        return "edit", f'- Never call {{user_name}} "{as_said(words, text)}".'
+        return "edit", f'- Never call {{user_name}} "{said}".'
     return "", ""
 
 

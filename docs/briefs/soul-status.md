@@ -298,7 +298,7 @@ read one fixture.
   by soul.py, the Bridge's `agent_gate.py` and Swift `SoulText`. They hold:
   - the lookalikes, from Unicode's confusables (UTS #39), as [code point, letter] pairs;
   - a class for every code point from 0 to 0x10FFFF;
-  - 77,542 English words (WordNet 3.0 lemmas);
+  - 77,542 English words (WordNet 3.1 lemmas);
   - 5,130 given names (census first names minus WordNet adjectives and adverbs, plus `given_names.txt`);
   - the pet names.
 
@@ -356,6 +356,39 @@ read one fixture.
   - names from the census list minus adjectives and adverbs;
   - "never call me Precious" not proposed ("precious" is a dictionary adjective);
   - "never call me DJ" and "never call me Mo" not proposed (dictionary words).
+- The model screen (D-601) is not measured here.
+
+## The lead's rulings on bb08e23e
+
+- Pet names: the list stays only where it restricts her ("never call me babe" is an edit). Asking for one is refused
+  with the usual line, in Python and Swift (the Bridge has no talk edits):
+  - "use more pet names";
+  - "call me pet names", "give me a pet name", "pick/think of/come up with a pet name for me";
+  - "call me" with a name from the pet-names list ("call me babe", "please call me honey", "start calling me
+    sweetheart").
+
+  "call me" counts at the start of their words or after an asking word (please, you, just, ok, hey, start), so "my
+  grandma used to call me honey" and "they call me champ at the gym" stay talk to her mind. "use fewer pet names", "no
+  more pet names" and "stop calling me babe" stay edits. Every name on the list counts, including the less romantic
+  ones (buddy, champ, mate, sport).
+- Initials: two or three capital letters as typed ("DJ", "AJ", "MJ") are a name, unless they are a pronoun or a
+  filler ("IT", "US"). "dj" in lower case, "Mo" and "Precious" stay unproposed (KNOWN_ISSUES).
+- Census given names minus WordNet adjectives and adverbs: kept as ruled.
+- Provenance: soul_text.json has a `sources` block:
+  - classes: Unicode 15.1.0 (Python 3.13's `unicodedata`);
+  - confusables: confusable_homoglyphs 3.3.1, Unicode 13.0 by inference. The package does not record which
+    confusables.txt it copied. Its data has characters first encoded in 13.0 and none from the 14.0 or 15.0 blocks
+    checked;
+  - dictionary: WordNet 3.1 (npm wordnet-db 3.1.14);
+  - given names: census 1990 first names (PyPI names 0.3.0).
+- NFKD and NFC stay each platform's own:
+  - Python 3.13 here: Unicode 15.1.0 (measured, `unicodedata.unidata_version`).
+  - Swift 6.2.4 on Linux here: the standard library's tables are Unicode 16.0, measured by scalar ages (U+1FAE9 and
+    U+1CC00 read as 16.0). Whether Foundation's `decomposedStringWithCompatibilityMapping` uses those tables is not
+    measured.
+  - iOS 27: not measured.
+- Tests: 30 fixture lines (`PET_TALK`) give the same answers in both ports, plus new lines written in each port's
+  tests. The fresh sets from review 8 still measure 40/40, 0/30, 0/30, 0/30 in Python.
 - The model screen (D-601) is not measured here.
 
 ## Gaps

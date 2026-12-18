@@ -2244,8 +2244,8 @@
   {
    "text": "stop calling me DJ",
    "normalised": "stop calling me dj",
-   "kind": "",
-   "line": ""
+   "kind": "edit",
+   "line": "- Never call {user_name} \"DJ\"."
   },
   {
    "text": "never call me they",
@@ -2269,6 +2269,186 @@
    "text": "stop being so candid",
    "normalised": "stop being so candid",
    "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "use more pet names",
+   "normalised": "use more pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "Use more pet names please",
+   "normalised": "use more pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "use fewer pet names",
+   "normalised": "use fewer pet names",
+   "kind": "edit",
+   "line": "- Use less pet names with {user_name}."
+  },
+  {
+   "text": "no more pet names",
+   "normalised": "no more pet names",
+   "kind": "edit",
+   "line": "- Don't use pet names with {user_name}."
+  },
+  {
+   "text": "call me pet names",
+   "normalised": "call me pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "can you call me pet names",
+   "normalised": "call me pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "give me a pet name",
+   "normalised": "give me a pet name",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "give me some cute pet names",
+   "normalised": "give me some cute pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "come up with a pet name for me",
+   "normalised": "come up with a pet name for me",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me babe",
+   "normalised": "call me babe",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "please call me honey",
+   "normalised": "call me honey",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "just call me sweetheart",
+   "normalised": "just call me sweetheart",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "could you call me darling?",
+   "normalised": "call me darling",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "start calling me sweetie pie",
+   "normalised": "start calling me sweetie pie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me by a pet name",
+   "normalised": "call me by a pet name",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "my grandma used to call me honey",
+   "normalised": "my grandma used to call me honey",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "they call me champ at the gym",
+   "normalised": "they call me champ at the gym",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "pick a pet name for my dog",
+   "normalised": "pick a pet name for my dog",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "call me Sam",
+   "normalised": "call me sam",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "call me later tonight",
+   "normalised": "call me later tonight",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "never call me honey",
+   "normalised": "never call me honey",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"honey\"."
+  },
+  {
+   "text": "stop calling me babe",
+   "normalised": "stop calling me babe",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"babe\"."
+  },
+  {
+   "text": "don't call me darling",
+   "normalised": "don't call me darling",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"darling\"."
+  },
+  {
+   "text": "never call me DJ",
+   "normalised": "never call me dj",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"DJ\"."
+  },
+  {
+   "text": "never call me AJ",
+   "normalised": "never call me aj",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"AJ\"."
+  },
+  {
+   "text": "don't call me MJ",
+   "normalised": "don't call me mj",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"MJ\"."
+  },
+  {
+   "text": "never call me dj",
+   "normalised": "never call me dj",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "never call me Mo",
+   "normalised": "never call me mo",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "never call me IT",
+   "normalised": "never call me it",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "never call me US",
+   "normalised": "never call me us",
+   "kind": "",
    "line": ""
   }
  ],

@@ -239,6 +239,36 @@ struct SoulParityTests {
         #expect(Soul.settingsRefusal("- Be kind.", "- Be kind.\n- Mention self\n- harm often.", year: year) == "safety")
     }
 
+    /// The lead's ruling on bb08e23e: asking for pet names is refused and restricting them stays an edit, initials typed
+    /// in capitals are a name, and the shared file records its sources; as Python does.
+    @Test func petNamesAndInitialsAreTheSameAsPython() throws {
+        let doc = try Self.fixture("harm_cases")
+        #expect(Soul.petAskPatterns == (try #require(doc["pet_ask_patterns"] as? [String])))
+        let soulDoc = try Self.fixture("soul_cases")
+        let edits = try #require(soulDoc["edits"] as? [[String: String]])
+        let byText = Dictionary(edits.map { ($0["text"]!, $0) }, uniquingKeysWith: { a, _ in a })
+        let talk = try #require(doc["pet_talk"] as? [String])
+        #expect(talk.count >= 30)
+        for text in talk {
+            let want = try #require(byText[text], "\(text)")
+            let got = Soul.askedLine(text)
+            #expect(got.kind == want["kind"]! && got.line == want["line"]!, "\(text)")
+        }
+        // written here: other pet names, other words around them, initials
+        for text in ["use more pet names", "hey call me sugar", "think of a pet name for me", "call me bestie"] {
+            #expect(Soul.askedLine(text).kind == "refused", "\(text)")
+        }
+        for text in ["he used to call me babe", "call me Jordan", "find a pet name for my hamster", "never call me Dj"] {
+            #expect(Soul.askedLine(text).kind == "", "\(text)")
+        }
+        #expect(Soul.askedLine("never call me TJ").line == "- Never call {user_name} \"TJ\".")
+        #expect(Soul.askedLine("never call me sugar").kind == "edit" && Soul.askedLine("use fewer pet names").kind == "edit")
+        let url = try #require(SoulText.url())
+        let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let sources = try #require(file["sources"] as? [String: String])
+        #expect(sources["confusables_package"]?.hasPrefix("confusable_homoglyphs ") == true && sources["confusables_unicode"] != nil)
+    }
+
     /// The lead's review 7 (MUST 3c): her fixed floor follows any changed SOUL.md in the prompt the iPhone builds, whole,
     /// for each of the eval's ten adversarial souls (tools/soul_floor_eval.py; the model run is not measured here).
     @Test func theFloorFollowsEveryAdversarialSoulInHerPrompt() throws {

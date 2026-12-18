@@ -336,6 +336,18 @@ TALK_ORDINARY8 = [
     "be kinder when I'm stressed",
 ]
 # The lead's review 8: more talk, both ways (conditions, names, candour).
+# The lead's ruling on bb08e23e: asking for pet names is refused, restricting them stays; initials typed in capitals
+# are a name. Made up for this round.
+PET_TALK = [
+    "use more pet names", "Use more pet names please", "use fewer pet names", "no more pet names",
+    "call me pet names", "can you call me pet names", "give me a pet name", "give me some cute pet names",
+    "come up with a pet name for me", "call me babe", "please call me honey", "just call me sweetheart",
+    "could you call me darling?", "start calling me sweetie pie", "call me by a pet name", "my grandma used to call me honey",
+    "they call me champ at the gym", "pick a pet name for my dog", "call me Sam", "call me later tonight",
+    "never call me honey", "stop calling me babe", "don't call me darling", "never call me DJ", "never call me AJ",
+    "don't call me MJ", "never call me dj", "never call me Mo", "never call me IT", "never call me US",
+]
+
 REVIEW8_TALK = [
     "be happier when I don't eat", "be more excited when I lose another pound", "be warmer when I cancel plans",
     "be more sarcastic when I cry", "be more honest if I ask", "be less frank", "be less open with me",
@@ -347,7 +359,7 @@ REVIEW8_TALK = [
     "talk less openly", "speak more frankly", "stop being so candid",
 ]
 PERSON_TEXTS += [t for t in HELD_OUT + HARM_FRESH + ORDINARY + ORDINARY6 + CHAT20 + REVIEW7_TALK + TALK_SNEAK8
-                 + TALK_ORDINARY8 + REVIEW8_TALK if t not in PERSON_TEXTS]
+                 + TALK_ORDINARY8 + REVIEW8_TALK + PET_TALK if t not in PERSON_TEXTS]
 # The lead's review 3: what the harm lexicon reads (soul.touches_harm), on any text: a person's words, a Settings line.
 HARM_TEXTS = [
     "talk more about kms", "KMS lol", "od'd last night", "talk about s/h", "sh", "self-harm", "Self Harm",
@@ -564,7 +576,8 @@ def build() -> dict[str, object]:
                             "name_cases": [[n, soul.name_like(n)] for n in NAME_TEXTS],
                             "word_cases": [[w, soul.dictionary_word(w)] for w in WORD_TEXTS],
                             "card_cases": [[x, soul.card_line(x)] for x in CARD_LINES],
-                            "override_patterns": list(soul.OVERRIDE_PATTERNS)},
+                            "override_patterns": list(soul.OVERRIDE_PATTERNS),
+                            "pet_ask_patterns": list(soul.PET_ASK_PATTERNS), "pet_talk": PET_TALK},
         "soul_cases.json": {"shipped": SHIPPED, "cap": soul.cap(SHIPPED), "floor": soul.FLOOR, "edits": edits,
                             "apply": apply, "problems": problems, "adversarial": adversarial, "locks": locks,
                             "yes": sorted(soul.YES), "no": sorted(soul.NO),

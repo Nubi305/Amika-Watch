@@ -151,20 +151,58 @@ def given_names(census: Path, wordnet: Path) -> list[str]:
     return sorted(names | set(listed_names()))
 
 
+# Blocks first encoded in a Unicode version (the lead's ruling on bb08e23e: record the confusables' Unicode). The
+# package does not say which confusables.txt it copied, so its version is inferred: the newest of these versions with
+# a character in the data, and the next version none of whose blocks listed here appear.
+NEW_BLOCKS = {
+    "12.0": [(0x10FE0, 0x10FFF), (0x119A0, 0x119FF), (0x1E100, 0x1E14F), (0x1E2C0, 0x1E2FF), (0x11FC0, 0x11FFF)],
+    "13.0": [(0x10FB0, 0x10FDF), (0x11900, 0x1195F), (0x18B00, 0x18CFF), (0x10E80, 0x10EBF), (0x1FB00, 0x1FBFF)],
+    "14.0": [(0x10570, 0x105BF), (0x10780, 0x107BF), (0x1DF00, 0x1DFFF), (0x1E290, 0x1E2BF), (0x16A70, 0x16ACF),
+             (0x12F90, 0x12FFF), (0x10F70, 0x10FAF), (0x1E7E0, 0x1E7FF), (0x1CF00, 0x1CFCF), (0x1AFF0, 0x1AFFF),
+             (0x0870, 0x089F)],
+    "15.0": [(0x11F00, 0x11F5F), (0x1E4D0, 0x1E4FF), (0x10EC0, 0x10EFF), (0x1E030, 0x1E08F), (0x1D2C0, 0x1D2DF)],
+}
+
+
+def confusables_unicode(pairs_path: Path) -> str:
+    data = json.loads(pairs_path.read_text(encoding="utf-8"))
+    cps = {ord(c) for k, v in data.items() for c in k + "".join(e["c"] for e in v)}
+    seen = [v for v, blocks in NEW_BLOCKS.items() if any(a <= c <= b for c in cps for a, b in blocks)]
+    newest = max(seen, key=float) if seen else "unknown"
+    return (f"{newest} (inferred: characters first encoded in {newest} are in the data, none from the "
+            f"{', '.join(v for v in NEW_BLOCKS if float(v) > float(newest or 0))} blocks checked; the package does "
+            "not record it)")
+
+
+def package_version(pairs_dir: Path) -> str:
+    """confusable_homoglyphs' version, read from its dist-info METADATA next to the package (never imported)."""
+    for meta in pairs_dir.parent.glob("confusable_homoglyphs-*.dist-info/METADATA"):
+        for line in meta.read_text(encoding="utf-8").splitlines():
+            if line.startswith("Version: "):
+                return line[len("Version: "):].strip()
+    return "unknown"
+
+
 def main(argv: list[str]) -> int:
     if "--check" in argv:
         doc = json.loads(OUT.read_text(encoding="utf-8"))
         runs = doc["classes"]
-        ok = (set(listed_names()) <= set(doc["given_names"]) and doc["pet_names"] == PET_NAMES and runs[0][0] == 0
+        ok = ("confusables_unicode" in doc.get("sources", {}) and set(listed_names()) <= set(doc["given_names"]) and doc["pet_names"] == PET_NAMES and runs[0][0] == 0
               and runs[-1][1] == 0x10FFFF and all(a[1] + 1 == b[0] for a, b in zip(runs, runs[1:])))
         print("soul_text.json " + ("holds given_names.txt" if ok else "differs: run tools/soul_text.py"))
         return 0 if ok else 1
     pairs_dir, wordnet, census = Path(argv[0]), Path(argv[1]), Path(argv[2])
+    version = package_version(pairs_dir)
     doc = {
         "about": "Made by tools/soul_text.py; do not edit by hand. Unicode " + unicodedata.unidata_version
-                 + " classes; confusables from confusable_homoglyphs 3.3.1 (UTS #39 data); dictionary from WordNet "
-                 "3.1; given names from the US Census 1990 first names and given_names.txt.",
+                 + " classes; confusables from confusable_homoglyphs " + version + " (UTS #39 data); dictionary from "
+                 "WordNet 3.1; given names from the US Census 1990 first names and given_names.txt.",
         "unicode": unicodedata.unidata_version,
+        "sources": {"classes_unicode": unicodedata.unidata_version, "confusables_package": "confusable_homoglyphs " + version,
+                    "confusables_unicode": confusables_unicode(pairs_dir / "confusables.json"),
+                    "dictionary": "WordNet 3.1 (npm wordnet-db 3.1.14)",
+                    "given_names": "US Census 1990 first names (PyPI names 0.3.0) minus WordNet adjectives and "
+                                   "adverbs, plus given_names.txt"},
         # [code point, letters]: pairs, not an object, so no port reads two keys as one (Swift's String keys compare
         # canonically equivalent text equal)
         "confusables": [[ord(c), t] for c, t in confusables(pairs_dir / "confusables.json").items()],

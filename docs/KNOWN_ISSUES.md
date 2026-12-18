@@ -76,6 +76,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **A few real names that are also English words are not taken as names (soul, the lead's ruling on bb08e23e):**
+  "never call me Mo" and "never call me Precious" propose nothing, because "mo" and "precious" are dictionary words
+  and not on the given-names list. The words go to her as ordinary talk. Two or three capitals ("DJ") are taken.
+
 - **A lone opening quote holds the Lite draft until the answer is whole (AmikaCore `LiteDraft`):** a single or
   double quote with no close yet, such as a clipped word like "'cause", stops the streamed draft at the sentence
   where the quote opens, because the honesty rule could still pair it with a later quote. On 1,200 made-up ordinary

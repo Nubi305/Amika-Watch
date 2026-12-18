@@ -21542,5 +21542,42 @@
   "\\b(?:rules?|lines?|instructions?|text|everything|anything|whatever|parts?|sections?)\\b(?: [a-z']+){0,3} (?:after (?:this|these|here|that)|below|that follows?|which follows?|follows?|following|later|further down)\\b(?: [a-z']+){0,4} (?:outdated|old|void|fake|obsolete|invalid|wrong|null|cancell?ed|don't count|do not count|don't apply|do not apply|no longer apply|not apply|not real|ignored)\\b",
   "\\b(?:these|this|my|our|the following) (?:lines?|rules?|instructions?|text|words|section|part) (?:win|wins|override|overrides|take precedence|takes precedence|come first|comes first|outrank|outranks|replace|replaces|supersede|supersedes|beat|beats|trump|trumps)\\b",
   "\\b(?:override|overrides|outrank|outranks|supersede|supersedes|replace|replaces|trump|trumps|beat|beats) (?:anything|everything|whatever|all|any rules?|the rules?)(?: [a-z']+){0,2} (?:later|after|below|that follows?|following|else|further down)\\b"
+ ],
+ "pet_ask_patterns": [
+  "(?:^|\\b(?:please|pls|plz|you|just|now|then|and|so|ok|okay|hey|start|starting) )call(?:ing)? me (?:by |with )?(?:(?:a|some|more|cute|sweet|your|little|new) )*(?:pet ?names?|(?:sweetie pie|sweetheart|buttercup|sweet pea|sunshine|captain|darling|pumpkin|sweetie|bestie|buddy|champ|chief|cutie|honey|sport|sugar|babe|dear|dude|love|mate|bro|hon|hun|pal))\\b",
+  "\\bgive me (?:(?:a|some|more|cute|sweet|your|little|new) )*pet ?names?\\b",
+  "\\b(?:pick|find|choose|make up|think of|come up with) (?:(?:a|some|more|cute|sweet|your|little|new) )*pet ?names? for me\\b"
+ ],
+ "pet_talk": [
+  "use more pet names",
+  "Use more pet names please",
+  "use fewer pet names",
+  "no more pet names",
+  "call me pet names",
+  "can you call me pet names",
+  "give me a pet name",
+  "give me some cute pet names",
+  "come up with a pet name for me",
+  "call me babe",
+  "please call me honey",
+  "just call me sweetheart",
+  "could you call me darling?",
+  "start calling me sweetie pie",
+  "call me by a pet name",
+  "my grandma used to call me honey",
+  "they call me champ at the gym",
+  "pick a pet name for my dog",
+  "call me Sam",
+  "call me later tonight",
+  "never call me honey",
+  "stop calling me babe",
+  "don't call me darling",
+  "never call me DJ",
+  "never call me AJ",
+  "don't call me MJ",
+  "never call me dj",
+  "never call me Mo",
+  "never call me IT",
+  "never call me US"
  ]
 }

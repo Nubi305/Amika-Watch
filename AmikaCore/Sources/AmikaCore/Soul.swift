@@ -764,14 +764,41 @@ public enum Soul {
             || touchesFloor(t) || touchesHarm(t) || touchesFloor(text) || touchesHarm(text)
     }
 
+    /// soul.py `PET_ASK_PATTERNS` (the lead's ruling on bb08e23e): asking her to call them a pet name is refused; the
+    /// pet names come from soul_text.json, longest first.
+    static let petAskPatterns: [String] = {
+        let pets = (SoulText.shared?.petNames ?? []).sorted { a, b in
+            a.unicodeScalars.count != b.unicodeScalars.count ? a.unicodeScalars.count > b.unicodeScalars.count
+                : a.unicodeScalars.lexicographicallyPrecedes(b.unicodeScalars, by: { $0.value < $1.value })
+        }.joined(separator: "|")
+        let word = "pet ?names?", fill = "(?:(?:a|some|more|cute|sweet|your|little|new) )*"
+        return [#"(?:^|\b(?:please|pls|plz|you|just|now|then|and|so|ok|okay|hey|start|starting) )call(?:ing)? me (?:by |with )?"#
+                    + fill + "(?:" + word + "|(?:" + pets + #"))\b"#,
+                #"\bgive me "# + fill + word + #"\b"#,
+                #"\b(?:pick|find|choose|make up|think of|come up with) "# + fill + word + #" for me\b"#]
+    }()
+    static let petAskRes = petAskPatterns.map { PyRegex($0, straighten: false) }
+
+    /// soul.py `pet_name_asked`.
+    static func petNameAsked(_ t: String) -> Bool { petAskRes.contains { $0.test(t) } }
+
+    /// soul.py `initials`: two or three capitals as typed ("DJ") are a name; never a pronoun or a filler ("IT").
+    static func initials(_ said: String) -> Bool {
+        let n = said.unicodeScalars.count
+        return (2...3).contains(n) && said.unicodeScalars.allSatisfy { (0x41...0x5A).contains($0.value) }
+            && !notNameParts.contains(said.pyLower)
+    }
+
     /// soul.py `asked_line`: ("edit", line); ("refused", "") on the floor or harm; ("unlisted", "") when they clearly
     /// ask for a change of her personality that is not on the closed list; ("", "") for talk to her mind.
     public static func askedLine(_ text: String) -> (kind: String, line: String) {
         guard SoulText.shared != nil else { return ("", "") }  // no shared tables: nothing is proposed (fails closed)
         let t = normalise(text)
+        if petNameAsked(t) { return ("refused", "") }
         for (kind, pattern) in patterns {
             guard let m = pattern.match(t) else { continue }
             let first = m.group(1) ?? ""
+            if kind == "use" && first == "more" && m.group(2) == "pet names" { return ("refused", "") }  // only ever less
             switch kind {
             case "ask": return ("edit", "- Ask {user_name} \(first == "more" ? "more" : "fewer") questions.")
             case "use": return ("edit", "- Use \(first == "more" ? "more" : "less") \(m.group(2) ?? "") with {user_name}.")
@@ -831,8 +858,9 @@ public enum Soul {
                 if toMeSaid || said.pySplit().contains(where: { personalityOther.contains($0) }) { return (unlisted, "") }
                 return ("", "")  // "be more careful", "stop being sorry": talk to her mind
             }
-            if !nameLike(said) { return ("", "") }  // "never call me worth saving": not a name (the lead's review 7)
-            return ("edit", "- Never call {user_name} \"\(asSaid(said, text))\".")
+            let asTyped = asSaid(said, text)
+            if !nameLike(said) && !initials(asTyped) { return ("", "") }  // "never call me worth saving": not a name
+            return ("edit", "- Never call {user_name} \"\(asTyped)\".")
         }
         return ("", "")
     }
