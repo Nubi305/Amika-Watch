@@ -145,3 +145,9 @@ Asked to move two guided arms in one edit, FLUX.2 [klein] moved only one and kep
 Why: Chin, shrug, shy and hips in-betweens with both arms guided in one edit came out wrong
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-22 Wave in-betweens drawn from the key pose; all seven gesture clips built
+For the wave, guided in-betweens drawn on the idle drawing kept the old hanging hand (2 of 3) or did not move the arm; a Klein 'remove the extra arm' edit removed the raised one instead. Drawing them on the KEY drawing works: its raised arm stands against plain background, so painting it out leaves no arm to keep. Fill the erased spot from the idle drawing (lined up on the lower body), and keep an ellipse around her face out of the erase, or the cheek is erased too. One frame drew a peace sign; 'the hand open with all five fingers together and the palm facing forward, no peace sign' fixed it. All seven clips (hair, chest, wave, chin, shrug, shy, hips) are 4 to 6 whole-figure drawings each, checked frame by frame for two arms and smudges.
+Why: The wave's in-betweens from the idle drawing kept a hanging arm or ignored the guide
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
