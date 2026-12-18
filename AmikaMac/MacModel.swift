@@ -489,6 +489,12 @@ final class MacModel {
 
     private func append(_ text: String, fromAmika: Bool, care: CareNotice? = nil) {
         chat.append(MacChatLine(id: UUID().uuidString, text: text, fromAmika: fromAmika, time: Date(), care: care))
+        // Her reply: a gesture when its words call for one (AliveCue.chatLine; BodyCue); care is read again at once.
+        if fromAmika {
+            AliveCareSource.refresh()
+            let heard = chat.dropLast().last { !$0.fromAmika }?.text
+            AliveCue.chatLine(heard: heard, reply: text, care: care != nil, at: Date())
+        }
         if chat.count > 200 { chat.removeFirst(chat.count - 200) }
     }
 

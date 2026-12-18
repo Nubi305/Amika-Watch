@@ -41,7 +41,16 @@ final class PhoneModel {
     private(set) var urlWarning: String?
     private(set) var digest: DigestResponse?
     private(set) var digestError: String?
-    private(set) var chat: [ChatLine] = [] { didSet { wiring.chatChanged(chat) } }
+    private(set) var chat: [ChatLine] = [] {
+        didSet {
+            wiring.chatChanged(chat)
+            // Her new reply, just in: a gesture when its words call for one (AliveCue.chatLine; BodyCue).
+            if chat.count == oldValue.count + 1, let line = chat.last, line.fromAmika, oldValue.last?.id != line.id {
+                let heard = chat.dropLast().last { !$0.fromAmika }?.text
+                AliveCue.chatLine(heard: heard, reply: line.text, care: line.care != nil, at: line.at)
+            }
+        }
+    }
 
     /// speaks-first: her lines that have rung go into Chat at their ring time, in order, once each (no turnId: the turn
     /// door never hands one back as a reply).

@@ -190,6 +190,7 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
       # No cache here: this run measures the cache miss ci.yml's apple job pays once per pin.
       - name: llama.xcframework (release slices + simulator slice from the pinned commit)
         run: |
