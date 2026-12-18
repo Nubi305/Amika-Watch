@@ -259,3 +259,10 @@ Compile 50366291311 on claude/v15-alive-body at 5cb029c3: apple failed on the re
 On this Linux PC, swift test -c release --filter ArtPackImportRealZipTests (unverified) in AmikaCore/ was still compiling the whole package after about 20 minutes, so it was stopped with TaskStop. Timing was done on the debug build instead (`swift build --build-tests`, then swift test --skip-build --filter ArtPackImportRealZipTests (unverified)), which gave the 40 MB pack import time of 11.6 s (unoptimized Linux only; phone not measured).
 
 <!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4364 tool","f14b39fe:L4370 agent","f14b39fe:L4373 agent","f14b39fe:L4379 tool"],"by":["claude-code"]} -->
+
+## D-2717 Clip front occluder is cached with its frame
+Decision: a clip frame may name a `front` image (a hand over her head), drawn after her head. The clip cache keys on the frames, so a frame's front loads and is held with the frame, and both count toward the 64 MB cap. If the front will not decode, the frame is not shown and the last good frame stays.
+Why: the lead's cross-session request: the clip's frame must not show without its front, and a clip whose front file is missing is dropped whole like a missing frame.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4527 agent","f14b39fe:L4568 agent","f14b39fe:L4588 agent","f14b39fe:L4608 agent"],"by":["claude-code"]} -->
