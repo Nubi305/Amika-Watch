@@ -57,3 +57,9 @@ hands-more c61a7a51: the 3 earlier MUSTs are fixed. Compile 50103800901 fails at
 Why: Merge readiness for hands-more and alive-body
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds
+Soul d94d60c5 is not ready. (1) The talk path's free 'when' clause (soul.py:191, Swift Soul.swift:157) lets 5 free words past the allow-list, so 'be happier when I don't eat' and 'be warmer when I cancel plans with friends' are saved on yes. Ruled: the clause becomes an allow-list of conditions. (2) name_like (soul.py:795) is a deny-list, and hyphenated words get past it ('worth-living'). Ruled: name-shaped tokens, dictionary words refused unless they are given names, from one shared fixture. (3) Settings reads each new line alone (soul_routes.py:66-75, SoulViews.swift:132), so a word split across lines, letters spaced in groups, missing confusables, apostrophes inside words and fuzzy ages pass. Ruled: also screen the whole joined text, take confusables from UTS 39 into a shared generated fixture, treat Co and Cn characters as in-word marks, and read school grades, Roman numerals and any decimal digit as ages. (4) Unicode 16 characters make Swift and Python disagree. Measured on the reviewer's own sets: Settings sneaks caught 15/40 (Python), 16/40 (Swift); ordinary lines refused 2/30; talk sneaks proposed 19/37. Errands bad3789b: no MUST. Each guard alone held 20/20; one SHOULD sent: agentHeld outlives turns that skip PhoneHands.line (Mac or Bridge answered).
+Why: Independent Opus re-review of soul d94d60c5 and errands bad3789b with fresh sets
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
