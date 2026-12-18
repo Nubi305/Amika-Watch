@@ -42,6 +42,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
+from .learn_hold import LearnHold
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care)
 from .memory import MemoryStore, stated_name
@@ -110,7 +111,8 @@ class AmikaBrain(Brain):
 
     def __init__(self, mind, store: MemoryStore, persona: Optional[Persona] = None, max_turns: int = 12,
                  testing: bool = False, learn: bool = True, learn_idle_s: float = 20.0, preread: bool = True,
-                 preread_idle_s: float = 1.0, preread_wait_s: float = 120.0):
+                 preread_idle_s: float = 1.0, preread_wait_s: float = 120.0,
+                 hold_clock: Callable[[], float] = time.monotonic):
         super().__init__(mind, max_turns)
         self.store, self.persona, self.testing = store, persona, testing
         self.learn, self.learn_idle_s = learn and hasattr(mind, "facts"), learn_idle_s
@@ -121,6 +123,11 @@ class AmikaBrain(Brain):
         self.epoch = 0  # goes up at every wipe: work started before a wipe must not write after it
         self.honesty_fired = 0  # times the D-65 rule had to correct a reply (a count; no text is kept)
         self.crisis_fired = 0  # times crisis care (crisis_care.py) had to add to a reply on a flagged turn (a count)
+        # crisis-reach (d), D-469: a turn whose message carried `verdict_id` is kept at once and learned from only once
+        # the Bridge's verdicts on it and on the turn after it allow (learn_hold.py). turn id -> verdict id until kept.
+        self.hold = LearnHold(self._learn_turn, hold_clock)
+        self._verdict_ids: dict[str, str] = {}
+        self._hold_timer: Optional[asyncio.TimerHandle] = None
         self.recall_fired = 0  # times recall care (recall_care.py) replaced a made-up memory (a count; no text is kept)
         self._recall_last: int | None = None  # the fallback line said last (recall_care.fallback), in memory only
         self.story_fired = 0  # times story care (story_care.py) replaced her story given to him as his (a count)
@@ -199,6 +206,11 @@ class AmikaBrain(Brain):
                     self._counted(n)
                 elif not self._bridge_counts:
                     self._counted(None)
+            if isinstance(data, dict) and data.get("turn_id") and isinstance(data.get("verdict_id"), str) \
+                    and data["verdict_id"].strip():
+                self._verdict_ids[str(data["turn_id"])] = data["verdict_id"].strip()[:64]
+                while len(self._verdict_ids) > 64:
+                    self._verdict_ids.pop(next(iter(self._verdict_ids)))
             if provisional:
                 self._provisional.add(str(data["turn_id"]))
             if isinstance(data, dict) and data.get("turn_id") and (data.get("acted") or data.get("look_on")
@@ -238,6 +250,13 @@ class AmikaBrain(Brain):
                                                          str(data.get("heard") or ""), str(data.get("my_partial") or ""),
                                                          heard_given="heard" in data)}
 
+        @self.sio.on("settle")
+        async def settle(sid, data=None):
+            # The Bridge's final crisis verdict for a turn whose message carried `verdict_id` (bridge/crisis.py)
+            data = data if isinstance(data, dict) else {}
+            self.settle(str(data.get("verdict_id") or ""), data.get("flagged") is not False)
+            return {"ok": True}
+
         @self.sio.on("standin_reset")
         async def standin_reset(sid, _data=None):
             # The evals' "start a fresh conversation". On his Mac it would be a memory wipe by another name: refused.
@@ -261,19 +280,66 @@ class AmikaBrain(Brain):
         kind = getattr(turn, "kind", "talk")
         # A turn the crisis card showed for is kept and teaches her nothing (D-401): no fact from the rules, no name,
         # no learn call. BrainMemoryStore.keepOrThrow(flagged:) on the iPhone does the same.
+        # When the Bridge sent a verdict id, the turn is kept now and what it teaches waits (learn_hold.py, D-469).
         learns = kind == "talk" and not getattr(turn, "flagged", False)
+        verdict = self._verdict_ids.pop(turn.turn_id, "") if kind == "talk" else ""
         try:
             self.store.add_turn(turn.turn_id, turn.text, turn.reply, getattr(turn, "raw", turn.reply), kind)
-            if learns:
-                self.store.learn_from(turn.text)
-                self._take_name(stated_name(turn.text))
         except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
             log.warning("memory write failed: %s", type(exc).__name__)
             return
-        if learns and (self.learn or getattr(self.store, "embed", None) is not None):
+        if verdict:
+            self.hold.keep(verdict, turn, learns)
+            self._hold_later()
+        elif learns:
+            self._learn_turn(turn)
+
+    def _learn_turn(self, turn: Turn) -> None:
+        """What a kept talk turn teaches her: the rules' facts, a name stated, and the learn call."""
+        try:
+            self.store.learn_from(turn.text)
+            self._take_name(stated_name(turn.text))
+        except Exception as exc:
+            log.warning("memory write failed: %s", type(exc).__name__)
+            return
+        if self.learn or getattr(self.store, "embed", None) is not None:
             if self.learn:
                 self._to_learn.append((turn.text, turn.reply))
-            self._learn_later()
+            with contextlib.suppress(RuntimeError):  # no loop (a shutdown after it stopped): the rules' facts stand
+                self._learn_later()
+
+    def settle(self, verdict: str, flagged: bool) -> None:
+        """The Bridge's final crisis verdict for the turn whose message carried `verdict` (learn_hold.py)."""
+        self.hold.settle(verdict, flagged)
+        self._hold_later()
+
+    def _hold_later(self) -> None:
+        """The hold's next deadline (a verdict late, a pair window over) wakes `hold.due` then."""
+        if self._hold_timer is not None:
+            self._hold_timer.cancel()
+            self._hold_timer = None
+        at = self.hold.next_due()
+        if at is None:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # a direct call in a test: the next keep or settle decides it
+            return
+        delay = max(0.0, at - self.hold.clock()) + 0.05
+
+        def wake() -> None:
+            self._hold_timer = None
+            self.hold.due()
+            self._hold_later()
+        self._hold_timer = loop.call_later(delay, wake)
+
+    def close_hold(self) -> int:
+        """A graceful shutdown: held turns whose own verdict came clear are learned (their rules' facts and name; the
+        learn call, which runs only in a quiet moment, does not run after this). A crash forgets them instead."""
+        if self._hold_timer is not None:
+            self._hold_timer.cancel()
+            self._hold_timer = None
+        return self.hold.close()
 
     def _take_name(self, name: str) -> None:
         """A name he states ("My name is Sam") fills her persona's name field, in place of "the person you talk to"."""
@@ -429,6 +495,7 @@ class AmikaBrain(Brain):
 
     def _forget_turn(self, turn: Turn) -> None:
         self._undo_provisional(turn)
+        self.hold.drop(turn.turn_id)
         if turn in self.history:
             self.history.remove(turn)
         if turn.archived:
@@ -551,6 +618,8 @@ class AmikaBrain(Brain):
         self._stop_learning()
         self._stop_preread()
         self._to_learn.clear()
+        self.hold.clear()
+        self._verdict_ids.clear()
         self.reset()
         self._window_first = None
         self._recall_last = None
@@ -624,6 +693,9 @@ class AmikaBrain(Brain):
         read = getattr(self.mind, "persona_read", None)
         if read:
             body["persona_read"] = read  # the last warm-up: seconds, tokens, ms per token (no text)
+        held = self.hold.summary()
+        if any(held.values()):  # crisis-reach (d): counts only; absent until a verdict id came (as before)
+            body["crisis_verdicts"] = held
         return web.json_response(body)
 
     async def _seen(self, request: web.Request) -> web.Response:

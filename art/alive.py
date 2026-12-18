@@ -43,6 +43,17 @@ WATCH_SCREEN_WIDTH = {"watch-40": 324, "watch-41": 352, "watch-42": 374, "watch-
 WATCH_SIDES = {t: 2 * round(0.74 * w / 2) for t, w in WATCH_SCREEN_WIDTH.items()}
 PHONE_SIDE = 1024
 TARGETS = {**WATCH_SIDES, "phone": PHONE_SIDE}
+# Her whole body on the iPhone and the Mac (art/MANIFEST.md "Full body"): a tall canvas this wide, its height from the
+# figure's own proportions (full_body_box). Not in TARGETS: a head-and-shoulders portrait has no body to frame.
+FULL_TARGETS = {"phone-full": 1080}
+ALL_TARGETS = {**TARGETS, **FULL_TARGETS}
+FULL_TOP_MARGIN = 0.06         # room above her hair, in figure heights: her head is never cut off, even turned
+FULL_BOTTOM_MARGIN = 0.025     # below her feet
+FULL_SIDE_MARGIN = 0.06        # each side, in figure widths (at least FULL_SIDE_MIN figure heights)
+FULL_SIDE_MIN = 0.04
+WAIST_BELOW_FACE = 1.7         # with no skirt mask: the waist this many face heights below the chin
+SKIRT_SWAY_DEG = 3.0           # the skirt's turn about its waistband at the body's full skirt swing
+SKIRT_SWAY_MAX = 6.0           # the most a manifest may ask for
 WATCH_BUDGET_BYTES = 200_000  # spec 4.5 "< 200KB", read as decimal kB; per Watch target (one size ships per device)
 # The runtime (AmikaCore AliveManifest.validate) rejects a set without these.
 REQUIRED_STATES = (("eyes", "closed"), ("mouth", "a"))
@@ -734,14 +745,15 @@ def solve_over(frame: np.ndarray, under: np.ndarray, alpha: np.ndarray) -> np.nd
     return sub
 
 
-def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side: int,
+def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side,
                  base_t: np.ndarray) -> Patch | None:
     """A full-resolution patch brought to a target by resizing the patch layer
     itself: the patch alone on a transparent full-size canvas, cropped, resized
     with premultiplied alpha, then drawn once over the target's base. Its alpha
     is the patch's own (already feathered) alpha, never multiplied again."""
     # base_t is resize(crop(base_full, crop_box)), as export() writes it.
-    s = side / crop_box.w
+    tw, th = _wh(side)
+    s = tw / crop_box.w
     layer = np.zeros(base_full.shape[:2] + (4,), np.uint8)
     b = patch.box.clamp(base_full.shape[1], base_full.shape[0])
     if not (b.w and b.h):
@@ -754,16 +766,16 @@ def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side: int,
                     min(fb.x2, crop_box.x2), min(fb.y2, crop_box.y2))
     if not (fb.w > 0 and fb.h > 0):
         return None
-    layer_t = resize(crop(layer, crop_box), (side, side))
+    layer_t = resize(crop(layer, crop_box), (tw, th))
     bt = Box.around((fb.x - crop_box.x) * s - 1, (fb.y - crop_box.y) * s - 1,
-                    (fb.x2 - crop_box.x) * s + 1, (fb.y2 - crop_box.y) * s + 1).clamp(side, side)
+                    (fb.x2 - crop_box.x) * s + 1, (fb.y2 - crop_box.y) * s + 1).clamp(tw, th)
     if not (bt.w and bt.h):
         return None
     # Alpha is the resized layer's. The colour is solved so that the patch drawn
     # once over the target base gives the full-size composite cropped and
     # resized: resizing the layer and the base apart would leave up to ~10 % error
     # on high-contrast edges.
-    frame_t = resize(crop(composite(base_full, [patch]), crop_box), (side, side))
+    frame_t = resize(crop(composite(base_full, [patch]), crop_box), (tw, th))
     sub = solve_over(frame_t[bt.y:bt.y2, bt.x:bt.x2], base_t[bt.y:bt.y2, bt.x:bt.x2],
                      layer_t[bt.y:bt.y2, bt.x:bt.x2, 3].astype(np.float64) / 255)
     ys, xs = np.nonzero(sub[:, :, 3])
@@ -773,29 +785,77 @@ def _scale_patch(patch: Patch, base_full: np.ndarray, crop_box: Box, side: int,
     return Patch(sub[y0:y1, x0:x1].copy(), bt.x + x0, bt.y + y0)
 
 
-def _face_on_target(face: Box, crop_box: Box, side: int) -> Box:
+def _wh(side) -> tuple[int, int]:
+    """A target's canvas (width, height): a side for the square targets, or (width, height) for a tall one."""
+    return (side, side) if isinstance(side, int) else (int(side[0]), int(side[1]))
+
+
+def _face_on_target(face: Box, crop_box: Box, side) -> Box:
     """The face box (hairline to chin, ear to ear) in a target's canvas px."""
-    s = side / crop_box.w
+    w, h = _wh(side)
+    s = w / crop_box.w
     return Box.around((face.x - crop_box.x) * s, (face.y - crop_box.y) * s,
-                      (face.x2 - crop_box.x) * s, (face.y2 - crop_box.y) * s).clamp(side, side)
+                      (face.x2 - crop_box.x) * s, (face.y2 - crop_box.y) * s).clamp(w, h)
+
+
+def full_body_box(base: np.ndarray, width: int) -> tuple[Box, int]:
+    """The tall frame of her whole body in the source picture, and the canvas height it gives at `width`: the
+    figure's opaque box with FULL_TOP_MARGIN above her hair, FULL_BOTTOM_MARGIN below her feet and room at the
+    sides. The canvas keeps the figure's aspect (its height from the box), so she is never squashed."""
+    ys, xs = np.nonzero(base[:, :, 3] > 8)
+    if len(xs) == 0:
+        raise ValueError("the picture is empty: no figure to frame")
+    x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    fh, fw = y1 - y0, x1 - x0
+    side = max(FULL_SIDE_MARGIN * fw, FULL_SIDE_MIN * fh)
+    top, bottom = round(y0 - FULL_TOP_MARGIN * fh), round(y1 + FULL_BOTTOM_MARGIN * fh)
+    left, right = round((x0 + x1) / 2 - fw / 2 - side), round((x0 + x1) / 2 + fw / 2 + side)
+    box = Box(left, top, right - left, bottom - top)
+    height = round(width * box.h / box.w)
+    # The box's height made to the canvas's aspect exactly (within half a source pixel), so x and y scale alike.
+    box = Box(box.x, box.y, box.w, round(height * box.w / width))
+    return box, height
+
+
+def target_frame(target: str, side: int, face: Box, base: np.ndarray) -> tuple[Box, tuple[int, int]]:
+    """Where a target's canvas lies in the source picture and its (width, height): head and shoulders for the
+    square targets, her whole body for a FULL_TARGETS one."""
+    if target in FULL_TARGETS:
+        box, height = full_body_box(base, side)
+        return box, (side, height)
+    return portrait_box(face), (side, side)
+
+
+def full_body_section(base_t: np.ndarray, face_t: Box, waist_y: float | None = None) -> dict:
+    """The manifest's `full_body` (canvas px): the top of her hair, the waist (where breathing stops stretching
+    her) and her feet, from the target's own base."""
+    ys = np.nonzero((base_t[:, :, 3] > 8).any(axis=1))[0]
+    top, feet = int(ys.min()), int(ys.max()) + 1
+    waist = waist_y if waist_y is not None else face_t.y2 + WAIST_BELOW_FACE * face_t.h
+    waist = float(min(max(waist, face_t.y2 + 1), feet - 1))
+    return {"head_top_y": top, "waist_y": round(waist, 2), "feet_y": feet}
 
 
 def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
            quantize_watch: bool = False, watch_sequences: bool = False,
-           groups: "GroupMasks | None" = None, hair_bands: int = 0) -> dict[str, dict]:
+           groups: "GroupMasks | None" = None, hair_bands: int = 0,
+           waist_y: float | None = None) -> dict[str, dict]:
     """Write one folder per target: manifest.json, base.png and the patches.
     Sequences go to the iPhone only unless `watch_sequences` (on the Watch the
     runtime breathes and sways the whole drawing; frames cost too many bytes).
     With `groups` (masks at the base's size; GroupMasks() cuts the head from the
     face box alone) each target is also cut into body and head groups and its
-    patches re-cut against the head (write_groups). Returns the manifests."""
-    crop_box = portrait_box(alive.face)
+    patches re-cut against the head (write_groups). A FULL_TARGETS target frames her whole body on a tall canvas
+    (full_body_box) and writes `full_body` (`waist_y`, in source px, overrides the waist; else the skirt mask's top,
+    else an estimate from the face). Returns the manifests."""
     manifests = {}
     for target, side in targets.items():
+        crop_box, size = target_frame(target, side, alive.face, alive.base)
+        tw, th = size
         tdir = out_dir / target
         tdir.mkdir(parents=True, exist_ok=True)
         q = quantize_watch and target.startswith("watch")
-        base_t = resize(crop(alive.base, crop_box), (side, side))
+        base_t = resize(crop(alive.base, crop_box), size)
         total = save_png(base_t, tdir / "base.png", q)
         layers = {}
         for layer in LAYER_ORDER:
@@ -804,7 +864,7 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
                 continue
             entry = {"default": LAYER_DEFAULTS[layer], "states": {}}
             for state, patch in states.items():
-                p = _scale_patch(patch, alive.base, crop_box, side, base_t) if patch is not None else None
+                p = _scale_patch(patch, alive.base, crop_box, size, base_t) if patch is not None else None
                 if p is None:
                     entry["states"][state] = {"file": None}
                     continue
@@ -812,19 +872,32 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
                 total += save_png(p.rgba, tdir / name, q)
                 entry["states"][state] = {"file": name, **p.box.to_dict()}
             layers[layer] = entry
+        face_t = _face_on_target(alive.face, crop_box, size)
         m = {"schema": SCHEMA, "target": target, "method": alive.method,
-             "canvas": {"width": side, "height": side}, "base": "base.png",
+             "canvas": {"width": tw, "height": th}, "base": "base.png",
              "pivot": {"x": 0.5, "y": 0.92},
-             "regions": {"face": _face_on_target(alive.face, crop_box, side).to_dict()}, "layers": layers,
+             "regions": {"face": face_t.to_dict()}, "layers": layers,
              "emotions": {k: {l: s for l, s in v.items() if s in layers.get(l, {}).get("states", {})}
                           for k, v in EMOTIONS.items()}}
+        if target in FULL_TARGETS:
+            s_t = tw / crop_box.w
+            waist_t = None
+            if waist_y is not None:
+                waist_t = (waist_y - crop_box.y) * s_t
+            elif groups is not None and groups.skirt is not None:
+                rows = np.nonzero((groups.skirt >= 0.5).any(axis=1))[0]
+                waist_t = (int(rows.min()) - crop_box.y) * s_t if len(rows) else None
+            m["full_body"] = full_body_section(base_t, face_t, waist_t)
+            # Breathing in a flat full-body pack (no groups) scales her about her feet, not her chin.
+            m["pivot"] = {"x": 0.5, "y": round(m["full_body"]["feet_y"] / th, 4)}
+            m["source_box"] = crop_box.to_dict()
         if alive.sequences and (watch_sequences or not target.startswith("watch")):
             seqs = {}
             for name, seq in alive.sequences.items():
                 frames = []
                 heads = seq.get("head") or [None] * len(seq["frames"])
                 for i, (patch, head) in enumerate(zip(seq["frames"], heads)):
-                    p = _scale_patch(patch, alive.base, crop_box, side, base_t) if patch is not None else None
+                    p = _scale_patch(patch, alive.base, crop_box, size, base_t) if patch is not None else None
                     if p is None:
                         frame = {"file": None}
                     else:
@@ -841,9 +914,9 @@ def export(alive: AliveSet, out_dir: Path, targets: dict[str, int] = TARGETS,
         m["credits"] = alive.credits or []
         (tdir / "manifest.json").write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
         if groups is not None:
-            margin = group_margin(side)
-            write_groups(tdir, m, _masks_on_target(groups, crop_box, side, margin), q,
-                         extended_canvas(alive.base, crop_box, side, base_t, margin), hair_bands)
+            margin = group_margin(tw)
+            write_groups(tdir, m, _masks_on_target(groups, crop_box, size, margin), q,
+                         extended_canvas(alive.base, crop_box, size, base_t, margin), hair_bands)
         manifests[target] = m
     return manifests
 
@@ -858,8 +931,8 @@ HAIR_BANDS_MAX = 6
 # Long hair below the head cut, in bands that follow the head less the further down they hang (hair_band_1 is
 # the nearest the head). Drawn under the back hair: the lowest band first.
 HAIR_BAND_NAMES = tuple(f"hair_band_{i}" for i in range(1, HAIR_BANDS_MAX + 1))
-GROUP_ORDER = ("body", *reversed(HAIR_BAND_NAMES), "back_hair", "head", "front_hair")
-GROUP_FOLLOW = {"body": 0.0, "back_hair": 0.7, "head": 1.0, "front_hair": 1.15}   # share of the head's movement
+GROUP_ORDER = ("body", "skirt", *reversed(HAIR_BAND_NAMES), "back_hair", "head", "front_hair")
+GROUP_FOLLOW = {"body": 0.0, "skirt": 0.0, "back_hair": 0.7, "head": 1.0, "front_hair": 1.15}   # share of the head's movement
 HAIR_BANDS = 0                 # default number of hair bands: none unless asked (they need checking on the art)
 HAIR_BANDS_SUGGESTED = 4       # what --hair-bands suggests: follow 0.8, 0.6, 0.4, 0.2
 HAIR_BAND_STEP = 0.12          # each band's height below the head cut, in face heights
@@ -893,6 +966,7 @@ class GroupMasks:
     back_hair: np.ndarray | None = None
     pivot: tuple[float, float] | None = None      # the neck, image px; default from the face box
     hair: np.ndarray | None = None                # long hair: what of it hangs below the head cut is cut into bands
+    skirt: np.ndarray | None = None               # full body: the skirt, a layer that sways about its waistband
 
 
 def load_mask(path: Path, shape: tuple[int, int]) -> np.ndarray:
@@ -1154,6 +1228,11 @@ def cut_groups(image: np.ndarray, face: Box, masks: GroupMasks, margin: int = 0,
         for name, layer in bands.items():
             if (p := _trim(layer)) is not None:
                 layers[name] = p
+    if masks.skirt is not None:
+        # The skirt sways over her legs: what it covers is filled in from around it, as under the head.
+        layer, rest = cut_layer(rest, masks.skirt, max(1, round(0.01 * face.w)))
+        if (p := _trim(layer)) is not None:
+            layers["skirt"] = p
     side_h, side_w = image.shape[0] - 2 * margin, image.shape[1] - 2 * margin
     layers = {name: Patch(p.rgba, p.x - margin, p.y - margin) for name, p in layers.items()}
     layers["body"] = Patch(rest[margin:margin + side_h, margin:margin + side_w].copy(), 0, 0)
@@ -1199,29 +1278,31 @@ def recut_patch(patch: Patch, base: np.ndarray, g: Grouped) -> tuple[Patch | Non
     return (Patch(out.rgba, b.x + out.x, b.y + out.y) if out is not None else None), dropped, int(drawn.sum())
 
 
-def group_margin(side: int) -> int:
-    return math.ceil(GROUP_MARGIN * side)
+def group_margin(side) -> int:
+    """Head and hair layers may reach this far beyond the canvas, px: GROUP_MARGIN of its width."""
+    return math.ceil(GROUP_MARGIN * _wh(side)[0])
 
 
-def _outer(crop_box: Box, side: int, margin: int) -> tuple[Box, tuple[float, float, float, float]]:
+def _outer(crop_box: Box, side, margin: int) -> tuple[Box, tuple[float, float, float, float]]:
     """The canvas plus `margin` target px all round, in full-size px: the integer
     box that holds it, and the exact rectangle inside that box."""
-    M = margin * crop_box.w / side
+    M = margin * crop_box.w / _wh(side)[0]
     outer = Box.around(crop_box.x - M, crop_box.y - M, crop_box.x2 + M, crop_box.y2 + M)
     return outer, (crop_box.x - M - outer.x, crop_box.y - M - outer.y,
                    crop_box.x2 + M - outer.x, crop_box.y2 + M - outer.y)
 
 
-def extended_canvas(full: np.ndarray, crop_box: Box, side: int, base_t: np.ndarray, margin: int) -> np.ndarray:
+def extended_canvas(full: np.ndarray, crop_box: Box, side, base_t: np.ndarray, margin: int) -> np.ndarray:
     """A target's canvas with `margin` px more of the full-size picture on every
     side (transparent where the picture ends). Its middle is `base_t` itself."""
+    w, h = _wh(side)
     outer, rect = _outer(crop_box, side, margin)
-    ext = resize(crop(full, outer), (side + 2 * margin, side + 2 * margin), rect)
-    ext[margin:margin + side, margin:margin + side] = base_t
+    ext = resize(crop(full, outer), (w + 2 * margin, h + 2 * margin), rect)
+    ext[margin:margin + h, margin:margin + w] = base_t
     return ext
 
 
-def _mask_on_target(mask: np.ndarray | None, crop_box: Box, side: int, margin: int = 0) -> np.ndarray | None:
+def _mask_on_target(mask: np.ndarray | None, crop_box: Box, side, margin: int = 0) -> np.ndarray | None:
     """A full-size float mask brought to a target's canvas (plus `margin`)."""
     if mask is None:
         return None
@@ -1231,17 +1312,19 @@ def _mask_on_target(mask: np.ndarray | None, crop_box: Box, side: int, margin: i
     c = outer.clamp(w, h)
     if c.w and c.h:
         out[c.y - outer.y:c.y2 - outer.y, c.x - outer.x:c.x2 - outer.x] = mask[c.y:c.y2, c.x:c.x2]
-    size = (side + 2 * margin, side + 2 * margin)
+    w, h = _wh(side)
+    size = (w + 2 * margin, h + 2 * margin)
     return np.clip(np.array(Image.fromarray(out, "F").resize(size, Image.LANCZOS, box=rect)), 0, 1).astype(np.float64)
 
 
-def _masks_on_target(masks: GroupMasks, crop_box: Box, side: int, margin: int = 0) -> GroupMasks:
-    s = side / crop_box.w
+def _masks_on_target(masks: GroupMasks, crop_box: Box, side, margin: int = 0) -> GroupMasks:
+    s = _wh(side)[0] / crop_box.w
     return GroupMasks(*(_mask_on_target(x, crop_box, side, margin)
                         for x in (masks.head, masks.front_hair, masks.back_hair)),
                       pivot=None if masks.pivot is None else
                       ((masks.pivot[0] - crop_box.x) * s + margin, (masks.pivot[1] - crop_box.y) * s + margin),
-                      hair=_mask_on_target(masks.hair, crop_box, side, margin))
+                      hair=_mask_on_target(masks.hair, crop_box, side, margin),
+                      skirt=_mask_on_target(masks.skirt, crop_box, side, margin))
 
 
 def write_groups(tdir: Path, m: dict, masks: GroupMasks, quantize: bool = False,
@@ -1291,7 +1374,11 @@ def write_groups(tdir: Path, m: dict, masks: GroupMasks, quantize: bool = False,
             save_png(p.rgba, tdir / f"{name}.png", quantize)
             follow = (hair_band_follow(int(name.rsplit("_", 1)[1]), max(HAIR_BAND_NAMES.index(n) + 1 for n in HAIR_BAND_NAMES if n in g.layers))
                       if name in HAIR_BAND_NAMES else GROUP_FOLLOW[name])
-            m["groups"].append({"name": name, "file": f"{name}.png", **p.box.to_dict(), "follow": follow})
+            entry = {"name": name, "file": f"{name}.png", **p.box.to_dict(), "follow": follow}
+            if name == "skirt":
+                entry["sway_deg"] = SKIRT_SWAY_DEG
+                entry["sway_pivot"] = {"x": round(p.x + p.rgba.shape[1] / 2, 2), "y": float(p.y)}
+            m["groups"].append(entry)
     m["head"] = {"pivot": {"x": g.pivot[0], "y": g.pivot[1]}, "jaw": g.jaw, "max_turn_deg": max_turn}
     m["bytes_total"] = sum((tdir / f).stat().st_size for f in manifest_files(m))
     (tdir / "manifest.json").write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
@@ -1383,21 +1470,24 @@ def group_set(set_dir: Path, masks: GroupMasks | None = None, face: Box | None =
     for f in sorted(set_dir.glob("*/manifest.json")):
         m = json.loads(f.read_text(encoding="utf-8"))
         side = m["canvas"]["width"]
+        size = (side, m["canvas"]["height"])
         target = m.get("target") or f.parent.name
         quantize = quantize_watch and str(target).startswith("watch")
         local, extended = GroupMasks(), None
         if face is not None:
-            crop_box = portrait_box(face)
+            # A full-body target says where its canvas lies in the source (source_box); the others are head and
+            # shoulders from the face box.
+            crop_box = Box.from_dict(m["source_box"]) if m.get("source_box") else portrait_box(face)
             margin = 0
             if portrait is not None:
                 base_t = load_rgba(f.parent / m["base"])
-                off = visible_difference(resize(crop(portrait, crop_box), (side, side)), base_t)
+                off = visible_difference(resize(crop(portrait, crop_box), size), base_t)
                 if off > PORTRAIT_MATCH_LEVELS and not quantize:
                     raise ValueError(f"{target}: the portrait and --face do not give this set's base "
                                      f"(they differ by {off} levels)")
                 margin = group_margin(side)
-                extended = extended_canvas(portrait, crop_box, side, base_t, margin)
-            local = _masks_on_target(masks, crop_box, side, margin)
+                extended = extended_canvas(portrait, crop_box, size, base_t, margin)
+            local = _masks_on_target(masks, crop_box, size, margin)
         out[target] = write_groups(f.parent, m, local, quantize, extended, hair_bands, max_turn)
     return out
 
@@ -1416,8 +1506,19 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
     cw, ch = canvas.get("width"), canvas.get("height")
     if not (isinstance(cw, int) and isinstance(ch, int) and cw > 0 and ch > 0):
         return p + ["canvas needs positive integer width and height"]
-    if m.get("target") in TARGETS and TARGETS[m["target"]] != cw:
-        p.append(f"target {m['target']} wants a {TARGETS[m['target']]} px canvas, got {cw}")
+    if m.get("target") in ALL_TARGETS and ALL_TARGETS[m["target"]] != cw:
+        p.append(f"target {m['target']} wants a {ALL_TARGETS[m['target']]} px canvas, got {cw}")
+    if m.get("target") in TARGETS and ch != cw:
+        p.append(f"target {m['target']} is square, got {cw}x{ch}")
+    fb_section = m.get("full_body")
+    if fb_section is not None:
+        keys = ("head_top_y", "waist_y", "feet_y")
+        if not (isinstance(fb_section, dict) and all(isinstance(fb_section.get(k), (int, float)) for k in keys)):
+            p.append("full_body needs head_top_y, waist_y and feet_y (canvas px)")
+        elif not 0 < fb_section["head_top_y"] < fb_section["waist_y"] < fb_section["feet_y"] <= ch:
+            p.append("full_body: 0 < head_top_y < waist_y < feet_y <= canvas height (room above her hair)")
+    elif m.get("target") in FULL_TARGETS:
+        p.append(f"target {m['target']} needs full_body")
     face = (m.get("regions") or {}).get("face")
     if face is not None:
         try:
@@ -1514,6 +1615,13 @@ def validate_manifest(m: dict, folder: Path | None = None) -> list[str]:
             follow = e.get("follow", GROUP_FOLLOW.get(e.get("name"), 0.5))
             if not (isinstance(follow, (int, float)) and 0 <= follow <= 2):
                 p.append(f"group {e.get('name')}: follow must be in [0, 2]")
+            if e.get("name") == "skirt":
+                sway, pv = e.get("sway_deg"), e.get("sway_pivot")
+                if not (isinstance(sway, (int, float)) and not isinstance(sway, bool) and 0 <= sway <= SKIRT_SWAY_MAX):
+                    p.append(f"group skirt: sway_deg must be in [0, {SKIRT_SWAY_MAX:g}]")
+                if pv is not None and not (isinstance(pv, dict) and all(isinstance(pv.get(k), (int, float))
+                                                                         for k in ("x", "y"))):
+                    p.append("group skirt: sway_pivot needs x and y (canvas px)")
         head = m.get("head")
         hp = (head or {}).get("pivot") if isinstance(head, dict) else None
         if not (isinstance(hp, dict) and all(isinstance(hp.get(k), (int, float)) for k in ("x", "y"))
@@ -1649,7 +1757,8 @@ def compare(dirs: list[Path]) -> list[dict]:
 
 
 def _group_command(args) -> int:
-    files = [f for f in (args.head_mask, args.front_hair_mask, args.back_hair_mask, args.hair_mask) if f is not None]
+    files = [f for f in (args.head_mask, args.front_hair_mask, args.back_hair_mask, args.hair_mask, args.skirt_mask)
+             if f is not None]
     problems = check_paths(files + ([args.portrait] if args.portrait else []), args.sets)
     face = None
     if args.face:
@@ -1672,7 +1781,7 @@ def _group_command(args) -> int:
     if not problems and files:
         loaded = {}
         for key, f in (("head", args.head_mask), ("front_hair", args.front_hair_mask),
-                       ("back_hair", args.back_hair_mask), ("hair", args.hair_mask)):
+                       ("back_hair", args.back_hair_mask), ("hair", args.hair_mask), ("skirt", args.skirt_mask)):
             if f is None:
                 continue
             with Image.open(f) as im:
@@ -1681,10 +1790,10 @@ def _group_command(args) -> int:
         if len({m.shape for m in loaded.values()}) > 1:
             problems.append("the mask files differ in size; each must be the portrait's size")
         masks = GroupMasks(loaded.get("head"), loaded.get("front_hair"), loaded.get("back_hair"), pivot,
-                           loaded.get("hair"))
+                           loaded.get("hair"), loaded.get("skirt"))
     portrait = load_rgba(args.portrait) if args.portrait and not problems else None
     if portrait is not None and any(m is not None and m.shape != portrait.shape[:2]
-                                    for m in (masks.head, masks.front_hair, masks.back_hair, masks.hair)):
+                                    for m in (masks.head, masks.front_hair, masks.back_hair, masks.hair, masks.skirt)):
         problems.append("a mask file is not the portrait's size")
     if not 0 < args.max_turn_deg <= MAX_TURN_LIMIT:
         problems.append(f"--max-turn-deg must be in (0, {MAX_TURN_LIMIT:g}]")
@@ -1748,6 +1857,8 @@ def main(argv: list[str] | None = None) -> int:
                    "also hold what the canvas cropped (the top of her hair), which shows when her head moves")
     g.add_argument("--hair-mask", type=Path, help="optional: long hair; what of it hangs below the head cut is "
                    "cut into --hair-bands bands that follow the head less the further down they hang")
+    g.add_argument("--skirt-mask", type=Path, help="optional, full-body sets: the skirt, cut as a layer that sways "
+                   "about its waistband (art/MANIFEST.md \"Full body\")")
     g.add_argument("--hair-bands", type=int, default=HAIR_BANDS, help=f"bands of long hair (0 to {HAIR_BANDS_MAX}, "
                    f"default {HAIR_BANDS}; {HAIR_BANDS_SUGGESTED} gives follow 0.8, 0.6, 0.4, 0.2). Check them on the art")
     g.add_argument("--max-turn-deg", type=float, default=MAX_TURN_DEG, help="head.max_turn_deg: the most her head "

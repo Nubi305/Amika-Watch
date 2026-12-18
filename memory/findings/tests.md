@@ -305,3 +305,18 @@ PocketReload.prepare has a 20 s loadBudget measured on the clock it is given. In
 `art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders` failed once in gate full36 with `AssertionError: {False: 0.047, True: 0.059}` (`assert 0.059 < (0.047 * 1.25)`). Run alone three times on the same tree it passed (1 passed in 28.12s, 26.95s, 33.61s). Treat a single failure of this wall-clock comparison under load as flaky until it repeats alone.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L44216 tool","ca86516d:L44264 tool"],"by":["claude-code"]} -->
+
+## F-tests-2700 restSnapshotMatchesTheCommittedOne fails after each body drawing change until the fixture is rewritten
+After any change to the body drawing, `restSnapshotMatchesTheCommittedOne` fails (AliveBodyTests.swift:230, Expectation failed: (Self → AliveBodyTests).sameWithin(...) (unverified)). Worked: write the SVG with AMIKA_BODY_PREVIEW=<path> (unverified) set, copy it over `AmikaCore/Tests/AmikaCoreTests/Fixtures/alive-body-rest.svg`, then rerun `swift test --filter AliveBodyTests`.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L256 tool","f14b39fe:L293 tool"],"by":["claude-code"]} -->
+
+## F-tests-2701 Editing sources while check_all runs makes that gate run invalid
+An AmikaCore source edit made while `bash .github/scripts/check_all.sh` was running made that run invalid. Fix: stop the run (TaskStop on task b9p1f03vf), run the targeted tests, then start a clean gate run.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L470 tool","f14b39fe:L476 agent","f14b39fe:L477 agent"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
+
+## F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file
+test_recall_through_the_bridge_is_recall_in_her_brain (amika-brain/tests/test_phone_turns_bridge.py, merged by the lead at 2197acc3) sends one turn and asserts the fact is settled at once. Under crisis-reach (d) a turn's learning waits for the next turn's crisis verdict, so it fails: "1 failed, 3895 passed, 2 skipped, 1 xfailed". Fix proposed (not applied; R-73501): send `Thanks.` as a second turn and assert settled with 2 turns and 2 facts, and 2 model calls. Patch: /tmp/claude-0/s/578307323653/scratchpad/phone_turns_bridge.patch.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14072 tool","169e526f:L14536 tool"],"by":["claude-code"]} -->

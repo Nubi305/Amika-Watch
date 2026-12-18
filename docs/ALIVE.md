@@ -53,6 +53,41 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
 - **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power or Reduce Motion while she speaks, otherwise paused.
 
+## Her full body (step 1 of docs/briefs/alive-body.md)
+
+Behind the switch "Show her full body" (FullBodySwitch, off by default until the person's verdict on the preview,
+docs/previews/alive-body-step1.png). AmikaCore draws her as one vector scene (VectorScene.swift, BodyFigure.swift):
+the bust's face shape for shape on a body with a skeleton (BodySkeleton), two-bone reach for arms and legs (TwoBone)
+and springs for twin tails, sleeves and skirt (BodySpring). AliveDirector's BodyLife puts a BodyPose in every
+AliveFrame: breath, weight shifts, idle fidgets in quiet states, a morning stretch, a sleepy late night (the hour is
+passed in, AliveConditions.hour), leaning in while the person speaks, and `attend(x:y:at:)` for a touch (wired to
+gestures in step 2). `AliveConditions.care` (a flagged turn) keeps her body still and soft: no fidget, stretch,
+weight shift or touch glance, only breath and blinks (the app sets it in step 2). Shared/AliveBodyView.swift draws the scene in a Canvas at 60 fps (bodyFrameInterval); calm
+conditions give the body at rest. Framings: BodyFraming.headAndShoulders (the Watch, step 3), .threeQuarter (iPhone
+Home), .full (the Mac); AliveBodyTests checks her head is inside each one, and her hands where they show. Research:
+docs/research/ALIVE_BODY_2026-12.md.
+
+### Her painted full body (step 2)
+
+The person's verdict on the vector preview ("This looks like a third grader") and their approval of a painted full
+body, relayed by the lead: the full body is now a raster pack target, `phone-full` (art/MANIFEST.md "Full body"). The
+art tool frames her head to toe on a tall canvas (`alive.full_body_box`), writes `full_body` (head top, waist, feet)
+and can cut a swaying `skirt` group. AmikaCore: `AliveManifest.fullBody`, `torsoStretch` (a quarter of the breath,
+above the waist), `neckRise` from the waist, `placement(for:frame:)` (the skirt turns with `BodyPose.skirtSwing`),
+`PhoneHomeLayout.fullBodyFrame` (inside the screen at every iPhone size). The apps: `AliveArtLibrary.fullBody`,
+`AliveComposite` draws the body in two halves meeting at the waist, `AliveBodyView` shows the pack when it is there.
+Arms do not move yet (they need pre-rendered clips).
+
+### Her own art on the full body (decision D-2701)
+
+The person's verdict on the step-1 preview: the drawn body is not her. Her likeness comes only from the private art
+pack (D-009), so the pack's manifest can now carry `body` (art/MANIFEST.md "Body"): her joints on the canvas and her
+parts (tails, legs, skirt, torso, arms, hands, head). `BodyJoints.posed` (AmikaCore BodyRig.swift) gives the joints
+the vector body is drawn with; `AliveManifest.BodyRig.transform` turns, stretches and moves each part with its bone,
+the head and torso exactly as the drawn ones; `bodyDrawList` puts the face patches on the head. `AliveBodyView`
+draws that list when the pack has a body and every image is there, else the vector body. `art/bodyrig.py` cuts one
+standing picture plus its joints into the parts. Tested on made-up rigs and drawn stick figures only.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

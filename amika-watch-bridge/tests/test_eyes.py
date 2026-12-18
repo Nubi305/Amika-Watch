@@ -794,3 +794,22 @@ def test_someone_elses_words_in_a_tools_arguments_hold_that_call_but_start_no_ca
     assert "Shall I send it?" in held["text"]
     eyes_client.post("/talk", json=body("yes"), headers=auth)
     assert sent(eyes_client) == [("x", "post", "see you at the match", "")]
+
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_a_turn_web_eyes_answers_never_reaches_her_brain_and_gets_no_learn_verdict(make_client, auth, tmp_path, route):
+    """crisis-reach (d) on the merged lead: the learn verdict is for a turn her brain gets; a search it never sees
+    must not be settled to it. The ordinary turn after it is, and is the only one."""
+    from test_learn_verdict import SettleBrain, StreamingSettleBrain, talk
+
+    brain = (StreamingSettleBrain if route == "/talk/stream" else SettleBrain)()
+    client = make_client(openamika=brain)
+    state = client.app.state.ctx.state
+    install(state, fake_parts(tmp_path, browser=FakeBrowser(SOCIAL_PAGES), search=FakeSearch()), client.app.state.ctx.storage,
+            client.app.state.ctx.now)
+    with client:
+        looked = talk(client, "Look for night trains to Southmere", auth, route=route)
+        assert looked["eyes"] and brain.ids == []
+        talk(client, "My dog is called Max.", auth, route=route)
+        settled = brain.wait_settled(1)
+        assert [v for v, _ in settled] == brain.ids and len(brain.ids) == 1

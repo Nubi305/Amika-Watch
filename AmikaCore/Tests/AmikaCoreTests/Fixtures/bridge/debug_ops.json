@@ -7,6 +7,11 @@
   "capabilities": [
     "export"
   ],
+  "crisis_verdicts": {
+    "clear": 0,
+    "flagged": 0,
+    "no_id": 0
+  },
   "errors_24h": 0,
   "gmail": "not_connected",
   "gpu": {

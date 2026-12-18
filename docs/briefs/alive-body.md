@@ -74,3 +74,40 @@ not code (R-017); note each licence. Nothing proprietary or paid is bundled (no 
 
 Her voice, her brain, the soul and errands work (other workers), raster art packs and image models. Free and open
 only (R-001). Made-up test data only; they/them for the person in comments and docs (R-2201).
+
+## Step 1b: the person's verdict (2026-12-16), and what waits on the lead
+
+The person, on the step-1 preview: "the designs you are using for her is not the original designs that I want
+supposed to look like my girlfriend", then: "Let's do what you think is best to make it look realistic ... being
+realistic and could actually do task and be interactive". Decision D-2701: her real likeness comes from the private
+art pack (D-009); the worker never sees it. Done on this branch, tested on Linux with made-up data only:
+
+- `body` in the manifest (art/MANIFEST.md "Body"), validated; `BodyJoints`, `AliveManifest.BodyRig` and
+  `bodyDrawList` in AmikaCore (BodyRig.swift, BodyRigTests); `AliveBodyView` draws her art when the pack has a body.
+- `art/bodyrig.py`: one standing, front-facing, background-free picture plus a joints JSON in, parts and the `body`
+  section out (art/test_bodyrig.py on stick figures).
+
+Waits on the lead or the person's PC (private, never in git, never shown to the worker):
+1. Generate one full-body image of her with the private pipeline (art/generate.py with the reference and
+   IP-Adapter; prompt with "full body, standing, facing viewer, straight-on, arms at sides, white background"),
+   remove the background (alive.matte_white), and show only that image to the person for a yes or no.
+2. Place her joints on it (art/MANIFEST.md "Body" lists them) and run `art/bodyrig.py --manifest` on the phone
+   pack, then install the pack as today.
+3. Compile at this branch's sha; the UI tests AliveBodyUITests run with the drawn body (no art in CI).
+
+## Step 2 (the lead, 2026-12-17): her painted full body from a raster pack
+
+The person on the vector preview: "This looks like a third grader"; they approved a painted full body (private art
+the lead makes; the worker never sees it, D-009). Done on this branch:
+
+1. art/alive.py: target `phone-full` (tall canvas, aspect from the figure, margin above the hair), `full_body`,
+   optional `skirt` group with `sway_deg` and `sway_pivot`; `validate_manifest` and AmikaCore `AliveManifest` accept
+   it; old packs unchanged. art/standin.py `--full-body`. Tests: art/test_full_body.py (a drawn stand-in figure).
+2. AmikaCore and apps: the pack drawn whole on Home (aspect fit inside the screen) and the Mac window; the Watch keeps
+   its bust targets. Breathing stretches her above the waist, the head turns (max_turn_deg), hair bands lag, the
+   skirt sways with the body's spring; Reduce Motion and Low Power near-still. Tests: AliveFullBodyTests.
+3. Not done here: the stand-in render itself (it needs the model on a GPU: not measured); a snapshot of a real pack
+   on the simulator (needs the private pack and the Compile).
+
+Waits on the lead: build the private `phone-full` pack (standing, head to toe; `--skirt-mask` and `--hair-bands` as
+the art needs), install it, and dispatch the Compile at this branch's sha.

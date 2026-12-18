@@ -268,13 +268,15 @@ class Client:
         return [name for name, _ in self.events]
 
     def say(self, text: str, turn_id: str, context: str = "", wait: bool = True, keep: bool = True,
-            image: Optional[str] = None, **fields) -> list[tuple[str, dict]]:
+            image: Optional[str] = None, verdict_id: Optional[str] = None, **fields) -> list[tuple[str, dict]]:
         """One whole turn as the Bridge runs it: message, wait for `end`, then protect and speech_done. `image`: a
-        Look's photo (base64 JPEG)."""
+        Look's photo (base64 JPEG). `verdict_id`: the Bridge's crisis verdict follows for this turn (D-469)."""
         self.events.clear(); self.times.clear(); self.ended.clear()
         message = {"text": text, "turn_id": turn_id, "context": context, "channel": "voice", "voice": True}
         if image is not None:
             message["image"] = image
+        if verdict_id is not None:
+            message["verdict_id"] = verdict_id
         message.update(fields)  # more of what the Bridge sends (person_turn)
         self.sio.emit("message", message)
         if wait:
