@@ -60,10 +60,11 @@ Connect a Socket.IO client to `http://127.0.0.1:5202` (transport `websocket`). T
 
 | Event | Payload | Notes |
 |---|---|---|
-| `message` | `{text, turn_id, context, channel, voice}` | `context`: free text woven into her prompt for this turn (`_with_round_context`). `channel`: `""` = he is at home talking to her; `"discord"`/`"telegram"` = text on her phone. `voice: false` = reply will be read, not spoken. A new `message` cancels any unprotected generation in flight (that is the only cancel). |
+| `message` | `{text, turn_id, context, channel, voice}` | `context`: free text woven into her prompt for this turn (`_with_round_context`). `channel`: `""` = he is at home talking to her; `"discord"`/`"telegram"` = text on her phone. `voice: false` = reply will be read, not spoken. A new `message` cancels any unprotected generation in flight (that is the only cancel). `verdict_id` (optional, amika-brain only): the Bridge's crisis verdict for this turn follows as `settle`. |
 | `protect` | `{}` (ack `{ok}`) | Send when her reply **starts playing**; keeps the turn in history. |
 | `speech_done` | `{turn_id}` | Send when her reply **finished playing**; only then does the brain archive the turn into long-term memory. |
 | `inject` | `{text, turn_id?, context?}` | A note that makes her speak first (not needed in v1). |
+| `settle` | `{verdict_id, flagged}` (ack `{ok}`) | amika-brain only (crisis-reach (d), D-469; `bridge/crisis.py` `LearnVerdict`): the crisis verdict for a turn whose `message` carried the optional field `verdict_id` (sent only to amika-brain; another brain ignores the field). She learns from that turn only once it and the next turn settle clear, or 10 minutes pass with no flag on the next turn; a missing `flagged` counts as true; none within 30 s counts as flagged. OpenAmika has no such event and ignores it. |
 
 **Brain → client** (all carry `turn_id`): `begin` · `surface_chunk {text}` · `surface_done {mode, reply, tone, recall, raw}`
 · `deep_chunk {text}` · `deep_done {speech, raw}` · `error {message}` · `end`.
