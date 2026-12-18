@@ -40,3 +40,8 @@ iphone-cli (iph) v0.1.17 has full control of an unlocked phone (taps, typing, Ho
 iph's paths (src/paths.rs) read IPH_STATE_DIR (sockets, logs, operation record) and IPH_CONFIG_DIR (config.toml, personal scripts). The daemon spawned by iph inherits these, so tests point both at a temp folder. Diagnose lists both names.
 
 <!-- librarian {"since":"2026-12-18","evidence":["6c362383:L823 tool","6c362383:L826 agent","6c362383:L831 tool"],"by":["claude-code"]} -->
+
+## F-tests-3300 .github/scripts/checkall.sh step tools pytest (line 51) now also runs…
+`.github/scripts/check_all.sh` step `tools pytest` (line 51) now also runs `tools/device/test_install_script.py`. The install script's header says 'no sudo', so its no-sudo and no-PATH checks read code lines only (the printed next steps and comments are excluded).
+
+<!-- librarian {"since":"2026-12-18","evidence":["6c362383:L932 agent","6c362383:L938 tool","6c362383:L943 agent","6c362383:L951 agent"],"by":["claude-code"]} -->
