@@ -19,6 +19,25 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 - Tested in AmikaCore with made-up reminders, snoozes across both clock changes included. Not measured: delivery
   timing on a real iPhone, the Watch's mirror of the notification and its buttons.
 
+### Her morning, in one line (docs/briefs/remind-me.md, item 2)
+- Her morning line now carries the day after it, built by rules with no words added to her prompt: the day's events
+  ("Today: the dentist at 9:30 and team lunch at 1, and 2 more."), how many reminders are due, the weather only when
+  it matters (rain, snow, freezing, hot) and list items. Under 30 words in all. Only from the tools the person turned
+  on (calendar, reminders, weather with location already allowed). Nothing extra in a care episode.
+
+### Time to leave (docs/briefs/remind-me.md, item 3)
+- For a calendar event with a place in the next 3 hours, a nudge at travel time plus 10 minutes ("Leave in 10 to be at
+  the dentist by 3."), from MapKit's ETA, re-checked once 30 minutes before it rings. Only with the calendar, places
+  and location all on. Tested with a made-up ETA source. Not measured: live MapKit ETAs; the re-check runs only when
+  the app comes to the front.
+
+### She asks how it went (docs/briefs/remind-me.md, item 4)
+- For a reminder to do something that rang and that they never closed, she may ask once at her evening slot, at least
+  2 hours after it rang: "Did you get milk?". A fixed line, no model. At most one a day, within the day's cap of 2 and
+  never displacing a line. Never in a care episode or after they asked for space, never about anything they closed
+  (Done, a snooze, a move) or cancelled. A close before it rings takes it back; their next turn after it rang answers
+  it and closes the reminder.
+
 ### Her weight and gestures (docs/briefs/alive-body.md, step 5)
 - She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight
   leg, the other knee bent and her shoulders tilted the other way.

@@ -1,0 +1,74 @@
+---
+title: Notes from branch claude/v15-remind-me
+type: branch-notes
+branch: claude/v15-remind-me
+---
+# Notes from branch `claude/v15-remind-me`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-3700 remind-me step 1: her reminder line is built at booking in AmikaCore; the Bridge-to-Watch reminder keeps 'Reminder: x'
+ReminderPlan.hers (AmikaCore RemindMe.swift) writes her line from fixed templates when PhoneHands books a reminder: title Amika, time-sensitive, plain in a care episode (pending ones rewritten plain on a flag), the words hidden by the Lock Screen switch (HerReminder.wordsKey: show/hide, unset follows iOS Show Previews; Keep her words off the locked screen wins). The needs-you reminder category now offers Done, In 10 minutes (NeedsYouAnswer.Later.inTenMinutes), Tonight (thisEvening), Tomorrow morning; laterAction is still routed for older notifications. A tap routes to .reminderOpened and RemindMeContext lets the next turn move ('push it to 8') or close ('done') the fired reminder; a flagged turn books nothing. The picture comes only from an imported art pack (PhoneHerPicture, the bust's base). Rejected: changing ReminderPlan.notification for the Bridge-to-Watch path (its wording is in the day-in-life fixture); a Python port (the line lives only in AmikaCore on the iPhone path).
+Why: No model at fire time (brief); the day-in-life fixture records the Bridge path's wording, and that path only runs with t
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3701 remind-me step 2: her morning line gets rule-built facts after it, never a second line
+Decision: ReminderPlan-style facts (today's first two events and a count, reminders due today, and weather only when it changes plans) are added after speaks-first's one morning line by AmikaCore MorningDay. The morning line is still written by her mind. Facts come only from switches that are on; a tool that is off contributes nothing. Nothing runs at fire time.
+Why: not stated beyond the file comment: "never a second line" and "AGENT.md: a tool that is off contributes nothing".
+Rejected: a second morning message.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L687 agent","9c526a77:L760 agent","9c526a77:L767 agent"],"by":["claude-code"]} -->
+
+## D-3702 remind-me step 3: leave-time nudges are planned at app foreground, with one re-check 30 minutes before due
+Decision: for a calendar event with an address (places and location on), one notification at travel time plus 10 minutes, ETA from MapKit when the event is within 3 hours. It is planned each time the app comes to the front and when the calendar changes. Nothing runs in the background; the one re-check is 30 minutes before due. Delete All clears what is kept (PhoneLeaveTime.wipe).
+Why: the file comment in PhoneLeaveTime.swift: "nothing runs in the background, so the one re-check (30 min...".
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L794 agent","9c526a77:L822 agent","9c526a77:L851 agent"],"by":["claude-code"]} -->
+
+## F-build-3700 swift build --build-tests fails if a source file is edited while the build runs
+Tried: edited AmikaCore/Tests/AmikaCoreTests/NeedsYouTests.swift while a background `swift build --build-tests` was running. Error: "error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/NeedsYouTests.swift' was modified during the build" (EXIT 1). Fix: run the build again with no edits in flight.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L326 tool"],"by":["claude-code"]} -->
+
+## F-build-3701 A #expect that calls a mutating member on a value inside a closure fails to build
+Tried: `#expect(list.moved(id, now: tapped))` in RemindMeTests. Error: "macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable". Fix: call the mutating member into a `let` first, then `#expect(first)`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L337 tool","9c526a77:L342 agent"],"by":["claude-code"]} -->
+
+## F-tests-3700 Some AmikaCore and phone-turn tests read PhoneHands.swift as source and pin exact lines
+RouteMirrorTests (Tests/AmikaPhoneTurnTests), HandsMeansCareTests, HandsRound4Tests and HandsTruthTests (Tests/AmikaCoreTests) check the text of AmikaPhone/Services/PhoneHands.swift, e.g. `turnBegins() { slot.began(); after.began(); agentHeld.began() }` and the onFlagged hooks. Adding a line there (remindContext.began()) failed them: "Expectation failed: try Self.source("AmikaPhone/Services/PhoneHands.s...". Fix: change the pinned lines in those four test files in the same commit. Check with `swift test --skip-build` after any PhoneHands.swift edit.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L535 tool","9c526a77:L539 agent","9c526a77:L547 agent","9c526a77:L552 agent"],"by":["claude-code"]} -->
+
+## F-tools-3700 A chained sleep longer than the Bash limit is blocked (not every chained sleep)
+Replaces F-tools-2502.
+
+Some chained sleeps are refused by the Bash tool: `sleep 400; tail -5 <task output file>` was refused with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." But chained sleeps of 60, 110, 115, 240, 280, 290 and 295 s followed by tail or grep ran normally in the remind-me session (L324, L501 to L528). The 240 s call at L490 was moved to the background after the 120 s timeout. So the block is not for every chained sleep. Safe way to wait: a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L324 agent","9c526a77:L490 tool","9c526a77:L501 agent","9c526a77:L528 agent"],"by":["claude-code"]} -->
+
+## F-tools-3701 Full check_all.sh run takes about 30 minutes on this Linux PC
+check_all.sh ran from about L458 to its EXIT line at L530 (its AmikaCore swift test step was about 140 s of that). Waits were chained sleeps of 60 to 295 s with grep or tail. Final lines in the log: "FAILED: AmikaCore swift test" on the first run (RouteMirrorTests source pin, see the tests finding); the second run on the fix passed 3627 tests with 1 known issue.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L458 agent","9c526a77:L530 tool","9c526a77:L534 agent","9c526a77:L866 agent"],"by":["claude-code"]} -->
+
+## F-tools-3702 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2503.
+
+**Retired 2026-12-19:** Duplicate of F-tools-2502 with the same contradictory claim; the corrected body is kept there.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["claude-code"]} -->
+
+## F-tools-3703 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+**Retired 2026-12-19:** Duplicate of F-tools-2502 with the same contradictory claim; the corrected body is kept there.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["claude-code"]} -->
+
+## D-3703 remind-me item 4: how-it-went asks ride speaks-first's .asked slot, on by default, fixed line
+HowItWent (AmikaCore) picks one fired, unclosed deed reminder (NeedsYouList.closedReminder: Done, snooze, move) rung within 36 h and plans a .asked slot at 18:10 at least 2 h after it rang, fixed line 'Did you get milk?' (no model). decide(howItWent:) books it only where hersOn < dailyCap, never displacing; care hold, space ask and Mac counting return before it. One a day (no other howitwent booking that day); thread key remind:<booking> so askedKeys make it once ever. stale() cancels a booked ask when the reminder is closed (PhoneNeedsYou.answer and writeAhead); answered() closes the reminder on their next unflagged turn within 12 h after it rang (PhoneNeedsYou.turnEnded). On by default; the lead may want it under SpeaksFirstAskBacks.enabledDefault instead.
+Why: The brief asks for it through the existing follow-up machinery; her event lines and SpeaksFirstAskBacks are off by defau
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

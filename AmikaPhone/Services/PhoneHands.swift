@@ -66,7 +66,7 @@ final class PhoneHands {
 
     /// How her reminder's line is written now: plain in a care episode; without their words when the switch (or
     /// "Keep her words off the locked screen", or iOS's Show Previews with the switch unset) hides them.
-    private func herStyle(now: Date) async -> HerReminder.Style {
+    func herStyle(now: Date) async -> HerReminder.Style {
         let defaults = UserDefaults.standard
         let previews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting
         let hide = HerReminder.hidesWords(setting: defaults.string(forKey: HerReminder.wordsKey),

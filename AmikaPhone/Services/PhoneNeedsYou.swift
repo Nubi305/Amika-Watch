@@ -123,6 +123,15 @@ final class PhoneNeedsYou {
         if said != nil { askedAbove = nil }  // a turn was sent: Tell her's question goes from above the field
         guard let said, let reply else { return refresh(now: now) }
         let flagged = care != nil || flaggedTurns.contains(id)
+        // remind-me item 4: their turn after her "Did you get the milk?" rang is the answer; the reminder closes.
+        if !flagged, !deleting {
+            let ledger = SpeaksFirstPhone.book.ledger
+            var closedAny = false
+            for booking in HowItWent.answered(ledger: ledger, turnAt: now, closed: list.closedReminder) {
+                closedAny = list.answeredAsk(booking, now: now) || closedAny
+            }
+            if closedAny { save(now: now) }
+        }
         if NeedsYouDidNotKnow.lists(said: said, reply: reply, flagged: flagged, deleting: deleting) {
             list.didNotKnow(turn: id, question: said, now: now, lastFlagged: lastFlagged)
         }
@@ -137,6 +146,9 @@ final class PhoneNeedsYou {
         let before = list  // a value: Later that iOS does not take puts the item back as it was
         let effect = list.answer(id, answer, now: now, timeZone: .current)
         save(now: now)
+        // remind-me item 4: a reminder closed now is never asked about; an ask already booked for it goes.
+        SpeaksFirstPhone.book.cancel(HowItWent.stale(ledger: SpeaksFirstPhone.book.ledger, now: now, closed: list.closedReminder),
+                                     now: now)
         switch effect {
         case .none:
             break

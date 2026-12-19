@@ -489,7 +489,8 @@ public enum SpeaksFirstPlan {
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                               thread: SpeaksFirstThread?, macCounts: Bool, eventLines: Bool = eventLinesDefault,
                               afterFlag: SpeaksFirstAfterFlag = .nothing, spaceAsked: Bool = false,
-                              eventDays: [String] = [], asksOn: Bool = SpeaksFirstAskBacks.enabledDefault) -> SpeaksFirstDecision {
+                              eventDays: [String] = [], asksOn: Bool = SpeaksFirstAskBacks.enabledDefault,
+                              howItWent: SpeaksFirstSlot? = nil) -> SpeaksFirstDecision {
         if ledger.careHold {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
@@ -533,6 +534,14 @@ public enum SpeaksFirstPlan {
                     planned.bookings.removeAll { mine.contains($0.identifier) }
                 }
             }
+        }
+        // remind-me item 4 (HowItWent): one ask about a reminder they set, only where the day has room (it never
+        // displaces a line of hers or an asked follow-up), at most one a day (HowItWent.slot).
+        if let slot = howItWent, slot.fireDate > now, !planned.bookings.contains(where: { $0.identifier == slot.identifier }),
+           planned.hersOn(slot.fireDate, calendar: calendar) < dailyCap {
+            asked.append(slot)
+            planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .asked, fireDate: slot.fireDate, hers: true,
+                                            threadKey: slot.thread?.key), now: now)
         }
         // Closed (F-rules-01): with her event lines off, nothing of hers but the check-in above is booked, and a line
         // an earlier build booked about a thing of theirs is taken back.

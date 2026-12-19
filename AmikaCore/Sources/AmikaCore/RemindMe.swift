@@ -236,6 +236,12 @@ extension NeedsYouList {
         return true
     }
 
+    /// remind-me item 4: their answer to her "Did you …?" closes the reminder booked as `bookingId` (its listed item).
+    public mutating func answeredAsk(_ bookingId: String, now: Date) -> Bool {
+        guard let id = items.first(where: { $0.id.hasPrefix("reminder:\(bookingId):") })?.id else { return false }
+        return moved(id, now: now)
+    }
+
     /// Whether the reminder booked as `bookingId` was closed (Done, a snooze, a move): she never asks about it.
     public func closedReminder(_ bookingId: String) -> Bool {
         answered.keys.contains { $0.hasPrefix("reminder:\(bookingId):") }
