@@ -6,6 +6,22 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Reminders that land: four strengths (docs/research/REPO_SWEEP_2026-12.md, idea #3)
+- A reminder's strength comes from the person's own words, and the strength words are taken out of what she reminds
+  them of. Gentle (plain words): her notification with Done and the snoozes. Firm ("with a countdown"): a Live
+  Activity counts down on the Lock Screen and in the Dynamic Island from 15 minutes before, with Done and Snooze 10 min
+  as interactive App Intents. Urgent, only when they ask for it ("make it an alarm", "even if I'm on silent"): an
+  AlarmKit alarm that rings through Silent and Focus. Persistent ("keep reminding me until I do it", "every 20
+  minutes"): her notification comes back every 5–30 minutes (10 by default), at most 6 times, until it is marked done;
+  Done, a snooze, a move or their answer to her ask takes the rest back. Her "Okay" says how it will land.
+- A tap on the countdown is saved in the App Group first, then answered through her needs-you list; a Done is never
+  rolled back (a reminder marked done before it was due stays done when it comes due).
+- The Watch's outbox: her needs-you list and reminders set on the wrist that cannot reach the Watch wait (the newest
+  50, up to 24 hours; a newer list replaces an older one) and go when the Watch is back in reach. Delete All empties it.
+- Not measured: the countdown, the taps from a locked phone, the alarm through Silent and Focus and the outbox's
+  delivery on a real iPhone and Watch. A firm countdown further off than 15 minutes starts when the app is next in
+  front (ActivityKit starts one only then); the Home Screen widget has no Done button yet.
+
 ### One gate for everything she says first (docs/research/REPO_SWEEP_2026-12.md, idea #4)
 - Her morning line, follow-ups, the "Did you …?" ask and leave-time nudges all pass one gate in code before they are
   booked. Quiet hours are start-inclusive and end-exclusive, overnight, on the local wall clock (both clock changes

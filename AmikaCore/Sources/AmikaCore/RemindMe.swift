@@ -186,7 +186,7 @@ public struct RemindMeContext: Sendable, Equatable {
         guard let phrase = Self.moveVerb.search(said)?.group(1) ?? Self.againAt.search(said)?.group(1),
               let at = Self.time(phrase.trimmingCharacters(in: .whitespaces), clock: clock) else { return nil }
         let again = HandsBooking(id: booking.id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: booking.text,
-                                 name: booking.name)
+                                 name: booking.name, strength: booking.strength, every: booking.every)
         return .move(again, line: Self.movedLine(again, clock: clock))
     }
 

@@ -338,7 +338,8 @@ final class PhoneHands {
     /// .booked once it is booked: never her "Okay" for something that will not ring.
     private func book(_ booking: HandsBooking) async -> Booked {
         let booked: Booked
-        if booking.kind != .reminder, let alarms = PhoneHandsAlarms.available {
+        // research idea #3: an urgent reminder (they asked for alarm strength) rings through AlarmKit, like an alarm
+        if booking.rings, let alarms = PhoneHandsAlarms.available {
             switch await alarms.schedule(booking) {
             case true?: booked = .booked
             case false?: booked = .notAllowed
@@ -381,7 +382,11 @@ final class PhoneHands {
             return took
         }
         switch answer {
-        case true?: return .booked
+        case true?:
+            // research idea #3: a persistent reminder comes back until it is marked done (capped); Done takes them back
+            for again in booking.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: tag, picture: nil) }
+            if booking.strength == .firm { PhoneReminderCountdown.start(booking, now: Date()) }
+            return .booked
         case false?: return .refused
         case nil:
             wait.giveUp()
@@ -392,10 +397,11 @@ final class PhoneHands {
 
     /// Cancels them; returns those the system refused to cancel, which stay set and in her list (round 28).
     private func cancel(_ bookings: [HandsBooking]) async -> [HandsBooking] {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: bookings.map(\.notificationId))
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: bookings.flatMap(\.allNotificationIds))
+        for booking in bookings { PhoneReminderCountdown.end(booking.id) }
         var refused: [HandsBooking] = []
         if let alarms = PhoneHandsAlarms.available {
-            for booking in bookings where booking.kind != .reminder && !alarms.cancel(booking) { refused.append(booking) }
+            for booking in bookings where booking.rings && !alarms.cancel(booking) { refused.append(booking) }
         }
         ledger.remove(ids: Set(bookings.map(\.id)).subtracting(refused.map(\.id)))
         save()
@@ -432,8 +438,42 @@ final class PhoneHands {
         PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line, wipes: wipes)
     }
 
+    /// research idea #3: a persistent reminder they closed (Done, a snooze, a move, their answer to her ask) stops coming
+    /// back: its follow-ups go, pending and delivered. The close is saved first (NeedsYouList); this only takes back.
+    func stopFollowUps(closed: (String) -> Bool, now: Date = Date()) {
+        let ids = ledger.fired(now: now).filter { !$0.followUpIds.isEmpty && closed($0.id) }.flatMap(\.followUpIds)
+        guard !ids.isEmpty else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+        PhoneReminderCountdown.endAll(closed: closed)
+    }
+
     /// needs-you: the reminders whose time passed, still in the ledger (HandsLedger.fired), read when the list is read.
-    func firedReminders(now: Date) -> [HandsBooking] { ledger.fired(now: now) }
+    /// research idea #3: one marked done on the Lock Screen before it was due stays done (a Done is never rolled back).
+    func firedReminders(now: Date) -> [HandsBooking] { ledger.fired(now: now).filter { !ReminderTapStore.isDone($0.id) } }
+
+    /// research idea #3: a Done or Snooze tapped on the Lock Screen countdown (saved first, ReminderTapStore). Due: it is
+    /// answered in her needs-you list, as from its notification. Not yet due: Done takes it back; Snooze moves it 10
+    /// minutes later through `book` (the same id replaces it; not taken by iOS, it stays as it was).
+    func tapped(_ tap: ReminderTap, now: Date = Date()) async {
+        if let fired = ledger.fired(now: now).last(where: { $0.id == tap.bookingId }) {
+            let item = NeedsYouList.reminderId(fired)
+            await PhoneNeedsYou.shared.answer(item, tap.action == .done ? .done : .later(.inTenMinutes), now: now)
+        } else if let booking = ledger.pending(now: now).first(where: { $0.id == tap.bookingId }) {
+            switch tap.action {
+            case .done:
+                _ = await cancel([booking])
+            case .snooze:
+                var later = booking
+                later.fireAt = booking.fireAt + 10 * 60
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.followUpIds)
+                if await book(later) != .booked, !booking.followUpIds.isEmpty {
+                    _ = await book(booking)  // its follow-ups back as they were
+                }
+            }
+        }
+    }
 
     /// needs-you's Later: the fired reminder `source` booked again at `at`, through `book` and the ledger (the same
     /// path as any reminder she books). False when it is not among the fired ones or iOS did not take it.
@@ -454,7 +494,7 @@ final class PhoneHands {
     func wipe() -> String? {
         var kept: [HandsBooking] = []
         if let alarms = PhoneHandsAlarms.available {
-            for booking in ledger.items where booking.kind != .reminder && !alarms.cancel(booking) { kept.append(booking) }
+            for booking in ledger.items where booking.rings && !alarms.cancel(booking) { kept.append(booking) }
         }
         ledger = HandsLedger()
         for booking in kept { ledger.add(booking, now: Date()) }
@@ -465,6 +505,7 @@ final class PhoneHands {
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         remindContext.forget()  // remind-me: nor the reminder they opened
+        PhoneReminderCountdown.wipe()  // research idea #3: nor a countdown or a Lock Screen tap
         outcomes = HandsOutcomes()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()

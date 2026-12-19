@@ -129,6 +129,7 @@ final class PhoneConnectivityManager: NSObject {
         // with its reason and closes the turn as not delivered.
         if let drop = PocketDelivery.drop(activated: session.activationState == .activated, reachable: session.isReachable) {
             AmikaLog.link.debug("not sent (\(drop.rawValue, privacy: .public)): \(type, privacy: .public)")
+            outboxKeep(message)  // research idea #3: what is still true later waits for the Watch (WatchOutbox)
             PhonePocket.shared.dropped(message, drop)
             sendWholeTextIfDue(after: message, activated: session.activationState == .activated)
             return
@@ -269,8 +270,29 @@ final class PhoneConnectivityManager: NSObject {
         onMessage?(message)
     }
 
+    /// research idea #3: the Watch's outbox (AmikaCore WatchOutbox), kept in the app's defaults across launches.
+    private func outboxKeep(_ message: WCMessage) {
+        guard let key = WatchOutbox.key(for: message), let payload = WatchOutbox.payload(message) else { return }
+        var box = WatchOutbox.read(UserDefaults.standard.data(forKey: WatchOutbox.storageKey))
+        box.keep(key: key, payload: payload, now: Date())
+        UserDefaults.standard.set(box.encoded, forKey: WatchOutbox.storageKey)
+    }
+
+    /// The Watch is back in reach: what waited goes, oldest first (older than a day goes nowhere).
+    private func outboxFlush() {
+        var box = WatchOutbox.read(UserDefaults.standard.data(forKey: WatchOutbox.storageKey))
+        guard !box.isEmpty else { return }
+        let due = box.flush(now: Date())
+        UserDefaults.standard.removeObject(forKey: WatchOutbox.storageKey)
+        for payload in due { if let message = WatchOutbox.message(payload) { send(message) } }
+    }
+
+    /// Delete All: nothing waits for the Watch.
+    func outboxWipe() { UserDefaults.standard.removeObject(forKey: WatchOutbox.storageKey) }
+
     fileprivate func reachability(_ reachable: Bool) {
         watchReachable = reachable
+        if reachable { outboxFlush() }
         onWatchReachability?(reachable)
         if linkStatus.reachable != reachable {
             linkStatus.reachable = reachable

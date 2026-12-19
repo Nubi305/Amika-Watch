@@ -90,7 +90,8 @@ final class PhoneHandsUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         XCTAssertTrue(banner.exists, "her reminder's notification was not delivered")
-        XCTAssertTrue(banner.label.contains("It's "), "the notification must be her line: \(banner.label)")
+        // Her line opens with the time in one of her ways ("It's 8:56.", "Hey, it's 1:51."; HerReminder.Style)
+        XCTAssertTrue(banner.label.lowercased().contains("it's "), "the notification must be her line: \(banner.label)")
         XCTAssertFalse(banner.label.contains("Reminder: "), "the old plain wording must not come back")
     }
 
@@ -103,6 +104,7 @@ final class PhoneHandsUITests: XCTestCase {
 
         send(app, "remind me at 7 to water the ferns")
         XCTAssertTrue(waitFor(app, "to water the ferns.", timeout: 20), "the reminder was not booked")
+        screenshot(app, "phone-hands-undo-line")  // her line as it showed, before the Undo is looked for
         let undo = element(app, "handsUndo")
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "no Undo button beside her line")
         screenshot(app, "phone-hands-undo-button")

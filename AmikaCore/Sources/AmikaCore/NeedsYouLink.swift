@@ -162,6 +162,6 @@ extension NeedsYouList {
     public static func rebooked(source: String, at: TimeInterval, fired: [HandsBooking], now: Date) -> HandsBooking? {
         guard at > now.timeIntervalSince1970,
               let b = fired.last(where: { $0.id == source && $0.kind == .reminder }) else { return nil }
-        return HandsBooking(id: b.id, kind: .reminder, fireAt: at, text: b.text, name: b.name)
+        return HandsBooking(id: b.id, kind: .reminder, fireAt: at, text: b.text, name: b.name, strength: b.strength, every: b.every)
     }
 }

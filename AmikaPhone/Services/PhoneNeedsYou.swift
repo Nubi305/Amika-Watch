@@ -131,6 +131,7 @@ final class PhoneNeedsYou {
                 closedAny = list.answeredAsk(booking, now: now) || closedAny
             }
             if closedAny { save(now: now) }
+            PhoneHands.shared.stopFollowUps(closed: list.closedReminder, now: now)
         }
         if NeedsYouDidNotKnow.lists(said: said, reply: reply, flagged: flagged, deleting: deleting) {
             list.didNotKnow(turn: id, question: said, now: now, lastFlagged: lastFlagged)
@@ -150,6 +151,7 @@ final class PhoneNeedsYou {
         let asksOn = HowItWent.enabled(UserDefaults.standard.object(forKey: HowItWent.switchKey) as? Bool)
         SpeaksFirstPhone.book.cancel(HowItWent.stale(ledger: SpeaksFirstPhone.book.ledger, now: now, closed: list.closedReminder,
                                                      on: asksOn), now: now)
+        PhoneHands.shared.stopFollowUps(closed: list.closedReminder, now: now)  // research idea #3: Done stops the nagging
         switch effect {
         case .none:
             break
@@ -191,6 +193,7 @@ final class PhoneNeedsYou {
     func closeReminder(_ id: String, now: Date = Date()) {
         refresh(now: now)
         if list.moved(id, now: now) { save(now: now) }
+        PhoneHands.shared.stopFollowUps(closed: list.closedReminder, now: now)
     }
 
     /// remind-me: whether the reminder booked as `bookingId` was closed (Done, a snooze, a move).

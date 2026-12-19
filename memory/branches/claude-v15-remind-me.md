@@ -128,3 +128,9 @@ Tried: `re.search(lower)` on an NSRegularExpression in AmikaCore/Sources/AmikaCo
 After `HandsBooking` gained a `strength` parameter, `swift test --filter "ReminderStrength|Hands"` failed at link time: `error: undefined reference to '$s9AmikaCore12HandsBookingV2id4kind6fireAt4text4name5lastsACSS_AC4KindOSdS2SSgSdSgtcfC'` at AmikaCore/Tests/AmikaPhoneTurnTests/HandsRound29Tests.swift:154 (and 155, 168, 186). It was a stale incremental build. Worked: `rm -rf .build/*/debug/AmikaPhoneTurnTests.build`, then the same filter ran: 360 tests in 69 suites passed.
 
 <!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2008 tool","9c526a77:L2018 agent","9c526a77:L2019 agent","9c526a77:L2020 tool"],"by":["claude-code"]} -->
+
+## D-3708 Round 2 item 2: reminder strength, Lock Screen taps and the Watch outbox
+Strength read from the person's words (ReminderStrength.read): gentle default; firm = Live Activity countdown from 15 min before (ReminderCountdownAttributes, Shared/ReminderCountdown.swift; started only with the app in front, else waits for catchUp); urgent = AlarmKit only when asked (HandsBooking.rings); persistent = follow-ups every 5-30 min (10 default), max 6, ids notificationId-againN, taken back by PhoneHands.stopFollowUps on any close. Done/Snooze are LiveActivityIntents that save to the App Group (ReminderTapLog) first; a Done is never rolled back (firedReminders hides one done early). Watch outbox (WatchOutbox): needs-you push and reminder_set only, newest 50, 24 h, flushed on reachability. Not measured on a device.
+Why: Lead's round 2 item 2 (repo sweep idea #3)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
