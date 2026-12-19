@@ -355,3 +355,59 @@ Rejected: committing the tuned 10.8 MB copy (repo weight).
 Tried: `@Test(arguments: [-1 as Any, 4.5 as Any, true as Any, "0" as Any])` with a parameter `bad: Any`. Error: `type 'Any' does not conform to the 'Sendable' protocol` (macro expansion @Test, from AmikaCore/Tests/AmikaCoreTests/VRMModelCheckTests.swift). Worked: pass a String label as the argument (`"-1"`, `"4.5"`, `"true"`, "\"0\"" (unverified)) and build the Any value inside the test body.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4899 tool","a9a9b8c5:L4904 agent"],"by":["claude-code"]} -->
+
+## D-3423 Live3D sample springs come from a tuning file, not a tuned copy
+Decision: the Debug VRoid sample's spring choices live in tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json (12 choices, with the sha256 of the tuned file they make, b3efa620d3c7faddaf309dc57a754efdba1c82c8c7b6cb251ffac83511e61775). The app applies them to the untuned sample at load (SpringTuner.apply). The 10.8 MB VRM1_Constraint_Twist_Sample_tuned.vrm was removed from git.
+Why: review-52 SHOULD: 'Replace the 10.8 MB tuned copy with tuning JSON.'
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5104 agent","a9a9b8c5:L5137 agent","a9a9b8c5:L5168 tool","a9a9b8c5:L5244 agent","a9a9b8c5:L5321 agent"],"by":["claude-code"]} -->
+
+## D-3424 Full spring re-tune runs only in ci.yml's rest shard
+Decision: springcheck's Swift tests use the stored choices. The full re-tune runs only when LIVE3D_FULL_TUNE=1, in ci.yml's rest shard.
+Why: springcheck took 2m25s with the full re-tune skipped (it was 336.6 s before).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5167 agent","a9a9b8c5:L5308 agent"],"by":["claude-code"]} -->
+
+## D-3425 Lip sync: schwa maps to E; stress and length marks are rest
+Decision: Viseme.of maps ə (schwa) to E (half-open), ᵻ and j to i, and ˈ ˌ ː ᵊ to rest (no mouth of their own).
+Why: take sheet live-3d take 1 (HeadTTS's span rules, MIT, ideas only). The older tests that expected schwa as AI were updated to match.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5269 agent","a9a9b8c5:L5301 agent","a9a9b8c5:L5309 agent"],"by":["claude-code"]} -->
+
+## D-3426 A gesture holds to its phrase's end; the newest gesture wins
+Decision: a gesture's stroke holds to its phrase's end, at most `longestHold` 3 s past its word. A newer gesture cue fades the older one out.
+Why: take sheet live-3d take 7 (gesture hold to phrase end).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5426 agent","a9a9b8c5:L5432 agent","a9a9b8c5:L5438 agent","a9a9b8c5:L5447 agent"],"by":["claude-code"]} -->
+
+## D-3427 Idles mirror with the weight foot; weight shifts keep their own timing
+Decision: a base idle repeated back to back is mirrored (she stands on the other foot). A symmetric idle (rest) is never picked twice running. Weight shifts keep their own 20-60 s timing, decoupled from the idle mirror. Idle holds are 9-22 s (test mean 15.5 s).
+Why: take sheet live-3d take 5 (mirrored stances, Bates-5 holds).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5476 agent","a9a9b8c5:L5483 agent","a9a9b8c5:L5499 agent","a9a9b8c5:L5510 agent","a9a9b8c5:L5515 agent","a9a9b8c5:L5517"],"by":["claude-code"]} -->
+
+## D-3428 Head-kick loudness peak decays only down to the current level
+Decision: the loudness peak used for the head kick decays only down to her current loudness: peak = max(loudness, peak * decay). A steady voice no longer re-peaks every few frames.
+Why: StageFeedTests failed with 'turned up without a new peak at frame 11' (the decay alone let a held level re-peak). Fixed; StageFeedTests 4/4 pass.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5706 tool","a9a9b8c5:L5712 agent","a9a9b8c5:L5713 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3421 A Debug tune of the placeholder can run past the import's 20 s budget
+Tried: a Debug-build test ran Live3DImportTune.run on TestHumanoid with the import's 20 s budget. The tuner returned complete: false and the test failed: 'recorded an issue at ImportTuneTests.swift:31:9: Expectation failed ... .complete → false' (21.4 s). Fix: the test passes a 600 s budget and says the budget only bounds the test; the app keeps 20 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5035 tool","a9a9b8c5:L5044 agent","a9a9b8c5:L5045 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3422 springcheck timings on Linux
+`swift build -c release --product springcheck` took 350.77 s. `springcheck --tune` on VRM1_Constraint_Twist_Sample.vrm took 30.98 s wall and wrote 0/36 before, 33/36 after. `swift test` in tools/live3d/springcheck took 2m25s (145 s) with the full re-tune skipped (336.6 s with it).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5130 tool","a9a9b8c5:L5138 tool","a9a9b8c5:L5308 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-3423 The 33 of 36 spring count is in-sample
+The 33 of 36 turn-check count is in-sample: the tuner tunes and measures the same VRoid sample, so it does not show the bars on a new model. Her own model is tuned and measured on import.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5207 agent","a9a9b8c5:L5212 tool","a9a9b8c5:L5244 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-3424 Live3D Swift files written on Linux are not compiled yet
+AmikaPhone/Live3D/Live3DClip.swift (header: 'NOT COMPILED YET'), Live3DStage.swift and project.yml were changed on Linux and are not compiled. CI's xcodebuild is the check.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5183 tool","a9a9b8c5:L5188 agent","a9a9b8c5:L5193 tool"],"by":["claude-code"]} -->
