@@ -627,3 +627,48 @@ struct HandsCalendarAddFollowTests {
         #expect(slot.turn(next, now: t0.addingTimeInterval(10))?.intent != .calendarAdd, "\(next)")
     }
 }
+
+@Suite("Hands: wake-ups said as plans, alarms off by their time, and two-part weather halves (real tasks)")
+struct HandsWakeAndTwoPartTests {
+    @Test(arguments: [("I have to get up early tomorrow, like 5", "wake me up at 5 tomorrow"),
+                      ("i gotta be up at 5 tmrw set an alarm", "wake me up at 5 tomorrow"),
+                      ("I've got to be up at 5:30am tomorrow", "wake me up at 5:30am tomorrow"),
+                      ("turn off the six thirty one", "turn off the six thirty alarm"),
+                      ("i dont need the saturday alarm anymore", "cancel the saturday alarm")])
+    func aPlainOrder(_ said: String, _ order: String) {
+        #expect(HandsSaidOrders.order(SpokenForms.canon(said)) == order, "\(said)")
+        #expect(Hands.intent(said) != nil, "\(said)")
+    }
+
+    @Test(arguments: ["I have to get up at 5 tomorrow and I hate it", "i dont need the alarm to tell me I'm late",
+                      "I need to get up earlier in life", "turn off the other one", "I gotta be up front with you"])
+    func talkIsNot(_ said: String) {
+        #expect(HandsSaidOrders.order(SpokenForms.canon(said)) == SpokenForms.canon(said), "\(said)")
+    }
+
+    @Test(arguments: [("wake me up at 6:30am tomorrow and lmk if it's gonna rain", HandsIntent.alarm, HandsIntent.weather),
+                      ("I've got to be up at 5:30am tomorrow, and can you check if it'll snow?", .alarm, .weather),
+                      ("whats the weather lookin like rn and gimme directions to the gym", .weather, .places)])
+    func twoParts(_ said: String, _ a: HandsIntent, _ b: HandsIntent) throws {
+        let t = try #require(Hands.twoParts(said), "\(said)")
+        #expect(t.firstIntent == a && t.secondIntent == b, "\(said)")
+    }
+
+    @Test(arguments: [("wake me up at 6:30am tomorrow and lmk if it's gonna rain", 1), ("set a timer for 5 minutes and will it rain", 0),
+                      ("wake me up at 7 tomorrow and will it rain friday", 3)])
+    func theWeatherHalfTakesTheOtherHalfsDay(_ said: String, _ day: Int) throws {
+        let intent = try #require(Hands.intent(said) ?? Hands.twoParts(said)?.firstIntent)
+        let r = try #require(Hands.reply(to: said, intent: intent, clock: HandsClock(now: t0, timeZone: utc), ledger: HandsLedger(), id: "w"))
+        let ask = r.actions.compactMap { a -> WeatherAsk? in if case .weather(let w) = a { w } else { nil } }.first
+        #expect(ask?.day == day, "\(said): \(String(describing: ask))")
+    }
+
+    @Test func aReminderListIsTheirReminders() { #expect(Hands.intent("whats on my reminder list") == .listReminders) }
+
+    @Test(arguments: ["I need an alarm", "timer please", "an alarm please"])
+    func aBareAskWaitsForTheTime(_ said: String) {
+        var slot = HandsSlot()
+        _ = slot.turn(said, now: t0)
+        #expect(slot.asked != nil, "\(said)")
+    }
+}

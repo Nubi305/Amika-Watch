@@ -247,7 +247,7 @@ public struct HandsSlot: Sendable, Equatable {
         // The whole of what they said is the order, with nothing to book: "set a timer", "could you set an alarm
         // please", "remind me", "wake me up".
         #"^\W*(?:(?:hey|ok|okay|so|amika|please|can you|could you|would you|will you|just)\b\W*)*"#
-            + #"(?:(?:set|start|make|put on|give me)\s+(?:a|an|me a|my|the)\s+(timer|alarm|reminder)|(remind) me|(wake) me(?: up)?)"#
+            + #"(?:(?:(?:set|start|make|put on|give me)\s+(?:a|an|me a|my|the)|i\s+(?:need|want|would like)\s+(?:a|an)|i'd\s+like\s+(?:a|an))\s+(timer|alarm|reminder)|(?:(?:a|an)\s+)?(timer|alarm)(?=\s+please\W*$)|(remind) me|(wake) me(?: up)?)"#
             + #"(?:\s+(?:please|for me))*\W*$"#,
         // Their answer is only a time or a duration: "10 minutes", "for half an hour", "7am", "tomorrow at 6:30".
         #"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|forty-five|fifty|quarter|past|to|of|oh|\d[\w:.]*)\b\W*)+$"#,
@@ -341,9 +341,9 @@ public struct HandsSlot: Sendable, Equatable {
     static func bareOrder(_ said: String) -> HandsAsked.Kind? {
         let flat = SpokenForms.canon(MemoryRules.straight(said))
         guard let m = bare.search(flat) else { return nil }
-        if m.group(2) != nil { return .reminder }
-        if m.group(3) != nil { return .alarm }
-        switch m.group(1)?.lowercased() {
+        if m.group(3) != nil { return .reminder }
+        if m.group(4) != nil { return .alarm }
+        switch (m.group(1) ?? m.group(2))?.lowercased() {
         case "timer": return .timer
         case "alarm": return .alarm
         case "reminder": return .reminder

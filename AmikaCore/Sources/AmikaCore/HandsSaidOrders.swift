@@ -22,11 +22,27 @@ enum HandsSaidOrders {
             + #"\s+(?:is|are|has|have)\s+(?:up|passed|gone\s+by|over|done)"# + tail,
         // 3: "actually never mind the timer", "never mind that reminder", "forget the 7am alarm".
         lead + #"(?:never\s*mind|forget)\s+((?:the|that|this|my)\s+(?:[\w:.'-]+\s+){0,2}(?:timer|alarm|reminder))"# + #"(?:\s+please)?\W*$"#,
-        // 4: "I wonder if I have anything Wednesday afternoon" is "do I have anything Wednesday afternoon".
+        // 4: "I've got to be up at 5:30am tomorrow", "I have to get up early tomorrow, like 5", "i gotta be up at 5
+        //    tomorrow set an alarm": a wake-up, when the rest is only its time and day.
+        lead + #"(?:i've\s+got\s+to|i\s+have\s+to|i\s+gotta|i\s+got\s+to|i\s+need\s+to|gotta)\s+(?:be\s+up|get\s+up|wake\s+up)(?:\s+early)?\s+(.+?)(?:\W+(?:so\s+)?(?:set|make)\s+(?:an|my|the|me\s+an)\s+alarm(?:\s+for\s+me)?)?(?:\s+please)?\W*$"#,
+        // 5: "i dont need the saturday alarm anymore": a cancel of it.
+        lead + #"i\s+(?:dont|don't|do\s+not)\s+need\s+((?:the|my|that|this)\s+(?:[\w:.'-]+\s+){0,2}(?:alarm|timer|reminder))(?:\s+any\s*more|\s+now)?\W*$"#,
+        // 6: "turn off the six thirty one": the alarm at that time.
+        lead + #"(?:turn|switch|shut)\s+off\s+(?:the|my)\s+((?:\d{1,2}(?::\d{2})?\s*(?:am|pm)?|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:\s+(?:o'clock|fifteen|thirty|forty[ -]five))?(?:\s*(?:am|pm|a\.m\.|p\.m\.))?))\s+one\W*$"#,
+        // 7: "I wonder if I have anything Wednesday afternoon" is "do I have anything Wednesday afternoon".
         lead + #"(?:i\s+wonder|i\s+was\s+wondering|i'm\s+wondering|wondering)\s+(?:if|whether)\s+i\s+(?:have|got)\s+(anything|something)\b(.*)$"#,
     ]
     static let compiled = patterns.map(HandsPattern.init)
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && wakeWords.regex != nil }
+
+    /// Only a time and a day, with "like / around / at / by" before the time: "at 5:30am tomorrow", "tomorrow, like 5".
+    static let wakeWords = HandsPattern(#"^(?:(?:at|by|like|around|about|for|tomorrow|today|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|in the morning|\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?|o'clock)\b\W*)+$"#)
+    static func wakeTime(_ rest: String) -> String? {
+        let flat = HandsReminder.clockWords(rest).lowercased()
+        guard wakeWords.matches(flat), let time = HandsPattern(#"\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?"#).search(flat)?.group(0) else { return nil }
+        let day = HandsPattern(#"\b(?:tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"#).search(flat)?.group(0)
+        return "at \(time.trimmingCharacters(in: .whitespaces))" + (day.map { " \($0)" } ?? "")
+    }
 
     /// The plain order their whole turn is, or the turn as it was.
     static func order(_ text: String) -> String {
@@ -34,7 +50,10 @@ enum HandsSaidOrders {
         if let m = compiled[0].search(s), let name = m.group(1), let length = m.group(2) { return "set a \(name) timer for \(length)" }
         for p in compiled[1...2] { if let m = p.search(s), let length = m.group(1) { return "set a timer for \(length)" } }
         if let m = compiled[3].search(s), let thing = m.group(1) { return "cancel \(thing)" }
-        if let m = compiled[4].search(s), let what = m.group(1) { return "do i have \(what)\(m.group(2) ?? "")" }
+        if let m = compiled[7].search(s), let what = m.group(1) { return "do i have \(what)\(m.group(2) ?? "")" }
+        if let m = compiled[4].search(s), let rest = m.group(1), let when = wakeTime(rest) { return "wake me up \(when)" }
+        if let m = compiled[5].search(s), let thing = m.group(1) { return "cancel \(thing)" }
+        if let m = compiled[6].search(s), let time = m.group(1) { return "turn off the \(time) alarm" }
         return text
     }
 }

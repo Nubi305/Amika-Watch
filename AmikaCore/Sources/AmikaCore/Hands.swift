@@ -708,6 +708,14 @@ extension Hands {
         return nil
     }
 
+    static let dayWord = HandsPattern(#"\b(?:today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"#)
+    static func dayCarried(from first: String, to second: String) -> String {
+        guard !dayWord.matches(second), let day = dayWord.search(first)?.group(0)?.lowercased() else { return second }
+        var s = second
+        while let last = s.last, "?.!".contains(last) { s.removeLast() }
+        return s + " " + day
+    }
+
     static func errand(_ a: HandsReply.Action) -> Bool {
         switch a {
         case .weather, .places, .music, .facts, .compose: true
@@ -759,7 +767,10 @@ extension Hands {
                 reply(to: words, intent: i, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode,
                       calendar: calendar, screen: screen, bridge: bridge, id: "\(id)-\(n)")
             }
-            if let both = Self.both(half(two.first, two.firstIntent, 1), half(two.second, two.secondIntent, 2)) { return both }
+            // "wake me up at 6:30 tomorrow and lmk if it's gonna rain": a weather half with no day of its own asks about
+            // the day the other half named.
+            let second = two.secondIntent == .weather ? Self.dayCarried(from: two.first, to: two.second) : two.second
+            if let both = Self.both(half(two.first, two.firstIntent, 1), half(second, two.secondIntent, 2)) { return both }
             if Self.intent(text) == nil { return nil }
         }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only

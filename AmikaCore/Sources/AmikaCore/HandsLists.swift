@@ -76,6 +76,10 @@ public enum HandsLists {
         said = Self.said(said)
         if let m = alreadyOn.search(said) { return .read(list: list(m, 1)) }
         func list(_ m: HandsPattern.Match, _ i: Int) -> String? { m.group(i).map(normal) }
+        // "what's on my reminder list" is their reminders, not a list of hers (real tasks step 2).
+        if let m = read.search(said), let n = list(m, 1), ["reminder", "reminders", "alarm", "alarms", "timer", "timers"].contains(n) {
+            return nil
+        }
         if let m = read.search(said) { return .read(list: list(m, 1)) }
         if question && !asksHer { return nil }
         if let m = add.search(said), let items = m.group(1) { return .add(items: items, list: list(m, 2)) }

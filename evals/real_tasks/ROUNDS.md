@@ -23,6 +23,7 @@ AmikaCore swift test.
 | 12 | shortcuts and health: "kick off", "fire up", "activate"; steps, walking, resting heart rate, sleep | 254/309 (82%) / 252/309 (82%) | 219/242 (90%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 13 | lists: shorthand, "on the X list add Y", "is X already on", "oh and cheese too", a clear's "everything" | 261/309 (84%) / 259/309 (84%) | 229/249 (92%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 14 | calendar add: the turn after "what day and time?" completes the add | 262/309 (85%) / 260/309 (84%) | 233/250 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
+| 15 | wake-ups, alarm and timer asks with no time, two-part days, "lmk if it's gonna rain" | 271/309 (88%) / 269/309 (87%) | 241/259 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -179,3 +180,11 @@ AmikaCore swift test.
 - An add that asked for its day and time (`needsDayAndTime`) keeps its order for one turn and 2 minutes; the next turn
   with a day and a time completes it, before any calendar read. Her read-back and their yes still add it.
 - Left: e-007, e-024 (a calendar search by an event's name: "when's my haircut"), e-037 "add gym sat at 9am".
+
+## Round 15: wake-ups, bare alarm and timer asks, two-part days
+
+- Weather: "let me know if it's gonna rain", "lmk", "its gonna", "lookin".
+- "I need an alarm", "a timer please": she asks when or how long, and the slot holds it.
+- A two-part ask's weather half takes the first half's day: "set an alarm for 7 tomorrow and tell me the weather".
+- Left (two-part): x-024 (two errands), x-005 and x-015 (a calendar half is not split), x-007 and x-020 (a calendar
+  add proposes, so the turn is not split).

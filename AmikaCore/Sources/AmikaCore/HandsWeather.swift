@@ -41,15 +41,15 @@ public enum HandsWeather {
     /// "light rain at 3pm" only when it is more likely than not (bridge/weather.py's RAIN_CHANCE).
     static let likely = 50
 
-    static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:tell me|check|give me|look up|get me)\s+(?:if\s+|whether\s+)?|(?:tell me|check|give me|gimme|get me)\s+(?:if\s+|whether\s+)?)?"#
+    static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:tell me|check|give me|look up|get me)\s+(?:if\s+|whether\s+)?|(?:tell me|check|give me|gimme|get me|let me know|lmk)\s+(?:if\s+|whether\s+)?)?"#
     /// The tail: day words only.
-    static let tailWord = "today|tonight|tomorrow|this|next|on|for|in|the|morning|afternoon|evening|night|later|right|now|outside|out|there|here|like|looking|around|my|area|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    static let tailWord = "today|tonight|tomorrow|this|next|on|for|in|the|morning|afternoon|evening|night|later|right|now|outside|out|there|here|like|looking|lookin|around|my|area|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
     static let tail = #"((?:\s+(?:"# + tailWord + #"))*)\s*(?:please)?\s*$"#
 
     static let forms: [(WeatherAsk.Kind, String)] = [
         (.general, #"(?:(?:what's|what is|whats|how's|how is|hows)\s+the\s+(?:weather|forecast)(?:\s+(?:going to|gonna)\s+be|\s+be)?|(?:the\s+)?(?:weather|forecast|whether)(?:\s+report)?)"#),
-        (.rain, #"(?:(?:is it|will it|it'll|it will|is it going to|is it gonna|it's going to|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:rain|raining|rainy|showers|storms?|thunderstorms?|a storm)|(?:any|what's the|what is the|is there a)\s+chance of\s+(?:rain|showers|storms?))"#),
-        (.snow, #"(?:(?:is it|will it|it'll|it will|is it going to|is it gonna|it's going to|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:snow|snowing|snowy)|(?:any|what's the|what is the|is there a)\s+chance of\s+snow)"#),
+        (.rain, #"(?:(?:is it|will it|it'll|it will|is it going to|is it gonna|it's going to|it's gonna|its gonna|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:rain|raining|rainy|showers|storms?|thunderstorms?|a storm)|(?:any|what's the|what is the|is there a)\s+chance of\s+(?:rain|showers|storms?))"#),
+        (.snow, #"(?:(?:is it|will it|it'll|it will|is it going to|is it gonna|it's going to|it's gonna|its gonna|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:snow|snowing|snowy)|(?:any|what's the|what is the|is there a)\s+chance of\s+snow)"#),
         (.umbrella, #"(?:(?:do|will|would)\s+i\s+need|should\s+i\s+(?:take|bring|grab|carry)|do\s+i\s+have\s+to\s+(?:take|bring))\s+(?:an?|my|the)\s+(?:umbrella|brolly)"#),
         (.temperature, #"(?:how\s+(?:hot|cold|warm|chilly)\s+(?:is it|will it be|is it going to be|is it gonna be|it is)|(?:what's|what is|whats)\s+the\s+(?:temperature|temp|high|low)|(?:do|will)\s+i\s+need\s+(?:a|my)\s+(?:coat|jacket|sweater)|should\s+i\s+(?:wear|take|bring)\s+(?:a|my)\s+(?:coat|jacket|sweater))"#),
     ]
