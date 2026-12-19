@@ -110,3 +110,81 @@ Finding: on the two-part case x-004 the Bridge's reminders.py booked the reminde
 Finding: HandsHistoryTests.swift checks PhoneHands.swift with exact source strings. Changing the filing lines in PhoneHands.swift (the round 3 two-part filing) makes phoneHandsKeepsItByTurnAndDeleteAllEmptiesIt fail at HandsHistoryTests.swift:51 until the pinned lines are updated. It passed after the pin was updated to the two-part filing.
 
 <!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1661 agent","47c2c803:L1670 agent","47c2c803:L1671 agent","47c2c803:L1675 tool"],"by":["claude-code"]} -->
+
+## D-3609 Round 4 facts: narrow the general-facts patterns so timer, alarm and list reads are not facts
+Decision: the general-facts patterns in HandsFacts.swift now exclude timer, alarm, reminder, list, song, calendar, time-of-day and similar words, and which-slot talk is kept in HandsSlot.swift. Pinned by tests in HandsSpokenFormsTests.swift (e.g. "How long is left on the pasta timer?" is a timer read, not a fact).
+Why: the round 4 gate failed on two older hands sets: `✘ Test talkAndNewOrdersAreNotAnswers() recorded an issue at HandsRound29SetTests.swift:91:37`. The new facts patterns picked up lines those sets count as talk.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1909 tool","47c2c803:L1919 tool","47c2c803:L1949 agent","47c2c803:L1987 agent","47c2c803:L1997 agent"],"by":["claude-code"]} -->
+
+## D-3610 Compose: spoken digits are written as digits before matching
+Decision: spoken digits in a message or call order are turned into digits before the compose patterns match, so a long spoken phone number does not overflow the name length (HandsCompose.swift).
+Why: the agent's reading of a failing compose case: "a long spoken phone number overflows the name length".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2520 agent","47c2c803:L2521 agent"],"by":["claude-code"]} -->
+
+## D-3611 Changes: a move or change books the new one first and cancels the old only once the system took the new one
+Decision: "move my alarm to 7:30" and similar change orders are a booking of the new item plus a cancel of the old one (HandsChange.swift, HandsReply.moves). PhoneHands cancels the old one only after the system took the new one, and the old one is not cancelled if the new one fails. Status: written and built in wt6, not yet tested or benched.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2740 agent","47c2c803:L2757 agent","47c2c803:L2758 agent"],"by":["claude-code"]} -->
+
+## F-build-3600 HandsCompose.swift: m.group() does not compile; use m.group(0)
+Writing `let run = m.group(1), let whole = m.group() else` in AmikaCore/Sources/AmikaCore/HandsCompose.swift failed with `error: missing argument for parameter #1 in call` (at line 85). The working form is `m.group(0)`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2530 tool","47c2c803:L2533 agent"],"by":["claude-code"]} -->
+
+## F-real-tasks-3603 Real-task bench: commands and where rounds are logged
+Run `cd evals/real_tasks` then `python3 score.py --set dev` (add `--misses` for each miss). Swift side: `PATH=/opt/swift/usr/bin:$PATH bash run_swift.sh cases_dev.jsonl`; RealTaskBenchTests writes out/swift.json. Python side: `amika-watch-bridge/.venv/bin/python run_python.py cases_dev.jsonl cases_heldout.jsonl`. Each round's row goes in `evals/real_tasks/ROUNDS.md`. After editing the SPOKEN list in `amika-watch-bridge/tools/gen_hands_vectors.py`, rerun it to regenerate `AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_vectors.json`. Deed tables: `amika-brain/tools/gen_deed_swift.py` writes BrainDeedRules.swift and Fixtures/deed_care.json; `amika-brain/tools/deed_vectors.py` regenerates the deed vectors.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2010 tool","47c2c803:L2140 agent","47c2c803:L2446 agent","47c2c803:L2508 tool","47c2c803:L2626 tool"],"by":["claude-code"]} -->
+
+## F-tests-3602 #require on a mutating slot call inside a Swift test macro fails
+In a Swift test, let r = try #require(slot.turn(next, now: t0.addingTimeInterval(15)), ...) (unverified) failed with `macro expansion #require:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Fix: bind the call first (let got = slot.turn(...) (unverified)), then let r = try #require(got, ...) (unverified).
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2602 tool","47c2c803:L2608 agent"],"by":["claude-code"]} -->
+
+## F-tools-3601 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2204.
+
+A chained sleep is sometimes refused by the Bash tool: `sleep 400; tail -5 <task output file>` was refused with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." and a `sleep 240` followed by `tail -2` was refused ("Blocked: sleep 240 followed by: tail -2"). But chained sleeps also ran without refusal in session 47c2c803: sleep 420; grep -E ... gate5m.log (unverified) (L2194), `sleep 500; grep` (L2236), `sleep 300; grep` (L2372), `sleep 240; grep` (L2419). Safe pattern: wait in a background Bash call running an until-loop (until grep -q "gate rc=" <log>; do sleep 20; done (unverified), run_in_background: true), or Read the output file.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2194 agent","47c2c803:L2236 agent","47c2c803:L2372 agent","47c2c803:L2419 agent","47c2c803:L14762"],"by":["claude-code"]} -->
+
+## D-3612 MacNeed: 'I wonder if' plus a pronoun is talk, not a mail ask
+Decision: in MacNeed.of, 'I wonder if' followed by a pronoun (I, he, she, they, and so on) counts as talk, so 'I wonder if I should text her' is not read as a mail ask.
+Why: the probe read 'I wonder if I should text her' as mail; the agent chose precision first, since a talk line read as a Mac ask counts as talk taken.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3533 tool","47c2c803:L3537 agent","47c2c803:L3542 tool"],"by":["claude-code"]} -->
+
+## D-3613 Two-part turn: a weather half with no day of its own takes the other half's day
+Decision: in a two-part turn, a weather half with no day of its own asks about the day the other half named (for example, 'wake me up at 6:30am tomorrow and lmk if it's gonna rain' asks about tomorrow).
+Why: the probe read the rain half with day 0 while the alarm half said tomorrow; after the change the probe gave day 1 with 'Okay. Alarm set for tomorrow at 6:30am.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3383 tool","47c2c803:L3395 agent","47c2c803:L3396 tool"],"by":["claude-code"]} -->
+
+## F-build-3601 HandsReply has `text`, not `line`; its init has no `proposesClear` argument
+Tried: r.line (unverified) in HandsSpokenFormsTests.swift:459 failed with `error: value of type 'HandsReply' has no member 'line'`. Fixed by `sed -i '440,470s/r\.line/r.text/g'`. Later, HandsReply(text: ..., proposesClear: "grocery") (unverified) failed with `error: extra argument 'proposesClear' in call`. Worked: `var asked = HandsReply(text: "Clear your grocery list (2 items)? Say yes to clear it.")`, then `asked.proposesClear = "grocery"`; `swift test --filter "HandsChangeTests|HandsCancel|HandsRound|HandsSpokenForms"` then passed 176 tests in 32 suites.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2844 tool","47c2c803:L2853 agent","47c2c803:L2854 tool","47c2c803:L3144 tool","47c2c803:L3151 agent"],"by":["claude-code"]} -->
+
+## F-real-tasks-3604 Real-task step 2 dev bench at round 16
+Dev set 439 cases (clock Tue 2026-12-01 13:05 UTC), 309 requests in the bars. Round 16: right tool 278/309 (90%) Mac away, 276/309 (89%) paired; mac 19/19. Round 15: 271/309 (88%); two-part slots 9/11. Talk taken 0/102. Port differences 0 of 362. Baseline is F-real-tasks-3600.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3270 tool","47c2c803:L3357 agent","47c2c803:L3401 tool","47c2c803:L3552 tool"],"by":["claude-code"]} -->
+
+## F-tests-3603 test_ollama warm-up test read its log too early under gate load
+Gate step amika-brain pytest failed once: `test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain` at tests/test_ollama.py:230 with `AssertionError`. The test checked the `persona read:` line once, right after `ready` turned true, before that line was written. It passed 5 of 5 run alone, and tests/test_ollama.py passed 50 of 50 three times after the fix. Fix: the check became `_until(lambda: any(line.startswith("persona read:") for line in said))` (tests/test_ollama.py:232), a polling wait as the rules require. Full amika-brain pytest then: 4511 passed, 2 skipped, 1 xfailed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3415 tool","47c2c803:L3424 agent","47c2c803:L3433 agent","47c2c803:L3440 agent","47c2c803:L3455 tool","47c2c803:L3465 tool"],"by":["claude-code"]} -->
+
+## F-real-tasks-3605 Real-task bench: dev phrase rules reached 92% but held-out stayed at 62%
+After 17 rounds of word-level rules, the real-task dev set reached 283/309 (92%) right tool Mac away and 246/264 (93%) slots. The sealed held-out half, scored once, reached 125/202 (62%) right tool, 97/118 (82%) slots, talk taken 0/68, can't-do honest 9/19 (47%), and 1 port difference of 244 (x-006, an alarm and a reminder in one turn). The held-out half says the same errands in words the dev half never had, so phrase-by-phrase rules overfit the dev wording. Bare alarm hours ("set an alarm for 7" at 13:05 books 19:00, per D-26814) are about 6 of the held-out slot misses, and the bench expects the next morning there.
+Why: Held-out scored once after round 17 (2026-12-19), seal checked
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
