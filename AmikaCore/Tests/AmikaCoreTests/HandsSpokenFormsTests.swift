@@ -507,6 +507,12 @@ struct HandsSaidOrdersTests {
         #expect(HandsCancelParse.textFits(said, booked) == fits, "\(said) / \(booked)")
     }
 
+    @Test func aWonderIsACalendarRead() {
+        #expect(Hands.intent("I wonder if I have anything Wednesday afternoon") == .calendar)
+        #expect(Hands.intent("I wonder if I have anything to say to him") != .calendar)
+        #expect(Hands.intent("I wonder if I have something wrong with me") != .calendar)
+    }
+
     @Test func everyPatternCompiles() { #expect(HandsSaidOrders.allPatternsCompile) }
 }
 
@@ -594,5 +600,30 @@ struct HandsListFollowTests {
         asked.proposesClear = "grocery"
         after.after(asked, booked: [], cancelled: [], now: t0)
         #expect(after.turn(said, now: t0.addingTimeInterval(5)) != .clear("grocery"), "\(said)")
+    }
+}
+
+@Suite("Hands: a calendar add with its day and time on the next turn (real tasks calendar)")
+struct HandsCalendarAddFollowTests {
+    @Test(arguments: [("add dentist to my calendar", "Friday at 3pm", "dentist"),
+                      ("put lunch with Sam on my calendar tomorrow", "at 1pm", "lunch with Sam"),
+                      ("put piano lesson on my calendar", "wednesday at four pm", "piano lesson")])
+    func theNextTurnBooksIt(_ first: String, _ next: String, _ title: String) throws {
+        var slot = HandsSlot()
+        #expect(slot.turn(first, now: t0)?.intent == .calendarAdd)
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(10))
+        let r = try #require(got, "\(next)")
+        #expect(r.intent == .calendarAdd)
+        let draft = try #require(HandsCalendarAdd.reply(r.text, clock: HandsClock(now: t0, timeZone: utc))?.proposes)
+        #expect(draft.title.lowercased() == title.lowercased(), "\(draft.title)")
+    }
+
+    @Test(arguments: ["and the cat", "no thanks", "what's the weather friday", "friday was fun"])
+    func notATime(_ next: String) {
+        var slot = HandsSlot()
+        _ = slot.turn("add dentist to my calendar", now: t0)
+        slot.began()
+        #expect(slot.turn(next, now: t0.addingTimeInterval(10))?.intent != .calendarAdd, "\(next)")
     }
 }

@@ -22,6 +22,8 @@ enum HandsSaidOrders {
             + #"\s+(?:is|are|has|have)\s+(?:up|passed|gone\s+by|over|done)"# + tail,
         // 3: "actually never mind the timer", "never mind that reminder", "forget the 7am alarm".
         lead + #"(?:never\s*mind|forget)\s+((?:the|that|this|my)\s+(?:[\w:.'-]+\s+){0,2}(?:timer|alarm|reminder))"# + #"(?:\s+please)?\W*$"#,
+        // 4: "I wonder if I have anything Wednesday afternoon" is "do I have anything Wednesday afternoon".
+        lead + #"(?:i\s+wonder|i\s+was\s+wondering|i'm\s+wondering|wondering)\s+(?:if|whether)\s+i\s+(?:have|got)\s+(anything|something)\b(.*)$"#,
     ]
     static let compiled = patterns.map(HandsPattern.init)
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
@@ -32,6 +34,7 @@ enum HandsSaidOrders {
         if let m = compiled[0].search(s), let name = m.group(1), let length = m.group(2) { return "set a \(name) timer for \(length)" }
         for p in compiled[1...2] { if let m = p.search(s), let length = m.group(1) { return "set a timer for \(length)" } }
         if let m = compiled[3].search(s), let thing = m.group(1) { return "cancel \(thing)" }
+        if let m = compiled[4].search(s), let what = m.group(1) { return "do i have \(what)\(m.group(2) ?? "")" }
         return text
     }
 }

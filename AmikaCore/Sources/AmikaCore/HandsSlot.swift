@@ -57,6 +57,9 @@ public struct HandsCalendarFollow: Sendable, Equatable {
     /// Real tasks step 2, lists: the list their last turn added to ("add eggs to the shopping list"), for "oh and
     /// cheese too", "and also tomato sauce": one more thing for the same list.
     public var list: String?
+    /// Real tasks step 2, calendar: an add she could not book for want of a day and a time ("add dentist to my
+    /// calendar"): the next turn's day and time ("Friday at 3pm") completes it.
+    public var addOrder: String?
 }
 
 public struct HandsSlot: Sendable, Equatable {
@@ -94,6 +97,14 @@ public struct HandsSlot: Sendable, Equatable {
         if read == nil, asked == nil, let name = follow?.list, let order = Self.listFollowUp(said, list: name),
            Hands.intent(order) == .listAdd {
             read = (.listAdd, order, nil)
+        }
+        // An add waiting on its day and time takes "Friday at 3pm", which alone would be a calendar read.
+        if read == nil || read?.intent == .calendar, asked == nil, let order = follow?.addOrder, let whole = Self.addFollowUp(said, order: order, now: now) {
+            read = (.calendarAdd, whole, nil)
+        }
+        if let r = read, r.intent == .calendarAdd,
+           HandsCalendarAdd.reply(r.text, clock: HandsClock(now: now, timeZone: .current))?.text == HandsCalendarAdd.needsDayAndTime {
+            calendarFollow = HandsCalendarFollow(day: nil, at: now, addOrder: r.text)
         }
         if let r = read, r.intent == .listAdd, case .add(_, let name?)? = HandsLists.order(r.text) {
             calendarFollow = HandsCalendarFollow(day: nil, at: now, list: name)
@@ -283,6 +294,17 @@ public struct HandsSlot: Sendable, Equatable {
                                        "ok", "okay", "yes", "no", "yeah", "nope", "all", "thats all", "everything", "me", "you", "then",
                                        "so", "what", "why", "how", "who", "when", "where", "never mind", "nevermind", "bye", "cool", "great",
                                        "perfect", "nice", "good", "please", "sorry"]
+    /// Real tasks step 2, calendar: their add with the day and time said on this turn, or nil. Only a day and a time.
+    static func addFollowUp(_ said: String, order: String, now: Date) -> String? {
+        let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let rest = HandsReminder.clockWords(followTail.sub("", followLead.sub("", flat))).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !rest.isEmpty, onlySpan.matches(rest) else { return nil }
+        let whole = order + " " + rest
+        guard Hands.intent(whole) == .calendarAdd,
+              let r = HandsCalendarAdd.reply(whole, clock: HandsClock(now: now, timeZone: .current)), r.proposes != nil else { return nil }
+        return whole
+    }
+
     static func listFollowUp(_ said: String, list: String) -> String? {
         let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard Hands.intent(flat) == nil else { return nil }
