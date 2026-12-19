@@ -108,6 +108,8 @@ public struct HandsSlot: Sendable, Equatable {
         if let waiting, let order = Self.answer(said, to: waiting.kind, thing: waiting.thing), let intent = Hands.intent(order) {
             return (intent, order, nil)
         }
+        // Real tasks round 3: two orders in one turn go to the hands as one (Hands.reply splits them).
+        if let two = Hands.twoParts(said) { return (Hands.intent(said) ?? two.firstIntent, said, nil) }
         if let intent = Hands.intent(said) { return (intent, said, nil) }
         if let thing = Self.untimedThing(said) {
             asked = HandsAsked(kind: .reminder, at: now, thing: thing)

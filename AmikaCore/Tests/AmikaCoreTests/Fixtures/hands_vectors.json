@@ -1297,6 +1297,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5pm to pick up the kids.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T17:00:00-05:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 2:05pm to take your meds.",
+   "kind": "set",
+   "at": "14:05",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T14:05:00-05:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:00:00-05:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 9pm to rest.",
+   "kind": "set",
+   "at": "21:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T21:00:00-05:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
@@ -2691,6 +2735,50 @@
    "day": "2026-12-02",
    "fire_at": "2026-12-02T18:45:00+00:00",
    "what": "call dad"
+  },
+  {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T05:00:00+00:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 12:50am to take your meds.",
+   "kind": "set",
+   "at": "00:50",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T00:50:00+00:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:00:00+00:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T09:00:00+00:00",
+   "what": "rest"
   },
   {
    "text": "pls remind me in an hour and a half to move the car",
@@ -4103,6 +4191,50 @@
    "day": "2026-06-15",
    "fire_at": "2026-06-15T18:45:00+09:00",
    "what": "call dad"
+  },
+  {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 5pm to pick up the kids.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T17:00:00+09:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 9:30am to take your meds.",
+   "kind": "set",
+   "at": "09:30",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T09:30:00+09:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-06-16",
+   "fire_at": "2026-06-16T16:00:00+09:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-06-15",
+   "fire_at": "2026-06-15T09:00:00+09:00",
+   "what": "rest"
   },
   {
    "text": "pls remind me in an hour and a half to move the car",
@@ -5521,6 +5653,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T05:00:00-08:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 1:10am to take your meds.",
+   "kind": "set",
+   "at": "01:10",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T01:10:00-08:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-03",
+   "fire_at": "2026-12-03T16:00:00-08:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T09:00:00-08:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
@@ -6931,6 +7107,50 @@
    "day": "2026-12-01",
    "fire_at": "2026-12-01T18:45:00+05:30",
    "what": "call dad"
+  },
+  {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T05:00:00+05:30",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you at 6:45pm to take your meds.",
+   "kind": "set",
+   "at": "18:45",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T18:45:30+05:30",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:00:00+05:30",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you at 9pm to rest.",
+   "kind": "set",
+   "at": "21:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T21:00:00+05:30",
+   "what": "rest"
   },
   {
    "text": "pls remind me in an hour and a half to move the car",
@@ -8349,6 +8569,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 5pm to pick up the kids.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T17:00:00-05:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 2:05pm to take your meds.",
+   "kind": "set",
+   "at": "14:05",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T14:05:00-05:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T16:00:00-05:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you at 9pm to rest.",
+   "kind": "set",
+   "at": "21:00",
+   "day": "2026-12-01",
+   "fire_at": "2026-12-01T21:00:00-05:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
@@ -9765,6 +10029,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T05:00:00-05:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 1:50am to take your meds.",
+   "kind": "set",
+   "at": "01:50",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T01:50:00-05:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-11-02",
+   "fire_at": "2026-11-02T16:00:00-05:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T09:00:00-05:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
@@ -11155,6 +11463,50 @@
    "day": "2026-11-01",
    "fire_at": "2026-11-01T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T05:00:00-05:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 12:30am to take your meds.",
+   "kind": "set",
+   "at": "00:30",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T00:30:00-04:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T16:00:00-05:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T09:00:00-05:00",
+   "what": "rest"
   },
   {
    "text": "pls remind me in an hour and a half to move the car",
@@ -12569,6 +12921,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T05:00:00-04:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 3:50am to take your meds.",
+   "kind": "set",
+   "at": "03:50",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T03:50:00-04:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2027-03-15",
+   "fire_at": "2027-03-15T16:00:00-04:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T09:00:00-04:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
@@ -13979,6 +14375,50 @@
    "day": "2027-03-13",
    "fire_at": "2027-03-13T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5pm to pick up the kids.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T17:00:00-05:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 1pm to take your meds.",
+   "kind": "set",
+   "at": "13:00",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T13:00:00-05:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T16:00:00-04:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 9pm to rest.",
+   "kind": "set",
+   "at": "21:00",
+   "day": "2027-03-13",
+   "fire_at": "2027-03-13T21:00:00-05:00",
+   "what": "rest"
   },
   {
    "text": "pls remind me in an hour and a half to move the car",
@@ -15397,6 +15837,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T05:00:00+01:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 2:45am to take your meds.",
+   "kind": "set",
+   "at": "02:45",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T02:45:00+01:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-03-30",
+   "fire_at": "2026-03-30T16:00:00+01:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-03-29",
+   "fire_at": "2026-03-29T09:00:00+01:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
@@ -16813,6 +17297,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T05:00:00+00:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 1:30am to take your meds.",
+   "kind": "set",
+   "at": "01:30",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T01:30:00+01:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-10-26",
+   "fire_at": "2026-10-26T16:00:00+00:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-10-25",
+   "fire_at": "2026-10-25T09:00:00+00:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
@@ -18225,6 +18753,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 5pm to pick up the kids.",
+   "kind": "set",
+   "at": "17:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T17:00:00-05:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 10am to take your meds.",
+   "kind": "set",
+   "at": "10:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T10:00:00-05:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T16:00:00-05:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you at 9pm to rest.",
+   "kind": "set",
+   "at": "21:00",
+   "day": "2026-12-04",
+   "fire_at": "2026-12-04T21:00:00-05:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
@@ -19625,6 +20197,50 @@
    "what": "call dad"
   },
   {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 5am to pick up the kids.",
+   "kind": "set",
+   "at": "05:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T05:00:00+01:00",
+   "what": "pick up the kids"
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you at 11:15pm to take your meds.",
+   "kind": "set",
+   "at": "23:15",
+   "day": "2026-12-06",
+   "fire_at": "2026-12-06T23:15:00+01:00",
+   "what": "take my meds"
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 4pm to buy dog food.",
+   "kind": "set",
+   "at": "16:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T16:00:00+01:00",
+   "what": "buy dog food"
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 9am to rest.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T09:00:00+01:00",
+   "what": "rest"
+  },
+  {
    "text": "pls remind me in an hour and a half to move the car",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
@@ -20499,6 +21115,30 @@
   {
    "text": "remind me at 6:45 in the evening to call dad",
    "asked_for": "call dad",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "add milk and bread to the shopping list and remind me at five to pick up the kids",
+   "asked_for": "the shopping list and at five to pick up the kids",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "find a pharmacy near me and then remind me in an hour to take my meds",
+   "asked_for": "take my meds",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "call the vet tomorrow and remind me at 4 to buy dog food",
+   "asked_for": "buy dog food",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "I'm so tired and remind me at 9 to rest",
+   "asked_for": "rest",
    "words_flag": false,
    "asks": true
   },

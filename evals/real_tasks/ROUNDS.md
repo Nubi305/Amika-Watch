@@ -10,6 +10,7 @@ AmikaCore swift test.
 | baseline | no fix | 144/289 (50%) / 153/289 (53%) | 109/132 (83%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 1 | reminders: spoken forms (both ports), untimed errand asks when | 166/289 (57%) / 175/289 (61%) | 131/154 (85%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 2 | calendar.read: more ways to ask, a follow-up moves the day or part | 178/289 (62%) / 187/289 (65%) | 142/166 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 3 | two-part: split when both halves stand alone | 185/289 (64%) / 191/289 (66%) | 149/173 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (swift step rerun after a source pin) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -31,3 +32,21 @@ AmikaCore swift test.
   follow-up (it may answer something else she asked).
 - Left: "when's my haircut", "what time is my dentist thing" (a "when's my X" reading would take memory asks like
   "when's my birthday"); "I wonder if I have anything Wednesday afternoon" ("I wonder" opens as talk).
+
+## Round 3: two-part asks (0/16 to 6/16 Mac away)
+
+- `Hands.twoParts`: split on and / and then / then / also / plus / a semicolon only when each half alone is an order
+  the rules take, of the tools that act at once (reminder, timer, alarm, list add, weather, places, music, facts,
+  compose). A calendar read or add, a list read and a cancel each have their own question or permission flow, so a
+  turn with one is not split. A turn taken back at its end is not split.
+- Each half goes through `Hands.reply` with the same gates (the vet, the care episode: a held half holds both;
+  AGENT.md: PhoneHands gates every action's tool). Not split when a half asks a question back, confirms, reads back,
+  or when both are errands. With one errand, her line for the other part is said before the errand's answer
+  (`HandsReply.before`, PhoneHands.finish).
+- Both ports: a reminder order after "and/then" is read from its own clause when what comes before holds no time
+  (`own_clause`, `HandsReminder.ownClause`; vectors).
+- The scorer now counts every tool a hands turn's actions used (it read only the turn's intent): this also moved
+  timer.cancel 3/5 to 4/5, a scoring fix, not a routing one.
+- Left: halves the rules do not take yet ("play some jazz", "lmk if it's gonna rain", "how many ounces are in a cup",
+  "gimme directions"): later rounds (music, weather, facts, places). With the Mac paired, the Mac takes the whole turn,
+  so a timer half is not done by the hands (paired 3/16).

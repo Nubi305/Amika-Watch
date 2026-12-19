@@ -295,6 +295,20 @@ def _has_time(text: str) -> bool:
     return any(p.search(text) for p in (_AT, _BARE, _NAMED, _TOMORROW, _TONIGHT, _WEEKDAY, _IN_PHRASE))
 
 
+# Real tasks round 3: "add milk to the list and remind me at five to pick up the kids": the order is read from its own
+# clause when what comes before it holds no time and no other reminder (AmikaCore HandsReminder.ownClause).
+_ORDER_AFTER_JOIN = re.compile(
+    r"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*remind me\b)",
+    re.I)
+
+
+def own_clause(text: str) -> str:
+    m = _ORDER_AFTER_JOIN.search(text)
+    if m and not _has_time(clock_words(text[:m.start()])) and not re.search(r"\bremind", text[:m.start()], re.I):
+        return text[m.end():]
+    return text
+
+
 def asks_for_reminder(text: str) -> bool:
     flat = spoken_forms.canon((text or "").replace("’", "'"))
     if _TAKEN_BACK.search(flat):
@@ -536,7 +550,7 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     the time could be read and is within the next 48 hours."""
     if not asks_for_reminder(text):
         return None
-    text = spoken_forms.canon(text.replace("’", "'"))  # "remnd me tmrw…" reads as "remind me tomorrow…"
+    text = own_clause(spoken_forms.canon(text.replace("’", "'")))  # "remnd me tmrw…" reads as "remind me tomorrow…"
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
     moment, rest = _when_slotted(clock_words(text), local_now, day_rule=True)
     if moment is _UNCLEAR:

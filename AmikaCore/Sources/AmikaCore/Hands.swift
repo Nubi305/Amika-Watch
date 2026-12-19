@@ -551,6 +551,9 @@ public struct HandsReply: Sendable, Equatable {
     public var proposesClear: String?
     /// errands step 2: the list she just read or changed: a whole "clear it" on the next turn means this one.
     public var listShown: String?
+    /// Real tasks round 3: a two-part ask with one errand in it ("set a timer for 10 minutes and play some jazz"): her
+    /// line for the other part, said before the errand's answer (which takes the place of `text`, PhoneHands.finish).
+    public var before: String?
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -653,6 +656,57 @@ public enum HandsLine {
 }
 
 extension Hands {
+    /// Real tasks round 3: where a turn may hold two orders ("and", "and then", "then", "also", "plus", a semicolon).
+    static let joiner = HandsPattern(#"\s*[,;]?\s+(?:and then|and also|and|then|also|plus)\s+|\s*;\s*"#)
+    /// The tools a half may be: what acts at once. A calendar read or add, a list read, a cancel each have their own
+    /// question or permission flow, so a turn with one in it is not split.
+    static let splitTools: Set<HandsIntent> = [.reminder, .timer, .alarm, .listAdd, .weather, .places, .music, .facts, .compose]
+
+    /// The two orders of a two-part ask, or nil: each half alone is an order the rules take, of the tools above, and
+    /// nothing at the end takes the turn back.
+    public static func twoParts(_ text: String) -> (first: String, firstIntent: HandsIntent, second: String, secondIntent: HandsIntent)? {
+        let flat = SpokenForms.canon(MemoryRules.straight(text))
+        guard let regex = joiner.regex, takenBack.search(flat.lowercased()) == nil else { return nil }
+        let ns = flat as NSString
+        for m in regex.matches(in: flat, range: NSRange(location: 0, length: ns.length)) {
+            let a = ns.substring(to: m.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
+            let b = ns.substring(from: m.range.location + m.range.length).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !a.isEmpty, !b.isEmpty, let ia = intent(a), let ib = intent(b), splitTools.contains(ia), splitTools.contains(ib) else { continue }
+            return (a, ia, b, ib)
+        }
+        return nil
+    }
+
+    static func errand(_ a: HandsReply.Action) -> Bool {
+        switch a {
+        case .weather, .places, .music, .facts, .compose: true
+        default: false
+        }
+    }
+
+    /// One reply for both halves, or nil (not split): each half acts at once (no question back, no confirm, no
+    /// read-back), at most one is an errand (its answer is said last), and a half held for the care episode holds both.
+    static func both(_ a: HandsReply?, _ b: HandsReply?) -> HandsReply? {
+        guard let a, let b else { return nil }
+        if a.careHeld || b.careHeld {
+            var held = HandsReply(text: HandsVet.heldLine)
+            held.careHeld = true
+            return held
+        }
+        for r in [a, b] {
+            guard !r.actions.isEmpty, r.asksWhich == nil, r.confirms.isEmpty, r.proposes == nil, r.proposesClear == nil,
+                  !r.actions.contains(.askCalendar) else { return nil }
+        }
+        let aErrand = a.actions.contains(where: errand), bErrand = b.actions.contains(where: errand)
+        guard !(aErrand && bErrand) else { return nil }
+        let (lead, last) = aErrand ? (b, a) : (a, b)
+        var out = HandsReply(text: lead.text + " " + last.text, actions: lead.actions + last.actions,
+                             ifBookingFails: lead.ifBookingFails ?? last.ifBookingFails, undoable: lead.undoable && last.undoable)
+        if aErrand || bErrand { out.before = lead.text }
+        out.listShown = lead.listShown ?? last.listShown
+        return out
+    }
+
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
@@ -666,6 +720,16 @@ extension Hands {
             var held = HandsReply(text: HandsVet.heldLine)
             held.careHeld = true
             return held
+        }
+        // Real tasks round 3: two orders in one turn, each one the rules take on its own, each through these same
+        // gates. Anything less is not split: the whole is read as before, and her mind takes it when no rule does.
+        if among == nil, let two = twoParts(text) {
+            func half(_ words: String, _ i: HandsIntent, _ n: Int) -> HandsReply? {
+                reply(to: words, intent: i, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode,
+                      calendar: calendar, screen: screen, bridge: bridge, id: "\(id)-\(n)")
+            }
+            if let both = Self.both(half(two.first, two.firstIntent, 1), half(two.second, two.secondIntent, 2)) { return both }
+            if Self.intent(text) == nil { return nil }
         }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).

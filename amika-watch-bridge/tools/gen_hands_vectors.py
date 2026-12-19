@@ -197,6 +197,13 @@ SPOKEN = [
     "whats next on my calendar today",
     "can you set a reminder about the bins at 8pm",
 ]
+# Real tasks round 3: a reminder order after another order reads from its own clause.
+REMINDERS += [
+    "add milk and bread to the shopping list and remind me at five to pick up the kids",
+    "find a pharmacy near me and then remind me in an hour to take my meds",
+    "call the vet tomorrow and remind me at 4 to buy dog food",
+    "I'm so tired and remind me at 9 to rest",
+]
 REMINDERS += [t for t in SPOKEN if "remind" in t.lower() or "forget" in t.lower() or "nudge" in t.lower() or "remember" in t.lower()]
 
 # Sentences for asked_for and words_flag only (some are not reminder requests at all).

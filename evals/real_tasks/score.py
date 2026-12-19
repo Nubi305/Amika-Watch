@@ -69,10 +69,23 @@ def setup_ids(turns: list[dict]) -> dict[str, int]:
     return ids
 
 
+def ACTION_TOOL(a: str):
+    """The tool an action of the hands used."""
+    if a.startswith("book:"):
+        return a.split(":")[1]
+    if a.startswith("cancel:"):
+        return a.split(":")[1] + ".cancel"
+    return {"list_add": "list.add", "list_remove": "list.remove", "list_clear": "list.clear", "weather": "weather",
+            "places": "places", "facts": "facts", "compose_message": "compose", "compose_call": "compose",
+            "add_event": "calendar.add"}.get(a, "music" if a.startswith("music_") else None)
+
+
 def taken(turns: list[dict]) -> dict:
     """What the scored turns did: the hands' tools, the Mac's needs, the actions and their details."""
     scored = [t for t in turns if t["scored"]]
     tools = {INTENT_TOOL.get(t["intent"], t["intent"]) for t in scored if t["path"] == "hands" and t["intent"]}
+    # A two-part turn (round 3) acts for two tools: each action names its own.
+    tools |= {ACTION_TOOL(a) for t in scored if t["path"] == "hands" for a in t["actions"]} - {None}
     needs = {t["need"] for t in scored if t["need"]}
     acts = [(a, d) for t in scored for a, d in zip(t["actions"], t["details"])]
     return {"tools": tools, "needs": needs, "mac": any(t["path"] == "mac" for t in scored), "acts": acts,

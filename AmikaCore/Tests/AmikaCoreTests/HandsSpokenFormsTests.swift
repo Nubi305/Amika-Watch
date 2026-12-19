@@ -148,3 +148,46 @@ struct HandsCalendarFollowTests {
         #expect(late.turn("and tomorrow", now: t0.addingTimeInterval(200)) == nil)
     }
 }
+
+// Real tasks round 3: two orders in one turn, each one the rules take alone, each through the same gates.
+@Suite("Hands: a two-part ask is split only when both halves stand alone (real tasks round 3)")
+struct HandsTwoPartTests {
+    @Test(arguments: [("set a timer for 10 minutes and play some relaxing music", HandsIntent.timer, HandsIntent.music),
+                      ("add milk and bread to the shopping list and remind me at five to pick up the kids", .listAdd, .reminder),
+                      ("find a pharmacy near me and remind me in an hour to take my meds", .places, .reminder),
+                      ("facetime Omar and set a 15 minute timer", .compose, .timer),
+                      ("set a timer for twenty five minutes and pause the music", .timer, .music)])
+    func bothHalvesStandAlone(_ said: String, _ first: HandsIntent, _ second: HandsIntent) throws {
+        let two = try #require(Hands.twoParts(said), "\(said)")
+        #expect(two.firstIntent == first && two.secondIntent == second, "\(two)")
+    }
+
+    @Test(arguments: ["remind me at 5 to call mom and dad", "add milk and bread to the shopping list",
+                      "I set a timer and played some music", "set a timer for 10 minutes and play some jazz, actually never mind",
+                      "my mom set an alarm and then we played music all night", "set a timer for 10 minutes and I'll be back",
+                      "remind me to buy eggs and milk at 5"])
+    func otherwiseItIsNotSplit(_ said: String) {
+        #expect(Hands.twoParts(said) == nil, "\(said)")
+    }
+
+    @Test func eachHalfActsAndTheErrandIsSaidLast() throws {
+        var slot = HandsSlot()
+        let got = slot.turn("play some relaxing music and set a timer for 10 minutes", now: t0)
+        let r = try #require(got)
+        let reply = try #require(Hands.reply(to: r.text, intent: r.intent, clock: HandsClock(now: t0, timeZone: utc),
+                                             ledger: HandsLedger(), id: "two"))
+        #expect(reply.actions.count == 2)
+        #expect(booked(reply).first?.kind == .timer)
+        #expect(reply.before != nil && reply.text.hasPrefix(reply.before ?? "-"))
+    }
+
+    /// The same gates: a flagged turn books nothing; a care episode holds a lookup half, and so the whole.
+    @Test func theGatesHoldForBothHalves() {
+        let clock = HandsClock(now: t0, timeZone: utc)
+        #expect(Hands.reply(to: "set a timer for 10 minutes and remind me at 5 to end it all", intent: .timer, clock: clock,
+                            ledger: HandsLedger()) == nil)
+        let held = Hands.reply(to: "find a pharmacy near me and set a timer for 10 minutes", intent: .places, clock: clock,
+                               ledger: HandsLedger(), careEpisode: true)
+        #expect(held?.careHeld == true && held?.actions.isEmpty == true)
+    }
+}
