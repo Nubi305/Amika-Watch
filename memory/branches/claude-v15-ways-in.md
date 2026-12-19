@@ -35,3 +35,45 @@ ways-in step 1 made reminders an IndexedEntity (ReminderEntity, Spotlight, appEn
 Why: No saved places exist; place-remind owns home and work, and storing found places would break its no-location-history pro
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2428 The Errand control gets its own OpenIntent target, ErrandPlace
+Decision: StartErrandIntent uses its own AppEnum `ErrandPlace` (case `.errand`), not AmikaPlace shared with TalkToAmikaIntent.
+Why: App Intents refused two OpenIntent targets with the same AmikaPlace ("OpenIntent targets should be unique", Compile 50500198371).
+Rejected: Not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1164 tool","93275b4f:L1175 agent"],"by":["claude-code"]} -->
+
+## F-build-2402 App Intents: two open-app intents cannot share one AppEnum target; a timer range must be a literal
+Compile 50500198371 failed on the Watch build with "OpenIntent targets should be unique, but these all have 'AmikaPlace' as their target: StartErrandIntent, TalkToAmikaIntent", and on the iPhone build with "expect a compile-time constant literal" at AmikaPhone/Intents/SiriToolIntents.swift:56:32. Fixed by giving StartErrandIntent its own AppEnum `ErrandPlace` (case `.errand`) in AmikaWatch/Interaction/TalkIntent.swift, and writing the Set a Timer range as a literal that a test checks against the door (commit 47d67a3; Compile 50504612318 built).
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1159 tool","93275b4f:L1164 tool","93275b4f:L1179 tool","93275b4f:L1184 agent"],"by":["claude-code"]} -->
+
+## F-ci-2411 The Compile probe runs only the iPhone UI tests; Watch UI tests run in ci.yml's apple-watch job
+Compile's probe (the last line of docs/compile/REQUEST.md) runs AmikaPhoneUITests names only. The Watch's UI tests (AmikaWatchUITests/ErrandWatchUITests.swift, four tests) compile in the Compile but run only in ci.yml's apple-watch job, so they stay unrun until that job runs.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1120 agent","93275b4f:L1632 agent"],"by":["claude-code"]} -->
+
+## F-intent-2401 Simulator Siri intents answer the unscreened line; the flagged path still works
+In the iPhone simulator, Siri tool intents that are not flagged answer "I've opened Amika. Your words are in her chat." (open=amika://chat), because the model screen returns unknown and the door opens Chat. A flagged reminder gets the fixed 988 crisis reply and opens the crisis card (Compile 50504612318, 50515455437). A real iPhone is not measured.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1276 tool","93275b4f:L1599 agent"],"by":["claude-code"]} -->
+
+## F-tests-2403 Memory is not a tab in the iPhone app; UI tests reach it from Home's memoryButton sheet or Settings
+A UI test that taps tabBars.buttons["Memory"] (unverified) fails with "Failed to tap \"Memory\" Button: No matches found" (Compile 50504612318). Memory opens from Home's `memoryButton` (MemoryHomeRow, a sheet) or Settings > Privacy & Data (`memorySettingsRow`). A Section identifier replaces each row's own identifier, so the reminders Section must not carry one.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1276 tool","93275b4f:L1296 tool","93275b4f:L1305 tool","93275b4f:L1335 agent","93275b4f:L1543 agent"],"by":["claude-code"]} -->
+
+## F-tests-2404 art pose timing test is a wall-clock ratio and fails under gate load
+art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed in gate 3 with "AssertionError: {False: 0.043, True: 0.055}" and "assert 0.055 < (0.043 * 1.25)". It passed alone (1 passed in 32.73s) and the whole art step passed on rerun (291 passed in 349.11s). Load-sensitive; not caused by the change under test.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1408 agent","93275b4f:L1417 tool","93275b4f:L1424 tool"],"by":["claude-code"]} -->
+
+## F-tests-2405 Source audits fail on a new unlisted storing call or an acquire with a trailing closure
+DeleteAllTests' everyStoringCallInTheAppsIsAListedStore fails when a new file store is not in DeleteAll.knownStoringCalls ("AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:"). WatchRealSourceTests' everyAcquireNamesItsCallback fails on acquire(.talk) { ... } (unverified): a trailing closure after acquire(holder) binds to `then:`, so it must be `done:`. Both were caught by the gate (exit 1), fixed in b428431.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1057 tool","93275b4f:L1080 agent","93275b4f:L1081 agent","93275b4f:L1086 agent"],"by":["claude-code"]} -->
+
+## F-tools-2404 A wildcard rm after cd is refused by the safety check
+`rm -f ways-in-screens/*` (after a cd) was denied: "Dangerous rm operation detected: 'ways-in-screens/*'". The check cannot follow the cd, and it says only a person can approve. Working fix: copy the files into a new folder (ways-in-screens-final) and leave the old one.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1609 tool","93275b4f:L1613 agent"],"by":["claude-code"]} -->
