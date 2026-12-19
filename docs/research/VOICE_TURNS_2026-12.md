@@ -186,3 +186,61 @@ reply and the iPhone booked it in Chat, so a Voice Chat stopped on a breath or a
 An empty listen the Watch's own VAD finds and an empty transcript from the iPhone count together: speech heard in
 between (`silenceDetected`) resets the count. Tests: `EmptyWordsTests` (5) in AmikaCore, with the existing
 `TalkFlowEmptyListenTests`. Not measured: on a Watch; the Compile builds the Watch and iPhone apps with it.
+
+## Step 5: echo, measured first (take 5)
+
+**Where her voice plays when barge-in listens.** `BargeInListener` (AmikaPhone/Services/LiteVoice.swift) runs only
+while a reply's voice goes to the Watch: the iPhone's mic listens, the Watch's speaker plays. When the iPhone says the
+reply itself (the Watch on its charger, D-57), no barge-in listens. Apple's voice processing
+(`setVoiceProcessingEnabled(true)`, already on in `VadMic`) cancels what the iPhone's own audio unit plays; it has
+no reference for a sound from another device. Moving her playback into the same AVAudioEngine would only help when
+the iPhone plays her, and that case has no barge-in today. Playing the reply on the iPhone too, as a reference, would
+mean she speaks from both devices. So **Apple's path fails for this case by construction**. It was not measured: voice
+processing does not run on Linux, and whether it runs in an offline render was not checked.
+
+**The echo set** (amika-brain/tools/echo_set.py), made up throughout (D-009, D-32):
+- her six replies in Kokoro's stock voice af_heart; four interruptions in four other stock voices (am_michael,
+  bf_emma, am_adam, bm_george), 1.5 s after her voice starts, at a 9000 peak;
+- a made-up Watch-speaker-to-iPhone-mic path: 300 Hz to 6 kHz, a room tail decaying 60 dB in 0.3 s, a delay of 0.08,
+  0.25 or 0.6 s (the WatchConnectivity hop is not measured), an echo peak of 1500, 5000 or 12000 (far, near, beside
+  the speaker), and room noise at 300;
+- 54 clips of her voice alone and 54 with an interruption over it.
+
+Every clip runs through the shipped decision: AmikaCore `SpeechHysteresis` with Silero's preset over Silero VAD 6.3's
+32 ms windows, read every 0.256 s as `BargeInListener` reads its 4096-sample chunks, then `BargeInGate` and `BargeIn`
+(`EchoSetReplayTests`, `ECHO_SET_DIR`). The versions:
+- **raw**: the mic as it is;
+- **dry**: the same mic with no echo at all (the bar);
+- **lvqe-200K** and **lvqe-2.7K**: the raw mic after LocalVQE v1.4's echo-only models, given the reply the iPhone sent
+  as their reference. LocalVQE is Apache-2.0, cf5bac96, run here as its own command-line tool.
+
+| version | her voice alone: false stops | by echo level 1500/5000/12000 | interruptions caught | stopped before they spoke | their first word to the stop, median |
+|---|---|---|---|---|---|
+| raw | 48 of 54 | 14/17/17 | 44 of 54 | 0 | 1.528 s |
+| dry (no echo) | 0 of 54 | 0/0/0 | 27 of 54 | 0 | 2.296 s |
+| lvqe-200K | 0 of 54 | 0/0/0 | 30 of 54 | 0 | 2.296 s |
+| lvqe-2.7K | 4 of 54 | 0/2/2 | 36 of 54 | 0 | 2.168 s |
+
+How to read it:
+- **Without echo cancellation**, her own voice stops her in 48 of 54 replies (16 at each delay). Even the far level,
+  1500, stops her in 14 of 18. The raw "caught" column is inflated: her echo carries the confirm on through their
+  words.
+- **With LocalVQE's 200K model**, the false stops fall to 0 of 54, the no-echo bar, and it catches 30 interruptions,
+  3 more than the bar. The 2.7K model leaves 4 false stops; its extra catches come from echo left behind, not from
+  their words.
+- **The misses are not echo.** Even with no echo at all, the two interruptions with comma pauses ("Wait, hang on a
+  second, ..."; "Hold on, hold on, ...") are caught 0 of 27. Each pause ends the speech flag, and that resets BargeIn's
+  1.0 s of continuous speech. The two without pauses are caught 27 of 27. That is a matter for BargeIn's confirm, not
+  for echo; it is reported, not changed here.
+- **Speed:** LocalVQE took about 3.5 s for a 7.9 s clip on this Linux container, model load included, with 4 threads.
+  Not measured on an iPhone.
+
+**Decision.** Apple's path cannot see the Watch's speaker, so LocalVQE's 200K echo-only model is the one that reaches
+the bar, on made-up audio. It is not built into the app here: a GGML build for iOS, the reply's timing against the
+mic (the hop's delay), and its cost on the phone are all unmeasured. The **crisis screen keeps the raw mic**: echo
+cancellation would feed only the barge-in decision. LocalVQE's README warns that it may soften screaming or crying,
+so it stays out of every crisis path.
+
+Not measured: a real room, a real Watch speaker, the real WatchConnectivity delay, Apple's voice processing on a
+device, FluidAudio's 256 ms Silero model (Silero 6.3's 32 ms windows plus hysteresis stand in for it), and LocalVQE on
+an iPhone.

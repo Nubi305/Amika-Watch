@@ -52,3 +52,7 @@ SOFTWARE.
 - Two-threshold voice (tools/pause_set.py `listen`, the pause set's judge only): Silero VAD 6.3 by Silero Team (MIT;
   https://github.com/snakers4/silero-vad), the wheel's silero_vad/data/silero_vad_16k_op15.onnx (sha256 59892301...),
   fetched with pip at run time, through ONNX Runtime. The hysteresis idea is speech-core's (Apache-2.0); no code copied.
+- Echo set (tools/echo_set.py `clean`, the echo set's judge only, never shipped): LocalVQE by the LocalAI project (Apache-2.0;
+  https://github.com/localai-org/LocalVQE) at cf5bac96, built with its ggml (MIT), run as its own command-line tool on
+  made-up clips, with its echo-only weights LocalAI-io/LocalVQE@29ca3849 localvqe-v1.4-aec-200K-f32.gguf and
+  localvqe-v1.4-aec-2.7K-f32.gguf. Nothing of it is copied into this repository.
