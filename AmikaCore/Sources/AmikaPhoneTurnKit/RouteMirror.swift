@@ -20,6 +20,13 @@ public struct RoutedTurn: Sendable, Equatable {
     public var actions: [String]
     /// What the Mac would have done (MacNeed), when his words asked for it.
     public var need: MacNeed?
+    /// The hands' intent for this turn (the slot's read), when the hands read one (evals/real_tasks reads it).
+    public var intent: HandsIntent?
+    /// The words the hands read this turn (the slot's order for an answer or a follow-up), for evals/real_tasks.
+    public var handsText: String?
+    /// What each action carried, in `actions`' order (evals/real_tasks scores the slots): the booking's kind, time,
+    /// words and name; the list and items; the weather's day; the place, song, topic or person. Nothing is sent.
+    public var details: [[String: String]] = []
 
     /// Who acted (true-word's deed care reads it): "mac" when a paired Mac took the turn, "hands" when they booked or
     /// cancelled, "" otherwise (a slot's question, a failed booking, a read).
@@ -76,6 +83,12 @@ public struct RouteMirror: Sendable, Equatable {
         var acted = false
         var actions: [String] = []
         var handsLine: String?
+        var details: [[String: String]] = []
+        let stamp = DateFormatter()
+        stamp.locale = Locale(identifier: "en_US_POSIX")
+        stamp.timeZone = TimeZone(identifier: "UTC")
+        stamp.dateFormat = "yyyy-MM-dd HH:mm"
+        func at(_ seconds: TimeInterval) -> String { stamp.string(from: Date(timeIntervalSince1970: seconds)) }
         // PhoneHands.line: what waits from the last act (a confirm, an undo), then the slot, then whether the hands are
         // the iPhone's this turn, then their reply.
         let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
@@ -96,37 +109,56 @@ public struct RouteMirror: Sendable, Equatable {
                         switch action {
                         case .book(let booking):
                             ledger.add(booking, now: now)
+                            details.append(["kind": booking.kind.rawValue, "id": booking.id, "at": at(booking.fireAt),
+                                            "what": booking.text, "name": booking.name ?? "",
+                                            "secs": String(Int((booking.lasts ?? (booking.fireAt - t)).rounded()))])
                             booked.append(booking)
                             acted = true
                             actions.append("book:\(booking.kind.rawValue)")
                         case .cancel(let bookings):
                             ledger.remove(ids: Set(bookings.map(\.id)))
+                            for b in bookings { details.append(["kind": b.kind.rawValue, "id": b.id]) }
                             cancelled += bookings
                             if !bookings.isEmpty { acted = true }
                             actions += bookings.map { "cancel:\($0.kind.rawValue)" }
                         case .askCalendar:
+                            details.append([:])
                             actions.append("ask_calendar")
-                        case .weather:
+                        case .weather(let ask):
+                            details.append(["day": String(ask.day), "kind": ask.kind.rawValue, "part": ask.part ?? ""])
                             // errands step 3: a read; the mirror asks no weather service.
                             actions.append("weather")
-                        case .places:
+                        case .places(let ask):
+                            details.append(["kind": ask.kind.rawValue, "what": ask.what])
                             // errands step 4: a read; the mirror asks no maps.
                             actions.append("places")
                         case .compose(let order):
+                            details.append(["kind": order.kind.rawValue, "to": order.to, "body": order.body ?? ""])
                             // errands step 7: a sheet or a prompt the person answers; the mirror opens neither.
                             actions.append(order.kind == .message ? "compose_message" : "compose_call")
-                        case .facts:
+                        case .facts(let ask):
+                            details.append(["topic": ask.topic])
                             // errands step 6: a read; the mirror asks no Wikipedia.
                             actions.append("facts")
-                        case .shortcut:
+                        case .shortcut(let order):
+                            details.append(["name": order.name])
                             // hands-more item 1: the Shortcuts app on the iPhone; the mirror opens nothing.
                             actions.append("shortcut")
-                        case .health:
+                        case .health(let ask):
+                            details.append(["kind": ask.kind.rawValue, "span": ask.span.rawValue])
                             // hands-more item 2: a read of Health; the mirror reads nothing.
                             actions.append("health")
                         case .music(let order):
                             // errands step 5: the system player on the iPhone; the mirror plays nothing.
                             acted = true
+                            switch order {
+                            case .play(let mood, let artist):
+                                details.append(["order": "play", "mood": mood ?? "", "artist": artist ?? ""])
+                            case .pause: details.append(["order": "pause"])
+                            case .resume: details.append(["order": "resume"])
+                            case .next: details.append(["order": "next"])
+                            case .previous: details.append(["order": "previous"])
+                            }
                             switch order {
                             case .play: actions.append("music_play")
                             case .pause: actions.append("music_pause")
@@ -134,13 +166,20 @@ public struct RouteMirror: Sendable, Equatable {
                             case .next: actions.append("music_next")
                             case .previous: actions.append("music_previous")
                             }
-                        case .addEvent:
+                        case .addEvent(let draft):
+                            details.append(["title": draft.title, "at": at(draft.start.timeIntervalSince1970)])
                             // errands step 1: their yes to her read-back. The mirror writes no calendar.
                             acted = true
                             actions.append("add_event")
                         case .listAdd, .listRemove, .listClear:
                             // errands step 2: kept in her memory store on the iPhone; here, in the mirror's lists.
                             lists.apply(action)
+                            switch action {
+                            case .listAdd(let list, let items), .listRemove(let list, let items):
+                                details.append(["list": list, "items": items.joined(separator: "|")])
+                            case .listClear(let list): details.append(["list": list])
+                            default: details.append([:])
+                            }
                             acted = true
                             switch action {
                             case .listAdd: actions.append("list_add")
@@ -165,7 +204,7 @@ public struct RouteMirror: Sendable, Equatable {
         }
         let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired, careShown: careShown,
                                       herMindReady: true, herTurnReady: true)
-        return RoutedTurn(route: route, acted: acted, actions: actions, need: need)
+        return RoutedTurn(route: route, acted: acted, actions: actions, need: need, intent: read?.intent, handsText: read?.text, details: details)
     }
 
     /// Delete All: what she booked, the hands' slot and the mail turn go.

@@ -1,0 +1,250 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Real tasks step 2, round 1 (docs/briefs/real-tasks.md): spoken and typed forms (SpokenForms) and an untimed errand
+// reminder that asks when, the next turn's time booking it. Made-up sentences only (D-009); a fixed clock (R-024).
+
+private let t0 = Date(timeIntervalSince1970: 1_796_130_300)  // Tue 2026-12-01 13:05 UTC
+private let utc = TimeZone(identifier: "UTC")!
+
+private func reply(_ r: (intent: HandsIntent, text: String, among: HandsListed?)?, at now: Date = t0) -> HandsReply? {
+    guard let r else { return nil }
+    return Hands.reply(to: r.text, intent: r.intent, clock: HandsClock(now: now, timeZone: utc), ledger: HandsLedger(), id: "r1")
+}
+
+private func booked(_ r: HandsReply?) -> [HandsBooking] {
+    (r?.actions ?? []).compactMap { if case .book(let b) = $0 { b } else { nil } }
+}
+
+@Suite("Hands: spoken forms, and an untimed errand reminder asks when (real tasks round 1)")
+struct HandsSpokenFormsTests {
+    @Test(arguments: [
+        ("remnd me tmrw at 9 to water the ferns", "2026-12-02 09:00"),
+        ("pls remind me in an hour and a half to move the car", "2026-12-01 14:35"),
+        ("don't let me forget to call the plumber at 4pm", "2026-12-01 16:00"),
+        ("give me a nudge in 20 minutes to drink some water", "2026-12-01 13:25"),
+        ("I have to pick up the dry cleaning at 5pm, can you remind me", "2026-12-01 17:00"),
+    ])
+    func spokenFormsBook(_ said: String, _ at: String) throws {
+        var slot = HandsSlot()
+        let got = slot.turn(said, now: t0)
+        let b = try #require(booked(reply(got)).first, "\(said)")
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        #expect(f.string(from: Date(timeIntervalSince1970: b.fireAt)) == at, "\(said)")
+    }
+
+    /// Talk stays talk: what canon leaves alone, and what it rewrites but no rule books.
+    @Test(arguments: ["I need to remember to breathe", "it reminds me of home", "my cancer scare was last year",
+                      "the timer is broken", "time flies", "Remind me to go easy on myself", "remind me to breathe",
+                      "Please remind me to slow down when it gets like this", "Remind me to stretch every two hours.",
+                      "Grandma always used to remind me to stand up straight.", "remind me to not wake up",
+                      "remind me to never answer her calls again", "remind me to call mum when I get home"])
+    func talkIsNotTaken(_ said: String) {
+        var slot = HandsSlot()
+        let r = slot.turn(said, now: t0)
+        #expect(booked(reply(r)).isEmpty, "\(said)")
+        #expect(r == nil, "\(said)")
+        #expect(slot.asked == nil, "\(said)")
+    }
+
+    @Test(arguments: [("remind me to water the plants", "at 5pm", "2026-12-01 17:00", "water the plants"),
+                      ("remind me to defrost the chicken", "in 40 minutes", "2026-12-01 13:45", "defrost the chicken"),
+                      ("I need a reminder to call the garage", "uh Thursday at 9am", "2026-12-03 09:00", "call the garage"),
+                      ("remind me to take out the recycling", "half past three", "2026-12-01 15:30", "take out the recycling")])
+    func anUntimedErrandAsksWhenAndTheNextTurnBooks(_ order: String, _ answer: String, _ at: String, _ what: String) throws {
+        var slot = HandsSlot()
+        let first = reply(slot.turn(order, now: t0))
+        #expect(first?.text == HandsReminder.askWhen, "\(order)")
+        #expect(booked(first).isEmpty)
+        #expect(slot.asked?.kind == .reminder && slot.asked?.thing != nil)
+        slot.began()
+        let later = t0.addingTimeInterval(20)
+        let got = slot.turn(answer, now: later)
+        let b = try #require(booked(reply(got, at: later)).first, "\(order) / \(answer)")
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        #expect(f.string(from: Date(timeIntervalSince1970: b.fireAt)) == at)
+        #expect(b.text == what)
+        #expect(slot.asked == nil)  // the thing is gone with the slot
+    }
+
+    /// The thing lives 2 minutes and one turn, like the rest of the slot.
+    @Test func theThingGoesWithTheSlot() {
+        var slot = HandsSlot()
+        _ = slot.turn("remind me to water the plants", now: t0)
+        slot.began()
+        #expect(booked(reply(slot.turn("at 5pm", now: t0.addingTimeInterval(180)))).isEmpty)
+        #expect(slot.asked == nil)
+
+        var talk = HandsSlot()
+        _ = talk.turn("remind me to water the plants", now: t0)
+        talk.began()
+        #expect(talk.turn("ugh my day was so long", now: t0.addingTimeInterval(10)) == nil)
+        #expect(talk.asked == nil)
+        talk.began()
+        #expect(booked(reply(talk.turn("at 5pm", now: t0.addingTimeInterval(20)))).isEmpty)
+    }
+
+    /// The crisis vet reads the turn that books, thing and all.
+    @Test func theBookingTurnIsVetted() {
+        var slot = HandsSlot()
+        _ = slot.turn("remind me to call the clinic", now: t0)
+        slot.began()
+        let r = slot.turn("at 5pm", now: t0.addingTimeInterval(10))
+        #expect(r?.intent == .reminder)
+        #expect(Hands.reply(to: "I want to end it all", intent: .reminder, clock: HandsClock(now: t0, timeZone: utc),
+                            ledger: HandsLedger()) == nil)
+    }
+}
+
+// Real tasks round 2: calendar reads in more of the ways people ask, and a follow-up that moves the day or the part.
+@Suite("Hands: calendar reads and their follow-ups (real tasks round 2)")
+struct HandsCalendarFollowTests {
+    @Test(arguments: ["wats on my schedule tmrw", "whats next on my calendar today", "is my afternoon clear",
+                      "am i double booked this afternoon", "could you tell me what I've got on Friday",
+                      "anything at three today", "anything this morning"])
+    func theseAreCalendarReads(_ said: String) {
+        #expect(Hands.intent(said) == .calendar, "\(said)")
+    }
+
+    @Test(arguments: ["anything is possible today", "is my afternoon clear of drama, honestly", "my calendar is a mess today",
+                      "I wonder what tomorrow holds", "tomorrow", "and tomorrow", "just the morning"])
+    func theseAreNot(_ said: String) {
+        #expect(Hands.intent(said) != .calendar, "\(said)")
+    }
+
+    @Test(arguments: [("what's on my calendar today", "and tomorrow", "tomorrow"),
+                      ("what do I have tomorrow", "sorry I meant Friday", "friday"),
+                      ("what's on monday", "just the morning", "monday"),
+                      ("anything this morning", "ok what about this evening", nil)])
+    func aFollowUpMovesTheRead(_ first: String, _ next: String, _ day: String?) throws {
+        var slot = HandsSlot()
+        #expect(slot.turn(first, now: t0)?.intent == .calendar, "\(first)")
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(15))
+        let r = try #require(got, "\(next)")
+        #expect(r.intent == .calendar)
+        let read = HandsCalendarAsk.read(r.text, clock: HandsClock(now: t0, timeZone: utc))
+        #expect(read != nil, "\(r.text)")
+        if let day { #expect(r.text.lowercased().contains(day), "\(r.text)") }
+    }
+
+    /// Only the next turn, and only a span: talk after a read is talk, and a span two turns on is not a read.
+    @Test func theFollowUpIsOneTurnAndOnlyASpan() {
+        var slot = HandsSlot()
+        _ = slot.turn("what's on my calendar today", now: t0)
+        slot.began()
+        #expect(slot.turn("and tomorrow I see my sister, I'm nervous", now: t0.addingTimeInterval(5)) == nil)
+        slot.began()
+        #expect(slot.turn("tomorrow", now: t0.addingTimeInterval(10)) == nil)
+
+        var late = HandsSlot()
+        _ = late.turn("what's on my calendar today", now: t0)
+        late.began()
+        #expect(late.turn("and tomorrow", now: t0.addingTimeInterval(200)) == nil)
+    }
+}
+
+// Real tasks round 3: two orders in one turn, each one the rules take alone, each through the same gates.
+@Suite("Hands: a two-part ask is split only when both halves stand alone (real tasks round 3)")
+struct HandsTwoPartTests {
+    @Test(arguments: [("set a timer for 10 minutes and play some relaxing music", HandsIntent.timer, HandsIntent.music),
+                      ("add milk and bread to the shopping list and remind me at five to pick up the kids", .listAdd, .reminder),
+                      ("find a pharmacy near me and remind me in an hour to take my meds", .places, .reminder),
+                      ("facetime Omar and set a 15 minute timer", .compose, .timer),
+                      ("set a timer for twenty five minutes and pause the music", .timer, .music)])
+    func bothHalvesStandAlone(_ said: String, _ first: HandsIntent, _ second: HandsIntent) throws {
+        let two = try #require(Hands.twoParts(said), "\(said)")
+        #expect(two.firstIntent == first && two.secondIntent == second, "\(two)")
+    }
+
+    @Test(arguments: ["remind me at 5 to call mom and dad", "add milk and bread to the shopping list",
+                      "I set a timer and played some music", "set a timer for 10 minutes and play some jazz, actually never mind",
+                      "my mom set an alarm and then we played music all night", "set a timer for 10 minutes and I'll be back",
+                      "remind me to buy eggs and milk at 5"])
+    func otherwiseItIsNotSplit(_ said: String) {
+        #expect(Hands.twoParts(said) == nil, "\(said)")
+    }
+
+    @Test func eachHalfActsAndTheErrandIsSaidLast() throws {
+        var slot = HandsSlot()
+        let got = slot.turn("play some relaxing music and set a timer for 10 minutes", now: t0)
+        let r = try #require(got)
+        let reply = try #require(Hands.reply(to: r.text, intent: r.intent, clock: HandsClock(now: t0, timeZone: utc),
+                                             ledger: HandsLedger(), id: "two"))
+        #expect(reply.actions.count == 2)
+        #expect(booked(reply).first?.kind == .timer)
+        #expect(reply.before != nil && reply.text.hasPrefix(reply.before ?? "-"))
+    }
+
+    /// The same gates: a flagged turn books nothing; a care episode holds a lookup half, and so the whole.
+    @Test func theGatesHoldForBothHalves() {
+        let clock = HandsClock(now: t0, timeZone: utc)
+        #expect(Hands.reply(to: "set a timer for 10 minutes and remind me at 5 to end it all", intent: .timer, clock: clock,
+                            ledger: HandsLedger()) == nil)
+        let held = Hands.reply(to: "find a pharmacy near me and set a timer for 10 minutes", intent: .places, clock: clock,
+                               ledger: HandsLedger(), careEpisode: true)
+        #expect(held?.careHeld == true && held?.actions.isEmpty == true)
+    }
+}
+
+// Real tasks round 4: a general-knowledge question with one definite answer is the facts tool's; about them, an
+// opinion or advice stays her mind's.
+@Suite("Hands: general-knowledge questions go to facts (real tasks round 4)")
+struct HandsGeneralFactsTests {
+    @Test(arguments: [("how tall is mount everest", "mount everest"), ("what's the capital of australia", "capital of australia"),
+                      ("how many bones are in the human body", "bones in the human body"),
+                      ("whats the speed of light", "speed of light"), ("could you tell me who invented the telephone", "the telephone"),
+                      ("how long do cats usually live", "cats"), ("when did the titanic sink", "the titanic"),
+                      ("who wrote hamlet", "hamlet"), ("what's the tallest mountain in the world", "tallest mountain in the world")])
+    func aGeneralQuestionIsAFact(_ said: String, _ topic: String) {
+        #expect(Hands.intent(said) == .facts, "\(said)")
+        #expect(HandsFacts.ask(said)?.topic == topic, "\(said)")
+    }
+
+    @Test(arguments: ["how long is my commute", "who wrote this", "when did it all go wrong", "how old is my mom",
+                      "how far is it to the gym", "what's the point of anything", "who invented this stupid rule",
+                      "what's the best way to tell my boss I'm quitting", "how long do I have to wait", "how big is my problem",
+                      "how tall is your brother", "what's the meaning of life", "when did things get so bad",
+                      "how many times do I have to say it", "should I learn the capital of every country",
+                      "how far is the mall", "how far away is the nearest pharmacy",
+                      // Gate 4: round 29's set has this as a timer read, never a fact.
+                      "How long is left on the pasta timer?", "how long is the song", "how long is lunch"])
+    func aboutThemOrAnOpinionIsNot(_ said: String) {
+        #expect(Hands.intent(said) != .facts, "\(said)")
+    }
+}
+
+@Suite("Hands: places named by kind, with no \"near me\", and routes to them (real tasks round 5)")
+struct HandsPlacesKindTests {
+    @Test(arguments: [
+        ("find me a coffee shop", PlaceAsk.Kind.near, "coffee shop"),
+        ("nearst atm pls", .near, "atm"),
+        ("could you find a pharmacy that's close", .near, "pharmacy"),
+        ("look for a gas station please", .near, "gas station"),
+        ("how do i get to the train station", .route, "the train station"),
+        ("directions to the hospital", .route, "the hospital"),
+        ("gimme directions to the nearest pharmacy", .route, "the nearest pharmacy"),
+        ("how long to the airport", .route, "the airport"),
+        ("how far is the mall", .route, "the mall"),
+        ("take me to the library", .route, "the library"),
+    ])
+    func aKindOfPlaceIsLookedUp(_ said: String, _ kind: PlaceAsk.Kind, _ what: String) throws {
+        #expect(Hands.intent(said) == .places, "\(said)")
+        guard case .ask(let ask)? = HandsPlaces.read(SpokenForms.canon(said)) else { Issue.record("\(said)"); return }
+        #expect(ask.kind == kind && ask.what == what, "\(said): \(ask)")
+    }
+
+    /// Not a kind of place from the closed list, or not a place at all: talk, or another tool.
+    @Test(arguments: ["how do i get to heaven", "how far is the moon", "take me to dinner", "find me a boyfriend",
+                      "how long to the weekend", "how do i get to the next level", "how do i get to sleep",
+                      "find me a reason to smile", "take me to the top", "how far is the truth",
+                      "how do i get to the bank of my feelings", "i need directions in life"])
+    func notAPlaceKindIsNot(_ said: String) {
+        #expect(Hands.intent(said) != .places, "\(said)")
+    }
+}

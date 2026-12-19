@@ -166,7 +166,12 @@ final class PhoneHands {
             return failed
         }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: intent))
-        let filed = acted.answered?.reply() ?? reply
+        // Real tasks round 3: a two-part ask with one errand: her line for the other part, then the errand's answer.
+        var filed = acted.answered?.reply() ?? reply
+        if acted.answered != nil, let before = reply.before {
+            filed.text = before + " " + filed.text
+            filed.history = filed.history.map { before + " " + $0 }
+        }
         if let turnId { histories.answered(turnId, filed) }
         return filed.text
     }
@@ -229,7 +234,7 @@ final class PhoneHands {
         let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
                                      ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current)) ?? addFailed
         if let failed { return (failed, nil) }
-        if let errand, errand.failed { return (errand.line, nil) }
+        if let errand, errand.failed { return ((reply.before.map { $0 + " " } ?? "") + errand.line, nil) }
         return (nil, errand)
     }
 

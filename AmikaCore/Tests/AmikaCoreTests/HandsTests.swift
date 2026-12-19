@@ -103,6 +103,11 @@ struct HandsParityTests {
         var ask_back_cannot: String
         var ask_backs: [AskBack]
         var ask_back_taken: [AskTaken]
+        var spoken_forms: [Spoken]
+    }
+    struct Spoken: Decodable {
+        var text: String
+        var canon: String
     }
 
     static func vectors() throws -> Vectors {
@@ -110,7 +115,18 @@ struct HandsParityTests {
         return try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
     }
 
+    /// Real tasks step 2: SpokenForms.canon reads a turn as bridge/spoken_forms.py does, and twice is once.
+    @Test func spokenFormsAreTheBridges() throws {
+        let v = try Self.vectors()
+        #expect(v.spoken_forms.count >= 20)
+        for s in v.spoken_forms {
+            #expect(SpokenForms.canon(s.text) == s.canon, "\(s.text)")
+            #expect(SpokenForms.canon(s.canon) == s.canon, "\(s.canon)")
+        }
+    }
+
     @Test func everyPatternCompiles() {
+        #expect(SpokenForms.allPatternsCompile)
         #expect(HandsReminder.allPatternsCompile)
         #expect(Hands.allPatternsCompile)
     }

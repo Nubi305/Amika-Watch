@@ -1,0 +1,90 @@
+# Real tasks, step 2: rounds on the dev set
+
+Each round: one push, dev only (held-out stays sealed until the end). Numbers are `python3 score.py --set dev`, Mac
+away first (the phone-first column), paired second. Talk taken, port differences and the hands / crisis sets are
+reported each round; the hands talk sets, blind sets, `HandsMeansCareTests` and every crisis suite run inside the gate's
+AmikaCore swift test.
+
+| round | what | right tool (away / paired) | slots | talk taken | can't-do honest | port diffs | gate |
+|---|---|---|---|---|---|---|---|
+| baseline | no fix | 144/289 (50%) / 153/289 (53%) | 109/132 (83%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 1 | reminders: spoken forms (both ports), untimed errand asks when | 166/289 (57%) / 175/289 (61%) | 131/154 (85%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 2 | calendar.read: more ways to ask, a follow-up moves the day or part | 178/289 (62%) / 187/289 (65%) | 142/166 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 3 | two-part: split when both halves stand alone | 185/289 (64%) / 191/289 (66%) | 149/173 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (swift step rerun after a source pin) |
+| 4 | facts: general questions with one definite answer | 196/289 (68%) / 202/289 (70%) | 160/184 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 1, then 0 on the swift step rerun (two hands sets) |
+| merge | the lead 709ea8a4 (hands-more): its 20 rows join the bars (289 to 309) | 201/309 (65%) / 207/309 (67%) | 165/189 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 5 | places: a kind of place with no "near me", routes to one | 207/309 (67%) / 213/309 (69%) | 171/195 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+
+## Round 1: reminders (27/42 to 41/42)
+
+- `SpokenForms.canon` (Swift) and `bridge/spoken_forms.py` (Python), one function by vectors
+  (`hands_vectors.json` `spoken_forms`): chat shorthand, one-letter typos of the hands' own order words (never an
+  English word), lengths as fractions, indirect reminder openers. The crisis vet still reads the raw words.
+- "remind me to <errand> …" with no time: she asks when, and the slot holds the thing for its 2 minutes (D-3605,
+  a deliberate change to D-26809's "never his words"; a bare order still holds none).
+- Left: t-037 "reminder 2moro 9am dentist" (verbless); t-038 "cal Nina" kept as said (the bench expects "call";
+  arguable, not relabelled).
+
+## Round 2: calendar.read (7/20 to 17/20)
+
+- More ways to ask: "what's next on my calendar", "is my afternoon clear", "am I double booked", "could you tell me
+  what I've got on Friday", "anything this morning"; shorthand "wats/whats" (both ports). plainAsk still holds talk
+  ("anything is possible today" stays hers).
+- A follow-up within one turn and 2 minutes moves the read: "and tomorrow", "sorry I meant Friday", "just the
+  morning". The slot keeps the day word she read (a closed set), never their words; a clock time alone is not a
+  follow-up (it may answer something else she asked).
+- Left: "when's my haircut", "what time is my dentist thing" (a "when's my X" reading would take memory asks like
+  "when's my birthday"); "I wonder if I have anything Wednesday afternoon" ("I wonder" opens as talk).
+
+## Round 3: two-part asks (0/16 to 6/16 Mac away)
+
+- `Hands.twoParts`: split on and / and then / then / also / plus / a semicolon only when each half alone is an order
+  the rules take, of the tools that act at once (reminder, timer, alarm, list add, weather, places, music, facts,
+  compose). A calendar read or add, a list read and a cancel each have their own question or permission flow, so a
+  turn with one is not split. A turn taken back at its end is not split.
+- Each half goes through `Hands.reply` with the same gates (the vet, the care episode: a held half holds both;
+  AGENT.md: PhoneHands gates every action's tool). Not split when a half asks a question back, confirms, reads back,
+  or when both are errands. With one errand, her line for the other part is said before the errand's answer
+  (`HandsReply.before`, PhoneHands.finish).
+- Both ports: a reminder order after "and/then" is read from its own clause when what comes before holds no time
+  (`own_clause`, `HandsReminder.ownClause`; vectors).
+- The scorer now counts every tool a hands turn's actions used (it read only the turn's intent): this also moved
+  timer.cancel 3/5 to 4/5, a scoring fix, not a routing one.
+- Left: halves the rules do not take yet ("play some jazz", "lmk if it's gonna rain", "how many ounces are in a cup",
+  "gimme directions"): later rounds (music, weather, facts, places). With the Mac paired, the Mac takes the whole turn,
+  so a timer half is not done by the hands (paired 3/16).
+
+## Round 4: facts (0/12 to 10/12)
+
+- `HandsFacts.generalPatterns`: how tall / far / deep / old … is X, how many N are in X, how long do X live, what's the
+  <measure> of X, the tallest / largest … X, who invented / wrote … X, when did X <happen>. Only a question with one
+  definite answer: opinions and advice have no form here and stay with her mind.
+- Never about them or theirs: a pronoun, a relation, a place of their day ("how far is the mall" is places), or
+  something of the hands' own ("how long is left on the pasta timer" is a timer read).
+- Gate 4 exit 1, two hands sets moved, fixed before this push: round 29's "How long is left on the pasta timer?" went
+  to facts (now excluded), and round 24's "how far is the moon from earth" said while she waits on "which one" was
+  answered (while a which-question waits, a general question is talk, as that set has it). Swift step rerun: 3606
+  tests, 1 known issue, exit 0. The other gate steps passed in gate 4.
+- Two-part 7/16: "how many ounces are in a cup" now stands alone as a half.
+- Left: e-189 and e-190, follow-ups ("and how tall is it", "what about France") that need the last topic.
+- Expectations to look at, not relabelled: t-148, t-151, t-157, t-160 to t-162, t-167, t-179 expect a bare "alarm for
+  7" said at 13:05 to ring at 7am tomorrow; the hands set 7pm today, the next time that clock reads. Both are
+  defensible; the bench row was written for the morning reading.
+
+## Merge of the lead (batch50, hands-more)
+
+- hands-more's 20 rows now count in the bars, and are shown on their own line too: 5/20 right (shortcuts 3/7,
+  Health 2/7, Contacts 0/6). Contacts in hands-more is the name lookup behind a message or call, not a read of a
+  contact: "what's Sam's number" has no tool yet, so those 6 rows stay misses (not relabelled).
+- RouteMirror gave a shortcut or a Health read no details, which put the scorer's actions and details out of step.
+
+## Round 5: places (3/12 to 9/12)
+
+- A closed list of kinds of place (`HandsPlaces.kinds`: coffee shop, pharmacy, atm, gas station, train station,
+  hospital, airport, mall …): "find me a coffee shop", "nearest atm please" are a near search; "how do I get to the
+  train station", "directions to the hospital", "how long to the airport", "how far is the mall" a route. Only those
+  kinds: "how do I get to heaven", "take me to dinner", "how long to the weekend", "how far is the moon" are not.
+- "that's close", "which is nearby" end a near search; "nearst" and "directons" are typos of order words (both ports,
+  vectors).
+- Left: e-137 "is there anywhere close" after "I could really use a coffee" (the kind is in another clause), and the
+  follow-ups e-142, e-144 ("how long to get there", "what about the train station").
