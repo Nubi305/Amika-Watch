@@ -134,3 +134,63 @@ struct GestureHoldTests {
         #expect(abs(stretched.gestures[0].holdUntil! - cue.holdUntil! * 2) < 1e-9)
     }
 }
+
+@Suite("Take 5: idles mirrored with the weight foot; Bates holds")
+struct MirroredStanceTests {
+    func randomPose(_ r: inout AliveRandom) -> MotionPose {
+        var p = MotionPose()
+        for b in MotionBone.allCases { p[b] = BoneAngles(pitch: r.uniform(-40...40), yaw: r.uniform(-40...40), roll: r.uniform(-40...40)) }
+        p.hipsOffset = MotionOffset(x: r.uniform(-0.05...0.05), y: r.uniform(-0.05...0.05), z: r.uniform(-0.05...0.05))
+        return p
+    }
+
+    @Test func mirroringTwiceGivesThePoseBack() {
+        var r = AliveRandom(seed: 21)
+        for _ in 0..<50 {
+            let p = randomPose(&r)
+            #expect(p.mirrored().mirrored() == p)
+            let m = p.mirrored()
+            #expect(m[.leftUpperArm] == BoneAngles(pitch: p[.rightUpperArm].pitch, yaw: -p[.rightUpperArm].yaw, roll: -p[.rightUpperArm].roll))
+            #expect(m[.head] == BoneAngles(pitch: p[.head].pitch, yaw: -p[.head].yaw, roll: -p[.head].roll))
+            #expect(m.hipsOffset.x == -p.hipsOffset.x && m.hipsOffset.y == p.hipsOffset.y && m.hipsOffset.z == p.hipsOffset.z)
+        }
+    }
+
+    @Test func aMirroredRotationIsTheReflectedQuaternion() {
+        // Reflecting through the body's midplane (x → −x) maps a rotation q = (x, y, z, w) to (x, −y, −z, w).
+        let a = BoneAngles(pitch: 17, yaw: -33, roll: 51)
+        let q = a.quaternion, m = BoneAngles(pitch: a.pitch, yaw: -a.yaw, roll: -a.roll).quaternion
+        let same = abs(m.x - q.x) < 1e-12 && abs(m.y + q.y) < 1e-12 && abs(m.z + q.z) < 1e-12 && abs(m.w - q.w) < 1e-12
+        let negated = abs(m.x + q.x) < 1e-12 && abs(m.y - q.y) < 1e-12 && abs(m.z - q.z) < 1e-12 && abs(m.w + q.w) < 1e-12
+        #expect(same || negated, "\(q) → \(m)")
+    }
+
+    @Test func theSameIdleAgainMovesToTheOtherFoot() {
+        var s = IdleSchedule(seed: 3, start: 0)
+        var last = (s.current, s.side, s.since), repeats = 0, changes = 0
+        var t = 0.0
+        while t < 600 {
+            s.advance(to: t, variantsAllowed: false)
+            if s.since != last.2 {
+                if s.current == last.0 { repeats += 1; #expect(s.side == -last.1) } else { changes += 1; #expect(s.side == last.1) }
+                last = (s.current, s.side, s.since)
+            }
+            // The hand on her hip is on the side her weight is: her left as made, her right mirrored.
+            if MotionClip.baseIdles[s.current].name == "handOnHip", t > s.since + IdleSchedule.crossfade {
+                let p = s.basePose(at: t)
+                let left = abs(p[.leftLowerArm].yaw), right = abs(p[.rightLowerArm].yaw)
+                #expect(s.side > 0 ? left > right : right > left)
+            }
+            t += 0.5
+        }
+        #expect(repeats > 0 && changes > 0, "repeats \(repeats), changes \(changes)")
+    }
+
+    @Test func holdsAreBatesFiveBetweenNineAndTwentyTwo() {
+        var r = AliveRandom(seed: 9)
+        let draws = (0..<1000).map { _ in r.bates(IdleSchedule.hold) }
+        #expect(draws.allSatisfy { (9...22).contains($0) })
+        let mean = draws.reduce(0, +) / 1000
+        #expect(abs(mean - 15.5) <= 0.5, "mean \(mean)")
+    }
+}

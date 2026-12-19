@@ -18,6 +18,14 @@ public enum MotionBone: Int, CaseIterable, Sendable {
     case rightShoulder, rightUpperArm, rightLowerArm, rightHand
     case leftUpperLeg, leftLowerLeg, leftFoot, rightUpperLeg, rightLowerLeg, rightFoot
 
+    /// The bone on the other side (itself for the bones down the middle).
+    public var mirror: MotionBone {
+        let name = vrmName
+        if name.hasPrefix("left") { return MotionBone.allCases.first { $0.vrmName == "right" + name.dropFirst(4) }! }
+        if name.hasPrefix("right") { return MotionBone.allCases.first { $0.vrmName == "left" + name.dropFirst(5) }! }
+        return self
+    }
+
     /// The VRM humanoid bone name (VRMC_vrm humanBones).
     public var vrmName: String { String(describing: self) }
 }
@@ -109,6 +117,19 @@ public struct MotionPose: Sendable, Equatable {
         guard weight != 0 else { return }
         for i in angles.indices { angles[i] = angles[i] + other.angles[i] * weight }
         hipsOffset = hipsOffset + other.hipsOffset * weight
+    }
+
+    /// The same pose with left and right swapped (take sheet live-3d take 5): each left bone takes its right twin's
+    /// rotation and the other way round, every rotation has its yaw and roll negated (pitch is its own mirror image),
+    /// and the hips move the other way sideways. Mirroring twice gives the pose back.
+    public func mirrored() -> MotionPose {
+        var out = self
+        for bone in MotionBone.allCases {
+            let a = self[bone.mirror]
+            out[bone] = BoneAngles(pitch: a.pitch, yaw: -a.yaw, roll: -a.roll)
+        }
+        out.hipsOffset.x = -hipsOffset.x
+        return out
     }
 
     /// `a` at w = 0, `b` at w = 1, bone by bone (the crossfades).

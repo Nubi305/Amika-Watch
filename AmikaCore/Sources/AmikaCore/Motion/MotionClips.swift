@@ -192,9 +192,17 @@ extension MotionClip {
 
 /// Which base idle she stands in, and when a rare variant plays (MOTION_SPEC rule 9).
 struct IdleSchedule: Sendable, Equatable {
-    /// How long she stays in one base idle before crossfading to another.
+    /// How long she stays in one base idle before crossfading to another: the mean of five draws (Bates-5, take 5),
+    /// so most holds sit near the middle (15.5 s) and few at the ends.
     static let hold: ClosedRange<Double> = 9...22
     static let crossfade: TimeInterval = 1.4
+    /// Which base idles look the same mirrored (within 0.01°).
+    static let symmetric: [Bool] = MotionClip.baseIdles.map { clip in
+        let p = clip.pose(at: 0), m = p.mirrored()
+        return MotionBone.allCases.allSatisfy { b in
+            abs(p[b].pitch - m[b].pitch) < 0.01 && abs(p[b].yaw - m[b].yaw) < 0.01 && abs(p[b].roll - m[b].roll) < 0.01
+        }
+    }
     /// Between two variants.
     static let variantGap: ClosedRange<Double> = 60...240
     /// No variant plays again within this long.
@@ -203,7 +211,12 @@ struct IdleSchedule: Sendable, Equatable {
     private var random: AliveRandom
     private(set) var current: Int
     private(set) var previous: Int?
-    private var since: TimeInterval
+    /// Which foot her weight is on: +1 as the idles are made (her left), −1 mirrored (take sheet live-3d take 5,
+    /// TalkingHead's rule, idea only). The same idle again moves the weight to the other foot and mirrors the idle;
+    /// a different idle keeps the foot. So the hand on her hip is on the side her weight is.
+    private(set) var side: Double = 1
+    private(set) var previousSide: Double = 1
+    private(set) var since: TimeInterval
     private var until: TimeInterval
     private(set) var variant: Int?
     private(set) var variantStart: TimeInterval
@@ -215,7 +228,7 @@ struct IdleSchedule: Sendable, Equatable {
         random = motionStream(seed, 7)
         current = Int(random.next() % UInt64(MotionClip.baseIdles.count))
         since = start - Self.crossfade
-        until = start + random.uniform(Self.hold)
+        until = start + random.bates(Self.hold)
         variantStart = start - 3600
         played = Array(repeating: nil, count: MotionClip.variants.count)
         nextVariant = start + random.uniform(Self.variantGap)
@@ -223,8 +236,9 @@ struct IdleSchedule: Sendable, Equatable {
 
     mutating func resync(at t: TimeInterval) {
         since = t - Self.crossfade
-        until = t + random.uniform(Self.hold)
+        until = t + random.bates(Self.hold)
         previous = nil
+        previousSide = side
         if variant != nil, t > variantStart + MotionClip.variants[variant!].length { variant = nil }
         nextVariant = max(nextVariant, t + random.uniform(10...60))
     }
@@ -234,11 +248,18 @@ struct IdleSchedule: Sendable, Equatable {
     mutating func advance(to t: TimeInterval, variantsAllowed: Bool) {
         while t >= until {
             previous = current
-            // Never the same base idle twice in a row.
-            let step = 1 + Int(random.next() % UInt64(MotionClip.baseIdles.count - 1))
-            current = (current + step) % MotionClip.baseIdles.count
+            previousSide = side
+            // Any idle: the same one again is mirrored, on the other foot, so she never stands the same way twice
+            // running.
+            // A symmetric idle (rest) mirrored is itself, so it is never picked again straight away.
+            let count = MotionClip.baseIdles.count
+            let next = Self.symmetric[current]
+                ? (current + 1 + Int(random.next() % UInt64(count - 1))) % count
+                : Int(random.next() % UInt64(count))
+            if next == current { side = -side }
+            current = next
             since = until
-            until = since + Self.crossfade + random.uniform(Self.hold)
+            until = since + Self.crossfade + random.bates(Self.hold)
         }
         if let v = variant, t >= variantStart + MotionClip.variants[v].length { variant = nil }
         if t >= nextVariant {
@@ -261,9 +282,10 @@ struct IdleSchedule: Sendable, Equatable {
 
     /// The base pose at `t`: the current idle, crossfading in from the previous one.
     func basePose(at t: TimeInterval) -> MotionPose {
-        let now = MotionClip.baseIdles[current].pose(at: t - since)
+        func sided(_ p: MotionPose, _ side: Double) -> MotionPose { side < 0 ? p.mirrored() : p }
+        let now = sided(MotionClip.baseIdles[current].pose(at: t - since), side)
         guard let previous, t < since + Self.crossfade else { return now }
-        let before = MotionClip.baseIdles[previous].pose(at: t - since)
+        let before = sided(MotionClip.baseIdles[previous].pose(at: t - since), previousSide)
         return MotionPose.mix(before, now, motionEase2((t - since) / Self.crossfade))
     }
 

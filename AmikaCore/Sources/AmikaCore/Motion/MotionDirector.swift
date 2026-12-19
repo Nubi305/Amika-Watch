@@ -119,6 +119,8 @@ public struct MotionDirector: Sendable, Equatable {
         if !calm {
             pose.add(sway.pose(at: t), weight: care ? 0.5 : 1)
             pose.add(drift.pose(at: t), weight: care ? 0.5 : 1)
+            // WeightShiftLayer keeps its own timing (MOTION_SPEC: every 20-60 s); a mirrored idle (take 5) mirrors only
+            // the idle's own pose, or her weight would cross twice as often as the spec allows.
             pose.add(WeightShiftLayer.pose(s, pop: pop))
             pose.add(fidget.pose(at: t, allowed: !care && phase != .talking))
             pose.add(speech.beats(at: t))

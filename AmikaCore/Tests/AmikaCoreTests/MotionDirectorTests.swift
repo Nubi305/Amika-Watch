@@ -121,7 +121,8 @@ struct MotionSpecTests {
         #expect((20...30).contains(perMinute), "talking blinks a minute: \(perMinute)")
         let gaps = zip(b.dropFirst(), b).map { $0.start - $1.start }
         #expect(sd(gaps) / mean(gaps) > 0.5)
-        for blink in b { #expect((0.1...0.4).contains(blink.length), "a blink of \(blink.length) s") }
+        // Measured 0.1 above the lids' floor: a sample (10 ms) shorter at most while she looks down.
+        for blink in b { #expect((0.09...0.4).contains(blink.length), "a blink of \(blink.length) s") }
     }
 
     @Test(arguments: seeds)
@@ -358,7 +359,12 @@ struct MotionSpecTests {
                 lastBase = schedule.current
                 changes += 1
             }
-            #expect(schedule.previous != schedule.current, "the same base idle twice in a row")
+            // The same idle again stands on the other foot, mirrored (take 5), so she never stands the same way twice
+            // running; a symmetric idle (rest) is never picked again straight away.
+            if schedule.previous == schedule.current {
+                #expect(schedule.previousSide == -schedule.side, "the same base idle twice in a row, on the same foot")
+                #expect(!IdleSchedule.symmetric[schedule.current])
+            }
             if let v = schedule.variant, v != wasPlaying || schedule.variantStart > (variantStarts.last?.at ?? -1) {
                 if variantStarts.last?.at != schedule.variantStart {
                     variantStarts.append((MotionClip.variants[v].name, schedule.variantStart))
