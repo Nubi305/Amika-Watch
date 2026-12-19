@@ -124,6 +124,7 @@ final class AmikaNotifications: NSObject {
         guard let model, let look = PendingLook.take(pendingLook, tappedId: tappedId, now: Date().timeIntervalSince1970) else { return }
         clearPendingLook()
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [look.notificationIdentifier])
+        model.soulTurnBegan()  // SOUL.md (the lead's review 4): a Look from the notification is a turn of theirs
         var answer = await model.lookNow(camera: look.side, source: .watchButton)
         answer.id = look.id
         PhoneConnectivityManager.shared.send(.lookReply(answer))
