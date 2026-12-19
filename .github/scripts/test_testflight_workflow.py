@@ -56,9 +56,12 @@ def test_with_every_secret_it_would_go_on(tmp_path):
 def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
     jobs = load()["jobs"]
     assert jobs["gate"]["runs-on"].startswith("ubuntu")
-    assert jobs["upload"]["needs"] == "gate" and jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true'"
+    assert jobs["upload"]["needs"] == "gate"
+    assert jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode != 'testers'"
     assert jobs["rehearsal"]["needs"] == "gate" and jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true'"
-    assert set(jobs) == {"gate", "rehearsal", "upload"}
+    assert jobs["testers"]["needs"] == "gate"
+    assert jobs["testers"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'testers'"
+    assert set(jobs) == {"gate", "rehearsal", "upload", "testers"}
 
 
 def test_the_rehearsal_needs_no_secret_and_signs_nothing():
