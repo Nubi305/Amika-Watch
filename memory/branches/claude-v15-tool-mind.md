@@ -18,3 +18,22 @@ Chosen on dev (b48f12d): Granite 4.0 1B Q4_K_M, tool prompt v3 + yes/no request 
 Why: evals/real_tasks/TOOL_MIND.md step 3; router_runs/router_granite1b_v3_cases_heldout_rv2.json
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3800 tool-mind step 2: rules first, then Granite 1B with a request check, chosen on dev
+Decision: when the rules take nothing, Granite 4.0 1B (Q4_K_M) answers a yes/no request check (prompt v2). A tool call is taken only at token confidence 0.8 and request confidence 0.5. Thresholds and way were tuned on dev only, and the setup was committed in b48f12d before held-out was scored.
+Why: a model alone takes talk as orders (talk taken 55% to 100% ungated on dev across four models), and the request check separates talk from requests (dev talk taken 1/102; right tool 75.4% against the rules' 67.0%).
+Rejected: model alone (dev right tool 56%); model first, then rules (dev right tool 74.8% but right slots 62%; held-out 73.3% right tool with talk taken 3/68 and slots 64.5%); LFM2.5-1.2B, LFM3-1.7B and BotPsy-0.8B (talk taken 71%, 100% and 76% ungated).
+
+<!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L438 tool","aa0cd525:L484 agent","aa0cd525:L849 agent","aa0cd525:L874 tool","aa0cd525:L917 agent"],"by":["claude-code"]} -->
+
+## D-3801 tool-mind step 3: stop after held-out missed the bar; step 4 (app router) not started
+Decision: stop after step 3. No app code changed, so no Compile was dispatched.
+Why: held-out right tool was +9.4 points (139/202 against 120/202) against a bar of +10, and talk taken was 3/68 (4.4%) against a bar of 2% or less. The worker's final message: 'The model router misses the bar to ship on held-out, so I stopped after step 3 as the brief says.'
+Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L912 tool","aa0cd525:L917 agent","aa0cd525:L925 agent"],"by":["claude-code"]} -->
+
+## F-tool-mind-3802 llama.cpp b13004 and the Granite 4.0 1B GGUF build on this Linux box
+llama.cpp tag b13004 builds here with `cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF`, then `cmake --build build -j3 --target llama-server llama-quantize llama-cli` (exit 0). Granite 4.0 1B converts with the repo's convert_hf_to_gguf.py --outtype f16 (run from a venv with requirements-convert_hf_to_gguf.txt; torch 2.11.0+cu130); llama-quantize to Q4_K_M gives 1.02 GB. A first attempt that chained the venv pip install with the convert exited 2 (L165); running the convert alone worked (L170, L171).
+
+<!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L87 agent","aa0cd525:L88 tool","aa0cd525:L165 tool","aa0cd525:L170 agent","aa0cd525:L171 tool"],"by":["claude-code"]} -->
