@@ -168,3 +168,8 @@ Run `python3 .github/scripts/lint_test_waits.py AmikaPhoneUITests`: 4 short test
 PhoneHands keeps what she booked in a file (PhonePrivateFiles, PrivateFiles.hands) that survives between launches. testUndoOnHerLineTakesTheBookingBack checked 'nothing may stay booked after the undo' by looking for 'You have one reminder', so a reminder left by another test could match. It failed once in run 50477846239 (XCTAssertFalse failed). Fixed in 1929d116: the check now looks for the ferns reminder by name.
 
 <!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2625 agent","ffbb743a:L2640 tool","ffbb743a:L2649 tool","ffbb743a:L2685 agent","ffbb743a:L2739 agent"],"by":["claude-code"]} -->
+
+## F-ci-3513 TurnVerdictsOrderTests.stopPathReRead: the stalled screen now holds until released and the test polls for it to start
+The lead (review-53: failed once in a full gate, passed alone 3 of 3). Mechanism read from the code: the first verdict gives up after 0.05 s while its screen runs on a detached task; under load that task may not have logged when the test went on, so its entry landed after 'the second turn, heard again' or never (both expectations fail); the fixed 2 s stall could also end mid-test. Now Log.hold() holds the stalled screen until the test's deferred release (at most 600 s) and Log.asked polls until the stalled screen started (at most 600 s). Locally: 15 of 15 passed with 8 busy loops; the old version under the same load was not run.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
