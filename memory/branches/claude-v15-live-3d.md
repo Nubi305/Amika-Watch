@@ -59,3 +59,9 @@ art/.gitignore ignores everything except its listed sources (D-009 privacy belt)
 Why: Compile run 50416438971 failed at Generate project: art/placeholder3d/TestHumanoid.vrm was never committed, though the l
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3402 Compile 50421986304: VRMKit loads and draws the placeholder on the iOS simulator; the UI test's print lines don't reach
+Run 50421986304 (claude/v15-live-3d 64c2743) was green. The iPhone build compiled VRMKit 0.9.0 and the Motion code, core-mac passed, and the Live3DUITests probe passed in 53.7 s, so the status reached "ready". The screenshot fullres-live3d-home shows the placeholder full body with flat MToon-like shading, posed by MotionDirector (arms down, one arm out). Two problems: Home's speech bubble covers her feet, and the probe text overlaps the bubble. The probe text read "motion p50 0.302 ms p95 0.730 ms", the director's own time per frame on the simulator. The test's print() lines (LIVE3D-STATUS, LIVE3D-FRAME-TIME) do not appear in the apple job's log, so the scene's frame interval was not seen: it needs an XCTAttachment, or a value read off the screenshot. Device frame rate and heat: not measured.
+Why: Read from the apple job log and the decoded fullres-live3d-home screenshot of run 50421986304 (64c2743)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
