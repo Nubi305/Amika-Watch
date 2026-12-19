@@ -32,7 +32,7 @@ on:
         options: ["no", "yes"]
         default: "no"
       extension_app_group:
-        description: "on: the widgets and the watch face share the App Group with the app. off: only those two are built without it (their identifiers lack the group in the portal); they then show their defaults"
+        description: "on: the extensions (widgets, watch face, share sheet) share the App Group with the app. off: only the extensions are built without it (their identifiers lack the group in the portal); the widgets show their defaults and the share sheet says it could not send"
         required: false
         type: choice
         options: ["on", "off"]
@@ -250,10 +250,15 @@ jobs:
           # key can't do. Until they have it, a build can leave the group off those two extensions only: they then show
           # Amika and their defaults ("no digest yet"), never wrong data (Shared/PetStore.swift).
           if [ "${{ inputs.extension_app_group }}" = "off" ]; then
-            for f in Config/Entitlements/AmikaWidgets.entitlements Config/Entitlements/AmikaComplication.entitlements; do
+            # Every extension's entitlements: the widgets, the watch face and the share sheet (and any added later).
+            # The iPhone and Watch apps keep the group; the Mac app has none.
+            for f in Config/Entitlements/*.entitlements; do
+              case "$(basename "$f")" in AmikaPhone.entitlements|AmikaWatch.entitlements|AmikaMac.entitlements) continue;; esac
+              /usr/libexec/PlistBuddy -c "Print :com.apple.security.application-groups" "$f" >/dev/null 2>&1 || continue
               /usr/libexec/PlistBuddy -c "Delete :com.apple.security.application-groups" "$f"
+              echo "App Group off for $(basename "$f" .entitlements)" | tee -a "$GITHUB_STEP_SUMMARY"
             done
-            echo "Built with the App Group off for the widgets and the watch face only: they show their defaults until their identifiers get the group." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Built with the App Group off for the extensions only: the widgets show their defaults and the share sheet says it could not send, until their identifiers get the group." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           xcodegen generate
           mkdir -p build
