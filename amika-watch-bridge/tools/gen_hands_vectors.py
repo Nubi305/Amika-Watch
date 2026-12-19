@@ -193,6 +193,8 @@ SPOKEN = [
     "cancle my alarm",
     "Hey, don’t let me forget about the bins tonight",
     "I need a reminder to call the garage",
+    "wats on my schedule tmrw",
+    "whats next on my calendar today",
     "can you set a reminder about the bins at 8pm",
 ]
 REMINDERS += [t for t in SPOKEN if "remind" in t.lower() or "forget" in t.lower() or "nudge" in t.lower() or "remember" in t.lower()]

@@ -27,7 +27,7 @@ import Testing
                                 "gate": DeedCare.gate(said) ?? ""]
         // A read of their calendar: the span it reads (HandsCalendarAsk.read), as its day and part.
         if got.route.path == .hands, got.intent == .calendar {
-            switch HandsCalendarAsk.read(said, clock: clock) {
+            switch HandsCalendarAsk.read(SpokenForms.canon(got.handsText ?? said), clock: clock) {
             case .scope(let s)?:
                 let cal = Calendar(identifier: .gregorian)
                 var utc = cal

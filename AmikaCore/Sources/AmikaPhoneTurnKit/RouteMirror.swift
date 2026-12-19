@@ -22,6 +22,8 @@ public struct RoutedTurn: Sendable, Equatable {
     public var need: MacNeed?
     /// The hands' intent for this turn (the slot's read), when the hands read one (evals/real_tasks reads it).
     public var intent: HandsIntent?
+    /// The words the hands read this turn (the slot's order for an answer or a follow-up), for evals/real_tasks.
+    public var handsText: String?
     /// What each action carried, in `actions`' order (evals/real_tasks scores the slots): the booking's kind, time,
     /// words and name; the list and items; the weather's day; the place, song, topic or person. Nothing is sent.
     public var details: [[String: String]] = []
@@ -194,7 +196,7 @@ public struct RouteMirror: Sendable, Equatable {
         }
         let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired, careShown: careShown,
                                       herMindReady: true, herTurnReady: true)
-        return RoutedTurn(route: route, acted: acted, actions: actions, need: need, intent: read?.intent, details: details)
+        return RoutedTurn(route: route, acted: acted, actions: actions, need: need, intent: read?.intent, handsText: read?.text, details: details)
     }
 
     /// Delete All: what she booked, the hands' slot and the mail turn go.

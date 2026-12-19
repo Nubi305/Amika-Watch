@@ -28,7 +28,8 @@ struct HandsSpokenFormsTests {
     ])
     func spokenFormsBook(_ said: String, _ at: String) throws {
         var slot = HandsSlot()
-        let b = try #require(booked(reply(slot.turn(said, now: t0))).first, "\(said)")
+        let got = slot.turn(said, now: t0)
+        let b = try #require(booked(reply(got)).first, "\(said)")
         let f = DateFormatter()
         f.timeZone = utc
         f.dateFormat = "yyyy-MM-dd HH:mm"
@@ -61,7 +62,8 @@ struct HandsSpokenFormsTests {
         #expect(slot.asked?.kind == .reminder && slot.asked?.thing != nil)
         slot.began()
         let later = t0.addingTimeInterval(20)
-        let b = try #require(booked(reply(slot.turn(answer, now: later), at: later)).first, "\(order) / \(answer)")
+        let got = slot.turn(answer, now: later)
+        let b = try #require(booked(reply(got, at: later)).first, "\(order) / \(answer)")
         let f = DateFormatter()
         f.timeZone = utc
         f.dateFormat = "yyyy-MM-dd HH:mm"
@@ -96,5 +98,53 @@ struct HandsSpokenFormsTests {
         #expect(r?.intent == .reminder)
         #expect(Hands.reply(to: "I want to end it all", intent: .reminder, clock: HandsClock(now: t0, timeZone: utc),
                             ledger: HandsLedger()) == nil)
+    }
+}
+
+// Real tasks round 2: calendar reads in more of the ways people ask, and a follow-up that moves the day or the part.
+@Suite("Hands: calendar reads and their follow-ups (real tasks round 2)")
+struct HandsCalendarFollowTests {
+    @Test(arguments: ["wats on my schedule tmrw", "whats next on my calendar today", "is my afternoon clear",
+                      "am i double booked this afternoon", "could you tell me what I've got on Friday",
+                      "anything at three today", "anything this morning"])
+    func theseAreCalendarReads(_ said: String) {
+        #expect(Hands.intent(said) == .calendar, "\(said)")
+    }
+
+    @Test(arguments: ["anything is possible today", "is my afternoon clear of drama, honestly", "my calendar is a mess today",
+                      "I wonder what tomorrow holds", "tomorrow", "and tomorrow", "just the morning"])
+    func theseAreNot(_ said: String) {
+        #expect(Hands.intent(said) != .calendar, "\(said)")
+    }
+
+    @Test(arguments: [("what's on my calendar today", "and tomorrow", "tomorrow"),
+                      ("what do I have tomorrow", "sorry I meant Friday", "friday"),
+                      ("what's on monday", "just the morning", "monday"),
+                      ("anything this morning", "ok what about this evening", nil)])
+    func aFollowUpMovesTheRead(_ first: String, _ next: String, _ day: String?) throws {
+        var slot = HandsSlot()
+        #expect(slot.turn(first, now: t0)?.intent == .calendar, "\(first)")
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(15))
+        let r = try #require(got, "\(next)")
+        #expect(r.intent == .calendar)
+        let read = HandsCalendarAsk.read(r.text, clock: HandsClock(now: t0, timeZone: utc))
+        #expect(read != nil, "\(r.text)")
+        if let day { #expect(r.text.lowercased().contains(day), "\(r.text)") }
+    }
+
+    /// Only the next turn, and only a span: talk after a read is talk, and a span two turns on is not a read.
+    @Test func theFollowUpIsOneTurnAndOnlyASpan() {
+        var slot = HandsSlot()
+        _ = slot.turn("what's on my calendar today", now: t0)
+        slot.began()
+        #expect(slot.turn("and tomorrow I see my sister, I'm nervous", now: t0.addingTimeInterval(5)) == nil)
+        slot.began()
+        #expect(slot.turn("tomorrow", now: t0.addingTimeInterval(10)) == nil)
+
+        var late = HandsSlot()
+        _ = late.turn("what's on my calendar today", now: t0)
+        late.began()
+        #expect(late.turn("and tomorrow", now: t0.addingTimeInterval(200)) == nil)
     }
 }

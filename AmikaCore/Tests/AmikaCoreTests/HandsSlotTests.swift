@@ -139,6 +139,6 @@ struct HandsSlotTests {
         // Real tasks round 1 (D-3605): only an untimed errand reminder ("remind me to water the plants") holds
         // what to remind them of, for the slot's 2 minutes; a bare order holds no words.
         #expect(slot.asked?.thing == nil)
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked"])  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c)
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked", "calendarFollow"])  // calendarFollow: the day word she read and when (real tasks round 2)  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c)
     }
 }

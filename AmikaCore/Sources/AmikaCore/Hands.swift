@@ -85,13 +85,16 @@ public enum Hands {
         #"\b(calendar|agenda|schedule|meetings?|appointments?|events?|plans)\b"#,
         #"\b(add|book|create|move|reschedule|invite|put|set up|accept|decline|rsvp)\b|^\W*(?:please\s+)?schedule\b|\b(?:you|please|to|and)\s+schedule\b"#,
         // A question about it: "what's on my calendar", "do I have any meetings", "when is my next appointment".
-        #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything))"#,
+        #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything)|what(?:'s|s| is) next (?:on|in) my|am i double[- ]?booked)"#,
         // Their day asked about with no calendar word.
-        #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday) look(?:ing)?)\b"#
+        #"\b(am i (?:free|busy|double[- ]?booked)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday) look(?:ing)?)\b"#
+            // Real tasks round 2: "is my afternoon clear", "is my Friday free".
+            + #"|^\W*is my (?:day|morning|afternoon|evening|night|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: (?:morning|afternoon|evening|night))? (?:clear|free|open|busy|full|packed|booked)\W*$"#
             // "What do I have on Friday", "what's on tonight", "what have I got today", "do I have anything tomorrow
             // morning": a question that opens the clause and names a day or a time (plainAsk keeps "what's on my
             // heart today is my dad" talk).
-            + #"|^\W*(?:what (?:do i have|have i got|am i doing)|what(?:'s|s| is) (?:on|happening)|(?:do i have|have i got|is there) anything)\b"#
+            // Real tasks round 2: "could you tell me what I've got on Friday", "anything this morning".
+            + #"|^\W*(?:(?:can|could|would) you (?:please )?)?(?:tell me )?(?:what (?:do i have|have i got|i've got|i have|am i doing)|what(?:'s|s| is) (?:on|happening)|(?:do i have|have i got|is there) anything|anything)\b"#
             + #"(?=.*\b(?:today|tonight|tomorrow|morning|afternoon|evening|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|at \d|\d\s*(?:am|pm)))"#
             // "How many meetings do I have today", "what time is my first meeting".
             + #"|\bhow many (?:meetings|appointments|events|calls)\b|\bwhat time(?:'s| is| are) my\b"#,
@@ -360,6 +363,7 @@ public enum Hands {
         the a an any anything else more there there's on in at for to from with this these those that it it's next first \
         last today tomorrow tonight morning afternoon evening night week weekend day days month year now still left plate happening going on much \
         many long remaining calendar calendars agenda schedule schedules meeting meetings appointment appointments event \
+        clear open full packed booked double i've \
         events plan plans call calls free busy look looking looks time times check read tell show list give let know \
         please can could would will you amika hey hi um uh oh well alright also ok okay so just reminder reminders timer timers alarm alarms set running \
         up anywhere be to go going o'clock am pm noon midday midnight half quarter past monday tuesday wednesday \

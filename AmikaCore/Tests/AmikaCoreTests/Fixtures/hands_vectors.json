@@ -20761,7 +20761,7 @@
   },
   {
    "text": "whats on my calender tmrw",
-   "canon": "whats on my calendar tomorrow"
+   "canon": "what's on my calendar tomorrow"
   },
   {
    "text": "remind me 2nite at 8 to lock the shed",
@@ -20782,6 +20782,14 @@
   {
    "text": "I need a reminder to call the garage",
    "canon": "remind me to call the garage"
+  },
+  {
+   "text": "wats on my schedule tmrw",
+   "canon": "what's on my schedule tomorrow"
+  },
+  {
+   "text": "whats next on my calendar today",
+   "canon": "what's next on my calendar today"
   },
   {
    "text": "can you set a reminder about the bins at 8pm",

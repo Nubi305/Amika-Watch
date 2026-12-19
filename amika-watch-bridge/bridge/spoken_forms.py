@@ -26,7 +26,7 @@ SHORTHAND = {
     "2morrow": "tomorrow", "2mrw": "tomorrow", "tomoz": "tomorrow",
     "tonite": "tonight", "2nite": "tonight", "2night": "tonight",
     "pls": "please", "plz": "please", "plss": "please", "plez": "please",
-    "rn": "right now", "u": "you", "ur": "your", "wkae": "wake", "waek": "wake",
+    "rn": "right now", "wats": "what's", "wuts": "what's", "whats": "what's", "wat": "what", "u": "you", "ur": "your", "wkae": "wake", "waek": "wake",
 }
 ORDER_WORDS = ("remind", "reminder", "reminders", "alarm", "alarms", "timer", "timers", "tomorrow", "tonight",
                "calendar", "cancel", "minutes")

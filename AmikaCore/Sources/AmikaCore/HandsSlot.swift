@@ -44,6 +44,15 @@ public struct HandsListed: Sendable, Equatable, ExpressibleByArrayLiteral {
     public init(arrayLiteral ids: String...) { self.init(ids: ids) }
 }
 
+/// Real tasks round 2: she read their calendar for a day; their next turn may move the day or the part of it ("and
+/// tomorrow", "just the morning", "sorry I meant Friday"). The day word she read (one of a closed set) and when; no
+/// words of theirs. One turn and 2 minutes, as the slot.
+public struct HandsCalendarFollow: Sendable, Equatable {
+    public let day: String?
+    public let at: Date
+    public var begun = 0
+}
+
 public struct HandsSlot: Sendable, Equatable {
     public private(set) var asked: HandsAsked?
     /// Turns begun since the hands asked (`began`): the answer is the very next turn, whichever path took the turns
@@ -54,6 +63,8 @@ public struct HandsSlot: Sendable, Equatable {
     /// Round 24-c: this turn was their answer to "Which one should I cancel?", it picked nothing, and her mind answers
     /// it: what she asked about, for her context's note (HandsLine.notPickedNote). nil on every other turn.
     public private(set) var notPicked: HandsBooking.Kind?
+    /// Real tasks round 2: the calendar read their last turn got, for a follow-up that moves its day or part.
+    public private(set) var calendarFollow: HandsCalendarFollow?
 
     public init() {}
 
@@ -63,6 +74,20 @@ public struct HandsSlot: Sendable, Equatable {
     /// answer reaches only those (round 18-a), and it reads the turn as an answer only when the whole of it is one
     /// (D-434). A question, or an order for anything else, is not an answer: it goes its own way. nil otherwise.
     public mutating func turn(_ said: String, now: Date) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
+        let follow = calendarFollow.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && $0.begun <= 1 ? $0 : nil }
+        calendarFollow = nil
+        var read = readTurn(said, now: now)
+        if read == nil, asked == nil, let follow, let order = Self.calendarFollowUp(said, day: follow.day),
+           Hands.intent(order) == .calendar {
+            read = (.calendar, order, nil)
+        }
+        if let r = read, r.intent == .calendar {
+            calendarFollow = HandsCalendarFollow(day: HandsCalendarAsk.day.search(SpokenForms.canon(r.text))?.group(0)?.lowercased(), at: now)
+        }
+        return read
+    }
+
+    mutating func readTurn(_ said: String, now: Date) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
         let waiting = asked.flatMap { now.timeIntervalSince($0.at) <= HandsAsked.lasts && now >= $0.at && begun <= 1 ? $0 : nil }
         asked = nil
         begun = 0
@@ -143,6 +168,7 @@ public struct HandsSlot: Sendable, Equatable {
     /// hands declined the turn and it was not flagged (PhoneHands passes `care == nil`): when it was their answer to "Which
     /// one should I cancel?" and her mind takes it (nothing picked), the question waits one more turn (round 26).
     public mutating func forget(keep: Bool = false) {
+        calendarFollow = nil
         let last = answered
         asked = nil
         answered = nil
@@ -175,6 +201,9 @@ public struct HandsSlot: Sendable, Equatable {
         // What the last turn answered, and its note, belong to that turn only.
         answered = nil
         notPicked = nil
+        if let follow = calendarFollow {
+            if follow.begun >= 1 { calendarFollow = nil } else { calendarFollow?.begun += 1 }
+        }
         guard asked != nil else { return }
         if begun >= 1 { forget() } else { begun += 1 }
     }
@@ -196,12 +225,28 @@ public struct HandsSlot: Sendable, Equatable {
         + #"(?:call|ring|phone|text|email|e-mail|message|send|buy|get|grab|pick up|pay|book|water|feed|take out|defrost|"#
         + #"charge|post|mail|order|renew|return|clean|wash|move|collect|drop off|sign|submit|print|pack|schedule|fill|"#
         + #"top up|walk the dog|bring|empty|iron|cancel|reply to|email back|text back|call back)\b[^.?!,;]*?)\s*(?:please)?\W*$"#)
+    /// Real tasks round 2: after a calendar read, a turn that is only a day, a part of it or an hour, after "and",
+    /// "what about", "sorry I meant", "just".
+    static let followLead = HandsPattern(#"^\W*(?:(?:and|ok|okay|so|sorry|oh|um|uh|no|actually|wait|hmm|i mean|i meant|what about|how about|then|just|only|what's on|whats on|anything|and for)\b\W*)*"#)
+    static let onlySpan = HandsPattern(#"^(?:(?:the|this|next|on|in|for|at|today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|night|weekend|noon|\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?)\b\W*)+$"#)
+
+    /// The calendar read a follow-up asks for, or nil: "and tomorrow" is tomorrow; "just the morning" is the morning
+    /// of the day she read.
+    static func calendarFollowUp(_ said: String, day: String?) -> String? {
+        let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let rest = followLead.sub("", flat).trimmingCharacters(in: .whitespacesAndNewlines)
+        // A day or a part of it: a clock time alone ("7am") may be an answer to something else she asked.
+        guard !rest.isEmpty, onlySpan.matches(rest), HandsCalendarAsk.day.matches(rest) || HandsCalendarAsk.part.matches(rest) else { return nil }
+        if HandsCalendarAsk.day.matches(rest) { return "what's on my calendar \(rest)" }
+        return "what's on my calendar \(day.map { $0 + " " } ?? "")\(rest)"
+    }
+
     static let fillers = HandsPattern(#"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|let’s say|about|please)\b\W*)*"#)
     static let bareClock = HandsPattern(#"^(?:\d|half\b|quarter\b|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|eleven\b|twelve\b|noon\b|midnight\b|midday\b)"#)
     static let untimedNot = HandsPattern(#"\b(?:every|whenever|when|after|before|once|if|until|later|soon|sometime|never|not)\b"#)
     static let onlyTime = HandsPattern(patterns[1])
 
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil }
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil }
 
     /// What an untimed errand reminder is for ("to water the plants"), or nil.
     static func untimedThing(_ said: String) -> String? {
