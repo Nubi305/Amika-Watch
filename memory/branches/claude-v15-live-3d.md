@@ -286,3 +286,22 @@ From the lead's docs/research/REPO_SWEEP_2026-12.md (origin/claude/epic-brown-wg
 Why: the lead's research note, read by the live-3d worker before building motion recipes.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4223 tool","a9a9b8c5:L4217 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3419 Research recipes in her 3D motion: what was built, limits kept, and what is not done
+Built on claude/v15-live-3d (5d60d12, Compile request bf6679e) from docs/research/REPO_SWEEP_2026-12.md section 3, ideas and numbers only:
+- IdleSineLayer (Live2D periods; amplitudes scaled to 3D by our choice: head yaw 1.5, pitch 0.8, roll 1.0, body yaw 0.4 deg). Live2D's breath sine is not used: BreathLayer already breathes.
+- Blink shape 1/3 closing, 1/6 shut, 1/2 opening of a 160-320 ms blink (MOTION_SPEC length kept, Live2D proportions).
+- Gaze: body takes 25% of the head turn (spine/chest); eye contact chance 0.2 idle, 0.5 talking (listening/thinking keep MOTION_SPEC's own rules); idle waits from OUR 10-band table (0.8-4.8 s, sums to 1, mean about 2.65 s); AIRI's own weights were not available or used.
+- Stances: TalkingHead's 5-30 s became 17.5-29.5 s: MOTION_SPEC's acceptance test measures side changes where the hips cross ±1 cm and needs 15-62 s; 16-30 still gave 14.65 s.
+- Emotion: blend time to an emotion (surprised 0.15, happy 0.4, sad/relaxed 0.5 ours) and back at neutral's 0.6 s, tau = blend/3, snap 0.005; blinks wait only while a blend runs (a held emotion lasts minutes, so pausing for the whole hold would stop blinking); emotion cap 0.8.
+- Kokoro mouth: rules only in SpeechPlanner.kokoro (system voice keeps its spelling estimate); peak ratio applied to both (aa/ih/ee x 0.6/0.9).
+- GestureTags: parser and plan wiring in AmikaCore only. NOT done: her mind's prompt does not emit tags, and the TTS path does not strip them (other sessions' files; tell the lead). ok/thumbup/thumbdown play nothing: MotionBone has no finger bones.
+- Spring centers: Live3DSpringCenter (share 0.6) in the stage; the tuner still tunes without centers.
+Why: The lead's 12:57 research round; the next round needs to know which recipe numbers changed to fit MOTION_SPEC and which
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3420 Compile 50497863117 on bf6679e: research recipes pass on the simulator
+Compile 50497863117 (claude/v15-live-3d bf6679e) succeeded: Live3DUITests both passed (106.0 s, 53.5 s), LIVE3D-CLIP-FILES 240, LIVE3D-MOTION simulator equal to Linux (A-pose 23.4 deg, chest 4.67 deg, hips 4.3 cm, wrist 76.5 cm, max viseme 0.59), bars met. Frame 5.00 s shows the wave with hair in place; Home draws after the recording. Seen and not fixed: in handsFront on Home the two hands overlap each other in front of her belly (a round 4 pose, not this round).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
