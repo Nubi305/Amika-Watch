@@ -11,6 +11,7 @@ AmikaCore swift test.
 | 1 | reminders: spoken forms (both ports), untimed errand asks when | 166/289 (57%) / 175/289 (61%) | 131/154 (85%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 2 | calendar.read: more ways to ask, a follow-up moves the day or part | 178/289 (62%) / 187/289 (65%) | 142/166 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 3 | two-part: split when both halves stand alone | 185/289 (64%) / 191/289 (66%) | 149/173 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (swift step rerun after a source pin) |
+| 4 | facts: general questions with one definite answer | 196/289 (68%) / 202/289 (70%) | 160/184 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 1, then 0 on the swift step rerun (two hands sets) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -50,3 +51,20 @@ AmikaCore swift test.
 - Left: halves the rules do not take yet ("play some jazz", "lmk if it's gonna rain", "how many ounces are in a cup",
   "gimme directions"): later rounds (music, weather, facts, places). With the Mac paired, the Mac takes the whole turn,
   so a timer half is not done by the hands (paired 3/16).
+
+## Round 4: facts (0/12 to 10/12)
+
+- `HandsFacts.generalPatterns`: how tall / far / deep / old … is X, how many N are in X, how long do X live, what's the
+  <measure> of X, the tallest / largest … X, who invented / wrote … X, when did X <happen>. Only a question with one
+  definite answer: opinions and advice have no form here and stay with her mind.
+- Never about them or theirs: a pronoun, a relation, a place of their day ("how far is the mall" is places), or
+  something of the hands' own ("how long is left on the pasta timer" is a timer read).
+- Gate 4 exit 1, two hands sets moved, fixed before this push: round 29's "How long is left on the pasta timer?" went
+  to facts (now excluded), and round 24's "how far is the moon from earth" said while she waits on "which one" was
+  answered (while a which-question waits, a general question is talk, as that set has it). Swift step rerun: 3606
+  tests, 1 known issue, exit 0. The other gate steps passed in gate 4.
+- Two-part 7/16: "how many ounces are in a cup" now stands alone as a half.
+- Left: e-189 and e-190, follow-ups ("and how tall is it", "what about France") that need the last topic.
+- Expectations to look at, not relabelled: t-148, t-151, t-157, t-160 to t-162, t-167, t-179 expect a bare "alarm for
+  7" said at 13:05 to ring at 7am tomorrow; the hands set 7pm today, the next time that clock reads. Both are
+  defensible; the bench row was written for the morning reading.

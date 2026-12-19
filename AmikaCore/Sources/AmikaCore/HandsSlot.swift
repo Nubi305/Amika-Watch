@@ -94,7 +94,9 @@ public struct HandsSlot: Sendable, Equatable {
         answered = nil
         notPicked = nil
         if let waiting, let cancel = Self.cancels(waiting.kind) {
-            let intent = Hands.intent(said)
+            // Real tasks round 4: while she waits on "which one", a general question ("how far is the moon from
+            // earth") is talk for her mind, as round 24's set has it, not a new order.
+            let intent = Hands.intent(said).flatMap { $0 == .facts && HandsFacts.isGeneral(said) ? nil : $0 }
             if !HandsCancelParse.isQuestion(said), intent == nil || intent == cancel {
                 answered = waiting
                 return (cancel, said, HandsListed(ids: waiting.among, mayAskAgain: !waiting.askedAgain, onlyPick: waiting.kept))

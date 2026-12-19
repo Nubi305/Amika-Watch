@@ -191,3 +191,30 @@ struct HandsTwoPartTests {
         #expect(held?.careHeld == true && held?.actions.isEmpty == true)
     }
 }
+
+// Real tasks round 4: a general-knowledge question with one definite answer is the facts tool's; about them, an
+// opinion or advice stays her mind's.
+@Suite("Hands: general-knowledge questions go to facts (real tasks round 4)")
+struct HandsGeneralFactsTests {
+    @Test(arguments: [("how tall is mount everest", "mount everest"), ("what's the capital of australia", "capital of australia"),
+                      ("how many bones are in the human body", "bones in the human body"),
+                      ("whats the speed of light", "speed of light"), ("could you tell me who invented the telephone", "the telephone"),
+                      ("how long do cats usually live", "cats"), ("when did the titanic sink", "the titanic"),
+                      ("who wrote hamlet", "hamlet"), ("what's the tallest mountain in the world", "tallest mountain in the world")])
+    func aGeneralQuestionIsAFact(_ said: String, _ topic: String) {
+        #expect(Hands.intent(said) == .facts, "\(said)")
+        #expect(HandsFacts.ask(said)?.topic == topic, "\(said)")
+    }
+
+    @Test(arguments: ["how long is my commute", "who wrote this", "when did it all go wrong", "how old is my mom",
+                      "how far is it to the gym", "what's the point of anything", "who invented this stupid rule",
+                      "what's the best way to tell my boss I'm quitting", "how long do I have to wait", "how big is my problem",
+                      "how tall is your brother", "what's the meaning of life", "when did things get so bad",
+                      "how many times do I have to say it", "should I learn the capital of every country",
+                      "how far is the mall", "how far away is the nearest pharmacy",
+                      // Gate 4: round 29's set has this as a timer read, never a fact.
+                      "How long is left on the pasta timer?", "how long is the song", "how long is lunch"])
+    func aboutThemOrAnOpinionIsNot(_ said: String) {
+        #expect(Hands.intent(said) != .facts, "\(said)")
+    }
+}

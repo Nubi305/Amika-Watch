@@ -38,6 +38,7 @@ public enum HandsFacts {
     nonisolated(unsafe) static let whoWhat = try? NSRegularExpression(pattern: patterns[1])
     static var allPatternsCompile: Bool {
         HandsPattern.compiles(patterns[0]) && (try? NSRegularExpression(pattern: patterns[1])) != nil
+            && generalPatterns.allSatisfy(HandsPattern.compiles) && theirs.regex != nil
     }
     /// Never a topic: pronouns and talk ("who is she", "what is it", "what is Love" stays allowed as a name).
     static let notATopic: Set<String> = ["i", "me", "you", "he", "she", "it", "we", "they", "him", "her", "them", "this", "that",
@@ -49,10 +50,57 @@ public enum HandsFacts {
         return s.trimmingCharacters(in: .whitespaces)
     }
 
+    // Real tasks round 4: a general-knowledge question with one definite answer, typed in any case: how tall / far /
+    // deep … is X, how many N are in X, what's the <measure> of X, the tallest / largest … X, who invented / wrote …
+    // X, when did X <happen>. Never about them or anyone of theirs (a pronoun, a relation or a place of their day
+    // anywhere): "how long is my commute", "who wrote this", "when did it all go wrong" stay her mind's. Opinions and
+    // advice have no form here.
+    static let askLead = #"^(?:(?:hey|hi|ok|okay|so|um|uh)\s+)*(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will|do)\s+you\s+(?:please\s+)?(?:tell me|know)\s+|tell me\s+|i wonder\s+|quick question[,:]?\s+)?"#
+    static let generalPatterns: [String] = [
+        // 0: how tall is X. Group 1: X.
+        askLead + #"how (?:tall|high|far(?: away)?|deep|big|large|long|heavy|fast|wide|hot|cold|old) (?:is|are|was|were) (.{2,60})$"#,
+        // 1: how many N are in X. Groups 1, 2.
+        askLead + #"how many (\w+(?: \w+)?) (?:are|is|were) (?:there )?(?:in|on) (.{2,60})$"#,
+        // 2: how long do cats live. Group 1: the animal or thing.
+        askLead + #"how (?:long|fast|big|tall|much|many \w+) (?:do|does) ([a-z]+(?: (?!usually|typically|normally|generally)[a-z]+)?) (?:usually |typically |normally |generally )?(?:live|last|weigh|grow|sleep|run|fly|swim|have)\b.{0,30}$"#,
+        // 3: what's the <measure> of X. Group 1: the whole "<measure> of X".
+        askLead + #"what(?:'s| is| was| are)? the ((?:capital|population|speed|boiling point|freezing point|melting point|height|distance|area|size|length|depth|currency|official language|national language|diameter|radius|temperature|weight|mass|chemical symbol|square root|atomic number) of .{2,60})$"#,
+        // 4: what's the tallest mountain in the world. Group 1.
+        askLead + #"(?:what|which|who)(?:'s| is| was| are)? the ((?:tallest|highest|largest|biggest|longest|smallest|oldest|deepest|fastest|hottest|coldest|richest|most populous) .{2,60})$"#,
+        // 5: who invented the telephone. Group 1: X.
+        askLead + #"who (?:invented|wrote|discovered|painted|founded|composed|directed|built|designed|created|sang|developed|was the first person to) (.{2,60})$"#,
+        // 6: when did the titanic sink, when was the eiffel tower built. Group 1: X, group 2: the verb.
+        askLead + #"when (?:did|was|were|is|does) (.{2,50}?) (sink|end|start|begin|happen|fall|open|close|die|land|launch|erupt|break out|built|written|invented|founded|discovered|made|released|signed|born|crash|win)$"#,
+    ]
+    static let general: [HandsPattern] = generalPatterns.map(HandsPattern.init)
+    /// About them or theirs: never a general question.
+    static let theirs = HandsPattern(#"\b(?:i|i'm|i've|me|my|mine|myself|we|our|us|you|your|he|she|they|him|her|them|his|their|it|this|that|these|those|things|everything|everyone|life|home|work|office|commute|drive|trip|flight|meeting|appointment|shift|class|gym|school|house|apartment|wait|line|here|there|left|remaining|timer|timers|alarm|alarms|reminder|reminders|list|calendar|song|playlist|battery|phone|watch|break|lunch|dinner|day|week|weekend|night|today|tonight|tomorrow|yesterday|nearest|closest|mall|store|shop|shops|pharmacy|chemist|station|airport|restaurant|cafe|bank|hospital|park|supermarket|beach|library|post office|cinema|"# + Hands.relations + #")\b"#)
+
+    /// Taken by the round 4 forms above (not by "who is X" / "what is X").
+    static func isGeneral(_ text: String) -> Bool { generalTopic(SpokenForms.canon(said(text))) != nil }
+
+    static func generalTopic(_ s: String) -> String? {
+        let low = s.lowercased()
+        for (i, p) in general.enumerated() {
+            guard let m = p.search(low) else { continue }
+            let t: String?
+            switch i {
+            case 1: t = (m.group(1) ?? "") + " in " + (m.group(2) ?? "")
+            default: t = m.group(1)
+            }
+            guard let topic = t?.trimmingCharacters(in: CharacterSet(charactersIn: " ,.")), !topic.isEmpty,
+                  !theirs.matches(topic) else { return nil }
+            return topic
+        }
+        return nil
+    }
+
     public static func ask(_ text: String) -> FactAsk? {
         let s = said(text)
         var topic: String?
-        if let m = named.search(s.lowercased()) {
+        if let t = generalTopic(SpokenForms.canon(s)) {
+            topic = t
+        } else if let m = named.search(s.lowercased()) {
             topic = (1...6).compactMap { m.group($0) }.first
         } else if let re = whoWhat, let m = re.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)),
                   m.range(at: 1).location != NSNotFound {
