@@ -207,3 +207,22 @@ The full gate was run in the background with a 7200000 ms timeout and read in 10
 The lead's instruction to workers: "Gate: check_all.sh takes over 30 min, so give it a long timeout. Push with [skip ci], then ONE Compile when at most one is running. End with your report as your final message."
 
 <!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool"],"by":["claude-code"]} -->
+
+## D-2818 messages_with: a read by a contact's name is held for a yes under contacts.read
+Decision: With messages.read on and contacts.read at ask first, messages_with by a name is held and asked about: "Want me to look Sam up in your contacts and read your messages with them? Say yes and I will." A yes looks the name up and reads. A no, a flagged turn, another source's yes, a late yes, or Delete All looks nothing up. A number or an address needs no lookup. Implemented as Tool.also_uses, a second AGENT.md door a call goes through, decided by its arguments.
+Why: The lead's review of abc6bcb1, SHOULD 1: a read by name was refused (CONTACTS_ASK) instead of asked about.
+Rejected: refusing the read outright.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4343 agent","5a4b1d65:L4349 agent","5a4b1d65:L4364 agent","5a4b1d65:L4402 agent","5a4b1d65:L4409 agent","5a4b1d65:L4424 agent","5a4b1d65:L4499 agent"],"by":["claude-code"]} -->
+
+## D-2819 Recent conversations never say a number or address
+Decision: messages_recent never says a number or an address, in the spoken line or in the data sent to her brain. Someone not in contacts is "a number not in your contacts" or "an address not in your contacts"; several are counted ("three from people you haven't saved"). With contacts.read off, nobody is named.
+Why: The lead's review of abc6bcb1, SHOULD 2: "Recent conversations read raw phone numbers aloud (around lines 233–244). Never read a number aloud."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4343 agent","5a4b1d65:L4432 agent","5a4b1d65:L4433 tool","5a4b1d65:L4499 agent"],"by":["claude-code"]} -->
+
+## F-hands-2801 A messages_send in the same Hands host is refused after an untrusted messages read
+After a messages read of untrusted content, the session is tainted, so a messages_send in the same Hands host returns status `refused`, not `held`. The test test_contacts_ask_first_holds_a_read_by_name_and_asks failed with `AssertionError: assert ('refused' == 'held'`. Fix: the send is tested on its own host (a new ctx_for host), since the read taints the session.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4397 tool","5a4b1d65:L4401 agent","5a4b1d65:L4402 agent","5a4b1d65:L4404 tool"],"by":["claude-code"]} -->
