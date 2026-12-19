@@ -101,3 +101,17 @@ Rejected: Ringing at once on exit, which the earlier leave test expected.
 The app `AmikaPhone/Services/PhonePlaceReminders.swift` could not construct `PlaceFire` from AmikaCore because it had no public init. Fix: `public init(id: String, title: String, body: String)` added to `PlaceFire` in `AmikaCore/Sources/AmikaCore/PlaceReminders.swift`; the 100 place and Delete All tests passed after it.
 
 <!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1364 tool","28e86897:L1370 agent","28e86897:L1371 agent","28e86897:L1372 tool"],"by":["claude-code"]} -->
+
+## D-3908 Place reminders: a timed ask is read and said as one reminder or the other
+Decision: a place ask with a time ('at 5', 'tomorrow', 'on Friday', 'in 20 minutes') is read in both ports (with_time). The time is searched over the whole sentence and stripped from the place name, so it is not dropped. Her line says one reminder is one or the other.
+Why: the lead's review-53 MUST: "remind me to call Jo at 5 when I get home" drops the time: keep both or ask.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1471 tool","28e86897:L1502 tool","28e86897:L1510 tool","28e86897:L1550 tool","28e86897:L1647 agent"],"by":["claude-code"]} -->
+
+## D-3909 Place reminders: engine arms the book first, rolls back a refused arming, and a failed set says only the problem
+Decision: PlaceReminders.set writes the book before arming the watch and rolls back if iOS refuses. fail() clears the note: nothing was set, so only the problem is said. Monitor identifiers() is used to stop leftover watches so they do not count toward the limit of 20.
+Why: the failing test output "everyPermissionState() recorded an issue ... Expectation failed: (r.takeNote() → \"Precise Location is on for Amika only for now...\")" led to clearing the note in fail (L1625, L1632). The lead's review-53 MUSTs asked for the permission states, the arming race and orphan cleanup.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1574 tool","28e86897:L1585 tool","28e86897:L1625 tool","28e86897:L1632 agent","28e86897:L1638 agent"],"by":["claude-code"]} -->
