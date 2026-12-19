@@ -195,3 +195,27 @@ A JSON 0 or 1 comes back as NSNumber and 'value is Bool' is true for it, so a ch
 Why: VRMModelCheck refused a model whose hips were node 0 until fixed
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3411 Debug VRoid placeholder is the spring-tuned copy
+Decision: The Debug-only VRoid sample the app uses is `VRM1_Constraint_Twist_Sample_tuned` (tools/live3d/VRM1_Constraint_Twist_Sample_tuned.vrm). project.yml and Live3DStage.swift point at it; the untuned file stays in tools/live3d but is not bundled.
+Why: the untuned sample's long springs passed 0 of 36 MOTION_SPEC turn checks; the tuned copy passes 27 of 36. Its licence allows modification with redistribution (art/MODEL_SOURCES.md).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2796 agent","a9a9b8c5:L2813 agent","a9a9b8c5:L2822 agent","a9a9b8c5:L2835 agent","a9a9b8c5:L2779 tool"],"by":["claude-code"]} -->
+
+## D-3412 Import Her 3D Model: checked, tuned, kept private
+Decision: An imported VRM is read by AmikaCore VRMModelCheck before anything keeps it. It refuses a file that is not a whole VRM 1.0 model inside the caps (60 MB file, images at most 4096 px, 120k triangles). A kept model is tuned on import, stored in Application Support/Her3DModel out of backups with complete file protection, never sent to the Watch or anywhere, and Delete All removes it.
+Why: docs/briefs/live-3d.md round 3, item 1 (the person's own model stays on the iPhone; no real model in the repo, D-009).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2521 agent","a9a9b8c5:L2911 agent","a9a9b8c5:L2953 agent","a9a9b8c5:L2960 agent"],"by":["claude-code"]} -->
+
+## F-build-3402 Long dictionary and byte-array literals in tests fail Swift type-checking
+Tried: a made-up VRM test file written as one large `root` dictionary literal, and PNG/JPEG header builders written as one long array expression. Error from `swift build --build-tests` on Linux: `error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions` (VRMModelCheckTests.swift:46, then :54). Worked: typed `let` pieces (`let meta: [String: Any]`, `let vrm: [String: Any]`) and header bytes built with `+=` statements; the rebuild printed no errors.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2579 tool","a9a9b8c5:L2592 agent","a9a9b8c5:L2597 tool","a9a9b8c5:L2602 agent","a9a9b8c5:L2603 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3410 Spring tuner run times on Linux
+Measured: the release `springcheck` measure of a model takes about 0.57 s; `springcheck --tune` on the Twist sample takes 11.6 s in release. The debug swift test --filter SpringTuner (unverified) run takes about 268 s, mostly the tune itself. The release product build took 227 s on a cold build.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2763 tool","a9a9b8c5:L2777 agent","a9a9b8c5:L2779 tool","a9a9b8c5:L2855 tool"],"by":["claude-code"]} -->
