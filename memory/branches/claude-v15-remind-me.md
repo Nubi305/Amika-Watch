@@ -197,3 +197,8 @@ MUST 1: ReminderRewrite.notes(booking, style:) drafts the reminder and its follo
 Why: Lead's review-52 re-check of 13fa726
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-build-3705 A non-Sendable UNNotificationRequest captured in a @Sendable closure breaks the apple build; Linux checks pass
+Tried: in AmikaPhone/Services/PhoneProactive.swift `book` passed the `UNNotificationRequest` into Deadline.value(within:) (unverified)'s `@Sendable` closure (`center.add(request)`). Compile 50523507808 on 3332c9194, apple job, failed at `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaPhone/Services/PhoneProactive.swift:61:47: error: capture of 'request' with non-Sendable type 'UNNotificationRequest' in a '@Sendable' closure`. The Linux `swiftc -parse` check and `swift test` both passed, so the Linux gate cannot see this. Worked: `nonisolated(unsafe) let handed = request` before the closure, the same pattern AnalyzerSpeech.swift:57-58 already uses; Compile 50527980715 on af54c6014 went green.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L4038 tool","9c526a77:L4042 agent","9c526a77:L4048 agent","9c526a77:L4049 tool","9c526a77:L4098 tool"],"by":["claude-code"]} -->
