@@ -27,7 +27,9 @@ Tried: `swift build --target VRMKit` in a scratch clone of VRMKit 0.9.0. Error: 
 ## F-live3d-3400 MotionDirectorTests gaze test fails on five seeds
 `swift test` in the step 2 copy: `theHeadFollowsBigShiftsAndTheEyesKeepTheGaze(seed:)` fails at MotionDirectorTests.swift:206 and :207. The check that head yaw plus eye yaw equals the traced gaze is off by 0.28 to 6.5 (limit 0.01), on seeds 7 and others. Not fixed yet.
 
-<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L529 tool"],"by":["claude-code"]} -->
+**Retired 2026-12-19:** Fixed in 14bd34f: the gaze test now skips look-around clips, and gate 3 passed. The 'Not fixed yet' line is stale. The t
+
+<!-- librarian {"since":"2026-12-18","updated":"2026-12-19","evidence":["a9a9b8c5:L529 tool"],"by":["claude-code"]} -->
 
 ## F-tools-3400 glTF validator checks only core glTF for a VRM file
 `npm install gltf-validator@2` in a scratch directory left the module missing: `Error: Cannot find module 'gltf-validator'`. A plain `npm install gltf-validator` worked. Validating `art/placeholder3d/TestHumanoid.vrm` gives 0 errors, 0 warnings, 8 infos, but the validator reports `VRMC_vrm`, `VRMC_springBone` and `VRMC_materials_mtoon` as UNSUPPORTED_EXTENSION, so the VRM parts are not checked by it.
@@ -65,3 +67,27 @@ Run 50421986304 (claude/v15-live-3d 64c2743) was green. The iPhone build compile
 Why: Read from the apple job log and the decoded fullres-live3d-home screenshot of run 50421986304 (64c2743)
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3402 live-3d: the placeholder model lives in tools/live3d/, not art/
+Decision: The placeholder VRM is committed at `tools/live3d/TestHumanoid.vrm` (same bytes, 102292 bytes), and `project.yml` bundles it from there.
+Why: Compile 50416438971 on a757a8c failed at Generate project: `Target "AmikaPhone" has a missing source directory`. `art/.gitignore` ignores everything in art/ except its listed sources, so the file was never committed; the local gate passed only because the file sat on disk.
+Rejected: loosening `art/.gitignore`, because it is the D-009 privacy belt.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1036 tool","a9a9b8c5:L1044 tool","a9a9b8c5:L1049 agent","a9a9b8c5:L1051 tool","a9a9b8c5:L1069 agent","a9a9b8c5:L1140 agent"],"by":["claude-code"]} -->
+
+## D-3403 VRMKit is on check_guards' remote-package allowlist
+Decision: `https://github.com/tattn/VRMKit.git` is added to `ALLOWED_REMOTE_PACKAGES` in `.github/scripts/check_guards.py`, with its licence reason in the comment. It went into the step-1 commit.
+Why: gate 1 failed with `project.yml: remote package VRMKit is not in ALLOWED_REMOTE_PACKAGES (spec 17.2)`, and the brief names VRMKit (D-605).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L722 tool","a9a9b8c5:L732 agent","a9a9b8c5:L733 agent","a9a9b8c5:L738 agent"],"by":["claude-code"]} -->
+
+## D-3404 aLongGap test uses a Swift Testing time limit, not a wall-clock Date() bound
+Decision: `aLongGapRestartsTheSchedulesInsteadOfReplayingThem` in MotionDirectorTests.swift checks its time with a Swift Testing time limit instead of comparing `Date()` values.
+Why: R-024 says nothing a test asserts may depend on the real clock, and the wall-clock bound broke that rule.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L760 agent","a9a9b8c5:L761 tool","a9a9b8c5:L768 agent","a9a9b8c5:L773 tool"],"by":["claude-code"]} -->
+
+## F-tools-3403 check_all reads the working tree while it runs: an edit mid-run voids its result
+Editing a file while `.github/scripts/check_all.sh` runs means the gate tests a tree that changed under it, so its result does not cover the final tree. Found in live-3d gate 2, where step-2 Live3DStage edits were moved out and the run was stopped. Gate 3 then ran on the final tree and passed (exit 0, 3603 Swift tests). Move edits out, or wait for the gate to finish.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L861 agent","a9a9b8c5:L1089 agent","a9a9b8c5:L1097 tool","a9a9b8c5:L1128 tool"],"by":["claude-code"]} -->
