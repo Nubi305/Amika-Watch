@@ -42,7 +42,7 @@ def test_both_app_jobs_keep_the_lead_and_main_gate():
         assert "refs/heads/claude/epic-brown-wgr4lg" in gate and "refs/heads/main" in gate and "github.event_name != 'push'" in gate
 
 
-def test_the_iphone_suite_runs_in_four_shards_that_cover_every_class_once():
+def test_the_iphone_suite_runs_in_five_shards_that_cover_every_class_once():
     """Run 47474147288: the whole iPhone suite ran past its 115-minute step. The classes are packed into shards by
     their measured minutes, "dynamic" holding the SLOW classes (ci-green: "rest" alone never finished from 2026-12-05
     to run 50387419750, a split by name left A-L over its limit in run 50428334251, and EasySetupUITests alone ran

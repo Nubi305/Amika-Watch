@@ -28,6 +28,12 @@ final class EasySetupUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         taps = 0
+        // The budget's clock starts with each test, not with its instance: XCTest makes every test's instance when it
+        // builds the suite, so the tests that audit without auditNewScreens (low space, low memory) counted from the
+        // run's start (ci-green run 50462183383: "past the 900 s budget at low-space-contrast ... 5556").
+        budgetStarted = Date()
+        budgetSteps = []
+        budget = (Self.auditBudget, 600)
     }
 
     private func launch(_ arguments: [String]) -> XCUIApplication {

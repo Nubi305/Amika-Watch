@@ -736,33 +736,41 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 - **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
   into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
-  classes A-E. On claude/v15-ci-green, run 50428334251 (A-L/M-Z) and run 50445764852 (four shards packed by minutes,
-  .github/scripts/phone_shards.py) ran every class but EasySetupUITests' last five tests; the next run packs that
-  class test by test.
-- **Tests that skip themselves on CI (run 50445764852), so they check nothing there:** every test in ArtProofUITests,
-  PhoneWatchReplyUITests, ReduceMotionUITests and FirstEveningUITests; LiteChatUITests.
+  classes A-E. On claude/v15-ci-green, runs 50428334251, 50445764852 and 50462183383 ran every class
+  (.github/scripts/phone_shards.py packs them into shards by their minutes); in 50462183383 one shard still ran out
+  (EasySetupUITests' audits up to four times longer than the run before), so ci.yml now runs five.
+- **Tests that skip themselves on CI (runs 50445764852, 50462183383), so they check nothing there:** every test in
+  ArtProofUITests, PhoneWatchReplyUITests, ReduceMotionUITests and FirstEveningUITests; LiteChatUITests.
   testHerVoiceWorksFromTheBundledKokoroWithNoBridge; PhoneHomeUITests.
   testBisectTheElementlessClippedTextAtTheLargestTextSize. Why each skips was not read.
-- **iPhone UI tests that failed both tries in runs 50428334251 and 50445764852, not fixed:** MemoryUITests.
+- **iPhone UI tests that failed both tries in every run from 50428334251 to 50462183383, not fixed:** MemoryUITests.
   testMemoryAuditAtTheLargestTextSize ("no fact on the memory screen"); MindDownloadUITests.
   testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit (text clipped and Dynamic Type unsupported at line 141;
   contrast on 'Amika's mind is a 2.5 GB download.' and 'Keep downloaded model files'); ResilienceUITests.
   testHomeSaysAirplaneModeAndPublicWiFi (no "Airplane Mode - Amika offline" within its 10 s wait, line 28);
-  SettingsGroupsUITests.testAccessibilityAuditOnEveryGroupInLight (run 50428334251: contrast on Settings-hourly's
-  "Hands-free: Double Tap..." line; run 50445764852: contrast on Settings-voice's 'Voice' and Dynamic Type, then
-  "content still moving after 3 attempt(s)"), and in run 50445764852 its Dark twin too (Settings-voice).
-- **iPhone UI tests that failed in one of those runs and passed in the other, or on their retry:** PhoneHandsUITests.
-  testUndoOnHerLineTakesTheBookingBack (both tries in run 50428334251; one in 50445764852); PhoneHomeUITests.
-  testEverythingReachableAndNothingClippedAtTheLargestTextSize (both tries in 50428334251, five elements "not
-  reachable at accessibilityXXXL"; passed in 50445764852); PhoneHomeUITests.testTypingOnHomeFillsTheComposer and
-  DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (one try in 50445764852).
-- **Three iPhone UI tests fail on every recent full run (runs 50223094197, 50298480551, 50387419750, 50428334251,
-  50445764852), not fixed:** EasySetupUITests.testNewScreensPassTheAuditDark ("no Settings tab, even after scrolling
-  back up", after the home-setup placement; it passed on 2026-12-09 and 2026-12-10); EasySetupUITests.
-  testNewScreensPassTheAuditLargestLightNotice (past its 600 s budget, at the home notice or earlier);
-  EasySetupUITests.testNewScreensPassTheAuditLargestLightSetup ("OK closes her mind's ready notice", 27 minutes a
-  try). AliveBodyUITests.testAccessibilityAuditWithHerFullBody (the audit threw "Invalid target app", -902) failed in
-  the first four of those runs and passed in 50445764852.
+  SettingsGroupsUITests.testAccessibilityAuditOnEveryGroupInLight and (from 50445764852) its Dark twin
+  (Settings-voice: contrast on 'Voice', Dynamic Type unsupported on an element with no label; run 50428334251:
+  Settings-hourly). In run 50462183383 PhoneLabUITests.testLabPassesTheAccessibilityAudit ('Report') failed both
+  tries and PhoneWiringUITests.testSettingsShowsAccountsAndDisconnectsAndHasNoIMessageSwitch ('Gmail') one: the
+  contrast failures on 'Voice', 'Report' and 'Gmail' are all at frame (16, 157.7, 370, 44), the first row of a pushed
+  Settings screen, so they likely share one cause (not measured).
+- **EasySetupUITests:** testNewScreensPassTheAuditDark failed both tries in every run from 50223094197 to 50462183383
+  ("no Settings tab, even after scrolling back up" before 50462183383; "Potentially inaccessible text" with no label
+  at dark-home-notice in it; it passed on 2026-12-09 and 2026-12-10); testNewScreensPassTheAuditLargestLightNotice
+  failed both tries in every one (past its 600 s budget); testNewScreensPassTheAuditLargestLightSetup failed both
+  tries in 50445764852 ("OK closes her mind's ready notice", 27 minutes a try, after the class's other tests) and
+  passed in 50462183383 (407 s, with only one other EasySetup test before it on that simulator);
+  testNewScreensPassTheAuditLight and testNewScreensPassTheAuditLargestDarkSetup failed both tries in 50462183383
+  (past their budgets, 15 to 18 and 10 to 13 minutes a try). testTooLittleSpaceSaysHowMuchToFree and
+  testTooLittleMemoryWarnsAndSaysWhatSheDoesWithoutIt failed there because their budget clock started with the run,
+  not the test (fixed on claude/v15-ci-green: setUp starts it).
+- **iPhone UI tests that failed in one run and passed in another, or on their retry:** PhoneHandsUITests.
+  testUndoOnHerLineTakesTheBookingBack; PhoneHomeUITests.testEverythingReachableAndNothingClippedAtTheLargestTextSize
+  (both tries in 50428334251, five elements "not reachable at accessibilityXXXL"); PhoneHomeUITests.
+  testTypingOnHomeFillsTheComposer; DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL; AliveBodyUITests.
+  testAccessibilityAuditWithHerFullBody (the audit threw "Invalid target app", -902, in every run to 50428334251;
+  passed in 50445764852 and 50462183383); JournalUITests (both tests, "Timed out while evaluating UI query", only in
+  50462183383, right after 97 minutes of EasySetupUITests on that simulator).
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
   could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);

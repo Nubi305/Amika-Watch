@@ -77,3 +77,9 @@ Run 50445764852: waiting 600 s each for the Needs-you list's lower answers (done
 Why: Runs 50428334251 and 50445764852
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3508 Run 50462183383: Watch green; EasySetup budget clock started at the suite's build; five iPhone shards
+Run 50462183383: apple-watch green (main step 24.5 min; Needs-you 257 s: done-reminder revealed by the Crown, reopen-approval only by the swipe fallback after the 200 s Crown phase; Ultra and pet steps passed). iPhone: three shards fit (44-78 min steps), late ran out at 115 with 97 min of EasySetupUITests (Light 33 min, LargestDarkSetup 23 min, both past their budgets twice). EasySetupUITests' budgetStarted was set at instance creation, and XCTest creates every instance when it builds the suite, so low-space and low-memory counted from the run's start (5556 s, 2301 s): fixed by starting the clock in setUp. LargestLightSetup passed in 407 s with one other EasySetup test before it, after failing at 27 min a try in 50445764852. phone_shards.py now uses the larger of runs 50445764852 and 50462183383 per item and five shards (about 68 min each). phone-memory: recall p95 16.54, 22.02, 16.24, 8.81, 21.65 vs reference 0.55-0.56.
+Why: Run 50462183383 logs
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

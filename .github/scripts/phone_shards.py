@@ -3,8 +3,7 @@
 
   dynamic  the classes in $SLOW (DynamicTypeUITests and the like), plus what the packing below gives it
   rest     every class no other shard lists (it skips theirs, so a class this reader misses still runs here)
-  late     a share of the other classes, by their minutes
-  more     a share of the other classes, by their minutes
+  late, more, extra  a share of the other classes (or tests), by their minutes
 
 Why by minutes (ci-green): "rest" (every class but $SLOW) ran into its 115-minute step on every full run on the lead
 from 2026-12-05 (job 145728385830) to 2026-12-18 (run 50387419750) and reached only the classes A-E. Split A-L/M-Z
@@ -14,10 +13,13 @@ run 50445764852, three shards took 48 to 55 minutes of tests and the fourth, Eas
 four of its tests fail and are tried twice (testNewScreensPassTheAuditLargestLightSetup 27 minutes a try). So a class
 with minutes per test in MINUTES ("Class/test") is packed test by test.
 
-MINUTES holds the minutes run 50445764852 measured (both tries of a failing test count, as they did there); a class
-or test it lacks counts DEFAULT. Items are packed largest first into the shard with the fewest minutes, $SLOW's
-minutes starting in "dynamic". With the tests of 2026-12-19 the four hold about 70 minutes each; the step's limit
-is 115, about 10 of it the build.
+Run 50462183383 (packed so) put every shard in its step but one, which ran out at 115: EasySetupUITests' audits took
+up to four times as long as in the run before (testNewScreensPassTheAuditLight 33 minutes, twice past its budget).
+So MINUTES holds the larger of two runs' minutes, and there are five shards.
+
+A class or test MINUTES lacks counts DEFAULT. Items are packed largest first into the shard with the fewest
+minutes, $SLOW's minutes starting in "dynamic". With the tests of 2026-12-19 the five hold about 68 minutes each;
+the step's limit is 115, about 10 of it the build.
 """
 from __future__ import annotations
 
@@ -30,32 +32,37 @@ ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "AmikaPhoneUITests"
 TARGET = "AmikaPhoneUITests"
 CLASS = re.compile(r"^\s*(?:final\s+)?class\s+([A-Za-z0-9_]+)\s*:\s*XCTestCase\b", re.M)
-SHARDS = ("dynamic", "rest", "late", "more")
+SHARDS = ("dynamic", "rest", "late", "more", "extra")
 DEFAULT = 5.0
 
-# Minutes per class, or per test as "Class/test", in run 50445764852 (all four shards), retries included. The
-# EasySetupUITests tests it did not reach count DEFAULT, testNewScreensPassTheAuditLight as its Dark twin.
+# Minutes per class, or per test as "Class/test", in runs 50445764852 and 50462183383 (all shards), retries included:
+# the larger of the two (a failing test's length varies by run; 0.1 for one that skipped itself).
 MINUTES: dict[str, float] = {
-    "AliveBlinkUITests": 1.9, "AliveBodyUITests": 2.2, "ArtProofUITests": 0.1, "AuditEvidenceUITests": 18.1,
-    "CrisisUITests": 8.2, "DeleteAllUITests": 1.4, "DesignUITests": 3.3, "DeviceDayUITests": 2.3,
-    "DiagnosticsUITests": 1.7, "DigestReplyUITests": 0.4, "DynamicTypeUITests": 14.6, "FirstEveningUITests": 0.1,
-    "JournalUITests": 1.0, "KeepMemoryUITests": 5.6, "ListeningUITests": 0.9, "LiteChatUITests": 1.2,
-    "LiteStateUITests": 0.9, "LookUITests": 1.4, "MemoryUITests": 14.9, "MindDownloadUITests": 11.6,
-    "NeedsYouUITests": 0.9, "OnboardingUITests": 12.3, "PairingUITests": 1.9, "PhoneHandsUITests": 1.5,
-    "PhoneHomeUITests": 8.6, "PhoneInteractionUITests": 0.4, "PhoneLabUITests": 2.4, "PhonePetUITests": 0.5,
-    "PhoneWatchReplyUITests": 0.1, "PhoneWiringUITests": 8.2, "PocketUITests": 2.9, "ReduceMotionUITests": 0.1,
-    "ResilienceUITests": 1.4, "SettingsGroupsUITests": 8.1, "SparksUITests": 0.5, "StreamingUITests": 1.1,
+    "AliveBlinkUITests": 2.3, "AliveBodyUITests": 2.2, "ArtProofUITests": 0.3, "AuditEvidenceUITests": 19.1,
+    "CrisisUITests": 8.2, "DeleteAllUITests": 1.8, "DesignUITests": 4.2, "DeviceDayUITests": 2.5,
+    "DiagnosticsUITests": 2.2, "DigestReplyUITests": 0.7, "DynamicTypeUITests": 14.6, "FirstEveningUITests": 0.1,
+    "JournalUITests": 9.5, "KeepMemoryUITests": 6.1, "ListeningUITests": 0.9, "LiteChatUITests": 1.3,
+    "LiteStateUITests": 1.1, "LookUITests": 1.4, "MemoryUITests": 15.5, "MindDownloadUITests": 12.9,
+    "NeedsYouUITests": 0.9, "OnboardingUITests": 12.3, "PairingUITests": 2.0, "PhoneHandsUITests": 2.8,
+    "PhoneHomeUITests": 9.9, "PhoneInteractionUITests": 0.4, "PhoneLabUITests": 3.0, "PhonePetUITests": 0.5,
+    "PhoneWatchReplyUITests": 0.1, "PhoneWiringUITests": 10.8, "PocketUITests": 2.9, "ReduceMotionUITests": 0.1,
+    "ResilienceUITests": 2.1, "SettingsGroupsUITests": 9.2, "SparksUITests": 0.7, "StreamingUITests": 1.2,
     "WaysInUITests": 4.5,
-    "EasySetupUITests/testHomesSetupCardIsShortAtTheLargestSize": 2.5,
-    "EasySetupUITests/testLaterRequestsNothingAndTheSetupCardOffersTheDownload": 0.6,
+    "EasySetupUITests/testHomesSetupCardIsShortAtTheLargestSize": 2.9,
+    "EasySetupUITests/testLaterRequestsNothingAndTheSetupCardOffersTheDownload": 0.7,
     "EasySetupUITests/testLaterWithNoMacIsLiveOnLiteNotDemo": 2.2,
     "EasySetupUITests/testNewScreensPassTheAuditDark": 8.8,
-    "EasySetupUITests/testNewScreensPassTheAuditLight": 8.8,
     "EasySetupUITests/testNewScreensPassTheAuditLargestDarkNotice": 5.0,
-    "EasySetupUITests/testNewScreensPassTheAuditLargestDarkSetup": 7.2,
+    "EasySetupUITests/testNewScreensPassTheAuditLargestDarkSetup": 23.1,
     "EasySetupUITests/testNewScreensPassTheAuditLargestLightNotice": 23.8,
     "EasySetupUITests/testNewScreensPassTheAuditLargestLightSetup": 55.2,
+    "EasySetupUITests/testNewScreensPassTheAuditLight": 33.3,
+    "EasySetupUITests/testNoMemoryReadingSaysNotMeasured": 0.2,
+    "EasySetupUITests/testTheDefaultPathReachesHomeWithNoMacAndNoSettings": 2.4,
+    "EasySetupUITests/testTooLittleMemoryWarnsAndSaysWhatSheDoesWithoutIt": 0.7,
+    "EasySetupUITests/testTooLittleSpaceSaysHowMuchToFree": 10.2,
 }
+
 TEST = re.compile(r"^\s*func\s+(test[A-Za-z0-9_]*)\s*\(", re.M)
 
 
