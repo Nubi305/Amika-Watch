@@ -29,10 +29,11 @@ public enum NeedsYouKind: String, Codable, Sendable, CaseIterable {
 /// What the person can answer. Closed: no "always allow" exists, and no case carries words they said.
 public enum NeedsYouAnswer: Sendable, Equatable, Hashable {
     public enum Later: String, Codable, Sendable, CaseIterable {
-        case inAnHour, thisEvening, tomorrowMorning
+        case inTenMinutes, inAnHour, thisEvening, tomorrowMorning
 
         public var label: String {
             switch self {
+            case .inTenMinutes: "In 10 minutes"
             case .inAnHour: "In 1 hour"
             case .thisEvening: "This evening"
             case .tomorrowMorning: "Tomorrow morning"
@@ -57,7 +58,11 @@ public enum NeedsYouAnswer: Sendable, Equatable, Hashable {
     public var label: String {
         switch self {
         case .done: "Done"
-        case .later(let l): l == .inAnHour ? "Later (1 hour)" : "Later (\(l.label.lowercased()))"
+        case .later(let l): switch l {
+            case .inAnHour: "Later (1 hour)"
+            case .inTenMinutes: "Later (10 minutes)"
+            default: "Later (\(l.label.lowercased()))"
+            }
         case .tryAgain: "Try again"
         case .tellHer: "Tell her"
         case .dismiss: "Dismiss"
@@ -193,12 +198,14 @@ public enum NeedsYou {
         return String(flat.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 
-    /// The time a Later answer books for, from `now` in `timeZone`: in 1 hour; this evening at 19:00 (or in 1 hour
+    /// The time a Later answer books for, from `now` in `timeZone`: in 10 minutes (remind-me); in 1 hour; this evening at 19:00 (or in 1 hour
     /// when it is past 18:00); tomorrow morning at 09:00.
     public static func laterTime(_ later: NeedsYouAnswer.Later, now: Date, timeZone: TimeZone) -> Date {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         switch later {
+        case .inTenMinutes:
+            return now.addingTimeInterval(600)  // elapsed time: a clock change in between does not move it
         case .inAnHour:
             return now.addingTimeInterval(3600)
         case .thisEvening:

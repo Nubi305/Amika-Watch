@@ -95,6 +95,8 @@ public struct ReminderNotification: Sendable, Equatable {
     public var fireDate: Date
     public var title: String
     public var body: String
+    /// remind-me: what they booked is time-sensitive (never critical); the rest stays active.
+    public var interruption: NotificationInterruption = .active
 }
 
 public enum ReminderDevice: String, Sendable, Equatable { case watch, phone }

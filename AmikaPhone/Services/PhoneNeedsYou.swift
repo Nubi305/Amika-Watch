@@ -173,6 +173,16 @@ final class PhoneNeedsYou {
         }
     }
 
+    /// remind-me: the fired reminder `id` was moved or marked done in her chat (PhoneHands, after a tap on its
+    /// notification): it closes, and is remembered as closed, so she never asks about it.
+    func closeReminder(_ id: String, now: Date = Date()) {
+        refresh(now: now)
+        if list.moved(id, now: now) { save(now: now) }
+    }
+
+    /// remind-me: whether the reminder booked as `bookingId` was closed (Done, a snooze, a move).
+    func closedReminder(_ bookingId: String) -> Bool { list.closedReminder(bookingId) }
+
     // MARK: - Watch
 
     /// The Watch's messages (PhoneModel.handle). An approval's decision never comes this way (approval_decision).

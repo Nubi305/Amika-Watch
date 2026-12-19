@@ -6,6 +6,19 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her reminders, in her words (docs/briefs/remind-me.md, item 1)
+- A reminder she booked on the iPhone comes due as hers: "Amika", her line written at booking from fixed templates
+  ("It's 5. You wanted to call the dentist."), and her picture when the person imported an art pack. No model runs
+  at fire time. Time-sensitive, never critical.
+- Its buttons are Done, In 10 minutes, Tonight and Tomorrow morning (they were Done and Later (1 hour)). A tap opens
+  her chat with the reminder in context: "push it to 8", "in 20 minutes", "tomorrow" move it; "done" closes it. A
+  done, a snooze or a move is recorded, so she does not ask about it again.
+- In a care episode her lines are plain, and pending ones are rewritten plain; they still ring.
+- Settings > Moments: "Her reminders on the Lock Screen: show the words", defaulting to iOS's Show Previews. Hidden,
+  the line says only the time and that it is a reminder.
+- Tested in AmikaCore with made-up reminders, snoozes across both clock changes included. Not measured: delivery
+  timing on a real iPhone, the Watch's mirror of the notification and its buttons.
+
 ### Her weight and gestures (docs/briefs/alive-body.md, step 5)
 - She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight
   leg, the other knee bent and her shoulders tilted the other way.

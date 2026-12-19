@@ -43,6 +43,16 @@ struct MomentsSettingsSection: View {
     @Bindable var model: PhoneModel
     /// speaks-first: the notification of her first word says only that she has a word for the person (phone-local).
     @AppStorage(LockScreenWords.keepOffKey) private var keepWordsOff = false
+    /// remind-me: "Her reminders on the Lock Screen: show / hide the words" ("show", "hide"; unset: iOS's Show Previews).
+    @AppStorage(HerReminder.wordsKey) private var reminderWords: String?
+    /// iOS's Show Previews is "Never" (read when the section shows): the switch's default.
+    @State private var iosHidesPreviews = false
+
+    private var showsReminderWords: Binding<Bool> {
+        Binding(get: { !HerReminder.hidesWords(setting: reminderWords, iosShowsPreviews: !iosHidesPreviews, keepOffAll: false) },
+                set: { reminderWords = $0 ? HerReminder.showWords : HerReminder.hideWords
+                       Task { await PhoneHands.shared.rewritePending() } })  // what is booked takes the new words
+    }
 
     var body: some View {
         Section {
@@ -50,6 +60,9 @@ struct MomentsSettingsSection: View {
                 .accessibilityIdentifier("momentMorningToggle")
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
                 .accessibilityIdentifier("keepWordsOffLockScreenToggle")
+            Toggle(HerReminder.switchTitle, isOn: showsReminderWords)
+                .disabled(keepWordsOff)  // the switch above keeps every word of hers off; this one then has no say
+                .accessibilityIdentifier("herReminderWordsToggle")
             Toggle("Heart check-in", isOn: $model.settings.momentStress)
                 .accessibilityIdentifier("momentStressToggle")
             Toggle("Bedtime wind-down", isOn: $model.settings.momentBedtime)
@@ -62,6 +75,10 @@ struct MomentsSettingsSection: View {
                 Text(SpeaksFirstPlan.footer).foregroundStyle(.amikaText)  // speaks-first
             }
         }
+        .task {  // remind-me: the switch's default is iOS's Show Previews
+            iosHidesPreviews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting == .never
+        }
+        .onChange(of: keepWordsOff) { Task { await PhoneHands.shared.rewritePending() } }
     }
 }
 
