@@ -263,3 +263,7 @@ UI test: HomeFullBodyUITests, with a made-up phone-full pack (`-AmikaUITestFullB
 the app draws) on the probe's simulator and at the SE size (`-AmikaUITestHomeSize 375x667`, Home laid out in that
 window on the same simulator: not an SE simulator). It asserts her figure's frame meets neither the bubble's nor the
 bar's, and prints HOME-FULL-BODY lines and a screenshot.
+Compile 50453097779 (8231c10f, dispatched with no Compile running): green, apple and core-mac. The probe passed
+HomeFullBodyUITests at the simulator's size (bubble above her) and at the SE size (bubble beside her), and
+AliveBodyUITests' audit with her full body. The two screenshots are in the job log (fullres-home-full-body-*); the
+HOME-FULL-BODY prints are not (the probe's log filter drops them).
