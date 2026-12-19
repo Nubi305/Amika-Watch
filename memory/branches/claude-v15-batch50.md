@@ -59,3 +59,14 @@ A trial merge of claude/v15-remind-me at 13fa726 into origin/claude/epic-brown-w
 Reviewed claude/v15-remind-me at 13fa726 (worker session c60f4510). Fixed from round 1: a rewrite never deletes the reminder set (ReminderRewrite books under rewriteNotificationId and removes the old id only after iOS confirms; cancel removes both ids); the D-3703 errands-ask switch (HowItWent.enabled, key amika.remindMe.asksHowItWent, on by default; off takes back a booked ask); leave nudges held in care (PhoneProactive.careBegan). Open MUSTs: (1) persistent follow-ups ("Still waiting: " + her original line) are not rewritten in PhoneHands.rewritePending, so old words stay after a care episode or the hide-words switch; (2) PhoneServices.outboxFlush empties the Watch outbox before send, so an entry is lost if sendMessage fails; it must be kept until acked; (3) PhoneProactive.admit records before booking, so speaks-first and recap never release on failure. SHOULDs: a speaks-first .wait(until:) verdict is dropped, not booked at until; SpeaksFirstPlan.dailyCap and the gate budget are two counters; the four earlier SHOULDs were not taken. Not measured: Live Activity, Lock Screen App Intents, widget, AlarmKit urgent, Watch outbox on devices, background refresh, HealthKit source names.
 
 <!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L678 agent","c60f4510:L674 tool","c60f4510:L669 tool","c60f4510:L672 agent","c60f4510:L557 agent","c60f4510:L568 agent","c60f4510:L578 agent","c60f4510:L590 agent"],"by":["claude-code"]} -->
+
+## D-83501 Crisis probes for place reminders are written as unmerged test files in a probe worktree
+Decision: the crisis-first check for place reminders is run as made-up texts with a fixed clock, in a separate worktree at 013ce3c, as an uncommitted test file.
+Why: the reviewer must not change the worker's branch; the probe run answers whether a flagged turn books or rings nothing.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L796 agent","c60f4510:L797 agent"],"by":["claude-code"]} -->
+
+## F-ci-83502 Trial-merge gate can run from a detached worktree with a copied check_all script
+Tried: a trial merge of a branch into origin/claude/epic-brown-wgr4lg in a detached worktree (`git worktree add -q --detach`), then the gate run from a copy: sed "s#^SWIFT=.*#SWIFT=<toolchain>#" .github/scripts/check_all.sh > .github/scripts/check_all_local.sh (unverified), with `amika-watch-bridge/.venv` symlinked to the main checkout's. Result: the trial merge was clean (rc=0); the gate was started in the background (ID bi44gt7du), its result not yet read. Used so the lead checkout is not touched.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L724 agent","c60f4510:L728 agent","c60f4510:L730 tool"],"by":["claude-code"]} -->
