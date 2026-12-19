@@ -36,3 +36,48 @@ Barge-in listens on the iPhone mic only while her voice plays on the Watch; Appl
 Why: Measured on the echo set (amika-brain/tools/echo_set.py, docs/research/VOICE_TURNS_2026-12.md step 5)
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4002 Voice turns step 3: the iPhone's turn end uses Silero hysteresis; ask after 0.15 s, done above 0.98
+Decision: On the iPhone, a judged Watch turn hears voice with Silero VAD 6.3 (32 ms windows) through AmikaCore SpeechHysteresis (onset 0.5, offset 0.35, 0.25 s to confirm) in place of one peak threshold. Smart Turn is asked at each pause after 0.15 s of quiet and ends the turn above 0.98.
+Why: the first settings (ask after 0.2 s, threshold 0.982) gave 5 cuts and 0.479 s ears on the pause set, which failed the 4-cut bar; the tuned settings gave 3 cuts, 0 early, 0.433 s ears and a 0.737 s voice median.
+Rejected: the 0.2 s ask and 0.982 threshold from step 1.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1243 tool","e1102fb4:L1305 agent","e1102fb4:L1126 tool","e1102fb4:L2053 agent"],"by":["claude-code"]} -->
+
+## D-4003 Voice turns step 4: an empty transcript listens again quietly on the Watch and iPhone
+Decision: when the iPhone or Bridge returns stt_empty (no words heard), in an open Voice Chat the Watch cancels the reply, shows no line, plays no voice, adds no transcript entry, and reopens the mic with no haptic; two empty listens in a row still end the talk. On the iPhone, a Watch turn gets no Chat line. Tap-and-hold modes and the iPhone's own turns keep the "I didn't catch that" line.
+Why: the brief's step 4 (Voice Chat: empty transcript after speech -> startListening, no line, no turn). Tap-and-hold and iPhone-own turns keep the line because nobody is waiting to speak again there.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L975 agent","e1102fb4:L1776 agent","e1102fb4:L2119 agent","e1102fb4:L2269 agent"],"by":["claude-code"]} -->
+
+## D-4004 Voice turns step 5: echo measured first; LocalVQE tested as a test tool only, not built into the app
+Decision: Apple voice processing is not used for barge-in echo. LocalVQE (Apache-2.0) was measured on made-up audio through tools/echo_set.py; its 200K model is the best option measured, but it is not built into the iPhone app. The crisis screen keeps the raw mic.
+Why: barge-in listens only while her voice plays on the Watch, so Apple's processing has no reference signal for that speaker (L1932). LocalVQE's README warns it may soften screaming or crying, so the crisis screen stays on the raw mic.
+Rejected: moving her playback into the same AVAudioEngine as Apple's voice processing (it only helps when the iPhone plays her, and that case has no barge-in today).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1932 agent","e1102fb4:L1941 agent","e1102fb4:L2178 agent","e1102fb4:L2269 agent"],"by":["claude-code"]} -->
+
+## F-build-4000 Copying AmikaCore/.build into a git worktree breaks the Swift build
+Tried: copied AmikaCore/.build into a git worktree to save a rebuild, then ran check_all.sh there. Error: `<unknown>:0: error: missing required module 'SwiftShims'` (module paths pointed into the other tree). Worked instead: a clean build in the worktree with no copied .build; the gate then exited 0.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1682 agent","e1102fb4:L1687 agent","e1102fb4:L1989 tool","e1102fb4:L2036 tool"],"by":["claude-code"]} -->
+
+## F-ci-4000 A Compile dispatch on a branch cancels that branch's running Compile
+compile.yml has concurrency group `compile-${{ github.ref }}` with `cancel-in-progress: true`, so a second dispatch on the same branch cancels the running one. Dispatch the next Compile only after the previous one completes.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2190 agent","e1102fb4:L2196 agent"],"by":["claude-code"]} -->
+
+## F-ci-4001 Compile 50528198702 core-mac failed on a GitHub clone error before any test ran
+core-mac failed after 9 s at the package resolve step: `warning: 'swift-asn1': skipping cache due to an error: Failed to clone repository https://github.com/apple/swift-asn1.git` (also swift-crypto), then SWIFT-TEST-BUILD failed. The apple job passed. A rerun of the branch head (Compile 50529956722 on ed5f52e) passed both jobs. Treat as a runner-side transient, not the code.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2213 tool","e1102fb4:L2218 tool","e1102fb4:L2251 tool"],"by":["claude-code"]} -->
+
+## F-voice-turns-4001 Barge-in misses interruptions with comma pauses even with no echo
+BargeIn's 1.0 s continuous-speech confirm resets at each comma pause. On the echo set, interruptions with comma pauses were caught 0 of 27 times even with the no-echo control; the other lines were caught often. Reported to the lead, not changed in this branch.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1881 tool","e1102fb4:L2269 agent"],"by":["claude-code"]} -->
+
+## F-voice-turns-4002 LocalVQE builds and runs on Linux for the echo test; not for the app
+LocalVQE commit cf5bac96 (github.com/localai-org/LocalVQE) builds with cmake from its ggml folder after `git submodule update --init --depth 1`; it needs libsndfile1-dev. Pinned weights: LocalAI-io/LocalVQE revision 29ca38495cba9d6393a92a4dd890f28dd81f758d, localvqe-v1.4-aec-200K-f32.gguf and localvqe-v1.4-aec-2.7K-f32.gguf. Speed: about 3.5 s wall per 7.9 s clip on a 4-core Linux container, model load included.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1426 tool","e1102fb4:L1431 agent","e1102fb4:L1443 tool","e1102fb4:L1509 agent"],"by":["claude-code"]} -->
