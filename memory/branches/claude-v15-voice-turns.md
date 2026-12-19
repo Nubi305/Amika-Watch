@@ -10,7 +10,9 @@ This branch's own notes, filed and saved on it by context-librarian: one entry p
 ## F-voice-4000 Voice-turns pause set: Smart Turn v3.2 at P(done)>0.982 cuts 4 (was 25), ears 0.477 s, 0 early; her voice median 2.272 s
 Linux, this container, pause set of 224 Talks (Kokoro stock voices). End of turn by meaning: iPhone asks Smart Turn v3.2 (ONNX int8, pipecat-ai/smart-turn-v3@f766f81d) once per 0.2 s pause; yes above 0.982 ends the turn, else the 2 s cap. Before (1.5 s quiet): 25 cuts, ears median 0.544 s, 0 early, voice median 1.836 s. After: 4 cuts, ears 0.477 s (worst 0.687), 0 early, voice median 2.272 s (only 50 of 112 finished Talks get a yes; the rest wait for the cap). Threshold chosen on am_michael+am_adam (lowest with <=2 cuts), held-out bm_george+bf_emma: 2 cuts, 0 early, ears 0.500, voice 2.316. pipecat's default 0.5 cuts 42 (Kokoro speaks each half as a whole sentence). 0.98 gives 5 cuts and voice 0.728 on the whole set but 2.311 on held-out voices: not robust. Model time on Linux, one thread: median 0.048 s, p90 0.063 s over 360 calls. Details: docs/research/VOICE_TURNS_2026-12.md.
 
-<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+**Retired 2026-12-19:** Its 25 -> 4 cut claim came from the 2 s cap, not from Smart Turn; replaced by the restated finding on the Smart Turn cei
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-19","evidence":[],"by":["agent","claude-code"]} -->
 
 ## F-voice-4001 Smart Turn has no Core ML build on Hugging Face; the Watch plays her voice from a separate engine
 pipecat-ai/smart-turn-v3@f766f81d has only ONNX files (v3.0, v3.1/v3.2 cpu int8 8.68 MB and gpu fp32 32.4 MB). The phone-ship entry smart_turn is pending; PhoneTurnJudge (Core ML, input_features of 80 mels by 800 frames) stays off and the iPhone keeps the 1.5 s end until a Core ML file is filled in. Echo (voice-turns item 3) not done: the Watch's mic engine (AudioManager.swift MicRecorder) and her player (AudioManager.swift, its own AVAudioEngine and AVAudioPlayerNode) are separate engines, so Apple's voice processing has no reference for her voice there; merging them needs the macOS simulator.
@@ -120,3 +122,8 @@ Compared on the main pause set (224) and a fresh held-out set (96 Talks, 8 voice
 Why: Lead's review-53 rule: fewest held-out cuts with no finished Talk cut and voice within +0.2 s of 1.836 s; only (c) passe
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-voice-turns-4006 Smart Turn's cut counts came from the 2 s cap; Smart Turn fails the held-out check at every threshold
+The 'cuts 25 -> 4' result for Smart Turn v3.2 at P(done) above 0.982 came from the 2 s cap, not from Smart Turn. The cap alone (`PAUSE_SET_DONE_ABOVE=1.01`, the judge never says yes) gives 0 cuts on the main set, with the same ears and her voice about 0.5 s later. Smart Turn cut finished Talks at every threshold tried: main P above 0.95 gives 12 cuts with 4 finished; P above 0.98 gives 2 cuts with 1 finished; held-out P above 0.98 gives 4 cuts with 1 finished. Its P(done) peaked near 0.9897 over 428 calls, so 0.982 sits close to the ceiling. ONNX Runtime 1.32 against 1.23 alone moved the cuts from 4 to 2 (the reviewer's run; this container has 1.23.2). All Linux, on made-up Kokoro voices; not measured on the phone's Core ML build.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2893 agent","e1102fb4:L2898 tool","e1102fb4:L2888 tool","e1102fb4:L3043 agent"],"by":["claude-code"]} -->
