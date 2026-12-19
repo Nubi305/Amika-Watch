@@ -19,20 +19,27 @@ enum PhoneIntentDoor {
                                     card: { CrisisCard.forReply($0, settings: model.settings) })
     }
 
-    /// Where the app shows the answer (AppNavigator: the tab, or the crisis card), then, only when the answer asks for
-    /// the front (`IntentAnswer.foreground`: never on a flagged turn, reviewer round 38-2), the intent's
-    /// continueInForeground. True when the app was brought to the front; false when the system did not allow it or it
-    /// was not asked, and the spoken answer then makes no claim that it opened (IntentDoor.afterOpening).
-    static func openIfNeeded(_ answer: IntentAnswer, foreground: () async throws -> Void) async -> Bool {
-        guard let link = answer.open else { return false }
-        AppNavigator.shared.open(link, care: answer.care)  // the tab (or this turn's card) first
-        guard answer.foreground else { return false }
-        do {
-            try await foreground()
-            return true
-        } catch {
+    /// An App Intent's whole perform() (ways-in take 4: AmikaCore SiriToolRun, tested there with no app): its values
+    /// read again, one turn through the one door, the answer shown by AppNavigator (the tab, or the crisis card), the
+    /// app brought to the front only when the answer asks (`IntentAnswer.foreground`: never on a flagged turn, reviewer
+    /// round 38-2), and the spoken line, which makes no claim that it opened when the system did not allow it.
+    static func perform(_ tool: SiriTool, foreground: () async throws -> Void) async -> IntentAnswer {
+        let show: (AmikaLink, CareNotice?) -> Void = { AppNavigator.shared.open($0, care: $1) }
+        guard let model else {
+            let answer = IntentAnswer(spoken: notReady, open: .home, flagged: false)
+            let opened = await SiriToolRun.open(answer, show: show) { try await front(foreground) }
+            return IntentDoor.afterOpening(answer, opened: opened)
+        }
+        return await SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items, door: { await model.intentTurn($0) },
+                                         card: { CrisisCard.forReply($0, settings: model.settings) },
+                                         show: show, foreground: { try await front(foreground) })
+    }
+
+    /// The system's continueInForeground, logged when it does not bring the app.
+    private static func front(_ foreground: () async throws -> Void) async throws {
+        do { try await foreground() } catch {
             AmikaLog.app.info("intent: app not brought to the front")
-            return false
+            throw error
         }
     }
 

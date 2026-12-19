@@ -32,10 +32,8 @@ struct AskAmikaIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = await PhoneIntentDoor.run(.ask, words: question)
+        let said = await PhoneIntentDoor.perform(.ask(question: question)) { try await continueInForeground(nil, alwaysConfirm: false) }.spoken
         // A flagged turn never asks for the front (IntentAnswer.foreground): its numbers are the dialog, first.
-        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
-        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
         return .result(value: said, dialog: "\(said)")
     }
 }
@@ -59,10 +57,8 @@ struct TellAmikaIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = await PhoneIntentDoor.run(.tell, words: thought)
+        let said = await PhoneIntentDoor.perform(.tell(thought: thought)) { try await continueInForeground(nil, alwaysConfirm: false) }.spoken
         // A flagged turn never asks for the front (IntentAnswer.foreground): its numbers are the dialog, first.
-        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
-        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
         return .result(value: said, dialog: "\(said)")
     }
 }
@@ -87,9 +83,7 @@ struct RememberAmikaIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = await PhoneIntentDoor.run(.remember, words: fact)
-        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
-        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
+        let said = await PhoneIntentDoor.perform(.remember(fact: fact)) { try await continueInForeground(nil, alwaysConfirm: false) }.spoken
         return .result(value: said, dialog: "\(said)")
     }
 }
@@ -114,9 +108,7 @@ struct AddToAmikaListIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = await PhoneIntentDoor.run(.listAdd, words: item, list: list)
-        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
-        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
+        let said = await PhoneIntentDoor.perform(.addToList(item: item, list: list)) { try await continueInForeground(nil, alwaysConfirm: false) }.spoken
         return .result(value: said, dialog: "\(said)")
     }
 }
@@ -132,9 +124,7 @@ struct WhatsNextAmikaIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let answer = await PhoneIntentDoor.run(.whatsNext, words: nil)
-        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
-        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
+        let said = await PhoneIntentDoor.perform(.whatsNext) { try await continueInForeground(nil, alwaysConfirm: false) }.spoken
         return .result(value: said, dialog: "\(said)")
     }
 }

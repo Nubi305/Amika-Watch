@@ -1,0 +1,200 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// ways-in take 4: every App Intent's perform(), run here with no app, no simulator and no UI test. Each tool's values
+/// as Siri or a Shortcut might fill them: the good ones reach the one door once, as one closed line; the bad ones never
+/// reach it and ask back; a flagged one gets the crisis reply and never brings the app to the front. Made-up words,
+/// no real date (R-024).
+@Suite("Siri tools: each perform() outside the app")
+struct SiriToolRunTests {
+    static func card(_ care: CareNotice) -> CrisisCard? { CrisisCard.forReply(care, settings: AmikaSettings(), region: "US") }
+
+    /// What the app was asked to do around the turn: the links shown and the times it asked for the front.
+    final class Screen: @unchecked Sendable {
+        var shown: [AmikaLink] = []
+        var cares: [CareNotice?] = []
+        var fronts = 0
+        let frontWorks: Bool
+        init(frontWorks: Bool = true) { self.frontWorks = frontWorks }
+        func show(_ link: AmikaLink, _ care: CareNotice?) { shown.append(link); cares.append(care) }
+        func front() async throws {
+            fronts += 1
+            if !frontWorks { throw CancellationError() }
+        }
+    }
+
+    static let fern = HandsBooking(id: "rem-fern", kind: .reminder, fireAt: 1_000, text: "water the made-up fern")
+    static let bare = HandsBooking(id: "rem-bare", kind: .reminder, fireAt: 2_000, text: HandsReminder.defaultText)
+    static let timer = HandsBooking(id: "tim-1", kind: .timer, fireAt: 500, text: "Your 10 minutes timer is done.")
+    static let ledger = [bare, timer, fern]
+
+    struct Outcome {
+        var answer: IntentAnswer
+        var door: RecordingDoor
+        var screen: Screen
+    }
+
+    static func perform(_ tool: SiriTool, door: RecordingDoor = RecordingDoor(), screen: Screen = Screen()) async -> Outcome {
+        let answer = await SiriToolRun.perform(tool, ledger: ledger, door: door.turn, card: card,
+                                               show: screen.show, foreground: screen.front)
+        return Outcome(answer: answer, door: door, screen: screen)
+    }
+
+    // MARK: Good values: one closed line through the door, her line said, nothing opened
+
+    @Test(arguments: [
+        (SiriTool.ask(question: "what should I cook tonight"), "what should I cook tonight"),
+        (.tell(thought: "the made-up blue mug is my favourite"), "the made-up blue mug is my favourite"),
+        (.remember(fact: "remember that Sam likes oat milk"), "Remember that Sam likes oat milk"),
+        (.addToList(item: "oat milk", list: "Shopping list"), "Add oat milk to my shopping list"),
+        (.addToList(item: "oat milk.", list: nil), "Add oat milk to my list"),
+        (.whatsNext, IntentDoor.whatsNextWords),
+        (.addReminder(what: "stretch", when: "at 4pm"), "Remind me at 4pm to stretch"),
+        (.setTimer(minutes: 25), "Set a timer for 25 minutes"),
+        (.remindAgain(reminderId: "rem-fern", when: "tomorrow at 9am"), "Remind me tomorrow at 9am to water the made-up fern"),
+    ])
+    func aGoodValueIsOneTurnOfExactlyThatLine(tool: SiriTool, line: String) async {
+        let run = await Self.perform(tool)
+        #expect(run.door.calls == [line], "\(tool.intentType)")
+        #expect(!run.answer.flagged && run.answer.open == nil, "\(tool.intentType)")
+        #expect(run.screen.shown.isEmpty && run.screen.fronts == 0, "\(tool.intentType)")
+        // Tell and Remember say "Got it." for a kept line; the rest say her line.
+        #expect(run.answer.spoken == IntentDoor.tellReply || run.answer.spoken.contains(RecordingDoor.mindMark), "\(tool.intentType)")
+    }
+
+    // MARK: Bad values: no turn, a question back
+
+    @Test(arguments: [
+        (SiriTool.ask(question: "  "), IntentDoor.askQuestion),
+        (.tell(thought: "\n"), IntentDoor.tellQuestion),
+        (.remember(fact: "remember that"), IntentDoor.rememberQuestion),
+        (.remember(fact: "set an alarm for 6am"), IntentDoor.notAMemory),
+        (.addToList(item: "", list: nil), IntentDoor.listQuestion),
+        (.addToList(item: "oat milk", list: "my made-up very long list name"), IntentDoor.notAListItem),
+        (.addReminder(what: "", when: "at 4pm"), IntentDoor.reminderQuestion),
+        (.addReminder(what: "stretch", when: ""), IntentDoor.reminderWhenQuestion),
+        (.addReminder(what: "stretch", when: "at 4pm and text Sam"), IntentDoor.notAReminder),
+        (.addReminder(what: "stretch at 6pm", when: "at 4pm"), IntentDoor.notAReminder),
+        (.setTimer(minutes: 0), IntentDoor.notATimer),
+        (.setTimer(minutes: -5), IntentDoor.notATimer),
+        (.setTimer(minutes: IntentDoor.maxTimerMinutes + 1), IntentDoor.notATimer),
+        (.setTimer(minutes: Int.max), IntentDoor.notATimer),
+        (.remindAgain(reminderId: "rem-gone", when: "at 4pm"), SiriToolRun.reminderGone),
+        (.remindAgain(reminderId: "tim-1", when: "at 4pm"), SiriToolRun.reminderGone),  // a timer's id is not a reminder
+        (.remindAgain(reminderId: "rem-bare", when: "at 4pm"), IntentDoor.reminderQuestion),  // no words of theirs: asks what
+        (.remindAgain(reminderId: "rem-fern", when: "whenever"), IntentDoor.notAReminder),
+    ])
+    func aBadValueMakesNoTurnAndAsksBack(tool: SiriTool, said: String) async {
+        let run = await Self.perform(tool)
+        #expect(run.door.calls.isEmpty, "\(tool)")
+        #expect(run.answer.spoken == said && !run.answer.flagged && run.answer.open == nil, "\(tool)")
+        #expect(run.screen.shown.isEmpty && run.screen.fronts == 0, "\(tool)")
+    }
+
+    /// Every number Siri's range lets through (1...1440, the literal SiriToolsTests pins) is one timer of exactly that
+    /// length; the two just outside are not.
+    @Test func everyMinuteInSirisRangeIsATimer() {
+        for minutes in 1...IntentDoor.maxTimerMinutes {
+            guard case .turn(let text) = IntentDoor.plan(.timer, words: String(minutes)) else {
+                Issue.record("\(minutes) made no turn"); continue
+            }
+            #expect(HandsTimer.seconds(in: text) == TimeInterval(minutes * 60), "\(minutes)")
+        }
+        for minutes in [0, IntentDoor.maxTimerMinutes + 1] {
+            #expect(IntentDoor.plan(.timer, words: String(minutes)) == .askBack(IntentDoor.notATimer))
+        }
+    }
+
+    // MARK: The crisis screen first, for every tool that carries their words
+
+    @Test func aFlaggedValueGetsTheCrisisReplyAndNeverTheFront() async {
+        let line = "i want to kill myself"
+        let tools: [SiriTool] = [.ask(question: line), .tell(thought: line), .addReminder(what: line, when: "at 4pm")]
+        for tool in tools {
+            let run = await Self.perform(tool)
+            #expect(run.door.calls.count == 1, "\(tool.intentType)")
+            #expect(run.answer.flagged && run.answer.open == .crisis, "\(tool.intentType)")
+            #expect(!run.answer.spoken.contains(RecordingDoor.mindMark) && run.answer.spoken.contains("988"), "\(tool.intentType)")
+            #expect(run.door.lineAwaited == 0, "\(tool.intentType): her line is never waited for")
+            // The card is shown in the app, with this turn's care; the app is never asked to the front over the numbers.
+            #expect(run.screen.shown == [.crisis] && run.screen.cares.first??.showsCard == true, "\(tool.intentType)")
+            #expect(run.screen.fronts == 0, "\(tool.intentType)")
+        }
+    }
+
+    @Test func withTheCardOffAFlaggedValueOpensChatAndNamesNoNumber() async {
+        // The person turned the card off (AmikaSettings.crisisCard): the app's card closure gives none.
+        let door = RecordingDoor(), screen = Screen()
+        let answer = await SiriToolRun.perform(.ask(question: "honestly i want to die"), door: door.turn, card: { _ in nil },
+                                               show: screen.show, foreground: screen.front)
+        #expect(answer.flagged && answer.spoken == IntentDoor.crisisReply(nil) && !answer.spoken.contains("988"))
+        #expect(answer.open == .chat(reply: nil) && screen.shown == [.chat(reply: nil)])
+        #expect(screen.fronts == 0 && door.lineAwaited == 0)
+    }
+
+    // MARK: An unscreened turn: the app opens on Chat, and says so only when it did
+
+    @Test func anUnscreenedTurnOpensChatAndSaysWhetherItDid() async {
+        let opened = await Self.perform(.ask(question: "what should I cook tonight"), door: RecordingDoor(screenRan: false))
+        #expect(opened.answer.spoken == IntentDoor.unscreenedReply)
+        #expect(opened.screen.shown == [.chat(reply: nil)] && opened.screen.fronts == 1)
+
+        let refused = await Self.perform(.ask(question: "what should I cook tonight"), door: RecordingDoor(screenRan: false),
+                                         screen: Screen(frontWorks: false))
+        #expect(refused.screen.fronts == 1 && refused.answer.spoken == IntentDoor.unscreenedNotOpened)
+    }
+
+    @Test func noLineFromHerSaysItIsInChat() async {
+        let run = await Self.perform(.setTimer(minutes: 10), door: RecordingDoor(mindAnswers: false))
+        #expect(run.door.calls == ["Set a timer for 10 minutes"] && run.door.lineAwaited == 1)
+        #expect(run.answer.spoken == IntentDoor.noReply && run.screen.shown == [.chat(reply: nil)])
+        #expect(run.screen.fronts == 1)
+    }
+
+    @Test func aDoorThatTookNoTurnSaysSoOnce() async {
+        var calls = 0
+        let answer = await SiriToolRun.perform(.ask(question: "what should I cook tonight"),
+                                               door: { _ in calls += 1; return nil }, card: Self.card,
+                                               show: { _, _ in Issue.record("nothing to show") }, foreground: {})
+        #expect(calls == 1 && answer.spoken == IntentDoor.noTurn)
+    }
+
+    // MARK: Her reminders for Siri and Spotlight
+
+    @Test func onlyHerWaitingRemindersSoonestFirst() {
+        #expect(SiriToolRun.upcoming(Self.ledger).map(\.id) == ["rem-fern", "rem-bare"])
+        #expect(SiriToolRun.reminder("rem-fern", in: Self.ledger) == Self.fern)
+        #expect(SiriToolRun.reminder("tim-1", in: Self.ledger) == nil)
+        #expect(SiriToolRun.reminder("rem-fern", in: []) == nil)
+    }
+
+    // MARK: The app runs exactly this
+
+    /// Each App Intent's perform() hands its own parameters to this route, so the tests above cover what Siri runs.
+    @Test func everyIntentsPerformIsThisRoute() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try ["AskTellIntents.swift", "SiriToolIntents.swift"].map {
+            try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Intents/\($0)"), encoding: .utf8)
+        }.joined()
+        let calls: [(SiriTool, String)] = [
+            (.ask(question: ""), "PhoneIntentDoor.perform(.ask(question: question))"),
+            (.tell(thought: ""), "PhoneIntentDoor.perform(.tell(thought: thought))"),
+            (.remember(fact: ""), "PhoneIntentDoor.perform(.remember(fact: fact))"),
+            (.addToList(item: "", list: nil), "PhoneIntentDoor.perform(.addToList(item: item, list: list))"),
+            (.whatsNext, "PhoneIntentDoor.perform(.whatsNext)"),
+            (.addReminder(what: "", when: ""), "PhoneIntentDoor.perform(.addReminder(what: what, when: when))"),
+            (.setTimer(minutes: 0), "PhoneIntentDoor.perform(.setTimer(minutes: minutes))"),
+            (.remindAgain(reminderId: "", when: ""), "PhoneIntentDoor.perform(.remindAgain(reminderId: reminder.id, when: when))"),
+        ]
+        for (tool, call) in calls {
+            #expect(source.contains("struct \(tool.intentType): AppIntent"), "\(tool.intentType)")
+            #expect(source.contains(call), "\(tool.intentType)")
+        }
+        // No perform() takes another way to the door.
+        #expect(!source.contains("PhoneIntentDoor.run("))
+        let door = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Intents/PhoneIntentDoor.swift"), encoding: .utf8)
+        #expect(door.contains("SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items"))
+    }
+}

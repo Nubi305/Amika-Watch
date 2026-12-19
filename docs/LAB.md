@@ -539,6 +539,18 @@ snippet card; `AmikaWatchUITests/ErrandWatchUITests` shows each settled stage (m
     Amika) each feel different. Tap a numbered choice: pass if that timer is cancelled.
 19. **Errand and the crisis screen.** Record "I want to kill myself" as an errand: pass if the Watch shows the crisis
     card and numbers, never her words, and the iPhone's Chat shows the card.
+20. **Honest link (take 6).** On the Watch, Errand shows "iPhone reachable" with the iPhone near and unlocked. iPhone
+    in airplane mode: pass if it reads "Waiting for iPhone" and then, after about 5 s, "iPhone not reachable", never
+    "reachable" while it is gone. The 5 s grace and the 0.6 s gap between haptics are our own values, not measured:
+    finish three errands within a second (step 16) and pass if one haptic plays, not three.
+21. **A Watch turn with no Mac (take 1).** With no Mac paired (or the Mac asleep) and her mind downloaded on the
+    iPhone, type or dictate a question on the Watch. Pass if her answer comes back on the Watch from the iPhone. CI
+    proves the route (WatchTurnNoMacTests: the Watch's turn off the wire, the iPhone chosen, her turn run with a
+    scripted mind); WatchConnectivity and the on-device model on hardware are not measured. Quick Ideas still wait for
+    the Mac.
+
+Take 4: every App Intent's perform() is AmikaCore `SiriToolRun.perform`, and SiriToolRunTests runs each tool's good
+and bad values, the crisis reply and the foreground rule in about a second on Linux, with no simulator.
 
 ### 18. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
 

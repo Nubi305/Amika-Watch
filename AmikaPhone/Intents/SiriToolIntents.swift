@@ -38,11 +38,9 @@ struct AddReminderIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
-        let answer = await PhoneIntentDoor.run(.reminder, words: what, when: when)
+        let answer = await PhoneIntentDoor.perform(.addReminder(what: what, when: when)) { try await continueInForeground(nil, alwaysConfirm: false) }
         ReminderIndex.refresh()
-        return try await SiriSnippet.result(answer, title: "Reminder", symbol: "bell.fill") {
-            try await continueInForeground(nil, alwaysConfirm: false)
-        }
+        return SiriSnippet.result(answer, title: "Reminder", symbol: "bell.fill")
     }
 }
 
@@ -66,10 +64,8 @@ struct SetTimerIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
         // The range above is Siri's; plan reads the number again (a Shortcut can pass anything).
-        let answer = await PhoneIntentDoor.run(.timer, words: String(minutes))
-        return try await SiriSnippet.result(answer, title: "Timer", symbol: "timer") {
-            try await continueInForeground(nil, alwaysConfirm: false)
-        }
+        let answer = await PhoneIntentDoor.perform(.setTimer(minutes: minutes)) { try await continueInForeground(nil, alwaysConfirm: false) }
+        return SiriSnippet.result(answer, title: "Timer", symbol: "timer")
     }
 }
 
@@ -95,16 +91,11 @@ struct RemindAgainIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
-        guard let booking = ReminderEntity.booking(reminder.id) else {
-            let gone = IntentAnswer(spoken: ReminderEntity.gone, open: nil, flagged: false)
-            return try await SiriSnippet.result(gone, title: "Reminder", symbol: "bell.slash") {}
-        }
-        let what = booking.text == HandsReminder.defaultText ? "" : booking.text
-        let answer = await PhoneIntentDoor.run(.reminder, words: what, when: when)
+        // Looked up again by its id in her ledger (SiriToolRun.reminder): its own words, or "isn't in Amika's list".
+        let answer = await PhoneIntentDoor.perform(.remindAgain(reminderId: reminder.id, when: when)) { try await continueInForeground(nil, alwaysConfirm: false) }
         ReminderIndex.refresh()
-        return try await SiriSnippet.result(answer, title: "Reminder", symbol: "bell.fill") {
-            try await continueInForeground(nil, alwaysConfirm: false)
-        }
+        let gone = answer.spoken == SiriToolRun.reminderGone
+        return SiriSnippet.result(answer, title: "Reminder", symbol: gone ? "bell.slash" : "bell.fill")
     }
 }
 
@@ -118,7 +109,7 @@ struct ReminderEntity: IndexedEntity {
     }
     static var defaultQuery: ReminderQuery { ReminderQuery() }
     /// Said when the reminder Siri named is no longer in her list (it rang, or was cancelled).
-    static let gone = "That reminder isn't in Amika's list any more."
+    static let gone = SiriToolRun.reminderGone
 
     var id: String
 
@@ -152,12 +143,12 @@ struct ReminderEntity: IndexedEntity {
     /// The reminder with this id, still waiting in her ledger (never one that rang or was cancelled).
     @MainActor
     static func booking(_ id: String) -> HandsBooking? {
-        PhoneHands.shared.ledger.items.first { $0.id == id && $0.kind == .reminder }
+        SiriToolRun.reminder(id, in: PhoneHands.shared.ledger.items)
     }
 
     @MainActor
     static var upcoming: [ReminderEntity] {
-        PhoneHands.shared.ledger.items.filter { $0.kind == .reminder }.sorted { $0.fireAt < $1.fireAt }.map(ReminderEntity.init)
+        SiriToolRun.upcoming(PhoneHands.shared.ledger.items).map(ReminderEntity.init)
     }
 }
 
@@ -195,15 +186,13 @@ enum ReminderIndex {
 
 // MARK: - Snippet cards
 
-/// An intent's result: the door's answer said by Siri and shown as a small card (her line, the kind of action, and
-/// the crisis card's own title when the turn was flagged). The app comes to the front only when the answer asks for
-/// it (IntentAnswer.foreground: never on a flagged turn).
+/// An intent's result: the door's answer (PhoneIntentDoor.perform, already shown and opened as it asked) said by Siri
+/// and shown as a small card (her line, the kind of action, and the crisis card's own title when the turn was flagged).
 @MainActor
 enum SiriSnippet {
-    static func result(_ answer: IntentAnswer, title: String, symbol: String, foreground: () async throws -> Void) async throws
+    static func result(_ answer: IntentAnswer, title: String, symbol: String)
         -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
-        let opened = await PhoneIntentDoor.openIfNeeded(answer, foreground: foreground)
-        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
+        let said = answer.spoken
         return .result(value: said, dialog: "\(said)",
                        view: SiriSnippetCard(title: answer.flagged ? CrisisCard.title : title,
                                              symbol: answer.flagged ? "heart.fill" : symbol, line: said))
