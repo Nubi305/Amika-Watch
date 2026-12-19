@@ -359,8 +359,8 @@ NO_TOOL = [
      r"door ?dash\b|uber ?eats\b|grubhub\b|deliveroo\b|instacart\b|postmates\b|just ?eat\b|"
      r"\$\s?\d|\d[\d,.]*\s*(?:dollars|bucks|quid|pounds|euros)\b)"),
     ("post", _verbs("post", "put", "share", "upload", "write", "add", "update", "change"),
-     r"(?:(?:on|to|onto)\s+(?:my\s+)?(?:facebook|fb|instagram|insta|twitter|tiktok|linkedin|snapchat|reddit|threads|"
-     r"bluesky|mastodon)\b|(?:my\s+)?(?:facebook|instagram|twitter|linkedin|tiktok)\s+(?:status|story|bio|profile|page)\b)"),
+     r"(?:(?:on|to|onto)\s+(?:my\s+)?(?:facebook|fb|insta(?:gram)?|twitter|tiktok|linkedin|snap(?:chat)?|reddit|threads|"
+     r"bluesky|mastodon)\b|(?:my\s+)?(?:facebook|insta(?:gram)?|twitter|linkedin|tiktok)\s+(?:status|story|bio|profile|page)\b)"),
     ("signup", _verbs("sign", "register", "enroll", "enrol", "subscribe", "join", "add", "put"),
      r"(?:(?:\w+\s+){0,3}(?:newsletter|mailing list|wait ?list|waiting list)\b|me\s+(?:up\s+|down\s+)?for\s+(?:the|a|an|this|that)\b)"),
     ("calendar", _verbs("take", "remove", "delete", "clear", "drop", "get"),
