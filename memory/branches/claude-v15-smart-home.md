@@ -82,3 +82,20 @@ Replaces F-tools-2504.
 Some chained sleeps are refused by the Bash tool, not all. Refused: sleep 240; tail -2 (unverified) ("Blocked: sleep 240 followed by: tail -2") and `sleep 400; tail -5 <task output file>` ("Blocked: sleep 400 followed by: tail -5 ..."). Ran normally in session e43d8c98: sleep 240; tail -5 <gate.log> (unverified) (L791), sleep 580; tail -6 <gate.log> (unverified) (L849), sleep 400; tail -3 <quick.log> (unverified) (L904). The cause is not known. Safe pattern: a background Bash call running an until-loop (until grep -q "ALL PASSED|FAILED:" <file>; do sleep 5; done, run_in_background: true), or Read on the output file.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L791 agent","e43d8c98:L849 agent","e43d8c98:L904 agent"],"by":["claude-code"]} -->
+
+## D-4207 A talk sentence is not a home ask: scene needs a verb, device word must end the target
+Decision: A talk sentence is not a home ask. A scene needs a verb ('run the goodnight scene'; a bare 'goodnight scene' is no longer read as an ask, so the generator's vector now says 'start the goodnight scene'). A device read or change needs a device word as the target's last word ('the porch light', not 'the fan club'). A 'scene <name>' cannot take 'again', 'for', 'from', 'of', 'in', 'on', 'at', 'to', 'with', 'up', 'back', 'now', 'tonight' or 'today' as its name. Applied in home_ask.py and mirrored in HomeAsk.swift.
+Why: review-54 MUST 4. The reviewer's 7 quoted talk lines were taken 7 of 7 by bridge/home_ask.py. Our 60 fresh talk lines were taken 22 of 60 before the change, 3 of 60 after the device-word rule ('is the fan club still on', 'play the scene again', 'set the scene for tonight'), and 0 of 60 after the scene-name rule. The reviewer's 7 went to 0 of 7.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1153 tool","e43d8c98:L1163 tool","e43d8c98:L1166 agent","e43d8c98:L1169 tool","e43d8c98:L1175 tool"],"by":["claude-code"]} -->
+
+## F-smart-home-4200 Swift home-ask vectors go stale when home_ask.py changes
+After changing amika-watch-bridge/bridge/home_ask.py, the Python test `tests/test_home_ask.py::test_the_swift_vectors_are_current` fails with `home_ask_vectors.json is behind bridge/home_ask.py: run python tools/gen_home_vectors.py`. Fix: from amika-watch-bridge/, run `.venv/bin/python tools/gen_home_vectors.py`, which rewrites AmikaCore/Tests/AmikaCoreTests/Fixtures/home_ask_vectors.json; then the test passes.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1153 tool","e43d8c98:L1195 tool"],"by":["claude-code"]} -->
+
+## F-smart-home-4201 Review-54's 38 talk lines are on no branch
+The review-54 reviewer's 38 talk lines are not on any remote branch (git grep over the remote branches and the librarian search for 'unlock my potential' found nothing). Only the 7 lines quoted in the review exist in the repo. Until the reviewer sends the set, the 38 are not measured.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1073 agent","e43d8c98:L1075 tool","e43d8c98:L1078 agent"],"by":["claude-code"]} -->
