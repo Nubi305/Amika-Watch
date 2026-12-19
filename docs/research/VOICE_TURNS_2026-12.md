@@ -106,3 +106,66 @@ then stops her. A recovery stops nothing.
 - The take names a Core ML conversion with the front end inside the graph (aufklarer/Smart-Turn-v3.2-CoreML: audio [1,128000] in, 16.8 MB, iOS 17+). REUSE.md asks for our own conversion, and coremltools needs a Mac, so the `smart_turn` manifest entry stays pending and the app keeps the 1.5 s end. The Swift mel front end (SmartTurnFeatures, matching NumPy) is there for a graph that takes [1,80,800]; a graph that takes raw audio would not need it. Neither is measured on an iPhone.
 - Take 2 (barge-in): BargeIn builds the real pause-then-resume the take recommends, since speech-core's recovery event cannot fire with its own defaults. The Watch has no pause or resume WC message yet, so only the interrupt reaches her voice today.
 - Echo (take on LocalVQE): not built. The take says to measure false barge-in stops first; that measurement needs a simulator or device run and is not done.
+
+## Step 3: two-threshold voice (take 3), on Linux
+
+What changed: on the iPhone, a judged Watch turn now hears voice with Silero, where before it used one peak threshold.
+The model is the Watch's own 32 ms Core ML conversion of silero-vad 6.3, now compiled into the iPhone app too
+(1.3 MB). Silero's probability for each 32 ms window goes through AmikaCore `SpeechHysteresis`, which uses
+speech-core's Silero preset:
+- speech starts at a probability of 0.5 or more, and needs 0.25 s to confirm;
+- a pause opens below 0.35;
+- inside a pause, the turn's end is TurnEnd's (the judge or the 2 s cap).
+
+Values between the two thresholds keep the current state. A click never starts speech, and a soft trailing word does
+not open a pause. The Watch keeps the peak rule, with its 2 s cap. Without Smart Turn the iPhone also keeps the peak
+rule, because Silero hears speech end later, about 60 ms after the peak rule does (median over the 112 finished
+Talks), so a turn without the judge would end later.
+
+Because of that lag, Smart Turn is asked sooner: after 0.15 s of quiet rather than 0.2 s. Both the ask pause and the
+threshold were chosen on am_michael and am_adam only: the shortest ask, then the lowest threshold, with at most 2
+cuts and no early start on those two voices. That gave 0.15 s and P > 0.98 (`PhoneSpeechEnd.listeningAsksAfter`,
+`listeningDoneAbove`).
+
+Sweep on all 224 Talks: cuts, early starts, median from the last word to her ears, median to her voice. The ears
+here are the timing only; the model times are those of the sweep's run.
+
+| ask after | P > | cuts | early | ears | voice |
+|---|---|---|---|---|---|
+| 0.2 s | 0.982 | 5 | 0 | 0.479 s | 0.815 s |
+| 0.2 s | 0.985 | 2 | 0 | 0.492 s | 2.294 s |
+| 0.15 s | 0.97 | 9 | 0 | 0.376 s | 0.675 s |
+| **0.15 s** | **0.98** | **2** | **0** | **0.417 s** | **0.722 s** |
+| 0.15 s | 0.985 | 1 | 0 | 0.494 s | 2.311 s |
+| 0.1 s | 0.98 | 3 | 1 | 0.455 s | 2.248 s |
+
+On the held-out voices only (bm_george, bf_emma):
+
+| | cuts | early | ears | voice |
+|---|---|---|---|---|
+| Peak rule, ask 0.2 s, P > 0.982 | 2 | 0 | 0.500 s | 2.316 s |
+| Two thresholds, ask 0.15 s, P > 0.98 | 1 | 0 | 0.491 s | 2.306 s |
+
+The run of record is `pause_set.py listen`, the Swift replay and `judge --replay swift-listen.json --ear base.en`,
+with fresh model times. Its bars are no worse than the peak rule's: 4 or fewer cuts, ears within 0.477 s, 0 early.
+
+| Measure | Peak rule, by meaning (e420b74) | Two thresholds |
+|---|---|---|
+| Cuts inside a pause | 4 | **3** |
+| Last word to her ears, median | 0.477 s | **0.433 s** |
+| Early starts | 0 | **0** |
+| Last word to her voice (confirmed end), median | 2.272 s | **0.737 s** |
+| Finished Talks confirmed from a provisional start | 111 of 112 | 111 of 112 |
+| Starts per 100 Talks | 148.7 | 149.1 |
+| Drops per 100 Talks | 49.1 | 49.6 |
+| Same words, provisional clip vs whole clip | 217 of 223 | 217 of 223 |
+
+Smart Turn was asked 366 times, median 0.049 s per call. Silero takes a median of 0.16 ms per 32 ms window (ONNX,
+one thread, Linux). From run to run the cuts move by one and the ears by about 0.02 s (2 and 0.417 s in the sweep,
+3 and 0.433 s here), because the measured model times move the answers' arrival.
+
+Not measured:
+- Silero's Core ML speed and answers on an iPhone; the ONNX build was not compared with the Core ML conversion;
+- real voices, a real Watch mic, and the WatchConnectivity hop.
+
+The voice median falls from 2.27 s to 0.74 s mostly because more finished Talks are ended by meaning.

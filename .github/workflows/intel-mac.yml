@@ -1021,6 +1021,9 @@ jobs:
       - name: Smart Turn v3.2 at every pause the iPhone asks at (voice-turns; ONNX on this CPU, one thread)
         working-directory: amika-brain
         run: /tmp/venv/bin/python tools/pause_set.py turns "$RUNNER_TEMP/pause-set"
+      - name: Silero 6.3 on every window, and Smart Turn at every two-threshold pause (voice-turns take 3)
+        working-directory: amika-brain
+        run: /tmp/venv/bin/python tools/pause_set.py listen "$RUNNER_TEMP/pause-set"
       - name: The shipped VoiceActivity and SpeculativeTurn on every clip
         timeout-minutes: 30
         run: cd AmikaCore && PAUSE_SET_DIR="$RUNNER_TEMP/pause-set" swift test --filter PauseSetReplay
@@ -1035,6 +1038,12 @@ jobs:
           /tmp/venv/bin/python tools/pause_set.py judge "$RUNNER_TEMP/pause-set" --replay swift-turns.json \
             --ahead-bar 0.744 --cut-bar 5 --ear base.en --label "end of turn by meaning, run $GITHUB_RUN_ID" \
             --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/pause-set/judge-turns.json"
+      - name: The judge, two-threshold voice (take 3 - no worse than by meaning on Linux - 4 or fewer cut, ears within 0.477 s, 0 early)
+        working-directory: amika-brain
+        run: |
+          /tmp/venv/bin/python tools/pause_set.py judge "$RUNNER_TEMP/pause-set" --replay swift-listen.json \
+            --ahead-bar 0.477 --cut-bar 4 --ear base.en --label "two-threshold voice, run $GITHUB_RUN_ID" \
+            --summary "$GITHUB_STEP_SUMMARY" --json "$RUNNER_TEMP/pause-set/judge-listen.json"
 
   # listen-ahead on the Intel runner: her first sound from his last word (first_sound.py --listen both): old (her ears
   # at the Watch's 1.8 s end) and new (at the provisional end, her voice held until 1.8 s) in alternating blocks of two

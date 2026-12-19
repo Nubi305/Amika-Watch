@@ -104,6 +104,8 @@ public struct VoiceActivity: Sendable, Equatable {
 /// index order (a gap waits for the missing chunk); time is audio time, so the answer doesn't depend on delivery speed.
 /// Unjudged (no end-of-turn model on this phone): after 1.5 s of quiet, as before. Judged (voice-turns): TurnEnd asks
 /// at each 0.2 s pause (`Step.ask` with the turn's last 8 s), and the answer (`verdict`) or the 2 s cap ends it.
+/// With a speech model (`listens` set and a model given to `steps`), voice is Silero's probability per 32 ms window
+/// through SpeechHysteresis instead of one peak threshold per 0.05 s slice (take 3 of the take sheets).
 public struct PhoneSpeechEnd: Sendable, Equatable {
     /// Audio time is cut into slices this long, so a 0.2 s WC chunk gives several readings.
     public static let slice: TimeInterval = 0.05
@@ -125,9 +127,38 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
     /// The turn's audio so far, its last `judgeWindow` only (judged turns).
     private var heard = Data()
     public private(set) var announced = false
+    /// Voice by speech probability (nil: the peak rule).
+    private var hysteresis: SpeechHysteresis?
+    private var sileroState = SileroState()
+    private var sileroContext = [Float](repeating: 0, count: SpeechGate.context)
+    /// Samples not yet in a whole 32 ms window.
+    private var unframed: [Int16] = []
+    /// Windows the model could not read (each fell back to the peak rule).
+    public private(set) var modelErrors = 0
 
-    public init(judged: Bool = false, doneAbove: Double = TurnEnd.doneAbove) {
-        turnEnd = TurnEnd(judged: judged, doneAbove: doneAbove)
+    /// The hysteresis for the iPhone's end of turn: Silero's preset, and a pause never ends speech by itself (the
+    /// turn's end is TurnEnd's: the judge or the cap).
+    public static let listening = SpeechHysteresis.Config(minSilence: nil)
+    /// With voice by Silero, the judge is asked after this much quiet: Silero hears speech end about 60 ms after the
+    /// peak rule does (pause set median), so the ask comes sooner. Chosen with `listeningDoneAbove` on am_michael and
+    /// am_adam only (the shortest ask, then the lowest threshold, with at most 2 cuts and no early start there), and
+    /// judged on bm_george and bf_emma (docs/research/VOICE_TURNS_2026-12.md).
+    public static let listeningAsksAfter: TimeInterval = 0.15
+    /// P(done) above this ends a turn heard through Silero.
+    public static let listeningDoneAbove: Double = 0.98
+
+    /// The iPhone's end of one Watch turn: by meaning when it has the end-of-turn model; with Silero too, voice by
+    /// its probability and the thresholds chosen for it. Silero without the judge would end turns about 60 ms later
+    /// than the peak rule, so it is used only with the judge.
+    public static func forTurn(judged: Bool, hearsSpeech: Bool) -> PhoneSpeechEnd {
+        guard judged, hearsSpeech else { return PhoneSpeechEnd(judged: judged) }
+        return PhoneSpeechEnd(judged: true, doneAbove: listeningDoneAbove, listens: listening, asksAfter: listeningAsksAfter)
+    }
+
+    public init(judged: Bool = false, doneAbove: Double = TurnEnd.doneAbove, listens: SpeechHysteresis.Config? = nil,
+                asksAfter: TimeInterval = TurnEnd.askAfter) {
+        turnEnd = TurnEnd(judged: judged, doneAbove: doneAbove, asksAfter: asksAfter)
+        hysteresis = listens.map { SpeechHysteresis(config: $0) }
     }
 
     public var judged: Bool { turnEnd.judged }
@@ -138,39 +169,92 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
         steps(index: index, data: data, sampleRate: sampleRate).contains { if case .announce = $0 { true } else { false } }
     }
 
-    /// One Watch chunk (any order). `herVoicePlaying`: her voice is playing now, so nothing is asked.
+    /// One Watch chunk (any order). `herVoicePlaying`: her voice is playing now, so nothing is asked. `speech`: Silero
+    /// (32 ms windows at 16 kHz), used when this turn `listens`; without it, or at another rate, the peak rule.
     public mutating func steps(index: Int, data: Data, sampleRate: Int = AudioFormat.uploadSampleRate,
-                               herVoicePlaying: Bool = false) -> [Step] {
+                               herVoicePlaying: Bool = false, speech: (any SpeechProbabilityModel)? = nil) -> [Step] {
         guard !announced, index >= nextIndex else { return [] }
         waiting[index] = data
         var out: [Step] = []
         let bytesPerSlice = Int(Double(sampleRate) * Self.slice) * 2
-        let keep = Int(Double(sampleRate) * Self.judgeWindow) * 2
+        let useModel = hysteresis != nil && speech != nil && sampleRate == SpeechGate.sampleRate
         while let chunk = waiting.removeValue(forKey: nextIndex) {
             nextIndex += 1
+            if useModel, let speech {
+                if hear(chunk, model: speech, sampleRate: sampleRate, herVoicePlaying: herVoicePlaying, into: &out) {
+                    return out
+                }
+                continue
+            }
             var offset = 0
             while offset < chunk.count {
                 let piece = chunk.subdata(in: offset..<min(chunk.count, offset + bytesPerSlice))
-                audioTime += Double(piece.count / 2) / Double(sampleRate)
                 offset += bytesPerSlice
-                if turnEnd.judged {
-                    heard.append(piece)
-                    if heard.count > keep { heard = Data(heard.suffix(keep)) }
-                }
                 let voiced = VoiceActivity.peak(ofPCM16: piece) > VoiceActivity.voicePeak
-                for action in turnEnd.feed(voiced: voiced, at: audioTime, herVoicePlaying: herVoicePlaying) {
-                    switch action {
-                    case .ask(let pause, _):
-                        out.append(.ask(pause: pause, pcm: heard, sampleRate: sampleRate))
-                    case .ended(let byMeaning):
-                        announced = true
-                        out.append(.announce(byMeaning: byMeaning))
-                        return out
-                    }
+                if feed(piece, voiced: voiced, sampleRate: sampleRate, herVoicePlaying: herVoicePlaying, into: &out) {
+                    return out
                 }
             }
         }
         return out
+    }
+
+    /// A chunk through Silero and the hysteresis, one 32 ms window at a time (a part window waits for the next
+    /// chunk). A window the model cannot read counts by the peak rule. True once the turn is announced.
+    private mutating func hear(_ chunk: Data, model: any SpeechProbabilityModel, sampleRate: Int, herVoicePlaying: Bool,
+                               into out: inout [Step]) -> Bool {
+        chunk.withUnsafeBytes { raw in
+            for i in 0..<raw.count / 2 {
+                unframed.append(Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)))
+            }
+        }
+        let size = SpeechGate.chunk
+        var used = 0
+        defer { unframed.removeFirst(used) }
+        while unframed.count - used >= size {
+            let samples = Array(unframed[used..<used + size])
+            used += size
+            let floats = samples.map { Float($0) / 32_768 }
+            let start = audioTime
+            let end = start + Double(size) / Double(sampleRate)
+            let p: Float
+            do {
+                p = try model.speechProbability(window: sileroContext + floats, state: &sileroState)
+            } catch {
+                modelErrors += 1
+                p = samples.reduce(Int32(0)) { max($0, abs(Int32($1))) } > VoiceActivity.voicePeak ? 1 : 0
+            }
+            sileroContext = Array(floats.suffix(SpeechGate.context))
+            _ = hysteresis?.feed(probability: p, start: start, end: end)
+            let piece = samples.withUnsafeBytes { Data($0) }
+            if feed(piece, voiced: hysteresis?.voiced ?? false, sampleRate: sampleRate, herVoicePlaying: herVoicePlaying,
+                    into: &out) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// One piece of audio (a slice or a window), voice or not, through TurnEnd. True once the turn is announced.
+    private mutating func feed(_ piece: Data, voiced: Bool, sampleRate: Int, herVoicePlaying: Bool,
+                               into out: inout [Step]) -> Bool {
+        audioTime += Double(piece.count / 2) / Double(sampleRate)
+        if turnEnd.judged {
+            let keep = Int(Double(sampleRate) * Self.judgeWindow) * 2
+            heard.append(piece)
+            if heard.count > keep { heard = Data(heard.suffix(keep)) }
+        }
+        for action in turnEnd.feed(voiced: voiced, at: audioTime, herVoicePlaying: herVoicePlaying) {
+            switch action {
+            case .ask(let pause, _):
+                out.append(.ask(pause: pause, pcm: heard, sampleRate: sampleRate))
+            case .ended(let byMeaning):
+                announced = true
+                out.append(.announce(byMeaning: byMeaning))
+                return true
+            }
+        }
+        return false
     }
 
     /// The model's answer about `pause`. Returns `.announce` when it ends the turn (stale answers do nothing).

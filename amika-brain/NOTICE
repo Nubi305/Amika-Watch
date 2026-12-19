@@ -49,3 +49,6 @@ SOFTWARE.
 - End of turn (tools/pause_set.py `turns`, the pause set's judge only): Smart Turn v3.2 by pipecat-ai
   (BSD-2-Clause; https://github.com/pipecat-ai/smart-turn), the ONNX file pipecat-ai/smart-turn-v3@f766f81d
   smart-turn-v3.2-cpu.onnx, through ONNX Runtime (MIT). Its input follows its inference.py's idea; no code copied.
+- Two-threshold voice (tools/pause_set.py `listen`, the pause set's judge only): Silero VAD 6.3 by Silero Team (MIT;
+  https://github.com/snakers4/silero-vad), the wheel's silero_vad/data/silero_vad_16k_op15.onnx (sha256 59892301...),
+  fetched with pip at run time, through ONNX Runtime. The hysteresis idea is speech-core's (Apache-2.0); no code copied.

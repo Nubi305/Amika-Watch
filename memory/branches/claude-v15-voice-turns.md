@@ -30,3 +30,9 @@ Why: the Watch's own 1.5 s end cut pauses the iPhone had kept open (code comment
 Rejected: keeping the Watch's 1.5 s end.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L582 agent"],"by":["claude-code"]} -->
+
+## F-voice-turns-4000 Echo on barge-in: Apple VP cannot see the Watch speaker; LocalVQE 200K reaches the no-echo bar on made-up audio
+Barge-in listens on the iPhone mic only while her voice plays on the Watch; Apple voice processing has no reference for another device's speaker, so it fails by construction (not measured on device). Echo set, 54 made-up Kokoro clips per side, shipped SpeechHysteresis+BargeIn replay: raw mic false stops 48/54; no echo 0/54 (caught 27/54); LocalVQE v1.4 aec-200K 0/54 (caught 30/54); aec-2.7K 4/54. Interruptions with comma pauses are missed even with no echo: BargeIn's 1.0 s continuous confirm resets on each pause. LocalVQE not built into the app; crisis screen keeps the raw mic.
+Why: Measured on the echo set (amika-brain/tools/echo_set.py, docs/research/VOICE_TURNS_2026-12.md step 5)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

@@ -214,6 +214,84 @@ def turns(folder: Path, model=None) -> dict[str, Any]:
     return out
 
 
+# ------------------------------------------------------------------------------------------------ listen
+# Take 3: voice by Silero's probability through two thresholds (AmikaCore SpeechHysteresis, PhoneSpeechEnd.listening).
+WINDOW_S = 512 / RATE  # one Silero window, 32 ms
+ONSET, OFFSET, MIN_SPEECH_S = 0.5, 0.35, 0.25  # SpeechHysteresis.Config: Silero's preset in speech-core
+LISTEN_ASK_AFTER_S = 0.15  # PhoneSpeechEnd.listeningAsksAfter (Silero hears speech end about 60 ms later)
+
+
+def voiced(probs: list[float]) -> list[bool]:
+    """Voice after each window, as SpeechHysteresis with no minimum silence: speech needs `MIN_SPEECH_S` at or above
+    the offset, starting at or above the onset; a pause opens below the offset and closes at the onset again."""
+    out, state, since = [], "silence", 0.0
+    for i, p in enumerate(probs):
+        p = p if np.isfinite(p) else 0.0
+        start, end = i * WINDOW_S, (i + 1) * WINDOW_S
+        if state == "silence" and p >= ONSET:
+            state, since = "pending", start
+        elif state == "pending" and p < OFFSET:
+            state = "silence"
+        elif state == "speech" and p < OFFSET:
+            state = "pause"
+        elif state == "pause" and p >= ONSET:
+            state = "speech"
+        if state == "pending" and end - since >= MIN_SPEECH_S - 1e-9:
+            state = "speech"
+        out.append(state == "speech")
+    return out
+
+
+def listen_pauses(probs: list[float], ask_after: float = LISTEN_ASK_AFTER_S) -> list[int]:
+    """The windows where TurnEnd asks: once per pause, at the first window ending `ask_after` after the last voiced
+    window's end."""
+    out, last, asked = [], None, False
+    for i, v in enumerate(voiced(probs)):
+        end = (i + 1) * WINDOW_S
+        if v:
+            last, asked = end, False
+        elif last is not None and not asked and end - last >= ask_after - 1e-9:
+            asked = True
+            out.append(i)
+    return out
+
+
+def listen(folder: Path, vad=None, model=None, ask_after: float = LISTEN_ASK_AFTER_S, out: str = "smart_turn_listen.json") -> dict[str, Any]:
+    """Silero's probability for every window of every Talk (DIR/silero.json) and Smart Turn's answer at each pause
+    the two-threshold rule asks at (DIR/smart_turn_listen.json, keyed by the audio's end sample)."""
+    from amika_brain import silero, smart_turn
+
+    vad = vad or silero.Silero()
+    model = model or smart_turn.SmartTurn()
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    probs: dict[str, list[float]] = {}
+    answers: dict[str, Any] = {"model": f"{smart_turn.REPO}@{smart_turn.REV}/{smart_turn.FILE}",
+                               "vad": f"silero-vad {silero.VERSION} {silero.MEMBER}", "talks": {}}
+    vad_times, times = [], []
+    for talk in manifest["talks"]:
+        pcm = np.frombuffer((folder / f"{talk['name']}.pcm").read_bytes(), dtype="<i2")
+        t0 = time.perf_counter()
+        p = vad.probabilities(pcm)
+        if p:
+            vad_times.append((time.perf_counter() - t0) / len(p))
+        probs[talk["name"]] = [round(v, 5) for v in p]
+        asks = []
+        for i in listen_pauses(probs[talk["name"]], ask_after):
+            end = (i + 1) * 512
+            got = model.probability(pcm[:end].astype(np.float32) / 32_768.0)
+            times.append(model.last_s)
+            asks.append({"end": end, "p": round(got, 4), "model_s": round(model.last_s, 4)})
+        answers["talks"][talk["name"]] = asks
+    (folder / "silero.json").write_text(json.dumps({"vad": answers["vad"], "sha256": silero.SHA256, "window": 512,
+                                                    "talks": probs}), encoding="utf-8")
+    answers["calls"] = len(times)
+    answers["model_median_s"] = _med(times)
+    answers["vad_window_median_s"] = round(float(np.median(vad_times)), 6) if vad_times else None
+    answers["ask_after_s"] = ask_after
+    (folder / out).write_text(json.dumps(answers, indent=1), encoding="utf-8")
+    return answers
+
+
 # ------------------------------------------------------------------------------------------------ judge
 def wav(pcm: bytes) -> bytes:
     out = io.BytesIO()
@@ -363,6 +441,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     j.add_argument("--cut-bar", type=int, default=None)
     t = sub.add_parser("turns")
     t.add_argument("folder")
+    li = sub.add_parser("listen", help="Silero's probabilities and Smart Turn at the two-threshold pauses")
+    li.add_argument("folder")
+    li.add_argument("--ask-after", type=float, default=LISTEN_ASK_AFTER_S)
+    li.add_argument("--out", default="smart_turn_listen.json")
     args = parser.parse_args(argv)
     folder = Path(args.folder)
     if args.what == "make":
@@ -372,6 +454,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.what == "turns":
         got = turns(folder)
         print(f"Smart Turn asked {got['calls']} times; model median {got['model_median_s']} s, p90 {got['model_p90_s']} s")
+        return 0
+    if args.what == "listen":
+        got = listen(folder, ask_after=args.ask_after, out=args.out)
+        print(f"Smart Turn asked {got['calls']} times at two-threshold pauses; model median {got['model_median_s']} s; "
+              f"Silero median {got['vad_window_median_s']} s per 32 ms window")
         return 0
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     replay = json.loads((folder / args.replay).read_text(encoding="utf-8"))

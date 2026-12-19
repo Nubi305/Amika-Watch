@@ -31,6 +31,8 @@ public struct TurnEnd: Sendable, Equatable {
 
     public let judged: Bool
     public let doneAbove: Double
+    /// The pause asked about; `askAfter` unless a measurement sets another.
+    public let asksAfter: TimeInterval
     public private(set) var heardVoice = false
     public private(set) var ended = false
     /// The pause last asked about, while its answer is still wanted (voice since makes it stale).
@@ -39,9 +41,10 @@ public struct TurnEnd: Sendable, Equatable {
     private var lastVoiceAt: TimeInterval = 0
     private var askedThisPause = false
 
-    public init(judged: Bool, doneAbove: Double = TurnEnd.doneAbove) {
+    public init(judged: Bool, doneAbove: Double = TurnEnd.doneAbove, asksAfter: TimeInterval = TurnEnd.askAfter) {
         self.judged = judged
         self.doneAbove = doneAbove
+        self.asksAfter = asksAfter
     }
 
     /// The silence that ends a turn with no answer from the judge.
@@ -60,7 +63,7 @@ public struct TurnEnd: Sendable, Equatable {
         guard heardVoice else { return [] }
         var actions: [Action] = []
         let quiet = time - lastVoiceAt
-        if judged, !askedThisPause, !herVoicePlaying, quiet >= Self.askAfter - 1e-9 {  // audio time adds up in floats
+        if judged, !askedThisPause, !herVoicePlaying, quiet >= asksAfter - 1e-9 {  // audio time adds up in floats
             askedThisPause = true
             asks += 1
             pending = asks

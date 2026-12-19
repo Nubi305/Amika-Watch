@@ -85,6 +85,9 @@ final class PhoneModel {
     private var turnStops: [String: () -> Void] = [:]
     /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
     @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
+    /// voice-turns take 3: Silero (the Watch's own 32 ms Core ML conversion, bundled here too) for the iPhone's end of
+    /// a judged turn; loaded the first time a judged turn comes in. Nil when it does not load: the peak rule, as before.
+    @ObservationIgnored private lazy var turnSpeech: CoreMLSileroVAD? = try? CoreMLSileroVAD()
 
     // The turn door (TurnDoor): stored here, for an extension may not hold stored properties (the Mac compile).
     /// The one hook for every person's turn (all six TurnDoor.Source: the door's callers, the iPhone's own turns and
@@ -537,9 +540,13 @@ final class PhoneModel {
                 if chunk.isFinal {
                     speechEnds[chunk.id] = nil
                 } else {
-                    // voice-turns: with Smart Turn on this phone the end is judged by meaning (TurnEnd), else 1.5 s
-                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd(judged: PhoneTurnJudge.shared.isReady)
-                    let steps = end.steps(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate)
+                    // voice-turns: with Smart Turn on this phone the end is judged by meaning (TurnEnd), with voice
+                    // heard by Silero and two thresholds (SpeechHysteresis); else 1.5 s of quiet by the peak rule
+                    let judged = PhoneTurnJudge.shared.isReady
+                    let speech = judged ? turnSpeech : nil
+                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd.forTurn(judged: judged, hearsSpeech: speech != nil)
+                    let steps = end.steps(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate,
+                                          speech: speech)
                     speechEnds[chunk.id] = end
                     speechEndSteps(steps, chunk: chunk)
                 }

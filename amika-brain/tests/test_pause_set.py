@@ -156,3 +156,53 @@ def test_ears_on_the_whole_clip_count_when_nothing_was_held_and_the_cut_bar_is_j
     assert out["cut_as_before"] == 1 and out["bar_cut"] is False
     text = pause_set.report(out)
     assert "(bar <= 0.744 s)" in text and "(bar <= 0) | 1: missed" in text
+
+
+def test_two_threshold_voice_confirms_after_a_quarter_second_holds_soft_parts_and_ignores_clicks():
+    v = pause_set.voiced([0.9] * 8)
+    assert v == [False] * 7 + [True]  # 8 x 32 ms = 0.256 s >= 0.25 s, as SpeechHysteresis
+    assert not any(pause_set.voiced([0.9, 0.9, 0.9, 0.2]))  # a false alarm
+    assert not any(pause_set.voiced([0.1, 0.95, 0.1, 0.1]))  # a click
+    held = pause_set.voiced([0.9] * 8 + [0.4] * 20)  # between offset and onset: speech holds
+    assert all(held[7:])
+    paused = pause_set.voiced([0.9] * 8 + [0.2] * 50 + [0.4, 0.6])  # a pause never ends; onset resumes at once
+    assert not any(paused[8:59]) and paused[59]
+    assert not any(pause_set.voiced([float("nan")] * 10))
+
+
+def test_listen_pauses_ask_once_per_pause_after_the_last_voiced_window():
+    probs = [0.9] * 32 + [0.05] * 20 + [0.9] * 10 + [0.05] * 20
+    # the last voiced window of the first stretch ends at 1.024 s: 0.15 s later is the end of the 37th window
+    assert pause_set.listen_pauses(probs) == [36, 36 + 30]
+    assert pause_set.listen_pauses(probs, ask_after=0.2)[0] == 38  # as the Swift test: 39 whole windows heard
+    assert pause_set.listen_pauses([0.05] * 50) == []
+
+
+def test_listen_writes_silero_and_smart_turn_answers_keyed_by_end_sample(tmp_path):
+    pcm = _pcm([(1.0, 9_000), (1.0, 50)])
+    (tmp_path / "t.pcm").write_bytes(pcm.astype("<i2").tobytes())
+    (tmp_path / "manifest.json").write_text(json.dumps({"rate": 16_000, "chunk_s": 0.2, "talks": [{"name": "t"}]}))
+
+    class Vad:
+        def probabilities(self, x):
+            return [0.9 if np.abs(x[i * 512:(i + 1) * 512]).max() > 1_500 else 0.05 for i in range(len(x) // 512)]
+
+    class Model:
+        last_s = 0.0
+
+        def __init__(self):
+            self.lengths = []
+
+        def probability(self, audio):
+            self.lengths.append(len(audio))
+            self.last_s = 0.04
+            return 0.99
+
+    model = Model()
+    out = pause_set.listen(tmp_path, Vad(), model)
+    probs = json.loads((tmp_path / "silero.json").read_text())["talks"]["t"]
+    assert len(probs) == 2 * 16_000 // 512
+    # voice to the window ending 1.024 s (the 32nd holds the last loud samples): asked after 37 windows
+    assert out["talks"]["t"] == [{"end": 37 * 512, "p": 0.99, "model_s": 0.04}]
+    assert model.lengths == [37 * 512] and out["ask_after_s"] == 0.15
+    assert json.loads((tmp_path / "smart_turn_listen.json").read_text())["calls"] == 1

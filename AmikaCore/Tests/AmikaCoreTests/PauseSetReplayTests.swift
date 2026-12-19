@@ -55,16 +55,25 @@ struct PauseSetReplayTests {
 
     /// Smart Turn's answers, as `pause_set.py turns` wrote them: per Talk, P(done) and the model's time at each slice
     /// TurnEnd asks at.
-    struct Verdict: Decodable { let slice: Int; let p: Double; let model_s: Double }
+    /// `slice` (the peak rule's 0.05 s slices) or `end` (the audio's end sample: the two-threshold rule's windows).
+    struct Verdict: Decodable {
+        var slice: Int? = nil
+        var end: Int? = nil
+        let p: Double
+        let model_s: Double
+        func endSample(rate: Int) -> Int { end ?? ((slice ?? -1) + 1) * Int(Double(rate) * PhoneSpeechEnd.slice) }
+    }
     struct Verdicts: Decodable { let talks: [String: [Verdict]] }
 
     /// One Talk with end of turn by meaning (voice-turns): the Watch's own end is the 2 s cap; the iPhone reads each
     /// 0.2 s chunk when it is whole, asks at each 0.2 s pause and gets the answer `model_s` later (the WatchConnectivity
     /// hop is not measured: 0 here), and on a yes tells the Watch, which stops after its 0.3 s tail. Her ears start
     /// at the yes (SpeculativeTurn.turnEnded) or at the 0.5 s guess, whichever is first. A missing answer fails.
-    static func replayByMeaning(pcm: Data, rate: Int, chunkSeconds: Double, verdicts: [Verdict],
-                                doneAbove: Double) throws -> (finalSeconds: Double, actions: [[String: Any]], asks: Int) {
-        struct Missing: Error { let slice: Int }
+    /// `speech`: Silero's probabilities per 32 ms window (`pause_set.py listen`): the iPhone hears voice through
+    /// SpeechHysteresis (PhoneSpeechEnd.listening) instead of the peak rule.
+    static func replayByMeaning(pcm: Data, rate: Int, chunkSeconds: Double, verdicts: [Verdict], doneAbove: Double,
+                                speech: [Float]? = nil, asksAfter: TimeInterval = TurnEnd.askAfter) throws -> (finalSeconds: Double, actions: [[String: Any]], asks: Int) {
+        struct Missing: Error { let endSample: Int }
         let bytesPerSlice = Int(Double(rate) * PhoneSpeechEnd.slice) * 2
         var watch = VoiceActivity(startedAt: 0, endAfter: TurnEnd.silenceCap)
         var watchEnd: Double?
@@ -78,8 +87,11 @@ struct PauseSetReplayTests {
         }
         let total = Double(pcm.count / 2) / Double(rate)
         let bytesPerChunk = Int(Double(rate) * chunkSeconds) * 2
-        let bySlice = Dictionary(verdicts.map { ($0.slice, $0) }, uniquingKeysWith: { a, _ in a })
-        var phone = PhoneSpeechEnd(judged: true, doneAbove: doneAbove)
+        let byEnd = Dictionary(verdicts.map { ($0.endSample(rate: rate), $0) }, uniquingKeysWith: { a, _ in a })
+        var phone = PhoneSpeechEnd(judged: true, doneAbove: doneAbove, listens: speech == nil ? nil : PhoneSpeechEnd.listening,
+                                   asksAfter: asksAfter)
+        // past the recorded windows (none: a Talk's last part window is never framed) the script says quiet
+        let silero = speech.map { ScriptedSpeech($0 + [Float](repeating: 0, count: 1_000)) }
         var turn = SpeculativeTurn()
         var phoneEnd: Double?
         var pendingAnswers: [(at: Double, pause: Int, p: Double)] = []
@@ -122,13 +134,12 @@ struct PauseSetReplayTests {
             let isFinal = start + bytesPerChunk >= endByte
             let at = min(arrival, finalNow)
             if phoneEnd == nil {
-                for step in phone.steps(index: index, data: chunk, sampleRate: rate) {
+                for step in phone.steps(index: index, data: chunk, sampleRate: rate, speech: silero) {
                     guard case .ask(let pause, let heard, _) = step else { continue }
                     asks += 1
-                    // the slice that asked: the audio PhoneSpeechEnd holds ends there (all of a Talk under 8 s)
+                    // the audio PhoneSpeechEnd holds ends where it asked (all of a Talk under 8 s)
                     precondition(heard.count < Int(Double(rate) * PhoneSpeechEnd.judgeWindow) * 2, "Talks are under 8 s")
-                    let slice = Int((Double(heard.count) / 2 / Double(rate) / PhoneSpeechEnd.slice).rounded()) - 1
-                    guard let v = bySlice[slice] else { throw Missing(slice: slice) }
+                    guard let v = byEnd[heard.count / 2] else { throw Missing(endSample: heard.count / 2) }
                     pendingAnswers.append((at: at + v.model_s, pause: pause, p: v.p))
                 }
             }
@@ -185,6 +196,37 @@ struct PauseSetReplayTests {
         #expect(abs(capped - 3.3) < 0.06)
         #expect(later.map { $0["kind"] as? String } == ["start", "confirm"])
         #expect(later.first?["at_s"] as? Double == 1.6)  // listen-ahead's 0.5 s guess, as before
+    }
+
+    struct Probabilities: Decodable { let talks: [String: [Float]] }
+
+    /// The same with voice by Silero and two thresholds (take 3): DIR/silero.json and DIR/smart_turn_listen.json from
+    /// `pause_set.py listen`; writes DIR/swift-listen.json (or PAUSE_SET_LISTEN_OUT).
+    @Test func theSetReplaysWithTwoThresholdVoice() throws {
+        guard let dir = ProcessInfo.processInfo.environment["PAUSE_SET_DIR"], !dir.isEmpty else { return }
+        let folder = URL(fileURLWithPath: dir)
+        let answers = folder.appendingPathComponent(ProcessInfo.processInfo.environment["PAUSE_SET_LISTEN_ANSWERS"] ?? "smart_turn_listen.json")
+        let probabilities = folder.appendingPathComponent("silero.json")
+        guard FileManager.default.fileExists(atPath: answers.path),
+              FileManager.default.fileExists(atPath: probabilities.path) else { return }
+        let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: folder.appendingPathComponent("manifest.json")))
+        let verdicts = try JSONDecoder().decode(Verdicts.self, from: Data(contentsOf: answers))
+        let speech = try JSONDecoder().decode(Probabilities.self, from: Data(contentsOf: probabilities))
+        let env = ProcessInfo.processInfo.environment
+        let doneAbove = env["PAUSE_SET_DONE_ABOVE"].flatMap(Double.init) ?? PhoneSpeechEnd.listeningDoneAbove
+        let asksAfter = env["PAUSE_SET_ASK_AFTER"].flatMap(Double.init) ?? PhoneSpeechEnd.listeningAsksAfter
+        var talks: [[String: Any]] = []
+        for talk in manifest.talks {
+            let pcm = try Data(contentsOf: folder.appendingPathComponent("\(talk.name).pcm"))
+            let (final, actions, asks) = try Self.replayByMeaning(pcm: pcm, rate: manifest.rate, chunkSeconds: manifest.chunk_s,
+                                                                  verdicts: verdicts.talks[talk.name] ?? [], doneAbove: doneAbove,
+                                                                  speech: speech.talks[talk.name] ?? [], asksAfter: asksAfter)
+            talks.append(["name": talk.name, "final_s": final, "actions": actions, "asks": asks])
+        }
+        let out = try JSONSerialization.data(withJSONObject: ["talks": talks, "done_above": doneAbove, "ask_after": asksAfter],
+                                             options: [.prettyPrinted, .sortedKeys])
+        try out.write(to: folder.appendingPathComponent(env["PAUSE_SET_LISTEN_OUT"] ?? "swift-listen.json"))
+        #expect(talks.count == manifest.talks.count)
     }
 
     @Test func theSetReplaysWithEndOfTurnByMeaning() throws {
