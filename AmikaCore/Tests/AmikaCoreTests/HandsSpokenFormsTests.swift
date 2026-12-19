@@ -319,3 +319,53 @@ struct HandsMusicSaidTests {
         #expect(HandsMusic.order(said) == nil, "\(said)")
     }
 }
+
+@Suite("Hands: weather asked the way people say it, and a follow-up that moves its day (real tasks round 8)")
+struct HandsWeatherSaidTests {
+    @Test(arguments: [
+        ("could you check if it'll rain on Saturday", WeatherAsk.Kind.rain),
+        ("gimme the forecast for monday", .general),
+        ("do i need a brolly friday", .umbrella),
+        ("whether for tomorrow", .general),
+        ("weather for tomorrow", .general),
+    ])
+    func aWeatherAsk(_ said: String, _ kind: WeatherAsk.Kind) {
+        #expect(Hands.intent(said) == .weather, "\(said)")
+        #expect(HandsWeather.kind(SpokenForms.canon(said), clock: HandsClock(now: t0, timeZone: utc)) == kind, "\(said)")
+    }
+
+    @Test(arguments: ["whether or not I go", "I wonder whether it'll rain on my parade", "the weather today",
+                      "weather is weird lately", "it'll rain on Saturday, I bet", "I need a brolly, mine broke"])
+    func talkIsNot(_ said: String) {
+        #expect(Hands.intent(said) != .weather, "\(said)")
+    }
+
+    @Test(arguments: [("what's the weather", "tomorrow I mean", WeatherAsk.Kind.general, "tomorrow"),
+                      ("how cold is it tomorrow", "and friday", .temperature, "friday"),
+                      ("will it rain today", "what about saturday", .rain, "saturday")])
+    func aFollowUpMovesTheDay(_ first: String, _ next: String, _ kind: WeatherAsk.Kind, _ day: String) throws {
+        var slot = HandsSlot()
+        #expect(slot.turn(first, now: t0)?.intent == .weather, "\(first)")
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(15))
+        let r = try #require(got, "\(next)")
+        #expect(r.intent == .weather && r.text.hasSuffix(day), "\(r.text)")
+        #expect(HandsWeather.kind(r.text, clock: HandsClock(now: t0, timeZone: utc)) == kind, "\(r.text)")
+    }
+
+    /// Only right after a weather read, and only a day: after a calendar read "and friday" stays the calendar's.
+    @Test func theFollowUpIsTheReadsOwn() {
+        var slot = HandsSlot()
+        _ = slot.turn("what's the weather", now: t0)
+        slot.began()
+        #expect(slot.turn("and friday I see my sister", now: t0.addingTimeInterval(5)) == nil)
+
+        var cal = HandsSlot()
+        _ = cal.turn("what's on my calendar today", now: t0)
+        cal.began()
+        #expect(cal.turn("and friday", now: t0.addingTimeInterval(5))?.intent == .calendar)
+
+        var none = HandsSlot()
+        #expect(none.turn("and friday", now: t0) == nil)
+    }
+}

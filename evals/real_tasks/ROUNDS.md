@@ -16,6 +16,7 @@ AmikaCore swift test.
 | 5 | places: a kind of place with no "near me", routes to one | 207/309 (67%) / 213/309 (69%) | 171/195 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 6 | compose: "txt", "ring", "video call", "send X a text saying", "tell X", "let X know", numbers said as words | 215/309 (70%) / 220/309 (71%) | 180/203 (89%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 7 | music: genres, "I need some music for my run", resume and back a track | 225/309 (73%) / 224/309 (72%) | 187/213 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 1 (an Ollama warm-up test read its log early; the wait fixed), then 0 on the amika-brain step rerun |
+| 8 | weather: "gimme", "tell me if it'll rain", "brolly", "weather for tomorrow"; "and friday" asks the same for that day | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -113,3 +114,11 @@ AmikaCore swift test.
   once right after "ready", which is set before her /api/show and the "persona read" line; under the gate's load it
   read between them. The test now waits for the line as it waits for the rest. That step rerun: 4511 passed, exit 0.
   AmikaCore swift test in gate 7: 3714 tests, 1 known issue. Every other step passed.
+
+## Round 8: weather (to 15/15 Mac away)
+
+- More ways to ask: "gimme the weather", "tell me if it'll rain", "will it rain", "do I need a brolly", "the whether"
+  (a typo of the order word), "weather for tomorrow" and "forecast for monday" (a bare "for" and a day).
+- A follow-up within one turn and 2 minutes asks the same kind of weather for another day: "and friday", "tomorrow I
+  mean". The slot keeps the kind (a closed set) and asks in the grammar's own words, never theirs.
+- Left: paired 14/15 (the Mac takes one turn whole).
