@@ -50,6 +50,8 @@ public enum ArtPackImport {
         case damaged
         case tooManyFiles
         case fileTooBig
+        /// A clip's video is not one she can play (ClipVideo: HEVC, at most 6 s and 8 MB, a frame per neck point).
+        case video
     }
 
     /// One plain sentence for Settings: what went wrong and that nothing changed.
@@ -72,6 +74,7 @@ public enum ArtPackImport {
             case .damaged: "has a damaged file"
             case .tooManyFiles: "has over 256 files"
             case .fileTooBig: "has a file over 16 MB"
+            case .video: "has a clip video Amika can't play (HEVC, up to 6 seconds and 8 MB)"
             }
             return "The \(name) art in that zip \(what). \(kept)"
         }
@@ -110,6 +113,9 @@ public enum ArtPackImport {
             guard let manifest = list.first(where: { name($0) == ArtPackIndex.manifestFile }) else { continue }
             guard list.count <= ArtPackIndex.maxFiles else { throw Problem.target(target, .tooManyFiles) }
             guard list.allSatisfy({ $0.size <= ArtPackIndex.maxFileBytes }) else { throw Problem.target(target, .fileTooBig) }
+            guard list.allSatisfy({ !name($0).hasSuffix(".mov") || $0.size <= ClipVideo.maxBytes }) else {
+                throw Problem.target(target, .video)
+            }
             out[target] = [manifest] + list.filter { name($0) != ArtPackIndex.manifestFile }
                 .sorted { $0.name < $1.name }
         }
@@ -171,11 +177,14 @@ public enum ArtPackImport {
             }
         }
         // Step 2: every manifest before any file is staged.
+        var videoClips: [String: [String: AliveManifest.BodyClip]] = [:]   // target: video file: its clip
         for (target, list) in plan.sorted(by: { $0.key < $1.key }) {
             let has = Set(list.map { String($0.name.split(separator: "/").last ?? "") })
-            if let why = manifestProblem(try read(list[0], target), target: target, has: has) {
+            let data = try read(list[0], target)
+            if let why = manifestProblem(data, target: target, has: has) {
                 throw Problem.target(target, why)
             }
+            for clip in (try? AliveManifest.decode(data))?.clips ?? [] { if let v = clip.video { videoClips[target, default: [:]][v] = clip } }
         }
         // Step 3: each file read, checked and staged at once (one file in memory at a time), under a version made
         // from the zip's listing (each file's name, size and CRC-32).
@@ -191,6 +200,12 @@ public enum ArtPackImport {
                     let name = String(entry.name.split(separator: "/").last ?? "")
                     let bytes = try read(entry, target)
                     if name.hasSuffix(".png"), !bytes.starts(with: pngSignature) { throw Problem.target(target, .notPNG) }
+                    // A video no clip plays is refused too: nothing would draw it.
+                    if name.hasSuffix(".mov") {
+                        guard let clip = videoClips[target]?[name], ClipVideo.problem(bytes, clip: clip) == nil else {
+                            throw Problem.target(target, .video)
+                        }
+                    }
                     let file = ArtPackIndex.File(name: name, sha256: AmikaSHA256.hex(bytes), bytes: bytes.count)
                     try store.stage(version: version, target: target, file: file, data: bytes)
                     files.append(file)

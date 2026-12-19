@@ -318,6 +318,19 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   ```
 - Every frame file must be in the pack, fronts included: a clip with a missing frame or front is dropped whole when
   the pack loads.
+- `video` (iPhone and Mac only, in place of `frames`): the clip as one HEVC-with-alpha `.mov` (a plain lower-case
+  name), for real motion made by a video model from her drawings. It plays one video frame per 24 fps frame with
+  one `neck_track` point per video frame, so the track's length is the frame count. It must start and end on her
+  rest pose: it crossfades with the idle body over `fade_in` / `fade_out` frames, 2–4 (default 3). At most 6 s and
+  8 MB. Her live head is drawn on top at each frame's neck point, as with PNG frames. No `front` (draw a hand over
+  her head in a PNG clip). Import Her Art checks the file's boxes (HEVC, frame count, length, size) and refuses the
+  zip if one fails or a `.mov` belongs to no clip. The Watch keeps PNG clips and skips video clips; the Bridge's art
+  sync carries PNGs only, so a video clip comes in by Import Her Art.
+
+  ```
+  {"name": "wave", "canvas": {"width": 1200, "height": 2000}, "video": "clip_wave.mov", "fade_in": 3,
+   "neck_track": [{"x": 600, "y": 470, "angle": 0}, {"x": 601, "y": 470, "angle": 1}]}
+  ```
 
 ## Example
 

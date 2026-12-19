@@ -118,7 +118,12 @@ struct AliveArtSet {
             let kept = (store.installed()?.targets.keys).map { Array($0).sorted() } ?? []
             let others = strict ? [] : kept.filter { !targets.contains($0) && !AliveArt.fullBodyTargets.contains($0) }
             for target in targets + others {
-                guard let manifest = store.manifest(target: target), let folder = store.folder(target: target) else { continue }
+                guard let kept = store.manifest(target: target), let folder = store.folder(target: target) else { continue }
+                #if os(watchOS)
+                let manifest = kept.withoutVideoClips   // the Watch keeps PNG clips (step 7b)
+                #else
+                let manifest = kept
+                #endif
                 let set = AliveArtSet(manifest: manifest, source: .pack(folder))
                 if set.hasBase { return set }
             }

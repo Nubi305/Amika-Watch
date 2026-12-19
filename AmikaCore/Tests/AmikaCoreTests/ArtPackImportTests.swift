@@ -95,7 +95,8 @@ struct ArtPackImportTests {
 
     /// The phone bust (ArtPackTests' tiny manifest) and her full body with its rig and clips (BodyRigFramesTests'
     /// fixture), each file a made-up PNG; `leaving` drops files from the zip.
-    static func pack(leaving out: Set<String> = [], extra: [TestZip.Entry] = []) throws -> TestZip {
+    static func pack(leaving out: Set<String> = [], extra: [TestZip.Entry] = [],
+                     edit: (inout AliveManifest) -> Void = { _ in }) throws -> TestZip {
         var zip = TestZip()
         zip.add("layers/", Data())
         let bust = ArtPackTests.manifestJSON.replacingOccurrences(of: "watch-41", with: "phone")
@@ -103,6 +104,7 @@ struct ArtPackImportTests {
         for file in ["base.png", "eyes_closed.png", "mouth_a.png"] { zip.add("layers/phone/\(file)", png("phone \(file)")) }
         var full = try BodyRigFramesTests.manifest()
         full.target = AliveManifest.phoneFullTarget
+        edit(&full)
         zip.add("layers/phone-full/", Data())
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys  // the same zip each time

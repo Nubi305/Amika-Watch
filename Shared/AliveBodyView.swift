@@ -230,10 +230,23 @@ enum AliveClipCache {
     }
 
     private static var cache = ClipFrameCache<Images>()
+    #if !os(watchOS)
+    /// The playing video clip's reader (step 7b): one at a time, read in order as the cache asks a few frames ahead.
+    private static var video: ClipVideoDecoder?
+    #endif
 
     static func frame(clip: String, index: Int, frames: [AliveManifest.BodyClip.Frame], folder: URL) -> Images? {
         AliveMemoryWarning.watch()
         return cache.frame(clip: clip, index: index, frames: frames) { frame in
+            #if !os(watchOS)
+            // A video clip's frame: decoded from its .mov, then the same cache, draw and live head as a PNG frame.
+            if let n = frame.videoFrame {
+                let url = folder.appendingPathComponent(frame.file)
+                if video?.url != url { video = ClipVideoDecoder(url: url) }
+                guard let image = video?.frame(n) else { return nil }
+                return (Images(frame: platformImage(image), front: nil), max(1, image.width * image.height) * 4)
+            }
+            #endif
             guard let image = decode(frame.file, in: folder) else { return nil }
             guard let front = frame.front else { return (Images(frame: image.image, front: nil), image.bytes) }
             // A front that will not decode: the frame is not shown without it (the last good one stays).
@@ -262,8 +275,21 @@ enum AliveClipCache {
         #endif
     }
 
+    #if !os(watchOS)
+    private static func platformImage(_ image: CGImage) -> AmikaPlatformImage {
+        #if canImport(UIKit)
+        UIImage(cgImage: image)
+        #else
+        NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        #endif
+    }
+    #endif
+
     static func clear() {
         if cache.clip != nil { cache.clear() }
+        #if !os(watchOS)
+        video = nil
+        #endif
     }
 
     /// Whether it holds a clip's frames (tests).

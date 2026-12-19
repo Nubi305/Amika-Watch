@@ -64,12 +64,16 @@ struct BodyClipTests {
     }
 
     @Test func herWeightMovesEveryFewSecondsNeverSymmetric() {
-        let frames = Self.run(.working, seconds: 60)   // no fidget or clip holds the weight here
+        let frames = Self.run(.working, seconds: 600)   // no fidget or clip holds the weight here
         let w = frames.map(\.body.weight)
-        // Leg to leg many times a minute (every 2 to 4 s, mostly to the other leg).
-        var crossings = 0
-        for i in 1..<w.count where (w[i - 1] < 0) != (w[i] < 0) { crossings += 1 }
-        #expect(crossings >= 8 && crossings <= 30)
+        // MOTION_SPEC: leg to leg every 20-60 s: at least one a minute, at most one every 15 s.
+        var crossings: [Int] = []
+        for i in 1..<w.count where (w[i - 1] < 0) != (w[i] < 0) { crossings.append(i) }
+        let perMinute = Double(crossings.count) / 10
+        print(String(format: "MOTION-SPEC weight shifts: %.1f/min", perMinute))
+        #expect(perMinute >= 1 && perMinute <= 4, "\(perMinute) shifts a minute")
+        let gaps = zip(crossings, crossings.dropFirst()).map { Double($1 - $0) / 30 }
+        #expect(gaps.allSatisfy { $0 >= 15 && $0 <= 62 }, "gaps \(gaps)")
         // Never back to both feet: after the first shift, hardly a frame near the middle (only passing through).
         let afterStart = w.dropFirst(4 * 30)
         #expect(Double(afterStart.filter { abs($0) < 0.1 }.count) / Double(afterStart.count) < 0.15)

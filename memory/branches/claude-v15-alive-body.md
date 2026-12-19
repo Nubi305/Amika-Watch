@@ -317,3 +317,9 @@ Tried: value noise (smoothstep between random lattice values) at lattice rates 0
 Tried: node .context-librarian/cli.mjs retire D-2718 --reason "..." (unverified), refused with output: "doesn't take is refused; "--" ends the flags." Tried: deleting the note's lines from memory/branches/claude-v15-alive-body.md, then `node .context-librarian/cli.mjs sync --allow-deletions`; D-2718 was still in the file (grep count 1). Worked: mcp__context-librarian__retire_note with id and reason returned "Retired 2026-12-19" and wrote ARCHIVE.md.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L4846 tool","f14b39fe:L4861 tool","f14b39fe:L4872 agent","f14b39fe:L4920 tool"],"by":["claude-code"]} -->
+
+## D-2722 alive-body step 7: MOTION_SPEC live layers and HEVC-alpha video clips
+Live layers held to docs/research/MOTION_SPEC.md by AliveMotionSpecTests (simulated minutes, seeded). Listening uses loudness only (Watch mic level via AliveCue.hear; no pitch on any listen path): a >=110 ms dip after >=0.6 s speech -> nod 0.7 s later; 120 ms quiet -> glance away + catch breath (133-163 ms). Mouth leads PCM audio by 150 ms (VoiceFeed.mouthLead). Weight shifts every 20-60 s with 0.5 s anticipation (replacing POSE_RULES 2-4 s). Pose-repeat check on motion at 2-60 s lags and raw pose at 10-60 s. Reduce Motion keeps breath+blinks at 15 fps. Video clips: manifest 'video' in place of frames; ClipVideo box parser checks HEVC, <=6 s, <=8 MB, frames==neck_track, ~24 fps; importer refuses bad or stray .mov; ClipVideoDecoder (AVAssetReader BGRA) feeds AliveClipCache; fades 2-4 (default 3). Watch drops video clips; Bridge art sync stays PNG; watchOS HEVC-alpha decode not checked. iPhone/Mac do not feed AliveCue.hear (no live level there).
+Why: The lead's step 7: she moves to MOTION_SPEC's numbers; clips can be video
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

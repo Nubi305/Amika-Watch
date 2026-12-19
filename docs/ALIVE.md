@@ -16,12 +16,14 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 
 ## What she does
 
-- **Blinks** every 2 to 6 s (more often short gaps), one in six a double blink. A blink takes 200 ms: 60 ms closing,
-  50 ms closed, 90 ms opening. Never while her state already holds the eyes closed (sleeping, happy arcs), and
-  not in the first half of an emotion change.
-- **Breathes**: scale 1.00 to 1.03 and back over 4 s (spec 19.1's "1.0 to 1.03 over 2 s, repeat", read as
-  autoreverse).
-- **Sways**: two slow sines, at most 1.2 degrees, around her chin (flat art only: the whole picture turns).
+- **Blinks** (docs/research/MOTION_SPEC.md, step 7): about 17 a minute idle and 26 while she talks, the gaps random
+  (a floor of 0.45 s plus a gamma draw, gap CV over 0.5), one in eight a double blink. A blink takes 150–320 ms: 30 %
+  closing, 20 % closed, 50 % opening. A gaze jump of 15 degrees or more brings one. Never while her state already
+  holds the eyes closed (sleeping, happy arcs), and not in the first half of an emotion change.
+- **Breathes** (`BreathCycle`): 12–20 breaths a minute, each 3.2–4.8 s long and never the same twice, the inhale 40 %
+  of it; scale 1.00 to 1.03. She catches a breath as you finish speaking, before she answers.
+- **Sways**: gradient noise at 0.2, 0.35 and 0.6 Hz (not a sine), at most 1.2 degrees, around her chin (flat art: the
+  whole picture turns; her full body: hips and torso).
 - **Head on her shoulders** (`HeadMotion`, docs/briefs/motion.md; the drawn face and grouped art): her head turns
   about the neck and shifts while her shoulders stay and breathe. Idle, a slow drift from seeded value noise (never
   the same movement twice: tested over a minute). Listening, a tilt of about 5.5 degrees to her side and a little lean
@@ -35,7 +37,15 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   shifts stay as they are. The drawn face keeps 8. Calm stills keep the head at rest and ease out of it afterwards.
 - **Nod cue**: `AliveCue.nod()` (Shared/AliveAvatar.swift, main actor): every face on screen nods once (she has heard
   you). A calm still does not; a cue older than a second is dropped.
-- **Gaze**: small saccades while idle; up while thinking; at you while listening.
+- **Gaze**: the eyes jump (a saccade of 25 ms + 2.4 ms a degree) and hold; idle, a new place every 2–5 s, from you to
+  the side and mostly back; up while thinking; listening, on you 70–80 % of the time in looks of 2.5–5 s, glancing
+  away 0.6–1.6 s between, and away as you finish speaking (she is thinking of her answer).
+- **Listening** (step 7): the Watch feeds her mic level (`AliveCue.hear`). After at least 0.6 s of your speech, a
+  quiet of 110 ms or more brings a nod 0.7 s later (at most one every 4 s). The listen path has loudness only, no
+  pitch, so the low-pitch pause of the spec is read as a loudness dip. Within 250 ms of you finishing (a quiet of
+  120 ms) she reacts: her eyes glance away and she catches a breath.
+- **Speaking**: her head follows her own voice's loudness, and her mouth leads the audio by 150 ms (`VoiceFeed.mouthLead`,
+  the PCM path; the system voice's word plan has no lead).
 - **Emotion change**: a 0.25 s crossfade between the two looks: the players draw the old look
   (`AliveFrame.outgoing`, with the same breath, sway and gaze) whole under the new one, which fades in over it (fading both would leave her partly see-through half way). On a device: not measured.
 - **Mouth**: from her voice on every path (docs/briefs/mouth-everywhere.md): one feed, AmikaCore `VoiceFeed`, held by
@@ -46,12 +56,14 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   synthesizer's start and word callbacks re-anchor (`MouthSpeech`). While any of
   it plays the face shows her talking state; it clears when the audio ends. She nods when a spoken note starts and at
   sentence ends. Without any analysed voice while she talks, a gentle flap.
-- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power and Reduce Motion the
-  mouth still follows her voice (it tells you she is speaking) at 15 fps while she speaks, with no nod, sway or breath;
-  on a device: not measured. Always On keeps a still open mouth. Sleeping is always still.
+- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Reduce Motion keeps breath and blinks
+  only (MOTION_SPEC), at 15 fps; no sway, gaze, nod, fidget or clip. Under Low Power and Reduce Motion the mouth still
+  follows her voice (it tells you she is speaking) at 15 fps while she speaks, with no nod or sway; on a device: not
+  measured. Always On keeps a still open mouth. Sleeping is always still.
 - **Long unseen**: after more than 30 s without a frame (an app suspended for hours), blinks and glances are planned
   from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
-- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power or Reduce Motion while she speaks, otherwise paused.
+- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power while she speaks (otherwise paused), 15 fps
+  under Reduce Motion (paused while she sleeps and is silent).
 
 ## Her full body (step 1 of docs/briefs/alive-body.md)
 
@@ -112,9 +124,10 @@ hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverT
 
 Contrapposto, from docs/research/POSE_RULES.md, in `BodyLife` (AmikaCore AliveBody.swift):
 
-- Her weight moves to the other leg (or deeper, or lighter, on the same one) every 2–4 s (slower when sleepy), each
-  time a different share (0.55–1), and never back to both feet: never symmetric. The spring that carries it takes
-  about two seconds.
+- Her weight moves to the other leg every 20–60 s (MOTION_SPEC, step 7; it was every 2–4 s), each time a different
+  share (0.55–1), and never back to both feet: never symmetric. Each shift starts with an anticipation (she unweights
+  the old leg first, 0.5 s), then eases over. Between shifts her hips and torso sway on noise. A fidget or clip that
+  moves her weight counts as a shift (at least 15 s apart).
 - The hip rises on the weight leg: the relaxed hip drops (up to 3 body units) and its knee bends. Her shoulders tilt
   the other way (up to 1.6°): the shoulder over the weight leg drops. (Before step 5 the shoulders tilted the same way
   as the hips; the sign is flipped.)
@@ -154,6 +167,46 @@ gesture, drawn arm sprites included ("they don't look real"), and approved her w
 Tested on Linux in AmikaCore (BodyClipTests, BodyRigFramesTests) and art/test_bodyrig.py, with made-up frames only.
 Not measured: frame time (BodyFrameProbe needs the Compile and a pack with clips), and how it looks on a device. The
 apps' wiring (the feathered head, the cues from Chat) compiles only on the lead's Compile.
+
+### Alive to the motion spec (step 7)
+
+docs/research/MOTION_SPEC.md (on claude/epic-brown-wgr4lg) turns research on real idle and conversation behaviour
+into numbers. AliveDirector and BodyLife are held to them by AliveMotionSpecTests (and AliveTests, AliveBodyTests,
+BodyClipTests, VoiceFeedTests) over simulated minutes, seeded, never the real clock. Measured on Linux in those tests:
+
+| Spec | Measured |
+|---|---|
+| Blinks ~17/min idle, ~26 talking, gap CV > 0.5, 100–400 ms | idle 16.3–17.7/min, talking 23.7–24.3/min, CV 0.60–0.85, 167–350 ms |
+| A blink with a gaze shift ≥ 15° | tested |
+| Idle gaze shift every 2–5 s; listening on the person 70–80 % | 2–5 s; 77 %, longest look 4.9 s |
+| Breath 12–20/min | 15.0/min |
+| Sway 0.05–0.5 Hz noise, not a sine | 93 % of its power in that band |
+| Weight shift every 20–60 s, with anticipation | 1.5/min (tested: gaps 15–62 s) |
+| Variants (hair touch, look around, hand rub) every 1–4 min, never twice in 5 min | 0.37–0.40/min, at least 65 s apart; the same one never within 300 s |
+| Listening nod ~700 ms after a pause | 0.7 s after a loudness dip (no pitch on the listen path) |
+| A visible reaction within 250 ms of them finishing | 133–163 ms |
+| The head follows her voice; the mouth leads the audio by 100–300 ms | head and loudness r = 0.52; lead 150 ms |
+| No head/hip pose repeat over 0.95 at lags 2–60 s | motion 0.57 at worst; raw pose 0.87 at worst (lags 10–60 s) |
+| Reduce Motion: breath and blinks only | tested |
+
+The pose-repeat check is made on motion (frame-to-frame change) at 2–60 s and on the raw pose at 10–60 s: a slow
+channel trivially matches itself a few seconds on. Talking blinks come out at about 24 a minute, under the spec's 26.
+Not measured: how any of it looks on a device. The iPhone and the Mac do not feed `AliveCue.hear` yet: the iPhone
+gets the Watch's audio in late batches and its own capture only at the end, the Mac records a take; only the Watch
+feeds it live.
+
+### Her video clips (step 7b)
+
+A clip can be one HEVC-with-alpha `.mov` (art/MANIFEST.md "Clips", `video`) in place of PNG frames: real motion made
+by a video model from her drawings. AmikaCore's `ClipVideo` reads the file's QuickTime boxes (codec, size, frames,
+length) in plain Swift, so Import Her Art checks it before staging: HEVC, at most 6 s and 8 MB, one frame per
+`neck_track` point. On the iPhone and the Mac, `ClipVideoDecoder` (Shared) reads it in order with AVAssetReader
+(BGRA) into the same clip cache and draw path as PNG frames, her live head on top; 2–4 frame crossfades (default 3)
+at her rest pose. The Watch keeps PNG clips and drops video clips as the pack loads: whether watchOS decodes HEVC with
+alpha was not checked, because the Watch draws the bust and never plays a clip. Tests: ClipVideoTests (a made-up
+8-frame hvc1 file of ffmpeg's test pattern, no alpha: the Linux ffmpeg cannot encode HEVC alpha) and
+AmikaPhoneTests/ClipVideoDecoderTests (writes an HEVC-alpha file with AVAssetWriter and decodes it with its alpha;
+skipped, saying why, where the runner cannot encode it).
 
 ### Her skinned arms (step 4)
 

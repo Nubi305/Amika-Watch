@@ -62,10 +62,11 @@ public struct ArtPackIndex: Codable, Sendable, Equatable {
     /// imported on the iPhone, ArtPackImport; the Bridge's index and the Watch's wire stay with `knownTargets`).
     public static var keptTargets: [String] { knownTargets + [AliveManifest.phoneFullTarget] }
 
-    /// A file name the apps accept: the manifest, or a plain lower-case PNG name. Nothing with a path in it.
+    /// A file name the apps accept: the manifest, or a plain lower-case PNG name, or a clip's .mov (step 7b, only in
+    /// a pack imported on the iPhone: the Bridge's wire stays PNG). Nothing with a path in it.
     public static func isSafeName(_ name: String) -> Bool {
         if name == manifestFile { return true }
-        guard name.hasSuffix(".png"), name.count <= 100, let first = name.unicodeScalars.first,
+        guard name.hasSuffix(".png") || name.hasSuffix(".mov"), name.count <= 100, let first = name.unicodeScalars.first,
               CharacterSet.lowercaseLetters.union(.decimalDigits).contains(first) else { return false }
         let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyz0123456789_-")
         return name.dropLast(4).unicodeScalars.allSatisfy { allowed.contains($0) }

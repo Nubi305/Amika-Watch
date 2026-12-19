@@ -223,3 +223,26 @@ Compile 50379403103 (525b2a88): both jobs cancelled without starting, "not acqui
 (macOS capacity). Not redispatched while the runners are jammed (R-011): the app-side change (Shared/AliveBodyView.swift,
 AliveMemoryWarningTests) has not compiled on macOS yet.
 Compile 50424539740 (cc918919, dispatched when at most one Compile was running): green, apple and core-mac.
+
+## Step 7 (the lead, 2026-12-19): she comes alive to MOTION_SPEC
+
+(a) Live layers in AliveDirector and BodyLife, held to docs/research/MOTION_SPEC.md by AliveMotionSpecTests over
+simulated minutes (the table and what was measured: docs/ALIVE.md "Alive to the motion spec"). Choices:
+- Listening has loudness only (the Watch's mic level, VoiceActivity peak / 12000), no pitch: a dip under the speech
+  threshold of 110 ms or more after 0.6 s of speech stands in for the low-pitch pause; the nod comes 0.7 s after it.
+  "They finished" is 120 ms of quiet: her eyes glance away and she catches a breath (133–163 ms measured). Only the
+  Watch feeds it (`AliveCue.hear` from `setMicLevel`); the iPhone and the Mac have no live level to feed.
+- The head follows her voice through HeadMotion's slow voice term (gain 0.6 to 1.0; r 0.45 to 0.52). The mouth leads
+  the PCM audio by 150 ms (`VoiceFeed.mouthLead`); the word plan of the system voice has none.
+- Pose repeats: measured on motion at lags 2–60 s and on the raw pose at 10–60 s (a slow channel matches itself a
+  few seconds on); worst 0.57 and 0.87.
+- Weight shifts now every 20–60 s with anticipation, in place of POSE_RULES' 2–4 s; noise sway between.
+- Reduce Motion keeps breath and blinks at 15 fps; Low Power and Always On stay still as before.
+
+(b) Video clips: `"video": "clip_X.mov"` in place of `frames` (art/MANIFEST.md "Clips"), checked by `ClipVideo` (box
+parser, Linux-tested) in `problem()` and Import Her Art (HEVC, ≤ 6 s, ≤ 8 MB, frames = neck_track count, ~24 fps, no
+stray .mov); decoded by `ClipVideoDecoder` (AVAssetReader, BGRA, in order) into AliveClipCache; 2–4 frame crossfade
+(default 3). The Watch drops video clips (`withoutVideoClips`); the Bridge's art sync stays PNG. watchOS decoding of
+HEVC alpha: not checked (the Watch never plays a clip). The Linux ffmpeg (6.1) cannot encode HEVC alpha, so the core
+fixture is an 8-frame hvc1 test pattern without alpha; AmikaPhoneTests/ClipVideoDecoderTests writes and decodes an
+HEVC-alpha one on the macOS runner (skips, printing CLIP-VIDEO, where it cannot encode).
