@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-art-27 Her 3D model: VRoid Studio on the Mac by hand, then one headless Blender script; image-to-3D can't run here (finding, art, 2026-12-19)
 - F-web-eyes-3001 On /talk/stream the learn verdict ran before web-eyes answered (finding, web-eyes, 2026-12-18)
 - F-tools-3001 Background Bash tasks are stopped after 30 minutes (finding, tools, 2026-12-18)
 - F-tools-3000 Cloud session cannot send messages to the lead's session (finding, tools, 2026-12-18)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-art-23 A guided arm can fork at the elbow: two forearms from one upper arm (finding, art, 2026-12-18)
 - F-art-22 Wave in-betweens drawn from the key pose; all seven gesture clips built (finding, art, 2026-12-18)
 - F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing (finding, art, 2026-12-18)
-- D-3005 A turn web-eyes answers gets no learn verdict (decision, 2026-12-18)
 
 ## Every entry
 
@@ -1353,7 +1353,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
   - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
-- `findings/art.md`: 31 findings
+- `findings/art.md`: 32 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -1385,6 +1385,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-24 Real hair and skirt motion needs separate layers, a node chain that hangs from its root, and a warp; follower chains flu
   - F-art-25 An open video model (LTX-Video 2B 0.9.8 distilled) runs privately on this CPU box: 4 s of her in about 5.4 min
   - F-art-26 Three research reports on real-person motion: motion spec, video models, real-time avatars
+  - F-art-27 Her 3D model: VRoid Studio on the Mac by hand, then one headless Blender script; image-to-3D can't run here
 - `findings/brain.md`: 5 findings
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)

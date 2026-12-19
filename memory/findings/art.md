@@ -175,3 +175,9 @@ Motion spec: no fixed loop (base + additive layers on random timing), blinks 17/
 Why: Research agents, 2026-12-18; docs/research/MOTION_SPEC.md, VIDEO_MODELS.md, AVATARS_REALTIME.md
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-27 Her 3D model: VRoid Studio on the Mac by hand, then one headless Blender script; image-to-3D can't run here
+VRoid Studio (free, Mac, GUI only, no scripting) builds body, hair groups with sway bones, skirt and face textures; export VRM 1.0 (or 0.x; VRMKit loads both). Then pip bpy==5.3.1 (cp313) + bpy-vrm-format==4.10.6 headless: import VRM, add leg colliders, tune hair/skirt joints, set meta, export VRM 1.0 (measured on pixiv's sample: 11.9 s, peak 752 MB, 22 springs, 13 colliders, 18 expressions kept). Placeholder for the public repo: pixiv VRM1_Constraint_Twist_Sample (vrm-c/vrm-specification/samples; meta allows commercial use, modification, redistribution, no credit). Image-to-3D (StdGEN research-only 22 GB, CharacterGen, InstantMesh, TRELLIS, UniRig) all need CUDA and give no face rig or spring chains. Risk: long VRoid skirts swing badly until colliders and joints are tuned.
+Why: Research agent 2026-12-19, docs/research/MODEL_3D.md; bpy round trip measured on the build box
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
