@@ -25,31 +25,45 @@ final class AbilitiesUITests: XCTestCase {
         return app
     }
 
-    private func wait(_ element: XCUIElement, _ what: String) {
-        XCTAssertTrue(element.waitForExistence(timeout: 600), what)  // polls for the event, bounded at 600 s (R-97200)
+    /// The Form is lazy: a row below the fold is not in the tree until scrolled to (Compile 50505447884: the summary
+    /// "never came"). Polls for it, scrolling to it, bounded at 600 s (R-97200).
+    @discardableResult
+    private func wait(_ element: XCUIElement, in app: XCUIApplication, _ what: String) -> Bool {
+        let deadline = Date().addingTimeInterval(600)
+        while Date() < deadline {
+            if Reach.element(element, in: app, drags: 6) { return true }
+        }
+        XCTFail(what)
+        return false
     }
 
     func testEachToolHasItsSwitchAndSentenceAndTurnOnEverythingWalksThePermissions() {
         let app = open(scheme: "light", refuse: "contacts")
+        // The button first, at the top of the screen as it opens (Compile 50505447884: reached after the sentences
+        // below, it was not found again).
+        let button = app.buttons["abilities.turnOnEverything"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 600), "Turn on everything is on the screen")  // polls (R-97200)
+        button.tap()
+        let notifications = app.staticTexts["abilities.result.notifications"].firstMatch
+        wait(notifications, in: app, "the walk shows its first result")
+        XCTAssertEqual(notifications.label, "Notifications: Allowed.")
+        let contacts = app.staticTexts["abilities.result.contacts"].firstMatch
+        wait(contacts, in: app, "the walk shows the refused one")
+        XCTAssertEqual(contacts.label, "Contacts: Not allowed. You can allow it in Settings.")
+        XCTAssertTrue(app.buttons["abilities.openSettings.contacts"].firstMatch.exists, "a refused one has Open Settings")
+        XCTAssertFalse(app.buttons["abilities.openSettings.notifications"].firstMatch.exists, "an allowed one has none")
+        let summary = app.staticTexts["abilities.summary"].firstMatch
+        wait(summary, in: app, "the walk ends with its summary")
+        XCTAssertEqual(summary.label, "Everything else is on. Still to allow in Settings: Contacts.")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "phone-what-she-can-do-walked"
+        shot.lifetime = .keepAlways
+        add(shot)
         for id in ["reminders", "calendar.add", "music", "compose"] {
             let sentence = app.descendants(matching: .any)["agent.\(id).sentence"].firstMatch
             XCTAssertTrue(Reach.element(sentence, in: app), "\(id) has its sentence")
             XCTAssertTrue(app.descendants(matching: .any)["agent.\(id)"].firstMatch.exists, "\(id) has its switch")
         }
-        let button = app.buttons["abilities.turnOnEverything"].firstMatch
-        XCTAssertTrue(Reach.element(button, in: app), "Turn on everything is on the screen")
-        button.tap()
-        let summary = app.staticTexts["abilities.summary"].firstMatch
-        wait(summary, "the walk ends with its summary")
-        XCTAssertEqual(summary.label, "Everything else is on. Still to allow in Settings: Contacts.")
-        XCTAssertEqual(app.staticTexts["abilities.result.notifications"].firstMatch.label, "Allowed.")
-        XCTAssertEqual(app.staticTexts["abilities.result.contacts"].firstMatch.label, "Not allowed. You can allow it in Settings.")
-        XCTAssertTrue(app.buttons["abilities.openSettings.contacts"].firstMatch.exists, "a refused one has Open Settings")
-        XCTAssertFalse(app.buttons["abilities.openSettings.notifications"].firstMatch.exists, "an allowed one has none")
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "phone-what-she-can-do-walked"
-        shot.lifetime = .keepAlways
-        add(shot)
         // the switches it set: health.read on, calendar.add still ask first (its read-back)
         let health = app.descendants(matching: .any)["agent.health.read"].firstMatch
         XCTAssertTrue(Reach.element(health, in: app))
@@ -71,7 +85,7 @@ final class AbilitiesUITests: XCTestCase {
                 let button = app.buttons["abilities.turnOnEverything"].firstMatch
                 XCTAssertTrue(Reach.element(button, in: app))
                 button.tap()
-                wait(app.staticTexts["abilities.summary"].firstMatch, "the walk ends")
+                wait(app.staticTexts["abilities.summary"].firstMatch, in: app, "the walk ends")
             }
             AuditRules.settle(app)
             _ = try AuditRules.steadyAudit(app, prefix: prefix, screen: "Abilities-\(screen)", tabBar: AuditRules.tabBarFrame(app),

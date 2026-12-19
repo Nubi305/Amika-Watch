@@ -193,13 +193,11 @@ struct AgentToolsScreen: View {
     var body: some View {
         Form {
             Section {
-                Button {
+                // The app's own button (its colours pass the audit in light and dark); `.borderedProminent` failed
+                // contrast in dark (Compile 50505447884).
+                AmikaButton(walking ? "Turning on everything…" : "Turn on everything") {
                     Task { await turnOnEverything() }
-                } label: {
-                    Text(walking ? "Turning on everything…" : "Turn on everything")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
                 .disabled(walking)
                 .accessibilityIdentifier("abilities.turnOnEverything")
                 ForEach(PhonePermission.allCases) { permission in
@@ -266,6 +264,8 @@ struct AgentToolsScreen: View {
             if let answer = walk.answers[permission] {
                 Text(answer.line(permission))
                     .fixedSize(horizontal: false, vertical: true)
+                    // "Allowed." alone was "not human-readable" to the audit (Compile 50505447884): it says whose.
+                    .accessibilityLabel("\(permission.title): \(answer.line(permission))")
                     .accessibilityIdentifier("abilities.result.\(permission.rawValue)")
                 if answer.opensSettings {
                     Button("Open Settings") {
