@@ -81,3 +81,36 @@ BargeIn's 1.0 s continuous-speech confirm resets at each comma pause. On the ech
 LocalVQE commit cf5bac96 (github.com/localai-org/LocalVQE) builds with cmake from its ggml folder after `git submodule update --init --depth 1`; it needs libsndfile1-dev. Pinned weights: LocalAI-io/LocalVQE revision 29ca38495cba9d6393a92a4dd890f28dd81f758d, localvqe-v1.4-aec-200K-f32.gguf and localvqe-v1.4-aec-2.7K-f32.gguf. Speed: about 3.5 s wall per 7.9 s clip on a 4-core Linux container, model load included.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L1426 tool","e1102fb4:L1431 agent","e1102fb4:L1443 tool","e1102fb4:L1509 agent"],"by":["claude-code"]} -->
+
+## D-4005 Watch's own end waits for the iPhone to judge a turn (turn_judged)
+Decision: the Watch keeps its 1.5 s end unless the iPhone sends `turn_judged` for that turn; then the Watch's end is the 2 s cap (TurnEnd.silenceCap).
+Why: review-53 MUST 1. Without the message the Watch's 1.5 s end cut turns the iPhone's end-of-turn judge was still holding open.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2323 agent","e1102fb4:L2336 agent","e1102fb4:L2408 tool"],"by":["claude-code"]} -->
+
+## D-4006 Option (c): end by the words heard at the 0.5 s guess (ThoughtEnd), candidate
+Decision: for an unjudged turn that hears words, the iPhone ends the turn after 1.5 s of quiet when the words at the 0.5 s guess read as finished, and after 2.0 s when they stop mid-thought (ThoughtEnd.endAfter(heard:)). Candidate, not pushed.
+Why: the lead's decision rule (fewest cuts on held-out, no finished Talk cut, median voice start no more than +0.2 s over 1.836 s). Held-out mid-thought cuts: 6 with (c), against 14 at 1.5 s. Voice median 1.832 s with (c).
+Rejected: fixed 2.0 s (1 held-out cut, but voice median 2.33 s fails the +0.2 s bar); fixed 1.5 s (14 held-out cuts).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2274 agent","e1102fb4:L2720 tool","e1102fb4:L2729 agent"],"by":["claude-code"]} -->
+
+## F-tests-4000 Swift #expect cannot take a mutating call; a new enum case breaks exhaustive switches in tests
+Tried: #expect(end.feed(...)) (unverified) and #expect(t.words(...)) (unverified) on mutating members. Error: 'cannot use mutating member on immutable value: '$0' is immutable'. Fix: assign to a let first, then #expect. Adding `.hear` to PhoneSpeechEnd.Step broke TurnEndTests.swift:159 with 'switch must be exhaustive'; fixed by adding a `case .hear` branch.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2670 tool","e1102fb4:L2678 agent","e1102fb4:L2686 tool","e1102fb4:L2694 agent"],"by":["claude-code"]} -->
+
+## F-voice-turns-4003 Smart Turn's Core ML build is pending, so the judge is off on device
+`smart_turn` in PhoneModels/phone_models.json reads 'Smart Turn v3.2 (end of turn; Core ML build pending)'; PhoneTurnJudge's `isReady` is false on a device, so no end-of-turn judgment runs there today.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2279 agent","e1102fb4:L2288 agent"],"by":["claude-code"]} -->
+
+## F-voice-turns-4004 Smart Turn threshold sweep on held-out and main sets
+On the main set, P(done) above 0.95 cuts 4 finished Talks (all bm_george). On the held-out set, above 0.98 cuts one finished Talk (hfin-10-bm_lewis), and above 0.99 cuts none but its median voice start is 2.329 s, so the higher threshold buys no earlier voice.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2578 agent","e1102fb4:L2583 tool"],"by":["claude-code"]} -->
+
+## F-voice-turns-4005 Pause-set held-out tooling and commands
+python tools/pause_set.py make DIR --held-out (unverified) builds the 96-Talk held-out set (eight stock voices the main set never uses; pauses 0.3 to 1.6 s). heard DIR (unverified) transcribes each pause at the 0.5 s guess (heard.json). `listen` and `turns` run Silero and Smart Turn. Main set: 336 pauses heard, ears median 1.06 s on a loaded CPU; held-out: 144 pauses, ears median 0.536 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2467 agent","e1102fb4:L2478 agent","e1102fb4:L2511 agent","e1102fb4:L2518 agent","e1102fb4:L2555 agent","e1102fb4:L2556 tool"],"by":["claude-code"]} -->
