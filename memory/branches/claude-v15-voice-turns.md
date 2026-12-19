@@ -16,3 +16,17 @@ Linux, this container, pause set of 224 Talks (Kokoro stock voices). End of turn
 pipecat-ai/smart-turn-v3@f766f81d has only ONNX files (v3.0, v3.1/v3.2 cpu int8 8.68 MB and gpu fp32 32.4 MB). The phone-ship entry smart_turn is pending; PhoneTurnJudge (Core ML, input_features of 80 mels by 800 frames) stays off and the iPhone keeps the 1.5 s end until a Core ML file is filled in. Echo (voice-turns item 3) not done: the Watch's mic engine (AudioManager.swift MicRecorder) and her player (AudioManager.swift, its own AVAudioEngine and AVAudioPlayerNode) are separate engines, so Apple's voice processing has no reference for her voice there; merging them needs the macOS simulator.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4000 Voice-turns: end of turn by meaning ends the turn at Smart Turn P(done) above 0.982
+Decision: when Smart Turn v3.2 gives P(done) above 0.982 at a 0.2 s pause, the turn ends at once; otherwise the 2 s silence cap ends it. Shipped as TurnEnd.doneAbove (unverified) = 0.982.
+Why: at pipecat's default 0.5, 42 of 224 Talks were cut inside his pause (1 early). At 0.982 the judge gave 4 cuts, 0 early, and his last word to her ears median 0.477 s against the 0.744 s bar. The threshold was swept on the tune voices (am_michael, am_adam) and checked on the held voices (bm_george, bf_emma).
+Rejected: 0.5 (pipecat default: 42 cuts, 1 early); 0.9 (24 cuts). 0.99 gave 0 cuts and 0 early but her voice median 2.335 s. Why 0.982 over 0.99 is not stated in the transcript.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L380 agent","e1102fb4:L386 agent","e1102fb4:L390 tool","e1102fb4:L395 agent","e1102fb4:L424 agent","e1102fb4:L539 tool"],"by":["claude-code"]} -->
+
+## D-4001 Voice-turns: the Watch's own end is the 2 s cap; the iPhone ends the turn
+Decision: the Watch's recorder VoiceActivity takes `endAfter` = `TurnEnd.silenceCap` (2 s). The iPhone sends speech_ended by meaning, or after 1.5 s when there is no Smart Turn model.
+Why: the Watch's own 1.5 s end cut pauses the iPhone had kept open (code comment in AudioManager.swift: 'so it never cuts a pause the iPhone kept open').
+Rejected: keeping the Watch's 1.5 s end.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L582 agent"],"by":["claude-code"]} -->
