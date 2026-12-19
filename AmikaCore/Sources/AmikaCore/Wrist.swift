@@ -97,6 +97,11 @@ public struct ReminderNotification: Sendable, Equatable {
     public var body: String
     /// remind-me: what they booked is time-sensitive (never critical); the rest stays active.
     public var interruption: NotificationInterruption = .active
+
+    /// research idea #7: the app books her recaps and dates with it (the proactive gate gives the level).
+    public init(identifier: String, fireDate: Date, title: String, body: String, interruption: NotificationInterruption = .active) {
+        (self.identifier, self.fireDate, self.title, self.body, self.interruption) = (identifier, fireDate, title, body, interruption)
+    }
 }
 
 public enum ReminderDevice: String, Sendable, Equatable { case watch, phone }

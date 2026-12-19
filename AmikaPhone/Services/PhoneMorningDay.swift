@@ -34,8 +34,14 @@ enum PhoneMorningDay {
         return facts
     }
 
+    /// research idea #7: the recap's calendar section, read the same way (never a prompt): off when it may not read.
+    static func events(from start: Date, to end: Date) -> RecapRead<[CalendarEvent]> {
+        guard AgentHands.readsCalendar(.calendar, policy: PhoneSoul.policy()), calendar.access == .granted else { return .off }
+        return .read(calendar.events(from: start, to: end))
+    }
+
     /// The day's weather in °C, or nil: location not already allowed, no fix, no answer in time.
-    private static func weather(on day: Date) async -> MorningWeather? {
+    static func weather(on day: Date) async -> MorningWeather? {
         switch CLLocationManager().authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways: break
         default: return nil  // never a prompt from her morning line

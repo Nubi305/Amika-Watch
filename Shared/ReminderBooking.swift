@@ -54,7 +54,12 @@ enum ReminderBooking {
         content.threadIdentifier = ReminderPlan.threadIdentifier
         // remind-me: what they booked is time-sensitive, never critical (shown as active without the paid-only
         // entitlement, F-hourly-01)
-        content.interruptionLevel = note.interruption == .timeSensitive ? .timeSensitive : .active
+        // research idea #7: a recap is passive (no sound, no lit screen), from the proactive gate's level
+        switch note.interruption {
+        case .timeSensitive: content.interruptionLevel = .timeSensitive
+        case .passive: content.interruptionLevel = .passive
+        default: content.interruptionLevel = .active
+        }
         // Ways in: a tap opens the reminder's place (AmikaCore AmikaLinks.booked, read by NotificationRouter).
         var info = [NotificationRouter.deepLinkKey: AmikaLinks.booked(identifier: note.identifier).string]
         if let tag {

@@ -6,6 +6,19 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her evening and weekly recap (docs/research/REPO_SWEEP_2026-12.md, idea #7)
+- An evening recap at 20:30 and a weekly one on Sundays at 18:00 (local wall clock), each switchable in Settings >
+  Moments, built from sections they switch on and off: tomorrow's calendar (the next week's, weekly), their
+  reminders done and still waiting, a health summary (off until they turn it on, and only with AGENT.md's
+  health.read set to run: a recap never asks iOS for access) and tomorrow's weather. A section whose source failed
+  is left out and the rest still go; with nothing to say there is no recap. Each health number names its source
+  ("8,214 steps today (iPhone)"). Fixed templates, no model. Through the proactive gate, passive (no sound).
+- Her morning line moves earlier when they are up: when last night's sleep data has arrived (read on the next return
+  to the front or background refresh), or when a Shortcuts automation on waking or a Focus ending runs "I'm Up".
+  Only earlier on the same day, never before 4 a.m., and through the gate again.
+- Not measured: when iOS runs the background refresh or the automation, the recap and the moved morning on a real
+  iPhone, and HealthKit's source names on a device.
+
 ### Reminders that land: four strengths (docs/research/REPO_SWEEP_2026-12.md, idea #3)
 - A reminder's strength comes from the person's own words, and the strength words are taken out of what she reminds
   them of. Gentle (plain words): her notification with Done and the snoozes. Firm ("with a countdown"): a Live

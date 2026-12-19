@@ -1,0 +1,123 @@
+// NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
+//
+// Her evening and weekly recap (research idea #7; AmikaCore Recap builds the words). Each section reads only from what
+// is on, and never asks iOS for anything: the calendar (Settings' Calendar switch, AGENT.md's calendar read, iOS
+// already allowing it), her reminders (the hands' ledger and the needs-you list), the health summary (its own switch,
+// off by default, and AGENT.md's health.read set to run: never "ask" from a recap) and the weather (Settings' Weather
+// switch, location already allowed). A source that fails is left out. Booked ahead, written again on each return to
+// the front and at the background refresh (the same id replaces it), through the proactive gate, passive.
+import Foundation
+import UserNotifications
+import AmikaCore
+
+@MainActor
+enum PhoneRecap {
+    /// Books (or takes back) each recap's next ring.
+    static func plan(settings: AmikaSettings, now: Date = Date()) async {
+        var cal = Calendar.current
+        cal.timeZone = .current
+        let center = UNUserNotificationCenter.current()
+        for kind in RecapKind.allCases {
+            let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("amika-recap-\(kind.rawValue)-") }
+            guard kind.enabled(UserDefaults.standard.object(forKey: kind.switchKey) as? Bool),
+                  let ring = Recap.next(kind, after: now, calendar: cal) else {
+                center.removePendingNotificationRequests(withIdentifiers: pending)
+                PhoneProactive.forget(pending)
+                continue
+            }
+            let inputs = await read(kind, ring: ring, settings: settings, cal: cal)
+            let on: (RecapSection) -> Bool = { $0.enabled(UserDefaults.standard.object(forKey: $0.switchKey) as? Bool) }
+            guard let recap = Recap.build(kind, at: ring, on: on, inputs: inputs, calendar: cal) else {
+                center.removePendingNotificationRequests(withIdentifiers: pending)
+                PhoneProactive.forget(pending)
+                continue
+            }
+            let item = ProactiveItem.recap(kind, text: recap.text, at: ring)
+            let stale = pending.filter { $0 != item.id }
+            center.removePendingNotificationRequests(withIdentifiers: stale)
+            PhoneProactive.forget(stale)
+            let verdict = PhoneProactive.admit(item, settings: settings,
+                                               careEpisode: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now))
+            guard case .pass(_, let level, _) = verdict.decision else {
+                center.removePendingNotificationRequests(withIdentifiers: [item.id])
+                continue
+            }
+            var note = ReminderNotification(identifier: item.id, fireDate: ring, title: "Amika", body: recap.text)
+            note.interruption = level
+            note.body = LockScreenWords.body(recap.text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
+            ReminderBooking.book(note)
+            if !recap.failed.isEmpty {
+                AmikaLog.app.info("recap: \(recap.failed.count, privacy: .public) source(s) left out")  // no words
+            }
+        }
+    }
+
+    /// Delete All: the recaps booked go (their notifications go with the rest of the wipe too).
+    static func wipe() async {
+        let center = UNUserNotificationCenter.current()
+        let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("amika-recap-") }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    // MARK: - The sections' sources
+
+    private static func read(_ kind: RecapKind, ring: Date, settings: AmikaSettings, cal: Calendar) async -> RecapInputs {
+        let policy = PhoneSoul.policy()
+        let on: (RecapSection) -> Bool = { $0.enabled(UserDefaults.standard.object(forKey: $0.switchKey) as? Bool) }
+        var inputs = RecapInputs()
+        let day = cal.startOfDay(for: ring)
+        let start = kind == .evening ? day : (cal.date(byAdding: .day, value: -6, to: day) ?? day)
+        if on(.calendar), settings.calendarContext {
+            let ahead = cal.date(byAdding: .day, value: kind == .evening ? 2 : 8, to: day) ?? ring
+            inputs.calendar = PhoneMorningDay.events(from: ring, to: ahead)
+        }
+        if on(.reminders), policy.gate("reminders") == .run {
+            let fired = PhoneHands.shared.firedReminders(now: ring).filter { $0.fireAt >= start.timeIntervalSince1970 }
+            let dueYet = PhoneHands.shared.ledger.items.filter {
+                $0.kind == .reminder && $0.fireAt >= start.timeIntervalSince1970 && $0.fireAt <= ring.timeIntervalSince1970
+            }
+            inputs.reminders = .read((fired + dueYet.filter { b in !fired.contains { $0.id == b.id } }).map {
+                RecapReminder(text: $0.text, done: PhoneNeedsYou.shared.closedReminder($0.id) || ReminderTapStore.isDone($0.id))
+            })
+        }
+        if on(.health), policy.gate("health.read") == .run {
+            inputs.health = await PhoneHealth.recap(from: start, to: ring, days: kind == .evening ? 1 : 7)
+        }
+        if kind == .evening, on(.weather), settings.weatherContext, policy.gate("weather") == .run {
+            let tomorrow = cal.date(byAdding: .day, value: 1, to: day) ?? ring
+            inputs.weather = (await PhoneMorningDay.weather(on: tomorrow)).map { .read($0) } ?? .failed
+        }
+        return inputs
+    }
+}
+
+/// Her morning line when they are up (AmikaCore MorningTrigger): the sleep data arriving, or "I'm up" from a wake-up or
+/// Focus automation in Shortcuts. The morning booked today moves earlier (the same id), through the gate again.
+@MainActor
+enum PhoneMorningTrigger {
+    static func happened(_ event: MorningTrigger.Event, settings: AmikaSettings, now: Date = Date()) async {
+        var cal = Calendar.current
+        cal.timeZone = .current
+        let id = SpeaksFirstPlan.identifier(.morning, on: now, calendar: cal)
+        let center = UNUserNotificationCenter.current()
+        guard let request = await center.pendingNotificationRequests().first(where: { $0.identifier == id }),
+              let trigger = request.trigger as? UNCalendarNotificationTrigger, let fixed = trigger.nextTriggerDate(),
+              let ring = MorningTrigger.moved(fixed: fixed, by: event, now: now, calendar: cal) else { return }
+        let item = ProactiveItem(id: id, kind: .morning, topic: "morning", text: request.content.body, at: ring, need: .normal)
+        let verdict = PhoneProactive.admit(item, settings: settings,
+                                           careEpisode: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now))
+        guard verdict.passes else { return }  // held: it stays at its fixed time, where the gate let it through before
+        let moved = UNTimeIntervalNotificationTrigger(timeInterval: max(1, ring.timeIntervalSince(now)), repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: id, content: request.content, trigger: moved))
+        AmikaLog.app.info("morning moved to their waking")
+    }
+
+    /// On each return to the front and at the background refresh: last night's sleep, once it has arrived from the
+    /// Watch, moves the morning (only with the health summary on and AGENT.md's health.read set to run).
+    static func checkSleep(settings: AmikaSettings, now: Date = Date()) async {
+        guard RecapSection.health.enabled(UserDefaults.standard.object(forKey: RecapSection.health.switchKey) as? Bool),
+              PhoneSoul.policy().gate("health.read") == .run,
+              let ended = await PhoneHealth.lastSleepEnd(before: now) else { return }
+        await happened(.sleepEnded(ended), settings: settings, now: now)
+    }
+}

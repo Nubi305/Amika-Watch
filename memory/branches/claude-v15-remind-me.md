@@ -134,3 +134,9 @@ Strength read from the person's words (ReminderStrength.read): gentle default; f
 Why: Lead's round 2 item 2 (repo sweep idea #3)
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3709 Round 2 item 3: evening and weekly recap from sections; morning on waking
+AmikaCore Recap: evening 20:30 daily, weekly Sunday 18:00; sections calendar/reminders/health/weather (health off by default and only with health.read = run, never prompts); RecapRead .read/.failed/.off so a failed source is left out; each health number has its source label; passive through the gate (ProactiveItem.recap, recurring). MorningTrigger.moved: sleep end + 10 min or 'I'm Up' intent, only earlier the same day, not before 4 a.m. Sleep is read on foreground and app refresh (no HealthKit background-delivery entitlement: free Apple ID, D-005).
+Why: Lead's round 2 item 3 (repo sweep idea #7)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

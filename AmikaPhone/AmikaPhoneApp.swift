@@ -91,6 +91,10 @@ struct AmikaPhoneApp: App {
                 }
                 Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
                 Task { await PhoneLeaveTime.refresh(settings: model.settings) }  // remind-me item 3: leave-time nudges
+                Task {  // research idea #7: her recaps written for their next ring; last night's sleep moves the morning
+                    await PhoneMorningTrigger.checkSleep(settings: model.settings)
+                    await PhoneRecap.plan(settings: model.settings)
+                }
                 Task {  // research idea #3: Lock Screen taps answered, firm countdowns now within reach started
                     await PhoneReminderCountdown.answerTaps()
                     PhoneReminderCountdown.catchUp()
@@ -104,6 +108,9 @@ struct AmikaPhoneApp: App {
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()
             await AlertsFetcher.shared.fetch()  // v1.5 alerts: the hourly wake fetches queued alerts too
+            // research idea #7: the sleep data that arrived meanwhile moves the morning; the recaps are written again
+            await PhoneMorningTrigger.checkSleep(settings: model.settings)
+            await PhoneRecap.plan(settings: model.settings)
         }
         // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
         .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {

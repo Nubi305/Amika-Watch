@@ -47,6 +47,13 @@ struct MomentsSettingsSection: View {
     @AppStorage(HerReminder.wordsKey) private var reminderWords: String?
     /// remind-me item 4: "She asks how your errands went" (on by default; off takes back an ask already booked).
     @AppStorage(HowItWent.switchKey) private var asksHowItWent = HowItWent.enabledDefault
+    /// research idea #7: her evening and weekly recaps, and their sections (the health summary off by default).
+    @AppStorage(RecapKind.evening.switchKey) private var eveningRecap = RecapKind.enabledDefault
+    @AppStorage(RecapKind.weekly.switchKey) private var weeklyRecap = RecapKind.enabledDefault
+    @AppStorage(RecapSection.calendar.switchKey) private var recapCalendar = RecapSection.calendar.defaultOn
+    @AppStorage(RecapSection.reminders.switchKey) private var recapReminders = RecapSection.reminders.defaultOn
+    @AppStorage(RecapSection.health.switchKey) private var recapHealth = RecapSection.health.defaultOn
+    @AppStorage(RecapSection.weather.switchKey) private var recapWeather = RecapSection.weather.defaultOn
     /// iOS's Show Previews is "Never" (read when the section shows): the switch's default.
     @State private var iosHidesPreviews = false
 
@@ -67,6 +74,20 @@ struct MomentsSettingsSection: View {
                 .accessibilityIdentifier("herReminderWordsToggle")
             Toggle(HowItWent.switchTitle, isOn: $asksHowItWent)
                 .accessibilityIdentifier("asksHowItWentToggle")
+            Toggle(RecapKind.evening.switchTitle, isOn: $eveningRecap)
+                .accessibilityIdentifier("eveningRecapToggle")
+            Toggle(RecapKind.weekly.switchTitle, isOn: $weeklyRecap)
+                .accessibilityIdentifier("weeklyRecapToggle")
+            if eveningRecap || weeklyRecap {
+                Toggle("Recap: \(RecapSection.calendar.title)", isOn: $recapCalendar)
+                    .accessibilityIdentifier("recapCalendarToggle")
+                Toggle("Recap: \(RecapSection.reminders.title)", isOn: $recapReminders)
+                    .accessibilityIdentifier("recapRemindersToggle")
+                Toggle("Recap: \(RecapSection.health.title)", isOn: $recapHealth)
+                    .accessibilityIdentifier("recapHealthToggle")
+                Toggle("Recap: \(RecapSection.weather.title)", isOn: $recapWeather)
+                    .accessibilityIdentifier("recapWeatherToggle")
+            }
             Toggle("Heart check-in", isOn: $model.settings.momentStress)
                 .accessibilityIdentifier("momentStressToggle")
             Toggle("Bedtime wind-down", isOn: $model.settings.momentBedtime)
@@ -83,6 +104,9 @@ struct MomentsSettingsSection: View {
             iosHidesPreviews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting == .never
         }
         .onChange(of: keepWordsOff) { Task { await PhoneHands.shared.rewritePending() } }
+        .onChange(of: [eveningRecap, weeklyRecap, recapCalendar, recapReminders, recapHealth, recapWeather]) {
+            Task { await PhoneRecap.plan(settings: model.settings) }  // research idea #7: booked or taken back now
+        }
         .onChange(of: asksHowItWent) { _, on in
             guard !on else { return }
             let book = SpeaksFirstPhone.book, now = Date()
