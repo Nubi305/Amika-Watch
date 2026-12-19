@@ -92,4 +92,18 @@ public actor SpeechStartDetector {
         state = result.state
         return result.event?.kind == .speechStart
     }
+
+    /// voice-turns barge-in: true when speech starts in this chunk, false when it ends, nil when neither (Silero's
+    /// smoothed speech flag, so a short dip between words is not an end).
+    public func speechEvent(_ chunk: [Float]) async throws -> Bool? {
+        let current: VadStreamState
+        if let state { current = state } else { current = await vad.makeStreamState() }
+        let result = try await vad.processStreamingChunk(chunk, state: current)
+        state = result.state
+        switch result.event?.kind {
+        case .speechStart: return true
+        case .speechEnd: return false
+        case nil: return nil
+        }
+    }
 }

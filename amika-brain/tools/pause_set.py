@@ -163,6 +163,57 @@ def make(folder: Path, speak=None) -> dict[str, Any]:
     return manifest
 
 
+# ------------------------------------------------------------------------------------------------ turns
+SLICE_S = 0.05  # PhoneSpeechEnd.slice: the iPhone reads the Watch's audio in these
+VOICE_PEAK = 1_500  # VoiceActivity.voicePeak
+ASK_AFTER_S = 0.2  # TurnEnd.askAfter: Smart Turn is asked once per pause this long
+
+
+def pauses(pcm: np.ndarray) -> list[int]:
+    """The slice indices where TurnEnd asks: once per pause after voice, at its 0.2 s of quiet (the 4th quiet slice),
+    as AmikaCore's TurnEnd reads the same slices. Asks past the turn's end are harmless: the replay looks up only
+    the ones it makes."""
+    step = int(RATE * SLICE_S)
+    need = round(ASK_AFTER_S / SLICE_S)
+    out, heard, quiet = [], False, 0
+    for i in range(len(pcm) // step + (1 if len(pcm) % step else 0)):
+        piece = pcm[i * step:(i + 1) * step]
+        if int(np.max(np.abs(piece.astype(np.int32)))) > VOICE_PEAK:
+            heard, quiet = True, 0
+            continue
+        if heard:
+            quiet += 1
+            if quiet == need:
+                out.append(i)
+    return out
+
+
+def turns(folder: Path, model=None) -> dict[str, Any]:
+    """Smart Turn's P(done) at every pause TurnEnd asks at, on the turn's audio from its start to that slice's end:
+    DIR/smart_turn.json for the replay, with the model's time per call."""
+    from amika_brain import smart_turn
+
+    model = model or smart_turn.SmartTurn()
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    step = int(RATE * SLICE_S)
+    out: dict[str, Any] = {"model": f"{smart_turn.REPO}@{smart_turn.REV}/{smart_turn.FILE}", "done_above": smart_turn.DONE_ABOVE,
+                           "slice_s": SLICE_S, "talks": {}}
+    times = []
+    for talk in manifest["talks"]:
+        pcm = np.frombuffer((folder / f"{talk['name']}.pcm").read_bytes(), dtype="<i2")
+        asks = []
+        for i in pauses(pcm):
+            p = model.probability(pcm[: (i + 1) * step].astype(np.float32) / 32_768.0)
+            times.append(model.last_s)
+            asks.append({"slice": i, "p": round(p, 4), "model_s": round(model.last_s, 4)})
+        out["talks"][talk["name"]] = asks
+    out["calls"] = len(times)
+    out["model_median_s"] = _med(times)
+    out["model_p90_s"] = round(float(np.percentile(times, 90)), 4) if times else None
+    (folder / "smart_turn.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ judge
 def wav(pcm: bytes) -> bytes:
     out = io.BytesIO()
@@ -178,7 +229,8 @@ def _words(text: str) -> list[str]:
     return [w for w in "".join(c.lower() if c.isalnum() or c.isspace() else " " for c in text).split()]
 
 
-def judge(manifest: dict[str, Any], replay: dict[str, Any], ear=None, pcm_of=None) -> dict[str, Any]:
+def judge(manifest: dict[str, Any], replay: dict[str, Any], ear=None, pcm_of=None, ahead_bar: float = 0.7,
+          cut_bar: Optional[int] = None) -> dict[str, Any]:
     """The bars from the manifest (the truth), swift.json (what the shipped logic did) and, with `ear`, her ears."""
     by_name = {r["name"]: r for r in replay["talks"]}
     rows = []
@@ -195,7 +247,9 @@ def judge(manifest: dict[str, Any], replay: dict[str, Any], ear=None, pcm_of=Non
                "final_s": got["final_s"], "starts": len(started), "drops": sum(a["kind"] == "drop" for a in acts),
                "confirmed": confirm is not None, "whole": any(a["kind"] == "sendWhole" for a in acts),
                "ears_at_s": held["at_s"] if held else None,
-               "ahead_s": round(held["at_s"] - talk["speech_end_s"], 3) if held else None,
+               # her ears start on the held clip, or on the whole clip when it comes (sendWhole): voice-turns ends
+               # some turns sooner than any provisional start, so those count too (listen-ahead's had none)
+               "ahead_s": round((held["at_s"] if held else got["final_s"]) - talk["speech_end_s"], 3),
                "before_s": round(got["final_s"] - talk["speech_end_s"], 3),
                # the Watch's own end (1.5 s of quiet) came inside his pause: today's rule cut him off, old and new alike
                "cut_as_before": got["final_s"] < talk["speech_end_s"],
@@ -220,7 +274,7 @@ def judge(manifest: dict[str, Any], replay: dict[str, Any], ear=None, pcm_of=Non
             if held:
                 row["same_words"] = _words(row["heard_ahead"]) == _words(row["heard_whole"])
         rows.append(row)
-    return {"rows": rows, **summary(rows)}
+    return {"rows": rows, **summary(rows, ahead_bar, cut_bar)}
 
 
 def _heard_end(talk: dict[str, Any], final_s: float) -> float:
@@ -234,7 +288,7 @@ def _med(values) -> Optional[float]:
     return round(statistics.median(got), 3) if got else None
 
 
-def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def summary(rows: list[dict[str, Any]], ahead_bar: float = 0.7, cut_bar: Optional[int] = None) -> dict[str, Any]:
     fin = [r for r in rows if r["kind"] == "finished"]
     mid = [r for r in rows if r["kind"] == "mid"]
     talks_n = len(rows) or 1
@@ -255,7 +309,10 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "same_words": sum(1 for r in rows if r.get("same_words")) if any("same_words" in r for r in rows) else None,
         "compared": sum(1 for r in rows if "same_words" in r),
     }
-    out["bar_ahead"] = None if ahead is None else ahead <= 0.7
+    out["ahead_bar_s"] = ahead_bar
+    out["bar_ahead"] = None if ahead is None else ahead <= ahead_bar + 1e-9
+    out["cut_bar"] = cut_bar
+    out["bar_cut"] = None if cut_bar is None else out["cut_as_before"] <= cut_bar
     out["bar_early"] = out["early"] == 0
     return out
 
@@ -265,16 +322,20 @@ def report(out: dict[str, Any], label: str = "") -> str:
         return "not measured" if v is None else str(v)
 
     verdict = {True: "met", False: "missed", None: "not measured"}
+    cut_bar_text = "" if out.get("cut_bar") is None else f" (bar <= {out['cut_bar']})"
+    cut_verdict = "" if out.get("cut_bar") is None else f": {verdict[out['bar_cut']]}"
     lines = [f"## Listen-ahead pause set{(' (' + label + ')') if label else ''}", "",
              f"{out['finished']} finished Talks and {out['mid']} with a pause mid-thought (0.4 to 1.4 s); Kokoro stock "
              "voices, room noise. The shipped VoiceActivity and SpeculativeTurn (swift test), her ears on each clip.", "",
              "| measure | value |", "|---|---|",
-             f"| his last word to her ears, median (bar <= 0.7 s) | {n(out['ahead_median_s'])} s: {verdict[out['bar_ahead']]} |",
+             f"| his last word to her ears, median (bar <= {out.get('ahead_bar_s', 0.7)} s) | {n(out['ahead_median_s'])} s: "
+             f"{verdict[out['bar_ahead']]} |",
              f"| ... worst | {n(out['ahead_worst_s'])} s |",
-             f"| ... as before (the Watch's confirmed end), median | {n(out['before_median_s'])} s |",
+             f"| ... to the confirmed end (her voice may start), median | {n(out['before_median_s'])} s |",
              f"| finished Talks confirmed from the provisional start | {out['finished_confirmed']} of {out['finished']} |",
              f"| her voice would start early or over him (bar 0) | {out['early']}: {verdict[out['bar_early']]} |",
-             f"| cut off by the Watch's own 1.5 s end, old and new alike (not listen-ahead's) | {out['cut_as_before']} |",
+             f"| cut off inside his pause (the turn ended before his last word){cut_bar_text} | {out['cut_as_before']}"
+             f"{cut_verdict} |",
              f"| provisional starts per 100 Talks | {out['starts_per_100']} |",
              f"| dropped (he went on) per 100 Talks | {out['drops_per_100']} |",
              f"| her ears on dropped clips, seconds per 100 Talks | {n(out['wasted_ears_s_per_100'])} |",
@@ -296,20 +357,30 @@ def main(argv: Optional[list[str]] = None) -> int:
     j.add_argument("--label", default="")
     j.add_argument("--summary")
     j.add_argument("--json")
+    j.add_argument("--replay", default="swift.json", help="the replay's file in DIR: swift.json (today's turn end) or "
+                   "swift-turns.json (end of turn by meaning)")
+    j.add_argument("--ahead-bar", type=float, default=0.7)
+    j.add_argument("--cut-bar", type=int, default=None)
+    t = sub.add_parser("turns")
+    t.add_argument("folder")
     args = parser.parse_args(argv)
     folder = Path(args.folder)
     if args.what == "make":
         got = make(folder)
         print(f"{len(got['talks'])} Talks in {folder}")
         return 0
+    if args.what == "turns":
+        got = turns(folder)
+        print(f"Smart Turn asked {got['calls']} times; model median {got['model_median_s']} s, p90 {got['model_p90_s']} s")
+        return 0
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    replay = json.loads((folder / "swift.json").read_text(encoding="utf-8"))
+    replay = json.loads((folder / args.replay).read_text(encoding="utf-8"))
     ear = None
     if args.ear:
         from amika_brain.ears import Ear
 
         ear = Ear(args.ear)
-    out = judge(manifest, replay, ear, lambda name: (folder / f"{name}.pcm").read_bytes())
+    out = judge(manifest, replay, ear, lambda name: (folder / f"{name}.pcm").read_bytes(), args.ahead_bar, args.cut_bar)
     text = report(out, args.label)
     print(text)
     if args.summary:
@@ -317,7 +388,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             f.write(text + "\n")
     if args.json:
         Path(args.json).write_text(json.dumps(out, indent=1), encoding="utf-8")
-    return 0 if out["bar_early"] else 3
+    return 0 if out["bar_early"] and out["bar_cut"] is not False else 3
 
 
 if __name__ == "__main__":

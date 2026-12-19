@@ -30,13 +30,18 @@ public struct VoiceActivity: Sendable, Equatable {
     public let startedAt: TimeInterval
     /// The provisional end's silence; `pauseToGuess` unless a measurement sets another.
     public let guessAfter: TimeInterval
+    /// The quiet that ends speech here; `silenceToEnd` unless another decides first. The Watch's recorder uses
+    /// TurnEnd.silenceCap (voice-turns): the iPhone judges the end by meaning and tells it (`speech_ended`).
+    public let endAfter: TimeInterval
     public private(set) var heardVoice = false
     private var lastVoiceAt: TimeInterval
     private var guessedThisPause = false
 
-    public init(startedAt: TimeInterval, guessAfter: TimeInterval = VoiceActivity.pauseToGuess) {
+    public init(startedAt: TimeInterval, guessAfter: TimeInterval = VoiceActivity.pauseToGuess,
+                endAfter: TimeInterval = VoiceActivity.silenceToEnd) {
         self.startedAt = startedAt
         self.guessAfter = guessAfter
+        self.endAfter = endAfter
         lastVoiceAt = startedAt
     }
 
@@ -72,7 +77,7 @@ public struct VoiceActivity: Sendable, Equatable {
             guessedThisPause = true
             guessed = true
         }
-        if heardVoice, time - lastVoiceAt >= Self.silenceToEnd {
+        if heardVoice, time - lastVoiceAt >= endAfter {
             heardVoice = false
             guessedThisPause = false
             return Reading(level: level, speechEnded: true, pauseGuessed: guessed)
@@ -97,38 +102,87 @@ public struct VoiceActivity: Sendable, Equatable {
 
 /// The iPhone's view of one Watch turn's audio: tells the Watch, once, that the speaker has stopped. Chunks are fed in
 /// index order (a gap waits for the missing chunk); time is audio time, so the answer doesn't depend on delivery speed.
+/// Unjudged (no end-of-turn model on this phone): after 1.5 s of quiet, as before. Judged (voice-turns): TurnEnd asks
+/// at each 0.2 s pause (`Step.ask` with the turn's last 8 s), and the answer (`verdict`) or the 2 s cap ends it.
 public struct PhoneSpeechEnd: Sendable, Equatable {
     /// Audio time is cut into slices this long, so a 0.2 s WC chunk gives several readings.
     public static let slice: TimeInterval = 0.05
+    /// The judge hears at most this much of the turn, its end (Smart Turn's 8 s window).
+    public static let judgeWindow: TimeInterval = 8
 
-    private var activity = VoiceActivity(startedAt: 0)
+    public enum Step: Sendable, Equatable {
+        /// Ask the end-of-turn model about this audio (16-bit PCM at `sampleRate`, the turn's last 8 s), then call
+        /// `verdict(pause:probability:)`.
+        case ask(pause: Int, pcm: Data, sampleRate: Int)
+        /// Tell the Watch now (`speech_ended`); once per turn.
+        case announce(byMeaning: Bool)
+    }
+
+    private var turnEnd: TurnEnd
     private var nextIndex = 0
     private var waiting: [Int: Data] = [:]
     private var audioTime: TimeInterval = 0
+    /// The turn's audio so far, its last `judgeWindow` only (judged turns).
+    private var heard = Data()
     public private(set) var announced = false
 
-    public init() {}
+    public init(judged: Bool = false, doneAbove: Double = TurnEnd.doneAbove) {
+        turnEnd = TurnEnd(judged: judged, doneAbove: doneAbove)
+    }
 
-    /// Returns true exactly once: when speech has ended in the audio received so far.
+    public var judged: Bool { turnEnd.judged }
+
+    /// Returns true exactly once: when speech has ended in the audio received so far (the unjudged rule; a judged
+    /// turn's asks are dropped here, so use `steps`).
     public mutating func add(index: Int, data: Data, sampleRate: Int = AudioFormat.uploadSampleRate) -> Bool {
-        guard !announced, index >= nextIndex else { return false }
+        steps(index: index, data: data, sampleRate: sampleRate).contains { if case .announce = $0 { true } else { false } }
+    }
+
+    /// One Watch chunk (any order). `herVoicePlaying`: her voice is playing now, so nothing is asked.
+    public mutating func steps(index: Int, data: Data, sampleRate: Int = AudioFormat.uploadSampleRate,
+                               herVoicePlaying: Bool = false) -> [Step] {
+        guard !announced, index >= nextIndex else { return [] }
         waiting[index] = data
+        var out: [Step] = []
+        let bytesPerSlice = Int(Double(sampleRate) * Self.slice) * 2
+        let keep = Int(Double(sampleRate) * Self.judgeWindow) * 2
         while let chunk = waiting.removeValue(forKey: nextIndex) {
             nextIndex += 1
-            let bytesPerSlice = Int(Double(sampleRate) * Self.slice) * 2
             var offset = 0
             while offset < chunk.count {
                 let piece = chunk.subdata(in: offset..<min(chunk.count, offset + bytesPerSlice))
                 audioTime += Double(piece.count / 2) / Double(sampleRate)
                 offset += bytesPerSlice
-                if activity.feed(peak: VoiceActivity.peak(ofPCM16: piece), at: audioTime).speechEnded {
-                    announced = true
-                    return true
+                if turnEnd.judged {
+                    heard.append(piece)
+                    if heard.count > keep { heard = Data(heard.suffix(keep)) }
+                }
+                let voiced = VoiceActivity.peak(ofPCM16: piece) > VoiceActivity.voicePeak
+                for action in turnEnd.feed(voiced: voiced, at: audioTime, herVoicePlaying: herVoicePlaying) {
+                    switch action {
+                    case .ask(let pause, _):
+                        out.append(.ask(pause: pause, pcm: heard, sampleRate: sampleRate))
+                    case .ended(let byMeaning):
+                        announced = true
+                        out.append(.announce(byMeaning: byMeaning))
+                        return out
+                    }
                 }
             }
         }
-        return false
+        return out
     }
+
+    /// The model's answer about `pause`. Returns `.announce` when it ends the turn (stale answers do nothing).
+    public mutating func verdict(pause: Int, probability: Double) -> [Step] {
+        guard !announced else { return [] }
+        guard turnEnd.verdict(pause: pause, probability: probability) == [.ended(byMeaning: true)] else { return [] }
+        announced = true
+        return [.announce(byMeaning: true)]
+    }
+
+    /// The model could not answer: the pause waits for the cap.
+    public mutating func noVerdict(pause: Int) { turnEnd.noVerdict(pause: pause) }
 }
 
 /// The iPhone's speculative end of one Watch turn (docs/briefs/listen-ahead.md): from the Watch's chunks, in index order
@@ -195,6 +249,15 @@ public struct SpeculativeTurn: Sendable, Equatable {
             }
         }
         return actions
+    }
+
+    /// The iPhone ended the turn by meaning (TurnEnd, voice-turns) before any provisional start: her ears start now on
+    /// the clip so far, rather than waiting for the 0.5 s guess or the Watch's last chunk. A standing turn stays.
+    public mutating func turnEnded() -> [Action] {
+        guard !finished, standing == nil, nextIndex > 0 else { return [] }
+        attempts += 1
+        standing = attempts
+        return [.start(attempt: attempts, chunks: nextIndex)]
     }
 
     /// Provisional turn `attempt` failed (the Bridge or the network): it no longer stands. At the confirmed end the

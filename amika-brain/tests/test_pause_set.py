@@ -99,3 +99,60 @@ def test_with_her_ears_the_provisional_clip_is_heard_like_the_whole_one_and_drop
     rows = {r["name"]: r for r in out["rows"]}
     assert rows["fin"]["same_words"] is True and rows["mid"]["wasted_ears_s"] >= 0
     assert out["compared"] == 4 and out["same_words"] == 4
+
+
+# ------------------------------------------------------------------------------------------------ voice-turns
+def _pcm(parts):
+    """int16 PCM from (seconds, peak) parts: voice above 1500, quiet below."""
+    out = []
+    for seconds, peak in parts:
+        a = np.zeros(int(seconds * 16_000), np.int16)
+        a[::2] = peak
+        out.append(a)
+    return np.concatenate(out)
+
+
+def test_turnend_asks_once_per_pause_at_its_fourth_quiet_slice():
+    pcm = _pcm([(0.3, 50), (0.5, 9_000), (0.6, 50), (0.4, 9_000), (0.15, 50), (0.2, 9_000), (1.0, 50)])
+    # quiet before any voice is never asked about; a 0.15 s gap is too short; each long pause once, at 0.2 s
+    assert pause_set.pauses(pcm) == [19, 46]  # asks end at 1.0 s and 2.35 s
+
+
+def test_turns_writes_smart_turns_answer_and_time_for_each_ask(tmp_path):
+    pcm = _pcm([(0.5, 9_000), (0.4, 50), (0.5, 9_000), (1.0, 50)])
+    (tmp_path / "t.pcm").write_bytes(pcm.astype("<i2").tobytes())
+    (tmp_path / "manifest.json").write_text(json.dumps({"rate": 16_000, "chunk_s": 0.2, "talks": [{"name": "t"}]}))
+
+    class Model:
+        last_s = 0.0
+
+        def __init__(self):
+            self.lengths = []
+
+        def probability(self, audio):
+            self.lengths.append(len(audio))
+            self.last_s = 0.05
+            return 0.2 if len(self.lengths) == 1 else 0.99
+
+    model = Model()
+    out = pause_set.turns(tmp_path, model)
+    asks = json.loads((tmp_path / "smart_turn.json").read_text())["talks"]["t"]
+    assert [a["slice"] for a in asks] == [13, 31] and [a["p"] for a in asks] == [0.2, 0.99]
+    assert model.lengths == [14 * 800, 32 * 800]  # the turn from its start to the asking slice's end
+    assert out["calls"] == 2 and out["model_median_s"] == 0.05
+
+
+def test_ears_on_the_whole_clip_count_when_nothing_was_held_and_the_cut_bar_is_judged():
+    manifest = {"rate": 16_000, "chunk_s": 0.2, "talks": [
+        {"name": "fin", "kind": "finished", "speech_end_s": 1.5},
+        {"name": "cut", "kind": "mid", "speech_end_s": 4.6, "half_ends_s": [1.5, 4.6]}]}
+    replay = {"talks": [
+        # ended by meaning before any provisional start: her ears start on the whole clip when it comes
+        {"name": "fin", "final_s": 2.1, "actions": [{"kind": "sendWhole", "at_s": 2.1}]},
+        {"name": "cut", "final_s": 2.1, "actions": [{"kind": "sendWhole", "at_s": 2.1}]}]}
+    out = pause_set.judge(manifest, replay, ahead_bar=0.744, cut_bar=0)
+    rows = {r["name"]: r for r in out["rows"]}
+    assert rows["fin"]["ahead_s"] == 0.6 and out["bar_ahead"] is True
+    assert out["cut_as_before"] == 1 and out["bar_cut"] is False
+    text = pause_set.report(out)
+    assert "(bar <= 0.744 s)" in text and "(bar <= 0) | 1: missed" in text

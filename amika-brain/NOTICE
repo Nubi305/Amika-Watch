@@ -46,3 +46,6 @@ SOFTWARE.
 - Ears: faster-whisper small.en / base.en (Systran; MIT), run by CTranslate2 (MIT).
 - Voice, B-lite: Kokoro-82M (Apache-2.0). Voice, B-hybrid: OpenAmika's own voice server and voice, installed by
   OpenAmika's scripts under OpenAmika's terms; amika-brain only talks to it.
+- End of turn (tools/pause_set.py `turns`, the pause set's judge only): Smart Turn v3.2 by pipecat-ai
+  (BSD-2-Clause; https://github.com/pipecat-ai/smart-turn), the ONNX file pipecat-ai/smart-turn-v3@f766f81d
+  smart-turn-v3.2-cpu.onnx, through ONNX Runtime (MIT). Its input follows its inference.py's idea; no code copied.

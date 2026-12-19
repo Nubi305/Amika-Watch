@@ -36,7 +36,9 @@ final class MicPipeline: @unchecked Sendable {
         lock.withLock {
             run = id
             pending = Data()
-            activity = VoiceActivity(startedAt: Date().timeIntervalSince1970)
+            // voice-turns: the iPhone ends the turn (by meaning, or after 1.5 s without Smart Turn) and says so
+            // (`speech_ended`); the Watch's own end is only the 2 s cap, so it never cuts a pause the iPhone kept open.
+            activity = VoiceActivity(startedAt: Date().timeIntervalSince1970, endAfter: TurnEnd.silenceCap)
             watchdog = nil
             reportedFirstBuffer = false
         }

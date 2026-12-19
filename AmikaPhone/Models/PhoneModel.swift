@@ -537,11 +537,11 @@ final class PhoneModel {
                 if chunk.isFinal {
                     speechEnds[chunk.id] = nil
                 } else {
-                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
-                    if end.add(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate) {
-                        connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
-                    }
+                    // voice-turns: with Smart Turn on this phone the end is judged by meaning (TurnEnd), else 1.5 s
+                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd(judged: PhoneTurnJudge.shared.isReady)
+                    let steps = end.steps(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate)
                     speechEnds[chunk.id] = end
+                    speechEndSteps(steps, chunk: chunk)
                 }
                 if chunk.isFinal { lab.talkMark(chunk.id, "received") }
                 petAudioArrived()
@@ -658,6 +658,39 @@ final class PhoneModel {
         }
     }
 
+    /// voice-turns: what the iPhone's end of turn asked for. An ask goes to Smart Turn off the main actor; its answer
+    /// comes back here, and a yes (or the cap) tells the Watch to stop (`speech_ended`). A yes also starts her ears on
+    /// the clip so far (listen-ahead's SpeculativeTurn.turnEnded), sooner than the 0.5 s guess.
+    private func speechEndSteps(_ steps: [PhoneSpeechEnd.Step], chunk: TalkChunk) {
+        for step in steps {
+            switch step {
+            case .announce(let byMeaning):
+                connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                if byMeaning, var turn = speculative[chunk.id] {
+                    let actions = turn.turnEnded()
+                    speculative[chunk.id] = turn
+                    runListenAhead(actions, chunk: chunk)
+                }
+            case .ask(let pause, let pcm, let rate):
+                let id = chunk.id
+                Task { [weak self] in
+                    let p = await PhoneTurnJudge.shared.probability(pcm16: pcm, sampleRate: rate)
+                    await MainActor.run {
+                        guard let self, var end = self.speechEnds[id] else { return }
+                        guard let p else {
+                            end.noVerdict(pause: pause)
+                            self.speechEnds[id] = end
+                            return
+                        }
+                        let next = end.verdict(pause: pause, probability: p)
+                        self.speechEnds[id] = end
+                        self.speechEndSteps(next, chunk: chunk)
+                    }
+                }
+            }
+        }
+    }
+
     /// Listen-ahead: at his pause the clip so far goes to the Mac as a provisional turn (held there); when he goes on it
     /// is closed unread, and at the Watch's confirmed end it is the one that answers (`answerAudio`).
     private func listenAhead(_ chunk: TalkChunk) {
@@ -666,6 +699,11 @@ final class PhoneModel {
         let actions = turn.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal,
                                sampleRate: chunk.sampleRate)
         speculative[chunk.id] = turn.finished ? nil : turn
+        runListenAhead(actions, chunk: chunk)
+        if turn.finished { speculativeChunks[chunk.id] = nil }
+    }
+
+    private func runListenAhead(_ actions: [SpeculativeTurn.Action], chunk: TalkChunk) {
         for action in actions {
             switch action {
             case .start(let attempt, let count):
@@ -680,7 +718,6 @@ final class PhoneModel {
                 heldTalks.removeValue(forKey: chunk.id)?.cancel()
             }
         }
-        if turn.finished { speculativeChunks[chunk.id] = nil }
     }
 
     private func dropListenAhead(_ id: String) {
