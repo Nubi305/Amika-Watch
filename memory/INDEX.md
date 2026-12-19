@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- D-089 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read (decision, 2026-12-19)
 - F-tools-17 Note IDs saved on a branch collide with the lead's IDs on merge; saved notes vanish from lookup (finding, tools, 2026-12-03)
 - F-tools-16 check_all.sh piped to tail hides its failure: gate the push on check_all's own exit code (finding, tools, 2026-12-03)
 - F-tools-14 save re-renders memory/STATE.md and can drop sections written by others (finding, tools, 2026-12-03)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided (finding, install-and-setup, 2026-12-03)
 - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices) (finding, voice, 2026-12-03)
 - F-openamika-02 OpenAmika has no API key and no user id; Talk goes through brain Socket.IO (finding, voice, 2026-12-03)
-- F-merge-06 After the lead merge, STATE.md's Done lines were dropped by taking the lead's side (finding, merge, 2026-12-03)
 
 ## Every entry
 

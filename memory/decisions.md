@@ -482,7 +482,7 @@ Why: the lead's instruction D-098 in the cross-session message: 'check_all green
 <!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool"],"by":["claude-code"]} -->
 
 ## D-089 Watch Digest: Gmail or Outlook disconnected badge; 'All caught up' only when mail was read
-Decision: the Watch shows 'Gmail disconnected' or 'Outlook disconnected' from a source_status field on the digest. An empty digest says 'All caught up' only when mail was read; with no mail connected it says "No mail connected - connect Gmail or Outlook on the Mac". Added in bf5196d with the DEBUG seed -AmikaUITestGmailDisconnected.
+Decision: the Watch shows 'Gmail disconnected' or 'Outlook disconnected' from a source_status field on the digest. An empty digest says 'All caught up' only when mail was read; with no mail connected it says "No mail connected - connect Gmail or Outlook on the Mac". Added in bf5196d with the DEBUG seed -AmikaUITestGmailDisconnected. The lead renumbered this decision D-089 to D-137 when merging (cross-session message).
 Why: the lead asked for 'the field and badge only' with the -AmikaUITestGmailDisconnected UI test (cross-session message).
 
-<!-- librarian {"since":"2026-12-03","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-19","evidence":["c91d15d6:L805 tool","c91d15d6:L826 agent","c91d15d6:L842 agent","c91d15d6:L849 agent","c91d15d6:L964 tool"],"by":["claude-code"]} -->
