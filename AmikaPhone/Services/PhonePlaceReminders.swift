@@ -15,6 +15,7 @@ import AmikaCore
 import CoreLocation
 import Foundation
 import MapKit
+import UIKit
 import UserNotifications
 
 /// CLMonitor behind AmikaCore's PlaceMonitoring. One monitor, by name: iOS keeps its conditions across launches and
@@ -45,21 +46,33 @@ actor PhonePlaceMonitor: PlaceMonitoring {
         await get().remove(id)
     }
 
+    /// iOS's reasons it cannot watch, as AmikaCore names them (PlaceDiagnostic.problem says them).
+    static func diagnostics(_ event: CLMonitor.Event) -> Set<PlaceDiagnostic> {
+        let flags: [(Bool, PlaceDiagnostic)] = [
+            (event.authorizationDenied, .authorizationDenied), (event.authorizationDeniedGlobally, .authorizationDeniedGlobally),
+            (event.authorizationRestricted, .authorizationRestricted), (event.insufficientlyInUse, .insufficientlyInUse),
+            (event.accuracyLimited, .accuracyLimited), (event.conditionLimitExceeded, .conditionLimitExceeded),
+            (event.conditionUnsupported, .conditionUnsupported), (event.persistenceUnavailable, .persistenceUnavailable),
+            (event.serviceSessionRequired, .serviceSessionRequired)]
+        return Set(flags.filter(\.0).map(\.1))
+    }
+
     /// What iOS still watches for her (a book lost while its watches stayed: `PhonePlaceReminders.start` stops them).
     func identifiers() async -> [String] {
         await get().identifiers
     }
 
-    /// Each event as (id, entered or exited); unknown and unmonitored states are passed over.
-    func events(_ handle: @escaping @Sendable (String, PlaceEvent) async -> Void) async {
+    /// Each event as (id, entered, exited or nil for an unknown state, and iOS's diagnostics on it).
+    func events(_ handle: @escaping @Sendable (String, PlaceEvent?, Set<PlaceDiagnostic>) async -> Void) async {
         let monitor = await get()
         do {
             for try await event in await monitor.events {
-                switch event.state {
-                case .satisfied: await handle(event.identifier, .entered)
-                case .unsatisfied: await handle(event.identifier, .exited)
-                default: continue
+                let state: PlaceEvent? = switch event.state {
+                case .satisfied: .entered
+                case .unsatisfied: .exited
+                default: nil
                 }
+                await handle(event.identifier, state, Self.diagnostics(event))
             }
         } catch {
             // The stream ended (iOS stopped it): the next launch starts it again.
@@ -145,32 +158,56 @@ final class PhonePlaceReminders {
 
     var anchors: PlaceAnchors { core.anchors }
 
-    /// At launch (iOS relaunches the app in the background for a watched place's event): listens, and stops what iOS
-    /// still watches that she no longer keeps. Nothing is asked of iOS when nothing is watched.
+    /// At launch (iOS relaunches the app in the background for a watched place's event): listens, watches again what
+    /// iOS lost and stops what she no longer keeps (PlaceReminders.reconcile), and rings a leave held when the app
+    /// last stopped. Nothing is asked of iOS when nothing is watched.
     func start() {
         guard !core.watches.isEmpty else { return }
         listen()
-        let keep = Set(core.watches.map(\.id))
         Task {
-            for id in await monitor.identifiers() where !keep.contains(id) { await monitor.stop(id: id) }
+            if let line = await core.reconcile(watching: await monitor.identifiers()) { await say(line) }
+            await ringDue()
         }
     }
 
     private func listen() {
         guard listening == nil else { return }
         listening = Task { [monitor] in
-            await monitor.events { id, event in
-                await PhonePlaceReminders.shared.handle(id, event)
+            await monitor.events { id, event, flags in
+                await PhonePlaceReminders.shared.handle(id, event, flags)
             }
         }
     }
 
-    private func handle(_ id: String, _ event: PlaceEvent) async {
+    private func handle(_ id: String, _ event: PlaceEvent?, _ flags: Set<PlaceDiagnostic>) async {
         // AGENT.md off: what was watched before does not ring (and is stopped when they next set or remove one).
         guard PhoneSoul.policy().gate("places.remind") != .refuse else { return }
+        // Never silent: a problem iOS reports is said once, in her words, and shown in Settings.
+        if let line = core.diagnosed(flags) { await say(line) }
+        guard let event else { return }
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date())
-        guard let fire = await core.event(id, event, now: Date(), careEpisode: care) else { return }
-        await post(fire)
+        if let fire = await core.event(id, event, now: Date(), careEpisode: care) { await post(fire) }
+        if core.holding { await holdThenRing() }
+    }
+
+    /// A leave is held `PlaceReminders.exitHold` (a re-entry inside it was jitter), then rings. iOS is asked for the
+    /// few seconds in the background; if it suspends the app anyway, the next launch rings it (`start`).
+    private func holdThenRing() async {
+        let task = UIApplication.shared.beginBackgroundTask(withName: "amika.place-hold", expirationHandler: nil)
+        try? await Task.sleep(for: .seconds(PlaceReminders.exitHold + 0.5))
+        await ringDue()
+        if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
+    }
+
+    private func ringDue() async {
+        guard PhoneSoul.policy().gate("places.remind") != .refuse else { return }
+        let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date())
+        for fire in await core.due(now: Date(), careEpisode: care) { await post(fire) }
+    }
+
+    /// Her line on why a place reminder cannot ring, as a notification (said once per problem).
+    private func say(_ line: String) async {
+        await post(PlaceFire(id: "problem", title: PlaceReminders.title, body: line))
     }
 
     /// The hands' yes: watch it. nil when it is watched, else her line for why not (said, and shown in Settings).

@@ -361,9 +361,60 @@ struct PlaceRemindersTests {
         _ = await r.set(order("c", .leave, .work, spot: work, what: "take out the trash"), now: t0)
         #expect(await r.event("c", .exited, now: t0 + 5, careEpisode: false) == nil)  // never inside: not a leaving
         #expect(await r.event("c", .entered, now: t0 + 600, careEpisode: false) == nil)
-        let fire = await r.event("c", .exited, now: t0 + 9000, careEpisode: false)
-        #expect(fire?.body == "You've left work. You wanted me to remind you to take out the trash.")
-        #expect(r.watches.isEmpty)
+        #expect(await r.event("c", .exited, now: t0 + 9000, careEpisode: false) == nil)  // held for exitHold
+        #expect(r.holding)
+        #expect(await r.due(now: t0 + 9002, careEpisode: false).isEmpty)
+        let fired = await r.due(now: t0 + 9000 + PlaceReminders.exitHold, careEpisode: false)
+        #expect(fired.map(\.body) == ["You've left work. You wanted me to remind you to take out the trash."])
+        #expect(r.watches.isEmpty && !r.holding)
+    }
+
+    /// Take sheet 1 (OwnTracks' exit hold-down): out and back in within 3 s at the edge is jitter, nothing rings; a
+    /// second exit while one is held does not restart the hold.
+    @Test func jitterAtTheEdgeRingsNothing() async {
+        let (r, _, _, _) = reminders()
+        _ = await r.set(order("q", .leave, .work, spot: work), now: t0)
+        _ = await r.event("q", .entered, now: t0 + 600, careEpisode: false)
+        _ = await r.event("q", .exited, now: t0 + 1000, careEpisode: false)
+        _ = await r.event("q", .entered, now: t0 + 1001, careEpisode: false)
+        #expect(await r.due(now: t0 + 1010, careEpisode: false).isEmpty)
+        #expect(r.watches.count == 1 && !r.holding)
+        _ = await r.event("q", .exited, now: t0 + 2000, careEpisode: false)
+        _ = await r.event("q", .exited, now: t0 + 2002, careEpisode: false)
+        #expect(await r.due(now: t0 + 2003, careEpisode: true).map(\.id) == ["q"])
+    }
+
+    /// Take sheet 4: at launch, what iOS lost is watched again and what she no longer keeps is stopped.
+    @Test func launchPutsBackWhatIOSLost() async {
+        let (r, monitor, _, _) = reminders()
+        _ = await r.set(order("s1"), now: t0)
+        _ = await r.set(order("s2", spot: work), now: t0)
+        await monitor.stop(id: "s2")  // iOS lost it
+        #expect(await r.reconcile(watching: ["s1", "stray"]) == nil)
+        let watching = await monitor.watching
+        #expect(Set(watching.keys) == ["s1", "s2"])
+        await monitor.stop(id: "s1")
+        await monitor.set(refuses: true)
+        #expect(await r.reconcile(watching: ["s2"]) == PlaceProblem.unavailable.line)
+        #expect(r.problem == .unavailable)
+    }
+
+    /// Take sheet 4: iOS's diagnostics, each said in her words, once, ordered by what they can fix first.
+    @Test func diagnosticsAreSaidOnce() async {
+        #expect(PlaceDiagnostic.problem([]) == nil)
+        #expect(PlaceDiagnostic.problem([.authorizationDeniedGlobally, .authorizationDenied]) == .locationOff)
+        #expect(PlaceDiagnostic.problem([.authorizationRestricted]) == .denied)
+        #expect(PlaceDiagnostic.problem([.insufficientlyInUse, .accuracyLimited]) == .whenInUseOnly)
+        #expect(PlaceDiagnostic.problem([.accuracyLimited]) == .preciseOff)
+        #expect(PlaceDiagnostic.problem([.conditionLimitExceeded]) == .limit)
+        for flag in [PlaceDiagnostic.conditionUnsupported, .persistenceUnavailable, .serviceSessionRequired] {
+            #expect(PlaceDiagnostic.problem([flag]) == .unavailable)
+        }
+        let (r, _, _, _) = reminders()
+        #expect(r.diagnosed([.accuracyLimited]) == PlaceProblem.preciseOff.line)
+        #expect(r.diagnosed([.accuracyLimited]) == nil)  // said once
+        #expect(await r.status() == PlaceProblem.preciseOff.line)
+        #expect(r.diagnosed([]) == nil)
     }
 
     /// The brief: a care episode. It still rings, in plain words.

@@ -38,12 +38,14 @@ public protocol PlaceAccessing: AnyObject, Sendable {
 
 /// Why a place reminder could not be set or watched: said in her words, and shown in Settings.
 public enum PlaceProblem: String, Sendable, Codable, Equatable {
-    case denied, whenInUseOnly, preciseOff, unavailable, limit
+    case denied, locationOff, whenInUseOnly, preciseOff, unavailable, limit
 
     public var line: String {
         switch self {
         case .denied:
             "I can't remind you at a place: location is off for Amika. You can turn it on in the Settings app, set to Always."
+        case .locationOff:
+            "I can't remind you at a place: Location Services are off on this iPhone. You can turn them on in the Settings app, under Privacy & Security."
         case .whenInUseOnly:
             "To remind you at a place, Amika needs location set to Always. You can change it in the Settings app."
         case .preciseOff:
@@ -53,6 +55,25 @@ public enum PlaceProblem: String, Sendable, Codable, Equatable {
         case .limit:
             "I'm already watching \(PlaceReminders.regionLimit) places, as many as iOS allows. Remove one in Settings and I'll set this."
         }
+    }
+}
+
+/// What iOS's monitor reports about why it cannot watch (CLMonitor.Event's diagnostics), read by the app.
+public enum PlaceDiagnostic: String, Sendable, Codable, CaseIterable {
+    case authorizationDenied, authorizationDeniedGlobally, authorizationRestricted, insufficientlyInUse,
+         accuracyLimited, conditionLimitExceeded, conditionUnsupported, persistenceUnavailable, serviceSessionRequired
+
+    /// The one problem to say for a set of diagnostics, in the order the person can fix them first (location on for
+    /// the iPhone, then for Amika, Always, precise); nil when none is a problem.
+    public static func problem(_ flags: Set<PlaceDiagnostic>) -> PlaceProblem? {
+        if flags.contains(.authorizationDeniedGlobally) { return .locationOff }
+        if flags.contains(.authorizationDenied) || flags.contains(.authorizationRestricted) { return .denied }
+        if flags.contains(.insufficientlyInUse) { return .whenInUseOnly }
+        if flags.contains(.accuracyLimited) { return .preciseOff }
+        if flags.contains(.conditionLimitExceeded) { return .limit }
+        if flags.contains(.conditionUnsupported) || flags.contains(.persistenceUnavailable)
+            || flags.contains(.serviceSessionRequired) { return .unavailable }
+        return nil
     }
 }
 
@@ -68,6 +89,9 @@ public struct PlaceWatch: Codable, Sendable, Equatable, Identifiable {
     /// set, so they must go out before arriving counts ("next time I'm at the store", said at the store).
     public var seenInside = false
     public var insideAtStart = false
+    /// leave: when they went out, held for `PlaceReminders.exitHold` (a re-entry inside it was GPS jitter at the edge,
+    /// as OwnTracks holds an exit); it rings from `due`.
+    public var leftAt: Date?
 
     public var id: String { order.id }
 }
@@ -85,6 +109,12 @@ public struct PlaceFire: Sendable, Equatable {
     public var id: String
     public var title: String
     public var body: String
+
+    public init(id: String, title: String, body: String) {
+        self.id = id
+        self.title = title
+        self.body = body
+    }
 }
 
 @MainActor
@@ -95,6 +125,8 @@ public final class PlaceReminders {
     public nonisolated static let regionLimit = 20
     /// An arrival seen this soon after the reminder was set is where they already are, not an arrival.
     public static let startGrace: TimeInterval = 60
+    /// A leave is held this long: a re-entry inside it cancels it (OwnTracks' exit hold-down, 3.0 s).
+    public nonisolated static let exitHold: TimeInterval = 3
     public static let title = "Amika"
     /// The one plain sentence iOS shows when she asks for "Always" (NSLocationAlwaysAndWhenInUseUsageDescription).
     public nonisolated static let whyAlways = "Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go."
@@ -185,15 +217,54 @@ public final class PlaceReminders {
             rings = false
         case (.leave, .entered):
             watch.seenInside = true
+            watch.leftAt = nil  // back inside within the hold: it was jitter at the edge
             rings = false
         case (.leave, .exited):
-            rings = watch.seenInside
+            if watch.seenInside, watch.leftAt == nil { watch.leftAt = now }  // held: rings from `due`
+            rings = false
         }
         guard rings else {
             if book.watches[i] != watch { book.watches[i] = watch; persist() }
             return nil
         }
         return await ring(watch, careEpisode: careEpisode)
+    }
+
+    /// The leaves held for `exitHold` that are due by `now` ring (the app calls it after the hold, and at launch).
+    public func due(now: Date, careEpisode: Bool) async -> [PlaceFire] {
+        var fired: [PlaceFire] = []
+        for w in book.watches {
+            guard let left = w.leftAt, now.timeIntervalSince(left) >= Self.exitHold else { continue }
+            fired.append(await ring(w, careEpisode: careEpisode))
+        }
+        return fired
+    }
+
+    /// Whether a leave is being held (the app then calls `due` after `exitHold`).
+    public var holding: Bool { book.watches.contains { $0.leftAt != nil } }
+
+    /// At launch, against what iOS still watches: what she keeps and iOS lost (a reinstall, a purge) is watched again,
+    /// what iOS watches that she does not keep is stopped. Her line when one could not be watched again, else nil.
+    public func reconcile(watching present: [String]) async -> String? {
+        let present = Set(present), keep = Set(book.watches.map(\.id))
+        for id in present.subtracting(keep) { await monitor.stop(id: id) }
+        var failed: PlaceProblem?
+        for w in book.watches where !present.contains(w.id) {
+            do {
+                try await monitor.watch(id: w.id, latitude: w.order.spot.latitude, longitude: w.order.spot.longitude, radius: w.radius)
+            } catch {
+                failed = .unavailable
+            }
+        }
+        guard let failed else { return nil }
+        return fail(failed)
+    }
+
+    /// iOS's own report on the monitor (CLMonitor.Event's diagnostics). Her line when it is a new problem (said once,
+    /// and kept for Settings), else nil.
+    public func diagnosed(_ flags: Set<PlaceDiagnostic>) -> String? {
+        guard let p = PlaceDiagnostic.problem(flags), p != problem else { return nil }
+        return fail(p)
     }
 
     private func ring(_ watch: PlaceWatch, careEpisode: Bool) async -> PlaceFire {
