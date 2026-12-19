@@ -1,0 +1,14 @@
+---
+title: Notes from branch claude/v15-batch48
+type: branch-notes
+branch: claude/v15-batch48
+---
+# Notes from branch `claude/v15-batch48`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## F-review-10100 review-48: errands merges (no MUST); hands-more holds for a care-episode race and a contacts.read bypass on the Mac rout
+hands-more 007cc070f: MUST 1 PhoneHands.swift :70 and :117 read ledger.careEpisode(at: Date()) when the hands act, so a clear verdict that cancels the check-in lets a shortcut run mid-episode (errands fixed the same race in 8a57bc9); fix with book.careEpisode(turn:at:) in the app's real order. MUST 2 MacNeed.of (BrainChoice.swift:237) checks only the intent's tool, so 'text Sam ...' goes to the Mac whatever contacts.read says and bridge/hands/imessage.py reads the Mac's Contacts ungated. MUST 3 five AGENT.md conflicts with web-eyes, resolve as a union and regenerate soul fixtures. errands 1d9a9824: no MUST; HandsMeansCareTests pins PhoneHands' exact text (pin meaning instead). batch48 = lead + errands with the reviewer's resolutions (a769a35f6). check_all.sh on both branches takes over 30 min.
+Why: Independent reviewer session, trial merge of lead + hands-more + errands, gate steps run
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
