@@ -17,7 +17,7 @@ import AmikaCore
 
 struct QuickIdeaIntent: AppIntent {
     static var title: LocalizedStringResource { "Save a Quick Idea" }
-    static var description: IntentDescription { IntentDescription("Saves an idea for Amika. It is sent to your iPhone when it is near.") }
+    static var description: IntentDescription { IntentDescription("Saves an idea for Amika. It is sent to your phone when it is near.") }
 
     @Parameter(title: "Idea", requestValueDialog: "What's your idea?")
     var idea: String
