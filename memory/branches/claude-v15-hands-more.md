@@ -139,3 +139,71 @@ Rejected: not stated.
 Not measured on a device or in a UI test.
 
 <!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L3352 agent","5a4b1d65:L3374 agent","5a4b1d65:L3435 agent","5a4b1d65:L3445 agent","5a4b1d65:L3498 agent","5a4b1d65:L3583 tool"],"by":["claude-code"]} -->
+
+## D-2812 contacts.read gates the Mac's contact lookup in the Bridge
+Decision: the Bridge's contact lookup (bridge/hands/imessage.py find_person and the names in recent) checks contacts.read. Off: no name is read. Ask first: a name is looked up only inside a call the person is asked about (a send's question, or a read that runs after a yes). contacts.read is on the Mac's enforced list in AgentPolicy.swift, agent_policy.py and agent_gate.py.
+Why: review MUST 2 of 007cc07: the Mac route ignored contacts.read.
+Default change: with messages.read on, reading by a contact's name now answers with CONTACTS_ASK until contacts.read is on or a number is given. The one existing test that assumed the old path was updated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3665 agent","5a4b1d65:L3749 agent","5a4b1d65:L3750 agent","5a4b1d65:L3762 tool","5a4b1d65:L3808 agent","5a4b1d65:L3816 tool","5a4b1d65:L3834 tool"],"by":["claude-code"]} -->
+
+## D-2813 A name errand goes to the Mac only if every tool it uses runs without asking
+Decision: MacNeed.of (BrainChoice.swift) sends an order to the Mac only when every tool the order uses gates to run. A message or call to a name also uses contacts.read; a spoken number needs only compose.
+Why: review MUST 2 of 007cc07: the Mac route ignored contacts.read.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3677 agent","5a4b1d65:L3678 agent","5a4b1d65:L3697 agent","5a4b1d65:L3708 agent"],"by":["claude-code"]} -->
+
+## D-2814 Shared text that reads as crisis gets a fixed line and the flag path
+Decision: shared text run through CrisisBackstop.matches gets the fixed line ShareInbox.careLine, never goes into her context or her model's words, and is treated as a flag for her care (SpeaksFirstPhone.turnRead flagged, needs-you quiet hour, the card when it is on in Settings).
+Why: review SHOULD 3 of 007cc07 (shared text reads as crisis).
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3887 agent","5a4b1d65:L3895 agent","5a4b1d65:L3952 agent","5a4b1d65:L3976 agent","5a4b1d65:L4025 agent"],"by":["claude-code"]} -->
+
+## D-2815 HandsShortcuts.order matches on the person's own words
+Decision: HandsShortcuts.order searches the original string and takes group 1 directly; no index range is carried over from a lowercased copy.
+Why: the review's note that 'İstanbul' changes length when lowercased (cross-session message, L3629). A new test with 'run my İstanbul İzmir shortcut' fails on the old code and passes on the new.
+Rejected: mapping the range back from the lowercased string.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool","5a4b1d65:L3861 agent","5a4b1d65:L3882 agent","5a4b1d65:L3883 tool"],"by":["claude-code"]} -->
+
+## D-2816 Contacts and Health lines stay in Chat; PRIVACY.md says so
+Decision: the which-one contact line and the Health line stay in Chat's cache; PRIVACY.md says so and says the Mac's contact lookup is under the same switch. docs/MAC_HANDS.md has matching notes.
+Why: the review said either file the line in Chat or say so in PRIVACY.md; the PRIVACY route was taken.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool","5a4b1d65:L4002 agent","5a4b1d65:L4018 agent"],"by":["claude-code"]} -->
+
+## D-2817 Wait for the lead to take batch48 before merging
+Decision: hold the merge of the lead until the lead branch takes batch48; the trial merge in a scratch worktree showed seven conflicts.
+Why: the lead branch had not taken batch48 ("The lead branch hasn't taken batch48 yet; it moves once batch48's Compile is green."). The lead took it at e53dd4cf and the merge was done then.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4035 agent","5a4b1d65:L4048 tool","5a4b1d65:L4147 tool","5a4b1d65:L4153 agent"],"by":["claude-code"]} -->
+
+## F-build-2804 agent_cases.json is generated from AgentPolicy
+After changing the Mac's or phone's AGENT.md tool list, run `python3 tools/soul_fixtures.py` then `python3 tools/soul_fixtures.py --check` (prints ok). agent_cases.json is generated, not hand-edited.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3788 agent","5a4b1d65:L3789 tool","5a4b1d65:L4201 tool"],"by":["claude-code"]} -->
+
+## F-ci-2802 Compile dispatch via gh api works
+Dispatch: `gh api -X POST repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-hands-more` returned no error; the run id was read from `repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/runs?branch=claude/v15-hands-more&per_page=1` (run 50433332945 on abc6bcb1b, completed success).
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4280 agent","5a4b1d65:L4281 tool","5a4b1d65:L4307 tool"],"by":["claude-code"]} -->
+
+## F-hands-2800 Bridge /hands/call without session and origin is refused, not errored
+A test that posted {"name": "messages_send", "arguments": {...}} with no session or origin got status 'refused' with text '...me yourself.' instead of 'error' with the contacts-off line: `assert ('refused', '...me yourself.') == ('error', "I ...in Settings.")`. Fix: send "session": "s1", "origin": "voice" and a "text" such as "text Robin hi".
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3814 agent","5a4b1d65:L3816 tool","5a4b1d65:L3832 agent","5a4b1d65:L3834 tool"],"by":["claude-code"]} -->
+
+## F-merge-2800 Merging batch48 into hands-more: seven conflicts, union resolution
+Merging the lead (batch48, then e53dd4cf) into claude/v15-hands-more conflicted in AgentPolicy.swift, agent_cases.json, RouteMirrorTests.swift, PhoneHands.swift, agent_policy.py, test_soul.py and agent_gate.py. Resolved as a union of both sides' rows: Mac enforced list is the lead's plus contacts.read; the phone's list is ours. A Python replace missed the last DEFAULTS row (news.today) in agent_gate.py; check the DEFAULTS by grep after resolving.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4048 tool","5a4b1d65:L4155 tool","5a4b1d65:L4168 agent","5a4b1d65:L4179 agent","5a4b1d65:L4180 agent"],"by":["claude-code"]} -->
+
+## F-tools-2802 check_all.sh took about 30 minutes in a background run
+The full gate was run in the background with a 7200000 ms timeout and read in 10-minute sleeps. It finished with exit 0 after about 30 minutes: AmikaCore swift test 3649 tests in 660 suites (1 known issue), Bridge pytest 4304 passed, amika-brain 4511 passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4232 agent","5a4b1d65:L4240 agent","5a4b1d65:L4245 tool","5a4b1d65:L4262 tool"],"by":["claude-code"]} -->
+
+## R-2800 Lead: push with [skip ci], then one Compile when at most one is running
+The lead's instruction to workers: "Gate: check_all.sh takes over 30 min, so give it a long timeout. Push with [skip ci], then ONE Compile when at most one is running. End with your report as your final message."
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool"],"by":["claude-code"]} -->
