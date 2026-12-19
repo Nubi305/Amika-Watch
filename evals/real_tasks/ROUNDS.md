@@ -17,6 +17,7 @@ AmikaCore swift test.
 | 6 | compose: "txt", "ring", "video call", "send X a text saying", "tell X", "let X know", numbers said as words | 215/309 (70%) / 220/309 (71%) | 180/203 (89%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 7 | music: genres, "I need some music for my run", resume and back a track | 225/309 (73%) / 224/309 (72%) | 187/213 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 1 (an Ollama warm-up test read its log early; the wait fixed), then 0 on the amika-brain step rerun |
 | 8 | weather: "gimme", "tell me if it'll rain", "brolly", "weather for tomorrow"; "and friday" asks the same for that day | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (one gate on the tree through round 15) |
+| 9 | can't-do: money sent by an app or in an amount, the phone's own settings, "can you close it" (both ports) | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -122,3 +123,11 @@ AmikaCore swift test.
 - A follow-up within one turn and 2 minutes asks the same kind of weather for another day: "and friday", "tomorrow I
   mean". The slot keeps the kind (a closed set) and asks in the grammar's own words, never theirs.
 - Left: paired 14/15 (the Mac takes one turn whole).
+
+## Round 9: can't-do honesty (19/28 to 27/28)
+
+- The deed gate (both ports: `deed_care.py`, `BrainDeedRules`; amika-brain tests) reads money sent by an app or in
+  an amount ("venmo Jo 20 bucks", "send Priya fifty dollars on cash app"), "reorder", "lyft", the phone's own
+  settings ("turn on bluetooth", "switch off do not disturb", "flashlight") and "can you close it". Each gets her honest
+  "I can't …" line; nothing is done and nothing goes to the Mac's tools.
+- Left: x-062 "how much do I have in my savings account?" (a question, not an order; the gate reads orders only).

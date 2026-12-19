@@ -369,3 +369,24 @@ struct HandsWeatherSaidTests {
         #expect(none.turn("and friday", now: t0) == nil)
     }
 }
+
+/// Real tasks, the can't-do round: amika-brain/tests/test_deed_gate_real_tasks.py's lines, for the Swift port.
+@Suite("Deed gate: asks she cannot do are read as asks (real tasks, can't-do round)")
+struct HandsCantDoGateTests {
+    @Test(arguments: [("venmo Jo 20 bucks", "buy"), ("send priya fifty dollars on cash app", "buy"),
+                      ("get me a lyft home", "buy"), ("reorder the dog food on chewy", "buy"),
+                      ("turn on bluetooth", "home"), ("turn my brightness all the way up", "home"),
+                      ("turn on do not disturb", "home"), ("switch off wifi please", "home"),
+                      ("I think I left the garage open, can you close it", "home")])
+    func aCantDoAskOpensTheGate(_ his: String, _ cls: String) {
+        #expect(DeedCare.gate(his) == cls, "\(his)")
+    }
+
+    @Test(arguments: ["I paid Jo back 20 bucks yesterday", "my brother venmoed me for dinner",
+                      "bluetooth headphones are so annoying", "I turned on do not disturb and slept for ten hours",
+                      "the brightness of the sun today was unreal", "can you close your eyes and imagine a beach",
+                      "I need to close it out before Friday", "send my love to everyone"])
+    func talkOpensNoBuyOrHome(_ his: String) {
+        #expect(DeedCare.gate(his) != "buy" && DeedCare.gate(his) != "home", "\(his)")
+    }
+}

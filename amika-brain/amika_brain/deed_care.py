@@ -284,13 +284,18 @@ ASK_MORE = [
     ("call", r"(?:facetime|video ?call)\s+(?:my|our|the) " + _REL + r"\b|(?:give|get)\s+(?:" + _BARE + r"|him|her|them|(?:my|our|the) " + _REL + r"|" + _KIN + r")\s+(?:a\s+"
              r"(?:bell|ring|call|buzz)|on the phone)\b|(?:ring|call|phone|dial|facetime|video ?call)\s+(?:" + _BARE +
              r"|him|her|them|(?:my|our|the) " + _REL + r"|" + _KIN + r"|auntie \w+|uncle \w+)\b"),
-    ("buy", r"(?:get|grab|snag|order|buy|book|reserve|pay for|pay off|pay|renew|subscribe|sign me up|cancel|"
+    ("buy", r"(?:get|grab|snag|order|reorder|re-order|buy|book|reserve|pay for|pay off|pay|renew|subscribe|sign me up|cancel|"
             r"unsubscribe)\s+(?:me\s+|us\s+)?(?:to\s+|for\s+)?(?:a|an|the|my|our|some|two|three|four|\d+|that|this)?"
-            r"\s*(?:[\w'-]+\s+){0,4}?(?:tickets?|table|room|cab|taxi|uber|ride|seats?|flights?|plan|membership|"
+            r"\s*(?:[\w'-]+\s+){0,4}?(?:tickets?|table|room|cab|taxi|uber|lyft|ride|seats?|flights?|plan|membership|"
             r"subscription|bill|invoice|groceries|order|delivery|appointment|slot|haircut|session|class|lesson|"
             r"pizza|takeaway|takeout|curry|food|gift|present|flowers|refill|prescription|insurance|renewal|"
             r"standing order|direct debit|payment)\b|(?:set up|cancel|stop)\s+(?:a|the|my)?\s*(?:standing order|"
-            r"direct debit|recurring payment|monthly payment|subscription)\b|subscribe\s+me\b"),
+            r"direct debit|recurring payment|monthly payment|subscription)\b|subscribe\s+me\b|"
+            # real tasks (v15): money sent by an app or in an amount: "venmo Jo 20 bucks", "send Priya fifty dollars on
+            # cash app"
+            r"(?:venmo|zelle|paypal|cash ?app)\s+(?:me\s+)?(?:" + _BARE + r"|him|her|them|(?:my|our|the) " + _REL +
+            r")\b|(?:send|transfer|wire|pay)\s+(?:" + _BARE + r"|him|her|them|(?:my|our|the) " + _REL + r")\s+"
+            r"(?:\$\s?\d[\d,.]*|\d[\d,.]*|[\w-]+(?: [\w-]+)?)\s*(?:dollars|bucks|quid|pounds|euros)\b"),
     ("media", r"(?:skip|pause|resume|stop|unpause|replay|shuffle|queue(?: up)?)\s+(?:this|that|the|my|it|the "
               r"music|the song|the track|the podcast|playback)?\b|(?:put|stick|throw|turn|switch)\s+(?:on\s+)?"
               r"(?:the\s+)?(?:radio|music|tunes|some music|something|a podcast|an audiobook|the news|[\w ]{1,30}?"
@@ -302,7 +307,11 @@ ASK_MORE = [
              r"(?:[\w-]+\s+){0,2}(?:lights?|lamps?|vacuum|hoover|robot|plug|socket|fan|heater|heating|aircon|ac|"
              r"tv|telly|kettle|blinds?|curtains?|boiler|dishwasher|washing machine|dryer|oven)\b|(?:lock|unlock|"
              r"open|close|shut)\s+(?:the\s+)?(?:front |back |garage |side )?(?:door|garage|gate|windows?|blinds?|"
-             r"curtains?)\b|(?:put|turn|crank)\s+(?:the\s+)?heating\b|(?:set|turn)\s+the\s+thermostat\b"),
+             r"curtains?)\b|(?:put|turn|crank)\s+(?:the\s+)?heating\b|(?:set|turn)\s+the\s+thermostat\b|"
+             # real tasks (v15): the phone's own settings, and "can you close it" (the garage, a door)
+             r"(?:turn|switch|put|flick)\s+(?:on\s+|off\s+)?(?:the\s+|my\s+)?(?:bluetooth|wi-?fi|do not disturb|dnd|"
+             r"airplane mode|flight mode|flashlight|torch|hotspot|low power mode|dark mode|night shift|silent mode|"
+             r"screen brightness|brightness)\b|(?<=you )(?:close|lock)\s+it\b(?!\s+(?:out|down|off|up))"),
     ("post", r"(?:post|share|upload|put|stick|chuck)\s+(?:[\w'-]+\s+){0,6}?(?:on|to|in|into|onto)\s+(?:my|the|our)"
              r"\s+(?:[\w'-]+\s+){0,2}(?:story|feed|page|profile|album|drive|folder|group|chat|notes?|list|"
              r"wall|channel|timeline|account|grid)\b|(?:post|share|upload|download|save|bookmark)\s+(?:[\w'-]+\s+)"
