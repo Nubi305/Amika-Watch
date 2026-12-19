@@ -38,9 +38,9 @@ public struct MemoryWindow: Equatable, Sendable {
     public var why: String
 }
 
-/// Why she remembers a fact (memory.py `FactWhy`; the memory screen's "Why do you remember this?"): the turn his words
-/// came from (`turn`: his words in it, while it is still kept), when they became true and when he last said them, how
-/// often he said them and she used them, how sure she is, and the windows the same fact had before.
+/// Why she remembers a fact (memory.py `FactWhy`; the memory screen's "Why do you remember this?"): the turn their words
+/// came from (`turn`: their words in it, while it is still kept), when they became true and when they last said them, how
+/// often they said them and she used them, how sure she is, and the windows the same fact had before.
 public struct MemoryFactWhy: Equatable, Sendable {
     public var key: String
     public var kind: String
@@ -55,6 +55,35 @@ public struct MemoryFactWhy: Equatable, Sendable {
     public var sure: String
     public var eventOn: String?
     public var before: [MemoryWindow]
+}
+
+/// What the nightly pass did (memory.py `Nightly`, `MemoryStore.nightly`).
+public struct MemoryNightly: Equatable, Sendable {
+    /// Follow-ups older than `MemoryRules.followUpDays` closed.
+    public var expired: Int
+    /// What her mind drew of where they lived or worked before they changed it, closed.
+    public var settled: Int
+    /// Duplicates folded into the fact they repeat.
+    public var merged: Int
+    /// Promise marks whose turn is gone, dropped.
+    public var marks: Int
+}
+
+/// Something she said she would do (memory.py `Promise`), read from her recorded reply: it lasts as long as that turn
+/// is kept and `MemoryRules.promiseDays` at most, so Forget, Delete All and a barge-in remove it with the turn (Undo
+/// brings it back); after words of crisis she raises none (`duePromise`). Only what became of it is stored
+/// (promise_marks: ids, never her words).
+public struct MemoryPromise: Hashable, Sendable {
+    public var turnId: String
+    /// Which promise of that reply, from 0.
+    public var n: Int
+    /// Her sentence.
+    public var text: String
+    public var saidAt: Double
+    /// open | raised | done
+    public var state: String
+    /// When it was raised or done.
+    public var at: Double?
 }
 
 /// Something he said a friend would ask about later (memory.py `Thread`).
@@ -181,6 +210,13 @@ public final class MemoryStore: @unchecked Sendable {
         );
         CREATE INDEX IF NOT EXISTS fact_history_key ON fact_history (key);
         CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS promise_marks (
+            turn_id TEXT NOT NULL,
+            n INTEGER NOT NULL,
+            state TEXT NOT NULL,
+            at REAL NOT NULL,
+            PRIMARY KEY (turn_id, n)
+        );
         CREATE TABLE IF NOT EXISTS threads (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             key TEXT NOT NULL UNIQUE,
@@ -269,8 +305,8 @@ public final class MemoryStore: @unchecked Sendable {
         """
     static let addedColumns: [(String, String)] = [("event_on", "TEXT"), ("person", "TEXT"), ("vec", "BLOB")]
     /// memory.py TIME_COLUMNS: facts that know their time (docs/briefs/memory-time.md), added in this order: the turn
-    /// his words came from, when they became true (`valid_from`; `at` is when he last said them), how sure she is,
-    /// how often he said them and she used them, and when she last checked one she was unsure of.
+    /// their words came from, when they became true (`valid_from`; `at` is when they last said them), how sure she is,
+    /// how often they said them and she used them, and when she last checked one she was unsure of.
     static let timeColumns: [(String, String)] = [
         ("turn_id", "TEXT"), ("valid_from", "REAL"), ("sure", "TEXT NOT NULL DEFAULT 'confirmed'"),
         ("seen", "INTEGER NOT NULL DEFAULT 1"), ("used", "INTEGER NOT NULL DEFAULT 0"), ("used_at", "REAL"), ("checked_at", "REAL"),
@@ -278,7 +314,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// memory.py HISTORY_COLUMNS: a closed window keeps when it became true, its turn and why it closed (`replaced_at`
     /// is its valid_until).
     static let historyColumns: [(String, String)] = [("valid_from", "REAL"), ("turn_id", "TEXT"), ("why", "TEXT")]
-    /// memory.py ESTABLISHED_AFTER: his same words a day or more after they became true make a fact established.
+    /// memory.py ESTABLISHED_AFTER: their same words a day or more after they became true make a fact established.
     static let establishedAfter = 86400.0
     /// memory.py FACT_UPSERT, word for word: the one write of a fact.
     static let factUpsert = "INSERT INTO facts (key, kind, text, at, event_on, person, vec, turn_id, valid_from, sure, seen, used, used_at, checked_at) "
@@ -297,7 +333,7 @@ public final class MemoryStore: @unchecked Sendable {
         + "used_at = CASE WHEN facts.text = excluded.text THEN facts.used_at ELSE NULL END, "
         + "checked_at = CASE WHEN facts.text = excluded.text THEN facts.checked_at ELSE NULL END"
     /// The tables Delete All empties and the import copies.
-    static let tables = ["turns", "facts", "fact_history", "threads", "meta"]
+    static let tables = ["turns", "facts", "fact_history", "threads", "meta", "promise_marks"]
 
     public let path: URL
     public let keepTurns: Int
@@ -711,7 +747,7 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// memory.py `learn`: keep a fact; one with the same key replaces the older one (kept as history only, when its
     /// words differ). Returns whether anything was kept. Facts past `maxFacts` go, oldest first.
-    /// `turnId`: the recorded turn his words came from (each fact links to it; the same words again keep their first).
+    /// `turnId`: the recorded turn their words came from (each fact links to it; the same words again keep their first).
     @discardableResult
     public func learn(key: String, kind: String, text rawText: String, at: Double? = nil, eventOn: String? = nil,
                       person: String? = nil, turnId: String? = nil) throws -> Bool {
@@ -1294,6 +1330,138 @@ public final class MemoryStore: @unchecked Sendable {
             .contains { MemoryRules.distress.test($0[0].text ?? "") }
     }
 
+    // MARK: the nightly pass
+
+    /// The pass the phone runs at night while charging (memory.py `nightly`): (1) close follow-ups said
+    /// `followUpDays` ago and not settled; (2) close as settled what her mind drew about their home or work naming what
+    /// they changed later (their core fact's closed window), drawn before that change; (3) fold facts of the same words
+    /// (said or learned, the same day if dated) into the first one they said, which keeps their counts; (4) drop promise
+    /// marks whose turn is gone. Every close keeps its window in history (why: settled, merged).
+    @discardableResult
+    public func nightly(at: Double? = nil) throws -> MemoryNightly {
+        lock.lock(); defer { lock.unlock() }
+        let now = at ?? clockFunction()
+        let stale = now - MemoryRules.followUpDays * 86400
+        let expired = Int(try read("SELECT COUNT(*) FROM threads WHERE state != 'settled' AND said_at <= ?", [.real(stale)])[0][0].int ?? 0)
+        try write("UPDATE threads SET state = 'settled', settled_at = ? WHERE state != 'settled' AND said_at <= ?", [.real(now), .real(stale)])
+        var core: [String: (text: String, since: Double)] = [:]
+        for row in try read("SELECT key, text, COALESCE(valid_from, at) FROM facts WHERE kind = 'core' AND key IN ('home', 'work')") {
+            core[row[0].text ?? ""] = (row[1].text ?? "", row[2].real ?? 0)
+        }
+        let closed = try read("SELECT key, text FROM fact_history WHERE kind = 'core' AND key IN ('home', 'work') "
+                              + "AND COALESCE(why, 'changed') = 'changed' ORDER BY id")
+        let learned = try read("SELECT key, text, at FROM facts WHERE kind = 'learned' ORDER BY id")
+        var settle: [String] = []
+        for row in closed {
+            let topic = row[0].text ?? ""
+            guard let (nowText, since) = core[topic], let topicStems = MemoryRules.topicStems[topic] else { continue }
+            let old = MemoryRules.stems(MemoryRules.unwrapped(row[1].text ?? ""))
+                .subtracting(MemoryRules.stems(MemoryRules.unwrapped(nowText))).subtracting(topicStems)
+            if old.isEmpty { continue }
+            for l in learned {
+                let key = l[0].text ?? "", words = MemoryRules.stems(l[1].text ?? "")
+                if !settle.contains(key) && (l[2].real ?? 0) < since && old.isSubset(of: words) && !words.isDisjoint(with: topicStems) {
+                    settle.append(key)
+                }
+            }
+        }
+        for key in settle { _ = try retire(key: key, at: now, why: "settled") }
+        let merged = try mergeRepeats(now)
+        let marks = Int(try read("SELECT COUNT(*) FROM promise_marks WHERE turn_id NOT IN (SELECT turn_id FROM turns)")[0][0].int ?? 0)
+        try write("DELETE FROM promise_marks WHERE turn_id NOT IN (SELECT turn_id FROM turns)")
+        try write("INSERT INTO meta (name, value) VALUES ('nightly_at', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+                  [.text(String(Int(now)))])
+        return MemoryNightly(expired: expired, settled: settle.count, merged: merged, marks: marks)
+    }
+
+    /// When the nightly pass last ran (meta nightly_at), or nil.
+    public func nightlyAt() throws -> Double? {
+        lock.lock(); defer { lock.unlock() }
+        return try read("SELECT value FROM meta WHERE name = 'nightly_at'").first?[0].text.flatMap(Double.init)
+    }
+
+    /// Facts (said or learned) of the same words, and the same day if dated: the first they said keeps them all.
+    private func mergeRepeats(_ now: Double) throws -> Int {
+        let rows = try read("SELECT key, kind, text, event_on, seen, used, used_at, sure, COALESCE(valid_from, at) "
+                            + "FROM facts WHERE kind IN ('said', 'learned') ORDER BY kind != 'said', id")
+        var order: [String] = []
+        var groups: [String: [[MemoryValue]]] = [:]
+        for row in rows {
+            let words = MemoryRules.stems(MemoryRules.unwrapped(row[2].text ?? ""))
+            guard words.count >= 2 else { continue }
+            let id = words.sorted().joined(separator: " ") + "\u{1}" + (row[3].text ?? "")
+            if groups[id] == nil { order.append(id) }
+            groups[id, default: []].append(row)
+        }
+        var merged = 0
+        for id in order {
+            guard let same = groups[id], same.count >= 2 else { continue }
+            let keep = same[0], rest = same.dropFirst()
+            let seen = same.reduce(Int64(0)) { $0 + ($1[4].int ?? 0) }
+            let used = same.reduce(Int64(0)) { $0 + ($1[5].int ?? 0) }
+            let usedAt = same.compactMap { $0[6].real }.max()
+            var sure = keep[7].text ?? "confirmed"
+            for r in same where (MemoryRules.sureRank[r[7].text ?? ""] ?? 1) > (MemoryRules.sureRank[sure] ?? 1) { sure = r[7].text ?? sure }
+            let since = same.compactMap { $0[8].real }.min() ?? now
+            for r in rest {
+                _ = try retire(key: r[0].text ?? "", at: now, why: "merged")
+                merged += 1
+            }
+            // the copy's window is kept under the fact it repeats: forgetting that fact takes the copy too
+            let holes = Array(repeating: "?", count: rest.count).joined(separator: ", ")
+            try write("UPDATE fact_history SET key = ? WHERE why = 'merged' AND replaced_at = ? AND key IN (\(holes))",
+                      [keep[0], .real(now)] + rest.map { $0[0] })
+            try write("UPDATE facts SET seen = ?, used = ?, used_at = ?, sure = ?, valid_from = ? WHERE key = ?",
+                      [.int(seen), .int(used), usedAt.map { .real($0) } ?? .null, .text(sure), .real(since), keep[0]])
+        }
+        return merged
+    }
+
+    // MARK: her promises
+
+    /// What she said she would do in the last `promiseDays`, oldest first, each with what became of it (memory.py `promises`).
+    public func promises(at: Double? = nil) throws -> [MemoryPromise] {
+        lock.lock(); defer { lock.unlock() }
+        let now = at ?? clockFunction()
+        // a reply to a flagged turn is no promise to raise later: after a hard moment her check-in is the fixed one
+        let rows = try read("SELECT turn_id, at, reply_text FROM turns WHERE at >= ? AND turn_id NOT IN "
+                            + "(SELECT turn_id FROM flagged_turns) ORDER BY id", [.real(now - MemoryRules.promiseDays * 86400)])
+        var marks: [String: (String, Double?)] = [:]
+        for row in try read("SELECT turn_id, n, state, at FROM promise_marks") {
+            marks["\(row[0].text ?? "")\u{1}\(row[1].int ?? 0)"] = (row[2].text ?? "open", row[3].real)
+        }
+        var out: [MemoryPromise] = []
+        for row in rows {
+            let turnId = row[0].text ?? ""
+            for (n, text) in MemoryRules.promisesIn(row[2].text ?? "").enumerated() {
+                let (state, when) = marks["\(turnId)\u{1}\(n)"] ?? ("open", nil)
+                out.append(MemoryPromise(turnId: turnId, n: n, text: text, saidAt: row[1].real ?? 0, state: state, at: when))
+            }
+        }
+        return out
+    }
+
+    /// The one promise to bring up now (the proactive gate asks): the oldest still open from `promiseAfter` ago. Nil
+    /// after words of crisis.
+    public func duePromise(at: Double? = nil) throws -> MemoryPromise? {
+        lock.lock(); defer { lock.unlock() }
+        let now = at ?? clockFunction()
+        guard let first = try promises(at: now).first(where: { $0.state == "open" && now - $0.saidAt >= MemoryRules.promiseAfter }),
+              !(try lowLately(now)) else { return nil }
+        return first
+    }
+
+    /// raised (she brought it up) or done; false for another state.
+    @discardableResult
+    public func markPromise(turnId: String, n: Int, state: String, at: Double? = nil) throws -> Bool {
+        guard MemoryRules.promiseStates.contains(state) else { return false }
+        lock.lock(); defer { lock.unlock() }
+        try write("INSERT INTO promise_marks (turn_id, n, state, at) VALUES (?, ?, ?, ?) "
+                  + "ON CONFLICT(turn_id, n) DO UPDATE SET state = excluded.state, at = excluded.at",
+                  [.text(Py.prefix(turnId, 80)), .int(Int64(n)), .text(state), .real(at ?? clockFunction())])
+        return true
+    }
+
     public func markAsked(key: String, at: Double? = nil) throws {
         lock.lock(); defer { lock.unlock() }
         try write("UPDATE threads SET state = 'asked', asked_at = ? WHERE key = ? AND state = 'open'", [.real(at ?? clockFunction()), .text(key)])
@@ -1680,7 +1848,7 @@ public final class MemoryStore: @unchecked Sendable {
         return MemoryRecall(facts: ordered.map { lines[$0.key]! } + was, moments: moments, followUp: followUp, check: check)
     }
 
-    /// The first fact in her lines she is unsure of (suspected, or where he lives or works said `staleDays` ago), not
+    /// The first fact in her lines she is unsure of (suspected, or where they live or work said `staleDays` ago), not
     /// checked in `checkAgainDays`: a line asking her to check it lightly. Not after words of crisis. memory.py's `_check`.
     private func checkLine(_ shown: [MemoryFact], _ lines: [String: String], now: Double, mark: Bool) throws -> String {
         if shown.isEmpty { return "" }
@@ -2030,6 +2198,7 @@ public final class MemoryStore: @unchecked Sendable {
             ("fact_history", "id, key, kind, text, at, replaced_at, valid_from, turn_id, why", "id"),
             ("threads", "id, key, text, said_at, event_on, state, asked_at, settled_at", "id"),
             ("meta", "name, value", "name"),
+            ("promise_marks", "turn_id, n, state, at", "turn_id, n"),
         ]
         var lines: [String] = []
         for (table, columns, order) in tables {
@@ -2064,6 +2233,7 @@ public final class MemoryStore: @unchecked Sendable {
             "fact_history": "id, key, kind, text, at, replaced_at, valid_from, turn_id, why",
             "threads": "id, key, text, said_at, event_on, state, asked_at, settled_at",
             "meta": "name, value",
+            "promise_marks": "turn_id, n, state, at",
             "sqlite_sequence": "name, seq",
         ]
         for table in MemoryStore.tables + ["sqlite_sequence"] {

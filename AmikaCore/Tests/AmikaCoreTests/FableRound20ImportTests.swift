@@ -231,7 +231,9 @@ struct FableRound20ImportTests {
         let meta = try Self.raw(inner, "SELECT name FROM meta ORDER BY name").compactMap { $0[0].text }
         print("R20-3 in the file: \(tables); meta: \(meta); \(file.count) bytes sealed, \(plain.count) plain")
         // memory-see's tables (ids and keys only) travel with the file (MemoryForgetKeepTests)
-        #expect(Set(tables) == Set(["turns", "facts", "fact_history", "threads", "meta", "sqlite_sequence"] + MemoryStore.forgetTables))
+        // memory-time: what became of her promises (ids only) travels too
+        #expect(Set(tables) == Set(["turns", "facts", "fact_history", "threads", "meta", "promise_marks", "sqlite_sequence"]
+                                   + MemoryStore.forgetTables))
         #expect(try Self.count(inner, "turns") == 5)
         let needle = Data(Self.phrase.utf8)
         #expect(file.range(of: needle) == nil && plain.range(of: needle) == nil)

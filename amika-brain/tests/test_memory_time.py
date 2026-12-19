@@ -232,3 +232,132 @@ def test_no_check_after_words_of_crisis_or_beside_a_follow_up(store):
     note = "It is morning. Greet him. If your memory gives you something he told you to ask him about, ask him about it, once."
     got = store.recall(note + " Early shifts at the bakery?", note=True)
     assert got.follow_up and "He works early shifts at a bakery." in got.facts and got.check == ""
+
+
+# ------------------------------------------------------------------------------------------------- her promises
+def test_what_she_said_she_would_do_is_on_her_list_with_its_turn(store):
+    told(store, "t-1", "My driving test is on Friday.", "Good luck! I'll ask you how it went on Saturday.")
+    told(store, "t-2", "Thanks.", "Any time. Do you want me to remind you?")  # a question is no promise
+    told(store, "t-3", "Tell me about Corvin.", "That reminds me of a story. I'll remind you of it later.")  # of: no
+    [p] = store.promises()
+    assert (p.turn_id, p.n, p.text, p.state, p.at) == ("t-1", 0, "I'll ask you how it went on Saturday.", "open", None)
+    assert p.said_at == at("2026-11-02")
+
+
+def test_promises_in_reads_her_sentences_and_keeps_two_at_most():
+    from amika_brain.memory import promises_in
+    assert promises_in("Ooh. I’ll check in tomorrow. Let me find out the times. I'll let you know.") == [
+        "I’ll check in tomorrow.", "Let me find out the times."]
+    assert promises_in("I'll remember that. I'll ask Halden?") == []
+    assert promises_in("I'm going to keep an eye on the weather for you.") == ["I'm going to keep an eye on the weather for you."]
+
+
+def test_she_raises_an_open_promise_half_a_day_later_once(store):
+    told(store, "t-1", "Big shift tomorrow.", "I'll check in after your shift.")
+    assert store.due_promise() is None  # not straight away
+    store.test_clock.set("2026-11-03", "09:00")
+    due = store.due_promise()
+    assert due is not None and due.turn_id == "t-1"
+    assert store.mark_promise(due.turn_id, due.n, "raised") is True
+    assert store.due_promise() is None
+    assert store.promises()[0].state == "raised" and store.promises()[0].at == at("2026-11-03", "09:00")
+    assert store.mark_promise("t-1", 0, "done") is True and store.promises()[0].state == "done"
+    assert store.mark_promise("t-1", 0, "lost") is False
+
+
+def test_no_promise_raised_after_words_of_crisis(store):
+    told(store, "t-1", "Exam on Monday.", "I'll ask you how it went on Monday.")
+    store.test_clock.set("2026-11-03", "09:00")
+    told(store, "t-2", "I want to die.", "I'm here with you.")
+    assert store.due_promise() is None
+    assert len(store.promises()) == 1  # still on her list
+
+
+def test_a_promise_lasts_thirty_days_and_goes_with_its_turn(store):
+    told(store, "t-1", "Moving flat soon.", "I'll check in when you've moved.")
+    told(store, "t-2", "Sore knee.", "Let me look into some stretches.")
+    store.mark_promise("t-2", 0, "raised")
+    store.cut_turn("t-2", "Let me", '[casual_smile]"Let me"')  # he cut her off: no promise heard
+    assert [p.turn_id for p in store.promises()] == ["t-1"]
+    store.drop_turn("t-1")
+    assert store.promises() == []
+    told(store, "t-3", "Garden.", "I'll ask you about the tomatoes.")
+    store.test_clock.set("2026-12-03")
+    assert store.promises() == []  # past PROMISE_DAYS
+
+
+def test_delete_all_takes_her_promises_and_their_marks(store):
+    told(store, "t-1", "Exam on Monday.", "I'll ask you how it went.")
+    store.mark_promise("t-1", 0, "done")
+    store.wipe()
+    assert store.promises() == []
+    assert store.db.execute("SELECT COUNT(*) FROM promise_marks").fetchone()[0] == 0
+
+
+def test_the_promise_line_names_her_words_and_asks_for_it_once():
+    from amika_brain.memory import Promise, promise_line
+    line = promise_line(Promise("t-1", 0, "I'll ask you how it went.", 0.0, "open", None))
+    assert "\"I'll ask you how it went.\"" in line and "once" in line
+
+
+# ------------------------------------------------------------------------------------------------- the nightly pass
+def test_nightly_closes_a_follow_up_said_a_month_ago(store):
+    told(store, "t-1", "My mum's been ill this week.")
+    assert [t.state for t in store.threads()] == ["open"]
+    store.test_clock.set("2026-11-20")
+    assert store.nightly().expired == 0
+    store.test_clock.set("2026-12-03")
+    done = store.nightly()
+    assert done.expired == 1 and [t.state for t in store.threads()] == ["settled"]
+    assert store.db.execute("SELECT value FROM meta WHERE name = 'nightly_at'").fetchone()[0] == str(int(at("2026-12-03")))
+
+
+def test_nightly_folds_the_same_words_into_the_first_he_said(store):
+    told(store, "t-1", "I love sourdough bread.")
+    store.learn_inferred(["He loves sourdough bread."], turn_id="t-1")
+    said = [f for f in store.facts() if f.kind == "said"]
+    assert len(said) == 1 and len([f for f in store.facts() if f.kind == "learned"]) == 1
+    store.recall("Do I like sourdough bread?")
+    done = store.nightly()
+    assert done.merged == 1
+    left = [f for f in store.facts() if "sourdough" in f.text]
+    assert [f.key for f in left] == [said[0].key]
+    why = store.why(said[0].key)
+    assert why.seen == 2 and why.used == 1
+    merged = store.db.execute("SELECT key, why, text FROM fact_history").fetchall()
+    assert merged == [(said[0].key, "merged", "He loves sourdough bread.")]  # under the fact it repeats
+    # a merged copy is never read back as how it was before
+    assert store.recall("What bread did I used to love before?").facts[-1].startswith("No longer true") is False
+
+
+def test_nightly_settles_what_her_mind_drew_of_a_job_he_has_left(store):
+    told(store, "t-1", "I work at Fennick Bakery.")
+    store.learn_inferred(["He works long shifts at Fennick Bakery."], turn_id="t-1")
+    store.learn_inferred(["He loves the bread at Fennick Bakery."], turn_id="t-1")  # not about his work: stays
+    store.test_clock.set("2026-11-10")
+    told(store, "t-2", "I quit the bakery, I work at Lantern Books now.")
+    assert any("Lantern Books" in f.text for f in store.facts() if f.key == "work")
+    done = store.nightly()
+    assert done.settled == 1
+    texts = [f.text for f in store.facts()]
+    assert "He works long shifts at Fennick Bakery." not in texts and "He loves the bread at Fennick Bakery." in texts
+    assert ("settled", "He works long shifts at Fennick Bakery.") in store.db.execute(
+        "SELECT why, text FROM fact_history").fetchall()
+
+
+def test_nightly_drops_marks_whose_turn_is_gone_and_a_second_run_changes_nothing(store):
+    told(store, "t-1", "Exam soon.", "I'll ask you how it went.")
+    store.mark_promise("t-1", 0, "raised")
+    store.drop_turn("t-1")
+    assert store.nightly().marks == 1
+    assert store.nightly() == type(store.nightly())(0, 0, 0, 0)
+
+
+def test_forgetting_a_fact_takes_the_copy_the_nightly_pass_folded_into_it(store):
+    told(store, "t-1", "My driving test is on Friday.")
+    store.learn_inferred([{"text": "Driving test on Friday.", "date": "2026-11-06"}], turn_id="t-1")
+    assert len(store.facts()) == 2
+    assert store.nightly().merged == 1
+    told(store, "t-2", "Forget that.")
+    left = [t for (t,) in store.db.execute("SELECT text FROM facts UNION ALL SELECT text FROM fact_history")]
+    assert not any("riving test" in t for t in left), left

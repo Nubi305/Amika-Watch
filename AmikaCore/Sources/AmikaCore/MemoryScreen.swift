@@ -289,3 +289,48 @@ public struct MemoryLearnedCard: Sendable, Equatable, Identifiable {
     /// Keep or Forget on one fact: it leaves the card (the card goes once empty).
     public mutating func answered(_ key: String) { entries.removeAll { $0.key == key } }
 }
+
+/// memory-time (docs/briefs/memory-time.md): why she remembers a fact, on the fact's own screen (MemoryStore.why), and
+/// what she said she would do (MemoryStore.promises). Their words in the source turn are the row's own `said` line
+/// (MemoryEntry: a flagged turn's words are never shown); these lines add when, how often and how sure.
+public enum MemoryWhyText {
+    public static let title = "Why she remembers this"
+    public static let promisesTitle = "What she said she'd do"
+    public static let promisesFooter = "From what she said in the last 30 days. She brings up one that isn't done, once."
+
+    /// The lines under `title`. `day`: a time as the app formats a day.
+    public static func lines(_ why: MemoryFactWhy, day: (Double) -> String) -> [String] {
+        var out: [String] = []
+        let since = day(why.validFrom), last = day(why.saidAt)
+        out.append(since == last ? "Since \(since)." : "Since \(since). Last said \(last).")
+        if why.seen > 1 { out.append("You've said it \(why.seen) times.") }
+        switch why.sure {
+        case "suspected": out.append("She isn't sure of this yet, so she checks it with you rather than saying it.")
+        case "established": out.append("You've told her this on more than one day, so she's sure of it.")
+        default: break
+        }
+        switch why.used {
+        case 0: out.append("She hasn't used it in a reply yet.")
+        case 1: out.append("She used it once, on \(day(why.usedAt ?? why.saidAt)).")
+        default: out.append("She has used it \(why.used) times, last on \(day(why.usedAt ?? why.saidAt)).")
+        }
+        // what it said before, newest first; a copy the nightly pass folded in is not a before
+        for w in why.before.reversed() where w.why != "merged" {
+            out.append("Before: \u{201C}\(MemoryRules.oneLine(w.text, limit: 160))\u{201D}, \(day(w.validFrom)) to \(day(w.validUntil)).")
+        }
+        return out
+    }
+
+    public static func promiseState(_ p: MemoryPromise) -> String {
+        switch p.state {
+        case "raised": return "She brought it up"
+        case "done": return "Done"
+        default: return "Not done yet"
+        }
+    }
+
+    /// One promise, read whole by VoiceOver.
+    public static func promiseLabel(_ p: MemoryPromise, day: String) -> String {
+        "She said: \(p.text) \(promiseState(p)). \(day)."
+    }
+}

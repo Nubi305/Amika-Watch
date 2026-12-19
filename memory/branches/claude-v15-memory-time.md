@@ -26,3 +26,21 @@ Running `testkit/evals` baseline with --brain swift (unverified) without a mind 
 `swift build --build-tests` in AmikaCore/ failed with `error: duplicate attribute` at MemoryStore.swift:712 (learn(key:kind:text:...) (unverified)) after a doc comment was added above a second `@discardableResult`. Fix: keep one `@discardableResult` line. Build complete after the fix (269 s).
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L562 tool","f14121cb:L566 tool","f14121cb:L570 agent"],"by":["claude-code"]} -->
+
+## D-4102 memory-time: facts keep a window and a source turn; closed windows in fact_history with why
+Facts gain turn_id, valid_from, sure (suspected/confirmed/established), seen, used, used_at, checked_at; one SQL upsert shared word for word by memory.py FACT_UPSERT and MemoryStore.factUpsert. A correction, contradiction or nightly close writes fact_history with valid_from, replaced_at (= valid_until), turn_id and why (changed/retired/merged/settled). No valid_until column on facts and no deleting past events: an event's window is its event_on and the follow-up thread is the 'ask once, then archive'. why(key) feeds the memory screen. Details: docs/MEMORY_TIME.md.
+Why: Brief memory-time: validity windows in her SQLite store, both ports in parity; no valid_until column, so recall of past
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4103 memory-time: her promises are read from her recorded replies; only id marks are stored
+promises() reads her reply sentences (MemoryRules.promise / memory.py _PROMISE, at most 2 a reply) from turns of the last 30 days; promise_marks(turn_id, n, state raised|done, at) holds what became of each. due_promise: oldest open from 12 h after, none after crisis words; Swift also skips flagged turns (R-2200). The proactive gate has not landed: due_promise/mark_promise/promise_line are its API, nothing raises a promise by itself yet.
+Why: So Forget, Delete All, barge-in and Undo handle promises with their turn, and no new table holds her words
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-4104 memory-time: nightly pass as BGProcessingTask, settled not expired, merged copies filed under the survivor
+nightly() in both ports: closes follow-ups said 30 days ago as settled (no new state), settles learned home/work facts naming a value the person changed later (drawn before the change), folds same-word said/learned facts into the first said (counts summed; the copy's history row is filed under the survivor's key so forget takes it), drops orphan promise marks, writes meta nightly_at. iPhone: MemoryNight (AmikaCore) + AmikaPhone/Services/MemoryNightTask.swift, BGProcessingTask 'amika-memory-night' from 03:00, requiresExternalPower, at most once in 20 h. Not measured: time/battery on device.
+Why: A new thread state would break readers (_THREAD_STEP, the cap's order); a merged copy under its own key would survive 'f
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

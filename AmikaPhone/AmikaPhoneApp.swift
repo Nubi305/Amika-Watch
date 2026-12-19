@@ -13,6 +13,7 @@ struct AmikaPhoneApp: App {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
+        MemoryNightTask.register()  // memory-time: her nightly pass while charging, registered before launch ends
         let model = PhoneModel()
         PhoneForget.model = model  // memory-see: a Forget reaches Chat (PhoneForget.swift)
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
@@ -81,6 +82,7 @@ struct AmikaPhoneApp: App {
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
                 BedtimePhone.plan()  // heart (D-62, review r7 B-N4): a night left out of the plan comes back on a later day
+                MemoryNightTask.schedule()  // memory-time: the next night's pass (re-booking replaces the request)
                 // v1.5 alerts: the Watch's pending Look (after its notification was tapped) and the queued alerts.
                 Task {
                     // Only a tap on "Amika wants to look" takes the photo, never opening the app by hand (review).

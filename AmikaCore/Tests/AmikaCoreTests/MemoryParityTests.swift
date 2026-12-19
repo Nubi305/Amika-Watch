@@ -104,6 +104,16 @@ struct MemoryParityTests {
         .object(["key": .string(t.key), "text": .string(t.text), "said_at": .number(t.saidAt), "event_on": json(t.eventOn),
                  "state": .string(t.state), "asked_at": json(t.askedAt), "settled_at": json(t.settledAt)])
     }
+    static func json(_ p: MemoryPromise) -> MemoryJSON {
+        .object(["turn_id": .string(p.turnId), "n": .number(Double(p.n)), "text": .string(p.text), "said_at": .number(p.saidAt),
+                 "state": .string(p.state), "at": json(p.at)])
+    }
+    static func promise(_ j: MemoryJSON) -> MemoryPromise? {
+        guard case .object(let o) = j else { return nil }
+        func num(_ k: String) -> Double? { if case .number(let d)? = o[k] { return d }; return nil }
+        return MemoryPromise(turnId: o["turn_id"]?.string ?? "", n: Int(num("n") ?? 0), text: o["text"]?.string ?? "",
+                             saidAt: num("said_at") ?? 0, state: o["state"]?.string ?? "", at: num("at"))
+    }
     static func json(_ day: MemoryDay?) -> MemoryJSON { day.map { .object(["date": .string($0.iso)]) } ?? .null }
     static func json(_ r: MemoryRecall) -> MemoryJSON {
         .object(["facts": .array(r.facts.map { .string($0) }), "moments": .array(r.moments.map { .string($0) }),
@@ -206,6 +216,16 @@ struct MemoryParityTests {
         case "mark_asked":
             try store.markAsked(key: a.str("key") ?? "", at: a.num("at"))
             return .null
+        case "nightly":
+            let n = try store.nightly(at: a.num("at"))
+            return .object(["expired": .number(Double(n.expired)), "settled": .number(Double(n.settled)),
+                            "merged": .number(Double(n.merged)), "marks": .number(Double(n.marks))])
+        case "promises":
+            return .array(try store.promises(at: a.num("at")).map(json))
+        case "due_promise":
+            return try store.duePromise(at: a.num("at")).map(json) ?? .null
+        case "mark_promise":
+            return .bool(try store.markPromise(turnId: a.str("turn_id") ?? "", n: a.int("n") ?? 0, state: a.str("state") ?? "", at: a.num("at")))
         case "learn_inferred":
             guard case .array(let items)? = a["sentences"] else { return .number(0) }
             return .number(Double(try store.learnInferred(items, at: a.num("at"), said: a.str("said"), turnId: a.str("turn_id"))))
@@ -251,7 +271,8 @@ struct MemoryParityTests {
         "cut_turn": ["turn_id", "reply_text", "reply_raw"], "drop_turn": ["turn_id"], "recent_turns": ["count"],
         "learn": ["key", "kind", "text", "at", "event_on", "person", "turn_id"], "retire": ["key", "at", "why"],
         "learn_from": ["user_text", "at", "turn_id"], "why": ["key"],
-        "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
+        "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
+        "promises_in": ["reply_text"], "promise_line": ["promise"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
         "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark"], "fill_vectors": ["limit"],
         // module functions
         "stem": ["word"], "stems": ["text"], "words": ["text"], "one_line": ["text", "limit"], "tokens": ["text"],
@@ -288,6 +309,10 @@ struct MemoryParityTests {
             guard let said = day(a["said_on"]) else { return nil }
             return R.threadOf(a.str("chunk") ?? "", saidOn: said).map { .array([json($0.day), .string($0.why.rawValue)]) } ?? .null
         case "opens_with_greeting": return .bool(R.opensWithGreeting(a.str("message") ?? ""))
+        case "promises_in": return strings(R.promisesIn(a.str("reply_text") ?? ""))
+        case "promise_line":
+            guard let p = a["promise"].flatMap(promise) else { return nil }
+            return .string(R.promiseLine(p))
         case "follow_up_moment": return R.followUpMoment(a.str("message") ?? "").map { .string($0.rawValue) } ?? .null
         case "thread_due":
             guard let t = a["thread"].flatMap(thread), let today = day(a["today"]) else { return nil }
