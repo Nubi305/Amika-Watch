@@ -14,6 +14,7 @@ AmikaCore swift test.
 | 4 | facts: general questions with one definite answer | 196/289 (68%) / 202/289 (70%) | 160/184 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 1, then 0 on the swift step rerun (two hands sets) |
 | merge | the lead 709ea8a4 (hands-more): its 20 rows join the bars (289 to 309) | 201/309 (65%) / 207/309 (67%) | 165/189 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 5 | places: a kind of place with no "near me", routes to one | 207/309 (67%) / 213/309 (69%) | 171/195 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 6 | compose: "txt", "ring", "video call", "send X a text saying", "tell X", "let X know", numbers said as words | 215/309 (70%) / 220/309 (71%) | 180/203 (89%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -88,3 +89,13 @@ AmikaCore swift test.
   vectors).
 - Left: e-137 "is there anywhere close" after "I could really use a coffee" (the kind is in another clause), and the
   follow-ups e-142, e-144 ("how long to get there", "what about the train station").
+
+## Round 6: compose (10/19 to 18/19)
+
+- "txt Sam", "ring Leo", "video call Nina" (FaceTime), "send Priya a text saying ...", "shoot Ken a message", "tell
+  Sam I'm running late", "let Maya know I'll be there at three": a message or a call, by the same name lookup.
+- A number said as words in a message body is written as digits ("at three" stays as said when it is a time word in a
+  sentence; "call five five five ..." reads as digits).
+- Left: e-216 and e-219, a body said on the turn after "text Sam" ("tell them I'm running late"); e-220 "never mind"
+  after "text Alex" (the sheet opens on the first turn, so there is nothing to call off); e-221 "facetime" then "Leo".
+- Gate 6: exit 0 (AmikaCore 3711 tests, 1 known issue).

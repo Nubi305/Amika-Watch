@@ -248,3 +248,41 @@ struct HandsPlacesKindTests {
         #expect(Hands.intent(said) != .places, "\(said)")
     }
 }
+
+@Suite("Hands: messages and calls asked the way people say them (real tasks round 6)")
+struct HandsComposeSaidTests {
+    @Test(arguments: [
+        ("tell Jo I'll be there in 10", ComposeOrder.Kind.message, "Jo", "I'll be there in 10"),
+        ("tell dana congrats on the new job", .message, "dana", "congrats on the new job"),
+        ("let Rosa know I'm on my way", .message, "Rosa", "I'm on my way"),
+        ("let my sister know that dinner is at 7", .message, "my sister", "dinner is at 7"),
+        ("txt alex ok sounds good", .message, "alex", "ok sounds good"),
+        ("send Ken a text saying the meeting moved to four", .message, "Ken", "the meeting moved to four"),
+        ("send a text to five five five three four three two saying call me back", .message, "5553432", "call me back"),
+    ])
+    func aMessage(_ said: String, _ kind: ComposeOrder.Kind, _ to: String, _ body: String) throws {
+        let order = try #require(HandsCompose.order(said), "\(said)")
+        #expect(order.kind == kind && order.to == to && order.body == body, "\(said): \(order)")
+        #expect(Hands.intent(said) == .compose, "\(said)")
+    }
+
+    @Test(arguments: [
+        ("ring Omar", ComposeOrder.Kind.call, "Omar"),
+        ("video call Priya", .facetime, "Priya"),
+        ("call the number four one five two two two three three three three", .call, "4152223333"),
+    ])
+    func aCall(_ said: String, _ kind: ComposeOrder.Kind, _ to: String) throws {
+        let order = try #require(HandsCompose.order(said), "\(said)")
+        #expect(order.kind == kind && order.to == to, "\(said): \(order)")
+    }
+
+    /// No one named, or talk: "tell me a joke", "let me know", "ring a bell".
+    @Test(arguments: ["tell me a joke", "tell me I'm doing ok", "let me know when you're ready", "let it go",
+                      "tell her I said hi", "tell them I'm sorry", "ring a bell", "ring the doorbell",
+                      "tell you what, I'm tired", "let them know I'm fine", "tell everyone I'm fine",
+                      "I want to tell my boss I'm quitting", "should I tell Sam I'm sorry?", "send me a text",
+                      "one two three let's go"])
+    func talkIsNot(_ said: String) {
+        #expect(HandsCompose.order(said) == nil, "\(said)")
+    }
+}
