@@ -421,3 +421,8 @@ On the Kokoro af_heart fixture (LipSync3DMeasureTests, open = any mouth weight >
 BrainSegment tone keys stay in Bridge/brain and never reach the iPhone's 3D stage, so the stage turns the plan's [face:] tag into a MotionToneCue (MotionTone.of(face:)). Care comes from AliveCareSource.now (no new flag needed). Heard loudness goes through MotionStageFeed.hear into director.cue. VoiceKick: TalkingHead's per-frame max decay re-peaks on a steady voice; ours decays the peak only down to the current loudness, so a held level never kicks again. Commits ead821b, b8c65ed; iOS compile only by the Compile run.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3427 Take sheet round: gate exit 0, Compile 50524791844 success on e31f9eb
+Takes 1-7 and review-52 fixes on claude/v15-live-3d. Gate exit 0 on d1e0764 (AmikaCore 3824 tests with 1 known issue, springcheck 19, Bridge pytest 4308 passed). Compile 50524791844 on e31f9eb: apple and core-mac success; Live3DUITests 2/2 passed; LIVE3D-MOTION: frames 240, talking 120, idle arms 169; arms from bind 58.9 deg, from A-pose 23.4 deg, drop 65.3 deg; chest pitch 4.67 deg; hips 4.3 cm; wrist talking 76.5 cm; max viseme 0.59; bars met (same as round 4: the seeded clip). The first gate run failed DeleteAllTests: the debug tuned-sample cache from 3c47f92 was an unlisted store; now listed under her3DModel and wiped by Her3DModelFiles.deleteAll.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
