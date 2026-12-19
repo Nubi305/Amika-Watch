@@ -225,3 +225,28 @@ Run 50460761050 on 278c6a1 (fix 09d1ef7): apple and core-mac success. Live3DUITe
 Why: Read from the run's log and printed frames in this session
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3413 Live3D import keeps the bytes it checked, read once
+Decision: the import reads the model once through VRMModelCheck.check(fileAt:) (unverified) and keeps the bytes that call returned, so what was checked is what is kept. Why: the build error in Compile 50456804705 (the import had destructured a tuple into a Summary); the code comment says the same: 'what was checked is what is kept'. Rejected: a second mapped read of the file after the check.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3211 tool","a9a9b8c5:L3226 agent","a9a9b8c5:L3234 agent","a9a9b8c5:L3265 tool"],"by":["claude-code"]} -->
+
+## D-3414 Clip recorder waits for each offscreen render, bounded at 30 s
+Decision: the clip recorder waits for each offscreen render on a semaphore bounded at 30 s, as VRMKit's offscreen renderer does, because its completion comes on another thread. Why: stated in the code comment at AmikaPhone/Live3D/Live3DClip.swift. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3241 agent","a9a9b8c5:L3246 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3412 Compile 50456804705 (4108aff): apple build failed on the import's destructured read
+Apple build failed at AmikaPhone/Live3D/Live3DImport.swift:120:45 with `cannot assign value of type '(data: Data, summary: VRMModelCheck.Summary)' to type 'VRMModelCheck.Summary'`. Cause: VRMModelCheck.check(fileAt:) (unverified) returns the bytes together with the summary. core-mac passed. Fixed in 09d1ef7 by using the returned bytes; Compile 50460761050 on 278c6a1 then went green.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3211 tool","a9a9b8c5:L3217 tool","a9a9b8c5:L3235 tool","a9a9b8c5:L3324 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-3413 Spring tuner on the pixiv sample: hip cloth and sleeves still under the lead's bar
+On the pixiv VRoid sample the tuner gets long hair to 21/24 (lead's prototype 20/24) and 27/36 overall (from 0/36). Hip-driven cloth is 2/6 and sleeves 4/6, against the lead's prototype 6/6 on both. The cloth still lags only 67 to 117 ms even at the grid's softest stiffness (x0.4); the grid was kept, not widened. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3389 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-3414 Clip recorder run blanks Home's own 3D stage
+In Compile 50460761050's screenshot taken during the clip recording, Home's own 3D stage drew nothing while the recorder ran. Seen in the screenshot only; not investigated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3353 agent","a9a9b8c5:L3366 agent","a9a9b8c5:L3371 tool","a9a9b8c5:L3389 agent"],"by":["claude-code"]} -->
