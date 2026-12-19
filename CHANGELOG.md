@@ -6,6 +6,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her whole figure on Home (the lead's round of 2026-12-19)
+- With her full body on, iPhone Home fits her whole figure, head to shoes, between the greeting and the message bar
+  with a small margin; the speech bubble goes beside her when there is room, else above her, and scrolls in its band
+  when long: nothing covers her hem or feet. Accessibility text sizes, Reduce Motion and the Watch are unchanged.
+  Checked by a UI test on the simulator with a made-up pack (and at the iPhone SE size, emulated on the same
+  simulator); on a device: not measured.
+
 ### She moves like a real person (docs/briefs/alive-body.md, step 7; docs/research/MOTION_SPEC.md)
 - Blinks at about 17 a minute idle and 24 talking, at random gaps, with a blink on big glances; eyes that jump and
   hold, on you most of the time while you speak; breath at 15 a minute that never repeats; hips and torso sway on

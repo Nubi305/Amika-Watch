@@ -262,6 +262,63 @@ final class ArtPackSync {
         changed()
     }
 
+    #if DEBUG
+    private static var uiTestPackDone = false
+
+    /// DEBUG, `-AmikaUITestFullBodyPack` only (HomeFullBodyUITests): a made-up phone-full pack, a grey stand-in figure
+    /// drawn here head to shoes (never her picture, D-009), kept as if imported from a file, so Home draws a pack's
+    /// whole figure on the simulator. Once a launch.
+    func installUITestFullBodyPack() {
+        guard !Self.uiTestPackDone, ProcessInfo.processInfo.arguments.contains("-AmikaUITestFullBodyPack"),
+              let store = ArtPackFiles.store else { return }
+        Self.uiTestPackDone = true
+        let manifest = #"""
+        {"schema": "amika-alive/1", "target": "phone-full", "canvas": {"width": 300, "height": 750}, "base": "base.png",
+         "full_body": {"head_top_y": 20, "waist_y": 330, "feet_y": 735},
+         "layers": {"eyes": {"default": "open", "states": {"open": {"file": null},
+                     "closed": {"file": "eyes_closed.png", "x": 120, "y": 70, "width": 60, "height": 12}}},
+                    "mouth": {"default": "closed", "states": {"closed": {"file": null},
+                     "a": {"file": "mouth_a.png", "x": 135, "y": 105, "width": 30, "height": 10}}}}}
+        """#
+        func png(_ width: CGFloat, _ height: CGFloat, _ draw: (CGContext) -> Void) -> Data {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format)
+                .pngData { draw($0.cgContext) }
+        }
+        let base = png(300, 750) { c in
+            c.setFillColor(UIColor.systemGray3.cgColor)
+            c.fillEllipse(in: CGRect(x: 100, y: 20, width: 100, height: 120))      // head
+            c.fill(CGRect(x: 135, y: 140, width: 30, height: 30))                   // neck
+            c.fill(CGRect(x: 85, y: 170, width: 130, height: 170))                  // torso
+            c.fill(CGRect(x: 60, y: 175, width: 25, height: 200))                   // arms
+            c.fill(CGRect(x: 215, y: 175, width: 25, height: 200))
+            c.fill(CGRect(x: 95, y: 340, width: 50, height: 370))                   // legs
+            c.fill(CGRect(x: 155, y: 340, width: 50, height: 370))
+            c.setFillColor(UIColor.systemGray.cgColor)
+            c.fill(CGRect(x: 85, y: 705, width: 65, height: 30))                    // shoes
+            c.fill(CGRect(x: 150, y: 705, width: 65, height: 30))
+        }
+        let eyes = png(60, 12) { c in c.setFillColor(UIColor.darkGray.cgColor); c.fill(CGRect(x: 0, y: 4, width: 60, height: 4)) }
+        let mouth = png(30, 10) { c in c.setFillColor(UIColor.darkGray.cgColor); c.fillEllipse(in: CGRect(x: 0, y: 0, width: 30, height: 10)) }
+        let files: [(String, Data)] = [("manifest.json", Data(manifest.utf8)), ("base.png", base),
+                                       ("eyes_closed.png", eyes), ("mouth_a.png", mouth)]
+        let listed = files.map { ArtPackIndex.File(name: $0.0, sha256: AmikaSHA256.hex($0.1), bytes: $0.1.count) }
+        let version = AmikaSHA256.hex(Data(listed.map(\.sha256).joined().utf8))
+        do {
+            for (file, data) in zip(listed, files.map(\.1)) {
+                try store.stage(version: version, target: AliveManifest.phoneFullTarget, file: file, data: data)
+            }
+            try store.commit(version: version, targets: [AliveManifest.phoneFullTarget: ArtPackIndex.Target(method: "layers", files: listed)],
+                             source: ArtPackImport.source)
+        } catch {
+            store.discardStaging()
+            AmikaLog.app.error("UI test full-body pack not installed: \(String(describing: error), privacy: .public)")
+        }
+        changed()
+    }
+    #endif
+
     private func changed() {
         keptTargets = Self.kept()
         keptFromFile = Self.fromFile()

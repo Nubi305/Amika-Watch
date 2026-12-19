@@ -250,3 +250,16 @@ Compile 50432752547 (f16f9b2a, dispatched with no Compile running): green, apple
 AmikaPhoneTests/ClipVideoDecoderTests on the iOS simulator: passed, not skipped (an HEVC-alpha file written with
 AVAssetWriter, checked by ClipVideo and decoded with its alpha through AliveClipCache); its CLIP-VIDEO prints are not
 in the job log.
+
+## Home layout with her whole figure (the lead, 2026-12-19)
+
+In a mockup with the person's art, Home's speech bubble and message bar covered her hem and feet. Now, with her full
+body on (the pack's or the drawn one) and the default text sizes, HomeStage lays her out head to shoes in the space
+between the greeting and the message bar, 8 pt margin (`PhoneHomeLayout.fullBodyPlan`, tested on Linux at the
+17 Pro Max and SE bands): her words beside her when a 150 pt column fits, else above her in at most 30 % of the space
+(scrolling there when long), her figure drawn smaller in what is left. Nothing lies over her. She keeps her height
+while the keyboard is up. The accessibility text sizes keep the stacked page; the Watch is unchanged.
+UI test: HomeFullBodyUITests, with a made-up phone-full pack (`-AmikaUITestFullBodyPack`, a grey stand-in figure
+the app draws) on the probe's simulator and at the SE size (`-AmikaUITestHomeSize 375x667`, Home laid out in that
+window on the same simulator: not an SE simulator). It asserts her figure's frame meets neither the bubble's nor the
+bar's, and prints HOME-FULL-BODY lines and a screenshot.

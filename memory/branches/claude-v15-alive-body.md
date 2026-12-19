@@ -338,3 +338,9 @@ A new AmikaCore test called the clip play function with `at:`, and `swift test -
 ffmpeg 6.1 (/usr/bin/ffmpeg) has no HEVC-alpha encoder: ffmpeg ... -pix_fmt yuva420p -alpha_quality 0.5 -tag:v hvc1 (unverified) failed with `Unrecognized option 'alpha_quality'`. So the Linux core test uses a plain 8-frame 64x64 hvc1 test-pattern file (AmikaCore/Tests/AmikaCoreTests/Fixtures/clip-video/eight-frames.mov, not art, no alpha). The HEVC-alpha file is written with AVAssetWriter in AmikaPhoneTests/ClipVideoDecoderTests.swift and decoded only on the macOS CI simulator.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5676 tool","f14b39fe:L5680 agent","f14b39fe:L5994 agent","f14b39fe:L6002 agent"],"by":["claude-code"]} -->
+
+## D-2723 Home with her whole figure: head to shoes between greeting and message bar
+With the full body on and default text sizes, HomeStage.wholeFigure fits her figure head to shoes between the greeting and the message bar, 8 pt margin (PhoneHomeLayout.fullBodyPlan): words beside her when a 150 pt column fits, else above her in at most 30% of the band (scrolling there; no ViewThatFits, banned by check_guards), figure smaller in the rest. Height kept while the keyboard is up. Accessibility sizes keep the stacked portrait page; Watch unchanged. UI test HomeFullBodyUITests with a DEBUG made-up phone-full pack (-AmikaUITestFullBodyPack) and an emulated SE window (-AmikaUITestHomeSize 375x667) on the probe's simulator.
+Why: Lead's round 2026-12-19: bubble and bar covered her hem and feet in a mockup with the person's art
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

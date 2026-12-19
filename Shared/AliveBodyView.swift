@@ -50,6 +50,15 @@ struct AliveBodyView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
+    /// Her figure's width over its height as drawn: the pack's full-body canvas, else `framing`'s.
+    @MainActor
+    static func aspect(framing: BodyFraming) -> Double {
+        if let canvas = AliveArtLibrary.shared.fullBody?.manifest.canvas {
+            return canvas.width / max(canvas.height, 1)
+        }
+        return framing.aspect
+    }
+
     var body: some View {
         // Her painted whole body from the pack (art/MANIFEST.md "Full body"), else the drawn body (the fallback).
         if let art = AliveArtLibrary.shared.fullBody {
