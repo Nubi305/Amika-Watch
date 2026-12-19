@@ -188,3 +188,24 @@ After 17 rounds of word-level rules, the real-task dev set reached 283/309 (92%)
 Why: Held-out scored once after round 17 (2026-12-19), seal checked
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3614 Step 4 errand probe is marked not measured where the build bundles no crisis screen
+Decision: the Ask errand probe (AmikaPhoneUITests/WaysInUITests testAnErrandThroughAskReachesHerHands) says 'not measured' when the build bundles no crisis screen, and the route is held by AskErrandTests on Linux instead.
+Why: the Compile build had no crisis screen, so Ask opened the chat ('no open=amika://chat spoken=I've opened Amika. Your words are in her chat.') and the errand never reached the hands; the probe was failing for that reason, not on the route.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4399 tool","47c2c803:L4402 agent","47c2c803:L4414 agent","47c2c803:L4424 agent","47c2c803:L4428 tool"],"by":["claude-code"]} -->
+
+## F-build-3602 AmikaCore: a new type named PermissionAnswer clashes with an existing type
+Adding a `PermissionAnswer` enum to AmikaCore's HerAbilities.swift failed the build with "error: invalid redeclaration of 'PermissionAnswer'" and "'PermissionAnswer' is ambiguous for type lookup in this context". Fix: renamed to `AbilityAnswer` (sed across HerAbilities.swift, HerAbilitiesTests.swift and PhonePermissions.swift); swift test --filter then passed 71 tests in 12 suites.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L3933 tool","47c2c803:L3939 agent","47c2c803:L3940 agent","47c2c803:L3941 tool"],"by":["claude-code"]} -->
+
+## F-ci-3600 AbilitiesUITests probe failures on the Compile runs (real-tasks step 3)
+Compile 50505447884 (apple): the app's dark-scheme contrast audit failed on the button 'Turn on everything' (id abilities.turnOnEverything), and VoiceOver labels 'Allowed.' were not human-readable; lazy rows below the fold were read before loaded. Compile 50511912440: the walked audits timed out with "Audit failed to complete in time" (Code=-56) on a page left scrolling, and one row read failed. Compile 50519091891: every audit passed light and dark. The remaining scroll assert failed and was removed in 43cbf7218 (not yet Compiled). Use the app's own AmikaButton for the Turn on everything control.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4314 tool","47c2c803:L4320 tool","47c2c803:L4399 tool","47c2c803:L4407 tool","47c2c803:L4500 tool","47c2c803:L4504 agent","47c2c803:L4508 tool"],"by":["claude-code"]} -->
+
+## F-tools-3602 check_all.sh quick can exceed a 590 s foreground timeout
+`timeout 590 bash .github/scripts/check_all.sh quick` returned rc=124 (the timeout hit) while still running; running it in the background (run_in_background) and reading its output file finished with rc=0 and 'ALL PASSED'.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4436 agent","47c2c803:L4437 tool","47c2c803:L4441 agent","47c2c803:L4458 tool"],"by":["claude-code"]} -->
