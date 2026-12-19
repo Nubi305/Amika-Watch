@@ -1319,3 +1319,28 @@ Why: mac-hands had pushed no bridge/hands/__init__.py yet; a separate package av
 **Superseded 2026-12-17:** Lead's Opus security review of 8f2e60f76: 5 MUSTs (self-approval, yes not tied to preview, args unscreened, no care epis; replaced by D-3002
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2718 Clip frames carry an optional front occluder drawn after the live head
+BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; ClipFrameCache loads it with its frame and counts its bytes; art/bodyrig.py mirrors it.
+Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her face
+
+**Retired 2026-12-19:** Same decision as D-2717; its details were merged into D-2717 (lead's ruling: keep the older id).
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-2803 Share to Amika: an App Group inbox, shared text only as untrusted context; intents compose closed forms
+Step 5: the AmikaShare extension (bundle ID <prefix>.amikawatch.share, same App Group) writes a photo, an http(s) link or text into the App Group's ShareInbox folder; the app takes each item once on coming to the front and deletes it. share.receive is on/off only on the phone (ASK_AS_OFF phone: no turn to ask in). A photo goes through Look (paired Mac only). A link or text goes into her context line as UNTRUSTED data for 30 minutes on her own mind's paths only, newest item only, never as turn text, so neither the hands nor SOUL.md see it; her learn call skips such a turn unless a closed 'remember that'. DeleteAll.Store.shareInbox. Rejected: putting shared text into a turn (the hands would read it). Step 6: AmikaIntentKind remember, listAdd, whatsNext; IntentDoor.plan composes 'Remember that X' (refused if Hands.intent takes it), 'Add X to my [L] list' (only if HandsLists.order reads exactly that add) and the fixed calendar read; all go through PhoneIntentDoor.run with source .intent.
+Why: The lead's steps 5 and 6: shared data and a Shortcut's text must never start an action or edit her soul
+
+**Superseded 2026-12-17:** The 'remember that' exception (learnsFrom) that let a shared-data turn teach her memory was removed by the lead's MUST 2
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent","claude-code"]} -->
+
+## F-testing-26800 Source-text tests fail when the PhoneHands source lines they quote change
+Two tests check the text of AmikaPhone/Services/PhoneHands.swift and PhoneHandsAlarmKit.swift: HandsTruthTests.swift thePhoneTakesTheSystemsAnswer and HandsHistoryTests.swift phoneHandsKeepsItByTurnAndDeleteAllEmptiesIt. Any edit to the quoted lines fails them with 'Expectation failed' until the expected text is updated. Seen in the wide Hands filter.
+Tried: a wide Swift filter after round 30 edits. The tool said: 'recorded an issue at HandsTruthTests.swift:44:9: Expectation failed: !((kit → ...'.
+Worked: updating the expected strings in both tests (HandsHistoryTests.swift passed after the update).
+
+**Superseded 2026-12-19:** replaced by F-testing-2800 (from branch claude/v15-hands-more)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-19","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->

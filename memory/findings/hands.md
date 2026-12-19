@@ -136,3 +136,8 @@ mac-hands' host (bridge/hands/__init__.py: Tool, Registry, Hands; MCP server in 
 A turn with no id is refused for 120 s after a call that did not come from the person: 'I only do that when you ask me yourself.' (NOT_FROM_THEM, bridge/hands/__init__.py). Web-eyes' tests give person turns an id (id='t2') to pass it.
 
 <!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1666 tool","f1e513cd:L1674 tool","f1e513cd:L1689 agent"],"by":["claude-code"]} -->
+
+## F-hands-2800 Bridge /hands/call without session and origin is refused, not errored
+A test that posted {"name": "messages_send", "arguments": {...}} with no session or origin got status 'refused' with text '...me yourself.' instead of 'error' with the contacts-off line: `assert ('refused', '...me yourself.') == ('error', "I ...in Settings.")`. Fix: send "session": "s1", "origin": "voice" and a "text" such as "text Robin hi".
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3814 agent","5a4b1d65:L3816 tool","5a4b1d65:L3832 agent","5a4b1d65:L3834 tool"],"by":["claude-code"]} -->

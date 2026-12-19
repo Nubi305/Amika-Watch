@@ -428,7 +428,7 @@ struct TurnDoorTests {
         let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
         for after in ["plan: await PhonePocket.shared.planNow())", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
                       "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))",
-                      "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: heard, client: bridge)",
+                      "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)",
                       "herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)\n        }",
                       "await Self.recordScreenTiming(id, verdicts)  // again",
                       "await herMind.replied("] {

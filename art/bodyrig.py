@@ -496,10 +496,28 @@ CLIP_FPS = 24.0
 CLIP_FEATHER = 12.0
 
 
+CLIP_VIDEO_FADE = 3
+
+
+def clip_frames(clip: dict) -> list[dict]:
+    """A clip's frames: as listed, or for a video clip (step 7b: `video` in place of `frames`) one per neck_track
+    point, each the video with its frame index (AliveManifest.BodyClip's decoder)."""
+    if clip.get("video") and not clip.get("frames"):
+        return [{"file": clip["video"], "hold": 1, "video_frame": i} for i in range(len(clip.get("neck_track") or []))]
+    return clip.get("frames") or []
+
+
+def clip_fades(clip: dict):
+    """Its crossfades in and out, frames: a video clip's default to 3 (BodyClip.fades)."""
+    if clip.get("video"):
+        return clip.get("fade_in", CLIP_VIDEO_FADE), clip.get("fade_out", CLIP_VIDEO_FADE)
+    return clip.get("fade_in"), clip.get("fade_out")
+
+
 def play_clip(clip: dict, elapsed: float):
     """The frame shown and how solid the clip is over the idle body, `elapsed` seconds in (BodyClip.play): its frames
     once through, fading in over `fade_in` frames and out over `fade_out`; None once over."""
-    frames = clip.get("frames") or []
+    frames = clip_frames(clip)
     holds = [max(1, fr["hold"]) for fr in frames]
     total, f = sum(holds), math.floor(elapsed * CLIP_FPS)
     if not frames or f < 0 or f >= total:
@@ -513,7 +531,8 @@ def play_clip(clip: dict, elapsed: float):
 
     def ramp(n, k):
         return 1.0 if not n or n <= 0 else min(1.0, (k + 1) / n)
-    return index, min(ramp(clip.get("fade_in"), f), ramp(clip.get("fade_out"), total - 1 - f))
+    fade_in, fade_out = clip_fades(clip)
+    return index, min(ramp(fade_in, f), ramp(fade_out, total - 1 - f))
 
 
 def head_on_clip(idle, rig: dict, clip: dict, shown, canvas: dict):
@@ -535,7 +554,8 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
               clips: list[dict] | None = None, canvas: dict | None = None) -> list[dict]:
     """Everything drawn for her body this frame, bottom first, the face patches right after the last head part and
     moved with it (AliveManifest.bodyDrawList). While a clip plays: the idle body whole under it while it fades in,
-    then gone; the clip frame over the canvas; her head parts and face on top at the frame's neck point, feathered."""
+    then gone; the clip frame over the canvas; her head parts and face on top at the frame's neck point, feathered;
+    then the frame's `front` (a hand over her head), if it has one."""
     heads = [i for i, part in enumerate(rig["parts"]) if part["bone"] == "head"]
     last_head = heads[-1] if heads else None
     playing = None
@@ -572,10 +592,18 @@ def draw_list(rig: dict, layers: dict, posed: dict, rest: dict, skeleton_waist,
                                                                                    "mouth": "closed", "blush": False})]
         (head if playing else out).extend(face)
     if playing:
-        frame = playing[0]["frames"][playing[1][0]]
-        out.append({"file": frame["file"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
-                    "transform": list(IDENTITY), "opacity": playing[1][1]})
+        frame = clip_frames(playing[0])[playing[1][0]]
+        drawn = {"file": frame["file"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
+                 "transform": list(IDENTITY), "opacity": playing[1][1]}
+        if "video_frame" in frame:
+            # A video clip's frame (this preview does not decode .mov: render_frame skips it; the apps draw it).
+            drawn["video_frame"] = frame["video_frame"]
+        out.append(drawn)
         out.extend(head)
+        # What lies over her head in this frame (a hand, fingers): last, where the frame is, as solid as it.
+        if frame.get("front"):
+            out.append({"file": frame["front"], "x": 0, "y": 0, "width": canvas["width"], "height": canvas["height"],
+                        "transform": list(IDENTITY), "opacity": playing[1][1]})
     return out
 
 

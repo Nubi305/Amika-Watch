@@ -290,16 +290,21 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         gone: asyncio.Event = request.scope.get(GONE) or asyncio.Event()
         # SOUL.md (the lead's review 2): every turn of theirs is counted, whoever answers it (a reminder here too), so
         # a soul proposal never outlives a turn in between; a provisional one counts once confirmed.
+        # The lead's review 4: a provisional turn her brain answers is counted by talk_stream itself once confirmed,
+        # with its turn id (`held`), so her brain takes only that turn's confirm as one; any other is counted here.
         count_turn = getattr(client, "person_turn", None)
-        if count_turn is not None:
-            if gate is None:
-                count_turn()
-            else:
-                async def count_when_confirmed() -> None:
-                    if await gate.wait(timeout=HOLD_S):
-                        count_turn()
-                counting = asyncio.ensure_future(count_when_confirmed())
-                request.scope.setdefault("amika_counting", []).append(counting)  # held until it ends
+        if count_turn is not None and gate is None:
+            count_turn()
+
+        def count_when_confirmed() -> None:
+            if count_turn is None or gate is None:
+                return
+
+            async def counting_task() -> None:
+                if await gate.wait(timeout=HOLD_S):
+                    count_turn()
+            counting = asyncio.ensure_future(counting_task())
+            request.scope.setdefault("amika_counting", []).append(counting)  # held until it ends
 
         async def confirmed() -> bool:
             """Waits for the confirm; False when he went on (the stream closed) or HOLD_S passed."""
@@ -374,18 +379,26 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         streamed = hasattr(client, "talk_stream") and asked is None and seen is None
         if look is not None:
             source = look(line)
+            count_when_confirmed()
         elif seen is not None:
             source = eyes_reply(text, session_id, seen)
+            count_when_confirmed()
         elif asked is not None:
             source = reminder_reply(text, session_id, asked)
+            count_when_confirmed()
         else:
             # her brain is told a turn is provisional (it leaves no trace when dropped) by a client that can say so
             told = gate is not None and "provisional" in inspect.signature(client.talk_stream).parameters
+            holds = told and streamed and "held" in inspect.signature(client.talk_stream).parameters
             extra = {"provisional": True} if told else {}
+            if holds:
+                extra["held"] = gate
             if verdict is not None:  # the id rides in the turn's `message` (D-469 H2)
                 extra["verdict_id"] = verdict.id
             source = (client.talk_stream(text, line, session_id, **extra)
                       if streamed else whole_reply(text, line, session_id))
+            if not holds:
+                count_when_confirmed()
         queue: asyncio.Queue = asyncio.Queue()
 
         async def care_for_turn() -> Optional[dict]:
@@ -530,6 +543,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     ctx.state["talk_events"] = events  # POST /look/stream (bridge/look_turn.py) streams a Look as her turn through it
     ctx.state["talk_unknown_user"] = unknown_user
+    ctx.state["talk_release"] = release  # the lead's review 5: plain /talk and /audio end a held turn too
 
     @app.post("/talk/stream", dependencies=ctx.authed)
     async def talk_stream(body: TalkRequest, request: Request):

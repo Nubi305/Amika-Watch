@@ -1263,3 +1263,53 @@ Tried: a PhoneHands edit referenced `HeartRelay.book.ledger.careHold`; the type 
 Run with /opt/swift/usr/bin/swift test --skip-build after /opt/swift/usr/bin/swift build --build-tests. Result on d2e6fea: 3476 tests in 640 suites passed after 149 s; on b49c961: 3480 tests in 641 suites passed after 147 s. Both with one known issue, aCasualAskWithNoSubjectIsAKnownGap.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2774 tool","4cb2a130:L2861 tool"],"by":["claude-code"]} -->
+
+## F-build-2706 AmikaCore test: #expect with a throwing call needs try on the expression
+Tried: `#expect(full.body != nil && full.clips?.count == (try BodyRigFramesTests.manifest()).clips?.count)` in AmikaCore/Tests/AmikaCoreTests/ArtPackImportTests.swift. Error from `swift test`: `error: operator can throw but expression is not marked with 'try'`. Worked: hoist the throwing call to its own line (`let clipCount = try BodyRigFramesTests.manifest().clips?.count`) and compare the value inside #expect.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4229 tool","f14b39fe:L4233 agent","f14b39fe:L4238 tool","f14b39fe:L4242 agent"],"by":["claude-code"]} -->
+
+## F-build-2707 Watch device build (arm64_32): Int is 32 bits, so 32-bit zip literals overflow
+Compile 50366291311 on claude/v15-alive-body at 5cb029c3: apple failed on the real-Watch device build (arm64_32) with `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaCore/Sources/AmikaCore/ArtPackZip.swift:60:71: error: integer literal '4294967295' overflows when stored into 'Int'` (also lines 60:49, 60:28, 44:67, 44:42). Core-mac passed. Linux tests did not catch it. Fixed at 4a9c3ede: sizes and offsets are read as UInt32 and converted with Int(exactly:), and offset arithmetic is done in Int64. Compile 50369892561 on 4a9c3ede was green.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4430 tool","f14b39fe:L4446 agent","f14b39fe:L4488 tool","f14b39fe:L4503 agent"],"by":["claude-code"]} -->
+
+## F-build-2708 Whole-package release swift test is too slow to wait on here
+On this Linux PC, swift test -c release --filter ArtPackImportRealZipTests (unverified) in AmikaCore/ was still compiling the whole package after about 20 minutes, so it was stopped with TaskStop. Timing was done on the debug build instead (`swift build --build-tests`, then swift test --skip-build --filter ArtPackImportRealZipTests (unverified)), which gave the 40 MB pack import time of 11.6 s (unoptimized Linux only; phone not measured).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4364 tool","f14b39fe:L4370 agent","f14b39fe:L4373 agent","f14b39fe:L4379 tool"],"by":["claude-code"]} -->
+
+## F-build-2709 Video clip play function takes an elapsed: label, not at:
+A new AmikaCore test called the clip play function with `at:`, and `swift test --filter "ClipVideo|ArtPack|BodyClip"` failed with `incorrect argument label in call (have 'at:', expected 'elapsed:')` (ClipVideoTests.swift:55-57). Fixed by `sed -i 's/clip.play(at: /clip.play(elapsed: /g'` on that file. Use `elapsed:`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5737 tool","f14b39fe:L5740 agent"],"by":["claude-code"]} -->
+
+## F-build-2710 A long byte-array expression in a Swift test does not type-check
+A PNG header helper written as one expression, Data([0x89, ...] + be32(13) + ...) + Data(tag.utf8) (unverified), failed on Linux at ArtPackImportTests.swift:97 with `error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions`. Fix: build `var bytes: [UInt8]` and append with `+=` on separate lines, then return `Data(bytes)`. After that the ArtPack and ClipVideo filters passed (51 tests in 8 suites).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6716 tool","f14b39fe:L6720 agent","f14b39fe:L6738 tool"],"by":["claude-code"]} -->
+
+## F-build-2800 Adding cases to the Hands intent enum breaks an exhaustive switch in RouteMirror.swift
+After new Hands intent cases were added (shortcuts, health), `swift build` in AmikaCore failed with `RouteMirror.swift:93:25: error: switch must be exhaustive`. Fix: add the new cases to the switch in AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L283 tool","5a4b1d65:L287 tool","5a4b1d65:L295 agent"],"by":["claude-code"]} -->
+
+## F-build-2801 AmikaShare extension sources: PetStore.swift and AmikaLog.swift must be listed in project.yml
+The AmikaShare target takes Shared/PetStore.swift (for PetStore.groupID; it depends on AmikaCore's PetState, QuietHours and AppGroupResolver) and Shared/AmikaLog.swift (its os.Logger calls in ShareViewController.swift), plus its privacy manifest. Nothing else of Shared is listed. lint_plists.py passes with that list.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1247 tool","5a4b1d65:L1253 tool","5a4b1d65:L1259 tool","5a4b1d65:L1414 tool","5a4b1d65:L1427 agent","5a4b1d65:L1432 tool"],"by":["claude-code"]} -->
+
+## F-build-2802 App-target Swift files can't be built on this Linux PC; swiftc -parse only checks syntax
+AmikaPhone and AmikaShare Swift files need iOS frameworks. On Linux they are only syntax-checked with /opt/swift/usr/bin/swiftc -parse <files> (unverified); the compile is done by the macOS CI.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1052 tool","5a4b1d65:L1344 tool","5a4b1d65:L1413 agent"],"by":["claude-code"]} -->
+
+## F-build-2803 Compile fails when a Sendable closure reads a main-actor static, or when a closure ternary is ambiguous
+Compile 50123170542 on 95f14ad failed on the apple job at PhoneHerMind.swift:242: the keep's Sendable closure read the main-actor static `learnsHisWords`. Fix: `nonisolated static let learnsHisWords = true` (b701917); Compile 50199658469 then went green. Earlier, Compile 50103800901 failed at PhoneModel.swift:2075 on an ambiguous ternary between two closures; fix: assign with if/else.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2868 tool","5a4b1d65:L2876 agent","5a4b1d65:L2939 tool","5a4b1d65:L2810 agent"],"by":["claude-code"]} -->
+
+## F-build-2804 agent_cases.json is generated from AgentPolicy
+After changing the Mac's or phone's AGENT.md tool list, run `python3 tools/soul_fixtures.py` then `python3 tools/soul_fixtures.py --check` (prints ok). agent_cases.json is generated, not hand-edited.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3788 agent","5a4b1d65:L3789 tool","5a4b1d65:L4201 tool"],"by":["claude-code"]} -->

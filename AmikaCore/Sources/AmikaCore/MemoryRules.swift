@@ -176,8 +176,11 @@ enum Py {
 final class PyRegex: @unchecked Sendable {
     let regex: NSRegularExpression
     private let whole: NSRegularExpression
+    /// memory.py reads every apostrophe mark as '; soul.py does not (the lead's review 8: U+02BC is a mark inside a word).
+    private let straighten: Bool
 
-    init(_ pattern: String, ignoreCase: Bool = false, dotAll: Bool = false) {
+    init(_ pattern: String, ignoreCase: Bool = false, dotAll: Bool = false, straighten: Bool = true) {
+        self.straighten = straighten
         var options = PyPattern.baseOptions
         if ignoreCase { options.insert(.caseInsensitive) }
         if dotAll { options.insert(.dotMatchesLineSeparators) }
@@ -216,24 +219,24 @@ final class PyRegex: @unchecked Sendable {
     // Each reads his words with their apostrophe marks straightened (MemoryRules.straight; same UTF-16 length), and
     // a match gives back his own characters.
     func search(_ text: String) -> Match? {
-        let s = MemoryRules.straight(text)
+        let s = straighten ? MemoryRules.straight(text) : text
         return regex.firstMatch(in: s, options: [], range: NSRange(s.startIndex..., in: s)).map { Match(text: text, result: $0) }
     }
 
     func test(_ text: String) -> Bool { search(text) != nil }
 
     func match(_ text: String) -> Match? {
-        let s = MemoryRules.straight(text)
+        let s = straighten ? MemoryRules.straight(text) : text
         return regex.firstMatch(in: s, options: [.anchored], range: NSRange(s.startIndex..., in: s)).map { Match(text: text, result: $0) }
     }
 
     func fullmatch(_ text: String) -> Match? {
-        let s = MemoryRules.straight(text)
+        let s = straighten ? MemoryRules.straight(text) : text
         return whole.firstMatch(in: s, options: [.anchored], range: NSRange(s.startIndex..., in: s)).map { Match(text: text, result: $0) }
     }
 
     func finditer(_ text: String) -> [Match] {
-        let s = MemoryRules.straight(text)
+        let s = straighten ? MemoryRules.straight(text) : text
         return regex.matches(in: s, options: [], range: NSRange(s.startIndex..., in: s)).map { Match(text: text, result: $0) }
     }
 

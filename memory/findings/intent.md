@@ -26,3 +26,8 @@ Why: The lead closed the learned intent head (after F-intent-1701) and kept the 
 In Compile 47730681989 on 1f899bd, the plain Ask on the simulator said "I've opened Amika. Your words are in her chat." (the screen was not clear, so her reply was not read). The flagged Ask said the crisis reply and opened amika://crisis. Her real reply reaching Siri needs a real iPhone with the screening model (docs/LAB.md check 17).
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1364 tool","8bf8fdb8:L1370 agent","8bf8fdb8:L1374 agent"],"by":["claude-code"]} -->
+
+## F-intent-2800 IntentDoor: a bare 'remember that' and non-item words in list add compose wrong turns
+Tried: IntentActionsTests failed 4 issues: `plan(.remember, words: "remember that ") → .turn("Remember that that")` expected `.askBack`, and plan(.listAdd, words: "it", list: "shopping") → .turn("Add it to my shopping list") (unverified) expected `.askBack(IntentDoor.notAListItem)`. Worked: IntentDoor.swift appends a space to the fact so the opener is dropped, and refuses a thing matching HandsLists.notAnItem. Then IntentActionsTests and IntentDoorTests: 33 tests in 4 suites passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1369 tool","5a4b1d65:L1374 agent","5a4b1d65:L1375 tool"],"by":["claude-code"]} -->

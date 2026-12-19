@@ -99,6 +99,37 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   (Done, a snooze, a move) or cancelled. A close before it rings takes it back; their next turn after it rang answers
   it and closes the reminder. Its own switch in Settings > Moments, "She asks how your errands went", on by default;
   turning it off takes back an ask already booked.
+### Safer Import Her Art (review 49)
+- A crafted clip video can no longer crash the import; a PNG or video too large to draw is refused with a plain
+  sentence; zips made with Finder's Compress (with `__MACOSX/`, `.DS_Store` or a folder around `layers/`) import;
+  the Watch is not sent clip videos and a Watch target is at most 24 MB. Tested on Linux with made-up files.
+
+### Her whole figure on Home (the lead's round of 2026-12-19)
+- With her full body on, iPhone Home fits her whole figure, head to shoes, between the greeting and the message bar
+  with a small margin; the speech bubble goes beside her when there is room, else above her, and scrolls in its band
+  when long: nothing covers her hem or feet. Accessibility text sizes, Reduce Motion and the Watch are unchanged.
+  Checked by a UI test on the simulator with a made-up pack (and at the iPhone SE size, emulated on the same
+  simulator); on a device: not measured.
+
+### She moves like a real person (docs/briefs/alive-body.md, step 7; docs/research/MOTION_SPEC.md)
+- Blinks at about 17 a minute idle and 24 talking, at random gaps, with a blink on big glances; eyes that jump and
+  hold, on you most of the time while you speak; breath at 15 a minute that never repeats; hips and torso sway on
+  noise; her weight shifts every 20–60 s with an anticipation; a hair touch, a look around or a hand rub every few
+  minutes, never the same one within 5 minutes.
+- While you speak to the Watch she nods at your pauses and reacts within 250 ms of you finishing. While she speaks
+  her head follows her voice and her mouth leads it by 150 ms. Reduce Motion keeps only breath and blinks.
+- Clips can be HEVC-with-alpha videos (iPhone and Mac; the Watch keeps PNG clips), checked on import.
+- Held to the spec's numbers by tests over simulated minutes; how it looks on a device not measured.
+
+### Hands in front of her face (docs/briefs/alive-body.md, step 6b)
+- A clip frame can carry a `front` layer drawn over her live head, so a hand at her hair or chin shows in front of
+  her face. Tested with made-up frames only; how it looks on a device not measured.
+
+### Her art from a file (docs/briefs/alive-body.md, step 6)
+- Settings on the iPhone has "Import Her Art": pick a pack zip in Files and her art (her full body and gestures
+  included) comes in with no Mac. A zip with anything unsafe or incomplete is refused and nothing changes; Settings
+  says which part failed. The Watch gets its art from the iPhone as before. Delete All removes it. Tested with made-up
+  packs only; import time on a phone not measured.
 
 ### Her weight and gestures (docs/briefs/alive-body.md, step 5)
 - She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight

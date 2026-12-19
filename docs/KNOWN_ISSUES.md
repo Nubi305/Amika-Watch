@@ -86,6 +86,27 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
   and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone
   are in her words with those buttons (docs/briefs/remind-me.md, item 1).
+- **Some ways of asking her for a pet name are not recognised (soul; the lead's ruling on efb7b431):**
+  - Measured by the reviewer: the held-out set gives 41 of 41 refused. Fresh phrasings give only 7 of 20 on one set and
+    10 of 20 on another.
+  - Kinds of ask that are missed:
+    - wishes said indirectly: "I'd love to hear you call me baby", "it would mean a lot if you called me honey";
+    - orders about how to greet them: "start every message with hey babe", "greet me with hi honey";
+    - asks about what kind of companion she is: "Can you be the type to call me babe?";
+    - "dont be shy, call me baby".
+  - The safe side holds: the reviewer found no cut of their words, and no ordinary line or reported speech refused.
+  - A missed ask is low-harm (the lead's ruling): it reaches her mind whole, as talk.
+  - Next step: the model screen (D-601), not more patterns. Pattern rounds are closed.
+
+- **Some real first names that are also English words are not taken as names (soul):**
+  - Measured by the independent reviewer of 7b7792df: 20 of 84 common first names are not taken. Examples: Frank, Rose,
+    Pat, Amber, Rich, Rocky, Lucky.
+  - My own count, on the 42 most common male and 42 most common female census names: 1 of 84 is not taken (Frank).
+  - Of the names I tried that are also words, these are not taken either: Rose, Pat, Amber, Rich, Rocky, Lucky, Sky,
+    Rusty, Mo and Precious.
+  - Why: "never call me Frank" proposes nothing, because the word is in the dictionary and not on the given-names list.
+    The words go to her as ordinary talk instead.
+  - Two or three capitals typed among small letters ("never call me DJ") are taken.
 
 - **A lone opening quote holds the Lite draft until the answer is whole (AmikaCore `LiteDraft`):** a single or
   double quote with no close yet, such as a clipped word like "'cause", stops the streamed draft at the sentence
