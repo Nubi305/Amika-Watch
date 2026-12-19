@@ -72,3 +72,25 @@ HowItWent (AmikaCore) picks one fired, unclosed deed reminder (NeedsYouList.clos
 Why: The brief asks for it through the existing follow-up machinery; her event lines and SpeaksFirstAskBacks are off by defau
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3700 compile_probe.py needs the request file path
+Run `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`. It prints the `-only-testing:` lines and exits 0. Run with no argument it fails with `IndexError: list index out of range` at compile_probe.py line 111 (`request = argv[2] if started_mode else argv[1]`).
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1283 tool","9c526a77:L1286 agent","9c526a77:L1288 tool"],"by":["claude-code"]} -->
+
+## F-ci-3701 NeedsYouUITests pins the count of Later buttons
+AmikaPhoneUITests/NeedsYouUITests.swift:49 expects a fixed count of buttons whose identifier begins `later-`. It was 3 before `In 10 minutes` was added, and now it is 4. Adding a Later choice fails the Apple probe until that count changes. The Watch test AmikaWatchUITests/NeedsYouWatchUITests.swift:34 pins `later-inAnHour-reminder:ui-b1:1` by name.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1113 tool","9c526a77:L1117 tool","9c526a77:L1128 tool","9c526a77:L1135 tool"],"by":["claude-code"]} -->
+
+## F-tools-3704 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+Bash calls with no timeout are moved to the background after 120 s: "Command did not complete within its 120s timeout and was moved to the background (ID: bdwl1mw8a)" (L1072; the same happened at L1149 and L1206). A call with an explicit timeout of 600000 ms was moved at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: blq9x8wns)" (L1219). Read the output file with Read, or wait for the notice. Do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1072 tool","9c526a77:L1149 tool","9c526a77:L1206 tool","9c526a77:L1219 tool"],"by":["claude-code"]} -->
+
+## F-tools-3705 context-librarian save reused D-3703, already used by D-3703
+`node .context-librarian/cli.mjs save --kind decision` with the title for remind-me item 4 printed `Saved D-3703` in memory/branches/claude-v15-remind-me.md. D-3703 already holds D-3703 with the same title. Check the store for a duplicate or a number collision before citing D-3703 again. Unverified which entry is correct.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1197 agent","9c526a77:L1198 tool"],"by":["claude-code"]} -->
