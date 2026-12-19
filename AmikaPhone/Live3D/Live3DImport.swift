@@ -25,6 +25,7 @@ enum Her3DModelText {
     static let removed = "Her 3D model is removed. The 3D look shows the stand-in again."
     static let unreadable = "That file couldn't be read. Nothing was changed."
     static let notSaved = "Her model couldn't be saved on this iPhone. Nothing was changed."
+    static let unloadable = "That VRM file passed the first checks but Amika's 3D engine can't load it. Nothing was changed."
 
     /// The result of an import, with the spring tuner's before and after counts.
     static func imported(name: String?, before: Int, after: Int, of total: Int) -> String {
@@ -101,6 +102,8 @@ final class Her3DModel {
     private(set) var revision = 0
     /// Bumped by Remove and Delete All: an import that started before does not keep what it checked.
     private var generation = 0
+    /// The import running, so Remove and Delete All can stop its tuner.
+    private var importTask: Task<Result<(Data, SpringTuner.Result?, VRMModelCheck.Summary), Her3DImportFailure>, Never>?
 
     private init() { kept = Her3DModelFiles.kept != nil }
 
@@ -111,11 +114,10 @@ final class Her3DModel {
         working = Her3DModelText.checking
         defer { working = nil }
         let started = generation
-        let outcome: Result<(Data, SpringTuner.Result?, VRMModelCheck.Summary), Her3DImportFailure> = await Task.detached(priority: .userInitiated) {
+        let task: Task<Result<(Data, SpringTuner.Result?, VRMModelCheck.Summary), Her3DImportFailure>, Never> = Task.detached(priority: .userInitiated) {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            // Size first, then one read (VRMModelCheck: mapped only if safe, never .alwaysMapped); the bytes checked are
-            // the bytes tuned and kept.
+            // One bounded read (VRMModelCheck, never mapped); the bytes checked are the bytes tuned and kept.
             let summary: VRMModelCheck.Summary, data: Data
             do {
                 let checked = try VRMModelCheck.check(fileAt: url)
@@ -127,14 +129,24 @@ final class Her3DModel {
                 return .failure(.refused(Her3DModelText.unreadable))
             }
             await MainActor.run { Her3DModel.shared.working = Her3DModelText.tuning }
-            // The tuner rebuilds the model for each grid point; a model it cannot read is kept untuned.
-            let tuned = try? await SpringTuner.tune(Data(data))
-            return .success((tuned?.tuned ?? Data(data), tuned, summary))
-        }.value
+            // The tuner rebuilds the model for each grid point, within a time budget. Only a model with no long springs
+            // is kept untuned; one the 3D engine cannot load is refused, and the old model stays (review-52).
+            switch await Live3DImportTune.run(Data(data)) {
+            case .tuned(let tuned): return .success((tuned.tuned, tuned, summary))
+            case .untuned: return .success((Data(data), nil, summary))
+            case .refused: return .failure(.refused(Her3DModelText.unloadable))
+            case .cancelled: return .failure(.cancelled)
+            }
+        }
+        importTask = task
+        let outcome = await task.value
+        importTask = nil
         guard generation == started else { return }
         switch outcome {
         case .failure(.refused(let sentence)):
             lastResult = sentence
+        case .failure(.cancelled):
+            break
         case .success(let (data, tuned, summary)):
             do {
                 try await Task.detached(priority: .userInitiated) { try Her3DModelFiles.keep(data) }.value
@@ -158,6 +170,7 @@ final class Her3DModel {
     /// Delete All and Remove: her model goes, and an import in flight keeps nothing.
     func deleteAll() {
         generation += 1
+        importTask?.cancel()
         Her3DModelFiles.deleteAll()
         kept = false
         revision += 1
@@ -167,4 +180,5 @@ final class Her3DModel {
 
 enum Her3DImportFailure: Error {
     case refused(String)
+    case cancelled
 }

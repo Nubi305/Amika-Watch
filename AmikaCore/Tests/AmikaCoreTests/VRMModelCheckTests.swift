@@ -331,19 +331,227 @@ struct Her3DModelStaysTests {
                      "print(", "NSLog", "os_log", "BridgeClient", "ubiquity"] {
             #expect(!code.contains(word), "\(word)")
         }
-        // Kept out of backups, unreadable while locked, read mapped only if safe.
+        // Kept out of backups, unreadable while locked, read through a bounded read with no mapping (review-52).
         #expect(code.contains("isExcludedFromBackup = true"))
         #expect(code.contains(".completeFileProtection") && code.contains("FileProtectionType.complete]"))
         #expect(code.contains("VRMModelCheck.check(fileAt:") && !code.contains(".alwaysMapped"))
         let check = try String(contentsOf: Self.repo.appendingPathComponent("AmikaCore/Sources/AmikaCore/Live3D/VRMModelCheck.swift"), encoding: .utf8)
-        #expect(check.contains("options: .mappedIfSafe") && !check.contains("options: .alwaysMapped"))
+        #expect(check.contains("handle.read(upToCount:") && !check.contains(".mappedIfSafe") && !check.contains(".alwaysMapped"))
         // Checked, then tuned, off the main thread.
-        #expect(code.contains("Task.detached") && code.contains("VRMModelCheck.check(") && code.contains("SpringTuner.tune("))
+        #expect(code.contains("Task.detached") && code.contains("VRMModelCheck.check(") && code.contains("Live3DImportTune.run("))
+        // review-52: no tuner error is swallowed into keeping the file.
+        #expect(!code.contains("try? SpringTuner") && !code.contains("try? await SpringTuner"))
     }
 
     @Test func privacySaysSo() throws {
         let privacy = try String(contentsOf: Self.repo.appendingPathComponent("PRIVACY.md"), encoding: .utf8)
         #expect(privacy.contains("Her 3D model, if you import one"))
         #expect(privacy.contains("Never sent to the Watch"))
+    }
+}
+
+/// review-52 on round 3: files VRMKit cannot load were passing the check and kept untuned. Each is refused here now.
+@Suite("Import Her 3D Model: files the loader cannot read are refused")
+struct VRMModelCheckReview52Tests {
+    private func with(_ change: (inout MadeUpVRM) -> Void) -> VRMModelCheck.Problem? {
+        var m = MadeUpVRM()
+        change(&m)
+        return problem(m.data())
+    }
+
+    @Test func onlySpecVersionOnePointZero() {
+        #expect(with { m in var v = m.vrm; v["specVersion"] = "99"; m.vrm = v } == .unsupportedVersion("99"))
+        #expect(with { m in var v = m.vrm; v["specVersion"] = nil; m.vrm = v } == .unsupportedVersion("with no version"))
+        #expect(with { m in var v = m.vrm; v["specVersion"] = 1.0; m.vrm = v } == .unsupportedVersion("with no version"))
+        #expect(VRMModelCheck.sentence(.unsupportedVersion("99")).contains("VRM 1.0"))
+    }
+
+    @Test(arguments: ["-1", "4.5", "true", "\"0\""])
+    func aByteOffsetThatIsNotAWholeNumberIsRefused(label: String) {
+        let bad: Any = label == "-1" ? -1 : label == "4.5" ? 4.5 : label == "true" ? true : "0"
+        // On an accessor, on a buffer view, and on a sparse accessor's indices and values.
+        #expect(with { m in var a = m.root["accessors"] as! [[String: Any]]; a[0]["byteOffset"] = bad; m.root["accessors"] = a } == .damaged)
+        #expect(with { m in var v = m.root["bufferViews"] as! [[String: Any]]; v[0]["byteOffset"] = bad; m.root["bufferViews"] = v } == .damaged)
+        for part in ["indices", "values"] {
+            let p = with { m in
+                var a = m.root["accessors"] as! [[String: Any]]
+                var indices: [String: Any] = ["bufferView": 1, "componentType": 5123]
+                var values: [String: Any] = ["bufferView": 0]
+                if part == "indices" { indices["byteOffset"] = bad } else { values["byteOffset"] = bad }
+                a[0]["sparse"] = ["count": 1, "indices": indices, "values": values] as [String: Any]
+                m.root["accessors"] = a
+            }
+            #expect(p == .damaged, "sparse \(part)")
+        }
+        // A whole offset of 0 still passes.
+        #expect(with { m in var a = m.root["accessors"] as! [[String: Any]]; a[0]["byteOffset"] = 0; m.root["accessors"] = a } == nil)
+    }
+
+    @Test func anExpressionThatIsNotAnObjectIsRefused() {
+        #expect(with { m in
+            var v = m.vrm
+            var e = v["expressions"] as! [String: Any]
+            var presets = e["preset"] as! [String: Any]
+            presets["aa"] = 1
+            e["preset"] = presets
+            v["expressions"] = e
+            m.vrm = v
+        } == .damaged)
+        #expect(with { m in
+            var v = m.vrm
+            var e = v["expressions"] as! [String: Any]
+            e["custom"] = ["smirk": "yes"]
+            v["expressions"] = e
+            m.vrm = v
+        } == .damaged)
+    }
+
+    @Test func anOptionalBoneOnANodeThatIsNotThereIsRefused() {
+        #expect(with { m in
+            var v = m.vrm
+            var h = v["humanoid"] as! [String: Any]
+            var bones = h["humanBones"] as! [String: Any]
+            bones["leftEye"] = ["node": 500]
+            h["humanBones"] = bones
+            v["humanoid"] = h
+            m.vrm = v
+        } == .damaged)
+    }
+
+    @Test func outOfRangeNodesMeshesAndSkinsAreRefused() {
+        let cases: [(String, (inout [[String: Any]]) -> Void)] = [
+            ("child", { $0[0]["children"] = [999] }),
+            ("mesh", { $0[0]["mesh"] = 7 }),
+            ("skin", { $0[0]["skin"] = 0 }),
+            ("children not a list", { $0[0]["children"] = 3 }),
+        ]
+        for (name, change) in cases {
+            #expect(with { m in var n = m.root["nodes"] as! [[String: Any]]; change(&n); m.root["nodes"] = n } == .damaged, "\(name)")
+        }
+        #expect(with { m in m.root["scenes"] = [["nodes": [99]]] } == .damaged)
+        #expect(with { m in m.root["skins"] = [["joints": [0, 99]]] } == .damaged)
+    }
+
+    @Test func aNodeCycleOrANodeWithTwoParentsIsRefused() {
+        // 0 -> 1 -> 2 -> 0.
+        #expect(with { m in
+            var n = m.root["nodes"] as! [[String: Any]]
+            n[0]["children"] = [1]; n[1]["children"] = [2]; n[2]["children"] = [0]
+            m.root["nodes"] = n
+        } == .damaged)
+        // A node its own child.
+        #expect(with { m in var n = m.root["nodes"] as! [[String: Any]]; n[4]["children"] = [4]; m.root["nodes"] = n } == .damaged)
+        // Two parents.
+        #expect(with { m in
+            var n = m.root["nodes"] as! [[String: Any]]
+            n[0]["children"] = [3]; n[1]["children"] = [3]
+            m.root["nodes"] = n
+        } == .damaged)
+        // A tree passes.
+        #expect(with { m in
+            var n = m.root["nodes"] as! [[String: Any]]
+            n[0]["children"] = [1, 2]; n[1]["children"] = [3]
+            m.root["nodes"] = n
+            m.root["scenes"] = [["nodes": [0]]]
+        } == nil)
+    }
+
+    @Test func aSecondBinaryChunkIsRefused() {
+        var data = MadeUpVRM().data()
+        // Another BIN chunk of 4 bytes after the first, the header's total grown to match.
+        data.append(contentsOf: le(4) + le(GLBFile.binType) + [0, 0, 0, 0])
+        data.replaceSubrange(8..<12, with: le(UInt32(data.count)))
+        #expect(problem(data) == .damaged)
+        // A chunk of an unknown type after the binary one is still skipped, as glTF allows.
+        var other = MadeUpVRM().data()
+        other.append(contentsOf: le(4) + le(0x5858_5858) + [0, 0, 0, 0])
+        other.replaceSubrange(8..<12, with: le(UInt32(other.count)))
+        #expect(problem(other) == nil)
+    }
+
+    @Test func springJointsAndCollidersOnMissingNodesAreRefused() {
+        #expect(with { m in
+            var e = m.root["extensions"] as! [String: Any]
+            e["VRMC_springBone"] = ["springs": [["joints": [["node": 1], ["node": 400]]]]]
+            m.root["extensions"] = e
+        } == .damaged)
+        #expect(with { m in
+            var e = m.root["extensions"] as! [String: Any]
+            e["VRMC_springBone"] = ["colliders": [["node": 400]]]
+            m.root["extensions"] = e
+        } == .damaged)
+    }
+}
+
+/// review-52: the kept model loads at every launch of the 3D look, so its whole cost is bounded.
+@Suite("Import Her 3D Model: the render cost is bounded")
+struct VRMModelCheckCostTests {
+    @Test func aMeshDrawnByManyNodesCountsForEachOfThem() {
+        var m = MadeUpVRM()
+        // One triangle drawn by 15 nodes: 15 triangles.
+        var nodes = m.root["nodes"] as! [[String: Any]]
+        for i in nodes.indices { nodes[i]["mesh"] = 0 }
+        m.root["nodes"] = nodes
+        #expect((try? VRMModelCheck.check(m.data()))?.triangles == 15)
+        // 5,000 nodes drawing a 1,656-triangle mesh: refused, not passed as 1,656.
+        var big = MadeUpVRM()
+        var accessors = big.root["accessors"] as! [[String: Any]]
+        accessors.append(["componentType": 5123, "count": 1656 * 3, "type": "SCALAR"])
+        big.root["accessors"] = accessors
+        big.root["meshes"] = [["primitives": [["attributes": ["POSITION": 0], "indices": 2] as [String: Any]]]]
+        var many = big.root["nodes"] as! [[String: Any]]
+        many += Array(repeating: ["mesh": 0] as [String: Any], count: 5000)
+        big.root["nodes"] = many
+        #expect(problem(big.data()) == .tooManyTriangles(1656 * 73))
+    }
+
+    @Test func atMost32ImagesAnd64MegapixelsOfTexture() {
+        var m = MadeUpVRM(imageWidth: 4096, imageHeight: 4096)
+        // Four 4096 x 4096 textures are 64 MP (passes); five are over.
+        m.root["images"] = Array(repeating: (m.root["images"] as! [[String: Any]])[0], count: 4)
+        #expect(problem(m.data()) == nil)
+        m.root["images"] = Array(repeating: (m.root["images"] as! [[String: Any]])[0], count: 5)
+        #expect(problem(m.data()) == .texturesTooBig(megapixels: 84))
+        var small = MadeUpVRM(imageWidth: 16, imageHeight: 16)
+        small.root["images"] = Array(repeating: (small.root["images"] as! [[String: Any]])[0], count: 33)
+        #expect(problem(small.data()) == .tooManyImages(33))
+        #expect(VRMModelCheck.sentence(.tooManyImages(33)).contains("32"))
+    }
+
+    @Test func accessorsWithNoBufferViewAreCapped() {
+        var m = MadeUpVRM()
+        var accessors = m.root["accessors"] as! [[String: Any]]
+        // 16 MB of zero-filled floats passes; one more element does not.
+        let floats = VRMModelCheck.maxUnbackedAccessorBytes / 4
+        accessors.append(["componentType": 5126, "count": floats, "type": "SCALAR"])
+        m.root["accessors"] = accessors
+        #expect(problem(m.data()) == nil)
+        accessors[2]["count"] = floats + 1
+        m.root["accessors"] = accessors
+        #expect(problem(m.data()) == .damaged)
+        // A count that would overflow is refused too.
+        accessors[2]["count"] = Int.max / 2
+        accessors[2]["type"] = "MAT4"
+        m.root["accessors"] = accessors
+        #expect(problem(m.data()) == .damaged)
+    }
+
+    @Test func aLongNameIsTrimmedTo100Characters() throws {
+        var m = MadeUpVRM()
+        var v = m.vrm
+        v["meta"] = ["name": String(repeating: "n", count: 5000)]
+        m.vrm = v
+        #expect(try VRMModelCheck.check(m.data()).name.count == 100)
+    }
+
+    @Test func theFileIsReadThroughABoundedRead() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vrmcheck-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let ok = dir.appendingPathComponent("ok.vrm")
+        try MadeUpVRM().data().write(to: ok)
+        #expect(try VRMModelCheck.check(fileAt: ok).summary.triangles == 1)
+        #expect(throws: VRMModelCheck.Problem.tooBig) { _ = try VRMModelCheck.read(ok, limit: 100) }
+        #expect(throws: VRMModelCheck.Problem.damaged) { _ = try VRMModelCheck.read(dir.appendingPathComponent("none.vrm"), limit: 100) }
     }
 }

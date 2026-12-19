@@ -3,16 +3,22 @@ import Foundation
 // "Import Her 3D Model" (docs/briefs/live-3d.md, round 3): the person's own VRM, made privately in VRoid Studio, is
 // picked in Files on the iPhone. Before anything keeps it, this reads the file as a hostile one could be written:
 //
-// - the whole file at most 60 MB, read from a copy or mapped only if safe (never .alwaysMapped: the file could change
+// - the whole file at most 60 MB, read into memory through a bounded read, never mapped (the file could change
 //   under a mapping);
 // - the GLB container's header and every chunk length checked against the bytes there are (no read past the end, no
 //   length that lies, no overflow);
 // - the JSON chunk at most 8 MB;
 // - every buffer view inside the binary chunk, every accessor's last element inside its buffer view (sparse parts
 //   too), every image inside the file with its own PNG IHDR or JPEG SOF at most 4096 px a side;
-// - at most 120,000 triangles;
-// - VRM 1.0 only (VRMC_vrm): a VRM 0.x file is refused with what to do in VRoid Studio;
-// - the humanoid bones VRM 1.0 requires, and the expressions her face needs (aa ih ou ee oh blink).
+// - at most 120,000 triangles, counted for every node that draws a mesh (a mesh drawn by 5,000 nodes costs 5,000
+//   times), at most 32 images and 64 megapixels of texture in all, and at most 16 MB of accessors with no buffer view
+//   (the loader fills those with zeros): the kept model loads at every launch of the 3D look;
+// - VRM 1.0 only (VRMC_vrm specVersion "1.0"): a VRM 0.x file is refused with what to do in VRoid Studio;
+// - the humanoid bones VRM 1.0 requires, every bone given (optional ones too) on a real node, and the expressions her
+//   face needs (aa ih ou ee oh blink), each one an object;
+// - every node, mesh, skin and spring index in range, each node with at most one parent and no node its own ancestor;
+// - a byte offset, where given, a whole number from 0 up (-1, 4.5, true or "0" is refused, never read as 0);
+// - one binary chunk at most.
 //
 // Every refusal is one plain sentence (`sentence`). Plain Foundation, tested on Linux with made-up GLBs: her real
 // model is never in the repository, CI or a test (D-009).
@@ -22,6 +28,12 @@ public enum VRMModelCheck {
     public static let maxJSONBytes = 8 * 1024 * 1024
     public static let maxImageSide = 4096
     public static let maxTriangles = 120_000
+    public static let maxImages = 32
+    public static let maxTexturePixels = 64 * 1024 * 1024
+    /// Accessors with no buffer view are allocated and zero-filled by the loader: at most this many bytes of them.
+    public static let maxUnbackedAccessorBytes = 16 * 1024 * 1024
+    /// The longest name shown in Settings.
+    public static let maxNameLength = 100
     public static let requiredExpressions = ["aa", "ih", "ou", "ee", "oh", "blink"]
     /// VRM 1.0's required humanoid bones (VRMC_vrm humanoid).
     public static let requiredBones = ["hips", "spine", "head", "leftUpperArm", "leftLowerArm", "leftHand",
@@ -46,6 +58,11 @@ public enum VRMModelCheck {
         /// An accessor that reads past its buffer view.
         case accessorOutOfBounds
         case tooManyTriangles(Int)
+        /// VRMC_vrm's specVersion is not "1.0".
+        case unsupportedVersion(String)
+        case tooManyImages(Int)
+        /// All the textures together, in megapixels.
+        case texturesTooBig(megapixels: Int)
     }
 
     /// What the model is, once it passes.
@@ -80,16 +97,36 @@ public enum VRMModelCheck {
         case .accessorOutOfBounds: return "That VRM file has data that points outside itself, so Amika didn't load it. \(kept)"
         case .tooManyTriangles(let n):
             return "That model has \(n.formatted()) triangles; Amika takes up to 120,000 on the phone. In VRoid Studio, lower the polygon count when you export. \(kept)"
+        case .unsupportedVersion(let v):
+            return "That model says it is VRM \(v.prefix(20)); Amika reads VRM 1.0. Export VRM 1.0 from VRoid Studio. \(kept)"
+        case .tooManyImages(let n):
+            return "That model has \(n) textures; Amika takes up to 32 on the phone. \(kept)"
+        case .texturesTooBig(let mp):
+            return "That model's textures add up to \(mp) megapixels; Amika takes up to 64 on the phone. In VRoid Studio, export with a smaller texture size. \(kept)"
         }
     }
 
-    /// Reads `url` safely (a copy, or a mapping only where the system says it is safe) and checks it.
+    /// Reads `url` into memory through a bounded read (at most 60 MB and one byte more, whatever the file says its
+    /// size is, and no mapping: the file cannot change under the check) and checks it.
     public static func check(fileAt url: URL) throws -> (data: Data, summary: Summary) {
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard size <= maxFileBytes else { throw Problem.tooBig }
-        let data: Data
-        do { data = try Data(contentsOf: url, options: .mappedIfSafe) } catch { throw Problem.damaged }
+        let data = try read(url, limit: maxFileBytes)
         return (data, try check(data))
+    }
+
+    /// At most `limit` bytes of `url`; `tooBig` past that, `damaged` when it cannot be read.
+    static func read(_ url: URL, limit: Int) throws -> Data {
+        let handle: FileHandle
+        do { handle = try FileHandle(forReadingFrom: url) } catch { throw Problem.damaged }
+        defer { try? handle.close() }
+        var data = Data()
+        while true {
+            let chunk: Data
+            do { chunk = try handle.read(upToCount: 1 << 20) ?? Data() } catch { throw Problem.damaged }
+            if chunk.isEmpty { break }
+            data.append(chunk)
+            guard data.count <= limit else { throw Problem.tooBig }
+        }
+        return data
     }
 
     /// Checks a whole VRM file in memory.
@@ -103,8 +140,13 @@ public enum VRMModelCheck {
         guard let vrm = extensions["VRMC_vrm"] as? [String: Any] else {
             throw extensions["VRM"] != nil ? Problem.vrm0 : Problem.notVRM
         }
+        guard let version = vrm["specVersion"] as? String, version == "1.0" else {
+            throw Problem.unsupportedVersion((vrm["specVersion"] as? String) ?? "with no version")
+        }
         let binLength = glb.bin?.count ?? 0
-        let nodes = (root["nodes"] as? [Any])?.count ?? 0
+        let nodeList = root["nodes"] as? [Any] ?? []
+        guard root["nodes"] == nil || root["nodes"] is [Any] else { throw Problem.damaged }
+        let nodes = nodeList.count
 
         // Humanoid bones and expressions.
         let humanBones = (vrm["humanoid"] as? [String: Any])?["humanBones"] as? [String: Any] ?? [:]
@@ -113,9 +155,78 @@ public enum VRMModelCheck {
             return node >= nodes
         }
         if !missingBones.isEmpty { throw Problem.missingBones(missingBones) }
-        let presets = ((vrm["expressions"] as? [String: Any])?["preset"] as? [String: Any]) ?? [:]
+        // Every bone given, the optional ones too, is an object on a real node.
+        for (_, value) in humanBones {
+            guard let bone = value as? [String: Any], let node = JSONInt.of(bone["node"]), node < nodes else {
+                throw Problem.damaged
+            }
+        }
+        let expressionSets = vrm["expressions"] as? [String: Any] ?? [:]
+        let presets = (expressionSets["preset"] as? [String: Any]) ?? [:]
         let missingExpressions = requiredExpressions.filter { presets[$0] == nil }
         if !missingExpressions.isEmpty { throw Problem.missingExpressions(missingExpressions) }
+        for set in [presets, expressionSets["custom"] as? [String: Any] ?? [:]] {
+            for (_, value) in set where !(value is [String: Any]) { throw Problem.damaged }
+        }
+        guard expressionSets["custom"] == nil || expressionSets["custom"] is [String: Any] else { throw Problem.damaged }
+
+        // The node tree: indices in range, one parent each, no cycles.
+        let meshCount = (root["meshes"] as? [Any])?.count ?? 0
+        let skinList = root["skins"] as? [Any] ?? []
+        var parent = [Int?](repeating: nil, count: nodes)
+        var meshOfNode: [Int] = []
+        for (i, n) in nodeList.enumerated() {
+            guard let node = n as? [String: Any] else { throw Problem.damaged }
+            if node["children"] != nil {
+                guard let children = node["children"] as? [Any] else { throw Problem.damaged }
+                for c in children {
+                    guard let child = JSONInt.of(c), child < nodes, child != i, parent[child] == nil else { throw Problem.damaged }
+                    parent[child] = i
+                }
+            }
+            if node["mesh"] != nil {
+                guard let mesh = JSONInt.of(node["mesh"]), mesh < meshCount else { throw Problem.damaged }
+                meshOfNode.append(mesh)
+            }
+            if node["skin"] != nil {
+                guard let skin = JSONInt.of(node["skin"]), skin < skinList.count else { throw Problem.damaged }
+            }
+        }
+        for start in 0..<nodes {
+            var at = parent[start], steps = 0
+            while let p = at {
+                steps += 1
+                guard p != start, steps <= nodes else { throw Problem.damaged }
+                at = parent[p]
+            }
+        }
+        for s in skinList {
+            guard let skin = s as? [String: Any], let joints = skin["joints"] as? [Any],
+                  joints.allSatisfy({ JSONInt.of($0).map { $0 < nodes } ?? false }) else { throw Problem.damaged }
+            if skin["skeleton"] != nil, (JSONInt.of(skin["skeleton"]).map { $0 >= nodes } ?? true) { throw Problem.damaged }
+        }
+        for sc in root["scenes"] as? [Any] ?? [] {
+            guard let scene = sc as? [String: Any] else { throw Problem.damaged }
+            for n in scene["nodes"] as? [Any] ?? [] {
+                guard let node = JSONInt.of(n), node < nodes, parent[node] == nil else { throw Problem.damaged }
+            }
+        }
+        // Spring joints and colliders on real nodes.
+        if let springBone = extensions["VRMC_springBone"] as? [String: Any] {
+            for c in springBone["colliders"] as? [Any] ?? [] {
+                guard let collider = c as? [String: Any], let node = JSONInt.of(collider["node"]), node < nodes else {
+                    throw Problem.damaged
+                }
+            }
+            for sp in springBone["springs"] as? [Any] ?? [] {
+                guard let spring = sp as? [String: Any], let joints = spring["joints"] as? [Any] else { throw Problem.damaged }
+                for j in joints {
+                    guard let joint = j as? [String: Any], let node = JSONInt.of(joint["node"]), node < nodes else {
+                        throw Problem.damaged
+                    }
+                }
+            }
+        }
 
         // Buffers: one, the GLB's binary chunk; nothing fetched from elsewhere.
         let buffers = root["buffers"] as? [Any] ?? []
@@ -130,8 +241,8 @@ public enum VRMModelCheck {
         for v in root["bufferViews"] as? [Any] ?? [] {
             guard let view = v as? [String: Any], JSONInt.of(view["buffer"]) == 0, !buffers.isEmpty,
                   let length = JSONInt.of(view["byteLength"]) else { throw Problem.damaged }
-            let offset = JSONInt.of(view["byteOffset"]) ?? 0
-            guard view["byteOffset"] == nil || JSONInt.of(view["byteOffset"]) != nil,
+            guard let offset = offsetOf(view) else { throw Problem.damaged }
+            guard
                   offset <= binLength, length <= binLength - offset else { throw Problem.damaged }
             var stride: Int?
             if view["byteStride"] != nil {
@@ -145,6 +256,7 @@ public enum VRMModelCheck {
         // Accessors: the last element inside the buffer view.
         let accessors = root["accessors"] as? [Any] ?? []
         var accessorCounts: [Int] = []
+        var unbacked = 0
         for a in accessors {
             guard let accessor = a as? [String: Any], let count = JSONInt.of(accessor["count"]),
                   let componentSize = componentSizes[JSONInt.of(accessor["componentType"]) ?? -1],
@@ -154,12 +266,17 @@ public enum VRMModelCheck {
                 guard viewIndex < viewLengths.count else { throw Problem.damaged }
                 let stride = viewStrides[viewIndex] ?? element
                 guard stride >= element else { throw Problem.accessorOutOfBounds }
-                let offset = JSONInt.of(accessor["byteOffset"]) ?? 0
+                guard let offset = offsetOf(accessor) else { throw Problem.damaged }
                 guard fits(offset: offset, count: count, stride: stride, element: element, in: viewLengths[viewIndex]) else {
                     throw Problem.accessorOutOfBounds
                 }
             } else if accessor["bufferView"] != nil {
                 throw Problem.damaged
+            } else {
+                // No buffer view: the loader allocates and zero-fills it.
+                let (bytes, overflow) = count.multipliedReportingOverflow(by: element)
+                unbacked += overflow ? Int.max / 2 : bytes
+                guard unbacked <= maxUnbackedAccessorBytes else { throw Problem.damaged }
             }
             if let sparse = accessor["sparse"] as? [String: Any] {
                 guard let n = JSONInt.of(sparse["count"]), n <= count,
@@ -167,8 +284,9 @@ public enum VRMModelCheck {
                       let iv = JSONInt.of(indices["bufferView"]), iv < viewLengths.count,
                       let isize = componentSizes[JSONInt.of(indices["componentType"]) ?? -1],
                       let vv = JSONInt.of(values["bufferView"]), vv < viewLengths.count else { throw Problem.damaged }
-                guard fits(offset: JSONInt.of(indices["byteOffset"]) ?? 0, count: n, stride: isize, element: isize, in: viewLengths[iv]),
-                      fits(offset: JSONInt.of(values["byteOffset"]) ?? 0, count: n, stride: element, element: element, in: viewLengths[vv]) else {
+                guard let indexOffset = offsetOf(indices), let valueOffset = offsetOf(values) else { throw Problem.damaged }
+                guard fits(offset: indexOffset, count: n, stride: isize, element: isize, in: viewLengths[iv]),
+                      fits(offset: valueOffset, count: n, stride: element, element: element, in: viewLengths[vv]) else {
                     throw Problem.accessorOutOfBounds
                 }
             }
@@ -176,6 +294,8 @@ public enum VRMModelCheck {
         }
         // Images: PNG or JPEG inside the file, at most 4096 px a side by their own headers.
         let images = root["images"] as? [Any] ?? []
+        guard images.count <= maxImages else { throw Problem.tooManyImages(images.count) }
+        var pixels = 0
         for i in images {
             guard let image = i as? [String: Any], image["uri"] == nil, let viewIndex = JSONInt.of(image["bufferView"]),
                   viewIndex < viewLengths.count, let bin = glb.bin else { throw Problem.imageUnreadable }
@@ -183,10 +303,13 @@ public enum VRMModelCheck {
             let bytes = bin[start..<(start + viewLengths[viewIndex])]
             guard let (w, h) = ImageHeader.size(bytes) else { throw Problem.imageUnreadable }
             guard w <= maxImageSide, h <= maxImageSide else { throw Problem.imageTooBig(width: w, height: h) }
+            pixels += w * h
+            guard pixels <= maxTexturePixels else { throw Problem.texturesTooBig(megapixels: (pixels + 999_999) / 1_000_000) }
         }
-        // Triangles.
-        var triangles = 0
+        // Triangles: each mesh's own, then counted once for every node that draws it (or once, if none does).
+        var meshTriangles: [Int] = []
         for m in root["meshes"] as? [Any] ?? [] {
+            var triangles = 0
             guard let mesh = m as? [String: Any] else { throw Problem.damaged }
             for p in mesh["primitives"] as? [Any] ?? [] {
                 guard let primitive = p as? [String: Any] else { throw Problem.damaged }
@@ -199,11 +322,26 @@ public enum VRMModelCheck {
                 triangles += t
                 guard triangles <= maxTriangles else { throw Problem.tooManyTriangles(triangles) }
             }
+            meshTriangles.append(triangles)
         }
+        var triangles = meshTriangles.reduce(0, +)
+        var drawn = 0
+        for mesh in meshOfNode {
+            drawn += meshTriangles[mesh]
+            guard drawn <= maxTriangles else { throw Problem.tooManyTriangles(drawn) }
+        }
+        triangles = max(triangles, drawn)
+        guard triangles <= maxTriangles else { throw Problem.tooManyTriangles(triangles) }
         let springs = ((extensions["VRMC_springBone"] as? [String: Any])?["springs"] as? [Any])?.count ?? 0
-        let name = ((vrm["meta"] as? [String: Any])?["name"] as? String) ?? ""
+        let name = String((((vrm["meta"] as? [String: Any])?["name"] as? String) ?? "").prefix(maxNameLength))
         return Summary(name: name, triangles: triangles, images: images.count, springs: springs,
                        expressions: presets.keys.sorted())
+    }
+
+    /// A byte offset: 0 when absent, the whole number given, or nil (refused) for anything else.
+    static func offsetOf(_ object: [String: Any]) -> Int? {
+        guard let value = object["byteOffset"] else { return 0 }
+        return JSONInt.of(value)
     }
 
     static let componentSizes: [Int: Int] = [5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4]
@@ -259,7 +397,7 @@ public struct GLBFile: Sendable {
         self.bin = bin
     }
 
-    /// Every length checked against the bytes there are; chunks after the binary one are skipped, as glTF allows.
+    /// Every length checked against the bytes there are; chunks of other types are skipped, as glTF allows.
     public static func parse(_ data: Data) throws -> GLBFile {
         let bytes = data
         func u32(_ at: Int) -> UInt32? {
@@ -281,7 +419,9 @@ public struct GLBFile: Sendable {
                 guard type == jsonType else { throw VRMModelCheck.Problem.damaged }
                 guard length <= VRMModelCheck.maxJSONBytes else { throw VRMModelCheck.Problem.jsonTooBig }
                 json = bytes.subdata(in: (bytes.startIndex + start)..<(bytes.startIndex + start + length))
-            } else if bin == nil, type == binType {
+            } else if type == binType {
+                // One binary chunk; a second one is not glTF.
+                guard bin == nil else { throw VRMModelCheck.Problem.damaged }
                 bin = bytes.subdata(in: (bytes.startIndex + start)..<(bytes.startIndex + start + length))
             }
             at = start + length

@@ -106,6 +106,8 @@ public enum SpringTuner {
         public let before: [Check]
         public let after: [Check]
         public let choices: [Choice]
+        /// False when the time budget ran out before the whole grid was tried.
+        public var complete = true
         public var passingBefore: Int { before.filter(\.passes).count }
         public var passingAfter: Int { after.filter(\.passes).count }
     }
@@ -125,7 +127,13 @@ public enum SpringTuner {
 
     /// Tunes every long spring and returns the rewritten file with the before and after checks. `progress` is told the
     /// share done, 0 to 1.
-    public static func tune(_ glb: Data, progress: (@Sendable (Double) -> Void)? = nil) async throws -> Result {
+    ///
+    /// `budget`: seconds the grid may take (the import gives about 20). Past it, the grid stops and the best found so
+    /// far is kept (`Result.complete` false); the springs are measured as made first either way. Cancelling the task
+    /// throws CancellationError between grid points.
+    public static func tune(_ glb: Data, budget: TimeInterval? = nil,
+                            progress: (@Sendable (Double) -> Void)? = nil) async throws -> Result {
+        let clock = ContinuousClock(), began = clock.now
         let original = try SpringJSON(glb)
         let base = try await Model(glb)
         let before = base.run()
@@ -136,7 +144,13 @@ public enum SpringTuner {
         for s in springs { best[s] = (before.filter { $0.spring == s }.reduce(0) { $0 + $1.cost }, nil, nil) }
         let cloth = Set(before.filter { isCloth(driver: $0.driver) }.map(\.spring))
         let grid = Self.grid
+        var complete = true
         for (i, (k, d, clothOnly)) in grid.enumerated() {
+            try Task.checkCancellation()
+            if let budget, began.duration(to: clock.now) > .milliseconds(Int64(budget * 1000)) {
+                complete = false
+                break
+            }
             let tried = clothOnly ? cloth : springs
             if tried.isEmpty { continue }
             var json = original
@@ -157,10 +171,11 @@ public enum SpringTuner {
             choices.append(Choice(spring: s, name: before.first { $0.spring == s }?.name ?? "spring\(s)",
                                   stiffnessScale: k, dragForce: d))
         }
+        try Task.checkCancellation()
         let tuned = try json.data()
         let after = try await Model(tuned).run()
         progress?(1)
-        return Result(tuned: tuned, before: before, after: after, choices: choices)
+        return Result(tuned: tuned, before: before, after: after, choices: choices, complete: complete)
     }
 
     /// One loaded model and the long springs to watch on it.

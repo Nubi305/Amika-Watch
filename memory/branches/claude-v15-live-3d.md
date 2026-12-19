@@ -305,3 +305,53 @@ Why: The lead's 12:57 research round; the next round needs to know which recipe 
 Compile 50497863117 (claude/v15-live-3d bf6679e) succeeded: Live3DUITests both passed (106.0 s, 53.5 s), LIVE3D-CLIP-FILES 240, LIVE3D-MOTION simulator equal to Linux (A-pose 23.4 deg, chest 4.67 deg, hips 4.3 cm, wrist 76.5 cm, max viseme 0.59), bars met. Frame 5.00 s shows the wave with hair in place; Home draws after the recording. Seen and not fixed: in handsFront on Home the two hands overlap each other in front of her belly (a round 4 pose, not this round).
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3417 Stance changes every 17.5-29.5 s, not TalkingHead's 5-30 s
+Decision: WeightShiftLayer's stance timer is 17.5-29.5 s on a skewed draw (WeightShiftLayer.interval (unverified)).
+Why: the motion spec needs weight shifts 15-62 s apart; with a 16 s floor the seed 7 run gave a 14.65 s gap and failed weightShiftsComeEveryTwentyToSixtySeconds.
+Rejected: TalkingHead's 5 s floor (5-30 s), which gives gaps below the spec's 15 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4568 tool","a9a9b8c5:L4575 agent","a9a9b8c5:L4536 agent","a9a9b8c5:L4816 agent"],"by":["claude-code"]} -->
+
+## D-3418 Spring centers applied in the iPhone stage with share 0.6
+Decision: Live3DStage calls Live3DSpringCenter.apply after the pose driver loads, so hair is tied to the chest and clothes to the hips, share 0.6.
+Why: VRMKit 0.12 exposes setSpringBoneCenter(_:share:forJoint:); on Linux a 4 cm hip slide moved the spring tips 6.4 cm free and 2.6 cm centered.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4582 tool","a9a9b8c5:L4647 tool","a9a9b8c5:L4653 agent"],"by":["claude-code"]} -->
+
+## D-3419 Emotion blinks wait only while a blend runs
+Decision: blinks wait only while an emotion blend is running, not for the whole held emotion.
+Why: a held emotion can last minutes, and pausing blinks for the whole hold would stop her blinking.
+Rejected: pausing blinks for the whole held emotion.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4816 agent"],"by":["claude-code"]} -->
+
+## F-build-3403 Motion and springcheck test run times on this PC
+AmikaCore swift test --filter Motion (unverified) ran in about 77 s (first run) and 92 s (after the stance fix). `swift test` in tools/live3d/springcheck took about 625 s on its own and 806 s as the gate's springcheck step inside check_all.sh. Plan for about 10 minutes and poll for the result; the gate's AmikaCore step took about 328 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4530 tool","a9a9b8c5:L4576 tool","a9a9b8c5:L4685 tool","a9a9b8c5:L4722 tool","a9a9b8c5:L4703 tool"],"by":["claude-code"]} -->
+
+## D-3420 Import Her 3D Model: which errors keep or refuse a VRM (review-52)
+Decision: Only the tuner's `noSprings` keeps a VRM untuned. Any other tuner error refuses the file with one sentence and the old model stays (Live3DImportTune.swift maps errors; Live3DImport.swift wires it). A present accessor or sparse `byteOffset` that is not a non-negative integer (-1, 4.5, true, "0") is refused, and the triangle cap counts all meshes together.
+Why: review-52 MUSTs on round 3: `try? SpringTuner.tune` turned every error into "keep untuned" (Live3DImport.swift:131), and invalid offsets read as 0 (VRMModelCheck.swift:157, 170-171).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4823 tool","a9a9b8c5:L4880 agent","a9a9b8c5:L4894 agent","a9a9b8c5:L4945 agent"],"by":["claude-code"]} -->
+
+## D-3421 Import Her 3D Model: the VRM is read into memory, never mapped
+Decision: The VRM file is read through a bounded read into memory and is never memory-mapped. The source audit test requires handle.read(upToCount:) (unverified) and no `.mappedIfSafe` or `.alwaysMapped` in VRMModelCheck.swift.
+Why: the file could change under a mapping (header of VRMModelCheck.swift); the audit test failed at L4905 on `options: .mappedIfSafe`, and it was changed to the bounded-read check at L4913.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4905 tool","a9a9b8c5:L4913 agent","a9a9b8c5:L4919 agent"],"by":["claude-code"]} -->
+
+## D-3422 Spring tuning cost: gate tunes one humanoid; full sample moves to the rest shard
+Decision: check_all tunes only TestHumanoid (about 2 s). The full pixiv sample tune and its byte check run only in ci.yml's rest shard. The import gives the tuner a budget of about 20 s; past it the grid stops and keeps the best found so far (`Result.complete` false). The tuned 10.8 MB copy is not committed: the test re-tunes and compares a stored SHA-256.
+Why: springcheck took 336.6 s on the gate (lead's message, L4823).
+Rejected: committing the tuned 10.8 MB copy (repo weight).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4823 tool","a9a9b8c5:L4934 agent"],"by":["claude-code"]} -->
+
+## F-general-3400 Swift Testing @Test(arguments:) (unverified) cannot take [Any] (unverified)
+Tried: `@Test(arguments: [-1 as Any, 4.5 as Any, true as Any, "0" as Any])` with a parameter `bad: Any`. Error: `type 'Any' does not conform to the 'Sendable' protocol` (macro expansion @Test, from AmikaCore/Tests/AmikaCoreTests/VRMModelCheckTests.swift). Worked: pass a String label as the argument (`"-1"`, `"4.5"`, `"true"`, "\"0\"" (unverified)) and build the Any value inside the test body.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4899 tool","a9a9b8c5:L4904 agent"],"by":["claude-code"]} -->
