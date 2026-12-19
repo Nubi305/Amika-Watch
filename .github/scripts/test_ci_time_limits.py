@@ -42,22 +42,46 @@ def test_both_app_jobs_keep_the_lead_and_main_gate():
         assert "refs/heads/claude/epic-brown-wgr4lg" in gate and "refs/heads/main" in gate and "github.event_name != 'push'" in gate
 
 
-def test_the_iphone_suite_runs_in_two_shards_that_cover_every_class_once():
+def test_the_iphone_suite_runs_in_three_shards_that_cover_every_class_once():
     """Run 47474147288: the whole iPhone suite ran past its 115-minute step. The "dynamic" shard runs only the SLOW
-    classes and "rest" skips exactly those, so each class runs in one shard; a stopped shard still shows its lines."""
+    classes; "rest" (A-L) and "late" (M-Z) split the others by name (ci-green: "rest" alone never finished from
+    2026-12-05 to run 50387419750), so each class runs in one shard; a stopped shard still shows its lines."""
+    import phone_shards
+
     job = macos_jobs()["apple"]
     assert job["strategy"]["fail-fast"] is False
-    assert job["strategy"]["matrix"]["shard"] == ["dynamic", "rest"]
+    assert job["strategy"]["matrix"]["shard"] == list(phone_shards.SHARDS)
     slow = job["env"]["SLOW"].split()
     assert slow and len(set(slow)) == len(slow)
-    ui = Path(__file__).resolve().parents[2] / "AmikaPhoneUITests"
+    every = phone_shards.classes()
     for name in slow:
-        assert any(f"class {name}" in f.read_text(encoding="utf-8") for f in ui.glob("*.swift")), name
+        assert name in every, name
     run = next(s["run"] for s in job["steps"] if "-scheme AmikaPhone" in (s.get("run") or ""))
-    assert "-only-testing:AmikaPhoneUITests/$c" in run and "-skip-testing:AmikaPhoneUITests/$c" in run
+    assert 'phone_shards.py "${{ matrix.shard }}"' in run and "$PICK" in run
     assert "grep --line-buffered" in run and "fflush()" in run
     upload = next(s for s in job["steps"] if s.get("name") == "Upload results")
     assert "${{ matrix.shard }}" in upload["with"]["name"]
+    # Each class in exactly one shard: what "dynamic" and "late" list, "rest" skips, and nothing else.
+    only = {shard: [p.split("/", 1)[1] for p in phone_shards.picks(shard, slow, every)] for shard in phone_shards.SHARDS}
+    assert all(p.startswith("-only-testing:") for p in phone_shards.picks("late", slow, every))
+    assert all(p.startswith("-skip-testing:") for p in phone_shards.picks("rest", slow, every))
+    assert sorted(only["rest"]) == sorted(only["dynamic"] + only["late"])
+    assert not set(only["dynamic"]) & set(only["late"])
+    rest = [c for c in every if c not in only["rest"]]
+    assert rest and only["late"] and all(not phone_shards.is_late(c) for c in rest)
+    assert sorted(rest + only["dynamic"] + only["late"]) == every
+
+
+def test_a_new_ui_test_class_lands_in_one_shard(tmp_path):
+    import phone_shards
+
+    (tmp_path / "A.swift").write_text("final class ZebraUITests: XCTestCase {}\nclass AppleUITests : XCTestCase {}\n")
+    (tmp_path / "B.swift").write_text("/// Like `class Helper: XCTestCase`, but not one.\nstruct Helper {}\n")
+    every = phone_shards.classes(tmp_path)
+    assert every == ["AppleUITests", "ZebraUITests"]
+    assert phone_shards.picks("late", ["AppleUITests"], every) == ["-only-testing:AmikaPhoneUITests/ZebraUITests"]
+    assert phone_shards.picks("rest", ["AppleUITests"], every) == [
+        "-skip-testing:AmikaPhoneUITests/AppleUITests", "-skip-testing:AmikaPhoneUITests/ZebraUITests"]
 
 
 def test_her_phone_memory_is_held_to_python_in_a_release_build_on_linux():

@@ -734,6 +734,20 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Not measured
 
+- **iPhone UI tests that never ran on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
+  into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
+  classes A-E. These 24 classes (each `...UITests`) have no result in the lead's last three full runs (50223094197,
+  50298480551, 50387419750): FirstEvening, Journal, KeepMemory, Listening, LiteChat, LiteState, Look, Memory,
+  MindDownload, NeedsYou, Onboarding, PhoneHands, PhoneHome, PhoneInteraction, PhoneLab, PhonePet, PhoneWatchReply,
+  Pocket, ReduceMotion, Resilience, SettingsGroups, Sparks, Streaming, WaysIn. ci.yml now splits
+  "rest" in two (A-L and a new "late" shard, M-Z; .github/scripts/phone_shards.py); their first results come from the
+  next full run.
+- **Three iPhone UI tests fail on every recent full run (runs 50223094197, 50298480551, 50387419750), not fixed:**
+  AliveBodyUITests.testAccessibilityAuditWithHerFullBody (the audit throws "Invalid target app", code -902, with her
+  full body on); EasySetupUITests.testNewScreensPassTheAuditDark ("no Settings tab, even after scrolling back up",
+  after the home-setup placement; it passed on 2026-12-09 and 2026-12-10); EasySetupUITests.
+  testNewScreensPassTheAuditLargestLightNotice (past its 600 s budget, at the home notice or earlier).
+
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
   could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);
   the device check is docs/LAB.md 19. No drop list is built until a phantom is seen.

@@ -341,6 +341,21 @@ struct MemoryStoreTests {
         return UInt64(ts.tv_sec) * 1_000_000_000 + UInt64(ts.tv_nsec)
     }
 
+    /// Fixed work to time beside a speed pass (ci-green, printed only): it walks 16 MB a cache line at a time and mixes
+    /// what it reads, as recall's SQLite reads do, so a runner that is slower at memory or at arithmetic is slower here
+    /// too. Its thread CPU time in ms: the median of 9 tries.
+    static func reference() -> Double {
+        var x: UInt64 = 0x9E37_79B9_7F4A_7C15
+        let tries: [Double] = (0..<9).map { _ in
+            let c0 = threadCPU()
+            for i in stride(from: 0, to: referenceBlock.count, by: 8) { x = (x ^ referenceBlock[i]) &* 6_364_136_223_846_793_005 }
+            return Double(threadCPU() - c0) / 1e6
+        }
+        precondition(x != 1)  // keeps the loop from being optimised away
+        return tries.sorted()[4]
+    }
+    private static let referenceBlock: [UInt64] = (0..<(2 << 20)).map { UInt64($0) &* 0x2545_F491_4F6C_DD1D }
+
     /// A clock that silently read 0 would pass any CPU bar: the thread CPU clock moves with work, and more with more.
     @Test("the thread CPU clock moves with work, and more with more work")
     func threadCPUClockMoves() {
@@ -447,24 +462,38 @@ struct MemoryStoreTests {
         // every pass, quiet or loaded. More work is more CPU, so a slower recall still fails; waiting for a core does not.
         // Wall time is still printed, and fails past 60 ms (best of 3), so a stall that is not CPU (a lock, the disk)
         // cannot hide behind the CPU bar.
+        // ci-green: two more passes and a reference beside each, printed only, for the lead to rule on the 20 ms bar.
+        // The gate above is unchanged (the best of the first three). On the lead's runs one job's passes read 10.63 to
+        // 23.89 ms (run 50298480551) and a run failed on 28.43, 23.49, 24.23 (50387419750), where a quiet Linux box
+        // reads three equal passes (10.35, 10.25, 10.28). The reference is fixed work timed the same way right after
+        // each pass (Self.reference): if the runner is slower, it is slower too, so recall's p95 over it says whether
+        // recall did more work. MEMORY-SPREAD prints both.
         var recalls = [r95], filings = [f95]
         var recallsCPU = [Self.p95(recallCPU)], filingsCPU = [Self.p95(filingCPU)]
-        for second in 1..<3 {
+        var references = [Self.reference()]
+        for second in 1..<5 {
             try pass(from: second * 200)
             recalls.append(Self.p95(recall))
             filings.append(Self.p95(filing))
             recallsCPU.append(Self.p95(recallCPU))
             filingsCPU.append(Self.p95(filingCPU))
+            references.append(Self.reference())
         }
-        let bestR = recalls.min()!, bestF = filings.min()!, cpuR = recallsCPU.min()!, cpuF = filingsCPU.min()!
         func list(_ v: [Double]) -> String { v.map { String(format: "%.2f", $0) }.joined(separator: ", ") }
+        let ratios = zip(recallsCPU, references).map { $0 / $1 }
+        print(String(format: "MEMORY-SPREAD (release, 5 passes): recall p95 CPU ms %@; reference CPU ms %@; recall over reference %@; "
+                     + "best of 5 %.2f ms; the gate reads the first 3", list(recallsCPU), list(references), list(ratios),
+                     recallsCPU.min()!))
+        let gate = 0..<3
+        let bestR = recalls[gate].min()!, bestF = filings[gate].min()!, cpuR = recallsCPU[gate].min()!, cpuF = filingsCPU[gate].min()!
         print(String(format: "MEMORY-SPEED (release, best of 3 passes): recall p95 CPU %.2f ms (passes %@), wall %.2f ms (passes %@); "
                      + "filing p95 CPU %.2f ms (passes %@), wall %.2f ms (passes %@)",
-                     cpuR, list(recallsCPU), bestR, list(recalls), cpuF, list(filingsCPU), bestF, list(filings)))
-        #expect(cpuR <= 20, "recall CPU p95 \(cpuR) ms (best of \(recallsCPU))")
-        #expect(cpuF <= 20, "filing CPU p95 \(cpuF) ms (best of \(filingsCPU))")
-        #expect(bestR <= 60, "recall wall p95 \(bestR) ms (best of \(recalls)): a stall the CPU time does not show")
-        #expect(bestF <= 60, "filing wall p95 \(bestF) ms (best of \(filings)): a stall the CPU time does not show")
+                     cpuR, list(Array(recallsCPU[gate])), bestR, list(Array(recalls[gate])), cpuF, list(Array(filingsCPU[gate])), bestF,
+                     list(Array(filings[gate]))))
+        #expect(cpuR <= 20, "recall CPU p95 \(cpuR) ms (best of \(Array(recallsCPU[gate])))")
+        #expect(cpuF <= 20, "filing CPU p95 \(cpuF) ms (best of \(Array(filingsCPU[gate])))")
+        #expect(bestR <= 60, "recall wall p95 \(bestR) ms (best of \(Array(recalls[gate]))): a stall the CPU time does not show")
+        #expect(bestF <= 60, "filing wall p95 \(bestF) ms (best of \(Array(filings[gate]))): a stall the CPU time does not show")
         #endif
         store.close()
     }
