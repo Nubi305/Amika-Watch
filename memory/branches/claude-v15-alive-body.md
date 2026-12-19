@@ -416,3 +416,15 @@ Why: The lead's clarification after review 49: real layers overhang their canvas
 On 2026-12-19 Compiles 50462459456 (claude/v15-remind-me, queued) and 50462225066 (claude/v15-batch50, running) held the macOS slots. The alive-body worker held its dispatch until at most one Compile was active, then dispatched 50469985209 on a307f361 (it started at once). Check gh api repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/runs?status=queued (unverified) before dispatching.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L7055 tool","f14b39fe:L7104 tool","f14b39fe:L7119 tool","f14b39fe:L7124 tool"],"by":["claude-code"]} -->
+
+## D-2728 Pack exporter writes the body section into the manifest, not body.json
+Decision: `art/bodyrig.py` puts the body section in the manifest when given `--manifest`, and writes `body.json` only without it. The importer is not loosened.
+Why: the lead's follow-up: "The app never reads body.json; its data is in the manifest's `body` section." and "Do NOT loosen the importer." Gate exit 0 at e1a4ce3f (3498 tests in 640 suites, 1 known issue).
+Rejected: loosening the importer to accept body.json (lead said not to).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L7201 tool","f14b39fe:L7249 agent","f14b39fe:L7297 agent","f14b39fe:L7335 tool"],"by":["claude-code"]} -->
+
+## F-art-2711 Pack export: bodyrig.py left body.json in the pack folder, which the importer refuses
+`art/bodyrig.py` wrote `body.json` into `layers/phone-full/` (its `--out` folder), so a zipped pack carried a file Import Her Art refuses (names must be lower-case `.png`, `.mov` or `manifest.json`, per `ArtPackIndex.isSafeName`). The app never reads body.json; its data is in the manifest's `body` section. Fixed at e1a4ce3f: with `--manifest` the section goes into the manifest only and any stale body.json is removed; without it body.json is still written. `alive.pack_name_problems(<pack>/layers)` lists refused names before zipping. The repo has no zip writer.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L7211 tool","f14b39fe:L7215 tool","f14b39fe:L7249 agent","f14b39fe:L7283 tool","f14b39fe:L7290 tool","f14b39fe:L7335 tool","f14b39fe:L7345 agent"],"by":["claude-code"]} -->
