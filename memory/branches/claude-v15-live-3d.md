@@ -156,3 +156,30 @@ compile.yml's Probe screenshots step now skips clip-* in the 30-shot loop and pr
 Run 50438564092 (6f30406), both Live3DUITests passed (load 55.7 s, clip 26.8 s). Simulator probe (read off the screenshot): frames p50 16.68 ms p95 83.79 ms; motion p50 0.225 ms p95 0.558 ms (device: not measured). Her feet now end above Home's bubble. The clip test got only 6 frames in 7.5 s (t 0, 1.40, 2.75, 4.00, 5.09, 6.28 s): XCUIElement.screenshot takes ~1.2 s each, too slow for a clip; frames need recording inside the app. A '.' in an attachment name is split by the xcresult export (clip-live3d-004-t05_0_UUID.09).
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3409 Lip sync: Kokoro's phoneme timings drive her mouth; without Kokoro the system voice's mouth is estimated from the spelli
+Decision: The 3D look's mouth is planned before the audio plays. With Kokoro's tokens and durations (AmikaVoiceKit KokoroSpeech), AmikaCore's SpeechPlanner (MotionLipSync.swift) makes aa/ih/ou/ee/oh visemes, stresses and the gesture timing. Without Kokoro, the system voice's plan is estimated from the spelling and stretched to the audio's length. The mouth leads the audio by 0.18 s (mouthLead) with a 0.06 s ramp.
+Why: docs/briefs/live-3d.md step 4 asks for lip sync from Kokoro's tokens, and the brief's bar is a 100-300 ms lead.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1926 agent","a9a9b8c5:L2022 agent","a9a9b8c5:L2038 agent","a9a9b8c5:L2048 tool"],"by":["claude-code"]} -->
+
+## D-3410 Home: the 3D camera fits her above where the words start
+Decision: The 3D body fits between 0.03 and 0.87 of her square (PhoneHome body3DTop and body3DBottom); Home's words start at wordsStart 0.90, so they never cover her feet.
+Why: step 7 of the live-3d brief: the speech bubble covered her feet in 3D; the Compile 50438564092 screenshot shows her feet clear of the bubble.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2130 agent","a9a9b8c5:L2302 agent","a9a9b8c5:L2337 agent"],"by":["claude-code"]} -->
+
+## F-tests-3400 VoiceRoute source-scan test fails when a call sits between VoiceMouth.follow and play()
+Tried: inserting Live3DSpeech.shared.audioStarted(...) (unverified) between `VoiceMouth.shared.follow(pcm: audio, player: p)` and `if p.play() { return }` in PhoneAlwaysListening.swift. Error in the gate: `✘ Test theIPhonesVoiceStillFeedsHerMouth() failed after 179.058 seconds with 1 issue.` (AmikaCore/Tests/AmikaCoreTests/VoiceRouteTests.swift, a source scan that expects the `if p.play() { return }` line to follow the follow call directly).
+Worked: moving the Live3DSpeech call above the play() check, so the scanned `if p.play() { return }` line stays intact; `swift test --filter "theIPhonesVoiceStillFeedsHerMouth|VoiceRoute"` then passed (68 tests in 12 suites).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2211 tool","a9a9b8c5:L2217 tool","a9a9b8c5:L2232 agent","a9a9b8c5:L2233 tool"],"by":["claude-code"]} -->
+
+## F-tools-3404 A chained sleep is sometimes refused by the Bash tool
+Replaces F-tools-2503.
+
+A chained sleep is sometimes refused: `sleep 400; tail -5 <task output file>` was refused in another session with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block.", and `sleep 240` followed by `tail -2` was refused the same way. It is not every chained sleep: in session a9a9b8c5, `sleep 400; tail -5` (L2190), `sleep 540; grep` (L2201), `sleep 580; grep` (L2205), `sleep 590; gh api` (L2309) and `sleep 595; gh api` (L2315, L2325) all ran normally. When one is refused, wait with a background until-loop (`until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done`, run_in_background: true) or Read the output file.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2190 agent","a9a9b8c5:L2201 agent","a9a9b8c5:L2205 agent","a9a9b8c5:L2254 agent","a9a9b8c5:L2258 agent","a9a9b8c5:L2262 agent","a9a9b8c5:L2309 agent","a9a9b8c5:L2315 agent","a9a9b8c5:L2325 agent"],"by":["claude-code"]} -->
