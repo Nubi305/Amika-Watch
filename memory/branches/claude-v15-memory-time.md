@@ -87,3 +87,8 @@ In this session sleep 240; tail -5 ... (unverified) (L853), sleep 420; tail ... 
 Background `check_all.sh` runs (gate-s3 `real 35m7.828s`, `exit 1`; gate-s35 `exit 0` after about 35 minutes) ran to completion. An earlier gate (gate-s12) was reported to hit the 30-minute background limit in its last step (AmikaCore swift test, L928). So F-tools-3001's 'stopped after 30 minutes' is not confirmed by these runs; the last step was re-run on its own in the background with a 3600000 ms timeout.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L928 agent","f14121cb:L935 agent","f14121cb:L1557 tool","f14121cb:L1661 tool"],"by":["claude-code"]} -->
+
+## F-memory-time-4100 MemoryUITests testMemoryAuditAtTheLargestTextSize fails: no fact row on screen at XXXL
+Compile 50522203813 (claude/v15-memory-time fd1e9c8, probe AmikaPhoneUITests/MemoryUITests): 10 passed, one failed: testMemoryAuditAtTheLargestTextSize, MemoryUITests.swift:37 'no fact on the memory screen'. Its screenshot (phone-memory-xxxl) shows the demo banner, the search field and the 'She may still hold this in other words' note filling the screen; openFromSettings waits 10 s for a memoryFact without scrolling, and List does not create rows off screen. The memory-time promises section is not on that screen (empty in the seed) and that header predates the branch (d46a40d), so the cause is not this branch. No earlier run of this test was found in recent ci.yml or Compile runs, so whether it ever passed is not measured. Fix (not done): swipe up in openFromSettings until a fact exists, as openFromHome does.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
