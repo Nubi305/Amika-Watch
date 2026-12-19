@@ -274,8 +274,9 @@ HOME-FULL-BODY prints are not (the probe's log filter drops them).
   lead's made-up 140-byte file (an empty `mdhd` as the last box) is built in ClipVideoTests: it trapped before the fix
   (checked: "Index out of range") and is refused now. A fuzz-style test cuts the 8-frame fixture and that file at
   every byte and changes each byte to 0, 1 and 255: no trap.
-- M2: Import Her Art reads each PNG's IHDR and refuses one past 4096 pixels a side or past its target's canvas (the
-  manifest's or a clip's, the larger) for the iPhone targets, 1024 for a Watch target (`imageTooBig`). A clip video
+- M2: Import Her Art reads each PNG's IHDR and refuses one past a fixed cap, 4096 pixels a side for phone and
+  phone-full, 1024 for a Watch target (`imageTooBig`). Not the canvas (the lead's clarification: a hair band layer
+  overhangs its canvas a little); a layer 4 px wider than its canvas imports, tested. A clip video
   must be exactly its clip's canvas, at most 4096 a side. Tested with made-up headers (20000x20000 among them).
 - S1: the iPhone sends the Watch no `.mov` (`ArtPackWire.watchFiles`); a Watch target over 24 MB is refused at
   import (`watchTooBig`). S2: Finder's `__MACOSX/` and `.DS_Store` are skipped, one folder around `layers/` is taken

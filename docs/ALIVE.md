@@ -350,9 +350,9 @@ Settings > Amika's art > **Import Her Art** opens Files for a pack zip (`ArtPack
   Each entry is inflated to at most its declared size and checked against its CRC-32.
 - Each target's manifest is checked by the runtime's own loader (`AliveManifest.decode`: schema, patches, body rig,
   every clip's `problem()`), and every file it draws must be in the zip. A clip with a missing frame is refused, not
-  dropped. A PNG must start with the PNG signature and its IHDR, whose width and height must be at most 4096 and
-  its target's canvas (the manifest's or a clip's, whichever is larger) for the iPhone targets, 1024 for a Watch
-  target: a small PNG can decode to gigabytes. A clip video must be its clip's canvas size, at most 4096 a side.
+  dropped. A PNG must start with the PNG signature and its IHDR, whose width and height must be at most 4096 for
+  phone and phone-full, 1024 for a Watch target (fixed caps, not the canvas: a layer may overhang it a little): a
+  small PNG can decode to gigabytes. A clip video must be its clip's canvas size, at most 4096 a side.
 - Then each file is staged (name and SHA-256 again) and the store switches to exactly the zip's targets at once
   (`ArtPackStore.commit`): the imported pack replaces the kept one whole. Any problem changes nothing and Settings
   says in one sentence which target failed and why. The work runs off the main thread; the zip is read memory-mapped

@@ -15,7 +15,7 @@ import Foundation
 //    body rig, every clip's problem()), and every file it draws must be in the zip: a clip with a missing frame is
 //    refused, not dropped.
 // 3. Each file is inflated, checked against its CRC-32 and, for a PNG, its signature and its size in pixels (IHDR:
-//    1024 a side for a Watch, else 4096 or its canvas if smaller), hashed, and staged in the
+//    at most 4096 a side for phone and phone-full, 1024 for a Watch), hashed, and staged in the
 //    store's staging folder (ArtPackStore.stage: name and SHA-256 again).
 // 4. The store switches to exactly these targets at once (ArtPackStore.commit). Any problem before that discards
 //    what was staged and leaves the kept pack as it was.
@@ -62,8 +62,8 @@ public enum ArtPackImport {
     }
 
     /// The most pixels on a side a PNG may have (review-49 M2: a one-colour 20000x20000 PNG of a few MB decodes to
-    /// about 1.6 GB): 1024 for a Watch target, else 4096 or the target's canvas if that is smaller (the larger of the
-    /// manifest's canvas and its clips' canvases, on each side).
+    /// about 1.6 GB): fixed caps, 4096 for phone and phone-full, 1024 for a Watch target. Not the canvas: a layer may
+    /// overhang its canvas a little (a hair band 296x131 on a 294x294 canvas imports).
     public static let maxPhonePixels = 4096
     public static let maxWatchPixels = 1024
     /// A Watch target's files, all together (review-49 S1): what the iPhone sends the Watch over WatchConnectivity.
@@ -74,13 +74,8 @@ public enum ArtPackImport {
 
     static func isWatchTarget(_ target: String) -> Bool { target.hasPrefix("watch-") }
 
-    /// The largest width and height a PNG of `target` may have, from its manifest.
-    public static func maxPixels(target: String, manifest m: AliveManifest) -> (width: Int, height: Int) {
-        if isWatchTarget(target) { return (maxWatchPixels, maxWatchPixels) }
-        let canvases = [m.canvas] + (m.clips ?? []).map(\.canvas)
-        func side(_ v: Double) -> Int { v.isFinite && v > 0 ? Int(min(v.rounded(.up), Double(maxPhonePixels))) : 0 }
-        return (canvases.map { side($0.width) }.max() ?? 0, canvases.map { side($0.height) }.max() ?? 0)
-    }
+    /// The most pixels a PNG of `target` may have on a side.
+    public static func maxPixels(target: String) -> Int { isWatchTarget(target) ? maxWatchPixels : maxPhonePixels }
 
     /// A PNG's width and height from its IHDR chunk (the first after the signature), or nil when it has none.
     public static func pngSize(_ data: Data) -> (width: Int, height: Int)? {
@@ -133,7 +128,7 @@ public enum ArtPackImport {
             case .tooManyFiles: "has over 256 files"
             case .fileTooBig: "has a file over 16 MB"
             case .video: "has a clip video Amika can't play (HEVC, up to 6 seconds and 8 MB)"
-            case .imageTooBig: "has an image too large to draw (over 4096 pixels on a side, or bigger than its canvas; 1024 for a Watch)"
+            case .imageTooBig: "has an image too large to draw (over 4096 pixels on a side; 1024 for a Watch)"
             case .watchTooBig: "is over 24 MB, more than Amika sends to a Watch"
             }
             return "The \(name) art in that zip \(what). \(kept)"
@@ -249,16 +244,13 @@ public enum ArtPackImport {
         }
         // Step 2: every manifest before any file is staged.
         var videoClips: [String: [String: AliveManifest.BodyClip]] = [:]   // target: video file: its clip
-        var pixels: [String: (width: Int, height: Int)] = [:]
         for (target, list) in plan.sorted(by: { $0.key < $1.key }) {
             let has = Set(list.map { String($0.name.split(separator: "/").last ?? "") })
             let data = try read(list[0], target)
             if let why = manifestProblem(data, target: target, has: has) {
                 throw Problem.target(target, why)
             }
-            guard let m = try? AliveManifest.decode(data) else { throw Problem.target(target, .manifest) }
-            for clip in m.clips ?? [] { if let v = clip.video { videoClips[target, default: [:]][v] = clip } }
-            pixels[target] = maxPixels(target: target, manifest: m)
+            for clip in (try? AliveManifest.decode(data))?.clips ?? [] { if let v = clip.video { videoClips[target, default: [:]][v] = clip } }
         }
         // Step 3: each file read, checked and staged at once (one file in memory at a time), under a version made
         // from the zip's listing (each file's name, size and CRC-32).
@@ -275,8 +267,8 @@ public enum ArtPackImport {
                     let bytes = try read(entry, target)
                     if name.hasSuffix(".png") {
                         guard let size = pngSize(bytes) else { throw Problem.target(target, .notPNG) }
-                        let limit = pixels[target] ?? (0, 0)
-                        guard size.width <= limit.width, size.height <= limit.height else {
+                        let limit = maxPixels(target: target)
+                        guard size.width <= limit, size.height <= limit else {
                             throw Problem.target(target, .imageTooBig)
                         }
                     }

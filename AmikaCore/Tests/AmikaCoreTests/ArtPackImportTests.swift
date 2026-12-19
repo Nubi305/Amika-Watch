@@ -300,7 +300,8 @@ struct ArtPackImportTests {
         }
     }
 
-    /// Review-49 M2: a PNG's size in pixels is read from its IHDR before anything is staged. Made-up headers only.
+    /// Review-49 M2: a PNG's size in pixels is read from its IHDR before anything is staged, and held to a fixed cap per
+    /// target. Made-up headers only.
     @Test func aPNGTooLargeToDrawIsRefused() throws {
         let store = store()
         let before = try keptBefore(store)
@@ -312,28 +313,21 @@ struct ArtPackImportTests {
             zip.entries[i].data = png
             return zip.data()
         }
-        // The phone bust's canvas is 64x64: 64 fits, 65 is past it either way.
-        // A size that fits imports (into a store of its own, so `before` still holds for the refusals).
-        #expect(throws: Never.self) { try ArtPackImport.run(zip: try with("phone", "base.png", Self.png("b", width: 64, height: 64)), into: self.store()) }
-        for (w, h) in [(65, 64), (64, 65), (20000, 20000)] {
+        // Fixed caps, not the canvas (the lead's clarification): the phone bust's canvas is 64x64, and a layer 4 px
+        // wider than it imports, as a hair band overhangs its canvas; 4096 a side imports, 4097 does not.
+        for (w, h) in [(68, 64), (4096, 4096)] {
+            #expect(throws: Never.self, "\(w)x\(h)") {
+                try ArtPackImport.run(zip: try with("phone", "base.png", Self.png("b", width: w, height: h)), into: self.store())
+            }
+        }
+        for (w, h) in [(4097, 64), (64, 4097), (20000, 20000)] {
             #expect(refused(try with("phone", "base.png", Self.png("b", width: w, height: h)), store, before)
                     == .target("phone", .imageTooBig), "\(w)x\(h)")
         }
         // A PNG with no IHDR is not a PNG.
         #expect(refused(try with("phone", "base.png", Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])), store, before)
                 == .target("phone", .notPNG))
-        // A canvas past 4096 still caps at 4096; a Watch target at 1024 whatever its canvas.
-        var full = try BodyRigFramesTests.manifest()
-        full.canvas = .init(width: 9000, height: 9000)
-        full.clips = []
-        #expect(ArtPackImport.maxPixels(target: "phone-full", manifest: full) == (4096, 4096))
-        #expect(ArtPackImport.maxPixels(target: "watch-45", manifest: full) == (1024, 1024))
-        // A clip's own canvas counts: a clip frame may be its clip's size.
-        full.canvas = .init(width: 300, height: 750)
-        var clip = try ClipVideoTests.clip(width: 600, height: 1000)
-        clip.video = nil
-        full.clips = [clip]
-        #expect(ArtPackImport.maxPixels(target: "phone-full", manifest: full) == (600, 1000))
+        #expect(ArtPackImport.maxPixels(target: "phone-full") == 4096 && ArtPackImport.maxPixels(target: "watch-45") == 1024)
 
         var watch = TestZip()
         watch.add("layers/watch-45/manifest.json", Data(ArtPackTests.manifestJSON.replacingOccurrences(of: "watch-41", with: "watch-45")

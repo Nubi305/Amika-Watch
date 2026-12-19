@@ -405,3 +405,9 @@ Before the fix, a made-up 140-byte .mov with an empty mdhd box at its end crashe
 sleep 60; tail -5 <task output file> (unverified) returned its output (L6857), and sleep 590; tail -3 <file> (unverified) with a 600000 ms timeout ran three times and returned output (L6892, L6896, L6901). The blocked-sleep findings (F-tools-2503, F-tools-2504) say such chains are refused, so the refusal may depend on the call's timeout or on the sleep's length; not confirmed.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6857 agent","f14b39fe:L6892 agent","f14b39fe:L6896 agent","f14b39fe:L6901 agent"],"by":["claude-code"]} -->
+
+## D-2727 Review 49 M2 clarified: fixed PNG pixel caps, not the canvas
+Import Her Art caps each PNG at a fixed 4096 px a side for phone and phone-full and 1024 for watch targets, not the manifest canvas; a layer a few px larger than its canvas must import (tested with 4 px wider). Clip videos still must equal clip.canvas exactly, at most 4096 a side. Replaces D-2726's canvas-based PNG limit.
+Why: The lead's clarification after review 49: real layers overhang their canvas (hair band 296x131 on 294x294)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
