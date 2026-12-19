@@ -128,7 +128,7 @@ Tried: `getrusage(RUSAGE_THREAD, &ru)` in a Swift probe compiled with /opt/swift
 Every List/Form section header in AmikaPhone draws .amikaText: titled sections use Section(amika:) (Shared/AmikaDesign.swift, AmikaListHeader), header closures give their Text .foregroundStyle(.amikaText) (the Memory screen's own colors.text stays). .github/scripts/lint_section_headers.py (ci.yml, check_all.sh) fails on a plain Section("…") or a header in the system grey. Rejected: an audit rule for headers (D-210). Whether it clears the audits is not measured until a CI run.
 Why: Run 50477846239 and earlier: the failing first-row contrast cells ('Voice', 'Report', 'Gmail' at (16,157.7,370,44)) and
 
-<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-19","evidence":[],"by":["agent"]} -->
 
 ## F-ci-3510 ci-green round 5: Memory XXXL and Resilience airplane were test faults; MindDownload and EasySetup notice not found
 Run 50477846239. MemoryUITests XXXL: the screen opened (memoryExportNote audited at y 818) but the lazy list built no memoryFact row within the 10 s wait: a test fault (layout, not seeding); the test now swipes to the first fact, polled to 600 s. Resilience airplane: LinkBanners shows the link banner only with a Mac paired (PhoneOnlyWording.linkBanner) and the test paired none: a test fault, not a slow banner; it now pairs a stand-in Mac (-amika.bridgeURL, -AmikaUITestBridgeKey) and checks phone-only shows none. EasySetup Light/Dark 'no Settings tab' came ~7 s after Home's audits with the bar whole: Tabs.open polled only 6 swipes; now polls to 600 s, opens a collapsed bar, prints the bar. Not found: MindDownload ask at XXXL element-less Text clipped / Dynamic Type unsupported (F-ci-111 class; progress card passes); EasySetup light-home-notice element-less Potentially inaccessible text. PhoneHands undo flake: the hands ledger is a file that outlives a launch, so 'You have one reminder' can be another test's; the check now names the ferns.
@@ -171,5 +171,10 @@ PhoneHands keeps what she booked in a file (PhonePrivateFiles, PrivateFiles.hand
 
 ## F-ci-3513 TurnVerdictsOrderTests.stopPathReRead: the stalled screen now holds until released and the test polls for it to start
 The lead (review-53: failed once in a full gate, passed alone 3 of 3). Mechanism read from the code: the first verdict gives up after 0.05 s while its screen runs on a detached task; under load that task may not have logged when the test went on, so its entry landed after 'the second turn, heard again' or never (both expectations fail); the fixed 2 s stall could also end mid-test. Now Log.hold() holds the stalled screen until the test's deferred release (at most 600 s) and Log.asked polls until the stalled screen started (at most 600 s). Locally: 15 of 15 passed with 8 busy loops; the old version under the same load was not run.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3514 Run 50518864115 failed to compile: AmikaSectionHeader already existed (Shared/AmikaComponents.swift); renamed AmikaListH
+ci-green round 5's palette header type was named AmikaSectionHeader, which Shared/AmikaComponents.swift already declares (the Mac's and Home's section titles), so every Apple job of run 50518864115 (43e54ba7) failed to build: 'invalid redeclaration of AmikaSectionHeader'. Renamed AmikaListHeader (db58e5a39). The Linux container's swiftc -parse cannot catch a redeclaration; grep the Shared folder for a new type name before adding one. Nothing of round 5 has run on CI yet.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
