@@ -72,6 +72,8 @@
 	<string>Only when you ask Amika to play music: she plays songs from your own library in the Music app's player. Nothing about your music leaves your iPhone.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Only when you ask Amika to text or call someone by name: she finds their number in your contacts on this iPhone and opens the message or call for you to send or confirm. Your contacts are never kept or sent anywhere.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>

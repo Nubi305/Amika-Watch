@@ -196,6 +196,17 @@ struct HandsPlaceRemindAgentTests {
         // an App Intent's turn leaves nothing waiting
         let confirm = try #require(say("remind me to call my mom when I get home", anchors: PlaceAnchors(home: home)))
         #expect(AgentHands.intentWaitsForNothing(confirm)?.text == AgentHands.askInAmikaLine)
+        // a named place is looked up and read back for a yes no App Intent's turn can give: nothing is looked up
+        #expect(AgentHands.intentWaitsForNothing(reply)?.text == AgentHands.askInAmikaLine)
+        let set = try #require(say("remind me to call my mom when I get home", anchors: PlaceAnchors(home: home), askFirst: false))
+        #expect(AgentHands.intentWaitsForNothing(set) == nil)
+    }
+
+    /// A name Maps gives is screened before she says it or Settings shows it.
+    @Test func mapsNamesAreScreened() {
+        #expect(HandsPlaceRemind.screenedName("Zephyr Market") == "Zephyr Market")
+        #expect(HandsPlaceRemind.screenedName("Zephyr Market") == HandsPlaces.name("Zephyr Market"))
+        #expect(HandsPlaceRemind.screenedName("") == nil)
     }
 
     @Test func theMacPathLeavesItToThePhone() {
@@ -288,6 +299,7 @@ actor FakePlaceAccess: PlaceAccessing {
     }
 
     func access() async -> PlaceAccess { now }
+    func set(now: PlaceAccess) { self.now = now }
     func requestAlways() async -> PlaceAccess {
         asked += 1
         now = answer
@@ -379,7 +391,9 @@ struct PlaceRemindersTests {
                                        (.restricted, .restricted, .denied),
                                        (.notDetermined, .denied, .denied),
                                        (.notDetermined, .whenInUse, .whenInUseOnly),
-                                       (.whenInUse, .whenInUse, .whenInUseOnly)] {
+                                       (.whenInUse, .whenInUse, .whenInUseOnly),
+                                       (.reducedAccuracy, .reducedAccuracy, .preciseOff),
+                                       (.notDetermined, .reducedAccuracy, .preciseOff)] {
             let (r, monitor, _, saved) = reminders(now, answer: answer)
             #expect(await r.set(order("g"), now: t0) == problem.line)
             let watching = await monitor.watching, calls = await monitor.calls
@@ -387,6 +401,17 @@ struct PlaceRemindersTests {
             #expect(r.problem == problem)
             #expect(await r.status() == problem.line)
         }
+    }
+
+    /// Precise Location turned off after a place was set: Settings says why it cannot ring.
+    @Test func preciseOffLaterIsSaid() async {
+        let (r, _, permission, _) = reminders()
+        #expect(await r.set(order("p"), now: t0) == nil)
+        #expect(await r.status() == nil)
+        await permission.set(now: .reducedAccuracy)
+        #expect(await r.status() == "To remind you at a place, Amika needs Precise Location on. You can turn it on for Amika in the Settings app.")
+        await permission.set(now: .whenInUse)
+        #expect(await r.status() == PlaceProblem.whenInUseOnly.line)
     }
 
     @Test func monitoringUnavailableIsSaid() async {
@@ -418,6 +443,42 @@ struct PlaceRemindersTests {
         await r.remove("r0")
         #expect(await r.set(order("over"), now: t0) == nil)
         #expect(await monitor.watching.count == 20)
+    }
+
+    /// The brief: "Always" is asked with one plain sentence, and it is this one, in the app's Info.plist.
+    @Test func alwaysIsAskedWithHerSentence() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let plist = try Data(contentsOf: repo.appendingPathComponent("AmikaPhone/Info.plist"))
+        let keys = try #require(PropertyListSerialization.propertyList(from: plist, format: nil) as? [String: Any])
+        #expect(keys["NSLocationAlwaysAndWhenInUseUsageDescription"] as? String == PlaceReminders.whyAlways)
+    }
+
+    /// The app's wiring, read from its source: the hands pass home and work and the switch, keep what waits for the
+    /// next turn, watch on their yes; Delete All stops every watch; the app listens from launch.
+    @Test func theAppIsWiredToTheEngine() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: repo.appendingPathComponent(path), encoding: .utf8)
+        }
+        let hands = try source("AmikaPhone/Services/PhoneHands.swift")
+        for line in ["places: PhonePlaceReminders.shared.anchors,",
+                     "placeAskFirst: PhoneSoul.policy().gate(\"places.remind\") != .run)",
+                     "if let waits = reply.placeWaits { placeWait.wait(waits, now: Date()) }",
+                     "let flagged = HandsVet.care(bridge: nil, screened: screened) != nil",
+                     "let gated = AgentHands.gate(answered, intent: .placeReminder, policy: PhoneSoul.policy())",
+                     "if let order { placeWait.wait(.confirm(order), now: Date()) }",
+                     "if let failed = await PhonePlaceReminders.shared.set(order) { addFailed = failed }",
+                     "placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All"] {
+            #expect(hands.contains(line), "PhoneHands: \(line)")
+        }
+        #expect(try source("AmikaPhone/Models/PhoneModel.swift").contains("await PhonePlaceReminders.shared.wipe()"))
+        #expect(try source("AmikaPhone/AmikaPhoneApp.swift").contains("PhonePlaceReminders.shared.start()"))
+        let phone = try source("AmikaPhone/Services/PhonePlaceReminders.swift")
+        #expect(phone.contains("guard PhoneSoul.policy().gate(\"places.remind\") != .refuse else { return }"))
+        #expect(phone.contains("PhonePrivateFiles.file(PrivateFiles.placeReminders).remove()"))
+        #expect(try source("AmikaPhone/Intents/PlaceRemindIntent.swift").contains("PhonePlaceReminders.shared.imHere(place, leaving: leaving)"))
     }
 
     /// The brief: Delete All. Every watch stops, home and work go, the file goes.

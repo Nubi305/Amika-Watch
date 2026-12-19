@@ -196,6 +196,11 @@ struct AgentToolsScreen: View {
                 Text("Off: she never uses it. Ask first: she asks and does it only when you say yes. Your Mac keeps its own list.")
                     .foregroundStyle(.amikaText)
             }
+            Section {
+                // place-remind: home and work, the places she watches, why one cannot ring, the Shortcuts fallback
+                NavigationLink("Place reminders") { PlaceRemindersScreen() }
+                    .accessibilityIdentifier("agent.places.remind.settings")
+            }
         }
         .confirmationDialog(warned?.text ?? "", isPresented: Binding(get: { warned != nil },
                                                                      set: { if !$0 { warned = nil } }),

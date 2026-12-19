@@ -28,6 +28,7 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
         CrisisCardHook.listen(to: model)  // round 42-3: a flagged turn the door dropped still shows the card

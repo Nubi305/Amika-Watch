@@ -361,6 +361,9 @@ public enum HandsPlaceRemind {
         }
     }
 
+    /// A name Maps gave (untrusted), screened as HandsPlaces names are: nil when it is not one to say or show.
+    public static func screenedName(_ raw: String) -> String? { HandsPlaces.name(raw) }
+
     /// The map's answer to a lookup: her read-back and the order their yes sets, or her line that nothing was found.
     /// `found`: the place's name (untrusted, screened as HandsPlaces names are) and where it is; `distance` as she says it.
     public static func lookedUp(_ lookup: PlaceLookup, found: PlaceSpot?, distance: String?) -> (line: String, order: PlaceRemindOrder?) {

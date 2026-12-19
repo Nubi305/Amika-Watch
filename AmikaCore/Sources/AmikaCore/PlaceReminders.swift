@@ -11,7 +11,11 @@ import Foundation
 // in a care episode the plain one rings, never nothing.
 
 /// Location access as the iPhone's place reminders need it ("Always" to ring while the app is closed).
-public enum PlaceAccess: String, Sendable, Codable { case notDetermined, denied, restricted, whenInUse, always }
+public enum PlaceAccess: String, Sendable, Codable {
+    case notDetermined, denied, restricted, whenInUse, always
+    /// Allowed, with Precise Location off: iOS watches no place then (the app's Info.plist asks for approximate by default).
+    case reducedAccuracy
+}
 
 /// What the monitor saw for one watch: they came inside its circle, or went out of it.
 public enum PlaceEvent: String, Sendable, Codable { case entered, exited }
@@ -34,7 +38,7 @@ public protocol PlaceAccessing: AnyObject, Sendable {
 
 /// Why a place reminder could not be set or watched: said in her words, and shown in Settings.
 public enum PlaceProblem: String, Sendable, Codable, Equatable {
-    case denied, whenInUseOnly, unavailable, limit
+    case denied, whenInUseOnly, preciseOff, unavailable, limit
 
     public var line: String {
         switch self {
@@ -42,6 +46,8 @@ public enum PlaceProblem: String, Sendable, Codable, Equatable {
             "I can't remind you at a place: location is off for Amika. You can turn it on in the Settings app, set to Always."
         case .whenInUseOnly:
             "To remind you at a place, Amika needs location set to Always. You can change it in the Settings app."
+        case .preciseOff:
+            "To remind you at a place, Amika needs Precise Location on. You can turn it on for Amika in the Settings app."
         case .unavailable:
             "This iPhone can't watch places right now, so I didn't set it."
         case .limit:
@@ -133,6 +139,7 @@ public final class PlaceReminders {
         switch access {
         case .denied, .restricted, .notDetermined: return fail(.denied)
         case .whenInUse: return fail(.whenInUseOnly)
+        case .reducedAccuracy: return fail(.preciseOff)
         case .always: break
         }
         guard await monitor.available() else { return fail(.unavailable) }
@@ -236,6 +243,7 @@ public final class PlaceReminders {
         let access = await permission.access()
         if access == .denied || access == .restricted { return PlaceProblem.denied.line }
         if !book.watches.isEmpty, access == .whenInUse { return PlaceProblem.whenInUseOnly.line }
+        if !book.watches.isEmpty, access == .reducedAccuracy { return PlaceProblem.preciseOff.line }
         if !book.watches.isEmpty, !(await monitor.available()) { return PlaceProblem.unavailable.line }
         return problem?.line
     }

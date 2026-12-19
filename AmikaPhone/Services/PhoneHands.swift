@@ -39,6 +39,8 @@ final class PhoneHands {
     private var outcomes = HandsOutcomes()
     /// AGENT.md "ask first": a booking held for the person's next closed yes (AgentHands).
     private var agentHeld = AgentHeld()
+    /// place-remind: the address for home or work she asked for, or their yes to her read-back (PlaceRemindWait).
+    private var placeWait = PlaceRemindWait()
     /// This turn is the calendar read they said yes to (ask first): it is read now, and not asked again.
     private var approvedRead = false
     /// Turns not spoken or typed by them here (an App Intent's): their "yes" never runs what is held for ask first.
@@ -50,7 +52,9 @@ final class PhoneHands {
             .flatMap { try? JSONDecoder().decode(HandsLedger.self, from: $0) } ?? HandsLedger()
         // the lead's re-review of 8a57bc9: a flagged turn on any path (a late screen, a Mac-answered turn that never
         // reaches line()) drops what is held for their yes, where the episode begins
-        SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }
+        SpeaksFirstPhone.book.onFlagged { [weak self] in
+            Task { @MainActor in self?.agentHeld.forget(); self?.placeWait.forget() }
+        }
     }
 
     /// Her fixed line for this turn, after booking or cancelling what it asks; nil when the hands do not take the
@@ -91,6 +95,23 @@ final class PhoneHands {
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
+        // place-remind: the address she asked for, or their yes to her read-back, is this turn's when it is one (never
+        // an App Intent's turn, never a flagged one). Gated by AGENT.md as any place reminder; a map lookup is held in
+        // a care episode as every place lookup is.
+        if placeWait.waiting != nil {
+            if notTheirsTurn { placeWait.forget() }
+            let flagged = HandsVet.care(bridge: nil, screened: screened) != nil
+            if !notTheirsTurn, let answered = placeWait.answer(text, now: Date(), flagged: flagged) {
+                slot.forget()
+                after.forget()
+                if let careHeld = AgentHands.episodeHeld(answered, careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+                    return finish((nil, nil), careHeld, intent: .placeReminder, turnId: turnId)
+                }
+                let gated = AgentHands.gate(answered, intent: .placeReminder, policy: PhoneSoul.policy())
+                if let held = gated.held { agentHeld.hold(held, now: Date()) }
+                return finish(await act(gated.now), gated.now, intent: .placeReminder, turnId: turnId)
+            }
+        }
         // The re-review of c61a7a5: an App Intent's turn never answers what waits for their yes (a read-back, a confirm,
         // an undo, a "which one?"): what waited is gone, as after any turn that does not answer it.
         if notTheirsTurn { after.forget(); slot.forget() }
@@ -128,7 +149,9 @@ final class PhoneHands {
             guard let (intent, said, among) = read else { return nil }
             return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
                         lists: lists, careEpisode: careEpisode,
-                        calendar: calendar, bridge: care, id: id, among: among)
+                        calendar: calendar, bridge: care, id: id, among: among,
+                        places: PhonePlaceReminders.shared.anchors,
+                        placeAskFirst: PhoneSoul.policy().gate("places.remind") != .run)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if reply.actions.contains(.askCalendar) {
@@ -144,6 +167,7 @@ final class PhoneHands {
         reply = gated.now
         // ...and never leaves anything waiting for their next turn (AgentHands.intentWaitsForNothing)
         if notTheirsTurn, let nothing = AgentHands.intentWaitsForNothing(reply) { reply = nothing }
+        if let waits = reply.placeWaits { placeWait.wait(waits, now: Date()) }  // place-remind: the address, or their yes
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
@@ -224,6 +248,14 @@ final class PhoneHands {
             case .health(let ask):
                 // hands-more item 2: a read of Health on this iPhone (PhoneHealth.swift); filed without the numbers.
                 errand = await PhoneHealth.result(ask)
+            case .placeLookup(let lookup):
+                // place-remind: the place found with Maps and read back; their yes (the next turn) watches it.
+                let (result, order) = await PhonePlaceReminders.shared.lookup(lookup)
+                errand = result
+                if let order { placeWait.wait(.confirm(order), now: Date()) }
+            case .placeRemind(let order):
+                // place-remind: watched (PhonePlaceReminders.swift), or her line for why not (also shown in Settings).
+                if let failed = await PhonePlaceReminders.shared.set(order) { addFailed = failed }
             }
         }
         let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
@@ -321,7 +353,7 @@ final class PhoneHands {
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
     /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn, and what AGENT.md holds for a yes
     /// (AgentHeld.began: only the next turn may answer it).
-    func turnBegins() { slot.began(); after.began(); agentHeld.began() }
+    func turnBegins() { slot.began(); after.began(); agentHeld.began(); placeWait.began() }
 
     /// The line to file in her history for `turnId` (titles quoted), once; nil when the hands did not answer it or
     /// `line` was called without the turn's id. The filing falls back to the spoken line.
@@ -375,6 +407,7 @@ final class PhoneHands {
         histories = HandsHistory()
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
+        placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All
         outcomes = HandsOutcomes()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()

@@ -100,7 +100,7 @@ public enum AgentHands {
     /// `askInAmikaLine` and nothing is done. nil: the reply leaves nothing waiting, and goes as it is.
     public static func intentWaitsForNothing(_ reply: HandsReply) -> HandsReply? {
         let waits = reply.proposes != nil || reply.proposesClear != nil || !reply.confirms.isEmpty || reply.asksWhich != nil
-            || reply.placeWaits != nil
+            || reply.placeWaits != nil || reply.actions.contains(where: isPlaceLookup)  // a lookup is read back for a yes
         return waits ? HandsReply(text: askInAmikaLine) : nil
     }
 
