@@ -60,6 +60,12 @@ public struct HandsCalendarFollow: Sendable, Equatable {
     /// Real tasks step 2, calendar: an add she could not book for want of a day and a time ("add dentist to my
     /// calendar"): the next turn's day and time ("Friday at 3pm") completes it.
     public var addOrder: String?
+    /// Real tasks step 2, errand follow-ups: the place she looked up ("how long to get there", "what about the train
+    /// station"), the fact ("when was it written", "how about brazil") and whether the turn was music ("go back one").
+    public var place: PlaceAsk?
+    public var factTopic: String?
+    public var factSaid: String?
+    public var music = false
 }
 
 public struct HandsSlot: Sendable, Equatable {
@@ -101,6 +107,19 @@ public struct HandsSlot: Sendable, Equatable {
         // An add waiting on its day and time takes "Friday at 3pm", which alone would be a calendar read.
         if read == nil || read?.intent == .calendar, asked == nil, let order = follow?.addOrder, let whole = Self.addFollowUp(said, order: order, now: now) {
             read = (.calendarAdd, whole, nil)
+        }
+        if read == nil, asked == nil, let follow, let order = Self.errandFollowUp(said, follow: follow) { read = order }
+        if let r = read {
+            switch r.intent {
+            case .places:
+                if case .ask(let a)? = HandsPlaces.read(r.text) { calendarFollow = HandsCalendarFollow(day: nil, at: now, place: a) }
+            case .facts:
+                if let a = HandsFacts.ask(r.text) {
+                    calendarFollow = HandsCalendarFollow(day: nil, at: now, factTopic: a.topic, factSaid: Self.flat(r.text))
+                }
+            case .music: calendarFollow = HandsCalendarFollow(day: nil, at: now, music: true)
+            default: break
+            }
         }
         if let r = read, r.intent == .calendarAdd,
            HandsCalendarAdd.reply(r.text, clock: HandsClock(now: now, timeZone: .current))?.text == HandsCalendarAdd.needsDayAndTime {
@@ -294,6 +313,58 @@ public struct HandsSlot: Sendable, Equatable {
                                        "ok", "okay", "yes", "no", "yeah", "nope", "all", "thats all", "everything", "me", "you", "then",
                                        "so", "what", "why", "how", "who", "when", "where", "never mind", "nevermind", "bye", "cool", "great",
                                        "perfect", "nice", "good", "please", "sorry"]
+    static func flat(_ said: String) -> String {
+        var s = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        while let last = s.last, "?.!".contains(last) { s.removeLast() }
+        return s
+    }
+
+    static let placeAgain = HandsPattern(#"^(?:and\s+|so\s+|ok\s+)?(?:how\s+(?:long|far)(?:\s+(?:is\s+it|will\s+it\s+take|does\s+it\s+take|would\s+it\s+take))?(?:\s+to\s+(?:get|drive|walk)\s+there|\s+to\s+get\s+there)?|how\s+do\s+i\s+get\s+there|(?:give\s+me\s+|get\s+me\s+)?directions(?:\s+there)?|take\s+me\s+there|how\s+far(?:\s+away)?\s+is\s+it)(?:\s+(?:from\s+here|please))?$"#)
+    static let otherOne = HandsPattern(#"^(?:and\s+|ok\s+|so\s+)?(?:what\s+about|how\s+about|and)\s+(.{2,40})$"#)
+    static let pronoun = HandsPattern(#"\b(it|that|they|them)\b"#)
+    static let factQuestion = HandsPattern(#"^(?:and\s+)?(?:what|how|when|where|who|why|which)\b"#)
+    static let musicBack = HandsPattern(#"^(?:and\s+|ok\s+|oh\s+)?(?:go\s+back(?:\s+one)?|back\s+one|previous(?:\s+(?:one|song|track))?|play\s+the\s+last\s+one(?:\s+again)?)$"#)
+    static let musicNext = HandsPattern(#"^(?:and\s+|ok\s+|oh\s+)?(?:skip(?:\s+(?:it|this|this\s+one|that))?|next(?:\s+(?:one|song|track))?)$"#)
+
+    /// The "what about …" words name a thing, not a turn of talk ("how about you", "and how are you").
+    static func notAThing(_ what: String) -> Bool {
+        let talk: Set<String> = ["you", "your", "yours", "me", "i", "i'm", "im", "how", "what", "are", "is", "we", "us", "it",
+                                 "that", "this", "them", "they", "he", "she", "him", "her", "my", "yourself", "now", "then", "so"]
+        return !what.split(separator: " ").contains { talk.contains(String($0)) }
+    }
+
+    /// Real tasks step 2: a follow-up to the errand their last turn asked for, as the whole order, or nil. Only when
+    /// the order it makes is one the hands read as that errand.
+    static func errandFollowUp(_ said: String, follow: HandsCalendarFollow) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
+        let s = flat(said)
+        func ask(_ order: String, _ intent: HandsIntent) -> (intent: HandsIntent, text: String, among: HandsListed?)? {
+            Hands.intent(order) == intent ? (intent, order, nil) : nil
+        }
+        func the(_ what: String) -> String { what.hasPrefix("the ") ? what : "the " + what }
+        if let place = follow.place {
+            if placeAgain.matches(s) { return ask("how long to \(the(place.what))", .places) }
+            if let m = otherOne.search(s), let what = m.group(1), notAThing(what) {
+                return ask(place.kind == .route ? "how long to \(what)" : "find \(what) near me", .places)
+            }
+        }
+        if let topic = follow.factTopic, let asked = follow.factSaid {
+            if factQuestion.matches(s), let m = pronoun.search(s), let it = m.group(1),
+               let order = Optional(s.replacingOccurrences(of: #"\b"# + it + #"\b"#, with: topic, options: .regularExpression)),
+               HandsFacts.ask(order) != nil {
+                return ask(order, .facts)
+            }
+            if let m = otherOne.search(s), let what = m.group(1), notAThing(what), let of = topic.range(of: " of ", options: .backwards) {
+                let next = String(topic[..<of.upperBound]) + what
+                return ask(asked.replacingOccurrences(of: topic.lowercased(), with: next), .facts)
+            }
+        }
+        if follow.music {
+            if musicBack.matches(s) { return ask("go back to the previous song", .music) }
+            if musicNext.matches(s) { return ask("skip this song", .music) }
+        }
+        return nil
+    }
+
     /// Real tasks step 2, calendar: their add with the day and time said on this turn, or nil. Only a day and a time.
     static func addFollowUp(_ said: String, order: String, now: Date) -> String? {
         let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -328,7 +399,8 @@ public struct HandsSlot: Sendable, Equatable {
     static let untimedNot = HandsPattern(#"\b(?:every|whenever|when|after|before|once|if|until|later|soon|sometime|never|not)\b"#)
     static let onlyTime = HandsPattern(patterns[1])
 
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil && followTail.regex != nil && listMore.regex != nil }
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil && followTail.regex != nil && listMore.regex != nil && placeAgain.regex != nil
+            && otherOne.regex != nil && pronoun.regex != nil && factQuestion.regex != nil && musicBack.regex != nil && musicNext.regex != nil }
 
     /// What an untimed errand reminder is for ("to water the plants"), or nil.
     static func untimedThing(_ said: String) -> String? {

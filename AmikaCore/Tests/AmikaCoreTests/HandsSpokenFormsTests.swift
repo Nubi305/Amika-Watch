@@ -686,3 +686,34 @@ struct MacNeedSaidTests {
                       "the label on my shirt itches"])
     func talkIsNot(_ said: String) { #expect(MacNeed.of(said) == nil, "\(said)") }
 }
+
+@Suite("Hands: a follow-up to a place, a fact or music asks the same again (real tasks)")
+struct HandsErrandFollowTests {
+    @Test(arguments: [("where's the nearest pharmacy", "how long to get there", HandsIntent.places, "how long to the pharmacy"),
+                      ("how long to the airport", "what about the train station", .places, "how long to the train station"),
+                      ("who wrote hamlet", "when was it written", .facts, "when was hamlet written"),
+                      ("what's the capital of canada", "how about brazil", .facts, "what's the capital of brazil"),
+                      ("play some rock", "go back one", .music, "go back to the previous song"),
+                      ("play some jazz", "skip", .music, "skip this song")])
+    func theSameAgain(_ first: String, _ next: String, _ intent: HandsIntent, _ order: String) throws {
+        var slot = HandsSlot()
+        #expect(slot.turn(first, now: t0)?.intent == intent, "\(first)")
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(10))
+        let r = try #require(got, "\(next)")
+        #expect(r.intent == intent && r.text == order, "\(r.text)")
+    }
+
+    @Test(arguments: [("who wrote hamlet", "what do you think of it"), ("what's the capital of canada", "how about you"),
+                      ("where's the nearest pharmacy", "and how are you"), ("play some rock", "go back to bed"),
+                      ("who wrote hamlet", "skip"), ("what's the weather", "go back one")])
+    func notAFollowUp(_ first: String, _ next: String) {
+        var slot = HandsSlot()
+        _ = slot.turn(first, now: t0)
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(10))
+        #expect(got == nil || got?.intent == Hands.intent(next), "\(next): \(String(describing: got))")
+    }
+
+    @Test func skipAloneStaysTalk() { var slot = HandsSlot(); #expect(slot.turn("skip", now: t0) == nil) }
+}

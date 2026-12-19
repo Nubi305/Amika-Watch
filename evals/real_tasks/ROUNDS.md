@@ -25,6 +25,7 @@ AmikaCore swift test.
 | 14 | calendar add: the turn after "what day and time?" completes the add | 262/309 (85%) / 260/309 (84%) | 233/250 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 15 | wake-ups, alarm and timer asks with no time, two-part days, "lmk if it's gonna rain" | 271/309 (88%) / 269/309 (87%) | 241/259 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 16 | the Mac's asks: "label", "screen", "what plant is this", "msg", "mark", "cpu", "ram", "disk space"; "I wonder if …" stays talk | 278/309 (90%) / 276/309 (89%) | 241/259 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through step 4) |
+| 17 | follow-ups: "how long to get there", "what about the train station", "when was it written", "how about brazil", "go back one", "skip" after music | 283/309 (92%) / 280/309 (91%) | 246/264 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through step 4) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -196,3 +197,32 @@ AmikaCore swift test.
   screen", "what plant is this"), "msg" and "msgs" for mail, "mark" as an order, and "cpu", "ram", "disk space" as
   the Mac's own. A question that opens "I wonder if", "I was wondering whether" or with a person ("is he …", "are
   they …") stays talk, so talk taken stays 0.
+
+## Round 17: follow-ups (places, facts, music)
+
+- One turn after a place, a fact or music, within 2 minutes (`HandsSlot.errandFollowUp`): "how long to get there" and
+  "directions" ask the route to the same place; "what about the train station" asks the same kind for another place;
+  "when was it written" puts the fact's topic for "it"; "how about brazil" asks the same question of another thing
+  ("the capital of canada" to "the capital of brazil"); "go back one" and "skip" after music move the track.
+- Each is the hands' own order, used only when the hands read it as that errand. "how about you", "and how are you",
+  "what do you think of it", "go back to bed" stay talk (`notAThing` and the facts grammar); a bare "skip" with no
+  music before it stays talk (round 29's stop set).
+- Left on dev, Mac away: 26 rows with the wrong tool (contacts 6, with no read tool; two-part 5; calendar 4; music
+  2; one each of the rest) and 18 with wrong slots. The classes, and the rows whose expectation is arguable, are in
+  the final report.
+
+## Held-out (sealed, scored once, after round 17)
+
+`python3 score.py --set heldout` on the tree of round 17, the seal checked (sha256 ea99f890…8248 matches `SEAL`):
+
+| | right tool (away / paired) | slots (away) | talk taken | can't-do honest | port diffs |
+|---|---|---|---|---|---|
+| bar | ≥90% | ≥85% | ≤2% | | 0 |
+| held-out | 125/202 (62%) / 127/202 (63%) | 97/118 (82%) | 0/68 | 9/19 (47%) | 1 of 244 |
+
+The bars are not met. Dev reached 92% by teaching the rules more ways to say each errand; the held-out half says the
+same errands in words the dev half never had ("what's my day look like", "pley some classical", "rice timer 18 min",
+"how many steps we at"), so most of the gain did not carry over. Held-out was not used to fix anything; it stays as
+scored. The port difference: x-006, an alarm and a reminder in one turn ("set an alarm for 5:45am and remind me
+at 8am tomorrow to take my vitamins"): Swift books the reminder, the Bridge's `reminders.py` books none. Not fixed
+(found on the held-out half).
