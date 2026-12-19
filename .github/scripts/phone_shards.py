@@ -9,10 +9,15 @@
 Why by minutes (ci-green): "rest" (every class but $SLOW) ran into its 115-minute step on every full run on the lead
 from 2026-12-05 (job 145728385830) to 2026-12-18 (run 50387419750) and reached only the classes A-E. Split A-L/M-Z
 in run 50428334251, "late" (M-Z) took 97 minutes of tests in its 115 and "rest" (A-L) ran out again in
-EasySetupUITests (47 minutes and not done): the classes differ in length by 100 times, so a split by name cannot be
-even. MINUTES holds each class's minutes as that run measured them (both tries of a failing test count, as they
-did there); a class it lacks counts DEFAULT. Classes are packed largest first into the shard with the fewest
-minutes, $SLOW's minutes starting in "dynamic". With the classes of 2026-12-19 the four hold 65 to 70 minutes each; the step's limit is 115.
+EasySetupUITests: the classes differ in length by 100 times, so a split by name cannot be even. Packed by class in
+run 50445764852, three shards took 48 to 55 minutes of tests and the fourth, EasySetupUITests alone, ran out at 115:
+four of its tests fail and are tried twice (testNewScreensPassTheAuditLargestLightSetup 27 minutes a try). So a class
+with minutes per test in MINUTES ("Class/test") is packed test by test.
+
+MINUTES holds the minutes run 50445764852 measured (both tries of a failing test count, as they did there); a class
+or test it lacks counts DEFAULT. Items are packed largest first into the shard with the fewest minutes, $SLOW's
+minutes starting in "dynamic". With the tests of 2026-12-19 the four hold about 70 minutes each; the step's limit
+is 115, about 10 of it the build.
 """
 from __future__ import annotations
 
@@ -28,21 +33,30 @@ CLASS = re.compile(r"^\s*(?:final\s+)?class\s+([A-Za-z0-9_]+)\s*:\s*XCTestCase\b
 SHARDS = ("dynamic", "rest", "late", "more")
 DEFAULT = 5.0
 
-# Minutes per class in run 50428334251 (apple dynamic, rest and late), retries included. EasySetupUITests: 47.4 for
-# the 7 of its 13 tests that ran before the step stopped, so 70 is a guess; the 7 classes after it in "rest"
-# (FirstEvening .. Look) had not run: DEFAULT, 5 minutes each.
+# Minutes per class, or per test as "Class/test", in run 50445764852 (all four shards), retries included. The
+# EasySetupUITests tests it did not reach count DEFAULT, testNewScreensPassTheAuditLight as its Dark twin.
 MINUTES: dict[str, float] = {
-    "AliveBlinkUITests": 1.5, "AliveBodyUITests": 2.3, "AuditEvidenceUITests": 18.8, "CrisisUITests": 7.4,
-    "DeleteAllUITests": 1.5, "DesignUITests": 3.2, "DeviceDayUITests": 2.3, "DiagnosticsUITests": 2.1,
-    "DigestReplyUITests": 0.6, "EasySetupUITests": 70.0,
-    "DynamicTypeUITests": 11.4, "PairingUITests": 2.2, "PhoneWiringUITests": 10.6,
-    "MemoryUITests": 20.8, "MindDownloadUITests": 15.8, "NeedsYouUITests": 1.2, "OnboardingUITests": 14.7,
-    "PhoneHandsUITests": 2.6, "PhoneHomeUITests": 12.5, "PhoneInteractionUITests": 0.5, "PhoneLabUITests": 3.1,
-    "PhonePetUITests": 0.9, "PocketUITests": 3.3, "ResilienceUITests": 2.0, "SettingsGroupsUITests": 12.1,
-    "SparksUITests": 0.6, "StreamingUITests": 1.3, "WaysInUITests": 5.3,
-    # Every test in these skipped itself in that run (well under a minute each).
-    "ArtProofUITests": 0.1, "PhoneWatchReplyUITests": 0.1, "ReduceMotionUITests": 0.1,
+    "AliveBlinkUITests": 1.9, "AliveBodyUITests": 2.2, "ArtProofUITests": 0.1, "AuditEvidenceUITests": 18.1,
+    "CrisisUITests": 8.2, "DeleteAllUITests": 1.4, "DesignUITests": 3.3, "DeviceDayUITests": 2.3,
+    "DiagnosticsUITests": 1.7, "DigestReplyUITests": 0.4, "DynamicTypeUITests": 14.6, "FirstEveningUITests": 0.1,
+    "JournalUITests": 1.0, "KeepMemoryUITests": 5.6, "ListeningUITests": 0.9, "LiteChatUITests": 1.2,
+    "LiteStateUITests": 0.9, "LookUITests": 1.4, "MemoryUITests": 14.9, "MindDownloadUITests": 11.6,
+    "NeedsYouUITests": 0.9, "OnboardingUITests": 12.3, "PairingUITests": 1.9, "PhoneHandsUITests": 1.5,
+    "PhoneHomeUITests": 8.6, "PhoneInteractionUITests": 0.4, "PhoneLabUITests": 2.4, "PhonePetUITests": 0.5,
+    "PhoneWatchReplyUITests": 0.1, "PhoneWiringUITests": 8.2, "PocketUITests": 2.9, "ReduceMotionUITests": 0.1,
+    "ResilienceUITests": 1.4, "SettingsGroupsUITests": 8.1, "SparksUITests": 0.5, "StreamingUITests": 1.1,
+    "WaysInUITests": 4.5,
+    "EasySetupUITests/testHomesSetupCardIsShortAtTheLargestSize": 2.5,
+    "EasySetupUITests/testLaterRequestsNothingAndTheSetupCardOffersTheDownload": 0.6,
+    "EasySetupUITests/testLaterWithNoMacIsLiveOnLiteNotDemo": 2.2,
+    "EasySetupUITests/testNewScreensPassTheAuditDark": 8.8,
+    "EasySetupUITests/testNewScreensPassTheAuditLight": 8.8,
+    "EasySetupUITests/testNewScreensPassTheAuditLargestDarkNotice": 5.0,
+    "EasySetupUITests/testNewScreensPassTheAuditLargestDarkSetup": 7.2,
+    "EasySetupUITests/testNewScreensPassTheAuditLargestLightNotice": 23.8,
+    "EasySetupUITests/testNewScreensPassTheAuditLargestLightSetup": 55.2,
 }
+TEST = re.compile(r"^\s*func\s+(test[A-Za-z0-9_]*)\s*\(", re.M)
 
 
 def classes(folder: Path = UI) -> list[str]:
@@ -52,29 +66,51 @@ def classes(folder: Path = UI) -> list[str]:
     return sorted(found)
 
 
-def minutes(name: str) -> float:
-    return MINUTES.get(name, DEFAULT)
+def tests(name: str, folder: Path = UI) -> list[str]:
+    """The test methods of class `name`, from the file that declares it (a split class keeps one class to its file)."""
+    for f in sorted(folder.glob("*.swift")):
+        text = f.read_text(encoding="utf-8")
+        if name in CLASS.findall(text):
+            return sorted(set(TEST.findall(text)))
+    return []
 
 
-def pack(slow: list[str], every: list[str]) -> dict[str, list[str]]:
-    """Each shard's classes. Ties go to the earlier shard and equal minutes by name, so the packing is the same on
+def minutes(item: str) -> float:
+    return MINUTES.get(item, DEFAULT)
+
+
+def items(slow: list[str], every: list[str], folder: Path = UI) -> list[str]:
+    """What gets packed: each class, or "Class/test" for each test of a class MINUTES times test by test."""
+    out: list[str] = []
+    for c in every:
+        if c in slow:
+            continue
+        if any(k.startswith(c + "/") for k in MINUTES) and (names := tests(c, folder)):
+            out += [f"{c}/{t}" for t in names]
+        else:
+            out.append(c)
+    return out
+
+
+def pack(slow: list[str], every: list[str], folder: Path = UI) -> dict[str, list[str]]:
+    """Each shard's items. Ties go to the earlier shard and equal minutes by name, so the packing is the same on
     every runner."""
     bins: dict[str, list[str]] = {s: [] for s in SHARDS}
     load = {s: 0.0 for s in SHARDS}
     for c in slow:
         bins["dynamic"].append(c)
         load["dynamic"] += minutes(c)
-    for c in sorted((c for c in every if c not in slow), key=lambda c: (-minutes(c), c)):
+    for c in sorted(items(slow, every, folder), key=lambda c: (-minutes(c), c)):
         shard = min(SHARDS, key=lambda s: (load[s], SHARDS.index(s)))
         bins[shard].append(c)
         load[shard] += minutes(c)
     return bins
 
 
-def picks(shard: str, slow: list[str], every: list[str]) -> list[str]:
+def picks(shard: str, slow: list[str], every: list[str], folder: Path = UI) -> list[str]:
     if shard not in SHARDS:
         raise SystemExit(f"unknown shard {shard!r}: one of {', '.join(SHARDS)}")
-    bins = pack(slow, every)
+    bins = pack(slow, every, folder)
     if shard == "rest":
         others = [c for s in SHARDS if s != "rest" for c in bins[s]]
         return [f"-skip-testing:{TARGET}/{c}" for c in sorted(others)]

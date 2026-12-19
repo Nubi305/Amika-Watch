@@ -218,7 +218,8 @@ jobs:
     if: needs.changes.outputs.apple == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/epic-brown-wgr4lg' || github.event_name != 'push')
     # The Watch app and its UI tests, beside the iPhone job (same toolchain, D-61).
     runs-on: macos-15
-    timeout-minutes: 100
+    # 110: the main step's 55, the Ultra's 25 and the pet step's 15, plus about 15 for setup, stalls and the export.
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -278,7 +279,9 @@ jobs:
           done
       - name: watchOS design screenshots on Ultra
         if: always()
-        timeout-minutes: 15
+        # 25 (ci-green): the step took 14 of its 15 minutes in run 50428334251 and ran past 15 in StreamingUITests in
+        # run 50445764852: about 7 minutes to build and boot, DesignUITests 2 to 5.5, StreamingUITests about 2.
+        timeout-minutes: 25
         run: |
           set -o pipefail
           mkdir -p build
@@ -305,9 +308,12 @@ jobs:
           mkdir -p build
           for udid in $(python3 .github/scripts/pick_watch_sizes.py); do
             xcrun simctl bootstatus "$udid" -b
-            xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
+            # On a failure, the end of the whole log: runs 50428334251 and 50445764852 failed here with no error: line.
+            if ! xcodebuild test -scheme AmikaWatch -destination "id=$udid" -only-testing:AmikaWatchUITests/PetUITests \
               -resultBundlePath build/watch-pet-$udid.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build/watch-pet.log \
-              | grep --line-buffered -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | awk 'NR<=500 { print; fflush() }'
+              | grep --line-buffered -E "error:|Test Case|TEST|BUILD|xcodebuild: error" | awk 'NR<=500 { print; fflush() }'; then
+              echo "== the last 80 lines of build/watch-pet.log"; tail -80 build/watch-pet.log; exit 65
+            fi
           done
       - name: Export screenshots
         if: always()

@@ -71,3 +71,9 @@ Run 50428334251: rest (A-L) hit the 115-min step again in EasySetupUITests (47.4
 Why: Run 50428334251 measured each class
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3507 Watch Needs-you list answers below the screen are not in the tree until scrolled; Ultra step needs 25 min; EasySetup pac
+Run 50445764852: waiting 600 s each for the Needs-you list's lower answers (done-reminder, later-reminder, reopen-approval) without scrolling found none, most likely because a watchOS List builds rows lazily (not measured); run 50428334251's Crown turns had made them exist but not hittable. The test now scrolls (Crown down, then swipes, then Crown up, 600 s) until each exists, then taps. Ultra step: 14 of 15 min in 50428334251, past 15 in 50445764852 (build+boot ~7, Design 2-5.5, Streaming ~2), so 25 and the job 110. Pet step failed in both runs with no error: line; it now prints the log's end on failure. iPhone: four shards packed by class took 48-55 min of tests, but EasySetupUITests alone ran past 115 (four failing tests tried twice, LargestLightSetup 27 min a try), so phone_shards.py packs it test by test (about 70 min per shard). phone-memory 50445764852: recall p95 15.27, 30.89, 15.33, 8.25, 22.46 with reference 0.57-0.61: recall's own spread again.
+Why: Runs 50428334251 and 50445764852
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

@@ -45,8 +45,9 @@ def test_both_app_jobs_keep_the_lead_and_main_gate():
 def test_the_iphone_suite_runs_in_four_shards_that_cover_every_class_once():
     """Run 47474147288: the whole iPhone suite ran past its 115-minute step. The classes are packed into shards by
     their measured minutes, "dynamic" holding the SLOW classes (ci-green: "rest" alone never finished from 2026-12-05
-    to run 50387419750, and a split by name left A-L over its limit in run 50428334251), so each class runs in one
-    shard and no shard is planned past 80 minutes; a stopped shard still shows its lines."""
+    to run 50387419750, a split by name left A-L over its limit in run 50428334251, and EasySetupUITests alone ran
+    out in run 50445764852, so it is packed test by test), so each runs in one shard and no shard is planned past 80
+    minutes; a stopped shard still shows its lines."""
     import phone_shards
 
     job = macos_jobs()["apple"]
@@ -62,7 +63,8 @@ def test_the_iphone_suite_runs_in_four_shards_that_cover_every_class_once():
     assert "grep --line-buffered" in run and "fflush()" in run
     upload = next(s for s in job["steps"] if s.get("name") == "Upload results")
     assert "${{ matrix.shard }}" in upload["with"]["name"]
-    # Each class in exactly one shard: what the others list, "rest" skips, and nothing else.
+    # Each class (or, for a class timed test by test, each test) in exactly one shard: what the others list, "rest"
+    # skips, and nothing else.
     only = {shard: [p.split("/", 1)[1] for p in phone_shards.picks(shard, slow, every)] for shard in phone_shards.SHARDS}
     assert all(p.startswith("-skip-testing:") for p in phone_shards.picks("rest", slow, every))
     listed = [c for s in phone_shards.SHARDS if s != "rest" for c in only[s]]
@@ -71,8 +73,13 @@ def test_the_iphone_suite_runs_in_four_shards_that_cover_every_class_once():
             assert only[s] and all(p.startswith("-only-testing:") for p in phone_shards.picks(s, slow, every)), s
     assert len(listed) == len(set(listed)) and sorted(only["rest"]) == sorted(listed)
     assert set(slow) <= set(only["dynamic"])
-    rest = [c for c in every if c not in only["rest"]]
-    assert rest and sorted(rest + listed) == every
+    whole = slow + phone_shards.items(slow, every)
+    rest = [c for c in whole if c not in only["rest"]]
+    assert rest and sorted(rest + listed) == sorted(whole)
+    assert {c.split("/")[0] for c in whole} == set(every)
+    split = [c for c in whole if "/" in c]
+    assert split and {c.split("/")[0] for c in split} == {"EasySetupUITests"}
+    assert len(split) == len(phone_shards.tests("EasySetupUITests")) >= 13
     for s, names in phone_shards.pack(slow, every).items():
         assert sum(map(phone_shards.minutes, names)) <= 80, (s, names)
 
@@ -88,7 +95,22 @@ def test_a_new_ui_test_class_lands_in_one_shard(tmp_path):
     assert phone_shards.picks("rest", ["AppleUITests"], every) == ["-skip-testing:AmikaPhoneUITests/AppleUITests"]
     # Zebra has no minutes yet, so it counts DEFAULT and lands in the emptiest shard: "rest", which runs it by
     # skipping only the others.
-    assert phone_shards.pack(["AppleUITests"], every)["rest"] == ["ZebraUITests"]
+    assert phone_shards.pack(["AppleUITests"], every, tmp_path)["rest"] == ["ZebraUITests"]
+
+
+def test_a_class_timed_test_by_test_is_packed_test_by_test(tmp_path, monkeypatch):
+    import phone_shards
+
+    (tmp_path / "S.swift").write_text("final class SlowUITests: XCTestCase {\n    func testB() {}\n    func testA() {}\n"
+                                      "    private func helper() {}\n}\nclass AppleUITests: XCTestCase {}\n")
+    monkeypatch.setattr(phone_shards, "MINUTES", {"SlowUITests/testA": 60.0, "AppleUITests": 1.0})
+    every = phone_shards.classes(tmp_path)
+    assert phone_shards.tests("SlowUITests", tmp_path) == ["testA", "testB"]
+    assert phone_shards.items([], every, tmp_path) == ["AppleUITests", "SlowUITests/testA", "SlowUITests/testB"]
+    bins = phone_shards.pack([], every, tmp_path)
+    assert bins["dynamic"] == ["SlowUITests/testA"] and bins["rest"] == ["SlowUITests/testB"]
+    assert phone_shards.picks("rest", [], every, tmp_path) == [
+        "-skip-testing:AmikaPhoneUITests/AppleUITests", "-skip-testing:AmikaPhoneUITests/SlowUITests/testA"]
 
 
 def test_her_phone_memory_is_held_to_python_in_a_release_build_on_linux():

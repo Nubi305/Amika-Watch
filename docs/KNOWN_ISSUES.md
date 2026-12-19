@@ -734,30 +734,35 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Not measured
 
-- **iPhone UI tests that never ran on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
+- **iPhone UI tests that had not run on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
   into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
-  classes A-E. Run 50428334251 (on claude/v15-ci-green, rest split A-L and M-Z) ran the M-Z ones for the first time
-  (failures below). These 7 classes (each `...UITests`) still have no result: FirstEvening, Journal, KeepMemory,
-  Listening, LiteChat, LiteState, Look (A-L ran out again in EasySetupUITests). ci.yml now packs the classes into
-  four shards by their minutes (.github/scripts/phone_shards.py); their first results come from the next full run.
-- **Every test in ArtProof, PhoneWatchReply and ReduceMotion skipped itself in run 50428334251:** they ran, but
-  checked nothing there. Why each skips was not read.
-- **iPhone UI tests that fail in their first full run (run 50428334251, job 155595457311, both tries), not fixed:**
-  MemoryUITests.testMemoryAuditAtTheLargestTextSize ("no fact on the memory screen"); MindDownloadUITests.
+  classes A-E. On claude/v15-ci-green, run 50428334251 (A-L/M-Z) and run 50445764852 (four shards packed by minutes,
+  .github/scripts/phone_shards.py) ran every class but EasySetupUITests' last five tests; the next run packs that
+  class test by test.
+- **Tests that skip themselves on CI (run 50445764852), so they check nothing there:** every test in ArtProofUITests,
+  PhoneWatchReplyUITests, ReduceMotionUITests and FirstEveningUITests; LiteChatUITests.
+  testHerVoiceWorksFromTheBundledKokoroWithNoBridge; PhoneHomeUITests.
+  testBisectTheElementlessClippedTextAtTheLargestTextSize. Why each skips was not read.
+- **iPhone UI tests that failed both tries in runs 50428334251 and 50445764852, not fixed:** MemoryUITests.
+  testMemoryAuditAtTheLargestTextSize ("no fact on the memory screen"); MindDownloadUITests.
   testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit (text clipped and Dynamic Type unsupported at line 141;
-  contrast on 'Amika's mind is a 2.5 GB download.' and 'Keep downloaded model files'); PhoneHandsUITests.
-  testUndoOnHerLineTakesTheBookingBack ("nothing may stay booked after the undo", then "no Undo button beside her
-  line"); PhoneHomeUITests.testEverythingReachableAndNothingClippedAtTheLargestTextSize (homeHisLine,
-  phoneTalkButton, lookWithMeButton, homeChatHistory and homeInput "not reachable at accessibilityXXXL");
-  ResilienceUITests.testHomeSaysAirplaneModeAndPublicWiFi (no "Airplane Mode - Amika offline" within its 10 s wait,
-  line 28); SettingsGroupsUITests.testAccessibilityAuditOnEveryGroupInLight (Settings-hourly: contrast on the
-  "Hands-free: Double Tap the Talk button..." line, then "content still moving after 3 attempt(s)").
-- **Three iPhone UI tests fail on every recent full run (runs 50223094197, 50298480551, 50387419750, 50428334251),
-  not fixed:**
-  AliveBodyUITests.testAccessibilityAuditWithHerFullBody (the audit throws "Invalid target app", code -902, with her
-  full body on); EasySetupUITests.testNewScreensPassTheAuditDark ("no Settings tab, even after scrolling back up",
-  after the home-setup placement; it passed on 2026-12-09 and 2026-12-10); EasySetupUITests.
-  testNewScreensPassTheAuditLargestLightNotice (past its 600 s budget, at the home notice or earlier).
+  contrast on 'Amika's mind is a 2.5 GB download.' and 'Keep downloaded model files'); ResilienceUITests.
+  testHomeSaysAirplaneModeAndPublicWiFi (no "Airplane Mode - Amika offline" within its 10 s wait, line 28);
+  SettingsGroupsUITests.testAccessibilityAuditOnEveryGroupInLight (run 50428334251: contrast on Settings-hourly's
+  "Hands-free: Double Tap..." line; run 50445764852: contrast on Settings-voice's 'Voice' and Dynamic Type, then
+  "content still moving after 3 attempt(s)"), and in run 50445764852 its Dark twin too (Settings-voice).
+- **iPhone UI tests that failed in one of those runs and passed in the other, or on their retry:** PhoneHandsUITests.
+  testUndoOnHerLineTakesTheBookingBack (both tries in run 50428334251; one in 50445764852); PhoneHomeUITests.
+  testEverythingReachableAndNothingClippedAtTheLargestTextSize (both tries in 50428334251, five elements "not
+  reachable at accessibilityXXXL"; passed in 50445764852); PhoneHomeUITests.testTypingOnHomeFillsTheComposer and
+  DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (one try in 50445764852).
+- **Three iPhone UI tests fail on every recent full run (runs 50223094197, 50298480551, 50387419750, 50428334251,
+  50445764852), not fixed:** EasySetupUITests.testNewScreensPassTheAuditDark ("no Settings tab, even after scrolling
+  back up", after the home-setup placement; it passed on 2026-12-09 and 2026-12-10); EasySetupUITests.
+  testNewScreensPassTheAuditLargestLightNotice (past its 600 s budget, at the home notice or earlier);
+  EasySetupUITests.testNewScreensPassTheAuditLargestLightSetup ("OK closes her mind's ready notice", 27 minutes a
+  try). AliveBodyUITests.testAccessibilityAuditWithHerFullBody (the audit threw "Invalid target app", -902) failed in
+  the first four of those runs and passed in 50445764852.
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
   could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);
