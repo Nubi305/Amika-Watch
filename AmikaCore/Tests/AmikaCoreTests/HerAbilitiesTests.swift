@@ -100,3 +100,15 @@ struct HerAbilitiesTests {
         #expect(!SetupStatus.required.contains(.abilities), "optional: the card never waits for it")
     }
 }
+
+/// Real tasks step 4: an errand said to "Ask Amika to do something" is one turn of their words through the door,
+/// and the hands read it as theirs (made-up errands, D-009). Siri's own run is not measured here.
+@Suite("Ask Amika to do something: an errand reaches her hands (real tasks step 4)")
+struct AskErrandTests {
+    @Test(arguments: [("set a timer for 7 minutes", HandsIntent.timer), ("remind me to water the plants at 6pm", .reminder),
+                      ("add oat milk to my shopping list", .listAdd), ("what's the weather tomorrow", .weather)])
+    func theErrandIsATurnTheHandsTake(_ words: String, _ intent: HandsIntent) {
+        #expect(IntentDoor.plan(.ask, words: words) == .turn(words))
+        #expect(Hands.intent(words) == intent, "\(words)")
+    }
+}

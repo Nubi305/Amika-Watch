@@ -62,15 +62,18 @@ final class AbilitiesUITests: XCTestCase {
         for id in ["reminders", "calendar.add", "music", "compose"] {
             let sentence = app.descendants(matching: .any)["agent.\(id).sentence"].firstMatch
             XCTAssertTrue(Reach.element(sentence, in: app), "\(id) has its sentence")
-            XCTAssertTrue(app.descendants(matching: .any)["agent.\(id)"].firstMatch.exists, "\(id) has its switch")
+            let control = app.descendants(matching: .any)["agent.\(id)"].firstMatch
+            XCTAssertTrue(control.exists, "\(id) has its switch")
+            // calendar.add still ask first (its read-back): read here, while its row is loaded (Compile 50511912440:
+            // after scrolling down to health.read, the lazy Form had dropped it)
+            if id == "calendar.add" {
+                XCTAssertTrue(control.label.contains("Ask first") || (control.value as? String) == "Ask first", "calendar.add: \(control.label)")
+            }
         }
-        // the switches it set: health.read on, calendar.add still ask first (its read-back)
+        // the switch it set: health.read on
         let health = app.descendants(matching: .any)["agent.health.read"].firstMatch
         XCTAssertTrue(Reach.element(health, in: app))
         XCTAssertTrue(health.label.contains("On") || (health.value as? String) == "On", "health.read: \(health.label) \(String(describing: health.value))")
-        let add = app.descendants(matching: .any)["agent.calendar.add"].firstMatch
-        XCTAssertTrue(Reach.element(add, in: app))
-        XCTAssertTrue(add.label.contains("Ask first") || (add.value as? String) == "Ask first", "calendar.add: \(add.label)")
     }
 
     func testAccessibilityAuditInLight() throws { try audit(scheme: "light", prefix: "AUDIT") }
@@ -86,6 +89,9 @@ final class AbilitiesUITests: XCTestCase {
                 XCTAssertTrue(Reach.element(button, in: app))
                 button.tap()
                 wait(app.staticTexts["abilities.summary"].firstMatch, in: app, "the walk ends")
+                // Back to the top, where the walk's results are, and still: the audit of a page left scrolling timed
+                // out in both schemes (Compile 50511912440, "Audit failed to complete in time", median dy -278).
+                XCTAssertTrue(Reach.element(app.staticTexts["abilities.result.notifications"].firstMatch, in: app))
             }
             AuditRules.settle(app)
             _ = try AuditRules.steadyAudit(app, prefix: prefix, screen: "Abilities-\(screen)", tabBar: AuditRules.tabBarFrame(app),
