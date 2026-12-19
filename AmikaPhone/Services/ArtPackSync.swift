@@ -12,9 +12,15 @@
 // Watch says it keeps none (ArtPackDeleteRelay): sent now if WatchConnectivity is activated, else on activation, and
 // again whenever the Watch still reports a version. The pack downloads again at the next successful health check.
 // Nothing about the files (names, sizes) is logged.
+//
+// Or from a file, with no Mac (step 6, "Import Her Art"): a pack zip picked in Files is checked and unpacked off the
+// main thread by AmikaCore ArtPackImport into the same store, replacing the kept pack whole, or changing nothing and
+// saying why in one sentence. The Watch then gets its target as above. A kept pack that came from a file is never
+// replaced or removed by the Bridge's sync; Remove Downloaded Art or Delete All removes it.
 import Foundation
 import Observation
 import SwiftUI
+import UniformTypeIdentifiers
 import WatchConnectivity
 import WidgetKit
 import AmikaCore
@@ -26,6 +32,9 @@ final class ArtPackSync {
 
     /// For Settings: what this iPhone keeps ("phone", "watch-45"), and whether a download runs.
     private(set) var keptTargets: [String] = []
+    /// The kept pack came from a file (Import Her Art), not from the Mac.
+    private(set) var keptFromFile = false
+    private(set) var importing = false
     /// Anything of the pack on disk (a kept pack, or files of an unfinished download): Settings offers to remove it.
     private(set) var onDisk = false
     private(set) var syncing = false
@@ -75,8 +84,11 @@ final class ArtPackSync {
             absence = kept
         }
         keptTargets = Self.kept()
+        keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
     }
+
+    private static func fromFile() -> Bool { ArtPackFiles.store?.installed()?.source == ArtPackImport.source }
 
     private static func kept() -> [String] {
         (ArtPackFiles.store?.installed()?.targets.keys).map { Array($0).sorted() } ?? []
@@ -92,6 +104,11 @@ final class ArtPackSync {
     /// protects them while they exist).
     func sync(client: BridgeClient) async {
         guard !syncing, !waitForNextConnection, let store = ArtPackFiles.store else { return }
+        // Art imported from a file stays until the person removes it: the Mac's pack (or its absence) does not touch it.
+        if Self.fromFile() {
+            sendWatchIfNeeded()
+            return
+        }
         syncing = true
         let started = generation
         defer {
@@ -138,6 +155,42 @@ final class ArtPackSync {
             lastProblem = "Couldn't download Amika's art. She keeps the art she had."
         }
         sendWatchIfNeeded()
+    }
+
+    /// Import Her Art: the zip at `url` (from the file importer) becomes the kept pack, or nothing changes and
+    /// `lastProblem` says why. Read and unpacked off the main thread.
+    func importPack(from url: URL) async {
+        guard !syncing, let store = ArtPackFiles.store else { return }
+        syncing = true
+        importing = true
+        let started = generation
+        defer {
+            syncing = false
+            importing = false
+            onDisk = store.hasFiles
+        }
+        let result: Result<ArtPackInstalled, any Error> = await Task.detached(priority: .userInitiated) {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            return Result { try ArtPackImport.run(zip: url, into: store) }
+        }.value
+        // Delete All while it unpacked: what it kept goes too.
+        guard generation == started else {
+            ArtPackFiles.deleteAll()
+            return
+        }
+        switch result {
+        case .success:
+            lastProblem = nil
+            absence = ArtPackAbsence()
+            waitForNextConnection = false
+            changed()
+            sendWatchIfNeeded()
+        case .failure(let problem as ArtPackImport.Problem):
+            lastProblem = ArtPackImport.sentence(problem)
+        case .failure:
+            lastProblem = "Couldn't import that file. She keeps the art she had."
+        }
     }
 
     /// From the Watch.
@@ -211,6 +264,7 @@ final class ArtPackSync {
 
     private func changed() {
         keptTargets = Self.kept()
+        keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         AliveArtLibrary.shared.reload()
         WidgetCenter.shared.reloadAllTimelines()
@@ -222,13 +276,23 @@ final class ArtPackSync {
 struct ArtPackRow: View {
     @State private var sync = ArtPackSync.shared
     @State private var confirm = false
+    @State private var picking = false
 
     var body: some View {
         LabeledContent("Amika's art", value: summary)
             .accessibilityIdentifier("artPackStatus")
         if let problem = sync.lastProblem {
             Text(problem).font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("artPackProblem")
         }
+        // Her art with no Mac: a pack zip (layers/<target>/manifest.json and its PNGs) from Files.
+        Button("Import Her Art") { picking = true }
+            .disabled(sync.syncing)
+            .accessibilityIdentifier("artPackImport")
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.zip]) { result in
+                guard case .success(let url) = result else { return }
+                Task { await sync.importPack(from: url) }
+            }
         if sync.onDisk || !sync.keptTargets.isEmpty {
             Button("Remove Downloaded Art", role: .destructive) { confirm = true }
                 .accessibilityIdentifier("artPackRemove")
@@ -236,14 +300,16 @@ struct ArtPackRow: View {
                                     titleVisibility: .visible) {
                     Button("Remove Downloaded Art", role: .destructive) { sync.deleteAll() }
                 } message: {
-                    Text("She shows the drawn face until the art downloads again from your Mac.")
+                    Text(sync.keptFromFile ? "She shows the drawn face until you import her art again."
+                                           : "She shows the drawn face until the art downloads again from your Mac.")
                 }
         }
     }
 
     private var summary: String {
+        if sync.importing { return "Importing..." }
         if sync.syncing { return "Downloading..." }
-        if !sync.keptTargets.isEmpty { return "From your Mac" }
+        if !sync.keptTargets.isEmpty { return sync.keptFromFile ? "From a file" : "From your Mac" }
         return sync.onDisk ? "Drawn face (download unfinished)" : "Drawn face"
     }
 }

@@ -30,6 +30,23 @@ git-ignored (D-009): the lead copies the chosen set into the git-ignored private
 | `watch-49` | 304 | 410 px (Ultra) |
 | `phone` | 1024 | the iPhone Home |
 
+## A pack zip (Import Her Art on the iPhone)
+
+The iPhone can import a pack without a Mac (docs/ALIVE.md "Art from a file"). Zip a `layers` folder holding one
+folder per target, each with its `manifest.json` and every PNG it names:
+
+```
+layers/phone/manifest.json
+layers/phone/base.png
+layers/phone-full/manifest.json
+layers/phone-full/clip_wave_000.png
+layers/watch-45/manifest.json
+```
+
+`cd <pack> && zip -r pack.zip layers` makes one. Nothing else may be in the zip (no `__MACOSX/`, no `.DS_Store`: zip
+from a terminal, not Finder's Compress, or remove them); at most 2,000 files and 150 MB unzipped; names are lower case
+PNGs or `manifest.json`. The import replaces the kept pack with exactly the zip's targets.
+
 ## How the runtime draws a frame
 
 1. Draw `base` at canvas size. Alone it is a valid still (complications, widgets, Reduce Motion).
@@ -292,7 +309,28 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   teased), `chin` (thinking, asking back), `shrug` ("I don't know"), `hips` (hands on hips: playful, teasing),
   `clasped` (hands clasped: shy). At most one clip every 20–40 s; none in a care turn; none with Reduce Motion, Always
   On or Low Power. A pack without a clip for the moment plays nothing.
-- Every frame file must be in the pack: a clip with a missing frame is dropped whole when the pack loads.
+- `front` (optional, per frame): a plain PNG name, the clip's canvas size, mostly transparent, holding only what
+  lies over her head in that frame (a hand at her hair, a hand at her chin). It is drawn after her live head and its
+  face, at the frame's place, scale and opacity, so the hand stays in front of her face:
+
+  ```
+  {"file": "clip_hair_05.png", "hold": 6, "front": "clip_hair_05_front.png"}
+  ```
+- Every frame file must be in the pack, fronts included: a clip with a missing frame or front is dropped whole when
+  the pack loads.
+- `video` (iPhone and Mac only, in place of `frames`): the clip as one HEVC-with-alpha `.mov` (a plain lower-case
+  name), for real motion made by a video model from her drawings. It plays one video frame per 24 fps frame with
+  one `neck_track` point per video frame, so the track's length is the frame count. It must start and end on her
+  rest pose: it crossfades with the idle body over `fade_in` / `fade_out` frames, 2–4 (default 3). At most 6 s and
+  8 MB. Her live head is drawn on top at each frame's neck point, as with PNG frames. No `front` (draw a hand over
+  her head in a PNG clip). Import Her Art checks the file's boxes (HEVC, frame count, length, size) and refuses the
+  zip if one fails or a `.mov` belongs to no clip. The Watch keeps PNG clips and skips video clips; the Bridge's art
+  sync carries PNGs only, so a video clip comes in by Import Her Art.
+
+  ```
+  {"name": "wave", "canvas": {"width": 1200, "height": 2000}, "video": "clip_wave.mov", "fade_in": 3,
+   "neck_track": [{"x": 600, "y": 470, "angle": 0}, {"x": 601, "y": 470, "angle": 1}]}
+  ```
 
 ## Example
 

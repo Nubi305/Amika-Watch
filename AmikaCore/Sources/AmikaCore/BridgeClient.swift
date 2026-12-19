@@ -327,7 +327,8 @@ public final class BridgeClient: Sendable {
 
     /// One file of the pack. Only names the index allows are asked for; the caller checks the hash (ArtPackStore.stage).
     public func artFile(target: String, name: String) async throws -> Data {
-        guard ArtPackIndex.knownTargets.contains(target), ArtPackIndex.isSafeName(name) else { throw BridgeError.invalidResponse }
+        guard ArtPackIndex.knownTargets.contains(target), ArtPackIndex.isSafeName(name),
+              !name.hasSuffix(".mov") else { throw BridgeError.invalidResponse }
         let response = try await send("GET", "art/file/\(target)/\(name)", timeout: 60)
         try Self.check(response, allow: [200])
         return response.body

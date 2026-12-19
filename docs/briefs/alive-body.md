@@ -192,3 +192,61 @@ lead's Compile. Waits on the lead: the Compile at this sha, and a pack with clip
 
 Not measured: frame time (the simulator has no pack with clips or skinned arms, so the probe draws the vector body).
 The app code compiles only on the Compile dispatched for this step.
+
+## Step 6 (the lead, 2026-12-18): Import Her Art on the iPhone, no Mac
+
+1. AmikaCore `ArtPackZip.swift`: a zip reader (central directory, stored and deflated entries, CRC-32) and an
+   RFC 1951 inflater in plain Swift, so the iPhone needs no library and Linux tests it.
+2. AmikaCore `ArtPackImport.swift`: every entry checked from the listing before anything is written (zip-slip,
+   links, hidden files, folders outside layers/<target>/, 150 MB, 2,000 files); each manifest checked by
+   `AliveManifest.decode` and every drawn file (clip frames included) required; files staged one at a time and the
+   store switched whole; one sentence per problem.
+3. `ArtPackStore` keeps `phone-full` (`ArtPackIndex.keptTargets`; it could not before, so a stored full body never
+   loaded) and records where a pack came from (`ArtPackInstalled.source`). The Bridge's index and the Watch's wire
+   still use `knownTargets`.
+4. iPhone: Settings "Import Her Art" (`.fileImporter`, `.zip`), `ArtPackSync.importPack` off the main thread; a
+   pack from a file is left alone by the Mac's sync; Delete All removes it; the Watch gets its target as before.
+
+Not measured: import time on a phone. A zip made with Finder's Compress has `__MACOSX/` entries and is refused, as the
+review asked (no hidden files): art/MANIFEST.md says to zip from a terminal.
+
+## Step 6b (the lead, 2026-12-18): clip occluders (`front`)
+
+A frame may name a `front` PNG (the clip's canvas size, mostly transparent): drawn last, after the live head and its
+face patches, at the frame's rect and opacity (`BodyRig.bodyDrawList`, art/bodyrig.py `draw_list`). `problem()`
+checks it is a plain name; `keepingClips` and the importer's `drawnFiles` require it; `ClipFrameCache` loads it with
+its frame and counts both in the 64 MB cap (`AliveClipCache.Images`), and a front that will not decode keeps the last
+good frame. Tests: BodyClipTests (decode, bad name, missing front drops the clip, front after the head, cache),
+BodyRigFramesTests fixture, art/test_bodyrig.py, AliveMemoryWarningTests. Not measured: how it looks on a device.
+
+Compile 50379403103 (525b2a88): both jobs cancelled without starting, "not acquired by Runner of type hosted"
+(macOS capacity). Not redispatched while the runners are jammed (R-011): the app-side change (Shared/AliveBodyView.swift,
+AliveMemoryWarningTests) has not compiled on macOS yet.
+Compile 50424539740 (cc918919, dispatched when at most one Compile was running): green, apple and core-mac.
+
+## Step 7 (the lead, 2026-12-19): she comes alive to MOTION_SPEC
+
+(a) Live layers in AliveDirector and BodyLife, held to docs/research/MOTION_SPEC.md by AliveMotionSpecTests over
+simulated minutes (the table and what was measured: docs/ALIVE.md "Alive to the motion spec"). Choices:
+- Listening has loudness only (the Watch's mic level, VoiceActivity peak / 12000), no pitch: a dip under the speech
+  threshold of 110 ms or more after 0.6 s of speech stands in for the low-pitch pause; the nod comes 0.7 s after it.
+  "They finished" is 120 ms of quiet: her eyes glance away and she catches a breath (133–163 ms measured). Only the
+  Watch feeds it (`AliveCue.hear` from `setMicLevel`); the iPhone and the Mac have no live level to feed.
+- The head follows her voice through HeadMotion's slow voice term (gain 0.6 to 1.0; r 0.45 to 0.52). The mouth leads
+  the PCM audio by 150 ms (`VoiceFeed.mouthLead`); the word plan of the system voice has none.
+- Pose repeats: measured on motion at lags 2–60 s and on the raw pose at 10–60 s (a slow channel matches itself a
+  few seconds on); worst 0.57 and 0.87.
+- Weight shifts now every 20–60 s with anticipation, in place of POSE_RULES' 2–4 s; noise sway between.
+- Reduce Motion keeps breath and blinks at 15 fps; Low Power and Always On stay still as before.
+
+(b) Video clips: `"video": "clip_X.mov"` in place of `frames` (art/MANIFEST.md "Clips"), checked by `ClipVideo` (box
+parser, Linux-tested) in `problem()` and Import Her Art (HEVC, ≤ 6 s, ≤ 8 MB, frames = neck_track count, ~24 fps, no
+stray .mov); decoded by `ClipVideoDecoder` (AVAssetReader, BGRA, in order) into AliveClipCache; 2–4 frame crossfade
+(default 3). The Watch drops video clips (`withoutVideoClips`); the Bridge's art sync stays PNG. watchOS decoding of
+HEVC alpha: not checked (the Watch never plays a clip). The Linux ffmpeg (6.1) cannot encode HEVC alpha, so the core
+fixture is an 8-frame hvc1 test pattern without alpha; AmikaPhoneTests/ClipVideoDecoderTests writes and decodes an
+HEVC-alpha one on the macOS runner (skips, printing CLIP-VIDEO, where it cannot encode).
+Compile 50432752547 (f16f9b2a, dispatched with no Compile running): green, apple and core-mac. The probe ran
+AmikaPhoneTests/ClipVideoDecoderTests on the iOS simulator: passed, not skipped (an HEVC-alpha file written with
+AVAssetWriter, checked by ClipVideo and decoded with its alpha through AliveClipCache); its CLIP-VIDEO prints are not
+in the job log.

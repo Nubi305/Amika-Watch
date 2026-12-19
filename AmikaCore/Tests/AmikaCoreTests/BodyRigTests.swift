@@ -289,7 +289,7 @@ struct BodyRigFramesTests {
                            {"x": 152, "y": 120, "angle": 2}, {"x": 150, "y": 120, "angle": 0}]},
            {"name": "chest", "canvas": {"width": 600, "height": 1000}, "fade_in": 3, "fade_out": 5,
             "frames": [{"file": "c_chest_1.png", "hold": 3}, {"file": "c_chest_2.png", "hold": 3},
-                       {"file": "c_chest_3.png", "hold": 3}, {"file": "c_chest_4.png", "hold": 3}],
+                       {"file": "c_chest_3.png", "hold": 3, "front": "c_chest_3_front.png"}, {"file": "c_chest_4.png", "hold": 3}],
             "neck_track": [{"x": 300, "y": 240, "angle": 0}, {"x": 296, "y": 242, "angle": -3},
                            {"x": 294, "y": 243, "angle": -5}, {"x": 297, "y": 241, "angle": -2}]}]
         """.utf8))

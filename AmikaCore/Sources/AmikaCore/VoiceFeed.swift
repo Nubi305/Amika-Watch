@@ -345,6 +345,11 @@ public struct VoiceFeed: Sendable, Equatable {
         }
     }
 
+    /// How far her mouth runs ahead of the sound you hear (MOTION_SPEC: the mouth moves 100-300 ms before the voice,
+    /// Chandrasekaran 2009). Her PCM is analysed before it plays, so the mouth reads the track this far ahead of what
+    /// leaves the speaker. The system voice's words come from its callbacks as they are spoken and get no lead.
+    public static let mouthLead: TimeInterval = 0.15
+
     /// Her mouth at `t`; nil when nothing she plays can say (no source, or PCM with no position and no start).
     /// `latency`: the sound leaves the speaker this much later than the player's position says.
     public func shape(at t: TimeInterval, played: TimeInterval?, latency: TimeInterval = 0) -> MouthShape? {
@@ -359,7 +364,7 @@ public struct VoiceFeed: Sendable, Equatable {
             return plan?.shape(at: t - planStart) ?? .closed
         case .pcm:
             guard let position = played ?? startedAt.map({ t - $0 }), !track.keyframes.isEmpty else { return nil }
-            return track.shape(at: position - latency)
+            return track.shape(at: position - latency + Self.mouthLead)
         }
     }
 

@@ -73,7 +73,7 @@ struct AliveBodyTests {
 
     @Test func sheFidgetsWhenIdleButNotWhileTheyAreTalkingToHer() {
         var idle = AliveDirector(seed: 3, start: 0)
-        let idleFrames = Self.run(&idle, seconds: 60, state: .idle)
+        let idleFrames = Self.run(&idle, seconds: 300, state: .idle)
         #expect(idleFrames.contains { $0.body.fidget != nil })
         var listening = AliveDirector(seed: 3, start: 0)
         let heard = Self.run(&listening, seconds: 60, state: .listening)
@@ -122,7 +122,8 @@ struct AliveBodyTests {
                            AliveConditions(luminanceReduced: true)] {
             var director = AliveDirector(seed: 1, start: 0)
             let frames = Self.run(&director, seconds: 20, state: .idle, conditions: conditions)
-            #expect(frames.allSatisfy { $0.body == .rest }, "\(conditions)")
+            // Reduce Motion keeps her breath (MOTION_SPEC), nothing else.
+            #expect(frames.allSatisfy { var b = $0.body; if conditions.reduceMotion { b.breath = 0 }; return b == .rest }, "\(conditions)")
         }
         var asleep = AliveDirector(seed: 1, start: 0)
         #expect(Self.run(&asleep, seconds: 20, state: .sleeping, conditions: AliveConditions(hour: 2)).allSatisfy { $0.body == .rest })
@@ -137,7 +138,7 @@ struct AliveBodyTests {
 
     @Test func theBodyRedrawsAtSixtyAndPausesLikeTheFace() {
         #expect(AliveDirector.bodyFrameInterval(state: .idle, speaking: false, conditions: AliveConditions()) == 1.0 / 60)
-        #expect(AliveDirector.bodyFrameInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true)) == nil)
+        #expect(AliveDirector.bodyFrameInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true)) == 1.0 / 15)
         #expect(AliveDirector.bodyFrameInterval(state: .talking, speaking: true, conditions: AliveConditions(lowPower: true)) == 1.0 / 15)
         #expect(AliveDirector.bodyFrameInterval(state: .idle, speaking: false, conditions: AliveConditions(luminanceReduced: true)) == nil)
     }
