@@ -56,9 +56,10 @@ enum PhoneProactive {
     static func book(_ request: UNNotificationRequest) async -> Bool {
         let wait = HandsWait()
         let id = request.identifier
+        nonisolated(unsafe) let handed = request  // built here, only handed to iOS by the task below
         let answer = await Deadline.value(within: PhoneHands.bookWait) { () async -> Bool? in
             let center = UNUserNotificationCenter.current()
-            let took = (try? await center.add(request)) != nil
+            let took = (try? await center.add(handed)) != nil
             if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
             return took
         }
