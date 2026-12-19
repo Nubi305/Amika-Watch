@@ -97,3 +97,14 @@ Compile 50522203813 (claude/v15-memory-time fd1e9c8, probe AmikaPhoneUITests/Mem
 Measured on claude/v15-memory-time at 0d05dca and fd1e9c8 against the pre-memory-time tree 9d7432c, old and new run in turn, two runs each, seed 1. Swift median: old 23.55 and 25.0 ms, new 28.1 and 31.9 ms (max old 39.9/52.4, new 65.5/44.5). Python median: old 1.75 and 1.95 ms, new 3.2 and 3.35 ms. in_prompt was 21 in every run. The one-write use-count change (D-4105) did not visibly reduce the extra time. An earlier timing had shown old at 19.85/19.3 ms (Swift) and 1.4/1.4 ms (Python), on a less busy machine. Not measured on a phone.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L2011 tool","f14121cb:L2016 agent","f14121cb:L2247 agent"],"by":["claude-code"]} -->
+
+## D-4108 ITSAppUsesNonExemptEncryption set to NO (D-64800)
+Decision: ITSAppUsesNonExemptEncryption is NO, set by the lead as D-64800.
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L2308 tool"],"by":["claude-code"]} -->
+
+## F-ship-4100 App Store Connect rejects Apple product names in App Intent text (ITMS-90626)
+App Store Connect dropped TestFlight builds 15-21 because an App Intent description said 'iPhone' (ITMS-90626). The lint `.github/scripts/lint_intent_text.py` fails on Apple product names in App Intent text. Say 'phone' and 'watch' instead. It passes on `claude/v15-memory-time` at 3f61aef.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L2308 tool","f14121cb:L2326 agent","f14121cb:L2327 tool"],"by":["claude-code"]} -->
