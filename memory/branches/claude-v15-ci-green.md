@@ -83,3 +83,9 @@ Run 50462183383: apple-watch green (main step 24.5 min; Needs-you 257 s: done-re
 Why: Run 50462183383 logs
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3509 Run 50477846239: every job fits its limits; red only on known iPhone test failures
+Run 50477846239 (8d889414): apple-watch green (second in a row), extra and rest green, phone-memory green; dynamic, late, more fail only on tests listed in docs/KNOWN_ISSUES.md (MindDownload audit, PhoneWiring 'Gmail' contrast, Resilience airplane banner, SettingsGroups Light, EasySetup Dark and Light, Memory XXXL, PhoneLab 'Report'). iPhone steps 52-65 of 115 min; rest queued 50 min behind the 5-job macOS limit. wc-pair fails as always (continue-on-error, not measured). LookUITests audit and EasySetup LargestLightSetup failed once and passed on retry.
+Why: Run 50477846239 logs
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
