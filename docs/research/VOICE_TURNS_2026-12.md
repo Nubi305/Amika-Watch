@@ -169,3 +169,20 @@ Not measured:
 - real voices, a real Watch mic, and the WatchConnectivity hop.
 
 The voice median falls from 2.27 s to 0.74 s mostly because more finished Talks are ended by meaning.
+
+## Step 4: empty words listen again, quietly
+
+The iPhone (Amika Lite's `LiteListener`) and the Bridge (`/talk/audio`, `/talk/stream`) answer a turn whose words
+came back empty with error `stt_empty` and the "I didn't catch that" line. Before, the Watch showed that line as her
+reply and the iPhone booked it in Chat, so a Voice Chat stopped on a breath or a cough. Now (AmikaCore `EmptyWords`):
+
+| Where | Voice Chat open | Tap, hold, or a Voice Chat already ended |
+|---|---|---|
+| Watch | no line, no voice, no transcript entry; the reply is cancelled and confirmed, then `heardNothing`: the mic opens again with no haptic | the line shows, as before |
+| Watch, the second empty listen in a row | Voice Chat ends with the one line it already had ("Voice Chat ended - I didn't hear anything") | - |
+| iPhone, a Watch turn | no Chat line, not said on the iPhone | same: the Watch decides |
+| iPhone, its own turn | the line shows, as before | the line shows, as before |
+
+An empty listen the Watch's own VAD finds and an empty transcript from the iPhone count together: speech heard in
+between (`silenceDetected`) resets the count. Tests: `EmptyWordsTests` (5) in AmikaCore, with the existing
+`TalkFlowEmptyListenTests`. Not measured: on a Watch; the Compile builds the Watch and iPhone apps with it.

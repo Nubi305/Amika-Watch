@@ -1730,6 +1730,21 @@ extension WatchViewModel {
             keepOpenTurn()
         }
         guard !step.otherTurn, !step.duplicate else { return }
+        // voice-turns step 4: his words came back empty (EmptyWords). In an open Voice Chat this is no answer: no
+        // line, no voice, no transcript entry; Talk is ready and the mic opens again (heardNothing counts the empty
+        // listens in a row, as for one the Watch's VAD found empty). Once per turn (replyTextFinal).
+        if let r, !replyTextFinal,
+           EmptyWords.listensAgain(after: r, mode: settings.talkMode, conversationActive: talkModes.conversationActive) {
+            replyTextFinal = true
+            player.stop()
+            LipSyncClock.shared.stop()
+            event(.replyCancelled)
+            sendReplyLink(step)  // the confirm names this turn, before the next listen takes a new id
+            let bannerBefore = banner
+            talkInput(.heardNothing)
+            if !talkModes.conversationActive, banner == bannerBefore { banner = Self.voiceChatEndedOnSilence }
+            return
+        }
         if let r {
             replySpokenOnPhone = r.spokenOnPhone
             replyFallback = replyFallback || r.fallback
