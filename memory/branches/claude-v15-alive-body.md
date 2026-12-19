@@ -344,3 +344,33 @@ With the full body on and default text sizes, HomeStage.wholeFigure fits her fig
 Why: Lead's round 2026-12-19: bubble and bar covered her hem and feet in a mockup with the person's art
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2724 iPhone Home SE-size check uses a DEBUG flag on the one simulator, not a separate SE simulator
+Decision: the SE-sized check of her whole figure on Home runs by a DEBUG-only launch flag `-AmikaUITestHomeSize 375x667` on the single simulator the probe picks, and HomeFullBodyUITests asserts the figure clears the bubble and the message bar at that size.
+Why: the probe runs one simulator (compile.yml picks it with pick_simulator.py), so a second SE simulator was not run.
+Rejected: not stated.
+Not measured: a real SE simulator or device; the figure with the person's real art.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6120 tool","f14b39fe:L6404 agent","f14b39fe:L6469 agent"],"by":["claude-code"]} -->
+
+## F-ci-2705 check_guards.py bans ViewThatFits in AmikaPhone views
+check_guards.py fails with `[no_view_that_fits_on_iphone] AmikaPhone/Views/HomeStageViews.swift:140: ViewThatFits (its unchosen copy stays in the accessibility tree and audits as clipped text; pick the layout from dynamicTypeSize)`. Use a measured height (GeometryReader or a preference key) instead. After the change check_guards reported 18 guards, no problems.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6286 tool","f14b39fe:L6291 agent","f14b39fe:L6298 tool"],"by":["claude-code"]} -->
+
+## F-ci-2706 The probe's log filter drops HOME-FULL-BODY prints; screenshots still arrive
+In the Compile probe log, the filter `grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP"` drops lines starting with HOME-FULL-BODY, so those prints are missing. The SCREENSHOT-BEGIN blocks do arrive. To extract them: sed 's/^[0-9TZ:.-]* //' apple.log > apple2.log (unverified), then python3 .github/scripts/screens_from_log.py apple2.log <outdir> (unverified) (it needs both arguments; with no arguments it raises IndexError).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6425 agent","f14b39fe:L6433 tool","f14b39fe:L6436 agent","f14b39fe:L6443 tool","f14b39fe:L6461 agent"],"by":["claude-code"]} -->
+
+## F-tests-2707 noPrintInTheApps fails on any print( line in the app sources
+ResilienceAuditTests.noPrintInTheApps fails with `Expectation failed: (prints.map { "\($0.path):\($0.number)" } → ["AmikaPhone/Services/ArtPackSync.swift:316"]) == []` when an app source calls print(. Log through AmikaLog instead (for example AmikaLog.app.error(...) (unverified)). The gate run with it failed at AmikaCore swift test (3489 tests, 2 issues) and passed after the fix.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6351 tool","f14b39fe:L6355 agent","f14b39fe:L6366 agent","f14b39fe:L6374 agent","f14b39fe:L6391 tool"],"by":["claude-code"]} -->
+
+## D-2725 ClipVideo box reads are range-checked
+Decision: AmikaCore/Sources/AmikaCore/ClipVideo.swift reads every box and field through range-checked helpers (`read`, `u16`, `u32`, `u64`, `box`, `boxes`, each taking an `in range:` argument), so a read cannot pass the box's own end or the file's.
+Why: the lead's review-49 MUST M1 flagged an out-of-bounds read (an empty `mdhd` at the file's end was read past its end), as relayed in the cross-session message.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6483 agent","f14b39fe:L6489 agent","f14b39fe:L6490 tool"],"by":["claude-code"]} -->
