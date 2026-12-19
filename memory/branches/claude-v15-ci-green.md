@@ -139,3 +139,32 @@ Run 50477846239. MemoryUITests XXXL: the screen opened (memoryExportNote audited
 MemoryStoreTests speed() now gates on the best of 5 passes' p95 (lead, 2026-12-19), warns (::warning) when the median of 5 passes' recall CPU p95 is over 30 ms, and prints MEMORY-SLOW per pass: getrusage RUSAGE_THREAD (__rusage_who_t(1)) around each timed recall. Local release run (this container, 2026-12-19): passes 10.57, 10.50, 10.49, 9.63, 11.23 ms (median 10.50); slowest tenth about 10.5 ms CPU = user 10.4 + kernel 0.02-0.23, 1-3 minor faults, 0-0.1 involuntary switches; the rest about 5-7 ms. So here the p95 is set by heavier queries (pure user CPU). The CI slow mode (passes of 16-30 ms beside 8 ms, run 50445764852) is not reproduced locally; its cause is not measured until the phone-memory job prints MEMORY-SLOW.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3508 Resilience airplane test pairs a stand-in Mac for the banner check
+Decision: ResilienceUITests' airplane test launches with a stand-in Bridge (-amika.bridgeURL http://127.0.0.1:8765, -AmikaUITestBridgeKey resilience-made-up-key-0123456789abcdef) and expects 'Airplane Mode - Amika offline'; a phone-only launch must show no link banner.
+Why: LinkBanners shows the airplane banner only when a Mac was ever paired (PhoneOnlyWording, gap check item 7). testHomeSaysAirplaneModeAndPublicWiFi (ResilienceUITests.swift:28) never paired one, and the app was right not to show it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2455 tool","ffbb743a:L2462 agent","ffbb743a:L2468 tool","ffbb743a:L2478 agent","ffbb743a:L2497 agent"],"by":["claude-code"]} -->
+
+## D-3509 phone-memory speed gate is the best of 5 passes, with a warning past a 30 ms median
+Decision: MemoryStoreTests' release speed check fails on the best of 5 passes' recall and filing p95 (CPU 20 ms, wall 60 ms, all five printed). It adds a ::warning annotation when the median of the five recall p95s is over 30 ms, and prints MEMORY-SLOW per pass (user, kernel, faults, switches from getrusage RUSAGE_THREAD).
+Why: the lead's ruling (ci-green, 2026-12-19): on CI one job's five passes read 8.25 to 30.89 ms (run 50445764852), so one pass can be noise and the bar uses the best.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2189 tool","ffbb743a:L2201 agent","ffbb743a:L2779 agent"],"by":["claude-code"]} -->
+
+## F-ci-3512 lint_test_waits.py defaults to AmikaCore/Tests; on AmikaPhoneUITests it reports four short waits that predate round 5
+Run `python3 .github/scripts/lint_test_waits.py AmikaPhoneUITests`: 4 short test waits, all already there before round 5: CrisisUITests.swift:156 (3 s), FirstEveningUITests.swift:55 and :104 (60 s each), OnboardingUITests.swift:170 (3 s). The lint does not read .waitForExistence(timeout:) (unverified) calls, so a short one like the 15 s wait added in MemoryUITests passes it (see T-269).
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2407 agent","ffbb743a:L2409 tool","ffbb743a:L2418 agent","ffbb743a:L2424 tool","ffbb743a:L2427 agent","ffbb743a:L2429 tool"],"by":["claude-code"]} -->
+
+## F-testing-3500 .github/scripts pytest needs the bridge venv, not the system python
+`python3 -m pytest -q -p no:cacheprovider .github/scripts` stops at collection: ImportError ... ModuleNotFoundError: No module named 'httpx' (unverified) (test_watch_reply.py). Run it with `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider .github/scripts`: 689 passed, 1 skipped in 199.94s (this is what check_all.sh's PY uses).
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2696 tool","ffbb743a:L2701 tool","ffbb743a:L2706 tool"],"by":["claude-code"]} -->
+
+## F-tests-3500 PhoneHands ledger outlives a launch: 'You have one reminder' can be another test's reminder
+PhoneHands keeps what she booked in a file (PhonePrivateFiles, PrivateFiles.hands) that survives between launches. testUndoOnHerLineTakesTheBookingBack checked 'nothing may stay booked after the undo' by looking for 'You have one reminder', so a reminder left by another test could match. It failed once in run 50477846239 (XCTAssertFalse failed). Fixed in 1929d116: the check now looks for the ferns reminder by name.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2625 agent","ffbb743a:L2640 tool","ffbb743a:L2649 tool","ffbb743a:L2685 agent","ffbb743a:L2739 agent"],"by":["claude-code"]} -->
