@@ -36,3 +36,9 @@ On Linux: 204k mutation iterations through the check, VRMKit load and 20 updates
 Why: review-52 on live-3d 09d1ef7, 2026-12-19
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-hands-27800 Real-task bench: rules reached 92% on dev but 62% on the sealed held-out; talk taken 0/68; generalising is the model's j
+evals/real_tasks: after 17 dev-only rule rounds, right tool 283/309 (92%) on dev, but 125/202 (62%) Mac away on the sealed held-out (127/202 paired), slots 82%, talk taken 0/68, can't-do honest 9/19, port diffs 1 of 244 (x-006: an alarm and a reminder in one turn; Swift books the reminder, the Bridge's reminders.py none). The held-out says the same errands in words dev never had ('what's my day look like', 'pley some classical', 'rice timer 18 min'). Rulings: no more rule rounds; score held-out once on the baseline tree for the real gain; fix x-006; tool-mind's bar is >= 72% held-out with talk taken <= 2%; a reviewer writes a fresh held-out-2 for both systems.
+Why: real-tasks round 17, held-out scored once (seal ea99f890..8248), 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
