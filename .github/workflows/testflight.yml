@@ -262,7 +262,7 @@ jobs:
           mkdir -p build/check/Payload
           cp -R build/Amika.xcarchive/Products/Applications/*.app build/check/Payload/
           (cd build/check && zip -qry ../check.ipa Payload)
-          python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json --signed | tee -a "$GITHUB_STEP_SUMMARY"
           python3 .github/scripts/appstore_check.py build/check.ipa | tee -a "$GITHUB_STEP_SUMMARY"
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
