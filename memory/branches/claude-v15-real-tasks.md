@@ -69,3 +69,44 @@ SpokenForms.canon (Swift) and bridge/spoken_forms.py canon (Python) rewrite a tu
 Why: Dev bench: 15 reminder requests were lost to typos, shorthand, indirect asks and 'remind me to X' then a time; D-26809's
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3606 Real tasks round 3: a two-part ask is split into its two orders only when each half stands alone
+Decision: a turn with two orders (e.g. "set a timer for 10 minutes and play some relaxing music", "add milk and bread to the shopping list and remind me at five to pick up the kids") is split into its two orders only when each half is an order the hands' rules take on its own, through the same gates as a single order.
+Why: the dev bench's two-part cases scored 0 of 16 right tool with the Mac away; after the split they scored 6 of 16, and both ports agreed on the new vectors.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1479 agent","47c2c803:L1489 agent","47c2c803:L1496 agent","47c2c803:L1596 tool","47c2c803:L1603 agent","47c2c803:L1610 agent"],"by":["claude-code"]} -->
+
+## D-3607 Real tasks round 2: a calendar follow-up moves the day she read and holds only that day word or part
+Decision: a calendar follow-up on the next turn ("and tomorrow", "just the morning", "sorry I meant Friday") moves the day she read. The slot holds only the day word or part she read and when, never their words. A bare clock time alone ("7am") is not taken as an answer to a calendar question.
+Why: on dev calendar.read was 7 of 20 right; after more ways to ask and the follow-up it was 17 of 20 with slots 17 of 17.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1271 agent","47c2c803:L1339 agent","47c2c803:L1349 tool","47c2c803:L1366 agent","47c2c803:L1379 agent"],"by":["claude-code"]} -->
+
+## D-3608 Real tasks round 4 (on the branch, not yet pushed): general-knowledge questions go to facts; place words are excluded fr
+Decision: a general-knowledge question with one definite answer ("how tall is mount everest", "how long do cats usually live") is a facts ask. Place words (mall, here, nearest, station, pharmacy and similar) are excluded from facts topics, so "how far is the mall" goes to places.
+Why: dev facts went from 0 of 12 to 10 of 12 right; the first version read "how far is the mall" as a fact, which the exclusion fixed; talk taken stayed 0 of 102 and port differences stayed 0 of 362.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1718 tool","47c2c803:L1723 agent","47c2c803:L1733 agent","47c2c803:L1735 tool","47c2c803:L1740 agent"],"by":["claude-code"]} -->
+
+## F-hands-3601 The music rule does not take 'play some jazz', 'play some lofi' or 'play jazz'
+Finding: a probe of Hands.intent and HandsMusic.asks returned nil and false for "play some jazz", "play some lofi" and "play jazz", while "pause the music" and "set a timer for 10 minutes" were taken. The round 3 test therefore uses "set a timer for 10 minutes and play some relaxing music". The music rule's coverage is not yet extended (not decided).
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1515 tool","47c2c803:L1527 agent"],"by":["claude-code"]} -->
+
+## F-real-tasks-3601 evals/real_tasks/score.py read one tool per hands turn, so a two-part turn was never scored as both tools
+Finding: score.py took one tool per hands turn from the intent, so a two-part turn (case x-004: list add plus reminder) could not count as both. The scorer now also adds the tool of each action on a hands turn. Bench commands: in evals/real_tasks run `../../amika-watch-bridge/.venv/bin/python run_python.py cases_dev.jsonl cases_heldout.jsonl`, then `bash run_swift.sh cases_dev.jsonl`, then `python3 score.py --set dev`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1543 tool","47c2c803:L1560 agent","47c2c803:L1561 agent","47c2c803:L1565 tool"],"by":["claude-code"]} -->
+
+## F-real-tasks-3602 Bridge reminders.py took the whole two-part turn as the reminder's text; own_clause fixed the port difference
+Finding: on the two-part case x-004 the Bridge's reminders.py booked the reminder with the whole turn's words ("the shopping list and to pick up the kids"), while Swift took only the clause ("pick up the kids"): 1 of 362 port differences. Fix: reminders.py passes the reminder text through own_clause (after spoken_forms.canon). Port differences went back to 0 of 362 at round 3.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1571 tool","47c2c803:L1576 agent","47c2c803:L1585 agent","47c2c803:L1596 tool","47c2c803:L1604 tool"],"by":["claude-code"]} -->
+
+## F-tests-3601 HandsHistoryTests pins PhoneHands' filing lines as source text, so changing them fails phoneHandsKeepsItByTurnAndDeleteA
+Finding: HandsHistoryTests.swift checks PhoneHands.swift with exact source strings. Changing the filing lines in PhoneHands.swift (the round 3 two-part filing) makes phoneHandsKeepsItByTurnAndDeleteAllEmptiesIt fail at HandsHistoryTests.swift:51 until the pinned lines are updated. It passed after the pin was updated to the two-part filing.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L1661 agent","47c2c803:L1670 agent","47c2c803:L1671 agent","47c2c803:L1675 tool"],"by":["claude-code"]} -->
