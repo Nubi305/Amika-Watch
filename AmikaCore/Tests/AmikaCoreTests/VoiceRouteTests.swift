@@ -801,7 +801,12 @@ struct WatchSessionTypeTests {
         let sessionTypes = Set(modes).intersection(["alarm", "mindfulness", "self-care", "physical-therapy"])
         #expect(sessionTypes.count == 1)  // Apple: "Each app can only support one type of extended runtime session."
         #expect(modes.contains("alarm") == SmartAlarmPlan.inThisBuild)
-        #expect(modes.contains("workout-processing") && modes.contains("audio"))  // Companion Mode, her voice
+        #expect(modes.contains("workout-processing"))  // Companion Mode
+        // App Store Connect refuses any other WKBackgroundModes value (ITMS-90362, TestFlight run 50419674578);
+        // background audio (her voice, listening) is UIBackgroundModes audio on watchOS.
+        let allowed: Set = ["workout-processing", "self-care", "mindfulness", "physical-therapy", "alarm", "underwater-depth"]
+        #expect(Set(modes).isSubset(of: allowed))
+        #expect((plist["UIBackgroundModes"] as? [String] ?? []).contains("audio"))
     }
 }
 
