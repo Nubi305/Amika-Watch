@@ -426,3 +426,32 @@ BrainSegment tone keys stay in Bridge/brain and never reach the iPhone's 3D stag
 Takes 1-7 and review-52 fixes on claude/v15-live-3d. Gate exit 0 on d1e0764 (AmikaCore 3824 tests with 1 known issue, springcheck 19, Bridge pytest 4308 passed). Compile 50524791844 on e31f9eb: apple and core-mac success; Live3DUITests 2/2 passed; LIVE3D-MOTION: frames 240, talking 120, idle arms 169; arms from bind 58.9 deg, from A-pose 23.4 deg, drop 65.3 deg; chest pitch 4.67 deg; hips 4.3 cm; wrist talking 76.5 cm; max viseme 0.59; bars met (same as round 4: the seeded clip). The first gate run failed DeleteAllTests: the debug tuned-sample cache from 3c47f92 was an unlisted store; now listed under her3DModel and wiped by Her3DModelFiles.deleteAll.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3429 Live-3d take 2: the 200 ms shape cap and the 180 ms mouth lead are narrowed
+Decision: The 200 ms cap on a mouth shape applies only to h, the glottal stop and punctuation. The 180 ms mouth lead applies only to her first opening in a line. Each other sound gets its own envelope (rise 2d/3 before, peak d/2 in, gone 3d/2; a long sound holds and leaves within 60 ms).
+Why: With the cap on every sound, a 450 ms final vowel closed for 200 ms while she was still saying it (the agent's report on take 2).
+Rejected: a single global 180 ms lead with a 200 ms cap on every sound (the take sheet's original recipe).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5986 agent","a9a9b8c5:L6013 agent","a9a9b8c5:L6332 agent"],"by":["claude-code"]} -->
+
+## D-3430 Live-3d takes 5 and 4: weight shift and lid smoothing are not wired the way the take sheet said
+Decision: The weight shift is not tied to which side her stance is on. Lid smoothing is not used for her face expressions.
+Why: The weight shift tied to the stance side broke the motion spec's 20 to 60 s timing test. Lid smoothing on the face would break the blend times in the recipes.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6332 agent"],"by":["claude-code"]} -->
+
+## D-3431 Delete All also removes the debug tuned-sample cache of the 3D stage
+Decision: Live3DImport's Delete All wipes the debug tuned VRoid sample cached under Caches, and the cache is listed as a her3DModel store in DeleteAll.swift knownStoringCalls, following the Live3DClip precedent.
+Why: DeleteAllTests everyStoringCallInTheAppsIsAListedStore failed with `Live3DStage.swift .write(to:` and `Live3DStage.swift FileManager.default.urls(for:` not in the known list; after the fix the test passed 24 of 24.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6179 tool","a9a9b8c5:L6206 agent","a9a9b8c5:L6212 tool"],"by":["claude-code"]} -->
+
+## F-tests-3401 DeleteAllTests fails on any new file write in the apps that is not a listed store
+DeleteAllTests everyStoringCallInTheAppsIsAListedStore fails when an app source writes files or looks up a directory and that call is not in DeleteAll.swift knownStoringCalls (around line 272). Failure text: `Expectation failed: (found.subtracting(known).sorted() → ["AmikaPhone/Live3D/Live3DStage.swift .write(to:", "AmikaPhone/Live3D/Live3DStage.swift FileManager.default.urls(for:"]) == []`. Fix: list the call under its Store and wipe it in that store's deleteAll (Live3DImport.swift Her3DModelFiles.deleteAll).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6179 tool","a9a9b8c5:L6184 tool","a9a9b8c5:L6201 tool"],"by":["claude-code"]} -->
+
+## F-tools-3405 A background gate run given a 600000 ms timeout is killed at 10 minutes
+Running `bash .github/scripts/check_all.sh` with run_in_background and timeout 600000 stopped at 10 minutes, not on a failure. The gate takes about 38 to 42 minutes (real 42m18s and 38m40s on d1e0764). Relaunch it with timeout 5400000 and poll the log for `^real`, bounded.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6086 agent","a9a9b8c5:L6129 agent","a9a9b8c5:L6168 tool","a9a9b8c5:L6255 tool"],"by":["claude-code"]} -->
