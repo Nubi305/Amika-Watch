@@ -323,3 +323,18 @@ Live layers held to docs/research/MOTION_SPEC.md by AliveMotionSpecTests (simula
 Why: The lead's step 7: she moves to MOTION_SPEC's numbers; clips can be video
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-apps-2700 Video clip decode is checked only on the iOS simulator in CI, not on Linux
+Shared/ClipVideoDecoder.swift (AVAssetReader, BGRA into AliveClipCache) cannot run on Linux. Linux checks cover only the plain-Swift header reader ClipVideo. On macOS CI, AmikaPhoneTests/ClipVideoDecoderTests.testAnHEVCAlphaClipIsCheckedAndDecodedIntoTheClipCacheWithItsAlpha passed on the iOS simulator in Compile 50432752547 (not skipped). Its CLIP-VIDEO prints do not appear in the job log. watchOS HEVC-alpha decode is not checked; the Watch keeps PNG clips.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5994 agent","f14b39fe:L6002 agent","f14b39fe:L6014 agent"],"by":["claude-code"]} -->
+
+## F-build-2709 Video clip play function takes an elapsed: label, not at:
+A new AmikaCore test called the clip play function with `at:`, and `swift test --filter "ClipVideo|ArtPack|BodyClip"` failed with `incorrect argument label in call (have 'at:', expected 'elapsed:')` (ClipVideoTests.swift:55-57). Fixed by `sed -i 's/clip.play(at: /clip.play(elapsed: /g'` on that file. Use `elapsed:`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5737 tool","f14b39fe:L5740 agent"],"by":["claude-code"]} -->
+
+## F-tests-2706 ffmpeg here cannot encode HEVC with alpha; alive-body clip fixtures
+ffmpeg 6.1 (/usr/bin/ffmpeg) has no HEVC-alpha encoder: ffmpeg ... -pix_fmt yuva420p -alpha_quality 0.5 -tag:v hvc1 (unverified) failed with `Unrecognized option 'alpha_quality'`. So the Linux core test uses a plain 8-frame 64x64 hvc1 test-pattern file (AmikaCore/Tests/AmikaCoreTests/Fixtures/clip-video/eight-frames.mov, not art, no alpha). The HEVC-alpha file is written with AVAssetWriter in AmikaPhoneTests/ClipVideoDecoderTests.swift and decoded only on the macOS CI simulator.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5676 tool","f14b39fe:L5680 agent","f14b39fe:L5994 agent","f14b39fe:L6002 agent"],"by":["claude-code"]} -->
