@@ -24,3 +24,9 @@ Uploaded from the lead 76d87443b (batch47 + TestFlight fixes) with extension_app
 Why: TestFlight run 50423450271: EXPORT SUCCEEDED, Upload succeeded, package processing
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-10100 AliveBodyUITests' full-body accessibility audit is flaky on slow runners: no failure text, green on re-run
+testAccessibilityAuditWithHerFullBody passed in 75.8 s (batch46), 43.1 s (batch47), then on batch48 attempt 1 started and never reported, TEST EXECUTE FAILED (exit 65), no crash report; attempt 2 passed in 107.4 s. Errands touches no body view. Treat one red with no failure text as a runner flake: re-run once; a second red is real. Its duration is creeping toward whatever bound ends it; worth a look by alive-body.
+Why: Compile 50421908218 on batch48 a769a35: attempt 1 TEST EXECUTE FAILED with no case line for the audit; attempt 2 passed
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
