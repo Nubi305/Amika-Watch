@@ -70,3 +70,13 @@ Why: the reviewer must not change the worker's branch; the probe run answers whe
 Tried: a trial merge of a branch into origin/claude/epic-brown-wgr4lg in a detached worktree (`git worktree add -q --detach`), then the gate run from a copy: sed "s#^SWIFT=.*#SWIFT=<toolchain>#" .github/scripts/check_all.sh > .github/scripts/check_all_local.sh (unverified), with `amika-watch-bridge/.venv` symlinked to the main checkout's. Result: the trial merge was clean (rc=0); the gate was started in the background (ID bi44gt7du), its result not yet read. Used so the lead checkout is not touched.
 
 <!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L724 agent","c60f4510:L728 agent","c60f4510:L730 tool"],"by":["claude-code"]} -->
+
+## F-crisis-83500 Crisis backstop does not flag 'suicide bridge' alone
+'remind me to call Jo when I get to suicide bridge' is not flagged by the crisis backstop (backstop=false) and goes on to a Maps lookup. The backstop's suicide patterns (CrisisBackstop.swift) only cover phrases like 'suicide squad', 'suicide plan', 'my suicide'. This predates branch claude/v15-place-remind. Whether a place clause naming a suicide place should get the care card is for the crisis-reach owner to decide.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L847 tool","c60f4510:L876 tool"],"by":["claude-code"]} -->
+
+## F-phone-83500 Place-remind branch 013ce3c reviewed: MERGE; open SHOULDs and unmeasured device items
+Review of claude/v15-place-remind at 013ce3c: MERGE. Trial merge into origin/claude/epic-brown-wgr4lg had no conflicts; full gate exit 0 (Swift 3,741 tests in 671 suites, 1 known issue; Bridge pytest 4,333 passed, 24 skipped; evals pytest 411 passed); Compile 50519972485 green (apple, core-mac). Open SHOULDs: `start()` in AmikaPhone/Services/PhonePlaceReminders.swift returns early when no reminders are saved, before checking the switch, so with the switch off and old iOS conditions left, launch does not stop them; Maps place names (AmikaCore HandsPlaces.swift:152) are not run through the crisis backstop, so 'Kill Myself Cafe' is read back as 'You're at Kill Myself Cafe'. Not measured on a device: iOS provisional 'Always' from never-asked; whether iOS always sends a starting state after arming; the Precise-for-now prompt.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L902 tool","c60f4510:L916 agent","c60f4510:L920 agent","c60f4510:L888 tool","c60f4510:L874 tool"],"by":["claude-code"]} -->
