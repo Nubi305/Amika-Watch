@@ -193,13 +193,16 @@ struct MotionSpeechRecipeTests {
         #expect(abs(plan.stresses[0] - 4 * f) < 1e-9)
     }
 
-    @Test func aGlottalStopHoldsTheShapeAndNoShapeLastsPastTwoHundredMilliseconds() {
+    @Test func aGlottalStopHoldsTheShapeForAtMostTwoHundredMilliseconds() {
         let plan = SpeechPlanner.kokoro(text: "uh oh", tokens: ["ʌ", "ʔ", "O"], durations: [3, 3, 12],
                                         audioSeconds: nil, start: 1)
         let f = SpeechPlanner.kokoroFrame, o = SpeechPlanner.overlap
         #expect(plan.visemes.count == 2)
         #expect(abs(plan.visemes[0].end - (1 + 6 * f + o)) < 1e-9)
-        for v in plan.visemes { #expect(v.end - v.start <= SpeechPlanner.longestShape + 2 * o + 1e-9) }
+        // A hold stretches ʌ to 150 ms, under the 200 ms a hold may reach; O keeps its own 300 ms (take 2: a long
+        // vowel stays open while it sounds), overlap included.
+        #expect(plan.visemes[0].end - plan.visemes[0].start <= SpeechPlanner.longestShape + 2 * o + 1e-9)
+        #expect(abs(plan.visemes[1].end - (1 + 18 * f)) < 1e-9)
         // Neighbours overlap.
         #expect(plan.visemes[1].start < plan.visemes[0].end)
     }

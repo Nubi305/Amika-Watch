@@ -110,6 +110,8 @@ final class Live3DRuntime {
     @ObservationIgnored private var heardSeen = AliveCue.heardSerial
     /// The tone of her line now: the face her mind tagged in it (`[face:]`) as a tone cue (take 3).
     @ObservationIgnored private var tone: MotionToneCue?
+    /// Her mouth from her audio alone (a streamed sentence): MotionAudioMouth's caps, hold and rates (take 2).
+    @ObservationIgnored private var audioMouth = MotionAudioMouth()
     /// What she is doing and whether the person asked for less motion; the stage keeps these current.
     @ObservationIgnored var input = MotionInput(state: .idle)
     /// The largest of the five mouth weights set in the last frame: the clip recorder reports it.
@@ -220,7 +222,14 @@ final class Live3DRuntime {
                                           talking: nowTalking, voiceLevel: level, care: AliveCareSource.now, tone: tone)
         let frame = director.frame(at: clock, input: input)
         trace = frame.trace
-        apply(frame, mouth: voiceOnly ? Live3DSpeech.weights(VoiceMouth.shared.shape(at: Date())) : nil)
+        var mouth: [Double]?
+        if voiceOnly {
+            let heard = Live3DSpeech.vowels(VoiceMouth.shared.shape(at: Date()))
+            mouth = audioMouth.step(volume: heard.volume, vowels: heard.vowels, dt: dt)
+        } else {
+            audioMouth = MotionAudioMouth()
+        }
+        apply(frame, mouth: mouth)
         if Live3DFrameProbe.enabled { Live3DFrameProbe.recordWork(CFAbsoluteTimeGetCurrent() - started) }
     }
 

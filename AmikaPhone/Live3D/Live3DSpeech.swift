@@ -74,11 +74,11 @@ final class Live3DSpeech {
         }
     }
 
-    /// VoiceMouth's drawn mouth as the five VRM mouth weights (aa ih ou ee oh), for audio with no line.
-    static func weights(_ shape: MouthShape?) -> [Double] {
-        var w = [Double](repeating: 0, count: MotionExpression.mouth.count)
-        guard let shape else { return w }
-        let target: MotionExpression? = switch shape.mouth {
+    /// VoiceMouth's drawn mouth as loudness and a vowel, for MotionAudioMouth (audio with no line): its shape is the
+    /// one vowel it hears, its opening the loudness. Closed, smile and frown: no vowel (quiet to MotionAudioMouth).
+    static func vowels(_ shape: MouthShape?) -> (volume: Double, vowels: [MotionExpression: Double]) {
+        guard let shape else { return (0, [:]) }
+        let vowel: MotionExpression? = switch shape.mouth {
         case .a: .aa
         case .i: .ih
         case .u: .ou
@@ -86,9 +86,6 @@ final class Live3DSpeech {
         case .o: .oh
         case .closed, .smile, .frown: nil
         }
-        if let target, let k = MotionExpression.mouth.firstIndex(of: target) { w[k] = shape.open }
-        // Capped and mixed as her planned mouth is (MotionMouth): never a single shape wide open.
-        w = MotionMouth.blend(w)
-        return w
+        return (shape.open, vowel.map { [$0: 1] } ?? [:])
     }
 }

@@ -97,12 +97,13 @@ struct MotionLipSyncTests {
                                         audioSeconds: nil, start: audio)
         let samples = mouth(plan, seed: seed, planAt: 5, seconds: audio + 1.5)
         let firstSound = plan.visemes.first!.start
-        let onset = samples.first { $0.1.contains { $0 > 0.1 } }!.0
+        // Her first opening starts moving 100-300 ms before her voice (take 2: only the plan's first opening leads).
+        let onset = samples.first { $0.1.contains { $0 > 0.02 } }!.0
         let lead = firstSound - onset
-        #expect((0.1...0.3).contains(lead), "the mouth opened \(lead * 1000) ms before the sound")
-        // And it follows the sounds: at each span's middle, heard `mouthLead` later, its shape is the open one.
-        for v in plan.visemes where v.end - v.start >= 0.06 && v.weight >= 0.7 {
-            let at = (v.start + v.end) / 2 - SpeechLayer.mouthLead
+        #expect((0.1...0.3).contains(lead), "the mouth started opening \(lead * 1000) ms before the sound")
+        // And each later sound peaks on itself: at each span's middle, its shape is the open one.
+        for v in plan.visemes.dropFirst() where v.end - v.start >= 0.06 && v.weight >= 0.7 {
+            let at = (v.start + v.end) / 2
             let w = samples[Int((at * 1000).rounded())].1
             let k = MotionExpression.mouth.firstIndex(of: v.shape)!
             #expect(w[k] == w.max(), "\(v.shape) at \(at)")
@@ -115,8 +116,8 @@ struct MotionLipSyncTests {
         let tokens = ["m", "ˈ", "ɑ", "m", "ɑ"], frames = [6, 0, 6, 6, 6]
         let plan = SpeechPlanner.kokoro(text: "mama", tokens: tokens, durations: frames, audioSeconds: nil, start: 6)
         let samples = mouth(plan, seed: seed, planAt: 5, seconds: 7)
-        // The second m sounds 6.30-6.45; the mouth shows it 180 ms early.
-        let at = 6.375 - SpeechLayer.mouthLead
+        // The second m sounds 6.30-6.45: the lips are shut at its middle (take 2: each sound on its own envelope).
+        let at = 6.375
         let open = samples[Int((at * 1000).rounded())].1.max()!
         #expect(open < 0.35, "open \(open) on m")
     }
@@ -132,7 +133,8 @@ struct MotionLipSyncTests {
         #expect(!plan.visemes.contains { $0.start > pause.lowerBound + 1e-9 && $0.start < pause.upperBound - 1e-9 })
         // One stress a word, on its first vowel letter: i, e, i.
         #expect(plan.stresses.count == 3)
-        #expect(abs(plan.stresses[0] - (1 + letter)) < 1e-9)
+        // i comes after h's share of "Hi" (h 1, i 0.92: relative lengths, take 2).
+        #expect(abs(plan.stresses[0] - (1 + 2 * letter / 1.92)) < 1e-9)
         // "Hi" greets: a gesture on the first word.
         #expect(plan.gestures.first?.wordTime == 1)
         // Every shape is one of the five.

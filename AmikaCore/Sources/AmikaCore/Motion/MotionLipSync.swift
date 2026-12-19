@@ -3,8 +3,9 @@ import Foundation
 // Her 3D mouth from her voice (docs/briefs/live-3d.md step 4): a reply's SpeechPlan (mouth shapes, stressed syllables,
 // its gesture), built before the audio plays. Kokoro gives each input token's phoneme symbol and its predicted
 // duration in 25 ms frames (AmikaVoiceKit KokoroSpeech); without Kokoro, the system voice speaks and the plan is
-// estimated from the spelling at its speaking rate. MotionDirector plays the plan with the mouth leading the audio by
-// SpeechLayer.mouthLead (180 ms, inside MOTION_SPEC's 100-300 ms).
+// estimated from the spelling at its speaking rate. MotionDirector plays each sound on its own envelope (SpeechLayer:
+// rising 2d/3 before it, peaking d/2 into it), the plan's first opening SpeechLayer.mouthLead (180 ms, inside
+// MOTION_SPEC's 100-300 ms) ahead of the voice; m, b and p shut the lips over their neighbours.
 //
 // Phoneme to VRM mouth shape, through the Preston Blair set the drawn look uses (LipSyncTimings.swift, Viseme):
 //
@@ -18,8 +19,8 @@ import Foundation
 // On top, HeadTTS's timing rules (MIT; ideas and numbers only, docs/research/REPO_SWEEP_2026-12.md section 3): lip
 // shapes (ou, oh) peak at 0.9 and the rest at 0.6, so aa, ih and ee are scaled by 0.6/0.9 against the table; from
 // Kokoro, stress marks take no time of their own, ː stretches the shape before it, h, the glottal stop and
-// punctuation hold the shape before them, every shape starts 10 ms early and ends 10 ms late so neighbours overlap,
-// and none lasts more than 200 ms. MotionMouth then mixes and caps the weights (never above 0.72).
+// punctuation hold the shape before them (a hold stretches a shape to at most 200 ms; a sound keeps its own length),
+// and every shape starts 10 ms early and ends 10 ms late so neighbours overlap. MotionMouth then mixes and caps the weights (never above 0.72).
 
 public enum SpeechPlanner {
     /// Kokoro's frame: 600 samples at 24 kHz.
@@ -105,10 +106,15 @@ public enum SpeechPlanner {
         for word in text.split(whereSeparator: \.isWhitespace) {
             if !units.isEmpty { units.append(Unit(symbol: " ", start: t, end: t)) }
             let letters = word.filter(\.isLetter).lowercased()
-            // Each letter as the sound its spelling most often makes: a vowel letter opens, m b p close.
-            for c in letters {
-                units.append(Unit(symbol: String(c), start: t, end: t + letter))
-                t += letter
+            // Each letter as the sound its spelling most often makes: a vowel letter opens, m b p close. The word
+            // keeps its length at the pace; inside it, each sound takes its relative share (take 2: TalkingHead's
+            // relative durations, MIT, numbers only: s and k long, n and r short).
+            let shares = letters.map(relativeLength)
+            let total = shares.reduce(0, +)
+            for (c, share) in zip(letters, shares) {
+                let length = letter * Double(letters.count) * share / total
+                units.append(Unit(symbol: String(c), start: t, end: t + length))
+                t += length
             }
             if let last = word.last, ",;:".contains(last) {
                 units.append(Unit(symbol: String(last), start: t, end: t + commaPause))
@@ -136,6 +142,25 @@ public enum SpeechPlanner {
         return plan(text: text, units: marked, start: start, end: t)
     }
 
+    /// How long a letter's sound lasts against the others (TalkingHead's spelling estimate: aa .95, E .90, I .92,
+    /// O .96, U .95, PP 1.08, SS 1.23, TH 1, DD 1.05, FF 1, kk 1.21, nn .88, RR .88).
+    static func relativeLength(_ c: Character) -> Double {
+        switch c {
+        case "a": 0.95
+        case "e": 0.90
+        case "i", "y": 0.92
+        case "o": 0.96
+        case "u": 0.95
+        case "m", "b", "p": 1.08
+        case "s", "z", "c", "x": 1.23
+        case "t", "d": 1.05
+        case "k", "g", "q": 1.21
+        case "n": 0.88
+        case "r", "l": 0.88
+        default: 1
+        }
+    }
+
     struct Unit {
         var symbol: String
         var start: TimeInterval
@@ -147,10 +172,13 @@ public enum SpeechPlanner {
     /// its word (words are runs of letters between spaces or punctuation).
     static func plan(text: String, units: [Unit], start: TimeInterval, end: TimeInterval, kokoro: Bool = false) -> SpeechPlan {
         var visemes: [VisemeSpan] = []
+        /// Where each span's own sounds end, before any hold stretched it.
+        var sounded: [TimeInterval] = []
         var stresses: [TimeInterval] = []
         var wordTimes: [TimeInterval] = []
         /// Where phrases end (a comma or a sentence's end): a gesture holds to the end of its phrase.
         var phraseEnds: [TimeInterval] = []
+        var lips: [ClosedRange<TimeInterval>] = []
         var pendingStress = false
         var inWord = false
         for u in units {
@@ -175,18 +203,25 @@ public enum SpeechPlanner {
                 stresses.append(u.start)
                 pendingStress = false
             }
-            guard let (shape, weight) = shape(of: u.symbol) else { continue }
+            guard let (shape, weight) = shape(of: u.symbol) else {
+                if Viseme.of(u.symbol) == .mbp { lips.append(u.start...u.end) }
+                continue
+            }
             if let last = visemes.last, last.shape == shape, last.weight == weight, abs(last.end - u.start) < 1e-9 {
                 visemes[visemes.count - 1].end = u.end
+                sounded[sounded.count - 1] = u.end
             } else {
                 visemes.append(VisemeSpan(start: u.start, end: u.end, shape: shape, weight: weight))
+                sounded.append(u.end)
             }
         }
         if kokoro {
-            // At most 200 ms each, then 10 ms early and late so neighbours overlap, inside the audio.
+            // A hold stretches a shape to at most 200 ms (a sound keeps its own length: a long vowel stays open while
+            // it sounds), then 10 ms early and late so neighbours overlap, inside the audio.
             let last = max(end, start)
-            visemes = visemes.map { v in
-                VisemeSpan(start: max(start, v.start - overlap), end: min(last, min(v.end, v.start + longestShape) + overlap),
+            visemes = zip(visemes, sounded).map { v, own in
+                VisemeSpan(start: max(start, v.start - overlap),
+                           end: min(last, min(v.end, max(own, v.start + longestShape)) + overlap),
                            shape: v.shape, weight: v.weight)
             }
         }
@@ -203,7 +238,7 @@ public enum SpeechPlanner {
                                        holdUntil: phraseEnds.first { $0 > word } ?? max(end, start)))
         }
         return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures,
-                          face: tags.face ?? nil)
+                          face: tags.face ?? nil, lips: lips)
     }
 }
 
@@ -218,6 +253,7 @@ extension SpeechPlan {
         return SpeechPlan(start: start, end: start + seconds, stresses: stresses.map(at),
                           visemes: visemes.map { VisemeSpan(start: at($0.start), end: at($0.end), shape: $0.shape, weight: $0.weight) },
                           gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: at($0.wordTime),
-                                                              holdUntil: $0.holdUntil.map(at)) }, face: face)
+                                                              holdUntil: $0.holdUntil.map(at)) }, face: face,
+                          lips: lips.map { at($0.lowerBound)...at($0.upperBound) })
     }
 }
