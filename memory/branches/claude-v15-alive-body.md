@@ -380,3 +380,28 @@ ClipVideo reads every field only inside its own box (fixes the trap on an empty 
 Why: The lead's review-49 MUST/SHOULD items
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-art-2710 Hair and skirt lag behind the motion that drives them by 175-225 ms on Linux
+Cross-correlation over seeds 1-3 in AmikaCore (Linux): hair lags its head 175-183 ms and skirt lags its hips 217-225 ms. Both sit inside the 100-250 ms bar now in AliveMotionSpecTests. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6822 tool","f14b39fe:L6827 agent","f14b39fe:L6859 tool"],"by":["claude-code"]} -->
+
+## F-build-2710 A long byte-array expression in a Swift test does not type-check
+A PNG header helper written as one expression, Data([0x89, ...] + be32(13) + ...) + Data(tag.utf8) (unverified), failed on Linux at ArtPackImportTests.swift:97 with `error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions`. Fix: build `var bytes: [UInt8]` and append with `+=` on separate lines, then return `Data(bytes)`. After that the ArtPack and ClipVideo filters passed (51 tests in 8 suites).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6716 tool","f14b39fe:L6720 agent","f14b39fe:L6738 tool"],"by":["claude-code"]} -->
+
+## F-tests-2708 A refused-import check fails when an earlier import in the same store succeeded
+`refused(zip, store, before)` in ArtPackImportTests asserts the kept pack equals `before`. A successful import earlier in the same test changed the kept pack, so `aPNGTooLargeToDrawIsRefused()` recorded 5 issues, including 'the kept pack changed'. Fix: each successful import uses a store of its own, so `before` still holds for the refusals. Then the filter passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6721 tool","f14b39fe:L6731 agent","f14b39fe:L6736 agent","f14b39fe:L6737 agent"],"by":["claude-code"]} -->
+
+## F-tests-2709 The old clip-video box reader trapped on a truncated file
+Before the fix, a made-up 140-byte .mov with an empty mdhd box at its end crashed `ClipVideo` in `swift test --filter "ClipVideoTests/aMadeUp"` with `Fatal error: Index out of range` (Signal 4). Fix: each field is read only inside its own box. A fuzz test cuts and mutates the fixtures at every length and passes without a trap.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6590 tool","f14b39fe:L6575 agent","f14b39fe:L6577 tool","f14b39fe:L6622 agent"],"by":["claude-code"]} -->
+
+## F-tools-2705 A sleep chained with tail ran in this session, against the blocked-sleep notes
+sleep 60; tail -5 <task output file> (unverified) returned its output (L6857), and sleep 590; tail -3 <file> (unverified) with a 600000 ms timeout ran three times and returned output (L6892, L6896, L6901). The blocked-sleep findings (F-tools-2503, F-tools-2504) say such chains are refused, so the refusal may depend on the call's timeout or on the sleep's length; not confirmed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6857 agent","f14b39fe:L6892 agent","f14b39fe:L6896 agent","f14b39fe:L6901 agent"],"by":["claude-code"]} -->
