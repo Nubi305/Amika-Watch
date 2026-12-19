@@ -305,6 +305,11 @@ struct ErrandView: View {
                         Button(choice.label) { store.choose(choice, model: model) }
                             .accessibilityIdentifier("errandChoice")
                     }
+                    // ways-in take 6: where the iPhone is, from the session itself (never a guess).
+                    let link = WatchResilience.shared.linkStatus
+                    Label(link.line, systemImage: link.symbol)
+                        .font(.footnote).foregroundStyle(link == .notReachable ? .orange : .secondary)
+                        .accessibilityIdentifier("errandLink")
                     if let waiting = store.outbox.waitingLine {
                         Text(waiting).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("errandWaiting")
                     }

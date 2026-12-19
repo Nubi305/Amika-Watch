@@ -35,6 +35,11 @@ final class ErrandWatchUITests: XCTestCase {
         let choices = app.buttons.matching(identifier: "errandChoice")
         XCTAssertTrue(choices.firstMatch.waitForExistence(timeout: 600) || CrownScroll.reach(choices.firstMatch), "no choices")
         print("MEASURE ways-in errand needs-you choices=\(choices.count)")
+        // Take 6: the iPhone's state is said, from the session (no iPhone in this simulator: waiting, never reachable).
+        let link = app.descendants(matching: .any)["errandLink"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 600) || CrownScroll.reach(link), "no iPhone status on the Errand screen")
+        print("MEASURE ways-in errand link=\(link.label)")
+        XCTAssertNotEqual(link.label, "iPhone reachable")
         XCTAssertEqual(choices.count, 2)
         XCTAssertTrue(choices.element(boundBy: 0).label.hasPrefix("1. "), choices.element(boundBy: 0).label)
         screenshot(app, "errand-needs-you")

@@ -124,7 +124,8 @@ final class WatchViewModel {
         connectivity.onMessage = { [weak self] in self?.handle($0) }
         connectivity.onReachability = { [weak self] reachable in
             self?.iPhoneReachable = reachable
-            self?.banner = reachable ? nil : "iPhone not connected"
+            // ways-in take 6: no line on the flip itself; WatchResilience says "not connected" past the grace.
+            if reachable, self?.banner == "iPhone not connected" { self?.banner = nil }
             if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
             if reachable { ErrandStore.shared.resendWaiting() }  // ways-in: errands recorded while the iPhone was away
             if reachable { self?.askForMissedParts() }  // watch-real: her reply's parts sent while it was away
