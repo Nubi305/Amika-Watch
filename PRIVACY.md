@@ -41,7 +41,11 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
 - **Messages and calls:** when you ask her to text or call someone, she opens the Messages sheet or iOS's call
   prompt, prefilled; you send or confirm, she never does. A name is looked up in your contacts on the iPhone, only
   once iOS allows it, for that ask alone, and only under "Find people in your contacts" in what she may do (ask first
-  until you change it); no name or number is kept or logged. <!-- AmikaPhone/Services/PhoneCompose.swift; AmikaCore/Sources/AmikaCore/HandsCompose.swift -->
+  until you change it); no number is kept or logged. When more than one contact has that name, she asks which and her
+  line names them: that line stays in the Chat screen's cache on the iPhone (`chat-cache.json`: the newest 50 lines,
+  at most 7 days), like any of her lines, until it ages out or Delete All. With your Mac, a message she sends from it
+  looks the name up in the Mac's Contacts under the same switch (off: never; ask first: only for a call she asks you
+  about before it runs, whose question names who she found). <!-- AmikaPhone/Services/PhoneCompose.swift; AmikaCore/Sources/AmikaCore/HandsCompose.swift; amika-watch-bridge/bridge/hands/imessage.py -->
 - **Shortcuts:** when you ask her to run one of your shortcuts by name, and you say yes (ask first until you change
   it), she opens it in the Shortcuts app. iOS tells her nothing of what it did, and she reads no list of your
   shortcuts. <!-- AmikaPhone/Services/PhoneShortcuts.swift; AmikaCore/Sources/AmikaCore/HandsShortcuts.swift -->
@@ -56,7 +60,7 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
   numbers once. They never leave the iPhone and are not kept in her history or her memory; the line she said stays in
   the Chat screen's cache on the iPhone (`chat-cache.json`: the newest 50 lines, at most 7 days), like any of her lines. <!-- AmikaPhone/Services/PhoneHealth.swift; AmikaCore/Sources/AmikaCore/HandsHealth.swift -->
-- **Not collected:** contacts (read on the iPhone only when you ask her to text or call someone), and anything for analytics. Your calendar is read on the iPhone when you ask her about
+- **Not collected:** contacts (read only when you ask her to text or call someone, as above), and anything for analytics. Your calendar is read on the iPhone when you ask her about
   it, or, with a Mac and Calendar on, its next 1 to 3 events go to the Bridge; Amika never changes it.
   <!-- AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/day_context.py -->
 

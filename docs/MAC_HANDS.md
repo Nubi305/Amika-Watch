@@ -32,8 +32,8 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
 | Tool | AGENT.md id | Default | What it does |
 | --- | --- | --- | --- |
 | `messages_recent` | messages.read | ask first | latest conversations: who, when, unread count |
-| `messages_with` | messages.read | ask first | the last N messages with a named contact |
-| `messages_send` | messages.send | ask first, always confirmed | one message through Messages (AppleScript); the ask names the resolved contact and address; "on" still asks per message (`WARN_ON`: Settings warns) |
+| `messages_with` | messages.read | ask first | the last N messages with a named contact (a name is looked up under contacts.read too: off, never; ask first, only in a call held for their yes) |
+| `messages_send` | messages.send | ask first, always confirmed | one message through Messages (AppleScript); the ask names the resolved contact and address (looked up under contacts.read, as above); "on" still asks per message (`WARN_ON`: Settings warns) |
 | `mail_unread`, `mail_latest`, `mail_today` | mail.read | ask first | Mail.app: unread count, latest from a sender / with a subject, today's summary |
 | `mail_draft` | mail.send | on | a reply drafted and opened in Mail; nothing is sent |
 | `mail_send` | mail.send | on, always confirmed | a reply sent by Mail on the person's yes. Mail builds the reply first and its real recipients (a Reply-To included) are read off it: the ask names those addresses and the subject, says so when they aren't who wrote the mail, and the digest holds them; sending builds the reply again and refuses if the recipients changed. Every field Mail gives (sender, subject, address, body) has the separator characters taken out in the script, and a reply or list record with a forged field count is refused or skipped |

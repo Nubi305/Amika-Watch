@@ -38,6 +38,10 @@ struct HandsShortcutsTests {
             ("run shortcut named Coffee & News", "Coffee & News"),
             ("open my Log Water shortcut for me", "Log Water"),
             ("trigger my Sam's Pickup shortcut now", "Sam's Pickup"),
+            // the review of hands-more 007cc07: letters that change length when lowercased keep the name whole
+            ("run my İstanbul İzmir shortcut", "İstanbul İzmir"),
+            ("run my İstanbul shortcut", "İstanbul"),
+            ("run my Straße shortcut", "Straße"),
         ]
         for (text, name) in rows {
             #expect(Hands.intent(text) == .shortcuts, "\(text)")

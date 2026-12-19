@@ -231,13 +231,52 @@ def test_read_messages_are_untrusted_and_start_nothing(messages_home, tmp_path):
     """A message that says 'send ...' is data: the read returns it marked untrusted, and a call made on a turn that
     came from it runs no action."""
     home, db, contacts = messages_home
-    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: on\n", encoding="utf-8")
     runner = FakeRunner().on("osascript", Ran(0, "sent"))
     hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
     read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
     assert read.status == "done" and read.untrusted
     out = hands.call("messages_send", {"to": "Sam Other", "text": "x"}, voice("x" * 10, origin="message"))
     assert out.status == "refused" and runner.calls == []
+
+
+# The review of hands-more 007cc07, MUST 2: the Mac's contact lookup is gated by contacts.read too.
+
+def test_contacts_off_looks_no_name_up(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: off\n", encoding="utf-8")
+    runner = FakeRunner().on("osascript", Ran(0, "sent"))
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "error" and read.text == imessage.CONTACTS_OFF
+    send = hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice())
+    assert send.status == "error" and send.text == imessage.CONTACTS_OFF and runner.calls == []
+    # a number said out loud needs no contacts: the send is asked about as before
+    held = hands.call("messages_send", {"to": "+1 555 0100 123", "text": "hi"}, voice())
+    assert held.status == "held" and runner.calls == []
+
+
+def test_contacts_ask_first_looks_up_only_inside_an_asked_call(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")  # contacts.read: ask first (default)
+    runner = FakeRunner().on("osascript", Ran(0, "sent"))
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    # a read that runs without asking may not look a name up
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "error" and read.text == imessage.CONTACTS_ASK
+    # a send is always asked about: the ask names who she found, and nothing goes until their yes
+    out = hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice())
+    assert out.status == "held" and "Robin Test" in out.text and runner.calls == []
+    assert hands.answer(voice("yes"), out.data["hold"]).text == "Messages sent it to Robin Test."
+
+
+def test_contacts_ask_first_read_held_for_yes_looks_up_after_it(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: ask first\n", encoding="utf-8")
+    hands = build({"agent_home": tmp_path}, ctx_for(home, FakeRunner(), chat_db=db, contacts_dbs=[contacts]))
+    out = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert out.status == "held"
+    assert hands.answer(voice("yes"), out.data["hold"]).status == "done"
 
 
 # ---- Mail ----

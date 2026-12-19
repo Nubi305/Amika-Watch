@@ -477,12 +477,24 @@ final class PhoneModel {
             chat.append(ChatLine(fromAmika: false, text: ShareInbox.sharedLine(item), at: Date(), turnId: "share-" + item.id))
             guard item.kind == .photo, let photo else {
                 chat.append(ChatLine(fromAmika: true, text: ShareInbox.herLine(item), at: Date(), turnId: "share-" + item.id))
+                if ShareInbox.readsAsCrisis(item) { sharedReadsAsCrisis(item) }
                 continue
             }
             let seen = await lookAtShared(photo)
             guard !watchDoor.refusesTurns else { return }  // Delete All ran while she looked: nothing more shows
             chat.append(ChatLine(fromAmika: true, text: seen, at: Date(), turnId: "share-" + item.id))
         }
+    }
+
+    /// Shared words the phrase backstop flags (the review of hands-more 007cc07): her care follows as after a flagged
+    /// turn of theirs. A backup flag for her care (SpeaksFirstPhone.turnRead: the hold, the episode, its check-in), the
+    /// quiet hour for needs-you, and the card when it is on in Settings.
+    private func sharedReadsAsCrisis(_ item: SharedItem) {
+        SpeaksFirstPhone.turnRead(.flagged)
+        PhoneNeedsYou.shared.flagged("share-" + item.id)
+        guard let care = ShareInbox.care(item, cardEnabled: settings.crisisCard),
+              let card = CrisisCard.forReply(care, settings: settings) else { return }
+        AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
     }
 
     /// A shared photo through her Look, as the Look button sends its own photo (to their paired Mac only); with Look

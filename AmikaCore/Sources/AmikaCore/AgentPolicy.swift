@@ -56,7 +56,7 @@ public struct AgentPolicy: Sendable, Equatable {
     /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings. Shortcuts
     /// is enforced on both: each device runs its own Shortcuts.
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
-                                     "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"]
+                                     "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence", "contacts.read"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
                                        "shortcuts.run", "health.read", "contacts.read", "share.receive"]
     /// agent_policy.py `ASK_AS_OFF["phone"]`: no turn of theirs to ask in (a share arrives from another app), so "ask

@@ -710,7 +710,8 @@
    "capture.photo",
    "capture.screen",
    "capture.audio",
-   "presence"
+   "presence",
+   "contacts.read"
   ],
   "phone": [
    "reminders",

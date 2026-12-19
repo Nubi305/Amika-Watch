@@ -54,12 +54,11 @@ public enum HandsShortcuts {
             while s.hasSuffix("?") { s.removeLast() }
             guard askedOfHer.search(s.lowercased()) != nil else { return nil }
         }
-        let low = s.lowercased()
+        // The patterns are case-insensitive (HandsPattern): matched on what they said itself, so the name keeps its
+        // own letters and no range is carried from a lowercased copy ("İstanbul" changes length when lowercased).
         for pattern in compiled {
-            guard let m = pattern.search(low), let raw = m.group(1) else { continue }
-            let range = (low as NSString).range(of: raw, options: .backwards)
-            let kept = range.location == NSNotFound ? raw : (s as NSString).substring(with: range)
-            let name = kept.trimmingCharacters(in: .whitespaces)
+            guard let m = pattern.search(s), let raw = m.group(1) else { continue }
+            let name = raw.trimmingCharacters(in: .whitespaces)
             let words = name.lowercased().split(separator: " ").map(String.init)
             guard !name.isEmpty, name.count <= maxName, let first = words.first, !notAName.contains(first),
                   !notAName.contains(words.last ?? first), !words.contains("shortcut"),

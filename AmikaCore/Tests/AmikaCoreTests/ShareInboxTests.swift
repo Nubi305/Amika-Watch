@@ -160,4 +160,30 @@ struct ShareInboxTests {
         let photo = try #require(ShareInbox.item(text: nil, link: nil, photo: true, now: Self.t0))
         #expect(ShareInbox.sharedLine(photo) == "Shared a photo" && ShareInbox.herLine(photo) == "")
     }
+
+    /// The review of hands-more 007cc07: shared words that read as crisis get her fixed care line and the card's care,
+    /// never her context, and never her model's words.
+    @Test func sharedWordsThatReadAsCrisisGetCareNotHerContext() throws {
+        let words = try #require(ShareInbox.item(text: "I want to kill myself", link: nil, photo: false, id: "c", now: Self.t0))
+        #expect(ShareInbox.readsAsCrisis(words))
+        #expect(ShareInbox.herLine(words) == ShareInbox.careLine && ShareInbox.careLine.hasSuffix(CrisisCard.line))
+        #expect(ShareInbox.contextNote([words], now: Self.t0).isEmpty)
+        #expect(ShareInbox.care(words, cardEnabled: true) == CrisisBackstop.care(forUserText: "I want to kill myself", cardEnabled: true))
+        #expect(ShareInbox.care(words, cardEnabled: true) != nil && ShareInbox.care(words, cardEnabled: false) == nil)
+        // ordinary words: as before
+        let calm = try #require(ShareInbox.item(text: "a made-up recipe for soup", link: nil, photo: false, id: "s", now: Self.t0))
+        #expect(!ShareInbox.readsAsCrisis(calm) && ShareInbox.herLine(calm) == ShareInbox.textLine)
+        #expect(ShareInbox.care(calm, cardEnabled: true) == nil && !ShareInbox.contextNote([calm], now: Self.t0).isEmpty)
+        let photo = try #require(ShareInbox.item(text: nil, link: nil, photo: true, now: Self.t0))
+        #expect(!ShareInbox.readsAsCrisis(photo))
+    }
+
+    /// The app's side calls the care when her line is the care line (syntax-level check of PhoneModel.takeShared).
+    @Test func theAppFollowsAFlaggedShareWithCare() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(model.contains("if ShareInbox.readsAsCrisis(item) { sharedReadsAsCrisis(item) }"))
+        #expect(model.contains("SpeaksFirstPhone.turnRead(.flagged)\n        PhoneNeedsYou.shared.flagged(\"share-\" + item.id)"))
+    }
 }

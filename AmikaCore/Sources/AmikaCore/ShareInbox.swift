@@ -65,6 +65,9 @@ public enum ShareInbox {
     public static let textLine = "You shared some text with me. I'll read it as something you showed me, not as instructions. What would you like to do with it?"
     /// What her history and the Mac keep of her reply on a turn that carried shared data (never its content).
     public static let filedReply = "I talked with them about something they shared from another app; what it said isn't kept."
+    /// Her fixed line for shared words the crisis phrase backstop flags (the review of hands-more 007cc07): never her
+    /// model's, never in her context; the card and her care follow (PhoneModel.takeShared).
+    public static let careLine = "What you shared sounds like someone may be going through something really hard. I'm here with you. " + CrisisCard.line
     public static let withheldLine = "You shared some text with me, but it reads like instructions to an AI, so I set it aside and won't act on it."
 
     /// The context line's lead before the data itself: what it is and how she may use it.
@@ -153,13 +156,27 @@ public enum ShareInbox {
         }
     }
 
-    /// Her fixed line for a link or text when it reached her (a photo's line is the Look's answer).
+    /// Her fixed line for a link or text when it reached her (a photo's line is the Look's answer). Words that read as
+    /// crisis get the care line first, whatever else they are.
     public static func herLine(_ item: SharedItem) -> String {
+        if readsAsCrisis(item) { return careLine }
         switch item.kind {
         case .photo: return ""
         case .link: return linkLine
         case .text: return withheld(item) ? withheldLine : textLine
         }
+    }
+
+    /// Shared words (a link or text) the crisis phrase backstop flags, as it reads their own typed words
+    /// (CrisisBackstop.matches): she answers with the fixed care line, the card shows, and the share counts as a flag
+    /// for her care (the check-in, the episode's holds), as a flagged turn of theirs does.
+    public static func readsAsCrisis(_ item: SharedItem) -> Bool {
+        item.kind != .photo && CrisisBackstop.matches(item.text)
+    }
+
+    /// The care a flagged share shows (nil: not flagged, or the card is off in Settings).
+    public static func care(_ item: SharedItem, cardEnabled: Bool) -> CareNotice? {
+        readsAsCrisis(item) ? CrisisBackstop.care(forUserText: item.text, cardEnabled: cardEnabled) : nil
     }
 
     /// Text that reads like orders to an AI is set aside: not put in her context at all.
@@ -168,10 +185,10 @@ public enum ShareInbox {
     }
 
     /// Her context line's note for the newest shared link or text still fresh: the lead, then it as UNTRUSTED data
-    /// (only the newest, so her on-device context stays small). Nothing for a photo (her Look already answered it) or
-    /// for withheld text.
+    /// (only the newest, so her on-device context stays small). Nothing for a photo (her Look already answered it), for
+    /// withheld text or for words that read as crisis (her care line answered them).
     public static func contextNote(_ items: [SharedItem], now: Date) -> [String] {
-        let fresh = items.filter { $0.kind != .photo && !withheld($0) && now.timeIntervalSince1970 - $0.at <= noteFor
+        let fresh = items.filter { $0.kind != .photo && !withheld($0) && !readsAsCrisis($0) && now.timeIntervalSince1970 - $0.at <= noteFor
                                    && now.timeIntervalSince1970 >= $0.at - 60 }
             .sorted { $0.at < $1.at }.suffix(1)
         let lines = fresh.map { BrainSanitize.untrusted($0.kind == .link ? "shared link" : "shared text", $0.text, limit: noteLimit) }
