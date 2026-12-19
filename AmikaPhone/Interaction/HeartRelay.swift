@@ -278,6 +278,16 @@ enum SpeaksFirstPhone {
         guard let turn = PhoneHerMind.shared.turn else { return }
         attach(turn)
         PhoneProactive.readRung(now: now)  // what has rung is read: a new line no longer replaces it
+        // Review 52: a morning line that rang with no fresh facts speaks the day read now, never facts from before.
+        for b in MorningFresh.staleRung(book.ledger, now: now) {
+            guard let greeting = b.greeting else { continue }
+            let facts = await PhoneMorningDay.facts(ring: b.fireDate, settings: model.settings)
+            guard !PhoneIntentDoor.deleting else { return }
+            let text = MorningDay.line(greeting, facts: facts, ring: b.fireDate, timeZone: .current,
+                                       careEpisode: book.careEpisode(turn: nil, at: Date()),
+                                       fahrenheit: Locale.current.measurementSystem == .us)
+            _ = book.update { $0.rewrote(b.identifier, text: text, factsAt: Date()) }
+        }
         addToChat(await book.fileRung(now: now, turn: turn))
         #endif
     }
@@ -294,6 +304,7 @@ enum SpeaksFirstPhone {
         self.model = model
         guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), !writing else { return }
         guard UIApplication.shared.applicationState == .active, !model.streaming.isBusy, !model.phoneTurnActive else { return }
+        await refreshMornings(model: model, now: now)  // review 52: every time the app is in front, not only per write
         if let lastWrite, now.timeIntervalSince(lastWrite) < writeEvery { return }
         #if canImport(MindLlama)
         PhoneHerMind.shared.prepareIfReady()
@@ -346,14 +357,23 @@ enum SpeaksFirstPhone {
                 try? store?.markAsked(key: key)  // dropped on two days: given up
             }
             guard var text = written.text else { continue }
+            var greeting: String?
+            var factsAt: Date?
             if slot.kind == .morning {
                 // remind-me item 2: the day after her morning line (rule-built, 0 tokens to her prompt), from the
                 // tools that are on; nothing in a care episode. Checked again after the reads: a flag stops it.
-                let facts = await PhoneMorningDay.facts(ring: slot.fireDate, settings: model.settings)
-                guard !book.ledger.careHold, PhoneHerMind.shared.turn === turn else { break }
-                text = MorningDay.line(text, facts: facts, ring: slot.fireDate, timeZone: .current,
-                                       careEpisode: book.careEpisode(turn: nil, at: Date()),
-                                       fahrenheit: Locale.current.measurementSystem == .us)
+                // Review 52: only when it rings within 24 h (MorningFresh); further ahead it says her greeting only,
+                // and refreshMornings or the opening adds the day read then.
+                greeting = text
+                let read = Date()
+                if MorningFresh.addsFacts(ring: slot.fireDate, now: read) {
+                    let facts = await PhoneMorningDay.facts(ring: slot.fireDate, settings: model.settings)
+                    guard !book.ledger.careHold, PhoneHerMind.shared.turn === turn else { break }
+                    text = MorningDay.line(text, facts: facts, ring: slot.fireDate, timeZone: .current,
+                                           careEpisode: book.careEpisode(turn: nil, at: Date()),
+                                           fahrenheit: Locale.current.measurementSystem == .us)
+                    factsAt = read
+                }
             }
             // The one proactive gate (research idea #4): the window, the local day's budget, repeats, a snooze, a care
             // episode; the check-in always passes (R-2200). A held line is not booked; the plan offers it again later.
@@ -361,14 +381,44 @@ enum SpeaksFirstPhone {
                                                careEpisode: book.careEpisode(turn: nil, at: Date()))
             guard case .pass(_, let level, _) = verdict.decision else { continue }
             schedule(written.slot, text: text, raw: written.raw, hers: written.hers, now: now,
-                     about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn, level: level)
+                     about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn, level: level,
+                     greeting: greeting, factsAt: factsAt)
         }
         if !gaveWay { lastWrite = now }
         #endif
     }
 
+    /// Review 52 (stale morning facts): her morning lines that now ring within 24 h, written with her greeting only or
+    /// with facts 6 h old (MorningFresh.due), get the day read now. The notification is added again under its own id
+    /// with its own trigger and interruption level (iOS replaces it; if it does not, the one booked stays) and the
+    /// ledger's words follow. Nothing in a care episode (her line keeps its greeting) or while Delete All runs.
+    private static func refreshMornings(model: PhoneModel, now: Date) async {
+        let due = MorningFresh.due(book.ledger, now: now)
+        guard !due.isEmpty, !book.careEpisode(turn: nil, at: now), !PhoneIntentDoor.deleting else { return }
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        for b in due {
+            guard let greeting = b.greeting, let request = pending.first(where: { $0.identifier == b.identifier }),
+                  let content = request.content.mutableCopy() as? UNMutableNotificationContent else { continue }
+            let read = Date()
+            let facts = await PhoneMorningDay.facts(ring: b.fireDate, settings: model.settings)
+            guard !book.careEpisode(turn: nil, at: Date()), !PhoneIntentDoor.deleting else { return }
+            let text = MorningDay.line(greeting, facts: facts, ring: b.fireDate, timeZone: .current, careEpisode: false,
+                                       fahrenheit: Locale.current.measurementSystem == .us)
+            content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
+            let took: Bool = await withCheckedContinuation { done in
+                center.add(UNNotificationRequest(identifier: b.identifier, content: content, trigger: request.trigger)) { @Sendable error in
+                    done.resume(returning: error == nil)
+                }
+            }
+            guard !PhoneIntentDoor.deleting else { center.removePendingNotificationRequests(withIdentifiers: [b.identifier]); return }
+            if took { _ = book.update { $0.rewrote(b.identifier, text: text, factsAt: read) } }
+        }
+    }
+
     private static func schedule(_ slot: SpeaksFirstSlot, text: String, raw: String, hers: Bool, now: Date,
-                                 about: String? = nil, aboutOn: String? = nil, level: NotificationInterruption = .active) {
+                                 about: String? = nil, aboutOn: String? = nil, level: NotificationInterruption = .active,
+                                 greeting: String? = nil, factsAt: Date? = nil) {
         let content = UNMutableNotificationContent()
         content.title = "Amika"
         content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
@@ -384,7 +434,8 @@ enum SpeaksFirstPhone {
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: slot.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: hers,
-                                     threadKey: slot.thread?.key, text: text, raw: raw, about: about, aboutOn: aboutOn), now: now)
+                                     threadKey: slot.thread?.key, text: text, raw: raw, about: about, aboutOn: aboutOn,
+                                     greeting: greeting, factsAt: factsAt), now: now)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: slot.identifier, content: content, trigger: trigger)) { @Sendable _ in }
     }
 

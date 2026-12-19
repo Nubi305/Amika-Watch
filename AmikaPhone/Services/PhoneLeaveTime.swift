@@ -67,6 +67,7 @@ enum PhoneLeaveTime {
             let finder = locator ?? LocationOnce()
             locator = finder
             if let fix = await finder.fix() { here = CLLocation(latitude: fix.0, longitude: fix.1) }
+            guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races (after every await)
             if here != nil { events = calendar.events(from: now, to: now.addingTimeInterval(LeaveTime.window + 60)) }
         }
         // Review 52, MUST 2 (ruling D-65701): in a care episode (or its hold) the nudges are extras: none is booked,
@@ -74,11 +75,13 @@ enum PhoneLeaveTime {
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
         let plan = await LeaveTime.plan(events: care ? [] : events, booked: kept, now: now,
                                         eta: MapKitLeaveETA(here: here ?? CLLocation(latitude: 0, longitude: 0)), care: care)
+        guard !PhoneIntentDoor.deleting else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: plan.cancel)
         let hide = HerReminder.hidesWords(setting: UserDefaults.standard.string(forKey: HerReminder.wordsKey),
                                           iosShowsPreviews: await center.notificationSettings().showPreviewsSetting != .never,
                                           keepOffAll: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
+        guard !PhoneIntentDoor.deleting else { return }
         var booked: [LeaveNudge] = plan.kept.filter { k in !plan.book.contains { $0.key == k.key } }
         PhoneProactive.forget(plan.cancel)
         for nudge in plan.book {
@@ -87,7 +90,13 @@ enum PhoneLeaveTime {
             let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: care)
             guard case .pass(_, let level, _) = verdict.decision else { continue }
             note.interruption = level
-            if await ReminderBooking.bookWaiting(note) { booked.append(nudge) } else { PhoneProactive.forget([nudge.identifier]) }
+            let took = await ReminderBooking.bookWaiting(note)
+            if PhoneIntentDoor.deleting {
+                // Delete All began while iOS answered: this pass's bookings go, and nothing is kept (wipe() emptied it)
+                center.removePendingNotificationRequests(withIdentifiers: plan.book.map(\.identifier))
+                return
+            }
+            if took { booked.append(nudge) } else { PhoneProactive.forget([nudge.identifier]) }
         }
         kept = booked
     }

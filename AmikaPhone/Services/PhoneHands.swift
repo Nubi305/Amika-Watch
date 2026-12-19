@@ -84,12 +84,18 @@ final class PhoneHands {
     func rewritePending() async {
         let now = Date()
         for booking in ledger.items where booking.kind == .reminder && !booking.rings && booking.fireAt > now.timeIntervalSince1970 {
+            guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races
             guard let drafted = await draft(booking) else { continue }
+            guard !PhoneIntentDoor.deleting else { return }
             let (note, picture) = drafted
             let center = PhoneRewriteCenter(tag: NeedsYouNotification.tag(booking), picture: picture)
-            if case .kept = await ReminderRewrite.run(booking, note: note, center: center) {
-                AmikaLog.app.info("reminder rewrite not confirmed; the one set stays")
+            let outcome = await ReminderRewrite.run(booking, note: note, center: center)
+            if PhoneIntentDoor.deleting {
+                // Delete All began while iOS answered: whatever this pass booked goes with the rest
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.allNotificationIds)
+                return
             }
+            if case .kept = outcome { AmikaLog.app.info("reminder rewrite not confirmed; the one set stays") }
         }
     }
 

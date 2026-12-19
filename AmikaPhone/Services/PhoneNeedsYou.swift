@@ -147,11 +147,7 @@ final class PhoneNeedsYou {
         let before = list  // a value: Later that iOS does not take puts the item back as it was
         let effect = list.answer(id, answer, now: now, timeZone: .current)
         save(now: now)
-        // remind-me item 4: a reminder closed now is never asked about; an ask already booked for it goes.
-        let asksOn = HowItWent.enabled(UserDefaults.standard.object(forKey: HowItWent.switchKey) as? Bool)
-        SpeaksFirstPhone.book.cancel(HowItWent.stale(ledger: SpeaksFirstPhone.book.ledger, now: now, closed: list.closedReminder,
-                                                     on: asksOn), now: now)
-        PhoneHands.shared.stopFollowUps(closed: list.closedReminder, now: now)  // research idea #3: Done stops the nagging
+        dropAsksAndFollowUps(now: now)
         switch effect {
         case .none:
             break
@@ -193,6 +189,15 @@ final class PhoneNeedsYou {
     func closeReminder(_ id: String, now: Date = Date()) {
         refresh(now: now)
         if list.moved(id, now: now) { save(now: now) }
+        dropAsksAndFollowUps(now: now)  // review 52: closed from chat, a pending ask about it goes at once
+    }
+
+    /// remind-me item 4: a reminder closed now is never asked about; an ask already booked for it goes at once,
+    /// and its follow-ups stop (research idea #3: Done stops the nagging). Both ways a reminder closes call this.
+    private func dropAsksAndFollowUps(now: Date) {
+        let asksOn = HowItWent.enabled(UserDefaults.standard.object(forKey: HowItWent.switchKey) as? Bool)
+        SpeaksFirstPhone.book.cancel(HowItWent.stale(ledger: SpeaksFirstPhone.book.ledger, now: now, closed: list.closedReminder,
+                                                     on: asksOn), now: now)
         PhoneHands.shared.stopFollowUps(closed: list.closedReminder, now: now)
     }
 

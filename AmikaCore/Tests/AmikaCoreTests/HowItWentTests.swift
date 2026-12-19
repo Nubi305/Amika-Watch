@@ -156,6 +156,26 @@ struct HowItWentTests {
                                        macCounts: true, howItWent: ask).slots.isEmpty)
     }
 
+    @Test func herMorningLineKeepsTheLastSlotOfTheDayAndTheAskTakesOnlyWhatIsLeft() throws {
+        // Early, before her morning: one line of hers is already booked that day, so one slot is left.
+        let now = at(2027, 2, 3, 4, 0, cal)
+        let morning = try #require(SpeaksFirstPlan.nextMorning(after: now, calendar: cal, settings: settings))
+        #expect(cal.isDate(morning, inSameDayAs: now))
+        let ask = SpeaksFirstSlot(kind: .asked, fireDate: at(2027, 2, 3, 18, 10, cal), identifier: HowItWent.identifier("b1"),
+                                  thread: nil, fixed: "Did you get milk?")
+        var one = SpeaksFirstLedger()
+        one.book(SpeaksFirstBooking(identifier: "amika-first-asked-x", kind: .asked, fireDate: at(2027, 2, 3, 12, 30, cal), hers: true), now: now)
+        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: one, thread: nil,
+                                       macCounts: false, eventLines: true, howItWent: ask)
+        #expect(d.slots.contains { $0.kind == .morning && $0.fireDate == morning })
+        #expect(!d.slots.contains(ask))
+        // with the day empty, both fit: her morning first, the ask after
+        let both = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,
+                                          macCounts: false, eventLines: true, howItWent: ask)
+        #expect(both.slots.map(\.kind) == [.morning, .asked])
+        #expect(both.slots.last == ask)
+    }
+
     // MARK: closed later, and their answer
 
     func booked(_ id: String, at ring: Date, now: Date) -> SpeaksFirstLedger {
@@ -163,6 +183,19 @@ struct HowItWentTests {
         ledger.book(SpeaksFirstBooking(identifier: HowItWent.identifier(id), kind: .asked, fireDate: ring, hers: true,
                                        threadKey: HowItWent.key(id), text: "Did you get milk?"), now: now)
         return ledger
+    }
+
+    @Test func closingItFromChatTakesTheBookedAskBackAtOnce() {
+        // review 52: "push it to 8" (or Done) in her chat closes the reminder, and the ask booked for it goes then
+        let now = at(2027, 2, 3, 12, 0, cal)
+        let fired = [reminder("b1", "buy milk", rang: at(2027, 2, 3, 10, 0, cal))]
+        var list = NeedsYouList()
+        list.sync(fired: fired, approvals: nil, now: now)
+        let ledger = booked("b1", at: at(2027, 2, 3, 18, 10, cal), now: now)
+        #expect(HowItWent.stale(ledger: ledger, now: now, closed: list.closedReminder).isEmpty)
+        let moved = list.moved(NeedsYouList.reminderId(fired[0]), now: now)
+        #expect(moved)
+        #expect(HowItWent.stale(ledger: ledger, now: now, closed: list.closedReminder) == [HowItWent.identifier("b1")])
     }
 
     @Test func closingTheReminderTakesABookedAskBack() {

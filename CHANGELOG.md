@@ -51,6 +51,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   it. The new line goes under the reminder's other id and the old one is removed only once iOS confirms the new; a
   refusal or no answer in time leaves the one they set pending, as her list says. A Lock Screen Snooze before the
   time goes the same way.
+- Review 52, the rest: her "Did you …?" about a reminder is planned after her own lines, so it only takes room the
+  day still has and never her morning line's place. Closing a reminder from her chat ("done", "push it to 8") takes
+  a booked ask about it back at once. A Delete All that starts while reminders are rewritten or leave nudges are
+  planned stops that pass, and what it booked meanwhile goes. Her morning line adds the day's weather and events
+  only when it rings within 24 hours; a line booked further ahead says only her greeting, gets the day's facts
+  when the app is next open within 24 hours (and again when they are 6 hours old), and, if nothing rewrote it,
+  speaks the day as read when it is opened.
 - Not built: the snooze presets have no button yet; the Watch's own first words do not pass this gate.
 
 ### Her reminders, in her words (docs/briefs/remind-me.md, item 1)
