@@ -77,9 +77,14 @@ enum PhoneLeaveTime {
                                           iosShowsPreviews: await center.notificationSettings().showPreviewsSetting != .never,
                                           keepOffAll: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
         var booked: [LeaveNudge] = plan.kept.filter { k in !plan.book.contains { $0.key == k.key } }
+        PhoneProactive.forget(plan.cancel)
         for nudge in plan.book {
-            let note = LeaveTime.notification(nudge, timeZone: .current, hideWords: hide)
-            if await ReminderBooking.bookWaiting(note) { booked.append(nudge) }
+            var note = LeaveTime.notification(nudge, timeZone: .current, hideWords: hide)
+            // The one proactive gate: quiet hours, repeats and a snooze hold a nudge (it is not counted in the budget).
+            let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: false)
+            guard case .pass(_, let level, _) = verdict.decision else { continue }
+            note.interruption = level
+            if await ReminderBooking.bookWaiting(note) { booked.append(nudge) } else { PhoneProactive.forget([nudge.identifier]) }
         }
         kept = booked
     }

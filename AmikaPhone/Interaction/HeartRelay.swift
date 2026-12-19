@@ -253,6 +253,7 @@ enum SpeaksFirstPhone {
         #if canImport(MindLlama)
         guard let turn = PhoneHerMind.shared.turn else { return }
         attach(turn)
+        PhoneProactive.readRung(now: now)  // what has rung is read: a new line no longer replaces it
         addToChat(await book.fileRung(now: now, turn: turn))
         #endif
     }
@@ -283,7 +284,9 @@ enum SpeaksFirstPhone {
         // one they have closed since goes first.
         let needsYou = PhoneNeedsYou.shared
         let asksOn = HowItWent.enabled(UserDefaults.standard.object(forKey: HowItWent.switchKey) as? Bool)
-        book.cancel(HowItWent.stale(ledger: book.ledger, now: now, closed: needsYou.closedReminder, on: asksOn), now: now)
+        let staleAsks = HowItWent.stale(ledger: book.ledger, now: now, closed: needsYou.closedReminder, on: asksOn)
+        PhoneProactive.forget(staleAsks)
+        book.cancel(staleAsks, now: now)
         let hideWords = await PhoneHands.shared.herStyle(now: now).hideWords
         let howItWent = HowItWent.slot(fired: PhoneHands.shared.firedReminders(now: now), closed: needsYou.closedReminder,
                                        ledger: book.ledger, now: now, calendar: .current, settings: model.settings,
@@ -297,7 +300,11 @@ enum SpeaksFirstPhone {
                                               // round 4: each dated thing of theirs within 7 days books its own mornings
                                               eventDays: store.map { SpeaksFirstWriter.eventDays($0, now: now, calendar: .current) } ?? [],
                                               howItWent: howItWent)
-        if decision.cancelPending { book.cancelPending(now: now, keepingCheckIn: true) }
+        if decision.cancelPending {
+            PhoneProactive.forget(book.ledger.pending(at: now).filter { $0.kind != .checkIn }.map(\.identifier))
+            book.cancelPending(now: now, keepingCheckIn: true)
+        }
+        PhoneProactive.forget(decision.cancel)
         book.cancel(decision.cancel, now: now)  // a line an earlier build booked about their things; yields to an ask
         book.dropAsks(decision.dropAsks, now: now)
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
@@ -324,22 +331,31 @@ enum SpeaksFirstPhone {
                                        careEpisode: book.careEpisode(turn: nil, at: Date()),
                                        fahrenheit: Locale.current.measurementSystem == .us)
             }
+            // The one proactive gate (research idea #4): the window, the local day's budget, repeats, a snooze, a care
+            // episode; the check-in always passes (R-2200). A held line is not booked; the plan offers it again later.
+            let verdict = PhoneProactive.admit(ProactiveItem.speaksFirst(written.slot, text: text), settings: model.settings,
+                                               careEpisode: book.careEpisode(turn: nil, at: Date()))
+            guard case .pass(_, let level, _) = verdict.decision else { continue }
             schedule(written.slot, text: text, raw: written.raw, hers: written.hers, now: now,
-                     about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn)
+                     about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn, level: level)
         }
         if !gaveWay { lastWrite = now }
         #endif
     }
 
     private static func schedule(_ slot: SpeaksFirstSlot, text: String, raw: String, hers: Bool, now: Date,
-                                 about: String? = nil, aboutOn: String? = nil) {
+                                 about: String? = nil, aboutOn: String? = nil, level: NotificationInterruption = .active) {
         let content = UNMutableNotificationContent()
         content.title = "Amika"
         content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
         content.categoryIdentifier = SpeaksFirstPlan.categoryIdentifier
         content.threadIdentifier = SpeaksFirstPlan.threadIdentifier
         content.sound = .default
-        content.interruptionLevel = .active
+        switch level {  // from the gate: passive, active or time-sensitive by need; never critical
+        case .passive: content.interruptionLevel = .passive
+        case .active: content.interruptionLevel = .active
+        case .timeSensitive: content.interruptionLevel = .timeSensitive
+        }
         content.userInfo = ["kind": slot.kind.rawValue]
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: slot.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)

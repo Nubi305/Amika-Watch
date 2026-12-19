@@ -6,6 +6,19 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### One gate for everything she says first (docs/research/REPO_SWEEP_2026-12.md, idea #4)
+- Her morning line, follow-ups, the "Did you …?" ask and leave-time nudges all pass one gate in code before they are
+  booked. Quiet hours are start-inclusive and end-exclusive, overnight, on the local wall clock (both clock changes
+  tested): a one-shot waits for the window's end, a recurring check is skipped. Her daily budget of 2 is counted by
+  the local calendar day, not UTC (tested in Los Angeles across the UTC midnight). The same topic rests 4 hours, and
+  the same words are never said twice. A snooze (1 h, 4 h, 8 h, until 9 AM) holds her. A care episode holds every
+  line but the fixed check-in, which the gate never holds (R-2200). On a call or in the car the card stays and her
+  voice waits. A new line replaces an unread one of its kind. The iOS level comes from need: passive, active or
+  time-sensitive, never critical. Every hold has a reason code, counted with no words; Delete All clears the ledger.
+- Leave-time nudges are not counted in the budget (their time is the point) and ring plain in a care episode, as
+  the person's own reminders do. The person's own reminders, timers and alarms never pass the gate.
+- Not built: the snooze presets have no button yet; the Watch's own first words do not pass this gate.
+
 ### Her reminders, in her words (docs/briefs/remind-me.md, item 1)
 - A reminder she booked on the iPhone comes due as hers: "Amika", her line written at booking from fixed templates
   ("It's 5. You wanted to call the dentist."), and her picture when the person imported an art pack. No model runs
