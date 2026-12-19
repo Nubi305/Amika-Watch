@@ -8,6 +8,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-27 The lead's merge renumbered the week-eval notes (finding, tools, 2026-12-19)
+- D-190 Week eval bars accepted by the lead (decision, 2026-12-19)
 - F-tools-26 Sleep chained with a tail command is blocked in the foreground (finding, tools, 2026-12-04)
 - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has (finding, tools, 2026-12-04)
 - F-mac-brain-07 Final Intel run 47251226029 (c98798e): pieces of 16 hold the three first-sound bars; brain table misses, independent of (finding, mac-brain, 2026-12-04)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-63 Intel run 47238028079: crisis step 28 min inside the main job, job hit the 2-hour limit, no guard notices (finding, ci, 2026-12-04)
 - F-ci-62 Intel crisis run 47220818431: small guard 500, llama-guard3:1b ReadTimeout, granite never started (finding, ci, 2026-12-04)
 - F-ci-57 Intel run 47255258921: crisis-guard numbers for llama-guard3:1b and granite3-guardian:2b (finding, ci, 2026-12-04)
-- F-ci-56 A GitHub job that times out or is cancelled keeps neither its log nor its notice annotations (finding, ci, 2026-12-04)
-- F-ci-55 Lead run 47259536886 (3f61c9b9): the iPhone UI tests did not compile (snapshot() off the main actor); one Watch flake (finding, ci, 2026-12-04)
 
 ## Every entry
 
@@ -37,7 +37,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-007 Use the opus model
   - R-010 Do not push while a macOS run is in progress (lead's rule, as restated)
   - R-011 macOS runner jam: limits on pushes and dispatches until the lead clears it
-- `decisions.md`: 168 decisions
+- `decisions.md`: 169 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -206,6 +206,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-187 Intel Mac: no crisis guard adopted; the Bridge's crisis screening stays backstop-only there
   - D-188 Week eval: one continuing brain for seven made-up days, rules before the judge
   - D-189 Week eval: the judge's invented-name verdict counts only above the hand-label agreement bar
+  - D-190 Week eval bars accepted by the lead
 - `findings/apps.md`: 21 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -446,7 +447,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/safety.md`: 2 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
-- `findings/tools.md`: 18 findings
+- `findings/tools.md`: 19 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -465,6 +466,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-24 gh api workflow dispatch: one -f field per input
   - F-tools-25 Saving a decision after merging the lead's branch can reuse a number the lead's archived note already has
   - F-tools-26 Sleep chained with a tail command is blocked in the foreground
+  - F-tools-27 The lead's merge renumbered the week-eval notes
 - `findings/voice.md`: 9 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-voice-02 Rewriting a region of a shared Swift file by slice dropped another piece's code

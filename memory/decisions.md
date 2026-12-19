@@ -1119,3 +1119,11 @@ Why: judge agreement with 70 hand labels was 0.757 on run 47280775501 (seed 2), 
 Rejected: counting every judge verdict on undecided replies, as the first run did.
 
 <!-- librarian {"since":"2026-12-04","evidence":["86b3bfb3:L320 tool","86b3bfb3:L335 agent","86b3bfb3:L379 agent"],"by":["claude-code"]} -->
+
+## D-190 Week eval bars accepted by the lead
+Decision: the lead accepts the week eval's bars as met: each planted bad brain is caught on at least one metric on both seeds; the judge is dropped from scoring because its agreement is under 0.8; every week job finishes under 60 minutes.
+Why: the lead's cross-session message accepting the week test and the run 47288326401 results.
+Why: the merge into the lead branch stays local for now, because the lead pushes it after the current deciding run ends.
+Why no code is pushed after the merge: the lead said to push no more code, so the agent stopped and pushed nothing further.
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-19","evidence":["86b3bfb3:L540 tool","86b3bfb3:L544 agent"],"by":["claude-code"]} -->

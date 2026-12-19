@@ -102,3 +102,8 @@ Running 'sleep 240' followed by 'tail -5' on the crisis-guard log was blocked by
 <!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-04","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"],"by":["claude-code"]} -->
+
+## F-tools-27 The lead's merge renumbered the week-eval notes
+The lead merged claude/v15-week-eval as 46942369 (local, not yet pushed) and renumbered this branch's notes: `D-188` and `D-189` became `D-207` and `D-208`; `F-character-45` to `F-character-49` became `F-character-50` to F-character-54 (unverified); `F-ci-66` became `F-ci-68`. This branch's memory/ still shows the old numbers until the lead's merge is pushed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["86b3bfb3:L540 tool"],"by":["claude-code"]} -->
