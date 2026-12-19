@@ -75,6 +75,16 @@ NOT = [
     "when you get home remind me to call",
 ]
 
+# A time as well as the place (review-53): read, and she says one reminder is one or the other.
+TIMED = [
+    "remind me to call Jo at 5 when I get home",
+    "remind me tomorrow when I get to work to email Sam",
+    "when I leave work tomorrow remind me to buy bread",
+    "remind me when I get home to call Jo at 5pm",
+    "remind me in 20 minutes when I get to Zephyr Market to buy eggs",
+    "remind me on Friday when I leave the office to water the plants",
+]
+
 FOUND = "Zephyr Market"
 DISTANCE = "0.4 miles"
 ADDRESS = "12 Fernwood Lane"
@@ -89,8 +99,9 @@ def _vector(text: str) -> dict:
         out["read"] = {"not_a_place": got.not_a_place}
         return out
     ask = got.ask
-    out["read"] = {"trigger": ask.trigger, "place": ask.place, "name": ask.name, "what": ask.what, "joiner": ask.joiner}
-    if ask.what is None:
+    out["read"] = {"trigger": ask.trigger, "place": ask.place, "name": ask.name, "what": ask.what, "joiner": ask.joiner,
+                   "with_time": got.with_time}
+    if ask.what is None or got.with_time:
         return out
     out["lines"] = {
         "set": place_remind.set_line(ask),
@@ -109,8 +120,9 @@ def vectors() -> dict:
     return {
         "found": FOUND, "distance": DISTANCE, "address": ADDRESS,
         "not_a_place": place_remind.NOT_A_PLACE, "no_what": place_remind.NO_WHAT,
+        "with_time": place_remind.WITH_TIME,
         "need_anchor": {p: place_remind.need_anchor(p) for p in ("home", "work")},
-        "cases": [_vector(t) for t in ASKS + LINES + NOT],
+        "cases": [_vector(t) for t in ASKS + LINES + TIMED + NOT],
     }
 
 

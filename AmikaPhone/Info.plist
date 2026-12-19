@@ -76,6 +76,11 @@
 	<string>Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>PlaceReminders</key>
+		<string>A place reminder needs Precise Location to ring when you arrive or leave. Amika keeps no record of where you go.</string>
+	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
 	<key>CFBundleURLTypes</key>

@@ -256,6 +256,8 @@ final class PhoneHands {
             case .placeRemind(let order):
                 // place-remind: watched (PhonePlaceReminders.swift), or her line for why not (also shown in Settings).
                 if let failed = await PhonePlaceReminders.shared.set(order) { addFailed = failed }
+                // review-53: Precise Location on only for now is said after her "okay" (PlaceReminders.takeNote).
+                else if let note = PhonePlaceReminders.shared.note() { errand = .answered("\(reply.text) \(note)") }
             }
         }
         let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,

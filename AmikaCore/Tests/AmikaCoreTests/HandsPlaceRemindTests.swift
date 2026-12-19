@@ -46,8 +46,12 @@ struct HandsPlaceRemindReadTests {
                 #expect(got == .notAPlace, "\(text)")
                 continue
             }
-            guard case .ask(let ask)? = got else {
-                Issue.record("no ask for \(text)")
+            let ask: PlaceRemindAsk
+            switch got {
+            case .ask(let a)? where want["with_time"] as? Bool == false: ask = a
+            case .withTime(let a)? where want["with_time"] as? Bool == true: ask = a
+            default:
+                Issue.record("\(text): \(String(describing: got)), want \(want)")
                 continue
             }
             #expect(ask.trigger.rawValue == want["trigger"] as? String, "\(text)")
@@ -70,6 +74,7 @@ struct HandsPlaceRemindReadTests {
         }
         #expect(HandsPlaceRemind.notAPlace == v["not_a_place"] as? String)
         #expect(HandsPlaceRemind.noWhat == v["no_what"] as? String)
+        #expect(HandsPlaceRemind.withTimeLine == v["with_time"] as? String)
         let need = try #require(v["need_anchor"] as? [String: String])
         #expect(HandsPlaceRemind.needAnchor(.home) == need["home"] && HandsPlaceRemind.needAnchor(.work) == need["work"])
     }
@@ -120,6 +125,15 @@ struct HandsPlaceRemindReplyTests {
         let reply = try #require(say("remind me to buy eggs next time I'm at Zephyr Market"))
         let ask = PlaceRemindAsk(trigger: .arrive, place: .named, name: "Zephyr Market", what: "buy eggs")
         #expect(reply.actions == [.placeLookup(PlaceLookup(id: "p1", query: "Zephyr Market", ask: ask))])
+    }
+
+    /// Review-53: a time as well as the place is never dropped: she says one reminder is one or the other.
+    @Test func aTimeAndAPlaceIsSaid() throws {
+        for text in ["remind me to call Jo at 5 when I get home", "remind me tomorrow when I get to work to email Sam"] {
+            #expect(Hands.intent(text) == .placeReminder, "\(text)")
+            let reply = try #require(say(text, anchors: PlaceAnchors(home: home, work: work)))
+            #expect(reply.text == HandsPlaceRemind.withTimeLine && reply.actions.isEmpty && reply.placeWaits == nil, "\(text)")
+        }
     }
 
     @Test func notAPlaceAndNothingToRemindOf() throws {
@@ -272,13 +286,20 @@ actor FakePlaceMonitor: PlaceMonitoring {
     var calls = 0
     var isAvailable = true
     var refuses = false
+    /// Runs inside `watch`, before it returns: an event iOS sends while the condition is being armed (review-53).
+    var whileArming: (@Sendable (String) async -> Void)?
 
     func available() async -> Bool { calls += 1; return isAvailable }
     func watch(id: String, latitude: Double, longitude: Double, radius: Double) async throws {
         calls += 1
+        if let whileArming { await whileArming(id) }
         if refuses { throw CocoaError(.featureUnsupported) }
         watching[id] = radius
     }
+    func identifiers() async -> [String] { Array(watching.keys) }
+    func set(whileArming: (@Sendable (String) async -> Void)?) { self.whileArming = whileArming }
+    /// A condition iOS keeps that her book does not (a lost book's leftover).
+    func orphan(_ id: String) { watching[id] = PlaceReminders.minimumRadius }
     func stop(id: String) async {
         calls += 1
         watching[id] = nil
@@ -291,11 +312,14 @@ actor FakePlaceMonitor: PlaceMonitoring {
 actor FakePlaceAccess: PlaceAccessing {
     var now: PlaceAccess
     var answer: PlaceAccess
+    var preciseAnswer: PlaceAccess
     var asked = 0
+    var askedPrecise = 0
 
-    init(_ now: PlaceAccess, answer: PlaceAccess = .always) {
+    init(_ now: PlaceAccess, answer: PlaceAccess = .always, precise: PlaceAccess = .always) {
         self.now = now
         self.answer = answer
+        preciseAnswer = precise
     }
 
     func access() async -> PlaceAccess { now }
@@ -305,6 +329,16 @@ actor FakePlaceAccess: PlaceAccessing {
         now = answer
         return answer
     }
+    func requestPrecise() async -> PlaceAccess {
+        askedPrecise += 1
+        now = preciseAnswer
+        return preciseAnswer
+    }
+}
+
+actor Ring {
+    var fires: [PlaceFire?] = []
+    func add(_ fire: PlaceFire?) { fires.append(fire) }
 }
 
 @MainActor
@@ -314,9 +348,9 @@ final class SavedBook {
 }
 
 @MainActor
-private func reminders(_ access: PlaceAccess = .always, answer: PlaceAccess = .always, stored: Data? = nil)
-    -> (PlaceReminders, FakePlaceMonitor, FakePlaceAccess, SavedBook) {
-    let monitor = FakePlaceMonitor(), permission = FakePlaceAccess(access, answer: answer), saved = SavedBook()
+private func reminders(_ access: PlaceAccess = .always, answer: PlaceAccess = .always, precise: PlaceAccess = .always,
+                       stored: Data? = nil) -> (PlaceReminders, FakePlaceMonitor, FakePlaceAccess, SavedBook) {
+    let monitor = FakePlaceMonitor(), permission = FakePlaceAccess(access, answer: answer, precise: precise), saved = SavedBook()
     saved.data = stored
     let r = PlaceReminders(monitor: monitor, access: permission, stored: stored) { saved.data = $0; saved.writes += 1 }
     return (r, monitor, permission, saved)
@@ -337,6 +371,7 @@ struct PlaceRemindersTests {
         #expect(PlaceReminders.minimumRadius >= 150)
         #expect(await permission.asked == 0)  // already Always: not asked again
         #expect(saved.data != nil && r.watches.count == 1)
+        #expect(await r.event("a", .exited, now: t0 + 2, careEpisode: false) == nil)  // CLMonitor's first state: away
         // they arrive an hour later: her line rings once, and the watch goes
         let fire = await r.event("a", .entered, now: t0 + 3600, careEpisode: false)
         #expect(fire == PlaceFire(id: "a", title: "Amika", body: "You're home. You wanted me to remind you to call your mom."))
@@ -421,6 +456,7 @@ struct PlaceRemindersTests {
     @Test func careEpisodeRingsPlain() async {
         let (r, _, _, _) = reminders()
         _ = await r.set(order("d"), now: t0)
+        _ = await r.event("d", .exited, now: t0 + 2, careEpisode: true)  // the first state: away
         let fire = await r.event("d", .entered, now: t0 + 3600, careEpisode: true)
         #expect(fire?.body == "You're home. Reminder: call your mom.")
     }
@@ -436,22 +472,133 @@ struct PlaceRemindersTests {
         #expect(await permission.asked == 1)
     }
 
-    /// The brief: permission off. Her line, nothing watched, Settings says why.
-    @Test func permissionOff() async {
-        for (now, answer, problem) in [(PlaceAccess.denied, PlaceAccess.denied, PlaceProblem.denied),
-                                       (.restricted, .restricted, .denied),
-                                       (.notDetermined, .denied, .denied),
-                                       (.notDetermined, .whenInUse, .whenInUseOnly),
-                                       (.whenInUse, .whenInUse, .whenInUseOnly),
-                                       (.reducedAccuracy, .reducedAccuracy, .preciseOff),
-                                       (.notDetermined, .reducedAccuracy, .preciseOff)] {
-            let (r, monitor, _, saved) = reminders(now, answer: answer)
-            #expect(await r.set(order("g"), now: t0) == problem.line)
-            let watching = await monitor.watching, calls = await monitor.calls
-            #expect(watching.isEmpty && calls == 0 && r.watches.isEmpty && saved.data == nil)
-            #expect(r.problem == problem)
-            #expect(await r.status() == problem.line)
+    /// Review-53, MUST 2: an event iOS sends while the new condition is being armed finds it in the book (it is
+    /// their first state, never a ring) and never stops the new watch; a refused arming is rolled back.
+    @Test func anEventWhileArmingKeepsTheNewWatch() async {
+        let (r, monitor, _, saved) = reminders()
+        let ring = Ring()
+        await monitor.set(whileArming: { id in
+            let fire = await r.event(id, .entered, now: t0 + 1, careEpisode: false)
+            await ring.add(fire)
+        })
+        #expect(await r.set(order("race", .arrive, .named, spot: market, name: "Zephyr Market"), now: t0) == nil)
+        let watching = await monitor.watching, stopped = await monitor.stopped, rang = await ring.fires
+        #expect(Array(watching.keys) == ["race"] && stopped.isEmpty && rang == [nil])
+        #expect(r.watches.map(\.id) == ["race"] && r.watches.first?.baselined == true && r.watches.first?.insideAtStart == true)
+        // armed while they were there: it rings only after they leave and come back
+        await monitor.set(whileArming: nil)
+        #expect(await r.event("race", .exited, now: t0 + 600, careEpisode: false) == nil)
+        #expect(await r.event("race", .entered, now: t0 + 900, careEpisode: false)?.id == "race")
+        // refused: rolled back, nothing kept or watched
+        await monitor.set(refuses: true)
+        #expect(await r.set(order("no"), now: t0) == PlaceProblem.unavailable.line)
+        let after = await monitor.watching
+        #expect(after.isEmpty && r.watches.isEmpty)
+        let reloaded = PlaceReminders(monitor: FakePlaceMonitor(), access: FakePlaceAccess(.always), stored: saved.data) { _ in }
+        #expect(reloaded.watches.isEmpty)
+    }
+
+    /// Review-53, MUST 3: the first state is the first event after arming, whatever its time: set at the store, the
+    /// first "inside" comes 90 s later, nothing rings.
+    @Test func theFirstStateIsNeverJudgedByTheClock() async {
+        let (r, _, _, _) = reminders()
+        _ = await r.set(order("z", .arrive, .named, spot: market, name: "Zephyr Market"), now: t0)
+        #expect(await r.event("z", .entered, now: t0 + 90, careEpisode: false) == nil)
+        #expect(await r.event("z", .entered, now: t0 + 400, careEpisode: false) == nil)
+        #expect(r.watches.count == 1)
+        // set away from work: the first state (away) comes an hour later, then they arrive
+        _ = await r.set(order("w", .arrive, .work, spot: work), now: t0)
+        #expect(await r.event("w", .exited, now: t0 + 3600, careEpisode: false) == nil)
+        #expect(await r.event("w", .entered, now: t0 + 3700, careEpisode: false)?.id == "w")
+    }
+
+    /// Review-53, MUST 4: places.remind off stops every watch, iOS's leftovers too, and drops the reminders; home
+    /// and work stay; nothing rings after.
+    @Test func turningItOffStopsEveryWatch() async {
+        let (r, monitor, _, saved) = reminders()
+        r.setAnchor(.home, home)
+        _ = await r.set(order("o1"), now: t0)
+        _ = await r.set(order("o2", .leave, .work, spot: work), now: t0)
+        await monitor.orphan("lost")
+        await r.turnedOff()
+        let watching = await monitor.watching, stopped = await monitor.stopped
+        #expect(watching.isEmpty && Set(stopped) == ["o1", "o2", "lost"])
+        #expect(r.watches.isEmpty && r.anchors.home == home)
+        let reloaded = PlaceReminders(monitor: FakePlaceMonitor(), access: FakePlaceAccess(.always), stored: saved.data) { _ in }
+        #expect(reloaded.watches.isEmpty && reloaded.anchors.home == home)
+        #expect(await r.event("o1", .entered, now: t0 + 9000, careEpisode: false) == nil)
+    }
+
+    /// Review-53, SHOULD: Delete All stops what iOS watches for the app, kept or not: a lost book leaves no orphan
+    /// counting toward the limit.
+    @Test func deleteAllStopsOrphansToo() async {
+        let (r, monitor, _, _) = reminders()
+        _ = await r.set(order("k1"), now: t0)
+        await monitor.orphan("lost1")
+        await monitor.orphan("lost2")
+        await r.deleteAll()
+        let watching = await monitor.watching
+        #expect(watching.isEmpty)
+    }
+
+    /// Review-53, SHOULD: an unmonitored place is said, in her words, and shown in Settings.
+    @Test func unmonitoredIsSaid() async {
+        let (r, _, _, _) = reminders()
+        #expect(PlaceDiagnostic.problem([.unmonitored]) == .unavailable)
+        #expect(r.diagnosed([.unmonitored]) == PlaceProblem.unavailable.line)
+        #expect(await r.status() == PlaceProblem.unavailable.line)
+    }
+
+    /// Review-53, MUST 1: every permission state, with fakes. (now, "Always" answered, Precise answered) -> her line
+    /// (nil: watched), how often each was asked, and the note said after. Off: her line, nothing watched.
+    @Test func everyPermissionState() async {
+        typealias Row = (now: PlaceAccess, always: PlaceAccess, precise: PlaceAccess, problem: PlaceProblem?,
+                         asked: Int, askedPrecise: Int, note: PlaceProblem?)
+        let rows: [Row] = [
+            (.always, .always, .always, nil, 0, 0, nil),
+            (.denied, .always, .always, .denied, 0, 0, nil),
+            (.restricted, .always, .always, .denied, 0, 0, nil),
+            (.notDetermined, .denied, .always, .denied, 1, 0, nil),
+            (.notDetermined, .always, .always, nil, 1, 0, nil),
+            (.notDetermined, .whenInUse, .always, .whenInUseOnly, 1, 0, nil),  // iOS's one prompt was that one
+            // their weather or places asked "While Using" first (LocationOnce): the one upgrade is asked now
+            (.whenInUse, .always, .always, nil, 1, 0, nil),
+            (.whenInUse, .whenInUse, .always, .whenInUseOnly, 1, 0, nil),
+            // approximate (the app's default): Precise for now, then "Always" if still "While Using"
+            (.reducedAccuracy, .always, .always, nil, 0, 1, .preciseForNow),
+            (.reducedAccuracy, .always, .reducedAccuracy, .preciseOff, 0, 1, nil),
+            (.reducedAccuracy, .always, .whenInUse, nil, 1, 1, .preciseForNow),
+            (.reducedAccuracy, .whenInUse, .whenInUse, .whenInUseOnly, 1, 1, .preciseForNow),
+            (.notDetermined, .reducedAccuracy, .always, nil, 1, 1, .preciseForNow),
+        ]
+        for row in rows {
+            let (r, monitor, permission, _) = reminders(row.now, answer: row.always, precise: row.precise)
+            let said = await r.set(order("g"), now: t0)
+            let asked = await permission.asked, askedPrecise = await permission.askedPrecise
+            let watching = await monitor.watching
+            #expect(said == row.problem?.line, "\(row)")
+            #expect(asked == row.asked && askedPrecise == row.askedPrecise, "\(row)")
+            #expect(r.takeNote() == (row.problem == nil ? row.note?.line : nil), "\(row)")
+            #expect(r.takeNote() == nil)  // said once
+            if let problem = row.problem {
+                #expect(watching.isEmpty && r.watches.isEmpty && r.problem == problem, "\(row)")
+                #expect(await r.status() == problem.line, "\(row)")
+            } else {
+                #expect(Array(watching.keys) == ["g"] && r.watches.count == 1, "\(row)")
+            }
         }
+    }
+
+    /// The upgrade from "While Using" is asked once, ever (iOS shows it once), across launches.
+    @Test func theUpgradeIsAskedOnceEver() async {
+        let (r, _, permission, saved) = reminders(.whenInUse, answer: .whenInUse)
+        #expect(await r.set(order("u1"), now: t0) == PlaceProblem.whenInUseOnly.line)
+        #expect(await r.set(order("u2"), now: t0) == PlaceProblem.whenInUseOnly.line)
+        #expect(await permission.asked == 1)
+        let again = FakePlaceAccess(.whenInUse, answer: .whenInUse)
+        let reloaded = PlaceReminders(monitor: FakePlaceMonitor(), access: again, stored: saved.data) { _ in }
+        _ = await reloaded.set(order("u3"), now: t0)
+        #expect(await again.asked == 0)
     }
 
     /// Precise Location turned off after a place was set: Settings says why it cannot ring.
@@ -530,6 +677,27 @@ struct PlaceRemindersTests {
         #expect(phone.contains("guard PhoneSoul.policy().gate(\"places.remind\") != .refuse else { return }"))
         #expect(phone.contains("PhonePrivateFiles.file(PrivateFiles.placeReminders).remove()"))
         #expect(try source("AmikaPhone/Intents/PlaceRemindIntent.swift").contains("PhonePlaceReminders.shared.imHere(place, leaving: leaving)"))
+        // review-53: the note after her okay; off stops every watch (Settings, launch, a late event); iOS states the
+        // first state (nothing assumed); the Always upgrade from While Using; Precise for now, with Info.plist's key.
+        #expect(hands.contains("else if let note = PhonePlaceReminders.shared.note() { errand = .answered(\"\\(reply.text) \\(note)\") }"))
+        #expect(try source("AmikaPhone/Services/PhoneSoul.swift").contains(
+            "if id == \"places.remind\", policy.gate(id) == .refuse { Task { @MainActor in await PhonePlaceReminders.shared.turnedOff() } }"))
+        for line in ["if Self.off { Task { await turnedOff() }; return }",
+                     "if Self.off { await turnedOff(); return }",
+                     "await core.turnedOff()",
+                     "await get().add(condition, identifier: id)\n",
+                     "if event.state == .unmonitored { flags.insert(.unmonitored) }",
+                     "guard status == .notDetermined || status == .authorizedWhenInUse else { return await access() }",
+                     "requestTemporaryFullAccuracyAuthorization(withPurposeKey: Self.purposeKey)",
+                     "static let purposeKey = \"PlaceReminders\""] {
+            #expect(phone.contains(line), "PhonePlaceReminders: \(line)")
+        }
+        #expect(!phone.contains("assuming:"))
+        let plist = try source("AmikaPhone/Info.plist")
+        #expect(plist.contains("<key>NSLocationTemporaryUsageDescriptionDictionary</key>\n\t<dict>\n\t\t<key>PlaceReminders</key>"))
+        let privacy = try source("PRIVACY.md")
+        #expect(privacy.contains("stops every watch at once and drops the place reminders"))
+        #expect(privacy.contains("the app does not open\n  iOS's place monitor at launch"))
     }
 
     /// The brief: Delete All. Every watch stops, home and work go, the file goes.

@@ -59,6 +59,14 @@ _ORDER_AT_START = re.compile(_LEAD + _ORDER + r"\b", re.I)
 ORDER_AFTER = r"[,\s]+(?:(?:please|amika)[,\s]+)*(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?" + _ORDER + r"\b"
 _ORDER_AFTER = re.compile(ORDER_AFTER, re.I)
 _JOINED = re.compile(r"^(to|about)\s+(.+)$", re.I)
+# A time as well as the place ("at 5", "tomorrow", "on Friday", "in 20 minutes"): one reminder is one or the other,
+# and she says so (`WITH_TIME`) rather than drop the time. "today", "tonight", "later" stay day words (`_TAIL`).
+TIME = (r"\b(?:at\s+\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.|o'clock))?|at\s+(?:noon|midnight)|tomorrow"
+        r"|this\s+(?:morning|afternoon|evening)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+        r"|in\s+(?:a|an|\d+)\s+(?:minutes?|hours?|days?))(?![\w])")
+_TIME = re.compile(TIME, re.I)
+_TIME_END = re.compile(r"(?:[,\s]+" + TIME + r")+$", re.I)
+_TIME_WHOLE = re.compile(r"^(?:" + TIME + r"[,\s]*)+$", re.I)
 
 # Not a place to go: "when I get to sleep", "when I get to know her", "when I get to the end of it".
 _TALK = re.compile(r"^(?:sleep|bed|know|be|see|the point|the end|the bottom|grips|heaven|the other side|work on|go|do"
@@ -82,6 +90,7 @@ class PlaceRemindRead(BaseModel):
     "there"): she says she knows home, work, or a place she can find."""
     ask: Optional[PlaceRemindAsk] = None
     not_a_place: bool = False
+    with_time: bool = False  # a time as well as the place: she says one reminder is one or the other
 
 
 def said(text: str) -> str:
@@ -95,8 +104,9 @@ def said(text: str) -> str:
 
 
 def place_clause(fragment: str) -> Optional[tuple[str, str, Optional[str]]]:
-    """(trigger, place, name) when the fragment is one place clause, whole; None otherwise."""
-    frag = fragment.strip(" ,")
+    """(trigger, place, name) when the fragment is one place clause, whole; None otherwise. A time at its end
+    ("when I leave work tomorrow") is not part of the place (`read` marks it `with_time`)."""
+    frag = _TIME_END.sub("", fragment.strip(" ,"))
     for regex, trigger, place in _COMPILED:
         m = regex.match(frag)
         if not m:
@@ -151,18 +161,21 @@ def read(text: str) -> Optional[PlaceRemindRead]:
                 continue
             what, joiner = _what(rest[:start])
             if what == "":
-                return None
-            return _ask(clause, what, joiner)
-        # "remind me when I get home to call Jo": the place clause first, then " to ..." or " about ...".
-        if starts[0] == 0:
-            for m in re.finditer(r"[,\s]+(?=(?:to|about)\s)", rest):
-                clause = place_clause(re.sub(r"^for\s+", "", rest[: m.start()], flags=re.I))
+                break  # not "to ..." first: the place clause may come first (below)
+            return _timed(_ask(clause, what, joiner), s)
+        # "remind me when I get home to call Jo": the place clause first, then " to ..." or " about ...";
+        # "remind me tomorrow when I get to work to email Sam": a time before it.
+        lead = rest[: starts[0]]
+        if starts[0] == 0 or _TIME_WHOLE.match(lead):
+            clause_part = rest[starts[0]:]
+            for m in re.finditer(r"[,\s]+(?=(?:to|about)\s)", clause_part):
+                clause = place_clause(re.sub(r"^for\s+", "", clause_part[: m.start()], flags=re.I))
                 if clause is None:
                     continue
-                what, joiner = _what(rest[m.end():])
+                what, joiner = _what(clause_part[m.end():])
                 if not what:
                     return None
-                return _ask(clause, what, joiner)
+                return _timed(_ask(clause, what, joiner), s)
         return None
     # "When I get home, remind me to call Jo."
     first = _WHEN_START.match(s)
@@ -175,8 +188,15 @@ def read(text: str) -> Optional[PlaceRemindRead]:
         what, joiner = _what(s[m.end():])
         if what == "":
             return None
-        return _ask(clause, what, joiner)
+        return _timed(_ask(clause, what, joiner), s)
     return None
+
+
+def _timed(read: Optional[PlaceRemindRead], words: str) -> Optional[PlaceRemindRead]:
+    """The read, marked `with_time` when their words name a time too."""
+    if read is not None and read.ask is not None and _TIME.search(words):
+        read.with_time = True
+    return read
 
 
 def asks(text: str) -> bool:
@@ -188,6 +208,8 @@ def asks(text: str) -> bool:
 NOT_A_PLACE = ("I can remind you at home, at work, or at a place I can find on the map. "
                "Tell me the place's name or address.")
 NO_WHAT = "What should I remind you of? Say it like this: remind me to call Jo when I get home."
+WITH_TIME = ("I can remind you at a time or at a place, but not both in one reminder yet. Say one of them: "
+             "remind me to call Jo at 5, or remind me to call Jo when I get home.")
 
 
 def _you(what: str) -> str:

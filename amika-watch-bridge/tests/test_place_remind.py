@@ -72,3 +72,15 @@ def test_vectors_are_current():
     run = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_place_remind_vectors.py"), "--check"],
                          capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_a_time_as_well_as_the_place_is_read_and_said():
+    # review-53: the time is never dropped, and "tomorrow when I get to work" is not left to nothing
+    for text in ["remind me to call Jo at 5 when I get home", "remind me tomorrow when I get to work to email Sam",
+                 "when I leave work tomorrow remind me to buy bread"]:
+        got = place_remind.read(text)
+        assert got is not None and got.with_time and got.ask is not None, text
+    got = place_remind.read("when I leave work tomorrow remind me to buy bread")
+    assert got.ask.place == "work" and got.ask.what == "buy bread"
+    assert not place_remind.read("remind me about the package when I get home tonight").with_time
+    assert "not both" in place_remind.WITH_TIME

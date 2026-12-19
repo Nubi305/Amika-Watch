@@ -115,3 +115,8 @@ Why: the failing test output "everyPermissionState() recorded an issue ... Expec
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1574 tool","28e86897:L1585 tool","28e86897:L1625 tool","28e86897:L1632 agent","28e86897:L1638 agent"],"by":["claude-code"]} -->
+
+## D-3910 Reduced-accuracy default kept; Precise asked only for place reminders, for now
+review-53 MUST 1: NSLocationDefaultAccuracyReduced stays true app-wide. Weather and places nearby need only ~1 km (the Open-Meteo rounding in NSLocationWhenInUseUsageDescription). A place reminder asks iOS's temporary full accuracy (purpose key PlaceReminders in NSLocationTemporaryUsageDescriptionDictionary) and says once, after her okay, where to keep Precise on in Settings (PlaceProblem.preciseForNow). Always: asked at the first place reminder from notDetermined, or once as the When-In-Use upgrade (PlaceBook.alwaysAsked).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

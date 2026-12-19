@@ -144,6 +144,13 @@ public enum HandsPlaceRemind {
     static let orderAfter = HandsPattern(orderAfterPattern)
     static let joined = HandsPattern(#"^(to|about)\s+(.+)$"#)
     static let forLead = HandsPattern(#"^for\s+"#)
+    /// place_remind.py `TIME`: a time as well as the place; she says one reminder is one or the other (`withTime`).
+    static let time = #"\b(?:at\s+\d{1,2}(?::\d{2})?(?:\s*(?:am|pm|a\.m\.|p\.m\.|o'clock))?|at\s+(?:noon|midnight)|tomorrow"#
+        + #"|this\s+(?:morning|afternoon|evening)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"#
+        + #"|in\s+(?:a|an|\d+)\s+(?:minutes?|hours?|days?))(?![\w])"#
+    static let timeAny = HandsPattern(time)
+    static let timeEnd = HandsPattern(#"(?:[,\s]+"# + time + ")+$")
+    static let timeWhole = HandsPattern("^(?:" + time + #"[,\s]*)+$"#)
     static let whatSplit = HandsPattern(#"[,\s]+(?=(?:to|about)\s)"#)
     /// Not a place to go: "when I get to sleep", "when I get to know her", "when I get to the end of it".
     static let talk = HandsPattern(#"^(?:sleep|bed|know|be|see|the point|the end|the bottom|grips|heaven|the other side|work on|go|do"#
@@ -155,6 +162,7 @@ public enum HandsPlaceRemind {
         (patterns.map(\.0) + [whenStartPattern, lead + order + #"\b"#, orderAfterPattern, #"^(to|about)\s+(.+)$"#,
                               #"[,\s]+(?=(?:to|about)\s)"#]).allSatisfy(HandsPattern.compiles)
             && talk.regex != nil && unknown.regex != nil && tailEnd.regex != nil
+            && timeAny.regex != nil && timeEnd.regex != nil && timeWhole.regex != nil
     }
 
     /// What place_remind.py `read` gives.
@@ -162,6 +170,8 @@ public enum HandsPlaceRemind {
         case ask(PlaceRemindAsk)
         /// A place of theirs she does not know ("my mom's"), or one she cannot tell ("there").
         case notAPlace
+        /// A time as well as the place (place_remind.py `with_time`): she says one reminder is one or the other.
+        case withTime(PlaceRemindAsk)
     }
 
     /// place_remind.py `said`: marks straightened, one space, no end punctuation, their case kept.
@@ -189,7 +199,7 @@ public enum HandsPlaceRemind {
 
     /// place_remind.py `place_clause`: (trigger, place, name) when the fragment is one place clause, whole.
     static func placeClause(_ fragment: String) -> (PlaceRemindAsk.Trigger, PlaceRemindAsk.Place, String?)? {
-        let frag = strip(fragment)
+        let frag = timeEnd.sub("", strip(fragment))
         for (pattern, trigger, place) in compiled {
             guard let m = pattern.search(frag) else { continue }
             guard place == .named else { return (trigger, place, nil) }
@@ -230,16 +240,18 @@ public enum HandsPlaceRemind {
             for start in starts {
                 guard let clause = placeClause(forLead.sub("", sub(rest, from: start))) else { continue }
                 let (found, joiner) = what(sub(rest, to: start))
-                if found == "" { return nil }
-                return ask(clause, found, joiner)
+                if found == "" { break }  // not "to ..." first: the place clause may come first (below)
+                return timed(ask(clause, found, joiner), s)
             }
-            // "remind me when I get home to call Jo": the place clause first, then " to ..." or " about ...".
-            if starts[0] == 0 {
-                for r in all(whatSplit, rest) {
-                    guard let clause = placeClause(forLead.sub("", sub(rest, to: r.location))) else { continue }
-                    let (found, joiner) = what(sub(rest, from: r.location + r.length))
+            // "remind me when I get home to call Jo": the place clause first, then " to ..." or " about ...";
+            // "remind me tomorrow when I get to work to email Sam": a time before it.
+            if starts[0] == 0 || timeWhole.matches(sub(rest, to: starts[0])) {
+                let clausePart = sub(rest, from: starts[0])
+                for r in all(whatSplit, clausePart) {
+                    guard let clause = placeClause(forLead.sub("", sub(clausePart, to: r.location))) else { continue }
+                    let (found, joiner) = what(sub(clausePart, from: r.location + r.length))
                     guard let found, !found.isEmpty else { return nil }
-                    return ask(clause, found, joiner)
+                    return timed(ask(clause, found, joiner), s)
                 }
             }
             return nil
@@ -250,9 +262,15 @@ public enum HandsPlaceRemind {
             guard let clause = placeClause(sub(s, to: r.location)) else { continue }
             let (found, joiner) = what(sub(s, from: r.location + r.length))
             if found == "" { return nil }
-            return ask(clause, found, joiner)
+            return timed(ask(clause, found, joiner), s)
         }
         return nil
+    }
+
+    /// place_remind.py `_timed`: the read, `withTime` when their words name a time too.
+    static func timed(_ read: Read?, _ words: String) -> Read? {
+        guard case .ask(let a)? = read, timeAny.search(words) != nil else { return read }
+        return .withTime(a)
     }
 
     public static func asks(_ text: String) -> Bool { read(text) != nil }
@@ -260,6 +278,7 @@ public enum HandsPlaceRemind {
     // MARK: her lines (place_remind.py, the same words)
 
     public static let notAPlace = "I can remind you at home, at work, or at a place I can find on the map. Tell me the place's name or address."
+    public static let withTimeLine = "I can remind you at a time or at a place, but not both in one reminder yet. Say one of them: remind me to call Jo at 5, or remind me to call Jo when I get home."
     public static let noWhat = "What should I remind you of? Say it like this: remind me to call Jo when I get home."
     public static let droppedLine = "Okay, I didn't set it."
     public static func notFound(_ query: String) -> String {
@@ -336,6 +355,7 @@ public enum HandsPlaceRemind {
         switch read(text) {
         case nil: return nil
         case .notAPlace?: return HandsReply(text: notAPlace)
+        case .withTime?: return HandsReply(text: withTimeLine)
         case .ask(let ask)?:
             guard ask.what != nil else { return HandsReply(text: noWhat) }
             if ask.place == .named {

@@ -4,6 +4,7 @@
  "address": "12 Fernwood Lane",
  "not_a_place": "I can remind you at home, at work, or at a place I can find on the map. Tell me the place's name or address.",
  "no_what": "What should I remind you of? Say it like this: remind me to call Jo when I get home.",
+ "with_time": "I can remind you at a time or at a place, but not both in one reminder yet. Say one of them: remind me to call Jo at 5, or remind me to call Jo when I get home.",
  "need_anchor": {
   "home": "I don't know where home is yet. What's the address? You can also set it in Settings.",
   "work": "I don't know where work is yet. What's the address? You can also set it in Settings."
@@ -16,7 +17,8 @@
     "place": "home",
     "name": null,
     "what": "call my mom",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get home, I'll remind you to call your mom.",
@@ -36,7 +38,8 @@
     "place": "work",
     "name": null,
     "what": "take out the trash",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you leave work, I'll remind you to take out the trash.",
@@ -56,7 +59,8 @@
     "place": "named",
     "name": "the store",
     "what": "buy milk",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to the store, I'll remind you to buy milk.",
@@ -76,7 +80,8 @@
     "place": "work",
     "name": null,
     "what": "email Sam",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to work, I'll remind you to email Sam.",
@@ -96,7 +101,8 @@
     "place": "home",
     "name": null,
     "what": "water the plants",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get home, I'll remind you to water the plants.",
@@ -116,7 +122,8 @@
     "place": "home",
     "name": null,
     "what": "the package",
-    "joiner": "about"
+    "joiner": "about",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get home, I'll remind you about the package.",
@@ -136,7 +143,8 @@
     "place": "work",
     "name": null,
     "what": "grab coffee",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to work, I'll remind you to grab coffee.",
@@ -156,7 +164,8 @@
     "place": "named",
     "name": "the post office",
     "what": "buy stamps",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to the post office, I'll remind you to buy stamps.",
@@ -176,7 +185,8 @@
     "place": "named",
     "name": "Zephyr Market",
     "what": "buy eggs",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to Zephyr Market, I'll remind you to buy eggs.",
@@ -196,7 +206,8 @@
     "place": "named",
     "name": "the gym",
     "what": "stretch",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you leave the gym, I'll remind you to stretch.",
@@ -216,7 +227,8 @@
     "place": "home",
     "name": null,
     "what": "lock up",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you leave home, I'll remind you to lock up.",
@@ -236,7 +248,8 @@
     "place": "home",
     "name": null,
     "what": "feed Biscuit",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get home, I'll remind you to feed Biscuit.",
@@ -256,7 +269,8 @@
     "place": "named",
     "name": "Quillfield Library",
     "what": "drop off the library books",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to Quillfield Library, I'll remind you to drop off the library books.",
@@ -276,7 +290,8 @@
     "place": "named",
     "name": "Main Street Cleaners",
     "what": "pick up the dry cleaning",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to Main Street Cleaners, I'll remind you to pick up the dry cleaning.",
@@ -296,7 +311,8 @@
     "place": "work",
     "name": null,
     "what": "call the plumber",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to work, I'll remind you to call the plumber.",
@@ -316,7 +332,8 @@
     "place": "work",
     "name": null,
     "what": "charge my laptop",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you leave work, I'll remind you to charge your laptop.",
@@ -336,7 +353,8 @@
     "place": "named",
     "name": "Larkspur Station",
     "what": "text Jo",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to Larkspur Station, I'll remind you to text Jo.",
@@ -356,7 +374,8 @@
     "place": "home",
     "name": null,
     "what": "take my vitamins",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get home, I'll remind you to take your vitamins.",
@@ -376,7 +395,8 @@
     "place": "home",
     "name": null,
     "what": "return the drill",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you leave home, I'll remind you to return the drill.",
@@ -396,7 +416,8 @@
     "place": "work",
     "name": null,
     "what": "check the mail",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to work, I'll remind you to check the mail.",
@@ -416,7 +437,8 @@
     "place": "home",
     "name": null,
     "what": "put the bins out",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get home, I'll remind you to put the bins out.",
@@ -436,7 +458,8 @@
     "place": "named",
     "name": "Hollowmere Hardware",
     "what": "buy batteries",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to Hollowmere Hardware, I'll remind you to buy batteries.",
@@ -456,7 +479,8 @@
     "place": "home",
     "name": null,
     "what": "grab the umbrella",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you leave home, I'll remind you to grab the umbrella.",
@@ -476,7 +500,8 @@
     "place": "named",
     "name": "12 Fernwood Lane",
     "what": "ask about the refund",
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to 12 Fernwood Lane, I'll remind you to ask about the refund.",
@@ -496,7 +521,8 @@
     "place": "work",
     "name": null,
     "what": "the parking permit",
-    "joiner": "about"
+    "joiner": "about",
+    "with_time": false
    },
    "lines": {
     "set": "Okay. When you get to work, I'll remind you about the parking permit.",
@@ -516,7 +542,8 @@
     "place": "home",
     "name": null,
     "what": null,
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
    }
   },
   {
@@ -544,7 +571,74 @@
     "place": "work",
     "name": null,
     "what": null,
-    "joiner": "to"
+    "joiner": "to",
+    "with_time": false
+   }
+  },
+  {
+   "text": "remind me to call Jo at 5 when I get home",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "call Jo at 5",
+    "joiner": "to",
+    "with_time": true
+   }
+  },
+  {
+   "text": "remind me tomorrow when I get to work to email Sam",
+   "read": {
+    "trigger": "arrive",
+    "place": "work",
+    "name": null,
+    "what": "email Sam",
+    "joiner": "to",
+    "with_time": true
+   }
+  },
+  {
+   "text": "when I leave work tomorrow remind me to buy bread",
+   "read": {
+    "trigger": "leave",
+    "place": "work",
+    "name": null,
+    "what": "buy bread",
+    "joiner": "to",
+    "with_time": true
+   }
+  },
+  {
+   "text": "remind me when I get home to call Jo at 5pm",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "call Jo at 5pm",
+    "joiner": "to",
+    "with_time": true
+   }
+  },
+  {
+   "text": "remind me in 20 minutes when I get to Zephyr Market to buy eggs",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "Zephyr Market",
+    "what": "buy eggs",
+    "joiner": "to",
+    "with_time": true
+   }
+  },
+  {
+   "text": "remind me on Friday when I leave the office to water the plants",
+   "read": {
+    "trigger": "leave",
+    "place": "work",
+    "name": null,
+    "what": "water the plants",
+    "joiner": "to",
+    "with_time": true
    }
   },
   {

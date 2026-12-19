@@ -7,7 +7,9 @@
 // Privacy (D-009): no location history. Only the places she was asked to watch, home and work, in a private file out
 // of backups (PrivateFiles.placeReminders). Nothing leaves the iPhone but a named place's Maps search (its words and
 // the area, as Apple Maps sends). AGENT.md's places.remind off: nothing is looked up, set or asked of iOS (AgentHands
-// gates the hands before `lookup` or `set`), and a watch that still rings is not rung. Delete All stops every watch.
+// gates the hands before `lookup` or `set`); turning it off stops every watch iOS keeps for the app and drops the
+// reminders (home and work stay), and CLMonitor is not opened at launch while it is off (review-53). Delete All stops
+// every watch, kept or not.
 //
 // NOT MEASURED: a real geofence ringing on an iPhone, how long iOS takes to wake the app for it, battery, and iOS's
 // "Always" prompt flow. Developer Mode device tests come later (the brief).
@@ -38,8 +40,9 @@ actor PhonePlaceMonitor: PlaceMonitoring {
     func watch(id: String, latitude: Double, longitude: Double, radius: Double) async throws {
         let condition = CLMonitor.CircularGeographicCondition(
             center: CLLocationCoordinate2D(latitude: latitude, longitude: longitude), radius: radius)
-        // Assumed outside: an event comes at once when they are inside already (PlaceReminders.startGrace reads it).
-        await get().add(condition, identifier: id, assuming: .unsatisfied)
+        // No state assumed (review-53): iOS works out where they are and sends it as the first event, which
+        // PlaceReminders takes as where they were when it was set, never as an arrival or a leaving.
+        await get().add(condition, identifier: id)
     }
 
     func stop(id: String) async {
@@ -72,7 +75,9 @@ actor PhonePlaceMonitor: PlaceMonitoring {
                 case .unsatisfied: .exited
                 default: nil
                 }
-                await handle(event.identifier, state, Self.diagnostics(event))
+                var flags = Self.diagnostics(event)
+                if event.state == .unmonitored { flags.insert(.unmonitored) }  // said, never passed over (review-53)
+                await handle(event.identifier, state, flags)
             }
         } catch {
             // The stream ended (iOS stopped it): the next launch starts it again.
@@ -83,9 +88,17 @@ actor PhonePlaceMonitor: PlaceMonitoring {
 /// Location permission for place reminders: "Always", asked once, when the first one is set.
 @MainActor
 final class PhonePlaceAccess: NSObject, PlaceAccessing, CLLocationManagerDelegate {
+    /// How long a prompt may take to answer, while it shows.
     static let timeout: Duration = .seconds(120)
+    /// How long to wait for iOS to show the "While Using" -> "Always" upgrade: when it shows none (it shows it once,
+    /// ever) nothing answers, and the turn goes on.
+    static let noPromptWait: Duration = .seconds(3)
+    /// NSLocationTemporaryUsageDescriptionDictionary's key in Info.plist: the sentence iOS shows for Precise Location.
+    static let purposeKey = "PlaceReminders"
     private let manager = CLLocationManager()
     private var waiting: CheckedContinuation<Void, Never>?
+    /// The prompt is showing: the app went inactive after the request.
+    private var promptShown = false
 
     override init() {
         super.init()
@@ -107,18 +120,41 @@ final class PhonePlaceAccess: NSObject, PlaceAccessing, CLLocationManagerDelegat
         }
     }
 
+    /// Never asked: iOS's own prompt. "While Using": the one upgrade to "Always" iOS allows (PlaceReminders asks it
+    /// once ever). Waits for their answer: the authorization changes, or the app is active again after the prompt
+    /// (they kept "While Using"); when iOS shows no prompt, `noPromptWait`.
     func requestAlways() async -> PlaceAccess {
-        // Only while never asked (PlaceReminders.set asks then): iOS shows no prompt otherwise, and nothing would answer.
-        if manager.authorizationStatus == .notDetermined {
-            let timer = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: PhonePlaceAccess.timeout)
-                if !Task.isCancelled { self?.finish() }
-            }
-            defer { timer.cancel() }
-            await withCheckedContinuation { continuation in
-                waiting = continuation
-                manager.requestAlwaysAuthorization()
-            }
+        let status = manager.authorizationStatus
+        guard status == .notDetermined || status == .authorizedWhenInUse else { return await access() }
+        promptShown = false
+        let center = NotificationCenter.default
+        let resigned = center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { @Sendable _ in
+            Task { @MainActor [weak self] in self?.promptShown = true }
+        }
+        let back = center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { @Sendable _ in
+            Task { @MainActor [weak self] in if self?.promptShown == true { self?.finish() } }
+        }
+        defer { center.removeObserver(resigned); center.removeObserver(back) }
+        let timer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: PhonePlaceAccess.noPromptWait)
+            if Task.isCancelled { return }
+            if self?.promptShown != true { self?.finish(); return }
+            try? await Task.sleep(for: PhonePlaceAccess.timeout)
+            if !Task.isCancelled { self?.finish() }
+        }
+        defer { timer.cancel() }
+        await withCheckedContinuation { continuation in
+            waiting = continuation
+            manager.requestAlwaysAuthorization()
+        }
+        return await access()
+    }
+
+    /// Approximate location: iOS's Precise Location prompt for now (its sentence: Info.plist's purpose key). Only the
+    /// Settings app keeps it on; PlaceReminders says so (PlaceProblem.preciseForNow).
+    func requestPrecise() async -> PlaceAccess {
+        if manager.accuracyAuthorization == .reducedAccuracy {
+            _ = try? await manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: Self.purposeKey)
         }
         return await access()
     }
@@ -131,7 +167,8 @@ final class PhonePlaceAccess: NSObject, PlaceAccessing, CLLocationManagerDelegat
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
         Task { @MainActor in
-            if status != .notDetermined { self.finish() }
+            // a "While Using" kept on the upgrade prompt changes nothing: the app becoming active ends that wait
+            if status != .notDetermined, status != .authorizedWhenInUse || !self.promptShown { self.finish() }
         }
     }
 }
@@ -163,6 +200,8 @@ final class PhonePlaceReminders {
     /// last stopped. Nothing is asked of iOS when nothing is watched.
     func start() {
         guard !core.watches.isEmpty else { return }
+        // review-53: off, CLMonitor is not opened to listen; what is still watched is stopped once, then nothing more.
+        if Self.off { Task { await turnedOff() }; return }
         listen()
         Task {
             if let line = await core.reconcile(watching: await monitor.identifiers()) { await say(line) }
@@ -179,9 +218,19 @@ final class PhonePlaceReminders {
         }
     }
 
+    private static var off: Bool { PhoneSoul.policy().gate("places.remind") == .refuse }
+
+    /// AGENT.md's places.remind turned off (Settings, or AGENT.md read with it off): every watch stops, iOS's too,
+    /// the reminders go, home and work stay, and the listening stops (PlaceReminders.turnedOff).
+    func turnedOff() async {
+        listening?.cancel()
+        listening = nil
+        await core.turnedOff()
+    }
+
     private func handle(_ id: String, _ event: PlaceEvent?, _ flags: Set<PlaceDiagnostic>) async {
-        // AGENT.md off: what was watched before does not ring (and is stopped when they next set or remove one).
-        guard PhoneSoul.policy().gate("places.remind") != .refuse else { return }
+        // AGENT.md off (changed without Settings): nothing rings, and every watch stops now.
+        if Self.off { await turnedOff(); return }
         // Never silent: a problem iOS reports is said once, in her words, and shown in Settings.
         if let line = core.diagnosed(flags) { await say(line) }
         guard let event else { return }
@@ -221,6 +270,9 @@ final class PhonePlaceReminders {
         if failed == nil { listen() }
         return failed
     }
+
+    /// Said once after a reminder was set (Precise Location on only for now), else nil.
+    func note() -> String? { core.takeNote() }
 
     /// A named place, or the address they gave for home or work, found with MapKit near them (when iOS allows a
     /// fix), read back for their yes. The order is what their yes sets.
@@ -279,7 +331,8 @@ final class PhonePlaceReminders {
     /// Settings: why place reminders cannot ring, in her words; nil when nothing is wrong.
     func status() async -> String? { await core.status() }
 
-    /// Delete All: every watch stops, home and work go, the file goes; the listening stops.
+    /// Delete All: every watch stops (what iOS watches for the app, kept or not), home and work go, the file goes; the
+    /// listening stops.
     func wipe() async {
         listening?.cancel()
         listening = nil
