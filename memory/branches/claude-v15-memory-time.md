@@ -49,3 +49,41 @@ Why: A new thread state would break readers (_THREAD_STEP, the cap's order); a m
 memory-time S1 and S2 pushed at a1bed42 and merged as 24ec074 with the lead's take sheets; Compile 50501295389 succeeded. S3 (promises), S4 (nightly pass and BGProcessingTask) and S5 (memory screen) are built in both the Python and Swift ports: parity 0 mismatches (brain 1617 calls, evals 2400); model-free evals identical to the baseline in both ports. S3-S5 are not pushed yet; the gate on 8adce9a was running.
 
 <!-- librarian {"since":"2026-12-19","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-4105 memory-time: a recall's use counts are written in one statement, not one UPDATE per fact
+Decision: a recall's use counts are written in one statement in both ports, UPDATE facts SET used = used + 1, used_at = ? WHERE key IN (...) (unverified), not one UPDATE per fact.
+Why: after the S3–S5 merge the Swift memory-long recall_ms median rose from 20.35 ms to 33.75 ms (max 34.6 to 56.6) against the tree before S3. The one-UPDATE-per-fact write was the added cost. Parity stays 0 mismatches. The post-fix Swift timing is not read yet.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1747 tool","f14121cb:L1760 agent","f14121cb:L1765 agent","f14121cb:L1809 agent"],"by":["claude-code"]} -->
+
+## D-4106 memory-time: brain.py merge keeps the lead's words path and adds the turn link
+Decision: when merging the lead's claude/epic-brown-wgr4lg into claude/v15-memory-time, brain.py keeps the lead's `words` path and adds the turn link: `self.store.learn_from(words, turn_id=turn.turn_id)` then `self._take_name(stated_name(words))`.
+Why: the lead's version filters out a refused pet-name ask; memory-time facts need turn_id (D-4100).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1690 tool","f14121cb:L1694 agent","f14121cb:L1695 agent","f14121cb:L1702 agent"],"by":["claude-code"]} -->
+
+## D-4107 memory-time: S3, S4 and S5 go into one commit with one gate run
+Decision: S3 (promises), S4 (nightly pass) and S5 (memory screen) are folded into one commit and one gate run, not a gate per step.
+Why: each full gate runs about 35 minutes (gate-s3 real 35m7.828s, exit 1 on FableRound20ImportTests, then one commit re-gated).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1557 tool","f14121cb:L1583 agent","f14121cb:L1595 agent","f14121cb:L1614 agent"],"by":["claude-code"]} -->
+
+## F-memory-4101 tools/memory_vectors.py --check fails after an edit to the SCHEMA SQL text
+Editing a comment inside `SCHEMA` in amika-brain/amika_brain/memory.py made `tools/memory_vectors.py --check` report: "evals.json: differs, first at testkit/evals/tests/test_memory_long.py::test_a_whole_run_seeds_through_her_brain_asks_and_scores[off] op 394 (seed_sql)". The evals record the SQL text. Fix: re-record with `tools/memory_vectors.py`, then `--check` printed "the same as a fresh recording".
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1596 tool","f14121cb:L1602 agent","f14121cb:L1704 tool"],"by":["claude-code"]} -->
+
+## F-tests-4100 FableRound20ImportTests checks the exact table set of a memory export
+`AmikaCore/Tests/AmikaCoreTests/FableRound20ImportTests.swift` asserts `Set(tables) == Set(["turns", "facts", "fact_history", "threads", "meta", "sqlite_sequence"] + MemoryStore.forgetTables)`. Adding the `promise_marks` table failed the gate step `FAILED: AmikaCore swift test`. Fix: add "promise_marks" to the set; then 10 tests pass. Any new memory table needs this set updated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L1557 tool","f14121cb:L1566 agent","f14121cb:L1577 agent","f14121cb:L1578 tool"],"by":["claude-code"]} -->
+
+## F-tools-4100 Chained sleep with tail or grep ran fine in this session
+In this session sleep 240; tail -5 ... (unverified) (L853), sleep 420; tail ... (unverified) (L901), sleep 480; grep ... (unverified) (L920), sleep 590; grep ... (unverified) (L1641), sleep 595; grep ... (unverified) (L1651, L1655) and sleep 540; grep ... (unverified) (L1659) all returned output, with timeouts up to 600000 ms. This does not match the blanket block in F-tools-2503; the refusals recorded there were other cases. Not resolved.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L853 agent","f14121cb:L855 tool","f14121cb:L901 agent","f14121cb:L920 agent","f14121cb:L1641 agent","f14121cb:L1651 agent","f14121cb:L1659 agent","f14121cb:L1661 tool"],"by":["claude-code"]} -->
+
+## F-tools-4101 check_all.sh in a background run finished at about 35 minutes; the 30-minute stop is not confirmed here
+Background `check_all.sh` runs (gate-s3 `real 35m7.828s`, `exit 1`; gate-s35 `exit 0` after about 35 minutes) ran to completion. An earlier gate (gate-s12) was reported to hit the 30-minute background limit in its last step (AmikaCore swift test, L928). So F-tools-3001's 'stopped after 30 minutes' is not confirmed by these runs; the last step was re-run on its own in the background with a 3600000 ms timeout.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L928 agent","f14121cb:L935 agent","f14121cb:L1557 tool","f14121cb:L1661 tool"],"by":["claude-code"]} -->
