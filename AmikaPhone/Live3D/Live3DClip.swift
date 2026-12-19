@@ -9,6 +9,13 @@
 // but the extension ("clip3d-f000-t00000ms.png"); Compile prints them (compile.yml). They are renders of the
 // placeholder or the VRoid sample, never her imported model: the UI test runs with none imported. Delete All removes
 // the folder with her model's (DeleteAll.Store.her3DModel).
+//
+// Round 4: the recorder also measures the pose stream (Live3DMotionMeasure, Live3DTune: her upper arms against the
+// bind pose and an A-pose while her arms are idle, the chest's pitch range, the hips' sideways travel, a wrist while
+// she talks, the largest mouth weight) and puts the numbers in its status for Compile. And it leaves Home's own 3D look
+// alone: it starts only once Home's stage has loaded (round 3's recorder loaded its model at the same moment, blocking
+// the main thread with its renders, and Home's stage then drew nothing), takes its renderer apart when done, and
+// then has Home rebuild its stage (`homeRevision`), so Home draws again whatever the renderer left behind.
 #if DEBUG
 import CoreGraphics
 import Foundation
@@ -19,6 +26,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import VRMKit
 import VRMRealityKit
+import Live3DTune
 
 @MainActor
 @Observable
@@ -32,8 +40,11 @@ final class Live3DClip {
     /// Pixels: the body pane, and the face pane at 2x.
     static let bodyWidth = 360, height = 720, faceSide = 720
 
-    /// For the UI test: "recording 12", then "done 240 frames; talking 98; mouth open 61; written 240", or "failed: …".
+    /// For the UI test: "recording 12", then "done 240 frames; talking 98; mouth open 61; written 240; motion …; bars
+    /// met" (or "bars missed: …"), or "failed: …".
     private(set) var status = "idle"
+    /// Bumped when a recording ends: Home rebuilds its 3D stage (Live2DStage's id), so it draws afresh.
+    private(set) var homeRevision = 0
 
     static func folder() -> URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -50,6 +61,7 @@ final class Live3DClip {
         } catch {
             status = "failed: \(error)"
         }
+        homeRevision += 1
     }
 
     private enum Failure: Error { case noMetal, noScene, noImage, timedOut }
@@ -61,7 +73,16 @@ final class Live3DClip {
         guard let scene = await runtime.prepare(), let vrm = runtime.model,
               let bodyCamera = scene.first(where: { $0 is PerspectiveCamera }) else { throw Failure.noScene }
         vrm.isAutomaticUpdateEnabled = false
+        guard let driver = runtime.poseDriver, let instance = vrm.instance else { throw Failure.noScene }
+        // The bind pose, read before the first frame moves her.
+        driver.rest()
+        var measure = Live3DMotionMeasure(instance, facing: runtime.facing)
         let renderer = try RealityRenderer()
+        defer {
+            // Nothing of the recording outlives it: its entities leave its renderer, and its model stops updating.
+            renderer.entities.removeAll()
+            vrm.isAutomaticUpdateEnabled = false
+        }
         for item in scene { renderer.entities.append(item) }
         let faceCamera = PerspectiveCamera()
         faceCamera.camera.fieldOfViewInDegrees = 30
@@ -86,6 +107,9 @@ final class Live3DClip {
             vrm.update(deltaTime: dt)
             if runtime.talking { talking += 1 }
             if runtime.mouthOpen > 0.15 { open += 1 }
+            measure.record(talking: runtime.talking,
+                           armsIdle: runtime.trace.map { $0.gesture == nil && $0.variant == nil } ?? true,
+                           mouth: runtime.mouthOpen)
             // The face: 0.3 m tall around a point a little above the head bone, straight on.
             if let head = vrm.entity(for: .head) {
                 let s: Float = vrm.frontDirection.z >= 0 ? 1 : -1
@@ -102,7 +126,11 @@ final class Live3DClip {
             status = "recording \(k + 1)"
         }
         Live3DSpeech.shared.stopped()
-        return "done \(frames) frames; talking \(talking); mouth open \(open); written \(written)"
+        let n = measure.numbers
+        let bars = n.failures.isEmpty ? "bars met" : "bars missed: " + n.failures.joined(separator: ", ")
+        // One line for Compile's log (compile.yml prints it as LIVE3D-MOTION): made-up test data, no model in it.
+        try? Data("simulator \(n.summary); \(bars)".utf8).write(to: Self.folder().appendingPathComponent("motion.txt"))
+        return "done \(frames) frames; talking \(talking); mouth open \(open); written \(written); motion \(n.summary); \(bars)"
     }
 
     private static func target(_ device: MTLDevice, _ width: Int, _ height: Int) throws -> MTLTexture {
@@ -152,15 +180,17 @@ final class Live3DClip {
     }
 }
 
-/// The recorder's state on screen, for the UI test: starts the recording when Home shows the 3D look.
+/// The recorder's state on screen, for the UI test: starts the recording once Home's own 3D stage has loaded.
 struct Live3DClipStatus: View {
+    /// Home's stage is up (its runtime's status is ready).
+    let homeReady: Bool
     private var clip: Live3DClip { Live3DClip.shared }
 
     var body: some View {
         Text(clip.status)
             .font(.caption2)
             .accessibilityIdentifier("live3DClip")
-            .task { await clip.record() }
+            .task(id: homeReady) { if homeReady { await clip.record() } }
     }
 }
 #endif

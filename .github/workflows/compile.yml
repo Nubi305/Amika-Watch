@@ -166,6 +166,11 @@ jobs:
             CLIP=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" \
               -path "*/Documents/live3d-clip/clip3d-*.png" 2>/dev/null | awk -F/ '{ print $NF " " $0 }' | sort | cut -d" " -f2- | head -240)
             echo "LIVE3D-CLIP-FILES $(echo "$CLIP" | grep -c . || true)"
+            # The recorder's measure of her body over the clip (live-3d round 4): one line, motion.txt.
+            find "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" \
+              -path "*/Documents/live3d-clip/motion.txt" 2>/dev/null | head -1 | while read -r m; do
+              echo "LIVE3D-MOTION $(head -c 2000 "$m")"
+            done
             for f in $CLIP; do
               sips -Z 720 -s format jpeg -s formatOptions 70 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
               echo "SCREENSHOT-BEGIN live3dclip/$(basename "$f" .png)"

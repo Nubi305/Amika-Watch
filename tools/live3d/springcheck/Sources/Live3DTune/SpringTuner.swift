@@ -26,6 +26,22 @@ public enum SpringTuner {
     public static let watch = 3.0
     public static let stiffnessScales: [Float] = [0.4, 0.6, 0.8, 1, 1.3, 1.7, 2.2, 3]
     public static let dragForces: [Float] = [0.04, 0.08, 0.12, 0.18, 0.24, 0.3]
+    /// Cloth (a spring not driven by the head or neck: a skirt, sleeves) also tries softer springs and heavier drag
+    /// (live-3d round 4, item 4): a VRoid skirt answers the hips in 33-50 ms, and the hair's grid cannot slow it to
+    /// 100 ms. These points run on cloth alone, so the hair's search costs no more.
+    public static let clothStiffnessScales: [Float] = [0.15, 0.2, 0.3]
+    public static let clothDragForces: [Float] = [0.4, 0.5]
+
+    /// The grid: every stiffness scale with every drag, soft to stiff, then cloth's own points.
+    static var grid: [(k: Float, d: Float, clothOnly: Bool)] {
+        let all = stiffnessScales.flatMap { k in dragForces.map { (k, $0, false) } }
+        let soft = clothStiffnessScales.flatMap { k in (dragForces + clothDragForces).map { (k, $0, true) } }
+        let heavy = stiffnessScales.flatMap { k in clothDragForces.map { (k, $0, true) } }
+        return soft + all + heavy
+    }
+
+    /// A spring driven by anything but the head or neck.
+    static func isCloth(driver: String) -> Bool { driver != HumanoidBone.head.rawValue && driver != HumanoidBone.neck.rawValue }
 
     /// MOTION_SPEC's bars for a spring answering a turn of what drives it.
     public enum Bars {
@@ -118,14 +134,17 @@ public enum SpringTuner {
         // best[spring] = (cost, scale, drag); nil scale = as it was.
         var best: [Int: (Double, Float?, Float?)] = [:]
         for s in springs { best[s] = (before.filter { $0.spring == s }.reduce(0) { $0 + $1.cost }, nil, nil) }
-        let grid = stiffnessScales.flatMap { k in dragForces.map { (k, $0) } }
-        for (i, (k, d)) in grid.enumerated() {
+        let cloth = Set(before.filter { isCloth(driver: $0.driver) }.map(\.spring))
+        let grid = Self.grid
+        for (i, (k, d, clothOnly)) in grid.enumerated() {
+            let tried = clothOnly ? cloth : springs
+            if tried.isEmpty { continue }
             var json = original
-            for s in springs { json.set(spring: s, stiffnessScale: k, dragForce: d) }
-            let checks = try await Model(json.data()).run()
-            for s in springs {
+            for s in tried { json.set(spring: s, stiffnessScale: k, dragForce: d) }
+            let checks = try await Model(json.data()).run(only: tried)
+            for s in tried {
                 let cost = checks.filter { $0.spring == s }.reduce(0) { $0 + $1.cost }
-                // Ties go to the softer change: the grid runs from soft to stiff, low drag to high.
+                // Ties go to the earlier point: the grid runs from soft to stiff, low drag to high.
                 if cost < best[s]!.0 - 1e-9 { best[s] = (cost, k, d) }
             }
             progress?(Double(i + 1) / Double(grid.count + 1))
@@ -175,13 +194,15 @@ public enum SpringTuner {
             self.springs = springs
         }
 
-        /// Each driver turned about each axis in turn, every spring it drives watched.
-        func run() -> [Check] {
+        /// Each driver turned about each axis in turn, every spring it drives watched (only the springs in `only`, and
+        /// only their drivers, when given).
+        func run(only: Set<Int>? = nil) -> [Check] {
             let pose = instance.pose
             var checks: [Check] = []
-            let drivers = Array(Set(springs.map(\.driver))).sorted()
+            let chosen = springs.filter { only?.contains($0.index) ?? true }
+            let drivers = Array(Set(chosen.map(\.driver))).sorted()
             for driver in drivers {
-                let watched = springs.filter { $0.driver == driver }
+                let watched = chosen.filter { $0.driver == driver }
                 let rest = pose.localTransform(ofNode: driver).rotation
                 let parent = pose.parent(ofNode: driver).map { pose.modelRotation(ofNode: $0) } ?? simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
                 for axis in Axis.allCases {

@@ -69,6 +69,33 @@ public enum GestureRules {
     }
 }
 
+/// How far her 3D mouth opens (docs/briefs/live-3d.md round 4, item 2). A VRM model's "aa" or "oh" at full weight is
+/// the jaw wide open: on the VRoid sample a flat red hole, no teeth or tongue, as the lead saw at 7.97 s of the clip.
+/// Real speech rarely opens that far, so each shape is capped near 0.65 and mixed with a neighbour that shapes the lips
+/// (aa with ih, oh with ou, ee with ih), and no single weight ever passes `cap`.
+public enum MotionMouth {
+    /// No mouth weight is ever above this.
+    public static let cap = 0.72
+    /// Each shape at full strength as the weights it becomes (VRM order: aa ih ou ee oh).
+    static let mix: [[Double]] = [
+        [0.66, 0.22, 0, 0, 0],     // aa: open, the lips a little wide
+        [0, 0.60, 0, 0, 0],        // ih
+        [0, 0, 0.62, 0, 0.12],     // ou: rounded, the jaw a little down
+        [0, 0.18, 0, 0.60, 0],     // ee: wide, a little open
+        [0, 0, 0.18, 0, 0.66],     // oh: open and rounded
+    ]
+
+    /// The five weights a plan or a voice asks for (0-1 each, VRM order) as the weights to set: each shape's mix,
+    /// the largest contribution to each weight kept, each capped at `cap`.
+    public static func blend(_ raw: [Double]) -> [Double] {
+        var out = [Double](repeating: 0, count: MotionExpression.mouth.count)
+        for (i, w) in raw.enumerated() where i < mix.count && w > 0 {
+            for (k, g) in mix[i].enumerated() { out[k] = max(out[k], min(1, w) * g) }
+        }
+        return out.map { min(cap, $0) }
+    }
+}
+
 /// One mouth shape over a stretch of her audio (seconds on the same clock as the frames).
 public struct VisemeSpan: Sendable, Equatable {
     public var start: TimeInterval
@@ -141,14 +168,20 @@ struct SpeechLayer: Sendable, Equatable {
         random = motionStream(seed, 8)
     }
 
-    /// Takes a new plan at `now`. A gesture whose word is less than a quarter second away is dropped: it could only
-    /// start late.
+    /// Takes a new plan at `now`. A gesture whose word is less than a quarter second away could only start late, so
+    /// its stroke moves to the first stressed syllable at least half a second ahead ("Hi!" opens most greetings, and
+    /// the wave lands on the next stress instead); with no such stress it is dropped.
     mutating func set(_ plan: SpeechPlan, now: TimeInterval) {
         self.plan = plan
         gestures = plan.gestures.compactMap { cue in
-            let start = max(now, cue.wordTime - random.uniform(Self.gestureLead))
-            guard cue.wordTime - start >= 0.25 else { return nil }
-            return Playing(clip: cue.gesture.clip, start: start, word: cue.wordTime)
+            let lead = random.uniform(Self.gestureLead)
+            var word = cue.wordTime
+            if word - now < 0.25 {
+                guard let later = plan.stresses.first(where: { $0 - now >= Self.gestureLead.lowerBound }) else { return nil }
+                word = later
+            }
+            let start = max(now, word - lead)
+            return Playing(clip: cue.gesture.clip, start: start, word: word)
         }
         beatSizes = plan.stresses.map { _ in random.uniform(0.6...1) }
     }
@@ -175,10 +208,11 @@ struct SpeechLayer: Sendable, Equatable {
                 * motionEase((span.end + Self.mouthRamp - heard) / Self.mouthRamp)
             out[k] = max(out[k], w)
         }
-        return out
+        return MotionMouth.blend(out)
     }
 
-    /// The beat gestures at `t`: the right forearm and hand dip, the head a little, peaking on each stress.
+    /// The beat gestures at `t`: the right forearm lifts and drops with the upper arm a little forward, the hand
+    /// flicks, the head dips a little, peaking on each stress (a beat moves the wrist about 5-8 cm).
     func beats(at t: TimeInterval) -> MotionPose {
         var p = MotionPose()
         guard let plan else { return p }
@@ -189,9 +223,10 @@ struct SpeechLayer: Sendable, Equatable {
             b = max(b, shape * beatSizes[i])
         }
         guard b > 0 else { return p }
-        p[.rightLowerArm] = BoneAngles(pitch: 3 * b, yaw: 9 * b)
-        p[.rightHand] = BoneAngles(pitch: 8 * b)
-        p[.leftLowerArm] = BoneAngles(yaw: -3 * b)
+        p[.rightUpperArm] = BoneAngles(pitch: -5 * b)
+        p[.rightLowerArm] = BoneAngles(pitch: 3 * b, yaw: 18 * b)
+        p[.rightHand] = BoneAngles(pitch: 10 * b)
+        p[.leftLowerArm] = BoneAngles(yaw: -5 * b)
         p[.head] = BoneAngles(pitch: 1.2 * b)
         return p
     }

@@ -87,6 +87,8 @@ final class Live3DSpeech {
         case .closed, .smile, .frown: nil
         }
         if let target, let k = MotionExpression.mouth.firstIndex(of: target) { w[k] = shape.open }
+        // Capped and mixed as her planned mouth is (MotionMouth): never a single shape wide open.
+        w = MotionMouth.blend(w)
         return w
     }
 }

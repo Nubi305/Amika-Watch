@@ -17,6 +17,7 @@ import RealityKit
 import VRMKit
 import VRMRealityKit
 import AmikaCore
+import Live3DTune
 
 /// The person's switch for her 3D look (Settings > Appearance, "Her look: Drawn / 3D (beta)"). Drawn by default: the
 /// person must approve the 3D look before it becomes the default.
@@ -75,17 +76,17 @@ final class Live3DRuntime {
     @ObservationIgnored private var loading = false
     @ObservationIgnored private var clock: TimeInterval = 0
     @ObservationIgnored private var director = MotionDirector(seed: UInt64.random(in: 1...UInt64.max), start: 0)
-    /// Each driven bone: its node, its rest rotation in its parent, and its rest rotation in the model.
-    @ObservationIgnored private var bones: [(MotionBone, Int, MotionQuaternion, MotionQuaternion)] = []
-    @ObservationIgnored private var hips: (node: Int, rest: SIMD3<Float>, parent: MotionQuaternion)?
+    /// MotionDirector's frames onto the model (Live3DTune: the same code springcheck measures on Linux).
+    @ObservationIgnored private var driver: Live3DPoseDriver?
     @ObservationIgnored private var side: Double = 1
     @ObservationIgnored private var speechSerial = 0
     @ObservationIgnored private var planEnd: TimeInterval = -1
-    @ObservationIgnored private var presets: [(MotionExpression, ExpressionKey)] = []
     /// What she is doing and whether the person asked for less motion; the stage keeps these current.
     @ObservationIgnored var input = MotionInput(state: .idle)
     /// The largest of the five mouth weights set in the last frame: the clip recorder reports it.
     @ObservationIgnored private(set) var mouthOpen = 0.0
+    /// The last frame's trace (which idle, variant and gesture played): the clip recorder measures her idle arms by it.
+    @ObservationIgnored private(set) var trace: MotionTrace?
 
     /// Loads the model into `content`, frames her and starts the per-frame drive. A failure is kept, word for word,
     /// in `status`.
@@ -113,27 +114,14 @@ final class Live3DRuntime {
             status = .failed("VRMEntityLoader: \(error)")
             return nil
         }
-        guard let instance = vrm.instance, let pose = vrm.pose else {
-            status = .failed("VRMEntity has no instance or pose")
+        guard let instance = vrm.instance else {
+            status = .failed("VRMEntity has no instance")
             return nil
         }
         entity = vrm
         // VRM 1.0 faces +Z, VRM 0.x -Z; MotionRetarget mirrors the turns for -Z.
         side = vrm.frontDirection.z >= 0 ? 1 : -1
-        for bone in MotionBone.allCases {
-            guard let name = HumanoidBone(rawValue: bone.vrmName), let node = instance.node(for: name) else { continue }
-            bones.append((bone, node, Self.quat(pose.localTransform(ofNode: node).rotation),
-                          Self.quat(pose.modelRotation(ofNode: node))))
-        }
-        if let node = instance.node(for: .hips) {
-            let parent = pose.parent(ofNode: node).map { Self.quat(pose.modelRotation(ofNode: $0)) } ?? .identity
-            hips = (node, pose.localTransform(ofNode: node).translation, parent)
-        }
-        let available = Set(instance.availableExpressions.map(\.key))
-        for e in MotionExpression.allCases {
-            guard let preset = ExpressionPreset(rawValue: e.vrmPreset), available.contains(.preset(preset)) else { continue }
-            presets.append((e, .preset(preset)))
-        }
+        driver = Live3DPoseDriver(instance, facing: side)
         // MToon has its own light: from in front of her, a little above and to her right.
         let s = Float(side)
         vrm.setMToonLighting(direction: simd_normalize(SIMD3<Float>(0.25 * s, -0.45, -s)), color: SIMD3<Float>(1, 1, 1),
@@ -151,6 +139,12 @@ final class Live3DRuntime {
 
     /// The loaded model, for the clip recorder.
     var model: VRMEntity? { entity }
+
+    /// What puts MotionDirector's frames on the model, for the clip recorder's measure.
+    var poseDriver: Live3DPoseDriver? { driver }
+
+    /// Which way the model faces (+1: +Z, VRM 1.0; -1: -Z, VRM 0.x), for the clip recorder's measure.
+    var facing: Double { side }
 
     /// A fixed seed for MotionDirector, so a recorded clip is the same each run.
     func reseed(_ seed: UInt64) { director = MotionDirector(seed: seed, start: clock) }
@@ -180,6 +174,7 @@ final class Live3DRuntime {
         var input = self.input
         if nowTalking { input.state = .talking }
         let frame = director.frame(at: clock, input: input)
+        trace = frame.trace
         apply(frame, mouth: voiceOnly ? Live3DSpeech.weights(VoiceMouth.shared.shape(at: Date())) : nil)
         if Live3DFrameProbe.enabled { Live3DFrameProbe.recordWork(CFAbsoluteTimeGetCurrent() - started) }
     }
@@ -187,31 +182,8 @@ final class Live3DRuntime {
     /// One MotionDirector frame onto the model's pose: each bone turned from its rest, the hips moved, the expressions
     /// set (the five mouth weights from `mouth` when given: audio without a line).
     private func apply(_ frame: MotionFrame, mouth: [Double]? = nil) {
-        guard let entity, let pose = entity.pose, let instance = entity.instance else { return }
-        for (bone, node, rest, model) in bones {
-            let q = MotionRetarget.local(rest: rest, restInModel: model, turn: frame.pose[bone], facing: side)
-            pose.setLocalRotation(simd_quatf(ix: Float(q.x), iy: Float(q.y), iz: Float(q.z), r: Float(q.w)), ofNode: node)
-        }
-        if let hips {
-            let o = MotionRetarget.offset(frame.pose.hipsOffset, parentInModel: hips.parent, facing: side)
-            pose.setLocalTranslation(hips.rest + SIMD3<Float>(Float(o.x), Float(o.y), Float(o.z)), ofNode: hips.node)
-        }
-        var weights: [ExpressionKey: Float] = [:]
-        var open: Float = 0
-        for (e, key) in presets {
-            if let mouth, let k = MotionExpression.mouth.firstIndex(of: e) {
-                weights[key] = Float(mouth[k])
-            } else {
-                weights[key] = Float(frame[e])
-            }
-            if MotionExpression.mouth.contains(e) { open = max(open, weights[key] ?? 0) }
-        }
-        instance.setExpressions(weights)
-        mouthOpen = Double(open)
-    }
-
-    static func quat(_ q: simd_quatf) -> MotionQuaternion {
-        MotionQuaternion(x: Double(q.imag.x), y: Double(q.imag.y), z: Double(q.imag.z), w: Double(q.real))
+        guard let driver else { return }
+        mouthOpen = driver.apply(frame, mouth: mouth)
     }
 
     /// A camera in front of her that fits her whole height in the top of her square, above where Home's words start
@@ -274,7 +246,7 @@ struct Live3DStage: View {
             .onChange(of: state) { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
             .onChange(of: reduceMotion) { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
             #if DEBUG
-            if Live3DClip.requested { Live3DClipStatus() }
+            if Live3DClip.requested { Live3DClipStatus(homeReady: runtime.status == .ready) }
             #endif
             if Live3DFrameProbe.enabled {
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
@@ -286,6 +258,16 @@ struct Live3DStage: View {
 }
 
 extension Live3DStage {
+    /// Home's stage is rebuilt when this changes: her own model imported or removed, or (UI tests) the clip recorder
+    /// done, so Home draws afresh after it.
+    @MainActor static var revision: String {
+        #if DEBUG
+        "\(Her3DModel.shared.revision)-\(Live3DClip.shared.homeRevision)"
+        #else
+        "\(Her3DModel.shared.revision)"
+        #endif
+    }
+
     /// Reduce Motion: breath and blinks only (MotionDirector's calm mode).
     static func input(_ state: PetState, reduceMotion: Bool) -> MotionInput {
         MotionInput(state: state, conditions: MotionConditions(reduceMotion: reduceMotion))

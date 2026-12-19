@@ -166,4 +166,33 @@ struct MotionLipSyncTests {
         #expect(abs((long.stresses[1] - 2) - 2 * (plan.stresses[1] - 2)) < 1e-9)
         #expect(plan.stretched(to: 0) == plan)
     }
+
+    /// Round 4, item 2: no frame sets a single mouth weight above 0.8; aa and oh stay near 0.7 and come with a lip
+    /// shape mixed in; the mouth never jumps from closed to its widest between two 30 fps frames.
+    @Test(arguments: seeds)
+    func noMouthWeightGoesAbove08AndTheJawNeverJumpsWideOpen(seed: UInt64) {
+        let plans = [
+            SpeechPlanner.kokoro(text: "Hello world.", tokens: helloTokens, durations: helloFrames, audioSeconds: nil, start: 6),
+            SpeechPlanner.systemVoice(text: "Hi! I'm right here, and I'm listening to you. Tell me about your day.", start: 6),
+            SpeechPlanner.systemVoice(text: "Oh wow, aah, ooh, a long open vowel: aaaaaaa.", start: 6),
+        ]
+        for plan in plans {
+            let samples = mouth(plan, seed: seed, planAt: 5, seconds: plan.end + 1)
+            var widest = 0.0
+            for (t, w) in samples {
+                #expect(w.allSatisfy { $0 <= 0.8 }, "a mouth weight above 0.8 at \(t): \(w)")
+                widest = max(widest, w.max()!)
+                let aa = MotionExpression.mouth.firstIndex(of: .aa)!, ih = MotionExpression.mouth.firstIndex(of: .ih)!
+                if w[aa] > 0.3 { #expect(w[ih] > 0, "aa at \(t) with no ih mixed in") }
+            }
+            #expect(widest > 0.5, "the mouth barely opened (\(widest))")
+            // 30 fps: the largest weight never climbs more than 0.6 between two frames 33 ms apart.
+            for k in stride(from: 33, to: samples.count, by: 33) {
+                #expect(samples[k].1.max()! - samples[k - 33].1.max()! <= 0.6, "the mouth jumped open at \(samples[k].0)")
+            }
+        }
+        #expect(MotionMouth.blend([1, 1, 1, 1, 1]).allSatisfy { $0 <= MotionMouth.cap })
+        #expect(MotionMouth.blend([1, 0, 0, 0, 0])[0] <= 0.7)
+        #expect(MotionMouth.blend([0, 0, 0, 0, 1])[4] <= 0.7)
+    }
 }

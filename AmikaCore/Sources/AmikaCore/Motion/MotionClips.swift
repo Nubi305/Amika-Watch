@@ -60,15 +60,18 @@ extension MotionClip {
     static let armBones: Set<MotionBone> = [.leftShoulder, .leftUpperArm, .leftLowerArm, .leftHand,
                                             .rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
 
-    /// Arms at her sides, elbows soft: the pose every base idle is built from.
+    /// Arms at her sides, relaxed: the pose every base idle is built from. The upper arms hang about 12° out from
+    /// straight down and turned so the palms face the thighs, the elbows bent about 15°, the shoulders down. The arm
+    /// angles in this file were solved on the VRoid sample for where the elbow and wrist land (springcheck's motion
+    /// tests): here the wrist hangs beside the thigh, 4 cm in front of the hip line.
     static var armsDown: MotionPose {
         var p = MotionPose()
         p[.leftShoulder] = BoneAngles(roll: -3)
         p[.rightShoulder] = BoneAngles(roll: 3)
-        p[.leftUpperArm] = BoneAngles(pitch: -4, roll: -70)
-        p[.rightUpperArm] = BoneAngles(pitch: -4, roll: 70)
-        p[.leftLowerArm] = BoneAngles(yaw: -12)
-        p[.rightLowerArm] = BoneAngles(yaw: 12)
+        p[.leftUpperArm] = BoneAngles(pitch: 3, yaw: -22, roll: -78)
+        p[.rightUpperArm] = BoneAngles(pitch: 3, yaw: 22, roll: 78)
+        p[.leftLowerArm] = BoneAngles(yaw: -15)
+        p[.rightLowerArm] = BoneAngles(yaw: 15)
         p[.leftHand] = BoneAngles(roll: -6)
         p[.rightHand] = BoneAngles(roll: 6)
         return p
@@ -80,18 +83,19 @@ extension MotionClip {
         case .rest:
             break
         case .handsFront:
-            // Hands loosely together in front of her.
+            // Hands loosely together in front of her belly (wrists 12 cm apart, 13 cm in front of the hip line).
             p[.spine] = BoneAngles(pitch: 1)
-            p[.leftUpperArm] = BoneAngles(pitch: -16, yaw: -8, roll: -66)
-            p[.rightUpperArm] = BoneAngles(pitch: -16, yaw: 8, roll: 66)
-            p[.leftLowerArm] = BoneAngles(yaw: -62)
-            p[.rightLowerArm] = BoneAngles(yaw: 62)
+            p[.leftUpperArm] = BoneAngles(pitch: 8.5, yaw: -49, roll: -74.5)
+            p[.rightUpperArm] = BoneAngles(pitch: 8.5, yaw: 49, roll: 74.5)
+            p[.leftLowerArm] = BoneAngles(yaw: -61.5)
+            p[.rightLowerArm] = BoneAngles(yaw: 61.5)
             p[.leftHand] = BoneAngles(yaw: -10, roll: -10)
             p[.rightHand] = BoneAngles(yaw: 10, roll: 10)
         case .handOnHip:
-            // Her left hand at her hip, the elbow out.
-            p[.leftUpperArm] = BoneAngles(pitch: 10, roll: -48)
-            p[.leftLowerArm] = BoneAngles(yaw: -96)
+            // Her left hand at her hip, the elbow out to the side and back (the wrist at the hip's side, level with
+            // the top of the pelvis).
+            p[.leftUpperArm] = BoneAngles(pitch: 41, yaw: -41.5, roll: -80)
+            p[.leftLowerArm] = BoneAngles(yaw: -74.5)
             p[.leftHand] = BoneAngles(pitch: 10, roll: -20)
             p[.spine] = BoneAngles(roll: -1)
         case .lookAround:
@@ -117,10 +121,10 @@ extension MotionClip {
             p[.head] = BoneAngles(pitch: -4 * motionBump(t / 4.2))
         case .handRub:
             let rub = sin(2 * Double.pi * 1.6 * t)
-            p[.leftUpperArm] = BoneAngles(pitch: -18, yaw: -8, roll: -64)
-            p[.rightUpperArm] = BoneAngles(pitch: -18, yaw: 8, roll: 64)
-            p[.leftLowerArm] = BoneAngles(yaw: -66 + 6 * rub)
-            p[.rightLowerArm] = BoneAngles(yaw: 66 + 6 * rub)
+            p[.leftUpperArm] = BoneAngles(pitch: 7, yaw: -48.5, roll: -72)
+            p[.rightUpperArm] = BoneAngles(pitch: 7, yaw: 48.5, roll: 72)
+            p[.leftLowerArm] = BoneAngles(yaw: -69 + 6 * rub)
+            p[.rightLowerArm] = BoneAngles(yaw: 69 + 6 * rub)
         case .shoulderRoll:
             let u = t / 2.6
             p = MotionPose()

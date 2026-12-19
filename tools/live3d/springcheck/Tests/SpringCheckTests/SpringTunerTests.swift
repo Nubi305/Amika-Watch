@@ -4,8 +4,9 @@ import Live3DTune
 import AmikaCore
 
 // The spring tuner (round 3, item 2) on pixiv's VRoid sample, both made-up test data, neither her model (D-009).
-// Untuned, its long springs pass none of MOTION_SPEC's turn checks; the tuned copy in the repository passes 27 of 36,
-// 21 of the long hair's 24. Measured on Linux at VRMKit's 60 Hz.
+// Untuned, its long springs pass none of MOTION_SPEC's turn checks; the tuned copy in the repository passes 33 of 36:
+// 21 of the long hair's 24 and all 12 of the clothes' (round 4: cloth also tries stiffness down to x0.15 and drag up
+// to 0.5). Measured on Linux at VRMKit's 60 Hz.
 
 let tunedSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tuned.vrm").path
 
@@ -20,15 +21,17 @@ let tunedSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tu
         #expect(checks.filter(\.passes).count <= 1)
     }
 
-    @Test func theTunedSampleInTheRepositoryPasses27Of36() async throws {
+    @Test func theTunedSampleInTheRepositoryPasses33Of36() async throws {
         let checks = try await SpringTuner.measure(try load(tunedSample))
         let hair = checks.filter { $0.driver == "head" }
         for c in checks where !c.passes {
             print("tuned sample fails: \(c.name) \(c.driver) \(c.axis) lag \(c.lag.map { Int($0 * 1000) } ?? -1) ms, "
                   + "overshoots \(c.overshoots), settled \(c.settle) s, peak \(c.peak)")
         }
-        #expect(checks.filter(\.passes).count >= 27)
+        #expect(checks.filter(\.passes).count >= 33)
         #expect(hair.filter(\.passes).count >= 21)
+        // Every cloth check: the skirt off the hips and the sleeves off the shoulders.
+        #expect(checks.filter { $0.driver != "head" && $0.passes }.count == 12)
         // The hair's lag now sits in the bar: its median, from 367 ms or so untuned.
         let lags = hair.compactMap(\.lag).sorted()
         #expect(SpringTuner.Bars.lag.contains(lags[lags.count / 2]))
@@ -42,7 +45,7 @@ let tunedSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tu
         let result = try await SpringTuner.tune(input)
         #expect(input == copy)
         #expect(result.passingBefore <= 1)
-        #expect(result.passingAfter == 27)
+        #expect(result.passingAfter == 33)
         #expect(result.choices.count == 12)
         // Only the springs' stiffness and drag change: the binary chunk and the rest of the JSON are as they were.
         let a = try GLBFile.parse(input), b = try GLBFile.parse(result.tuned)

@@ -79,18 +79,20 @@ struct BreathLayer: Sendable, Equatable {
         return u < inhale ? motionEase(u / inhale) : 1 - motionEase((u - inhale) / (1 - inhale))
     }
 
-    /// The chest and shoulders rise; the neck and head take most of it back, so her eyes stay level.
+    /// The chest and shoulders rise, visibly at full-body size (the chest pitches about 2°, the shoulders lift about
+    /// 2.4°); the neck and head take the chest's pitch back, so her eyes stay level, and the upper arms take the
+    /// shoulders' lift back, so the arms hang where they did.
     static func pose(_ b: Double) -> MotionPose {
         var p = MotionPose()
-        p[.spine] = BoneAngles(pitch: -0.4 * b)
-        p[.chest] = BoneAngles(pitch: -1.4 * b)
-        p[.upperChest] = BoneAngles(pitch: -1.0 * b)
-        p[.neck] = BoneAngles(pitch: 1.6 * b)
-        p[.head] = BoneAngles(pitch: 0.9 * b)
-        p[.leftShoulder] = BoneAngles(roll: 1.3 * b)
-        p[.rightShoulder] = BoneAngles(roll: -1.3 * b)
-        p[.leftUpperArm] = BoneAngles(roll: -1.3 * b)
-        p[.rightUpperArm] = BoneAngles(roll: 1.3 * b)
+        p[.spine] = BoneAngles(pitch: -0.5 * b)
+        p[.chest] = BoneAngles(pitch: -2.0 * b)
+        p[.upperChest] = BoneAngles(pitch: -1.4 * b)
+        p[.neck] = BoneAngles(pitch: 2.3 * b)
+        p[.head] = BoneAngles(pitch: 1.6 * b)
+        p[.leftShoulder] = BoneAngles(roll: 2.4 * b)
+        p[.rightShoulder] = BoneAngles(roll: -2.4 * b)
+        p[.leftUpperArm] = BoneAngles(roll: -2.4 * b)
+        p[.rightUpperArm] = BoneAngles(roll: 2.4 * b)
         return p
     }
 }
@@ -134,7 +136,7 @@ struct SwayLayer: Sendable, Equatable {
     func pose(at t: TimeInterval) -> MotionPose {
         let a = hips.value(t), b = spine.value(t), c = chest.value(t)
         var p = MotionPose()
-        p.hipsOffset = MotionOffset(x: 0.006 * a, z: 0.004 * b)
+        p.hipsOffset = MotionOffset(x: 0.012 * a, z: 0.004 * b)
         p[.hips] = BoneAngles(yaw: 1.2 * b, roll: 0.8 * a)
         p[.spine] = BoneAngles(pitch: 0.5 * c, yaw: -0.6 * b, roll: -0.5 * a)
         p[.chest] = BoneAngles(roll: 0.7 * c)
@@ -151,6 +153,7 @@ struct SwayLayer: Sendable, Equatable {
 /// onto), then an eased move; the hips lead and the shoulders counter.
 struct WeightShiftLayer: Sendable, Equatable {
     static let interval: ClosedRange<Double> = 20...60
+    static let first: ClosedRange<Double> = 2...6
     static let anticipation: TimeInterval = 0.4
     static let move: TimeInterval = 1.5
     /// How far the hips travel from the middle, metres, at full weight on one foot.
@@ -164,7 +167,8 @@ struct WeightShiftLayer: Sendable, Equatable {
     init(seed: UInt64, start: TimeInterval) {
         random = motionStream(seed, 3)
         self.start = start - 10
-        next = start + random.uniform(8...30)
+        // The first shift comes early (2-6 s after she appears, done by 8 s): standing still is what reads as a statue.
+        next = start + random.uniform(Self.first)
         if random.unit() < 0.5 { from = -from; to = -to }
     }
 
