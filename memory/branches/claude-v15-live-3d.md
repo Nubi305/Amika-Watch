@@ -455,3 +455,25 @@ DeleteAllTests everyStoringCallInTheAppsIsAListedStore fails when an app source 
 Running `bash .github/scripts/check_all.sh` with run_in_background and timeout 600000 stopped at 10 minutes, not on a failure. The gate takes about 38 to 42 minutes (real 42m18s and 38m40s on d1e0764). Relaunch it with timeout 5400000 and poll the log for `^real`, bounded.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6086 agent","a9a9b8c5:L6129 agent","a9a9b8c5:L6168 tool","a9a9b8c5:L6255 tool"],"by":["claude-code"]} -->
+
+## D-3432 Export compliance: ITSAppUsesNonExemptEncryption is NO (D-64800)
+Decision: ITSAppUsesNonExemptEncryption is set to NO (D-64800), declared in the lead's commit 475cb1232.
+Why: the lead's TestFlight fix (builds 15-21 were dropped by App Store Connect); the lead's message gives no further reason.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6372 tool","a9a9b8c5:L6382 tool"],"by":["claude-code"]} -->
+
+## D-3433 Lead merge 475cb1232 into claude/v15-live-3d pushed without a new iOS Compile
+Decision: merge the lead's 475cb1232 into claude/v15-live-3d, push as d05c6c27e with [skip ci], and do not start a new Compile. The last iOS build check stays Compile 50524791844 on e31f9eb.
+Why: the merge changes nothing in the 3D code; the gate exit 0 after the merge (AmikaCore 3834 tests with 1 known issue, springcheck 19, Python 4314 passed).
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6447 agent","a9a9b8c5:L6437 tool"],"by":["claude-code"]} -->
+
+## F-ci-3400 Full check_all gate after a lead merge takes about 45 minutes on this machine
+The full gate (`bash .github/scripts/check_all.sh` with `export PATH=/opt/swift/usr/bin:$PATH`) ran 45m15s real after the merge of 475cb1232. Python: 4314 passed, 24 skipped in 576.66s. AmikaCore: 3834 tests in 687 suites passed after 425.666 s with 1 known issue. springcheck: 19 tests in 6 suites passed in 116.652 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6419 tool","a9a9b8c5:L6437 tool"],"by":["claude-code"]} -->
+
+## F-ship-3400 App Store Connect drops TestFlight builds when App Intent text names an Apple product
+App Store Connect refused TestFlight builds 15-21 with ITMS-90626 because an App Intent description said "iPhone". The lead's lint `.github/scripts/lint_intent_text.py` now fails on Apple product names in App Intent text. Say "phone" and "watch" instead.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6372 tool","a9a9b8c5:L6388 agent","a9a9b8c5:L6389 tool"],"by":["claude-code"]} -->
