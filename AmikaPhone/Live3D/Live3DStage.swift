@@ -57,6 +57,9 @@ enum Live3DModel {
         return bundle.url(forResource: placeholderName, withExtension: "vrm")
     }
 
+    /// The tuned sample's file name in Caches starts with this (Her3DModelFiles.deleteAll removes them).
+    static let tunedSamplePrefix = "vroid-sample-tuned-"
+
     #if DEBUG
     /// The VRoid sample with the stored tuning applied, written once to Caches (rebuilt when the tuning changes).
     static func tunedSample(_ bundle: Bundle) -> URL? {
@@ -65,7 +68,7 @@ enum Live3DModel {
               let tuningData = try? Data(contentsOf: tuningURL),
               let tuning = try? JSONDecoder().decode(SpringTuner.Tuning.self, from: tuningData),
               let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let out = caches.appendingPathComponent("vroid-sample-tuned-\(tuning.sha256.prefix(12)).vrm")
+        let out = caches.appendingPathComponent("\(tunedSamplePrefix)\(tuning.sha256.prefix(12)).vrm")
         if FileManager.default.fileExists(atPath: out.path) { return out }
         guard let data = try? Data(contentsOf: source),
               let tuned = try? SpringTuner.apply(tuning.choices, to: data),

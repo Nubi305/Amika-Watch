@@ -86,6 +86,12 @@ enum Her3DModelFiles {
         // Debug builds' recorded clip (Live3DClip.swift, UI tests only): frames of the stand-in, gone with her model.
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: documents.appendingPathComponent("live3d-clip", isDirectory: true))
+        // Debug builds' tuned VRoid sample (Live3DModel.tunedSample): the public sample, gone with the rest.
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: caches.path)) ?? []
+        where name.hasPrefix(Live3DModel.tunedSamplePrefix) {
+            try? FileManager.default.removeItem(at: caches.appendingPathComponent(name))
+        }
     }
 }
 

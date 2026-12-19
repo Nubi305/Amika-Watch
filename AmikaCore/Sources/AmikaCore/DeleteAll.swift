@@ -260,7 +260,9 @@ public enum DeleteAll {
         case privateFiles
         /// iPhone Application Support/Her3DModel, out of backups, complete file protection: her own 3D model, imported
         /// from Files (AmikaPhone/Live3D/Live3DImport.swift); never sent to the Watch or anywhere. Deleted by
-        /// Her3DModel.shared.deleteAll() in Delete All, and by Settings > Appearance > Remove Her 3D Model.
+        /// Her3DModel.shared.deleteAll() in Delete All, and by Settings > Appearance > Remove Her 3D Model. Debug builds
+        /// also keep the recorded clip (Live3DClip.swift) and the tuned VRoid sample in Caches (Live3DStage.swift); both go
+        /// with it.
         case her3DModel
         /// The App Group's ShareInbox folder: what they shared to her from another app's share sheet, waiting for the
         /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
@@ -314,6 +316,8 @@ public enum DeleteAll {
         "AmikaPhone/Live3D/Live3DImport.swift .write(to:": .her3DModel,
         // DEBUG only (Live3DUITests): the offscreen clip's frames and its motion.txt in Documents/live3d-clip, removed
         // with her model.
+        "AmikaPhone/Live3D/Live3DStage.swift FileManager.default.urls(for:": .her3DModel,
+        "AmikaPhone/Live3D/Live3DStage.swift .write(to:": .her3DModel,
         "AmikaPhone/Live3D/Live3DClip.swift FileManager.default.urls(for:": .her3DModel,
         "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,

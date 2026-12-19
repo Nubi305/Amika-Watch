@@ -411,3 +411,13 @@ The 33 of 36 turn-check count is in-sample: the tuner tunes and measures the sam
 AmikaPhone/Live3D/Live3DClip.swift (header: 'NOT COMPILED YET'), Live3DStage.swift and project.yml were changed on Linux and are not compiled. CI's xcodebuild is the check.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L5183 tool","a9a9b8c5:L5188 agent","a9a9b8c5:L5193 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3425 Take 2: 3D mouth on recorded speech, per-sound envelope
+On the Kokoro af_heart fixture (LipSync3DMeasureTests, open = any mouth weight > 0.1, 30 fps): the old global 180 ms mouth lead gave open in silence 23.9%, closed in a vowel 12.8%, closed on m/b/p 13.2%. Per-sound envelopes (rise 2d/3 before, peak d/2 in, gone 3d/2; long sounds hold and leave within 60 ms), the plan's first opening still 180 ms ahead (MOTION_SPEC 100-300 ms), m/b/p shutting the lips 0.9 and open again by their end give 3.3% / 4.4% / 85.3%, max weight 0.59 (bars 6% / 4.5% / 85%, so margins are thin). The 200 ms shape cap now applies only to holds (h, glottal stop, punctuation): a sound keeps its own length, else a 450 ms final vowel closed for 200 ms. Audio-only mouth is AmikaCore MotionAudioMouth (AIRI numbers; doc example A 0.49, I 0.078 reproduced). Commit d73f2dd.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3426 Takes 3 and 6: tone keys do not reach the phone; stage uses [face:] tags and AliveCareSource
+BrainSegment tone keys stay in Bridge/brain and never reach the iPhone's 3D stage, so the stage turns the plan's [face:] tag into a MotionToneCue (MotionTone.of(face:)). Care comes from AliveCareSource.now (no new flag needed). Heard loudness goes through MotionStageFeed.hear into director.cue. VoiceKick: TalkingHead's per-frame max decay re-peaks on a steady voice; ours decays the peak only down to the current loudness, so a held level never kicks again. Commits ead821b, b8c65ed; iOS compile only by the Compile run.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
