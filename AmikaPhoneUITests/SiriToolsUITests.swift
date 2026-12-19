@@ -31,29 +31,38 @@ final class SiriToolsUITests: XCTestCase {
             .trimmingCharacters(in: .whitespaces)
     }
 
-    /// Not flagged, and she said something (done, or AGENT.md's switch says it is off: either is her answer).
+    /// Not flagged, and she said something. In the simulator the intent's answer is the unscreened line (Compile
+    /// 50504612318: the model screen gives `unknown`, so the intent opens Chat instead of waiting for her line), and the
+    /// turn goes on in Chat (its screenshots: the list item added, the timer asking for alarms). A real iPhone's answer
+    /// is NOT MEASURED here.
     private func answered(_ summary: String) {
         XCTAssertTrue(summary.hasPrefix("flagged=no "), summary)
         XCTAssertFalse(spoken(summary).isEmpty, "an empty reply: \(summary)")
     }
 
     func testAddReminder() {
-        let (app, summary) = run("reminder|water the ferns|at 4pm", "add-reminder")
-        answered(summary)
-        // Its detail screen, where the reminder was set (the hands may be switched off in a fresh simulator).
-        app.tabBars.buttons["Memory"].firstMatch.tap()
-        let section = app.descendants(matching: .any)["memoryReminders"].firstMatch
-        let listed = section.waitForExistence(timeout: 10)
-        print("MEASURE ways-in siri-reminder-listed=\(listed)")
-        if listed {
-            let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'memoryReminder-'")).firstMatch
-            if row.waitForExistence(timeout: 10) {
-                row.tap()
-                let detail = app.descendants(matching: .any)["reminderDetail"].firstMatch
-                XCTAssertTrue(detail.waitForExistence(timeout: 30), "the reminder's detail screen did not open")
-                shot(app, "ways-in-siri-reminder-detail")
-            }
-        }
+        answered(run("reminder|water the ferns|at 4pm", "add-reminder").summary)
+    }
+
+    /// A reminder's own screen, from Home's memory sheet: the screen Siri's onscreen awareness reads
+    /// (appEntityIdentifier). A made-up reminder (-AmikaUITestReminder), so the screen does not wait on a permission alert.
+    func testAReminderOpensItsOwnScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestReminder"]
+        app.launch()
+        let open = app.buttons["memoryButton"]
+        for _ in 0..<8 where !open.exists || !open.isHittable { app.swipeUp() }
+        XCTAssertTrue(open.waitForExistence(timeout: 600), "no What she remembers button on Home")
+        open.tap()
+        let row = app.descendants(matching: .any)["memoryReminder-ui-test-reminder"].firstMatch
+        for _ in 0..<8 where !row.exists || !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 600), "no reminder in the memory screen")
+        shot(app, "ways-in-siri-reminders-in-memory")
+        row.tap()
+        let detail = app.descendants(matching: .any)["reminderDetail"].firstMatch
+        XCTAssertTrue(detail.waitForExistence(timeout: 600), "the reminder's screen did not open")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "water the ferns")).firstMatch.exists, "the reminder's words are not on its screen")
+        shot(app, "ways-in-siri-reminder-detail")
     }
 
     /// A reminder with no time asks back, before any turn.

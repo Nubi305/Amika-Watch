@@ -10,9 +10,20 @@ import AmikaCore
 struct MemoryRemindersSection: View {
     @Environment(\.amikaPalette) var palette
 
+    /// UI tests (SiriToolsUITests): `-AmikaUITestReminder` lists one made-up reminder, as her hands would have booked it
+    /// (one booked in the simulator waits on its notification permission). DEBUG simulator builds only.
+    static var uiTestReminder: ReminderEntity? {
+        #if DEBUG && targetEnvironment(simulator)
+        guard ProcessInfo.processInfo.arguments.contains("-AmikaUITestReminder") else { return nil }
+        return ReminderEntity(HandsBooking(id: "ui-test-reminder", kind: .reminder, fireAt: 1_800_000_000, text: "water the ferns"))
+        #else
+        return nil
+        #endif
+    }
+
     var body: some View {
         // Read from her ledger at each draw (PhoneHands is the app's one copy; Delete All empties it).
-        let reminders = ReminderEntity.upcoming
+        let reminders = Self.uiTestReminder.map { [$0] } ?? ReminderEntity.upcoming
         if !reminders.isEmpty {
             Section {
                 ForEach(reminders) { reminder in
