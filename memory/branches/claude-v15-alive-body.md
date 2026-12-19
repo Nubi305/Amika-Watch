@@ -281,4 +281,6 @@ Compile 50379403103 (compile.yml, claude/v15-alive-body at 525b2a88) was cancell
 BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; ClipFrameCache loads it with its frame and counts its bytes; art/bodyrig.py mirrors it.
 Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her face
 
-<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+**Retired 2026-12-19:** Same decision as D-2717; its details were merged into D-2717 (lead's ruling: keep the older id).
+
+<!-- librarian {"since":"2026-12-18","updated":"2026-12-19","evidence":[],"by":["agent"]} -->
