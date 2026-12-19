@@ -246,3 +246,7 @@ stray .mov); decoded by `ClipVideoDecoder` (AVAssetReader, BGRA, in order) into 
 HEVC alpha: not checked (the Watch never plays a clip). The Linux ffmpeg (6.1) cannot encode HEVC alpha, so the core
 fixture is an 8-frame hvc1 test pattern without alpha; AmikaPhoneTests/ClipVideoDecoderTests writes and decodes an
 HEVC-alpha one on the macOS runner (skips, printing CLIP-VIDEO, where it cannot encode).
+Compile 50432752547 (f16f9b2a, dispatched with no Compile running): green, apple and core-mac. The probe ran
+AmikaPhoneTests/ClipVideoDecoderTests on the iOS simulator: passed, not skipped (an HEVC-alpha file written with
+AVAssetWriter, checked by ClipVideo and decoded with its alpha through AliveClipCache); its CLIP-VIDEO prints are not
+in the job log.
