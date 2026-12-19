@@ -411,3 +411,8 @@ Import Her Art caps each PNG at a fixed 4096 px a side for phone and phone-full 
 Why: The lead's clarification after review 49: real layers overhang their canvas (hair band 296x131 on 294x294)
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-2707 Compile runs share the macOS slots; a dispatch can wait about an hour
+On 2026-12-19 Compiles 50462459456 (claude/v15-remind-me, queued) and 50462225066 (claude/v15-batch50, running) held the macOS slots. The alive-body worker held its dispatch until at most one Compile was active, then dispatched 50469985209 on a307f361 (it started at once). Check gh api repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/runs?status=queued (unverified) before dispatching.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L7055 tool","f14b39fe:L7104 tool","f14b39fe:L7119 tool","f14b39fe:L7124 tool"],"by":["claude-code"]} -->
