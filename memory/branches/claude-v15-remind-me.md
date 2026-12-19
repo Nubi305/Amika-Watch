@@ -100,3 +100,9 @@ Item 4 ('Did you get milk?') is on by default with its own Settings > Moments sw
 Why: Lead, 2026-12-19: a fixed line, once a day within the cap, never in care or after space, the reminding they asked for (R
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3705 Watch Mac-path reminders stay as 'Reminder: x' with no buttons
+Decision: the Watch's Mac-path reminders keep the text 'Reminder: x' with no buttons for now; they are listed in docs/KNOWN_ISSUES.md under Known bugs, not built.
+Why: the day-in-life fixture records that text and the Watch has no button handling, so the change is not small (the lead said to list them in KNOWN_ISSUES if not small).
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1346 agent","9c526a77:L1353 agent"],"by":["claude-code"]} -->
