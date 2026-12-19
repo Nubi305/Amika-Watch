@@ -402,3 +402,13 @@ Made-up fresh set D measured once before the widening (L8106): adds 16 of 20 ref
 Adding 'kiddo' to the Python soul word list made test_must_2_only_a_name_like_nickname_is_proposed[don't call me kiddo] fail: "1 failed, 1403 passed". 'call me kiddo' is refused and "don't call me kiddo" is an edit (asked_line), but the test expects a nickname proposal. The word was reverted from soul_text.py; kiddo is not a lead word.
 
 <!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7985 tool","7cf8833f:L7995 agent"],"by":["claude-code"]} -->
+
+## F-build-75403 Swift has no wrapped() helper for the soul pattern strings
+Writing the pet-name pattern with .wrapped("(?:", ")...") (unverified) in `AmikaCore/Sources/AmikaCore/Soul.swift` does not compile: Swift has no `wrapped`. The pattern must be built as plain string concatenation. Found on the first fix-11 build (L8153, L8163).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8153 tool","7cf8833f:L8163 agent","7cf8833f:L8170 agent"],"by":["claude-code"]} -->
+
+## F-tests-75407 A new file that starts a detached task must be listed in the DeleteAllDuringLearnTests audit
+The test "No stem of his words is made off her turn's task: every place that leaves the task is known" in `AmikaCore/Tests/AmikaCoreTests/DeleteAllDuringLearnTests.swift` fails when a source file starts a `Task.detached` that is not in its `known` dictionary. The first gate on fix 11 failed this way for the new `SoulTurnOrder.swift` ("Expectation failed" on `Set(known.keys)`, 3412 tests, 2 issues). Fix: add "SoulTurnOrder.swift": "<reason>" (unverified) to `known`, then rerun the gate; the rerun passed with exit 0.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8270 tool","7cf8833f:L8276 agent","7cf8833f:L8289 agent","7cf8833f:L8294 agent","7cf8833f:L8312 tool"],"by":["claude-code"]} -->
