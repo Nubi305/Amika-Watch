@@ -9,8 +9,8 @@ import MediaPlayer
 
 @MainActor
 enum PhoneMusic {
-    static func line(_ order: MusicOrder) async -> String {
-        HandsMusic.line(order, await run(order))
+    static func result(_ order: MusicOrder) async -> HandsErrandResult {
+        HandsMusic.result(order, await run(order))
     }
 
     private static func run(_ order: MusicOrder) async -> HandsMusic.Played {
@@ -18,13 +18,7 @@ enum PhoneMusic {
         switch order {
         case .play(let mood, let artist):
             guard await allowed() else { return .notAllowed }
-            let query = MPMediaQuery.songs()
-            if let artist {
-                query.addFilterPredicate(MPMediaPropertyPredicate(value: artist, forProperty: MPMediaItemPropertyArtist,
-                                                                  comparisonType: .contains))
-            }
-            var songs = query.items ?? []
-            if let mood { songs = songs.filter { HandsMusic.matches(mood: mood, genre: $0.genre) } }
+            let songs = await Task.detached(priority: .userInitiated) { Songs.find(mood: mood, artist: artist) }.value.items
             guard !songs.isEmpty else { return .nothingFound }
             player.setQueue(with: MPMediaItemCollection(items: songs.shuffled()))
             player.shuffleMode = .songs
@@ -59,5 +53,31 @@ enum PhoneMusic {
             }
         default: return false
         }
+    }
+}
+
+/// The lead's review, NIT 7: the library is read off the main actor, and filtered by the library's own predicates (a
+/// genre and an artist), never every song read in and sorted here.
+private struct Songs: @unchecked Sendable {
+    let items: [MPMediaItem]
+
+    nonisolated static func find(mood: String?, artist: String?) -> Songs {
+        func query(genre: String?) -> [MPMediaItem] {
+            let q = MPMediaQuery.songs()
+            if let artist {
+                q.addFilterPredicate(MPMediaPropertyPredicate(value: artist, forProperty: MPMediaItemPropertyArtist, comparisonType: .contains))
+            }
+            if let genre {
+                q.addFilterPredicate(MPMediaPropertyPredicate(value: genre, forProperty: MPMediaItemPropertyGenre, comparisonType: .contains))
+            }
+            return q.items ?? []
+        }
+        guard let mood, let genres = HandsMusic.moods[mood] else { return Songs(items: query(genre: nil)) }
+        var seen = Set<MPMediaEntityPersistentID>()
+        var found: [MPMediaItem] = []
+        for genre in genres {
+            for item in query(genre: genre) where seen.insert(item.persistentID).inserted { found.append(item) }
+        }
+        return Songs(items: found)
     }
 }

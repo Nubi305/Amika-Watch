@@ -35,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # The executables' names (project.yml PRODUCT_NAME): the iPhone app and the Watch app are both "Amika".
-PROCESSES = ("Amika", "AmikaComplication", "AmikaWidgets")
+PROCESSES = ("Amika", "AmikaComplication", "AmikaWidgets", "AmikaShare")
 # Crash report names start with the process name: "Amika-2026-12-04-101010.ips", "AmikaWidgets-...".
 REPORT_NAME = re.compile(r"^(?:%s)[-_.]" % "|".join(PROCESSES))
 REPORT_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})-\d{6}")
@@ -62,9 +62,9 @@ def bundle_prefix(given: str | None) -> str:
 
 
 def bundle_ids(prefix: str) -> list[str]:
-    """Her bundle ids (project.yml): the iPhone app, the Watch app, its complication, the iPhone widgets."""
+    """Her bundle ids (project.yml): the iPhone app, the Watch app, its complication, the iPhone widgets, the share sheet."""
     base = f"{prefix}.amikawatch"
-    return [base, f"{base}.watchkitapp", f"{base}.watchkitapp.faces", f"{base}.widgets"]
+    return [base, f"{base}.watchkitapp", f"{base}.watchkitapp.faces", f"{base}.widgets", f"{base}.share"]
 
 
 def pmd_command() -> list[str]:

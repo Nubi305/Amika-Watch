@@ -215,7 +215,10 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     /// iPhone, a turn sent to an absent Mac waited out the Bridge and got Lite or "Bridge offline"). English only.
     /// `afterMail`: his turn before this one (within `afterMailWindow`) was about mail, so "send it", "forward that"
     /// carries it on (D-422's class rule for the transfer verbs, below).
-    public static func of(_ text: String, afterMail: Bool = false) -> MacNeed? {
+    /// `policy`: the iPhone's AGENT.md (the lead's review, SHOULD 5). A hands intent the Mac would do (an event added,
+    /// the weather, music, a message or a call) goes to the Mac only while its tool runs without asking; off or ask
+    /// first, the iPhone's hands take it and gate it there (AgentHands.gate). nil: the Mac's own gate decides.
+    public static func of(_ text: String, afterMail: Bool = false, policy: AgentPolicy? = nil) -> MacNeed? {
         if SpokenRequest.route(text) != .talk { return .look }
         let flat = " " + text.lowercased().replacingOccurrences(of: "’", with: "'")
             .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "'-")).inverted)
@@ -229,7 +232,10 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // hands add it (read back, on their yes) when the Mac is away (Hands.onPhone).
         // errands step 3: the weather too stays the Mac's while it is there (its Bridge asks Open-Meteo).
         // errands steps 5 and 7: music, a message or a call too (the Bridge's tools, while the Mac is there).
-        if let intent = Hands.intent(text), ![.calendarAdd, .weather, .music, .compose].contains(intent) { return nil }
+        if let intent = Hands.intent(text) {
+            guard [.calendarAdd, .weather, .music, .compose].contains(intent) else { return nil }
+            if let policy, !macRuns(text, intent: intent, policy: policy) { return nil }
+        }
         if HandsSlot.bareOrder(text) != nil { return nil }
         // Who does the verb (the lead on fable-review-app round 8): a clause asks her when it orders her ("send…",
         // "check…", "forward…"), asks her ("can you", "could you", "please", "I need you to", "will you") or is his own
@@ -239,6 +245,17 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
             if let need = need(in: clause, afterMail: afterMail) { return need }
         }
         return nil
+    }
+
+    /// Whether every tool the order uses runs without asking (the review of hands-more 007cc07, MUST 2): the intent's
+    /// tool and, for a message or a call to a name, contacts.read (the Bridge looks the name up in the Mac's Contacts).
+    /// Any one off or ask first keeps the order on the iPhone, where AgentHands.gate holds or refuses it.
+    static func macRuns(_ text: String, intent: HandsIntent, policy: AgentPolicy) -> Bool {
+        var tools = AgentHands.tool(intent).map { [$0] } ?? []
+        if intent == .compose, HandsCompose.order(text).map({ HandsCompose.number($0.to) == nil }) ?? true {
+            tools.append("contacts.read")
+        }
+        return tools.allSatisfy { AgentHands.gate(tool: $0, policy: policy) == .run }
     }
 
     /// The thing a request clause asks for. `clause.verb` is the order or ask's first word, when it has one.

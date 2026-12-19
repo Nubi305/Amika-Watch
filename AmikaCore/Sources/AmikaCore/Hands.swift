@@ -38,6 +38,24 @@ public enum HandsVet {
 
     /// bridge/reminders.py `words_flag`: the phrase backstop's part of the vet.
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
+
+    /// The lead's review of errands steps 3-7, MUST 1, as its re-review redesigned it: during a care episode (after a
+    /// flagged turn, until the fixed check-in is answered or 2 hours have passed, whichever is later:
+    /// SpeaksFirstLedger.careEpisode) every place and fact lookup is held, whatever it names: nothing is looked up, and
+    /// she says `heldLine`, fixed, never her model's (R-2200), with the card's own words. Weather, music, timers,
+    /// reminders and lists work as always. Outside an episode nothing is held.
+    /// The lead's review of hands-more 5-6, SHOULD: a shortcut can run anything, so it is held too (`shortcutHeldLine`).
+    public static func episodeHeld(intent: HandsIntent, careEpisode: Bool) -> Bool {
+        careEpisode && (intent == .places || intent == .facts || intent == .shortcuts)
+    }
+
+    /// Her fixed line for what the episode holds: `heldLine` for a lookup, `shortcutHeldLine` for a shortcut.
+    public static func heldLine(for intent: HandsIntent) -> String { intent == .shortcuts ? shortcutHeldLine : heldLine }
+
+    /// A shortcut held for the care episode, or held for ask first and answered yes during one: nothing runs.
+    public static let shortcutHeldLine = "I'm not going to run a shortcut right now. I'm here with you. " + CrisisCard.line
+
+    public static let heldLine = "I'm not going to look that up right now. I'm here with you. " + CrisisCard.line
 }
 
 // MARK: - what they asked for
@@ -61,6 +79,10 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case facts
     /// errands step 7 (HandsCompose): the message sheet or call prompt, prefilled; the person sends or calls.
     case compose
+    /// hands-more item 1 (HandsShortcuts): open one of their Shortcuts by name; she says she opened it, never that it ran.
+    case shortcuts
+    /// hands-more item 2 (HandsHealth): a read of their sleep, steps or heart rate from Health, said with its span.
+    case health
 }
 
 public enum Hands {
@@ -134,6 +156,8 @@ public enum Hands {
         if HandsMusic.asks(text) { return .music }
         if HandsFacts.asks(text) { return .facts }
         if HandsCompose.asks(text) { return .compose }
+        if HandsShortcuts.asks(text) { return .shortcuts }
+        if HandsHealth.asks(text) { return .health }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
         if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
@@ -374,6 +398,15 @@ public enum Hands {
     /// The iPhone does it when it answers this turn, or when the Mac is away. With the Mac as her mind and reachable,
     /// the Bridge does it, as today.
     public static func onPhone(_ choice: BrainChoice, macAway: Bool) -> Bool { macAway || choice.brain == .iPhone }
+
+    /// hands-more: what only this iPhone can do (their Shortcuts, their Health), so its hands take it even with the
+    /// Mac as her mind: the Bridge has no such tool, and her brain must never say it did one.
+    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health]
+
+    /// Whether the iPhone's hands take a turn of this intent (`onPhone`, or one only the iPhone can do).
+    public static func onPhone(_ choice: BrainChoice, macAway: Bool, intent: HandsIntent?) -> Bool {
+        onPhone(choice, macAway: macAway) || intent.map(phoneOnly.contains) == true
+    }
 }
 
 // MARK: - what she booked
@@ -504,10 +537,17 @@ public struct HandsReply: Sendable, Equatable {
         case facts(FactAsk)
         /// errands step 7: open the message sheet or the call prompt; nothing is sent or dialed by her.
         case compose(ComposeOrder)
+        /// hands-more item 1: open shortcuts://run-shortcut for this name; nothing else is known of what it does.
+        case shortcut(ShortcutOrder)
+        /// hands-more item 2: read this from Health on the iPhone; her line is the numbers (HandsHealth), never filed.
+        case health(HealthAsk)
     }
 
     public var text: String
     public var actions: [Action]
+    /// A place or fact ask held during the care episode (HandsVet.episodeHeld): nothing was looked up. It does not
+    /// flag the turn again (the episode's pending check-in stays as it is, D-443).
+    public var careHeld = false
     /// Her line instead of `text` when booking failed (notifications or alarms not allowed): never a bare promise.
     public var ifBookingFails: String?
     /// She asked "Which one should I cancel?" (round 6): their next turn may answer it (HandsSlot.askedWhich).
@@ -636,10 +676,15 @@ extension Hands {
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
-                             lists: (any HandsListSource)? = nil,
+                             lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
+        if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
+            var held = HandsReply(text: HandsVet.heldLine(for: intent))
+            held.careHeld = true
+            return held
+        }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).
         func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {
@@ -700,6 +745,10 @@ extension Hands {
             return HandsFacts.reply(text)
         case .compose:
             return HandsCompose.reply(text)
+        case .shortcuts:
+            return HandsShortcuts.reply(text)
+        case .health:
+            return HandsHealth.reply(text)
         }
     }
 }

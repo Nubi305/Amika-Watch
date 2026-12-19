@@ -121,8 +121,8 @@ struct HandsRound30bTests {
     @Test func actTriesEach() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let s = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
-        let start = try #require(s.range(of: "private func act(_ reply: HandsReply) async -> String? {"))
-        let end = try #require(s.range(of: "return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,", range: start.upperBound..<s.endIndex))
+        let start = try #require(s.range(of: "private func act(_ reply: HandsReply) async -> (failed: String?, answered: HandsErrandResult?) {"))
+        let end = try #require(s.range(of: "let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,", range: start.upperBound..<s.endIndex))
         let body = s[start.upperBound..<end.lowerBound]
         #expect(!body.contains("return "), "\(body)")
         #expect(body.contains("tried.append((booking, result))"))
@@ -148,7 +148,7 @@ struct HandsRound30bTests {
         for call in ["screened: await turnVerdict(id, text), turnId: id) {", "screened: screened, turnId: id) {", "screened: verdict, turnId: id)"] {
             #expect(s.contains(call), "\(call)")
         }
-        #expect(s.contains("brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? line.text,"))  // the spoken path, the same call
+        #expect(s.contains("brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? filed,"))  // the spoken path, the same call (filed: ShareInbox.filedReply on a turn with shared data)
         let button = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Views/HandsUndoButton.swift"), encoding: .utf8)
         #expect(button.contains("Button(\"\(HandsAfter.buttonSaid)\")") || button.contains("Button(\"Undo\")"))
         #expect(button.contains("Task { await model.undoHands(undoing: turnId) }"))

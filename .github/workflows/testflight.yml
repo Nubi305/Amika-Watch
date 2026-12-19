@@ -25,6 +25,24 @@ on:
         description: "Xcode version to archive with (empty: the newest Xcode 26 on the runner)"
         required: false
         default: ""
+      revoke_ci_dev_certs:
+        description: "yes: before signing, revoke the Apple Development certificates earlier CI runs made (named 'Created via API'); the person's own and all distribution certificates are never touched"
+        required: false
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
+      extension_app_group:
+        description: "on: the extensions (widgets, watch face, share sheet) share the App Group with the app. off: only the extensions are built without it (their identifiers lack the group in the portal); the widgets show their defaults and the share sheet says it could not send"
+        required: false
+        type: choice
+        options: ["on", "off"]
+        default: "on"
+      mode:
+        description: "upload: archive and upload a build (the normal run). testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py)"
+        required: false
+        type: choice
+        options: ["upload", "testers"]
+        default: "upload"
 
 concurrency:
   group: testflight
@@ -145,7 +163,7 @@ jobs:
 
   upload:
     needs: gate
-    if: needs.gate.outputs.ready == 'true'
+    if: needs.gate.outputs.ready == 'true' && inputs.mode != 'testers'
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -180,6 +198,13 @@ jobs:
           set -o pipefail
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
           python3 .github/scripts/asc_check.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Each run's automatic signing makes a development certificate on a runner that is then thrown away; after a
+      # few runs Apple refuses a new one (run 50429372373). Listed every run; revoked only when asked (asc_certs.py).
+      - name: Signing certificates on the team (revoke the CI-made development ones when asked)
+        run: |
+          set -o pipefail
+          if [ "${{ inputs.revoke_ci_dev_certs }}" = "yes" ]; then REVOKE=--revoke-ci; else REVOKE=; fi
+          python3 .github/scripts/asc_certs.py "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" $REVOKE | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Toolchain (the newest Xcode 26, unless one is named)
         env:
           WANT_XCODE: ${{ inputs.xcode }}
@@ -227,6 +252,20 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.yourname"; exit 1; }
+          # The widgets' and the watch face's identifiers need App Groups ticked in the developer portal, which the API
+          # key can't do. Until they have it, a build can leave the group off those two extensions only: they then show
+          # Amika and their defaults ("no digest yet"), never wrong data (Shared/PetStore.swift).
+          if [ "${{ inputs.extension_app_group }}" = "off" ]; then
+            # Every extension's entitlements: the widgets, the watch face and the share sheet (and any added later).
+            # The iPhone and Watch apps keep the group; the Mac app has none.
+            for f in Config/Entitlements/*.entitlements; do
+              case "$(basename "$f")" in AmikaPhone.entitlements|AmikaWatch.entitlements|AmikaMac.entitlements) continue;; esac
+              /usr/libexec/PlistBuddy -c "Print :com.apple.security.application-groups" "$f" >/dev/null 2>&1 || continue
+              /usr/libexec/PlistBuddy -c "Delete :com.apple.security.application-groups" "$f"
+              echo "App Group off for $(basename "$f" .entitlements)" | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+            echo "Built with the App Group off for the extensions only: the widgets show their defaults and the share sheet says it could not send, until their identifiers get the group." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           xcodegen generate
           mkdir -p build
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8"
@@ -247,7 +286,7 @@ jobs:
           mkdir -p build/check/Payload
           cp -R build/Amika.xcarchive/Products/Applications/*.app build/check/Payload/
           (cd build/check && zip -qry ../check.ipa Payload)
-          python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json --signed | tee -a "$GITHUB_STEP_SUMMARY"
           python3 .github/scripts/appstore_check.py build/check.ipa | tee -a "$GITHUB_STEP_SUMMARY"
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -262,6 +301,43 @@ jobs:
           xcodebuild -exportArchive -archivePath build/Amika.xcarchive -exportPath build/export \
             -exportOptionsPlist build/ExportOptions.plist "${AUTH[@]}"
           echo "Uploaded build ${GITHUB_RUN_NUMBER}. App Store Connect processes it (minutes), then TestFlight offers it." >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+  # Mode "testers": makes the uploaded builds installable by the account holder from the TestFlight app, through the
+  # API (docs/TESTFLIGHT_DAY.md steps 9 and 10; D-64800). Linux, a minute; builds and uploads nothing. The log is public,
+  # so asc_testers.py prints build numbers and states only, never an e-mail address, a name or an ID.
+  testers:
+    needs: gate
+    if: needs.gate.outputs.ready == 'true' && inputs.mode == 'testers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      PREFIX: ${{ vars.AMIKA_BUNDLE_PREFIX }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: API key (written to the runner's temp folder, removed at the end)
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          if printf '%s' "$ASC_KEY_P8_BASE64" | grep -q -- "-----BEGIN PRIVATE KEY-----"; then
+            printf '%s\n' "$ASC_KEY_P8_BASE64" > "$RUNNER_TEMP/AuthKey.p8"
+          else
+            printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8" \
+              || { echo "ASC_KEY_P8_BASE64 is neither the .p8 file's text nor its base64"; exit 1; }
+          fi
+          openssl pkey -in "$RUNNER_TEMP/AuthKey.p8" -noout 2>/dev/null \
+            || { echo "ASC_KEY_P8_BASE64 does not hold a private key: paste the whole .p8 file, from -----BEGIN to the end"; exit 1; }
+      - name: Export compliance, internal tester group, the account holder as a tester
+        run: |
+          set -o pipefail
+          printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
+          cd .github/scripts
+          python3 asc_testers.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" --apply | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remove the API key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"

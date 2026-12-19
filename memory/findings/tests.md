@@ -242,7 +242,7 @@ The learned-card accessibility audit test is red on the memory-see tree. The pla
 ## F-tests-2302 NothingDoneTests checks PhoneModel source text, so a call-shape edit fails it
 NothingDoneTests.swift's test theAppPassesItOnBothOfHerPaths reads the source of AmikaPhone/Models/PhoneModel.swift and expects the exact text 'extra: NothingDone.extra(route.path, acted: false), turnId: id)'. After the spoken-Forget closed line changed the snapshot call, the full local swift test run on the merged tree (2956 tests in 544 suites) reported 1 issue in this test. Any change to that call text must update this test too. The test lives in AmikaCore/Tests/AmikaPhoneTurnTests/NothingDoneTests.swift.
 
-<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7022 tool","4bb13d23:L7024 agent","4bb13d23:L7028 agent","4bb13d23:L7029 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7022 tool","4bb13d23:L7024 agent","4bb13d23:L7028 agent","4bb13d23:L7029 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-2200 Swift pin tests match exact source text of PhoneModel.swift calls; wrapping a call breaks them
 Some AmikaCore tests read AmikaPhone/Models/PhoneModel.swift as text and check exact call text. After the lead base was merged and the error-path call was wrapped in held(...), the full swift test run failed: everyAwaitOfATurnIsFollowedByTheWipeCheck() recorded an issue at TurnDoorTests.swift:433:26 (2879 tests in 524 suites, 2 issues). Fixed by changing the two expected lines in TurnDoorTests.swift to the wrapped form (465a5fcf); the full swift test then passed with 2879 tests in 524 suites.
@@ -370,3 +370,33 @@ test_helper_jobs_and_parked_calls_show_up_while_she_works sent 'find me a cafe',
 test_should_delete_all_clears_captures_from_an_earlier_run asserted "hands" not in client.app.state.ctx.state. Web-eyes puts its tools on the host at Bridge start, so it failed: AssertionError: assert 'hands' not in {'inbox': ...}. The test now pops state['hands'] before DELETE /data.
 
 <!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1769 tool","f1e513cd:L1796 agent"],"by":["claude-code"]} -->
+
+## F-tests-2704 JSONEncoder key order is not stable between runs
+A test that built the same pack zip twice with JSONEncoder() got different pack versions (the version is a hash of the manifest bytes), so `aMadeUpPackImportsWholeAndHerBodyAndClipsLoad` failed at ArtPackImportTests.swift:159. Worked: set encoder.outputFormatting = .sortedKeys for every manifest the test encodes.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4243 tool","f14b39fe:L4254 agent","f14b39fe:L4255 agent","f14b39fe:L4256 tool"],"by":["claude-code"]} -->
+
+## F-tests-2705 alive-body clip front layers: Linux gate and art tests pass on 525b2a88
+`bash .github/scripts/check_all.sh` exit 0 on claude/v15-alive-body at 525b2a88: AmikaCore swift test 3468 tests in 637 suites passed with 1 known issue; the focused Swift run (171 tests) and art/test_bodyrig.py (24) passed. The draw-list fixture (Fixtures/body-rig-frames.json) was regenerated; the first fixture run failed against the stale copy as expected. Phone and Watch compile and device frame time are not measured.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4672 agent","f14b39fe:L4723 tool","f14b39fe:L4735 tool"],"by":["claude-code"]} -->
+
+## F-tests-2706 ffmpeg here cannot encode HEVC with alpha; alive-body clip fixtures
+ffmpeg 6.1 (/usr/bin/ffmpeg) has no HEVC-alpha encoder: ffmpeg ... -pix_fmt yuva420p -alpha_quality 0.5 -tag:v hvc1 (unverified) failed with `Unrecognized option 'alpha_quality'`. So the Linux core test uses a plain 8-frame 64x64 hvc1 test-pattern file (AmikaCore/Tests/AmikaCoreTests/Fixtures/clip-video/eight-frames.mov, not art, no alpha). The HEVC-alpha file is written with AVAssetWriter in AmikaPhoneTests/ClipVideoDecoderTests.swift and decoded only on the macOS CI simulator.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5676 tool","f14b39fe:L5680 agent","f14b39fe:L5994 agent","f14b39fe:L6002 agent"],"by":["claude-code"]} -->
+
+## F-tests-2707 noPrintInTheApps fails on any print( line in the app sources
+ResilienceAuditTests.noPrintInTheApps fails with `Expectation failed: (prints.map { "\($0.path):\($0.number)" } → ["AmikaPhone/Services/ArtPackSync.swift:316"]) == []` when an app source calls print(. Log through AmikaLog instead (for example AmikaLog.app.error(...) (unverified)). The gate run with it failed at AmikaCore swift test (3489 tests, 2 issues) and passed after the fix.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6351 tool","f14b39fe:L6355 agent","f14b39fe:L6366 agent","f14b39fe:L6374 agent","f14b39fe:L6391 tool"],"by":["claude-code"]} -->
+
+## F-tests-2708 A refused-import check fails when an earlier import in the same store succeeded
+`refused(zip, store, before)` in ArtPackImportTests asserts the kept pack equals `before`. A successful import earlier in the same test changed the kept pack, so `aPNGTooLargeToDrawIsRefused()` recorded 5 issues, including 'the kept pack changed'. Fix: each successful import uses a store of its own, so `before` still holds for the refusals. Then the filter passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6721 tool","f14b39fe:L6731 agent","f14b39fe:L6736 agent","f14b39fe:L6737 agent"],"by":["claude-code"]} -->
+
+## F-tests-2709 The old clip-video box reader trapped on a truncated file
+Before the fix, a made-up 140-byte .mov with an empty mdhd box at its end crashed `ClipVideo` in `swift test --filter "ClipVideoTests/aMadeUp"` with `Fatal error: Index out of range` (Signal 4). Fix: each field is read only inside its own box. A fuzz test cuts and mutates the fixtures at every length and passes without a trap.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6590 tool","f14b39fe:L6575 agent","f14b39fe:L6577 tool","f14b39fe:L6622 agent"],"by":["claude-code"]} -->

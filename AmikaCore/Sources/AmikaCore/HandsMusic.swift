@@ -126,6 +126,11 @@ public enum HandsMusic {
     }
 
     /// The genres a mood plays: a library song's genre matches when it contains one of these.
+    /// The lead's review, SHOULD 2: a denied library is a refusal; anything else is her answer, all her own words.
+    public static func result(_ order: MusicOrder, _ played: Played) -> HandsErrandResult {
+        played == .notAllowed ? .failed(line(order, played)) : .answered(line(order, played))
+    }
+
     public static func matches(mood: String, genre: String?) -> Bool {
         guard let genre = genre?.lowercased(), let wanted = moods[mood] else { return false }
         return wanted.contains { genre.contains($0) }

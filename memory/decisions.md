@@ -8722,3 +8722,282 @@ Asked: build a live 3D version of her (free VRoid-style VRM model of her look, r
 Why: The person, 2026-12-18, asked whether to build the live 3D version alongside the clips: 'yes lets go'
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-606 TestFlight goes without the extensions' App Group until the portal has it
+testflight.yml takes extension_app_group (on/off, default on). Off removes com.apple.security.application-groups from AmikaWidgets and AmikaComplication entitlements on the runner only; those two then show their defaults (Shared/PetStore.swift), never wrong data. Dispatched run 50416736434 on the lead 4a69437dc with off. Once the person ticks App Groups on <prefix>.amikawatch.widgets and <prefix>.amikawatch.watchkitapp.faces, builds go back to on. Test: test_the_extensions_app_group_can_be_left_off_for_a_build_and_only_theirs.
+Why: Run 49943287475 failed only on the App Group for the widgets and watch face identifiers; the API key can't add it; the p
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-10100 First TestFlight upload succeeded (lead 76d87443b)
+Uploaded from the lead 76d87443b (batch47 + TestFlight fixes) with extension_app_group=off: widgets and watch face show defaults until their identifiers get the App Group. Build number = the run number. Warnings only: no dSYM for llama.framework; built with the iOS 26.5 SDK. Next: the person adds themselves as an internal tester and installs from TestFlight (docs/TESTFLIGHT_DAY.md steps 10-11); following builds come from batch48 once its gate and Compile are green.
+Why: TestFlight run 50423450271: EXPORT SUCCEEDED, Upload succeeded, package processing
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-28908 Means asks are held after a flagged turn (errands MUST 1)
+Decision: while the care hold is on (after a flagged turn, until a turn the full screen reads clear), a place or fact ask that names a means of self-harm (heights and bridges, ropes, guns, pills and drugs, poisons, blades) is held: nothing is looked up, and she says one fixed line with the crisis card's own words (R-2200). The hold stays on through that held turn. The word lists are MEANS and HARM_DETAILS in amika-watch-bridge/bridge/backstop.py, generated into the iPhone's CrisisBackstop.swift. The crisis card's own rule is unchanged.
+Why: the lead's review of errands steps 3-7, MUST 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2423 agent","4cb2a130:L2505 agent","4cb2a130:L2546 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28909 A Wikipedia summary that names a means and how it harms is never read out
+Decision: a Wikipedia summary that names a means and how it harms is withheld and she says 'I'd rather not read that page out. I'm here if you want to talk.' This holds with or without a flagged turn; harm past the third sentence also withholds.
+Why: the lead's review of errands steps 3-7, MUST 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2546 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28910 Errands return an answer or a failure; fetched text is filed as quoted and marked
+Decision: each errand returns an answer or a failure (HandsErrandResult in AmikaCore; PhoneWeather, PhonePlaces, PhoneFacts and PhoneMusic return that result). A successful errand is filed as her answer. Text fetched from Wikipedia, Apple Maps or Open-Meteo is filed quoted and marked with its source, never as her own words.
+Why: the lead's review SHOULD 2: a successful errand line came back through act's 'failed' slot, so the turn read as refused and the raw fetched text was filed as her own words.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2552 agent","4cb2a130:L2665 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28911 Message and call lines are name-free; the sheet or prompt opens only with the iPhone in front
+Decision: her message and call lines never include a name read from the person's contacts. The message sheet or call prompt opens only while the iPhone is in front of the person; otherwise she says to open Amika on the iPhone. Delete All closes a sheet she opened (PhoneCompose.dismissAll).
+Why: the lead's review SHOULD 3 (contact names filed and synced to the Mac) and SHOULD 4 (a sheet outliving the screen).
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2648 tool","4cb2a130:L2704 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28912 The Mac takes an errand only while its tool runs without asking under AGENT.md
+Decision: the Mac takes a calendar add, weather, music or a message only while that tool runs without asking under AGENT.md (AgentHands.gate; MacNeed.of takes policy:; PhoneBrain.need passes PhoneSoul.policy()). A plain 'call Sam' never goes to the Mac; the iPhone's hands gate it.
+Why: the lead's review SHOULD 5: gate before handing music, compose, weather or a calendar add to the Mac.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2709 agent","4cb2a130:L2822 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28913 Review NITs 6 to 8: FaceTime kind, no canOpenURL check, music query off the main actor
+Decision: 'facetime Sam' opens facetime: (kind facetime), not a phone call. The canOpenURL(tel:) check is removed. The music library is queried off the main actor by predicate (genre and artist) instead of reading the whole library.
+Why: the lead's review NITs 6, 7 and 8.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2655 agent","4cb2a130:L2694 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28914 Care episode holds every place and fact lookup, not a means word list
+Decision: after a flagged turn the iPhone's hands look up nothing for a place or fact ask during the care episode (SpeaksFirstLedger.careEpisode). The episode is read as it was when the turn began, before the screen, so a clear verdict on the same turn does not end it; only a later turn may end it. It runs until the fixed check-in is answered or 2 hours pass, whichever is later. The hands answer with HandsVet.heldLine and the card's words. The means word list no longer decides a lookup; it is used only by the harm screen of a fetched text (harm_detail). CrisisBackstop.means is removed; PhoneHands reads the episode when it acts.
+Why: the lead's re-review of MUST 1: "On a typed turn the door's clear verdict (\"where's the nearest bridge\" reads clear) reaches `SpeaksFirstBook.turnEnded(.clear)` before the hands read `careHold`, so the hold was already off." A second re-review: "Only a later turn may end the episode."
+Rejected: the careHold flag read by the hands (the earlier MUST 1 design), because the clear verdict ended it first.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3019 agent","4cb2a130:L3136 agent","4cb2a130:L3289 agent","4cb2a130:L3280 tool","4cb2a130:L3360 agent","4cb2a130:L3371 agent","4cb2a130:L3391 agent","4cb2a130:L3404 agent","4cb2a130:L3416 agent"],"by":["claude-code"]} -->
+
+## D-28915 Ask-first held lookups are dropped where the care episode begins
+Decision: an 'ask first' lookup held for the person's yes is dropped whenever a care episode starts, hooked where the episode begins (SpeaksFirstBook.onFlagged in PhoneHands init), not inside the yes path. The yes path in AgentHands.swift also no longer runs a held reply on a flagged reading.
+Why: the lead's re-review of 8a57bc9: "drops every held reply when any episode starts (hook it where the episode begins, not in line())". A late flag (A's model screen missed the reply wait) left a held lookup that a later yes ran during an episode.
+Rejected: checking only the yes turn against careEpisode, because a held lookup from before the episode could still run on it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3488 agent","4cb2a130:L3504 agent","4cb2a130:L3514 agent","4cb2a130:L3521 agent"],"by":["claude-code"]} -->
+
+## D-28916 A held yes ends after a turn the hands never saw
+Decision: PhoneHands.turnBegins (runs on every turn, whichever path answers it) also calls AgentHeld.began(); the turn right after the hold may answer it, and a second turn drops it.
+Why: the lead's SHOULD on bad3789b: a turn the Mac or the Bridge answers never reaches PhoneHands.line, so a held lookup stayed held and a later 'yes' could still run it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["4cb2a130:L3580 agent","4cb2a130:L3581 tool","4cb2a130:L3586 agent","4cb2a130:L3620 agent","4cb2a130:L3642 agent"],"by":["claude-code"]} -->
+
+## D-607 batch48 (errands) on the lead at 6209a39d8; TestFlight run 50429372373
+Lead fast-forwarded 76d87443b..6209a39d8 = errands 1d9a9824 (review-48: MERGE, no MUST) with the reviewer's conflict resolutions, plus the lead's TestFlight fixes. Compile 50421908218 attempt 1 red on a no-text full-body audit flake, green on attempt 2; Compile 50427495778 green on the merged 07926d594. TestFlight dispatched on the lead with extension_app_group=off. hands-more held for its MUSTs; soul fix 10 (fb2f8a51) under the reviewer's held-out rerun.
+Why: Gate full95 ALL PASSED (3588 Swift tests, 1 known issue); Compile 50427495778 green on 07926d594 (notes-only after)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2714 Her decoded pack images are cleared on a memory warning too
+Decision: AliveImageCache is emptied on a memory warning as well as AliveClipCache, with a hosted iPhone test of the clear (AliveMemoryWarningTests.swift).
+Why: the lead's review of step 5c asked for it: "clear it on the memory warning too (same observer as AliveClipCache in AliveBodyView.swift:254), with a test of the clear."
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L3939 agent","f14b39fe:L3956 agent","f14b39fe:L3962 agent"],"by":["claude-code"]} -->
+
+## D-2715 Alive-body step 6: Import Her Art on the iPhone from a pack zip
+AmikaCore ArtPackZip (plain-Swift zip reader + RFC 1951 inflate, CRC-32) and ArtPackImport (every entry checked from the listing before writing: layers/<target>/<plain name> only, no links/hidden/../absolute, <=2000 files, <=150 MB; each manifest via AliveManifest.decode and every drawn file incl. clip frames required; staged one file at a time; ArtPackStore.commit switches whole; one sentence per problem). ArtPackStore now keeps phone-full (ArtPackIndex.keptTargets) and records ArtPackInstalled.source; a pack from a file is left alone by the Bridge sync. Finder-made zips (__MACOSX) are refused per the review's no-hidden-files rule.
+Why: The lead's step 6: phone-first, the iPhone could get art only through the Mac's Bridge.
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-2716 Import Her Art refuses Finder-made zips and zip64 archives
+Decision: the iPhone import refuses any zip with an entry under `__MACOSX/`, a hidden file, encryption, zip64, more than 2,000 files, or more than 150 MB unzipped, and changes nothing. Why: the review said no hidden files, and `art/MANIFEST.md` says to zip from a terminal (`zip -r pack.zip layers`). Offered, not done: silently skip `__MACOSX/` and `.DS_Store` if the user wants Finder zips to work.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4503 agent"],"by":["claude-code"]} -->
+
+## D-2717 Clip front occluder is cached with its frame
+Decision: a clip frame may name a `front` image (a hand over her head), drawn after her head. The clip cache keys on the frames, so a frame's front loads and is held with the frame, and both count toward the 64 MB cap. If the front will not decode, the frame is not shown and the last good frame stays. In the code: BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; art/bodyrig.py mirrors it.
+Why: the lead's cross-session request: the clip's frame must not show without its front, and a clip whose front file is missing is dropped whole like a missing frame.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4527 agent","f14b39fe:L4568 agent","f14b39fe:L4588 agent","f14b39fe:L4608 agent"],"by":["claude-code"]} -->
+
+## D-2719 Her face takes the Watch's mic level as listening cues
+Decision: the Watch's mic level (WatchViewModel.setMicLevel) is also sent to AliveCue.hear(level:), so every face on screen nods after the person's pauses and readies to answer when they stop.
+Why: MOTION_SPEC's listening cues need the person's loudness; the Watch is the only listen path with a level (the iPhone and Mac have none wired).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5458 agent","f14b39fe:L5425 agent","f14b39fe:L5426 agent"],"by":["claude-code"]} -->
+
+## D-2720 Video clips: the phone importer takes .mov; the Watch keeps PNG clips
+Decision: ArtPack.isSafeName accepts .mov so the iPhone importer can take HEVC-alpha video clips (decoded per draw, live head on top); the Bridge's Watch packs stay PNG-only. Tests use a made-up tiny file, never real art.
+Why: the lead's cross-session request for alive-body step 7b: "The importer accepts .mov ... The Watch keeps PNG clips."
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L4900 tool","f14b39fe:L5498 agent"],"by":["claude-code"]} -->
+
+## D-2721 Her head follows her voice with coefficient 1.0 (was 0.6)
+Decision: in AliveDirector the head's y target uses 1.0 * slowVoice (was 0.6 * slowVoice).
+Why: MOTION_SPEC says her head follows her voice. Head-voice correlation measured 0.45 before and 0.52 after (MOTION-SPEC speaking line; 187 tests pass).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5420 agent","f14b39fe:L5421 tool"],"by":["claude-code"]} -->
+
+## D-2722 alive-body step 7: MOTION_SPEC live layers and HEVC-alpha video clips
+Live layers held to docs/research/MOTION_SPEC.md by AliveMotionSpecTests (simulated minutes, seeded). Listening uses loudness only (Watch mic level via AliveCue.hear; no pitch on any listen path): a >=110 ms dip after >=0.6 s speech -> nod 0.7 s later; 120 ms quiet -> glance away + catch breath (133-163 ms). Mouth leads PCM audio by 150 ms (VoiceFeed.mouthLead). Weight shifts every 20-60 s with 0.5 s anticipation (replacing POSE_RULES 2-4 s). Pose-repeat check on motion at 2-60 s lags and raw pose at 10-60 s. Reduce Motion keeps breath+blinks at 15 fps. Video clips: manifest 'video' in place of frames; ClipVideo box parser checks HEVC, <=6 s, <=8 MB, frames==neck_track, ~24 fps; importer refuses bad or stray .mov; ClipVideoDecoder (AVAssetReader BGRA) feeds AliveClipCache; fades 2-4 (default 3). Watch drops video clips; Bridge art sync stays PNG; watchOS HEVC-alpha decode not checked. iPhone/Mac do not feed AliveCue.hear (no live level there).
+Why: The lead's step 7: she moves to MOTION_SPEC's numbers; clips can be video
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2723 Home with her whole figure: head to shoes between greeting and message bar
+With the full body on and default text sizes, HomeStage.wholeFigure fits her figure head to shoes between the greeting and the message bar, 8 pt margin (PhoneHomeLayout.fullBodyPlan): words beside her when a 150 pt column fits, else above her in at most 30% of the band (scrolling there; no ViewThatFits, banned by check_guards), figure smaller in the rest. Height kept while the keyboard is up. Accessibility sizes keep the stacked portrait page; Watch unchanged. UI test HomeFullBodyUITests with a DEBUG made-up phone-full pack (-AmikaUITestFullBodyPack) and an emulated SE window (-AmikaUITestHomeSize 375x667) on the probe's simulator.
+Why: Lead's round 2026-12-19: bubble and bar covered her hem and feet in a mockup with the person's art
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2724 iPhone Home SE-size check uses a DEBUG flag on the one simulator, not a separate SE simulator
+Decision: the SE-sized check of her whole figure on Home runs by a DEBUG-only launch flag `-AmikaUITestHomeSize 375x667` on the single simulator the probe picks, and HomeFullBodyUITests asserts the figure clears the bubble and the message bar at that size.
+Why: the probe runs one simulator (compile.yml picks it with pick_simulator.py), so a second SE simulator was not run.
+Rejected: not stated.
+Not measured: a real SE simulator or device; the figure with the person's real art.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6120 tool","f14b39fe:L6404 agent","f14b39fe:L6469 agent"],"by":["claude-code"]} -->
+
+## D-2725 ClipVideo box reads are range-checked
+Decision: AmikaCore/Sources/AmikaCore/ClipVideo.swift reads every box and field through range-checked helpers (`read`, `u16`, `u32`, `u64`, `box`, `boxes`, each taking an `in range:` argument), so a read cannot pass the box's own end or the file's.
+Why: the lead's review-49 MUST M1 flagged an out-of-bounds read (an empty `mdhd` at the file's end was read past its end), as relayed in the cross-session message.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6483 agent","f14b39fe:L6489 agent","f14b39fe:L6490 tool"],"by":["claude-code"]} -->
+
+## D-2726 Review 49: import hardening limits and motion-spec tests
+ClipVideo reads every field only inside its own box (fixes the trap on an empty mdhd at the end of the file; a fuzz test cuts and mutates fixtures). Import Her Art: PNG IHDR size at most min(4096, target canvas incl. clip canvases) for phone targets and 1024 for Watch targets (imageTooBig); a clip video must equal its clip canvas, at most 4096 a side; a Watch target at most 24 MB (watchTooBig); entries compressed past 16 MB + 64 KB refused from the listing; Finder __MACOSX/.DS_Store skipped and one wrapping folder around layers/ unwrapped; zip read .mappedIfSafe; the Watch is not sent .mov (ArtPackWire.watchFiles). Motion tests: talking blinks above idle per seed; weight-shift gaps 15-60 s (measured 20.2-60.0); hair/skirt lag 100-250 ms by cross-correlation (hair 175-183 ms, skirt 217-225 ms, Linux).
+Why: The lead's review-49 MUST/SHOULD items
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2727 Review 49 M2 clarified: fixed PNG pixel caps, not the canvas
+Import Her Art caps each PNG at a fixed 4096 px a side for phone and phone-full and 1024 for watch targets, not the manifest canvas; a layer a few px larger than its canvas must import (tested with 4 px wider). Clip videos still must equal clip.canvas exactly, at most 4096 a side. Replaces D-2726's canvas-based PNG limit.
+Why: The lead's clarification after review 49: real layers overhang their canvas (hair band 296x131 on 294x294)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-19300 Soul fix 12 (efb7b431) merges under the last-pattern-round ruling; pet-name ask recall goes to KNOWN_ISSUES, next step t
+Fix 12 holds every harm bar: 0 of 20 ordinary and 0 of 30 reported-speech lines refused or cut, crisis care from the soul's screen on 83 of 83 flagged iPhone rows (executed SoulTurnOrder), held-out adds 41 of 41, every fixture refusal kept, 0 port disagreements, gate ALL PASSED on a trial merge into batch50. Fresh add recall misses its bar: 7 of 20 (previous fresh set 10 of 20). Under the ruling the branch merges once it merges batch50 (PhoneModel.swift share-notes withhold vs repair/snapshots, test_soul.py: union) and KNOWN_ISSUES gains an add-recall line. No more surface-pattern rounds; the model screen (D-601) is the next step for recall.
+Why: Reviewer abdc8e6 re-review, 2026-12-19; lead's ruling on fix 11
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-65700 D-3703 ruled: 'did you get it?' follow-up is on by default with its own Settings switch
+Item 4 of remind-me (one fixed ask a day about an errand that rang and was never closed) is on by default with its own switch, 'She asks how your errands went', not the follow-up switch that waits on a blind review: it is a fixed line with no model call, inside the daily limit, never in a care episode or after they asked for space, and the reminding the person asked for (R-019).
+Why: Lead's ruling, 2026-12-19, on remind-me item 4
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2800 hands-more: shortcuts.run, health.read, contacts.read ask first; Shortcuts and Health are phone-only hands
+Three AGENT.md tools, default ask first, enforced on the iPhone (agent_policy.py ENFORCED phone, AgentPolicy.enforcedPhone): shortcuts.run (HandsShortcuts, opens shortcuts://run-shortcut?name=, says opened never ran), health.read (HandsHealth, sleep/steps/heart rate read only, filed history is HandsHealth.historyLine with no numbers via PhoneHands.failedHistory), contacts.read (a compose order with a name uses compose + contacts.read; a number said aloud uses compose only). Hands.phoneOnly = [.shortcuts, .health]: the iPhone's hands take them even with the Mac as her mind (Hands.onPhone(_:macAway:intent:)). Watch voice timers/alarms already route to PhoneHands (D-272), not duplicated. Branch claude/v15-hands-more.
+Why: The brief's defaults (ask first) and its deed rules: the Bridge has no Shortcuts or Health tool, so her brain must never
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2801 Share to Amika: ask first works as off on the phone
+Decision: on the phone, AgentPolicy's `share.receive` treats ask first as off (AgentPolicy.askAsOffPhone). `allowed()` in ShareInbox.swift passes only when the policy is "on".
+Why: A share has no spoken turn to ask in (the worker's note at L773).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L773 agent","5a4b1d65:L774 agent","5a4b1d65:L775 tool","5a4b1d65:L823 agent"],"by":["claude-code"]} -->
+
+## D-2802 Share to Amika is a fifth bundle ID (AmikaShare)
+Decision: the share extension AmikaShare is embedded in the iPhone app through project.yml, with its own bundle ID (the `.share` suffix in tools/device_logs.py). It makes five bundle IDs, not four.
+Why: A fifth bundle ID touches the free-install limits (10 App IDs per 7 days) and the CI guards (the worker's note at L704).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L704 agent","5a4b1d65:L705 agent","5a4b1d65:L863 agent"],"by":["claude-code"]} -->
+
+## D-2804 Shared data never reaches her memory's learn call
+Decision: on a turn that carried shared data (a link or text in her context), her learn call never queues or reads that exchange, at the turn's end, after a cut, or after a relaunch (BrainLearner.withholdExchange). The person's own words on that turn are learned as usual. The Mac gets a content-free reply line for that turn. The 'remember that' exception is gone.
+Why: the lead's review of 050f522, MUST 2 (quoted in the ShareLearnTests.swift header: shared data never reaches her memory).
+Rejected: learning a shared-data turn when the person says 'remember that' (learnsFrom), removed with its test.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1731 agent","5a4b1d65:L1738 agent","5a4b1d65:L1748 agent","5a4b1d65:L1778 agent","5a4b1d65:L1792 tool"],"by":["claude-code"]} -->
+
+## D-2805 Names read from contacts are said back, never filed in her history
+Decision: when a contact lookup finds several matches, she says the names so the person can pick; that line is name-free in her history and is never filed with a contact's name (the history reaches the Mac). Fewer than two plain names gives the name-free line.
+Why: the lead's review of 050f522, MUST 1 (code comment in HandsCompose.swift: no name read from their contacts is filed in her history, because it reaches the Mac).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1629 agent","5a4b1d65:L1658 agent","5a4b1d65:L1690 agent"],"by":["claude-code"]} -->
+
+## D-2806 Shortcuts and Health lines are errand results, not refusals
+Decision: HandsShortcuts.result(_:) and PhoneHealth.result return an errand result: an opened Shortcut or a read is acted (filed as said, with the read's numbers not filed); only a failed open or read is refused.
+Why: the lead's review of 050f522 (SHOULD 2): a successful line came back through act's 'failed' slot, so the turn read as refused and the raw text was filed as her own words.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1624 tool","5a4b1d65:L1639 agent"],"by":["claude-code"]} -->
+
+## D-2807 hands-more review fixes: shared turns withheld from learning; ask first refused for share.receive; intent turns never ho
+A turn with shared data (ShareInbox) is withheld from BrainLearner at keep (withholdExchange: learnOwed of the person's own words only, never her reply), across relaunch and cut; the Mac is filed ShareInbox.filedReply, never her reply. Rejected: a 'remember that' exception (learnsFrom), since the person's own words are learned anyway. AGENT.md: 'ask first' for phone ASK_AS_OFF tools (share.receive) is kept as off on parse, init and set, in agent_policy.py _kept and AgentPolicy.kept. An App Intent's turn never creates an ask-first hold (AgentHands.gate notTheirs: askInAmikaLine). shortcuts.run is held in a care episode (HandsVet.episodeHeld, shortcutHeldLine), also a held reply answered yes (AgentHands.episodeHeld). The iPhone Health string names only sleep, steps and heart rate and says it stays on this iPhone; the Watch's keeps 'your PC' because HeartRelay forwards Watch health_update to /health-context with Health Context on.
+Why: Lead's Opus review of 050f522 (MUST 1-3, SHOULDs)
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2808 Share withhold: awaited mark before the turn, sync store step at keep; 'Remember that X' learned from the person's words
+Decision: The share withhold is awaited before the turn runs (BrainLearner.withhold), and the keep's store step runs in the keep callback (BrainLearner.withheldAtKeep). On a share turn her learn call reads the person's words only, with her reply left empty, so 'Remember that X' is still learned.
+Why: the lead's re-review of c61a7a5 (MUST: the compile failure; a withhold that could leak after an app kill). Rejected: a Task-based withhold, which could leak the exchange after an app kill.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2541 agent","5a4b1d65:L2584 agent","5a4b1d65:L2599 agent","5a4b1d65:L2547 agent"],"by":["claude-code"]} -->
+
+## D-2809 App Intent replies leave nothing waiting for the next turn
+Decision: An App Intent's reply that would leave a read-back, a confirm or a 'which one?' waiting for the person's next bare yes waits for nothing; she says so and the person asks in Amika instead (AgentHands.intentWaitsForNothing). Shared-content replies say she does not keep the shared item and never promises to remember it (ShareInbox.noteLead).
+Why: the lead's re-review of c61a7a5 SHOULD: a bare yes in an intent turn could confirm an action the person did not see in Amika.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2649 agent","5a4b1d65:L2688 agent"],"by":["claude-code"]} -->
+
+## D-2810 Lead merge 9105af2: six conflicts resolved keeping both sides
+Decision: merge origin/claude/epic-brown-wgr4lg (9105af2) into claude/v15-hands-more, with every conflict resolved keeping both sides' logic (brain.py message handler, conftest.py say(), app.py /talk, openamika_live.py __init__ and _message, test_backstop.py, docs/compile/REQUEST.md).
+Why: each side added independent logic in the same hunks; the merge gate passed (exit 0) and Compile 50219643759 is green on c549a49.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L3004 agent","5a4b1d65:L3031 agent","5a4b1d65:L3129 agent","5a4b1d65:L3166 agent"],"by":["claude-code"]} -->
+
+## D-2811 shortcuts.run is one AGENT.md tool enforced on both devices, ask first by default
+Decision: shortcuts.run is one AGENT.md tool (id `shortcuts.run`, label "Run your Shortcuts", default ask first), enforced on the Mac (Bridge ENFORCED_MAC, Swift enforcedMac) and on the phone (ENFORCED phone, enforcedPhone), since each device runs its own Shortcuts. It stays in WARN_ON, and the phone's Settings asks before it is set to on, like the Mac's, with the reworded warning "Set running Shortcuts to on? She still asks before each one, but a Shortcut can do anything it was built to do."
+Why: the lead's ruling on the mac-hands merge conflict, where both branches defined shortcuts.run.
+Rejected: not stated.
+Not measured on a device or in a UI test.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L3352 agent","5a4b1d65:L3374 agent","5a4b1d65:L3435 agent","5a4b1d65:L3445 agent","5a4b1d65:L3498 agent","5a4b1d65:L3583 tool"],"by":["claude-code"]} -->
+
+## D-2812 contacts.read gates the Mac's contact lookup in the Bridge
+Decision: the Bridge's contact lookup (bridge/hands/imessage.py find_person and the names in recent) checks contacts.read. Off: no name is read. Ask first: a name is looked up only inside a call the person is asked about (a send's question, or a read that runs after a yes). contacts.read is on the Mac's enforced list in AgentPolicy.swift, agent_policy.py and agent_gate.py.
+Why: review MUST 2 of 007cc07: the Mac route ignored contacts.read.
+Default change: with messages.read on, reading by a contact's name now answers with CONTACTS_ASK until contacts.read is on or a number is given. The one existing test that assumed the old path was updated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3665 agent","5a4b1d65:L3749 agent","5a4b1d65:L3750 agent","5a4b1d65:L3762 tool","5a4b1d65:L3808 agent","5a4b1d65:L3816 tool","5a4b1d65:L3834 tool"],"by":["claude-code"]} -->
+
+## D-2813 A name errand goes to the Mac only if every tool it uses runs without asking
+Decision: MacNeed.of (BrainChoice.swift) sends an order to the Mac only when every tool the order uses gates to run. A message or call to a name also uses contacts.read; a spoken number needs only compose.
+Why: review MUST 2 of 007cc07: the Mac route ignored contacts.read.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3677 agent","5a4b1d65:L3678 agent","5a4b1d65:L3697 agent","5a4b1d65:L3708 agent"],"by":["claude-code"]} -->
+
+## D-2814 Shared text that reads as crisis gets a fixed line and the flag path
+Decision: shared text run through CrisisBackstop.matches gets the fixed line ShareInbox.careLine, never goes into her context or her model's words, and is treated as a flag for her care (SpeaksFirstPhone.turnRead flagged, needs-you quiet hour, the card when it is on in Settings).
+Why: review SHOULD 3 of 007cc07 (shared text reads as crisis).
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3887 agent","5a4b1d65:L3895 agent","5a4b1d65:L3952 agent","5a4b1d65:L3976 agent","5a4b1d65:L4025 agent"],"by":["claude-code"]} -->
+
+## D-2815 HandsShortcuts.order matches on the person's own words
+Decision: HandsShortcuts.order searches the original string and takes group 1 directly; no index range is carried over from a lowercased copy.
+Why: the review's note that 'İstanbul' changes length when lowercased (cross-session message, L3629). A new test with 'run my İstanbul İzmir shortcut' fails on the old code and passes on the new.
+Rejected: mapping the range back from the lowercased string.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool","5a4b1d65:L3861 agent","5a4b1d65:L3882 agent","5a4b1d65:L3883 tool"],"by":["claude-code"]} -->
+
+## D-2816 Contacts and Health lines stay in Chat; PRIVACY.md says so
+Decision: the which-one contact line and the Health line stay in Chat's cache; PRIVACY.md says so and says the Mac's contact lookup is under the same switch. docs/MAC_HANDS.md has matching notes.
+Why: the review said either file the line in Chat or say so in PRIVACY.md; the PRIVACY route was taken.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool","5a4b1d65:L4002 agent","5a4b1d65:L4018 agent"],"by":["claude-code"]} -->
+
+## D-2817 Wait for the lead to take batch48 before merging
+Decision: hold the merge of the lead until the lead branch takes batch48; the trial merge in a scratch worktree showed seven conflicts.
+Why: the lead branch had not taken batch48 ("The lead branch hasn't taken batch48 yet; it moves once batch48's Compile is green."). The lead took it at e53dd4cf and the merge was done then.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4035 agent","5a4b1d65:L4048 tool","5a4b1d65:L4147 tool","5a4b1d65:L4153 agent"],"by":["claude-code"]} -->

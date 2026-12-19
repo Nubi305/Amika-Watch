@@ -13,3 +13,8 @@ Errands step 1 (calendar day, part and hour reads, free/busy, add read-back with
 Gate of errands step 2 (d46a40d) failed in HandsRound29SetTests talkAndNewOrdersAreNotAnswers: `r.actions.allSatisfy { $0.hasPrefix("book:") } → false` for 'Add milk to my shopping list', because that line now books a `list_add` action. Read the failing phrases with grep on the gate log, not by rerunning the whole gate.
 
 <!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L791 tool","4cb2a130:L808 tool","4cb2a130:L813 agent"],"by":["claude-code"]} -->
+
+## F-errands-28902 Test phrase 'find a pharmacy' does not parse as a place ask
+Using `find a pharmacy` in HandsMeansCareTests made askFirst return nil, so the test failed with 'Expectation failed: (phone.askFirst("find a pharmacy", at: t0, turn: "A") → nil) == (AgentHands.askLine → "Want me to do that? Say yes and I will.")'. Working phrase: `is there a pharmacy nearby` (from the fixture); it passes 74 of 74 in the targeted filter.
+
+<!-- librarian {"since":"2026-12-18","evidence":["4cb2a130:L3603 tool","4cb2a130:L3611 agent"],"by":["claude-code"]} -->

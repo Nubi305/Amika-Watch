@@ -12,9 +12,15 @@
 // Watch says it keeps none (ArtPackDeleteRelay): sent now if WatchConnectivity is activated, else on activation, and
 // again whenever the Watch still reports a version. The pack downloads again at the next successful health check.
 // Nothing about the files (names, sizes) is logged.
+//
+// Or from a file, with no Mac (step 6, "Import Her Art"): a pack zip picked in Files is checked and unpacked off the
+// main thread by AmikaCore ArtPackImport into the same store, replacing the kept pack whole, or changing nothing and
+// saying why in one sentence. The Watch then gets its target as above. A kept pack that came from a file is never
+// replaced or removed by the Bridge's sync; Remove Downloaded Art or Delete All removes it.
 import Foundation
 import Observation
 import SwiftUI
+import UniformTypeIdentifiers
 import WatchConnectivity
 import WidgetKit
 import AmikaCore
@@ -26,6 +32,9 @@ final class ArtPackSync {
 
     /// For Settings: what this iPhone keeps ("phone", "watch-45"), and whether a download runs.
     private(set) var keptTargets: [String] = []
+    /// The kept pack came from a file (Import Her Art), not from the Mac.
+    private(set) var keptFromFile = false
+    private(set) var importing = false
     /// Anything of the pack on disk (a kept pack, or files of an unfinished download): Settings offers to remove it.
     private(set) var onDisk = false
     private(set) var syncing = false
@@ -75,8 +84,11 @@ final class ArtPackSync {
             absence = kept
         }
         keptTargets = Self.kept()
+        keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
     }
+
+    private static func fromFile() -> Bool { ArtPackFiles.store?.installed()?.source == ArtPackImport.source }
 
     private static func kept() -> [String] {
         (ArtPackFiles.store?.installed()?.targets.keys).map { Array($0).sorted() } ?? []
@@ -92,6 +104,11 @@ final class ArtPackSync {
     /// protects them while they exist).
     func sync(client: BridgeClient) async {
         guard !syncing, !waitForNextConnection, let store = ArtPackFiles.store else { return }
+        // Art imported from a file stays until the person removes it: the Mac's pack (or its absence) does not touch it.
+        if Self.fromFile() {
+            sendWatchIfNeeded()
+            return
+        }
         syncing = true
         let started = generation
         defer {
@@ -140,6 +157,42 @@ final class ArtPackSync {
         sendWatchIfNeeded()
     }
 
+    /// Import Her Art: the zip at `url` (from the file importer) becomes the kept pack, or nothing changes and
+    /// `lastProblem` says why. Read and unpacked off the main thread.
+    func importPack(from url: URL) async {
+        guard !syncing, let store = ArtPackFiles.store else { return }
+        syncing = true
+        importing = true
+        let started = generation
+        defer {
+            syncing = false
+            importing = false
+            onDisk = store.hasFiles
+        }
+        let result: Result<ArtPackInstalled, any Error> = await Task.detached(priority: .userInitiated) {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            return Result { try ArtPackImport.run(zip: url, into: store) }
+        }.value
+        // Delete All while it unpacked: what it kept goes too.
+        guard generation == started else {
+            ArtPackFiles.deleteAll()
+            return
+        }
+        switch result {
+        case .success:
+            lastProblem = nil
+            absence = ArtPackAbsence()
+            waitForNextConnection = false
+            changed()
+            sendWatchIfNeeded()
+        case .failure(let problem as ArtPackImport.Problem):
+            lastProblem = ArtPackImport.sentence(problem)
+        case .failure:
+            lastProblem = "Couldn't import that file. She keeps the art she had."
+        }
+    }
+
     /// From the Watch.
     func received(_ wire: ArtPackWire) {
         guard case .hello(let targets, let version) = wire else { return }
@@ -165,7 +218,9 @@ final class ArtPackSync {
         guard relay.maySendArt, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
               let store = ArtPackFiles.store, let installed = store.installed(), watchVersion != installed.version,
               let target = watchTargets.first(where: { installed.targets[$0] != nil }),
-              let files = installed.targets[target]?.files else { return }
+              let all = installed.targets[target]?.files else { return }
+        // Clip videos stay on the iPhone: the Watch plays PNG clips only.
+        let files = ArtPackWire.watchFiles(all)
         let pending = session.outstandingFileTransfers.contains { transfer in
             guard case .file(let version, _, _, _)? = ArtPackWire(dictionary: transfer.file.metadata ?? [:]) else { return false }
             return version == installed.version
@@ -209,8 +264,66 @@ final class ArtPackSync {
         changed()
     }
 
+    #if DEBUG
+    private static var uiTestPackDone = false
+
+    /// DEBUG, `-AmikaUITestFullBodyPack` only (HomeFullBodyUITests): a made-up phone-full pack, a grey stand-in figure
+    /// drawn here head to shoes (never her picture, D-009), kept as if imported from a file, so Home draws a pack's
+    /// whole figure on the simulator. Once a launch.
+    func installUITestFullBodyPack() {
+        guard !Self.uiTestPackDone, ProcessInfo.processInfo.arguments.contains("-AmikaUITestFullBodyPack"),
+              let store = ArtPackFiles.store else { return }
+        Self.uiTestPackDone = true
+        let manifest = #"""
+        {"schema": "amika-alive/1", "target": "phone-full", "canvas": {"width": 300, "height": 750}, "base": "base.png",
+         "full_body": {"head_top_y": 20, "waist_y": 330, "feet_y": 735},
+         "layers": {"eyes": {"default": "open", "states": {"open": {"file": null},
+                     "closed": {"file": "eyes_closed.png", "x": 120, "y": 70, "width": 60, "height": 12}}},
+                    "mouth": {"default": "closed", "states": {"closed": {"file": null},
+                     "a": {"file": "mouth_a.png", "x": 135, "y": 105, "width": 30, "height": 10}}}}}
+        """#
+        func png(_ width: CGFloat, _ height: CGFloat, _ draw: (CGContext) -> Void) -> Data {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format)
+                .pngData { draw($0.cgContext) }
+        }
+        let base = png(300, 750) { c in
+            c.setFillColor(UIColor.systemGray3.cgColor)
+            c.fillEllipse(in: CGRect(x: 100, y: 20, width: 100, height: 120))      // head
+            c.fill(CGRect(x: 135, y: 140, width: 30, height: 30))                   // neck
+            c.fill(CGRect(x: 85, y: 170, width: 130, height: 170))                  // torso
+            c.fill(CGRect(x: 60, y: 175, width: 25, height: 200))                   // arms
+            c.fill(CGRect(x: 215, y: 175, width: 25, height: 200))
+            c.fill(CGRect(x: 95, y: 340, width: 50, height: 370))                   // legs
+            c.fill(CGRect(x: 155, y: 340, width: 50, height: 370))
+            c.setFillColor(UIColor.systemGray.cgColor)
+            c.fill(CGRect(x: 85, y: 705, width: 65, height: 30))                    // shoes
+            c.fill(CGRect(x: 150, y: 705, width: 65, height: 30))
+        }
+        let eyes = png(60, 12) { c in c.setFillColor(UIColor.darkGray.cgColor); c.fill(CGRect(x: 0, y: 4, width: 60, height: 4)) }
+        let mouth = png(30, 10) { c in c.setFillColor(UIColor.darkGray.cgColor); c.fillEllipse(in: CGRect(x: 0, y: 0, width: 30, height: 10)) }
+        let files: [(String, Data)] = [("manifest.json", Data(manifest.utf8)), ("base.png", base),
+                                       ("eyes_closed.png", eyes), ("mouth_a.png", mouth)]
+        let listed = files.map { ArtPackIndex.File(name: $0.0, sha256: AmikaSHA256.hex($0.1), bytes: $0.1.count) }
+        let version = AmikaSHA256.hex(Data(listed.map(\.sha256).joined().utf8))
+        do {
+            for (file, data) in zip(listed, files.map(\.1)) {
+                try store.stage(version: version, target: AliveManifest.phoneFullTarget, file: file, data: data)
+            }
+            try store.commit(version: version, targets: [AliveManifest.phoneFullTarget: ArtPackIndex.Target(method: "layers", files: listed)],
+                             source: ArtPackImport.source)
+        } catch {
+            store.discardStaging()
+            AmikaLog.app.error("UI test full-body pack not installed: \(String(describing: error), privacy: .public)")
+        }
+        changed()
+    }
+    #endif
+
     private func changed() {
         keptTargets = Self.kept()
+        keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         AliveArtLibrary.shared.reload()
         WidgetCenter.shared.reloadAllTimelines()
@@ -222,13 +335,23 @@ final class ArtPackSync {
 struct ArtPackRow: View {
     @State private var sync = ArtPackSync.shared
     @State private var confirm = false
+    @State private var picking = false
 
     var body: some View {
         LabeledContent("Amika's art", value: summary)
             .accessibilityIdentifier("artPackStatus")
         if let problem = sync.lastProblem {
             Text(problem).font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("artPackProblem")
         }
+        // Her art with no Mac: a pack zip (layers/<target>/manifest.json and its PNGs) from Files.
+        Button("Import Her Art") { picking = true }
+            .disabled(sync.syncing)
+            .accessibilityIdentifier("artPackImport")
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.zip]) { result in
+                guard case .success(let url) = result else { return }
+                Task { await sync.importPack(from: url) }
+            }
         if sync.onDisk || !sync.keptTargets.isEmpty {
             Button("Remove Downloaded Art", role: .destructive) { confirm = true }
                 .accessibilityIdentifier("artPackRemove")
@@ -236,14 +359,16 @@ struct ArtPackRow: View {
                                     titleVisibility: .visible) {
                     Button("Remove Downloaded Art", role: .destructive) { sync.deleteAll() }
                 } message: {
-                    Text("She shows the drawn face until the art downloads again from your Mac.")
+                    Text(sync.keptFromFile ? "She shows the drawn face until you import her art again."
+                                           : "She shows the drawn face until the art downloads again from your Mac.")
                 }
         }
     }
 
     private var summary: String {
+        if sync.importing { return "Importing..." }
         if sync.syncing { return "Downloading..." }
-        if !sync.keptTargets.isEmpty { return "From your Mac" }
+        if !sync.keptTargets.isEmpty { return sync.keptFromFile ? "From a file" : "From your Mac" }
         return sync.onDisk ? "Drawn face (download unfinished)" : "Drawn face"
     }
 }

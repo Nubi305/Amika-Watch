@@ -50,7 +50,7 @@ import Testing
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let brain = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneBrain.swift"), encoding: .utf8)
-        #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970))"))
+        #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970), policy: PhoneSoul.policy())"))
         #expect(brain.contains("need: need(text)"))
         #expect(!brain.contains("text.flatMap(MacNeed.of)"), "every need goes through the mail-turn memory")
         let wipe = try #require(brain.range(of: "func wipe(settingToo: Bool = false) {"))

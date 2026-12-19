@@ -160,6 +160,10 @@ enum SpeaksFirstPhone {
     /// The app's model, for Chat (her rung lines go in before their words).
     private static weak var model: PhoneModel?
 
+    /// A turn of the person's begins (every reports.begin in PhoneModel), before its screen tells the door: the care
+    /// episode as it stands is kept for that turn's lookups (SpeaksFirstBook.turnBegins; the lead's re-review of 5cc53ee).
+    static func turnBegins(_ turnId: String, now: Date = Date()) { book.turnBegins(turnId, at: now) }
+
     /// A reading of the person's words (PhoneModel's screen, or the Bridge's flag): a flag cancels every pending line
     /// of hers at once; a clear reading by the full screen lifts the hold; anything else leaves it.
     /// A backup flag (the Bridge's card, the phrase backstop, a verdict read outside the door): it sets the hold, and

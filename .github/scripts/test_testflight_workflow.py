@@ -56,9 +56,12 @@ def test_with_every_secret_it_would_go_on(tmp_path):
 def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
     jobs = load()["jobs"]
     assert jobs["gate"]["runs-on"].startswith("ubuntu")
-    assert jobs["upload"]["needs"] == "gate" and jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true'"
+    assert jobs["upload"]["needs"] == "gate"
+    assert jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode != 'testers'"
     assert jobs["rehearsal"]["needs"] == "gate" and jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true'"
-    assert set(jobs) == {"gate", "rehearsal", "upload"}
+    assert jobs["testers"]["needs"] == "gate"
+    assert jobs["testers"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'testers'"
+    assert set(jobs) == {"gate", "rehearsal", "upload", "testers"}
 
 
 def test_the_rehearsal_needs_no_secret_and_signs_nothing():
@@ -131,10 +134,10 @@ def test_the_preflight_names_todays_blockers_in_the_repo(capsys):
     preflight = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(preflight)
     blockers, notes = preflight.check(ROOT)
-    # Both apps have their (placeholder) icon now. The export compliance key stays unset on purpose: the account
-    # holder declares it in App Store Connect (the lead's decision 2), so it is a note, never a blocker.
+    # Both apps have their (placeholder) icon now. The account holder gave the export compliance answer to the lead
+    # on 2026-12-19 (D-64800: Apple's own encryption only), so the iPhone app declares it and no note is left.
     assert blockers == []
-    assert any("ITSAppUsesNonExemptEncryption" in n for n in notes)
+    assert not any("ITSAppUsesNonExemptEncryption" in n for n in notes)
     assert preflight.main(["x", str(ROOT)]) == 0
 
 
@@ -190,7 +193,7 @@ def manifest_tree(tmp_path):
 def test_the_preflight_finds_each_way_a_privacy_manifest_can_be_missing(tmp_path):
     preflight = load_preflight()
     root = manifest_tree(tmp_path)
-    assert [preflight.manifest_problem(root, t) for t in preflight.SHIPPED] == [None] * 4
+    assert [preflight.manifest_problem(root, t) for t in preflight.SHIPPED] == [None] * 5
     widgets = root / "Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy"
     widgets.write_bytes(b"not a plist")
     assert "is not a property list" in preflight.manifest_problem(root, "AmikaWidgets")
@@ -305,3 +308,51 @@ def test_an_id_held_by_another_team_at_archive_time_says_to_pick_a_new_prefix():
     run = upload_step("Archive, sign in the cloud, upload to App Store Connect")["run"]
     assert "is not available" in run and "set AMIKA_BUNDLE_PREFIX to a new prefix" in run
     assert run.index("ARCHIVE SUCCEEDED") < run.index("xcodebuild -exportArchive")
+
+
+def test_the_extensions_app_group_can_be_left_off_for_a_build_and_only_theirs():
+    text = WORKFLOW.read_text()
+    flow = yaml.safe_load(text)
+    on = flow.get("on", flow.get(True))
+    choice = on["workflow_dispatch"]["inputs"]["extension_app_group"]
+    assert choice["default"] == "on" and choice["options"] == ["on", "off"]
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    block = step[step.index('inputs.extension_app_group'):step.index("xcodegen generate")]
+    # Every extension's entitlements file, found by glob (widgets, watch face, share sheet and any added later);
+    # the iPhone and Watch apps keep the group and are skipped by name.
+    assert "Config/Entitlements/*.entitlements" in block
+    skip = block[block.index("case "):block.index("esac")]
+    assert "AmikaPhone.entitlements" in skip and "AmikaWatch.entitlements" in skip and "continue" in skip
+    assert "AmikaShare" not in skip and "AmikaWidgets" not in skip and "AmikaComplication" not in skip
+
+
+def test_every_extension_with_the_app_group_is_stripped_when_off_and_the_apps_are_not():
+    """Runs the off block's loop (PlistBuddy stood in by a script) over the repo's entitlements files."""
+    import shutil, subprocess, tempfile, plistlib
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    block = step[step.index("for f in Config/Entitlements"):step.index("done", step.index("for f in Config/Entitlements")) + 4]
+    root = Path(__file__).resolve().parents[2]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        shutil.copytree(root / "Config/Entitlements", tmp / "Config/Entitlements")
+        fake = tmp / "PlistBuddy"
+        fake.write_text("""#!/usr/bin/env python3
+import plistlib, sys
+cmd, path = sys.argv[2], sys.argv[3]
+with open(path, "rb") as f: d = plistlib.load(f)
+key = "com.apple.security.application-groups"
+if cmd.startswith("Print"): sys.exit(0 if key in d else 1)
+d.pop(key, None)
+with open(path, "wb") as f: plistlib.dump(d, f)
+""")
+        fake.chmod(0o755)
+        script = block.replace("/usr/libexec/PlistBuddy", str(fake)).replace('"$GITHUB_STEP_SUMMARY"', "/dev/null")
+        subprocess.run(["bash", "-c", script], cwd=tmp, check=True, capture_output=True)
+        has = {}
+        for f in sorted((tmp / "Config/Entitlements").glob("*.entitlements")):
+            with open(f, "rb") as fh:
+                has[f.stem] = "com.apple.security.application-groups" in plistlib.load(fh)
+    assert has["AmikaPhone"] and has["AmikaWatch"]
+    assert not has["AmikaShare"] and not has["AmikaWidgets"] and not has["AmikaComplication"]
+    assert block.index("PlistBuddy") < len(block) and step.index("PlistBuddy") < step.index("xcodegen generate")

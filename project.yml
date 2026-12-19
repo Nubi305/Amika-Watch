@@ -60,6 +60,8 @@ targets:
         embed: true
       - target: AmikaWidgets
         embed: true
+      - target: AmikaShare
+        embed: true
     settings:
       base:
         PRODUCT_NAME: Amika
@@ -174,6 +176,29 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaWidgets.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+  # "Share to Amika" (docs/briefs/hands-more.md step 5): the share sheet's Amika. It leaves a photo, a link or text in
+  # the App Group's inbox (AmikaCore ShareInbox); the app takes it when it next comes to the front (PhoneShare.swift).
+  AmikaShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - AmikaShare
+      - Shared/PetStore.swift  # the one App Group lookup (PetStore.groupID)
+      - Shared/AmikaLog.swift  # os.Logger only; nothing else of Shared, so all of it is extension-safe
+      - path: Config/Privacy/AmikaShare/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: AmikaCore
+      - sdk: UniformTypeIdentifiers.framework
+    settings:
+      base:
+        PRODUCT_NAME: AmikaShare
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.share
+        INFOPLIST_FILE: AmikaShare/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaShare.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
   # Amika on the Mac (D-52, docs/MAC_APP.md): the desk window, the full window and the menu bar extra. Its rules are
   # in AmikaCore (MacCompanion.swift); from Shared it takes only what draws her and the design system.
   AmikaMac:
@@ -188,6 +213,8 @@ targets:
       - Shared/AliveAvatar.swift
       # Her full body behind Settings' switch (docs/briefs/alive-body.md).
       - Shared/AliveBodyView.swift
+      # Her video clips' frames (step 7b), drawn through AliveBodyView's clip cache.
+      - Shared/ClipVideoDecoder.swift
       # Her skinned arms' shader (the iPhone gets it from AmikaPhone/; the Watch has no SwiftUI shaders).
       - AmikaPhone/Pet/ArmSkin.metal
       - Shared/ArtPackDisplay.swift

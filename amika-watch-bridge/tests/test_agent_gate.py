@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from bridge import agent_gate
+from bridge.hands import imessage
 from bridge.hands.catalog import MAC_TOOLS
 from conftest import NOW
 from test_approvals import TS, FakeBrain, brain, brain_status, make_app  # noqa: F401  (fixtures)
@@ -21,6 +22,7 @@ from test_reminders import body, parse
 FIX = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "soul"
 AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
 SOUL = json.loads((FIX / "soul_cases.json").read_text(encoding="utf-8"))
+HARM = json.loads((FIX / "harm_cases.json").read_text(encoding="utf-8"))
 
 
 def agent(**settings: str) -> None:
@@ -42,6 +44,12 @@ def test_the_bridges_reader_gives_what_both_brains_give():
         assert {i: keeper.gate(i) for i in case["gates"]} == case["gates"]
     for edit in SOUL["edits"]:
         assert agent_gate.normalise(edit["text"]) == edit["normalised"]
+    # the lead's review 7: the same canonical text as both brains
+    assert agent_gate.CONFUSABLES == {chr(cp): t for cp, t in HARM["confusables"]} and sorted(agent_gate.INVISIBLE) == HARM["invisible"]
+    # the lead's review 8: the shared classes, unassigned and Unicode 16 code points included
+    for case in HARM["code_points"]:
+        assert agent_gate.letters(case["text"]) == case["letters"]
+        assert agent_gate.canonical(case["text"]) == case["canonical"]
 
 
 def test_no_file_is_todays_behaviour():
@@ -181,6 +189,7 @@ def test_ask_first_takes_no_look_and_serves_no_digest(client, auth):
 def test_the_bridges_enforced_tools_are_the_brains():
     assert list(agent_gate.ENFORCED_MAC) == AGENT["enforced"]["mac"]
     assert agent_gate.ASK_AS_OFF == set(AGENT["ask_as_off"]["mac"])  # Settings offers no "ask first" for these
+    assert agent_gate.PHONE_ASK_AS_OFF == set(AGENT["ask_as_off"]["phone"])  # kept as off by parse, as both brains do
     assert set(AGENT["enforced"]["mac"]) | set(AGENT["enforced"]["phone"]) <= set(agent_gate.DEFAULTS)
 
 
@@ -229,6 +238,12 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
     elif tool == "openamika.jobs":
         r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
         assert r.status_code == 403
+    elif tool == "contacts.read":  # the Mac's contact lookup (bridge/hands/imessage.find_person), off: no name read
+        agent(contacts__read="off", messages__send="on")  # the send itself on: only the lookup is stopped
+        got = client.post("/hands/call", json={"name": "messages_send", "session": "s1", "origin": "voice",
+                                                     "text": "text Robin hi", "arguments": {"to": "Robin", "text": "hi"}},
+                          headers=auth).json()
+        assert (got["status"], got["text"]) == ("error", imessage.CONTACTS_OFF)
     elif tool in {t.policy for t in MAC_TOOLS}:  # the Mac's hands (bridge/hands): every tool of that id, off
         for hand in (t for t in MAC_TOOLS if t.policy == tool and not t.stops):
             args = {k: ("x" if v.get("type") == "string" else 1) for k, v in hand.input_schema["properties"].items()
@@ -269,6 +284,14 @@ def test_every_turn_of_theirs_is_counted_the_ones_the_bridge_answers_too(client,
     for text in ("Remind me at 9pm to water the plants", "hello there"):
         assert client.post(route, json=body(text, "s1"), headers=auth).status_code == 200
     assert len(counted) == 2
+
+
+def test_a_look_is_counted_as_a_turn_of_theirs(client, auth):
+    """The lead's review 4: POST /look is a turn of theirs too; a proposal waiting for a yes dies on it."""
+    counted: list[int] = []
+    client.app.state.ctx.openamika.person_turn = lambda: counted.append(1) or len(counted)
+    client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth)
+    assert len(counted) == 1
 
 
 def test_the_live_link_tells_the_count_and_answers_her_brains_screen(make_client):

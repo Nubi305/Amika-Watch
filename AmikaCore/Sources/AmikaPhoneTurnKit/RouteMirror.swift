@@ -46,6 +46,9 @@ public struct RouteMirror: Sendable, Equatable {
     /// errands step 2: their lists, as the iPhone's memory store would hold them.
     public private(set) var lists = HandsListSnapshot()
 
+    /// Her AGENT.md, as PhoneBrain passes PhoneSoul.policy() to MacNeed.of: the defaults unless a case sets it.
+    public var policy = AgentPolicy()
+
     public init(paired: Bool) { self.paired = paired }
 
     /// mind.json's `mac`: "paired" or "unpaired" (the default).
@@ -65,7 +68,7 @@ public struct RouteMirror: Sendable, Equatable {
         let t = now.timeIntervalSince1970
         // MacPresence.of: never paired is away; paired and heard from is there. With her mind ready, away is away.
         let macAway = !paired
-        let need = MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))
+        let need = MacNeed.of(text, afterMail: mailTurns.afterMail(now: t), policy: policy)  // PhoneBrain: PhoneSoul.policy()
         let answerer = TurnAnswerer.decide(setting: .auto, need: need, herMindReady: true, liteAvailable: true,
                                            macAway: macAway, speed: BrainSpeed(), now: t)
         mailTurns.saw(need, at: t)  // PhoneBrain.decided
@@ -80,7 +83,7 @@ public struct RouteMirror: Sendable, Equatable {
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: now) : nil
         if waited != nil || read != nil {
-            if Hands.onPhone(answerer.choice, macAway: macAway) {
+            if Hands.onPhone(answerer.choice, macAway: macAway, intent: read?.0) {
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
                 let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
                     Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, lists: lists, calendar: calendar,
@@ -115,6 +118,12 @@ public struct RouteMirror: Sendable, Equatable {
                         case .facts:
                             // errands step 6: a read; the mirror asks no Wikipedia.
                             actions.append("facts")
+                        case .shortcut:
+                            // hands-more item 1: the Shortcuts app on the iPhone; the mirror opens nothing.
+                            actions.append("shortcut")
+                        case .health:
+                            // hands-more item 2: a read of Health; the mirror reads nothing.
+                            actions.append("health")
                         case .music(let order):
                             // errands step 5: the system player on the iPhone; the mirror plays nothing.
                             acted = true

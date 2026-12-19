@@ -18,7 +18,7 @@ def test_what_it_looks_for_in_this_repo():
               if m["role"] == "screen"][0]["version"]  # the routed file's version moves with crisis-reach's rounds
     for name in ("FluidInference/kokoro-82m-coreml", "FluidInference/silero-vad-coreml", "ggml-org/gemma-3-4b-it-GGUF",
                  screen, "swift-crypto 4.5.2", "swift-asn1 1.7.6", "FluidAudio 0.18.5",
-                 "llama.cpp b13004", "given_names.txt", "Silero"):
+                 "llama.cpp b13004", "given_names.txt", "soul_text.json", "Silero"):
         assert any(name == w.split(": ", 1)[1] for w in wanted), name
     # The crisis screen's version changes with every crisis round (round 7's routed file broke a pinned name here):
     # whatever phone_models.json ships must be looked for, by its family name.
@@ -40,6 +40,7 @@ def tree(tmp_path: Path, notices: str) -> Path:
     (tmp_path / "tools/mind/fetch_llama_xcframework.sh").write_text("TAG=b42\n")
     (tmp_path / "AmikaCore/Sources/AmikaCore/Resources").mkdir(parents=True)
     (tmp_path / "AmikaCore/Sources/AmikaCore/Resources/given_names.txt").write_text("Made\n")
+    (tmp_path / "AmikaCore/Sources/AmikaCore/Resources/soul_text.json").write_text("{}")
     (tmp_path / "AmikaWatch/Models").mkdir(parents=True)
     (tmp_path / "AmikaWatch/Models/LICENSE-silero-vad.txt").write_text("MIT")
     (tmp_path / "project.yml").write_text("packages:\n  AmikaCore:\n    path: AmikaCore\n")
@@ -48,7 +49,7 @@ def tree(tmp_path: Path, notices: str) -> Path:
 
 
 FULL = ("MadeUp/voice-model at 0123abcd; screen-0001; made-up-kit 1.2.3; VoiceThing 0.9.0; llama.cpp b42; "
-        "given_names.txt; Silero VAD")
+        "given_names.txt; soul_text.json; Silero VAD")
 
 
 def test_a_made_up_tree_with_every_entry_passes(tmp_path):
