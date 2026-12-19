@@ -2166,7 +2166,8 @@ class MemoryStore:
         if mark and picked:  # how often she used each fact (the memory screen's "Why do you remember this?")
             with self.lock:
                 assert self.db is not None
-                self.db.executemany("UPDATE facts SET used = used + 1, used_at = ? WHERE key = ?", [(now, f.key) for f in picked])
+                self.db.execute(f"UPDATE facts SET used = used + 1, used_at = ? WHERE key IN ({', '.join('?' * len(picked))})",
+                                [now, *[f.key for f in picked]])  # nosec B608: marks only; one statement, one write
         return Recall(tuple(lines[f.key] for f in shown) + tuple(was), tuple(moments), follow_up, check)
 
     def _check(self, shown: list[Fact], lines: dict[str, str], now: float, mark: bool) -> str:

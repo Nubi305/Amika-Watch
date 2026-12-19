@@ -1843,7 +1843,8 @@ public final class MemoryStore: @unchecked Sendable {
         }
         let check = followUp.isEmpty ? try checkLine(ordered, lines, now: now, mark: mark) : ""
         if mark && !ordered.isEmpty {  // how often she used each fact (the memory screen's "Why do you remember this?")
-            for f in ordered { try write("UPDATE facts SET used = used + 1, used_at = ? WHERE key = ?", [.real(now), .text(f.key)]) }
+            let holes = Array(repeating: "?", count: ordered.count).joined(separator: ", ")  // one statement, one write
+            try write("UPDATE facts SET used = used + 1, used_at = ? WHERE key IN (\(holes))", [.real(now)] + ordered.map { .text($0.key) })
         }
         return MemoryRecall(facts: ordered.map { lines[$0.key]! } + was, moments: moments, followUp: followUp, check: check)
     }
