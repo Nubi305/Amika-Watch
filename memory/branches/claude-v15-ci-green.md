@@ -42,7 +42,9 @@ Why: Run 50428334251, job 155595457260, MEMORY-SPREAD line
 Decision: NeedsYouWatchUITests taps each answer in list order on the hittable approvalDeny button, and does not Crown-scroll for answers further down.
 Why: CrownScroll turned the Crown its full 60 steps (about 345 s) for each answer further down, and the Watch step hit its 55-minute limit (runs 50223094197, 50387419750).
 
-<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L974 tool","ffbb743a:L942 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-19:** Answers below the screen are not in the tree until scrolled (run 50445764852: 600 s each without scrolling found none).
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-19","evidence":["ffbb743a:L974 tool","ffbb743a:L942 agent"],"by":["claude-code"]} -->
 
 ## D-3501 Watch stream fixture: parts long enough to need more lines than Talk shows
 Decision: the Watch stream fixture's parts are long enough to need 8 or more lines on the 40 mm Watch, so the scroll test can see her newest words kept in sight.
@@ -89,3 +91,23 @@ Run 50477846239 (8d889414): apple-watch green (second in a row), extra and rest 
 Why: Run 50477846239 logs
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3503 Watch Needs-you test reveals each answer by scrolling it into the tree, then taps it
+Decision: NeedsYouWatchUITests.reveal scrolls until the answer exists (Crown turns in small steps for 200 s, then swipes for 200 s, then Crown up; bounded at 600 s), then taps it.
+Why: run 50428334251 spent about 345 s on each lower answer with the Crown alone, and run 50445764852 found none of them in 600 s without scrolling; the test passed in 257 s in run 50462183383.
+Rejected: taps in list order with Crown turns only (D-3500), which timed out.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L1430 agent","ffbb743a:L1441 agent","ffbb743a:L1702 tool","ffbb743a:L1967"],"by":["claude-code"]} -->
+
+## D-3504 iPhone UI tests run in five shards packed by measured minutes, not by class name
+Decision: .github/scripts/phone_shards.py packs the iPhone UI test classes (and EasySetupUITests per test) into five shards by the larger measured minutes from runs 50445764852 and 50462183383, so each shard is about 68 minutes against the 115-minute step.
+Why: the name split A-L and M-Z left late at 110 of 115 minutes and rest at the limit on runs 50428334251 and 50445764852.
+Rejected: split by name A-L/M-Z.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L1156 agent","ffbb743a:L1210 agent","ffbb743a:L1568 agent","ffbb743a:L1853 agent","ffbb743a:L1866 tool"],"by":["claude-code"]} -->
+
+## D-3505 apple-watch job limit 110 minutes; Ultra design step limit 25 minutes
+Decision: ci.yml's apple-watch job timeout is 110 minutes and the Ultra design step limit is 25 minutes.
+Why: the Ultra step took 14 minutes in run 50428334251 and past 15 in run 50445764852; the main step took about 25 minutes once Needs-you was fixed. The Watch job had hit its 100-minute limit.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L1459 agent","ffbb743a:L1700 agent","ffbb743a:L1694 tool"],"by":["claude-code"]} -->
