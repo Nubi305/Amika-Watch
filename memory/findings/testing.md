@@ -30,7 +30,7 @@ Two tests check the text of AmikaPhone/Services/PhoneHands.swift and PhoneHandsA
 Tried: a wide Swift filter after round 30 edits. The tool said: 'recorded an issue at HandsTruthTests.swift:44:9: Expectation failed: !((kit → ...'.
 Worked: updating the expected strings in both tests (HandsHistoryTests.swift passed after the update).
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-testing-26801 DeleteAllDuringLearnTests failed once under the full parallel run
 DeleteAllDuringLearnTests (the Delete All mid-call test) failed once in a full parallel swift test run, where it took about 18 s, and passed 2 of 2 when run alone with --filter DeleteAllDuringLearn. Treated as load-sensitive; not measured further.

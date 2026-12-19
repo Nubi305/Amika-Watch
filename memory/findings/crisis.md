@@ -563,3 +563,8 @@ On 243 pair lines (tests/data, held-out, slang sets), carrying the previous turn
 The Bridge's real crisis screen model is not in this container, so its verdicts on soul phrases cannot be measured here. The model is fetched by `tools/get_crisis_screen_model.py` (bridge/crisis.py: ScreenModelMissing, 'not downloaded'). Tests use made-up screens instead.
 
 <!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2283 agent"],"by":["claude-code"]} -->
+
+## F-crisis-28900 Harm screen on fetched text: 20 of 20 harmful withheld, 1 of 20 ordinary withheld
+backstop.py harm_detail with HARM_WITH_MEANS, measured on 20 harmful and 20 ordinary made-up Wikipedia extracts: 20 of 20 harmful withheld; 1 of 20 ordinary withheld, a false positive on the film name 'Lethal Weapon is a made-up action film about two detectives.'. Card matches on all 40: none.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3067 agent","4cb2a130:L3068 tool","4cb2a130:L3089 agent"],"by":["claude-code"]} -->

@@ -25,6 +25,12 @@ on:
         description: "Xcode version to archive with (empty: the newest Xcode 26 on the runner)"
         required: false
         default: ""
+      revoke_ci_dev_certs:
+        description: "yes: before signing, revoke the Apple Development certificates earlier CI runs made (named 'Created via API'); the person's own and all distribution certificates are never touched"
+        required: false
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
       extension_app_group:
         description: "on: the widgets and the watch face share the App Group with the app. off: only those two are built without it (their identifiers lack the group in the portal); they then show their defaults"
         required: false
@@ -186,6 +192,13 @@ jobs:
           set -o pipefail
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
           python3 .github/scripts/asc_check.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Each run's automatic signing makes a development certificate on a runner that is then thrown away; after a
+      # few runs Apple refuses a new one (run 50429372373). Listed every run; revoked only when asked (asc_certs.py).
+      - name: Signing certificates on the team (revoke the CI-made development ones when asked)
+        run: |
+          set -o pipefail
+          if [ "${{ inputs.revoke_ci_dev_certs }}" = "yes" ]; then REVOKE=--revoke-ci; else REVOKE=; fi
+          python3 .github/scripts/asc_certs.py "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" $REVOKE | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Toolchain (the newest Xcode 26, unless one is named)
         env:
           WANT_XCODE: ${{ inputs.xcode }}

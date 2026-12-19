@@ -1253,3 +1253,13 @@ On this Linux PC, /opt/swift/usr/bin/swiftc -parse <file> (unverified) checks Sw
 `test_every_table_in_the_database_is_exported_or_says_why_not` failed with `decide in bridge/export.py whether GET /export holds: ['eyes_notes']` when the web-eyes table was added. Fix: add the table to QUERIES in bridge/export.py (`eyes_notes`). Then test_contract failed on the talk response fixtures (the new `"eyes": null` key). Fix: `UPDATE_FIXTURES=1 pytest tests/test_contract.py`, then rerun the suites.
 
 <!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L692 tool","f1e513cd:L706 agent","f1e513cd:L720 agent","f1e513cd:L733 tool"],"by":["claude-code"]} -->
+
+## F-build-28903 The Linux gate parses the iPhone's Swift files but does not compile them
+Tried: a PhoneHands edit referenced `HeartRelay.book.ledger.careHold`; the type that owns it is `SpeaksFirstPhone`. The Linux gate only parses AmikaPhone files, so the wrong name passed it and was found only by reading. Fixed to `SpeaksFirstPhone.book.ledger.careHold` before the push. Compile on macOS is the only check that compiles the iPhone code.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2573 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## F-build-28904 Full AmikaCore swift test on this Linux PC: about 160 s, 3476 to 3480 tests
+Run with /opt/swift/usr/bin/swift test --skip-build after /opt/swift/usr/bin/swift build --build-tests. Result on d2e6fea: 3476 tests in 640 suites passed after 149 s; on b49c961: 3480 tests in 641 suites passed after 147 s. Both with one known issue, aCasualAskWithNoSubjectIsAKnownGap.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2774 tool","4cb2a130:L2861 tool"],"by":["claude-code"]} -->

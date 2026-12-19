@@ -16,6 +16,9 @@ enum PhoneWeather {
     /// No cookies, no cache, no stored credentials: nothing of a past ask rides on the next.
     private static let session = URLSession(configuration: .ephemeral)
 
+    /// The lead's review, SHOULD 2: an answer or a refusal, and the forecast's words marked as fetched.
+    static func result(_ ask: WeatherAsk) async -> HandsErrandResult { HandsWeather.result(await line(ask)) }
+
     /// Her line for the ask: the forecast, or one plain sentence on why there is none.
     static func line(_ ask: WeatherAsk) async -> String {
         let finder = locator ?? LocationOnce()
