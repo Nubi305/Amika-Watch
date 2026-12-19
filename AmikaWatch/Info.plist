@@ -32,9 +32,12 @@
 	<string>$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>WKBackgroundModes</key>
 	<array>
-		<string>audio</string>
 		<string>workout-processing</string>
 		<string>mindfulness</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
 	</array>
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>

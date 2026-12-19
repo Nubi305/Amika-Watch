@@ -1105,7 +1105,7 @@ Replaces F-ci-17701.
 
 On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Second occurrence, claude/v15-needs-you (2026-12-12): after a stored field was added to HandsLedger (Hands.swift), the incremental gate's swift test aborted with error: Exited with unexpected signal code 6, malloc_printerr under _swift_release_dealloc; a filtered rerun crashed in 1 of 2 finished runs. Removing AmikaCore/.build/x86_64-unknown-linux-gnu/debug (package checkouts kept) and running the full gate passed: 2857 tests in 522 suites. Rule taken: after a merge, or after changing a public AmikaCore type's stored members, clear the AmikaCore debug build before check_all.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L560 tool","1417de36:L566 tool","1417de36:L608 tool","1417de36:L620 agent","1417de36:L624 tool","1417de36:L671 tool","1417de36:L677 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L560 tool","1417de36:L566 tool","1417de36:L608 tool","1417de36:L620 agent","1417de36:L624 tool","1417de36:L671 tool","1417de36:L677 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-2601 check_guards bans ViewThatFits on iPhone views; the guard tests fail while one is present
 `.github/scripts/check_guards.py` rule `no_view_that_fits_on_iphone` fails on `ViewThatFits` in an iPhone view (the needs-you list screen, AmikaPhone/Views/NeedsYouView.swift:106, in round 2b). The gate's `.github/scripts/test_check_guards.py::test_the_repository_passes_every_guard` and `test_the_copy_passes_too` both fail while it is there. Running `python3 .github/scripts/check_guards.py /home/user/Amika-Watch` with the repo root reports exactly one problem; with no root argument it prints false 'guard needs updating' lines.
@@ -1577,3 +1577,14 @@ Compile 50114728557 on claude/v15-swiftui-pro at 261635c: core-mac success; appl
 A probe line naming AmikaPhoneUITests/PetUITests was refused: "probe refused: names that would run nothing: AmikaPhoneUITests/PetUITests: no XCTestCase class PetUITests in AmikaPhoneUITests (PetUITests.swift declares PhonePetUITests)". The fix was the class name `AmikaPhoneUITests/PhonePetUITests`, which the probe accepted.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2012 tool","4d16afd1:L2017 tool","4d16afd1:L2021 agent","4d16afd1:L2027 tool"],"by":["claude-code"]} -->
+
+## F-ci-2900 check_all quick fails on a worker that has not fetched the lead ref
+On a worker branch where `origin/claude/epic-brown-wgr4lg` was not fetched, `bash .github/scripts/check_all.sh` (quick) printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` at the app-files-parse step. Fetch the lead ref first (`git fetch -q origin claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg`); the step then diffs against it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L414 tool","610063b1:L423 agent","610063b1:L432 agent"],"by":["claude-code"]} -->
+
+## F-ci-10100 AliveBodyUITests' full-body accessibility audit is flaky on slow runners: no failure text, green on re-run
+testAccessibilityAuditWithHerFullBody passed in 75.8 s (batch46), 43.1 s (batch47), then on batch48 attempt 1 started and never reported, TEST EXECUTE FAILED (exit 65), no crash report; attempt 2 passed in 107.4 s. Errands touches no body view. Treat one red with no failure text as a runner flake: re-run once; a second red is real. Its duration is creeping toward whatever bound ends it; worth a look by alive-body.
+Why: Compile 50421908218 on batch48 a769a35: attempt 1 TEST EXECUTE FAILED with no case line for the audit; attempt 2 passed
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

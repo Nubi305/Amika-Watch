@@ -267,13 +267,13 @@ import Testing
             let found = try #require(hands.range(of: step, range: at..<hands.endIndex), "PhoneHands.line: \(step)")
             at = found.upperBound
         }
-        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began() }"))
+        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
         #expect(try Self.body(of: "act", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
             .contains("defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }"))
         // And the mirror's own, from the same functions.
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
-                     "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
+                     "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t), policy: policy)", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway, intent: read?.0)",
                      "Hands.reply(to: said, intent: intent", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",

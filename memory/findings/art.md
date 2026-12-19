@@ -139,3 +139,45 @@ Decoding a manifest with `clips` fails validate() with `missing("clips")` when n
 The lead's review asked for care in the apps via a `careEpisode`. A search of both the worker branch and origin/claude/epic-brown-wgr4lg found no such symbol. The ledger's care state is SpeaksFirstLedger.careHold (unverified) (AmikaCore/Sources/AmikaCore/SpeaksFirst.swift), read by AmikaPhone/Interaction/HeartRelay.swift through `book.ledger.careHold`, and the book is `SpeaksFirstPhone.book` (SpeaksFirstBook). Use careHold for the alive-body care source.
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3221 agent","f14b39fe:L3222 tool","f14b39fe:L3236 agent","f14b39fe:L3237 agent","f14b39fe:L3238 tool","f14b39fe:L3241 agent"],"by":["claude-code"]} -->
+
+## F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing
+Asked to move two guided arms in one edit, FLUX.2 [klein] moved only one and kept the blur where the other was painted out; shy and shrug drifted into hand-on-hip poses. One arm per edit (stage 1: picture-right arm on the idle drawing; stage 2: picture-left arm on stage 1's result) follows the guides. The word 'hip' in the position words ('the hand at her hip') pulled Klein into a hand-on-hip pose; '... height, not touching her' does not. The Telea blur fill of the erased arm was often kept as a gray smudge (the prompt asks to keep everything else the same). Filling the erased arm from the gesture's key drawing instead, lined up on the lower body by phase correlation, gives a clean picture, because in every key the hanging arm is gone from that spot; where the key has skin there, the blur fill is kept. A clean-up edit asked to 'remove the extra arm' removed the wrong one (the raised arm).
+Why: Chin, shrug, shy and hips in-betweens with both arms guided in one edit came out wrong
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-22 Wave in-betweens drawn from the key pose; all seven gesture clips built
+For the wave, guided in-betweens drawn on the idle drawing kept the old hanging hand (2 of 3) or did not move the arm; a Klein 'remove the extra arm' edit removed the raised one instead. Drawing them on the KEY drawing works: its raised arm stands against plain background, so painting it out leaves no arm to keep. Fill the erased spot from the idle drawing (lined up on the lower body), and keep an ellipse around her face out of the erase, or the cheek is erased too. One frame drew a peace sign; 'the hand open with all five fingers together and the palm facing forward, no peace sign' fixed it. All seven clips (hair, chest, wave, chin, shrug, shy, hips) are 4 to 6 whole-figure drawings each, checked frame by frame for two arms and smudges.
+Why: The wave's in-betweens from the idle drawing kept a hanging arm or ignored the guide
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-23 A guided arm can fork at the elbow: two forearms from one upper arm
+In the shrug's 25% in-between, Klein's first-arm pass drew one upper arm with two forearms forking from the elbow (one toward her waist, one out to the hand), and the frame-by-frame check missed it at strip size. Redrawn with 'one upper arm and one forearm, the hand open' and new seeds; both tries were clean. Check each in-between at full size around the elbows, not only for a second hand.
+Why: The user circled a glitch in the shrug clip's first in-between
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-24 Real hair and skirt motion needs separate layers, a node chain that hangs from its root, and a warp; follower chains flu
+The v5 pack had the long hair baked into the body layer (only a neck strip moved) and the skirt as a rigid tilt with finger pieces and a blurred hole behind it. Re-cut (private rig/v6_cut.py): back_hair (behind body, hair painted ~20 px under the arms so a swing never opens a gap), front_hair (hair lying over the shoulders, drawn over the body; shoulder under it inpainted), body (lining under the skirt: skirt colours x0.84, shrunk 8 px at the waist to 48 px at the hem), skirt (with its own outline; under-hand area filled), arms (forearms and hands over the skirt), head. Rest composite = base (mean error 0.11/255). Physics: a chain whose node goal turns with its parent segment (spring-bone 'follower' form) fed itself energy: offsets grew to 692 px; adding velocity from the length constraint made it worse. Stable form: Verlet nodes, each a damped spring toward bend_i*anchor-carried rest + (1-bend_i)*(rest hung straight down from the moved root), length constraint, clamp to a limit. Measured on 16 s of weight shifts, a 5 deg head tilt, talking nods and a hop: hair tips up to 29 px, hem up to 14 px, bounded, settles. The skirt must hang from the hips (translation of its root), not turn with a whole-figure lean about the feet, or the hem barely moves.
+Why: v6 prototype on the private pack (D-009): two physics formulations tried, offsets measured over 16 s of life drive
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-25 An open video model (LTX-Video 2B 0.9.8 distilled) runs privately on this CPU box: 4 s of her in about 5.4 min
+Layer bending (F-art-24) can't redraw folds, light or strands; a video model can. LTX-Video 2B 0.9.8 distilled (Lightricks/LTX-Video ltxv-2b-0.9.8-distilled.safetensors, 6.34 GB; VAE from the same file; scheduler from Lightricks/LTX-Video-0.9.5) with diffusers LTXConditionPipeline, image condition at frame 0, guidance 1, 8 distilled timesteps: 480x928, 97 frames = 32 s/step, 325 s with decode. T5-XXL text encoder is 19 GB fp32: load one shard at a time into bf16 in memory (meta model + assign; tie encoder.embed_tokens to shared), encode once, save the embeddings (1x128x4096), free it; needs sentencepiece. Result: real motion (weight shift, head tilt, hair and skirt redrawn every frame, feet move); her look drifts by the clip's end (hair spread narrows, eyes change). Next: pin the last frame to her picture too (seamless loop, no drift), upscale. Anonymous HF downloads hit 429 once; a big quota warning was printed. Private script: rig/ltx_try.py.
+Why: Measured on the private picture (D-009), local only; 4 cores with AMX bf16, 15 GB RAM, no GPU
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-26 Three research reports on real-person motion: motion spec, video models, real-time avatars
+Motion spec: no fixed loop (base + additive layers on random timing), blinks 17/min idle and 26 talking, saccades jump, listening gaze 70-80%, weight shift every 20-60 s, self-touch every 1-4 min, mouth leads voice 100-300 ms, hair/skirt lag 100-250 ms; repetition and frozen faces are the main tells. Video models: on the CPU box only LTX 2B distilled is practical (keyframes at any frame); build every clip rest->key->rest so drift can't accumulate, 49-73 frames; pose-driven or anime-tuned models (Wan-Animate 14B, AniSora) need a 64 GB-class Mac or an NVIDIA GPU; a character LoRA needs a GPU. Real-time: products like Grok's Ani use a live 3D character; on iPhone the open path is a VRoid VRM model in RealityKit with VRMKit (MIT, iOS 18, experimental), mocap clips, spring bones, procedural gaze/blink/breath and visemes from KokoroSpeech tokens and durations; Watch gets pre-rendered sprite atlases. Going 3D changes her from a drawing (R-015, D-478): the person's call.
+Why: Research agents, 2026-12-18; docs/research/MOTION_SPEC.md, VIDEO_MODELS.md, AVATARS_REALTIME.md
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-art-27 Her 3D model: VRoid Studio on the Mac by hand, then one headless Blender script; image-to-3D can't run here
+VRoid Studio (free, Mac, GUI only, no scripting) builds body, hair groups with sway bones, skirt and face textures; export VRM 1.0 (or 0.x; VRMKit loads both). Then pip bpy==5.3.1 (cp313) + bpy-vrm-format==4.10.6 headless: import VRM, add leg colliders, tune hair/skirt joints, set meta, export VRM 1.0 (measured on pixiv's sample: 11.9 s, peak 752 MB, 22 springs, 13 colliders, 18 expressions kept). Placeholder for the public repo: pixiv VRM1_Constraint_Twist_Sample (vrm-c/vrm-specification/samples; meta allows commercial use, modification, redistribution, no credit). Image-to-3D (StdGEN research-only 22 GB, CharacterGen, InstantMesh, TRELLIS, UniRig) all need CUDA and give no face rig or spring chains. Risk: long VRoid skirts swing badly until colliders and joints are tuned.
+Why: Research agent 2026-12-19, docs/research/MODEL_3D.md; bpy round trip measured on the build box
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

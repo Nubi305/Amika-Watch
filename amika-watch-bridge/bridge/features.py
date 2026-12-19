@@ -93,4 +93,5 @@ FEATURES.append("bridge.day_context")  # calendar, weather, home in her context 
 FEATURES.append("bridge.journal")
 FEATURES.append("bridge.postcard")
 FEATURES.append("bridge.presence")  # GET /presence/clips, /presence/clip/{id}: her acknowledgments (docs/PRESENCE.md)
+FEATURES.append("bridge.eyes.routes")  # web-eyes: search, pages, sites, news on the Mac tool host and /talk (docs/WEB_EYES.md)
 FEATURES.append("bridge.hardening")  # red team (docs/SECURITY.md): body cap, no browser requests; outermost of the features

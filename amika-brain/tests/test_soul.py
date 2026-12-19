@@ -273,8 +273,9 @@ HANDS_ASK = {"messages.read", "messages.send", "mail.read", "apps.open", "shortc
 
 
 def test_defaults_are_todays_behaviour():
-    # calendar.add's read-back asks; the Mac's hands and hands-more's new doors ask first until the person says otherwise
-    asks = {"calendar.add", "health.read", "contacts.read"} | HANDS_ASK
+    # Ask first by default: adding to their calendar, the Mac's hands that read or act, web-eyes' post (a write) and
+    # their browsing history, and hands-more's new doors
+    asks = {"calendar.add", "social.post", "history.recent", "health.read", "contacts.read", *HANDS_ASK}
     assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)
     assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks)
     assert agent_policy.WARN_ON == ("messages.send", "shortcuts.run")

@@ -63,3 +63,15 @@ Soul d94d60c5 is not ready. (1) The talk path's free 'when' clause (soul.py:191,
 Why: Independent Opus re-review of soul d94d60c5 and errands bad3789b with fresh sets
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-review-10 Soul fix 9 (7b7792df): ports agree, but the pet-name refusal is too broad and too narrow; initials take fillers
+Parity: 0/91 held-out + 0/3073 fixture + 0/1500 fuzz disagreements between Python asked_line and Swift Soul.askedLine; no harm/floor fixture lost its refusal (17 intended changes). MUSTs: M1 PET_ASK_PATTERNS uses search with lead word 'you', so complaints ('why do you call me buddy?'), restrictions and whole turns are refused, and brain.py/PhoneModel return early (crisis text after a pet ask never reaches her mind; Mac path relies on the Bridge backstop, not measured). M2 34/41 add-requests bypass (after . ! , newline; 'you can call me', 'I want you to', plurals, quotes, 'use more petnames'). M3 initials() checks only NOT_NAME_PARTS, so 'DON'T CALL ME NOW' proposes NOW (also YET ALL OK HI AM PM TV). SHOULDs: baby/bae/princess not listed; 20/84 common first names rejected (KNOWN_ISSUES understates); confusables_unicode ValueError on 'unknown'. Ruled fix 10 with crisis screen before any soul refusal on every path; reviewer reruns the held-out probes (scratchpad probes.py) on the fix sha.
+Why: Independent reviewer, held-out probes, both ports run (Swift 6.2.4 on Linux)
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-review-10100 review-48: errands merges (no MUST); hands-more holds for a care-episode race and a contacts.read bypass on the Mac rout
+hands-more 007cc070f: MUST 1 PhoneHands.swift :70 and :117 read ledger.careEpisode(at: Date()) when the hands act, so a clear verdict that cancels the check-in lets a shortcut run mid-episode (errands fixed the same race in 8a57bc9); fix with book.careEpisode(turn:at:) in the app's real order. MUST 2 MacNeed.of (BrainChoice.swift:237) checks only the intent's tool, so 'text Sam ...' goes to the Mac whatever contacts.read says and bridge/hands/imessage.py reads the Mac's Contacts ungated. MUST 3 five AGENT.md conflicts with web-eyes, resolve as a union and regenerate soul fixtures. errands 1d9a9824: no MUST; HandsMeansCareTests pins PhoneHands' exact text (pin meaning instead). batch48 = lead + errands with the reviewer's resolutions (a769a35f6). check_all.sh on both branches takes over 30 min.
+Why: Independent reviewer session, trial merge of lead + hands-more + errands, gate steps run
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

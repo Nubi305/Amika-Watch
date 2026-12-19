@@ -19,6 +19,10 @@ Where each tool is gated here:
 
 The Mac's hands (bridge/hands, docs/MAC_HANDS.md): messages.*, mail.read, apps.open, shortcuts.run, files.*, notes.*,
               capture.*, presence and mail.send's Mail.app tools, at the tool host's one call site (Hands.call).
+- web.search, web.read, social.trending, social.feed, social.search, social.post, history.recent, news.today
+              web-eyes (bridge/eyes/, docs/WEB_EYES.md): registered on the same tool host (Hands.call), on
+              /hands/call and the /talk turns it answers: off runs nothing (her OFF_REPLY); ask first holds the call
+              for the person's plain yes naming that hold; social.post always confirms, with its preview.
 
 ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
 list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
@@ -44,11 +48,15 @@ DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mai
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
             "music": ON, "facts": ON, "compose": ON,
             "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ASK, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON,
-            # docs/briefs/hands-more.md: the iPhone's new doors (not the Bridge's call sites), kept so AGENT.md reads alike
+            # web-eyes (bridge/eyes/): on the same tool host (Hands.call), which gates them here
+            "web.search": ON, "web.read": ON, "social.trending": ON, "social.feed": ON,
+            "social.search": ON, "social.post": ASK, "history.recent": ASK, "news.today": ON,
+            # docs/briefs/hands-more.md: the iPhone's new doors; contacts.read is also the Mac's lookup (bridge/hands/imessage)
             "health.read": ASK, "contacts.read": ASK, "share.receive": ON}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
                 "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
+                "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today",
                 "contacts.read")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})

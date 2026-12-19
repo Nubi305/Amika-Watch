@@ -5,6 +5,7 @@
   "care": null,
   "emotion": "",
   "error": "openamika_down",
+  "eyes": null,
   "fallback": true,
   "fallbackText": "Amika is sleeping, Bridge is up but brain is down",
   "reminder": null,

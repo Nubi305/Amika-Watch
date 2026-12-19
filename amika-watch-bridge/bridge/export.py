@@ -60,11 +60,13 @@ QUERIES: dict[str, str] = {
     "known_senders": "SELECT source, address_hash FROM known_senders ORDER BY source, address_hash",
     "journal_day_events": "SELECT id, kind, detail, at FROM journal_day_events ORDER BY id",
     "journal_settings": "SELECT retention_days FROM journal_settings",
+    # web-eyes (bridge/eyes/routes.py): what she found on the web for them, kept 7 days
+    "eyes_notes": "SELECT at, tool, said, links FROM eyes_notes ORDER BY at",
 }
 BOOL_COLUMNS = {"active", "muted", "enabled", "builtin", "proactive"}
 # The first eleven keys keep their place (format 1 as first shipped); later sections follow in this order.
 LATER_SECTIONS = ("scheduled_tasks", "alerts", "proactive_claims", "approvals", "lab_runs", "known_senders",
-                  "journal_day_events", "journal_settings")
+                  "journal_day_events", "journal_settings", "eyes_notes")
 # Columns of an exported table that are not exported, and why. tests/test_bridge_ops.py fails for a column that is
 # in neither the query nor here.
 COLUMNS_LEFT_OUT: dict[str, dict[str, str]] = {

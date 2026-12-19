@@ -48,6 +48,9 @@ final class PhoneHands {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
         ledger = PhonePrivateFiles.read(PrivateFiles.hands, migrating: HandsLedger.storageKey)
             .flatMap { try? JSONDecoder().decode(HandsLedger.self, from: $0) } ?? HandsLedger()
+        // the lead's re-review of 8a57bc9: a flagged turn on any path (a late screen, a Mac-answered turn that never
+        // reaches line()) drops what is held for their yes, where the episode begins
+        SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }
     }
 
     /// Her fixed line for this turn, after booking or cancelling what it asks; nil when the hands do not take the
@@ -63,11 +66,15 @@ final class PhoneHands {
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
         let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
         if agentHeld.waiting {
+            // the lead's re-review of 8a57bc9: a held place or fact lookup is not run on a yes in a care episode
             let held = agentHeld.answer(text, now: Date(),
-                                        flagged: HandsVet.care(bridge: nil, screened: screened) != nil || notTheirsTurn)
-            // the care episode holds a held shortcut or lookup too: their yes runs nothing during it
+                                        flagged: HandsVet.care(bridge: nil, screened: screened) != nil || notTheirsTurn,
+                                        careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))
+            if held.episodeHeld { return HandsVet.heldLine }
+            // the care episode holds a held shortcut too: their yes runs nothing during it, by the episode as this turn
+            // began (the review of hands-more 007cc07, MUST 1: its own clear verdict never ends it for this turn)
             if let reply = held.reply,
-               let careHeld = AgentHands.episodeHeld(reply, careEpisode: SpeaksFirstPhone.book.ledger.careEpisode(at: Date())) {
+               let careHeld = AgentHands.episodeHeld(reply, careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
                 return finish((nil, nil), careHeld, intent: nil, turnId: turnId)
             }
             if let reply = held.reply {
@@ -111,10 +118,11 @@ final class PhoneHands {
             return AgentHands.askLine
         }
         let lists = PhoneMemoryLists.snapshot()  // errands step 2: their lists, from her memory store (PhoneLists.swift)
-        // The lead's re-review of MUST 1: during a care episode every place and fact lookup is held. Read here, when the
-        // hands act: the door's clear verdict for this turn may already be in (a typed turn awaits it), and it lifts
-        // the care hold but never the episode (SpeaksFirstLedger.careEpisode).
-        let careEpisode = SpeaksFirstPhone.book.ledger.careEpisode(at: Date())
+        // The lead's re-reviews of MUST 1: during a care episode every place and fact lookup is held, by the episode as
+        // this turn found it when it began (SpeaksFirstPhone.turnBegins, before its screen) or as it is now. This turn's
+        // own clear verdict (a typed turn awaits it) lifts the hold and cancels a pending check-in; it never ends the
+        // episode for this turn's lookups, only for a later turn's (SpeaksFirstBook.careEpisode(turn:at:)).
+        let careEpisode = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
         func decide() -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
@@ -311,8 +319,9 @@ final class PhoneHands {
     }
 
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
-    /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn.
-    func turnBegins() { slot.began(); after.began() }
+    /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn, and what AGENT.md holds for a yes
+    /// (AgentHeld.began: only the next turn may answer it).
+    func turnBegins() { slot.began(); after.began(); agentHeld.began() }
 
     /// The line to file in her history for `turnId` (titles quoted), once; nil when the hands did not answer it or
     /// `line` was called without the turn's id. The filing falls back to the spoken line.

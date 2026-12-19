@@ -98,3 +98,38 @@ The re-review found the care hold was the wrong signal. On a typed turn the door
   - `MacNeed.of(policy:)` keeps AGENT.md on the Mac route.
   They are still on the branch.
 - **Not measured:** the app's real timing on an iPhone or Watch (only the order is read from source and replayed in core), and Compile of `PhoneHands.swift` (Linux parses it only).
+
+## The lead's re-review of 5cc53ee (the same race, one turn later)
+
+The re-review confirmed these are fixed: a clear verdict within 2 hours no longer ends the episode; a held lookup no longer re-flags; and SHOULDs 2–5. New MUST: a clear typed turn cancels the pending check-in and lifts the hold *before* its own hands read the episode. So the turn that answers or cancels the check-in was looked up (repro: flag at t0, check-in at t0+10 h, "where's the nearest bridge" at t0+3 h).
+
+- **Fix:** every turn the door opens is begun for the episode right after `reports.begin` and before its screen: `SpeaksFirstPhone.turnBegins(id)` → `SpeaksFirstBook.turnBegins`, with 3 call sites (iPhone typed and spoken, Watch typed, Watch spoken). The hands hold by `SpeaksFirstBook.careEpisode(turn:at:)`, which is the episode as the turn began **or** as it is now. A turn's own verdict never ends the episode for its own lookups; only a later turn finds it ended. The newest 64 turn starts are kept, in memory.
+- **Tests, through the real order** (`HandsMeansCareTests`): each turn is begun, then the door is told (clear or unknown) and the hands read, in the app's order. Typed, Watch typed, spoken with the clear first and spoken with the clear late all ran.
+  - **Results:** the reviewer's repro is held on every path, and the next turn is looked up. The turn that answers a rung check-in is held, and the turn after it is looked up.
+  - **App order:** read from source. All 3 `reports.begin` sites are followed by `turnBegins`, ahead of `screenFirst`.
+- **RouteMirror:** `MacNeed.of` gets the policy, as PhoneBrain passes it (`RouteMirror.policy`, defaults unless set).
+- **Facts harm screen:** unchanged, as the re-review said.
+- **Not measured:** real timing on an iPhone or Watch, and Compile of the app files (Linux parses them only).
+
+## The lead's re-review of 8a57bc9 (ask first's yes)
+
+The re-review found the turn-start fix covers every entry point, and RouteMirror passes the policy. New MUST: with places or facts on "ask first", a lookup held for the person's yes ran on that yes during an episode. Two ways in:
+- A's flag came late (its model screen missed the reply wait), so the lookup was held before the episode began.
+- A Mac-answered flagged turn came between the ask and the yes. That turn never reaches `PhoneHands.line`.
+
+- **Fix, two guards, each enough on its own:**
+  - **The yes reads its turn's episode.** `AgentHeld.answer(careEpisode:)` gets `SpeaksFirstBook.careEpisode(turn:at:)` for the yes turn. In an episode a held place or fact lookup is not run (`episodeHeld`), and she says `HandsVet.heldLine`. Other held errands (the weather, music, a calendar add) still run on a yes.
+  - **A flag drops everything held, where the episode begins.** `SpeaksFirstBook.onFlagged` is called for every flagged reading, from any path (the door, a late screen, a Mac-answered turn, a backup flag). PhoneHands hooks it to `agentHeld.forget()`.
+- **Tests** (`HandsMeansCareTests`), with places and facts on ask first, run in the app's order (turn begun, door told, then the hands):
+  - the late-flag repro and the Mac-answered repro, each with the drop hook on and off: no lookup runs in any of them;
+  - with no episode, the yes runs the lookup as before;
+  - a held weather reply runs in an episode;
+  - the app's wiring of both guards, read from source.
+- **Not measured:** the app on an iPhone (Linux parses `PhoneHands.swift` only).
+
+## The lead's review of bad3789b (no MUST; one SHOULD, one NIT)
+
+- **SHOULD (a held reply outlived turns the hands never saw):** fixed. A phone turn the Mac answers, or a Watch turn the Bridge answers, never reaches `PhoneHands.line`, so whatever was held for a yes stayed held. `PhoneHands.turnBegins` runs on every path, and it now calls `AgentHeld.began()`. The turn after the hold may still answer it; once a second turn begins, the hold is dropped. Tested in `HandsMeansCareTests.aHeldReplyDoesNotOutliveATurnTheHandsNeverSaw`, through the app's order: "is there a pharmacy nearby" is held, then 0, 1 or 2 Mac-answered turns, then "yes". With no turn between, the lookup runs; with 1 or 2 turns between, nothing is looked up. A held calendar read is still answered by the next turn.
+- **NIT:** the test helper notes that the app's `onFlagged` hook hops to the main actor while the test's hook drops the hold at once. The yes turn's own episode check is also tested alone.
+- Calendar adds and messages in a care episode stay as they are (not held), as the lead accepted.
+- **Not measured:** the app on an iPhone.

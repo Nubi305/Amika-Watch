@@ -1221,3 +1221,45 @@ Compile 50119673724 on claude/v15-alive-body at 975fe41d: apple failed with `/Us
 Compile 50123752469 on claude/v15-alive-body at 6aaf8c3: `AmikaPhone/AmikaPhoneApp.swift:26:37: error: cannot find 'AliveConditions' in scope`. Worked: `SpeaksFirstPhone.careHolds` in AmikaPhone/Interaction/HeartRelay.swift (a static var returning `AliveConditions.care(ledger: book.ledger)`), which `AliveCareSource.reading` now calls; fixed in 21e11114. Watch and core-mac built in that run.
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3786 tool","f14b39fe:L3792 agent","f14b39fe:L3798 agent"],"by":["claude-code"]} -->
+
+## F-build-28900 A local var named like a static func fails Swift build
+In AmikaCore/Sources/AmikaCore/HandsCalendarAdd.swift, `var minutes = defaultMinutes` shadowed the static func `minutes`. swift build: `HandsCalendarAdd.swift:129:70: error: cannot call value of non-function type 'Int'`. Fixed by renaming the local to `length` and qualifying the static names with `Self.`; then the build passed.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L239 tool","4cb2a130:L247 agent","4cb2a130:L251 agent"],"by":["claude-code"]} -->
+
+## F-build-28901 Adding list actions breaks two AmikaCore builds
+Two build errors came up in AmikaCore when list actions were added:
+1. `error: type 'HandsAfter' does not conform to protocol 'Equatable'` (HandsAfter.swift:10): the tuple property `listShown: (name: String, at: Date)?` cannot be Equatable. Fixed with a small `Shown` struct (name, at).
+2. `error: switch must be exhaustive` at AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift:91: each new Hands action case (listAdd, listRemove, listRead, listClear) needs a case in that switch.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L651 tool","4cb2a130:L657 agent","4cb2a130:L662 tool","4cb2a130:L667 agent"],"by":["claude-code"]} -->
+
+## F-build-28902 Adding an intent case to Hands breaks the AmikaCore build until AgentHands places it
+Adding a new `Hands` intent case without a matching case in AgentHands' switch fails the build with `error: switch must be exhaustive` at AmikaCore/Sources/AmikaCore/AgentHands.swift:16:9 (repeated per build). Every new intent (calendarAdd, listAdd, weather, places, music, facts, compose) needs its AgentHands case, and the enforced-tool list (AgentPolicy.enforcedPhone) must match. Cherry-picking errands steps 3-7 onto the soul merge applied cleanly but would not compile, so each step was rebuilt with its own AgentHands gate.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2012 tool","4cb2a130:L2027 agent","4cb2a130:L2096 agent"],"by":["claude-code"]} -->
+
+## F-build-75400 Fresh AmikaCore build with tests takes about 307 s
+A fresh `swift build --build-tests` in AmikaCore/ on this Linux PC finished with "Build complete! (307.18s)" (1061 build steps). Run it in the background with PATH=/opt/swift/usr/bin:$PATH.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L757 tool"],"by":["claude-code"]} -->
+
+## F-build-75401 swiftc -parse checks Swift app files only on this PC
+On this Linux PC, /opt/swift/usr/bin/swiftc -parse <file> (unverified) checks Swift syntax only. The Mac and iPhone apps are not built here; Apple builds run on GitHub's hosted Macs.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1958 tool","7cf8833f:L2156 agent"],"by":["claude-code"]} -->
+
+## F-build-3000 A new Bridge table must be exported or listed as not exported; contract fixtures change with each talk response
+`test_every_table_in_the_database_is_exported_or_says_why_not` failed with `decide in bridge/export.py whether GET /export holds: ['eyes_notes']` when the web-eyes table was added. Fix: add the table to QUERIES in bridge/export.py (`eyes_notes`). Then test_contract failed on the talk response fixtures (the new `"eyes": null` key). Fix: `UPDATE_FIXTURES=1 pytest tests/test_contract.py`, then rerun the suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L692 tool","f1e513cd:L706 agent","f1e513cd:L720 agent","f1e513cd:L733 tool"],"by":["claude-code"]} -->
+
+## F-build-28903 The Linux gate parses the iPhone's Swift files but does not compile them
+Tried: a PhoneHands edit referenced `HeartRelay.book.ledger.careHold`; the type that owns it is `SpeaksFirstPhone`. The Linux gate only parses AmikaPhone files, so the wrong name passed it and was found only by reading. Fixed to `SpeaksFirstPhone.book.ledger.careHold` before the push. Compile on macOS is the only check that compiles the iPhone code.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2573 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## F-build-28904 Full AmikaCore swift test on this Linux PC: about 160 s, 3476 to 3480 tests
+Run with /opt/swift/usr/bin/swift test --skip-build after /opt/swift/usr/bin/swift build --build-tests. Result on d2e6fea: 3476 tests in 640 suites passed after 149 s; on b49c961: 3480 tests in 641 suites passed after 147 s. Both with one known issue, aCasualAskWithNoSubjectIsAKnownGap.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2774 tool","4cb2a130:L2861 tool"],"by":["claude-code"]} -->

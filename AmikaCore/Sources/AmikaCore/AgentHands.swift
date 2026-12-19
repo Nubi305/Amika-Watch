@@ -131,25 +131,51 @@ public struct AgentHeld: Sendable {
     public static let ttl: TimeInterval = 120
     /// What waits: a reply to act on, or a calendar turn's words to read only after their yes (nothing is read before).
     private var held: (reply: HandsReply?, read: String?, at: Date)?
+    /// Turns begun since the hold (began()): only the very next turn may answer it.
+    private var turnsSince = 0
 
     public init() {}
 
     public var waiting: Bool { held != nil }
 
-    public mutating func hold(_ reply: HandsReply, now: Date) { held = (reply, nil, now) }
+    public mutating func hold(_ reply: HandsReply, now: Date) { (held, turnsSince) = ((reply, nil, now), 0) }
 
     /// A calendar read held for "ask first": their words, read again only on their yes.
-    public mutating func holdRead(_ text: String, now: Date) { held = (nil, text, now) }
+    public mutating func holdRead(_ text: String, now: Date) { (held, turnsSince) = ((nil, text, now), 0) }
 
-    /// (was one held, the reply to act on, the calendar words to read) when this turn is a closed yes in time; nil
-    /// otherwise. Every turn ends the hold; a flagged turn acts on nothing.
-    public mutating func answer(_ text: String, now: Date, flagged: Bool = false) -> (had: Bool, reply: HandsReply?, read: String?) {
-        guard let h = held else { return (false, nil, nil) }
-        held = nil
-        let yes = !flagged && Soul.yes.contains(Soul.normalise(text)) && now.timeIntervalSince(h.at) <= Self.ttl
-        return (true, yes ? h.reply : nil, yes ? h.read : nil)
+    /// A turn begins, whichever path answers it (PhoneHands.turnBegins): the turn after the hold is the one that may
+    /// answer it; once a second has begun (a turn the Mac or the Bridge answered, which never reaches the hands) what
+    /// is held goes (the lead's review of bad3789b).
+    public mutating func began() {
+        guard held != nil else { return }
+        turnsSince += 1
+        if turnsSince > 1 { held = nil }
     }
 
-    /// Delete All, and any turn the hands do not take: nothing held outlives it.
+    /// (was one held, the reply to act on, the calendar words to read) when this turn is a closed yes in time; nil
+    /// otherwise. Every turn ends the hold; a flagged turn acts on nothing. `careEpisode`: the yes turn's care episode
+    /// (SpeaksFirstBook.careEpisode(turn:at:)): a held place or fact lookup is not run in one, and `episodeHeld` says
+    /// so (she says HandsVet.heldLine), as a lookup asked in the episode is held (the lead's re-review of 8a57bc9).
+    public mutating func answer(_ text: String, now: Date, flagged: Bool = false, careEpisode: Bool = false)
+        -> (had: Bool, reply: HandsReply?, read: String?, episodeHeld: Bool) {
+        guard let h = held else { return (false, nil, nil, false) }
+        held = nil
+        let yes = !flagged && Soul.yes.contains(Soul.normalise(text)) && now.timeIntervalSince(h.at) <= Self.ttl
+        if yes, careEpisode, let reply = h.reply, Self.looksUp(reply) { return (true, nil, nil, true) }
+        return (true, yes ? h.reply : nil, yes ? h.read : nil, false)
+    }
+
+    /// The reply looks a place or a page up (HandsVet.episodeHeld's errands).
+    public static func looksUp(_ reply: HandsReply) -> Bool {
+        reply.actions.contains {
+            switch $0 {
+            case .places, .facts: true
+            default: false
+            }
+        }
+    }
+
+    /// Delete All, any turn the hands do not take, and any flagged turn (a care episode starts or goes on:
+    /// SpeaksFirstBook.onFlagged): nothing held outlives it.
     public mutating func forget() { held = nil }
 }

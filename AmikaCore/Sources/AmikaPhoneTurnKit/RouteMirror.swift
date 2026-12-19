@@ -46,6 +46,9 @@ public struct RouteMirror: Sendable, Equatable {
     /// errands step 2: their lists, as the iPhone's memory store would hold them.
     public private(set) var lists = HandsListSnapshot()
 
+    /// Her AGENT.md, as PhoneBrain passes PhoneSoul.policy() to MacNeed.of: the defaults unless a case sets it.
+    public var policy = AgentPolicy()
+
     public init(paired: Bool) { self.paired = paired }
 
     /// mind.json's `mac`: "paired" or "unpaired" (the default).
@@ -65,7 +68,7 @@ public struct RouteMirror: Sendable, Equatable {
         let t = now.timeIntervalSince1970
         // MacPresence.of: never paired is away; paired and heard from is there. With her mind ready, away is away.
         let macAway = !paired
-        let need = MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))
+        let need = MacNeed.of(text, afterMail: mailTurns.afterMail(now: t), policy: policy)  // PhoneBrain: PhoneSoul.policy()
         let answerer = TurnAnswerer.decide(setting: .auto, need: need, herMindReady: true, liteAvailable: true,
                                            macAway: macAway, speed: BrainSpeed(), now: t)
         mailTurns.saw(need, at: t)  // PhoneBrain.decided

@@ -5,6 +5,7 @@
   "care": null,
   "emotion": "casual_neutral",
   "error": "",
+  "eyes": null,
   "fallback": false,
   "reminder": null,
   "text": "Hi, it's Amika (mock Bridge). I heard: (mock transcript of 1.0 s of audio)",

@@ -305,3 +305,16 @@ def test_an_id_held_by_another_team_at_archive_time_says_to_pick_a_new_prefix():
     run = upload_step("Archive, sign in the cloud, upload to App Store Connect")["run"]
     assert "is not available" in run and "set AMIKA_BUNDLE_PREFIX to a new prefix" in run
     assert run.index("ARCHIVE SUCCEEDED") < run.index("xcodebuild -exportArchive")
+
+
+def test_the_extensions_app_group_can_be_left_off_for_a_build_and_only_theirs():
+    text = WORKFLOW.read_text()
+    flow = yaml.safe_load(text)
+    on = flow.get("on", flow.get(True))
+    choice = on["workflow_dispatch"]["inputs"]["extension_app_group"]
+    assert choice["default"] == "on" and choice["options"] == ["on", "off"]
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    block = step[step.index('inputs.extension_app_group'):step.index("xcodegen generate")]
+    assert "AmikaWidgets.entitlements" in block and "AmikaComplication.entitlements" in block
+    assert "AmikaPhone.entitlements" not in block and "AmikaWatch.entitlements" not in block
+    assert block.index("PlistBuddy") < len(block) and step.index("PlistBuddy") < step.index("xcodegen generate")
