@@ -186,11 +186,22 @@ def contacts_gate(ctx: ToolContext) -> str:
     return g if g == "run" else "refuse"
 
 
+def given_as_is(who: str) -> bool:
+    """A phone number or an address said out loud: no contact lookup needed."""
+    who = who.strip()
+    return "@" in who or len(digits(who)) >= 7 and not re.search(r"[A-Za-z]", who)
+
+
+def looks_up(args: Mapping) -> Optional[str]:
+    """messages_with's other door: contacts.read for a name (Tool.also_uses), none for a number or an address."""
+    return None if given_as_is(args.get("contact", "")) else "contacts.read"
+
+
 def find_person(ctx: ToolContext, who: str) -> Person:
     """A named contact, or a phone number or address given as it is. Several people of that name: ToolError asking
     which (she never guesses who gets a message)."""
     who = who.strip()
-    if "@" in who or len(digits(who)) >= 7 and not re.search(r"[A-Za-z]", who):
+    if given_as_is(who):
         return Person(who, (who,))
     g = contacts_gate(ctx)
     if g != "run":
@@ -231,18 +242,47 @@ def recent(args: Mapping, ctx: ToolContext) -> Result:
                group by c.ROWID order by max(m.date) desc limit ?""", (_n(args, 5),)).fetchall()
     finally:
         con.close()
-    people = load_people(ctx) if contacts_gate(ctx) == "run" else []  # no contacts.read: their numbers, not names
+    named = contacts_gate(ctx) == "run"
+    people = load_people(ctx) if named else []  # no contacts.read: no names
     chats = []
     for _, ident, display, last, _count, unread in rows:
         at = apple_time(last)
-        chats.append({"with": display or name_for(ident, people), "last": at.isoformat() if at else None,
-                      "unread": int(unread or 0)})
+        name = display or name_for(ident, people)
+        known = bool(display) or name != ident
+        chats.append({"with": name if known else unnamed(ident, named), "named": known,
+                      "last": at.isoformat() if at else None, "unread": int(unread or 0)})
     if not chats:
         return Result("There are no conversations in Messages on this Mac.", {"chats": []})
     unread = sum(c["unread"] for c in chats)
-    names = ", ".join(c["with"] for c in chats)
-    line = f"Your latest conversations: {names}." + (f" {unread} unread." if unread else "")
-    return Result(line, {"chats": chats}, untrusted=True)
+    return Result(recent_line(chats, named) + (f" {unread} unread." if unread else ""), {"chats": chats},
+                  untrusted=True)
+
+
+# The lead's review of abc6bcb1, SHOULD 2: a phone number or an address is never read aloud. A conversation with
+# someone not in their contacts (or with contacts.read not on) is said as that, and counted.
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+
+
+def unnamed(handle: str, named: bool) -> str:
+    """What she calls a conversation she can't name, never its number or address."""
+    if not named:
+        return "someone I can't name without your contacts"
+    return "an address not in your contacts" if "@" in handle else "a number not in your contacts"
+
+
+def recent_line(chats: list[dict], named: bool) -> str:
+    names = [c["with"] for c in chats if c["named"]]
+    others = len(chats) - len(names)
+    if others:
+        count = NUMBER_WORDS[others] if others < len(NUMBER_WORDS) else str(others)
+        if not named:
+            names.append(f"{count} I can't name without your contacts")
+        elif others == 1:
+            names.append(next(c["with"] for c in chats if not c["named"]))
+        else:
+            names.append(f"{count} from people you haven't saved")
+    said = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    return f"Your latest conversations: {said}."
 
 
 def with_contact(args: Mapping, ctx: ToolContext) -> Result:
@@ -311,7 +351,11 @@ TOOLS = (
     Tool("messages_with", "messages.read", "The last messages with a contact, read from Messages on the Mac.",
          with_contact, schema({"contact": {"type": "string", "minLength": 1, "maxLength": 120}, "n": N}, ["contact"]),
          title="Read your messages with someone", permission="full_disk_access",
-         ask_line=lambda a: f"Read your messages with {a['contact']}? Say yes and I will."),
+         ask_line=lambda a: f"Read your messages with {a['contact']}? Say yes and I will.",
+         # the lead's review of abc6bcb1, SHOULD 1: messages.read on, contacts.read ask first: held, asked, not refused
+         also_uses=looks_up,
+         also_ask_line=lambda a: f"Want me to look {a['contact']} up in your contacts and read your messages with "
+                                 "them? Say yes and I will."),
     Tool("messages_send", "messages.send", "Send a message to a contact through Messages on the Mac.", send,
          schema({"to": {"type": "string", "minLength": 1, "maxLength": 120},
                  "text": {"type": "string", "minLength": 1, "maxLength": 2000}}, ["to", "text"]),
