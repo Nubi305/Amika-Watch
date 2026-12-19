@@ -56,6 +56,15 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   Mac is told only that you shared something, and she never opens a link. Her reply about it stays in her turn
   history on the iPhone (her conversation, kept as any of her replies), which Delete All clears. Off in What Amika may do (`share.receive`): deleted unread. Delete All deletes what waits.
   <!-- AmikaShare/ShareViewController.swift; AmikaPhone/Services/PhoneShare.swift; AmikaCore/Sources/AmikaCore/ShareInbox.swift -->
+- **Place reminders:** when you ask her to remind you as you arrive at or leave a place ("when I get home", "next
+  time I'm at the store"), the iPhone watches a circle of at least 150 m around that place, and only that place,
+  until the reminder rings once. It keeps no location history: only the places you asked about (and home and work,
+  once you set them), with your words for what to remind you of, in a private file on the iPhone that is left out of
+  backups. A named place is looked up with Apple Maps (the words and the area, as a Maps search). Nothing leaves the
+  iPhone. iOS's "Always" location is asked for only when you set your first place reminder. Off in What Amika may do
+  (`places.remind`, ask first until you change it): nothing is watched and no location is asked of iOS. Delete All
+  stops every watch and deletes the file.
+  <!-- AmikaCore/Sources/AmikaCore/PlaceReminders.swift; AmikaCore/Sources/AmikaCore/HandsPlaceRemind.swift -->
 - **Sleep, steps and heart rate:** when you ask her how you slept, your steps or your heart rate, and you say yes (ask
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
   numbers once. They never leave the iPhone and are not kept in her history or her memory; the line she said stays in

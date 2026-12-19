@@ -26,6 +26,7 @@ public enum AgentHands {
         case .compose: return "compose"  // errands step 7 (and contacts.read for a name: `tools`)
         case .shortcuts: return "shortcuts.run"  // hands-more item 1
         case .health: return "health.read"  // hands-more item 2
+        case .placeReminder: return "places.remind"  // place-remind: its read-back is its ask (`gate`)
         case .listAdd, .listRead: return "lists"
         case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
         case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
@@ -61,10 +62,13 @@ public enum AgentHands {
             if case .music(let order) = action, order != .pause { found.append("music") }  // pausing is always theirs
             if case .places = action { found.append("places") }
             if case .weather = action { found.append("weather") }
+            if case .placeLookup = action { found.append("places.remind") }
+            if case .placeRemind = action { found.append("places.remind") }
         }
         if intent == .calendar { found.append("calendar.read") }
         if intent == .listRead { found.append("lists") }
         if intent == .calendarAdd { found.append("calendar.add") }
+        if intent == .placeReminder { found.append("places.remind") }
         return found
     }
 
@@ -73,7 +77,9 @@ public enum AgentHands {
     /// A tool's gate as the hands read it: calendar.add's "ask first" is its read-back, so it runs (`gate`).
     public static func gate(tool: String, policy: AgentPolicy) -> AgentGate {
         let gate = policy.gate(tool)
-        return tool == "calendar.add" && gate == .ask ? .run : gate
+        // place-remind: a place reminder on "ask first" is read back for their yes before anything is watched
+        // (HandsPlaceRemind.reply's `askFirst`), so it is not asked twice either.
+        return (tool == "calendar.add" || tool == "places.remind") && gate == .ask ? .run : gate
     }
 
     /// calendar.add's "ask first" is her read-back: the event is added only on their yes to it (HandsAfter), so it is
@@ -94,6 +100,7 @@ public enum AgentHands {
     /// `askInAmikaLine` and nothing is done. nil: the reply leaves nothing waiting, and goes as it is.
     public static func intentWaitsForNothing(_ reply: HandsReply) -> HandsReply? {
         let waits = reply.proposes != nil || reply.proposesClear != nil || !reply.confirms.isEmpty || reply.asksWhich != nil
+            || reply.placeWaits != nil
         return waits ? HandsReply(text: askInAmikaLine) : nil
     }
 
@@ -106,11 +113,18 @@ public enum AgentHands {
         guard careEpisode else { return nil }
         let used = tools(reply, intent: nil)
         let line = used.contains("shortcuts.run") ? HandsVet.shortcutHeldLine
-            : used.contains("places") || used.contains("facts") ? HandsVet.heldLine : nil
+            : used.contains("places") || used.contains("facts") || reply.actions.contains(where: Self.isPlaceLookup)
+                ? HandsVet.heldLine : nil
         guard let line else { return nil }
         var held = HandsReply(text: line)
         held.careHeld = true
         return held
+    }
+
+    /// place-remind: a named place looked up on the map is a place lookup, held in a care episode as any.
+    static func isPlaceLookup(_ action: HandsReply.Action) -> Bool {
+        if case .placeLookup = action { return true }
+        return false
     }
 
     /// Her question for ask first: a shortcut is named ("Run your Morning shortcut?"), the rest ask plainly.
@@ -169,7 +183,7 @@ public struct AgentHeld: Sendable {
     public static func looksUp(_ reply: HandsReply) -> Bool {
         reply.actions.contains {
             switch $0 {
-            case .places, .facts: true
+            case .places, .facts, .placeLookup: true
             default: false
             }
         }

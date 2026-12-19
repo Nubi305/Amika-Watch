@@ -1,0 +1,245 @@
+import Foundation
+
+// docs/briefs/place-remind.md item 2: what the iPhone watches for place reminders, and what rings when they arrive or
+// leave. The app's monitor is CLMonitor (PhonePlaceMonitor.swift); tests use a fake (PlaceRemindersTests).
+//
+// Privacy (D-009): no location history is ever kept. The book holds only the places she was asked to watch (and home
+// and work, as the person set them), with their words for what to be reminded of, in a private file out of backups
+// (PrivateFiles.placeReminders). Nothing leaves the iPhone. Delete All stops every watch and deletes the file.
+//
+// Each reminder rings once, then its watch is removed. Her lines are written when it is set (no model at fire time);
+// in a care episode the plain one rings, never nothing.
+
+/// Location access as the iPhone's place reminders need it ("Always" to ring while the app is closed).
+public enum PlaceAccess: String, Sendable, Codable { case notDetermined, denied, restricted, whenInUse, always }
+
+/// What the monitor saw for one watch: they came inside its circle, or went out of it.
+public enum PlaceEvent: String, Sendable, Codable { case entered, exited }
+
+/// The iPhone's region monitor (CLMonitor), or a fake.
+public protocol PlaceMonitoring: AnyObject, Sendable {
+    /// Whether this device can watch regions at all.
+    func available() async -> Bool
+    /// Starts watching a circle. Throws when iOS refuses it.
+    func watch(id: String, latitude: Double, longitude: Double, radius: Double) async throws
+    func stop(id: String) async
+}
+
+/// Location permission, asked only when the first place reminder is set.
+public protocol PlaceAccessing: AnyObject, Sendable {
+    func access() async -> PlaceAccess
+    /// Asks iOS for "Always" (with the app's one-sentence reason) and gives what it answered.
+    func requestAlways() async -> PlaceAccess
+}
+
+/// Why a place reminder could not be set or watched: said in her words, and shown in Settings.
+public enum PlaceProblem: String, Sendable, Codable, Equatable {
+    case denied, whenInUseOnly, unavailable, limit
+
+    public var line: String {
+        switch self {
+        case .denied:
+            "I can't remind you at a place: location is off for Amika. You can turn it on in the Settings app, set to Always."
+        case .whenInUseOnly:
+            "To remind you at a place, Amika needs location set to Always. You can change it in the Settings app."
+        case .unavailable:
+            "This iPhone can't watch places right now, so I didn't set it."
+        case .limit:
+            "I'm already watching \(PlaceReminders.regionLimit) places, as many as iOS allows. Remove one in Settings and I'll set this."
+        }
+    }
+}
+
+/// One place being watched.
+public struct PlaceWatch: Codable, Sendable, Equatable, Identifiable {
+    public var order: PlaceRemindOrder
+    public var radius: Double
+    /// Her reminder, and the plain one for a care episode, written when it was set.
+    public var line: String
+    public var plainLine: String
+    public var setAt: Date
+    /// leave: they were seen inside since it was set, so going out is leaving. arrive: they were inside when it was
+    /// set, so they must go out before arriving counts ("next time I'm at the store", said at the store).
+    public var seenInside = false
+    public var insideAtStart = false
+
+    public var id: String { order.id }
+}
+
+/// What she keeps: home and work, and what is watched.
+public struct PlaceBook: Codable, Sendable, Equatable {
+    public var anchors = PlaceAnchors()
+    public var watches: [PlaceWatch] = []
+
+    public init() {}
+}
+
+/// A place reminder ringing: the notification's words.
+public struct PlaceFire: Sendable, Equatable {
+    public var id: String
+    public var title: String
+    public var body: String
+}
+
+@MainActor
+public final class PlaceReminders {
+    /// The smallest circle watched: region monitoring is not reliable below about 150 m.
+    public nonisolated static let minimumRadius: Double = 150
+    /// iOS watches at most 20 regions for an app (CLMonitor's conditions, CLLocationManager's regions).
+    public nonisolated static let regionLimit = 20
+    /// An arrival seen this soon after the reminder was set is where they already are, not an arrival.
+    public static let startGrace: TimeInterval = 60
+    public static let title = "Amika"
+    /// The one plain sentence iOS shows when she asks for "Always" (NSLocationAlwaysAndWhenInUseUsageDescription).
+    public nonisolated static let whyAlways = "Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go."
+
+    public private(set) var book: PlaceBook
+    /// The last thing that went wrong, until a reminder is set again: Settings shows it.
+    public private(set) var problem: PlaceProblem?
+    private let monitor: any PlaceMonitoring
+    private let permission: any PlaceAccessing
+    private let save: @MainActor (Data?) -> Void
+
+    /// `stored`: the book as last saved (nil: none). `save`: writes it (nil deletes the file).
+    public init(monitor: any PlaceMonitoring, access: any PlaceAccessing, stored: Data?, save: @escaping @MainActor (Data?) -> Void) {
+        self.monitor = monitor
+        self.permission = access
+        self.save = save
+        book = stored.flatMap { try? JSONDecoder().decode(PlaceBook.self, from: $0) } ?? PlaceBook()
+    }
+
+    public var anchors: PlaceAnchors { book.anchors }
+    public var watches: [PlaceWatch] { book.watches }
+
+    private func persist() {
+        save(try? JSONEncoder().encode(book))
+    }
+
+    /// Home or work, set in Settings (or by their yes to her read-back). nil clears it; reminders already set keep
+    /// the place they were set for.
+    public func setAnchor(_ place: PlaceRemindAsk.Place, _ spot: PlaceSpot?) {
+        guard place != .named, spot?.valid ?? true else { return }
+        book.anchors.set(place, spot)
+        persist()
+    }
+
+    /// Watches the order's place. nil: it is watched (and home or work kept, when their yes gave it). Otherwise her
+    /// line for why not, also kept for Settings. "Always" is asked here, only when it was never asked: the first
+    /// place reminder they set.
+    public func set(_ order: PlaceRemindOrder, now: Date) async -> String? {
+        guard order.spot.valid else { return fail(.unavailable) }
+        var access = await permission.access()
+        if access == .notDetermined { access = await permission.requestAlways() }
+        switch access {
+        case .denied, .restricted, .notDetermined: return fail(.denied)
+        case .whenInUse: return fail(.whenInUseOnly)
+        case .always: break
+        }
+        guard await monitor.available() else { return fail(.unavailable) }
+        let others = book.watches.filter { $0.id != order.id }
+        guard others.count < Self.regionLimit else { return fail(.limit) }
+        let radius = Self.minimumRadius
+        do {
+            try await monitor.watch(id: order.id, latitude: order.spot.latitude, longitude: order.spot.longitude, radius: radius)
+        } catch {
+            return fail(.unavailable)
+        }
+        if let anchor = order.saveAnchor { book.anchors.set(anchor, order.spot) }
+        let label = order.label
+        book.watches = others + [PlaceWatch(order: order, radius: radius,
+                                            line: HandsPlaceRemind.fireLine(order.ask, name: label),
+                                            plainLine: HandsPlaceRemind.fireLine(order.ask, name: label, plain: true),
+                                            setAt: now)]
+        problem = nil
+        persist()
+        return nil
+    }
+
+    private func fail(_ p: PlaceProblem) -> String {
+        problem = p
+        return p.line
+    }
+
+    /// What the monitor saw. The reminder that rings (once; its watch is removed), or nil. `careEpisode`: the plain
+    /// line rings instead of her usual one; it still rings.
+    public func event(_ id: String, _ event: PlaceEvent, now: Date, careEpisode: Bool) async -> PlaceFire? {
+        guard let i = book.watches.firstIndex(where: { $0.id == id }) else {
+            await monitor.stop(id: id)  // a watch she no longer keeps (Delete All raced it): stop it
+            return nil
+        }
+        var watch = book.watches[i]
+        let rings: Bool
+        switch (watch.order.ask.trigger, event) {
+        case (.arrive, .entered):
+            if now.timeIntervalSince(watch.setAt) < Self.startGrace { watch.insideAtStart = true; rings = false }
+            else { rings = !watch.insideAtStart }
+        case (.arrive, .exited):
+            watch.insideAtStart = false
+            rings = false
+        case (.leave, .entered):
+            watch.seenInside = true
+            rings = false
+        case (.leave, .exited):
+            rings = watch.seenInside
+        }
+        guard rings else {
+            if book.watches[i] != watch { book.watches[i] = watch; persist() }
+            return nil
+        }
+        return await ring(watch, careEpisode: careEpisode)
+    }
+
+    private func ring(_ watch: PlaceWatch, careEpisode: Bool) async -> PlaceFire {
+        book.watches.removeAll { $0.id == watch.id }
+        persist()
+        await monitor.stop(id: watch.id)
+        return PlaceFire(id: watch.id, title: Self.title, body: careEpisode ? watch.plainLine : watch.line)
+    }
+
+    /// The fallback (an "I'm here" App Intent a Shortcuts automation runs): they arrived at or left `place` ("home",
+    /// "work", or a place's name as she says it). Every matching reminder rings now, once.
+    public func imHere(_ place: String, leaving: Bool, careEpisode: Bool) async -> [PlaceFire] {
+        let said = place.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !said.isEmpty else { return [] }
+        let trigger: PlaceRemindAsk.Trigger = leaving ? .leave : .arrive
+        let matching = book.watches.filter { w in
+            guard w.order.ask.trigger == trigger else { return false }
+            switch w.order.ask.place {
+            case .home, .work: return said == w.order.ask.place.rawValue
+            case .named:
+                return [w.order.spot.name, w.order.ask.name ?? ""].contains { $0.lowercased() == said }
+            }
+        }
+        var fired: [PlaceFire] = []
+        for w in matching { fired.append(await ring(w, careEpisode: careEpisode)) }
+        return fired
+    }
+
+    /// Taken away in Settings: the watch stops, nothing rings.
+    public func remove(_ id: String) async {
+        book.watches.removeAll { $0.id == id }
+        persist()
+        await monitor.stop(id: id)
+    }
+
+    /// Delete All: every watch stops, home and work are forgotten, the file is deleted.
+    public func deleteAll() async {
+        let ids = book.watches.map(\.id)
+        book = PlaceBook()
+        problem = nil
+        save(nil)
+        for id in ids { await monitor.stop(id: id) }
+    }
+
+    /// What Settings shows under the place reminders: why they cannot ring, in her words; nil when nothing is wrong.
+    public func status() async -> String? {
+        let access = await permission.access()
+        if access == .denied || access == .restricted { return PlaceProblem.denied.line }
+        if !book.watches.isEmpty, access == .whenInUse { return PlaceProblem.whenInUseOnly.line }
+        if !book.watches.isEmpty, !(await monitor.available()) { return PlaceProblem.unavailable.line }
+        return problem?.line
+    }
+
+    /// Settings' paragraph on the fallback, when region monitoring is unreliable.
+    public nonisolated static let shortcutsHelp = "If a place reminder doesn't ring, Shortcuts can tell her instead: in the Shortcuts app, open Automation, add \"When I Arrive\" (or \"When I Leave\") at that place, and choose Amika's \"I'm Here\" action with the same place: home, work, or the place's name as she said it. Your reminder then rings when the automation runs."
+}

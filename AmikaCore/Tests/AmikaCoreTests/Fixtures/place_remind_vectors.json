@@ -1,0 +1,615 @@
+{
+ "found": "Zephyr Market",
+ "distance": "0.4 miles",
+ "address": "12 Fernwood Lane",
+ "not_a_place": "I can remind you at home, at work, or at a place I can find on the map. Tell me the place's name or address.",
+ "no_what": "What should I remind you of? Say it like this: remind me to call Jo when I get home.",
+ "need_anchor": {
+  "home": "I don't know where home is yet. What's the address? You can also set it in Settings.",
+  "work": "I don't know where work is yet. What's the address? You can also set it in Settings."
+ },
+ "cases": [
+  {
+   "text": "remind me to call my mom when I get home",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "call my mom",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get home, I'll remind you to call your mom.",
+    "set_found": "Okay. When you get home, I'll remind you to call your mom.",
+    "confirm": "When you get home, remind you to call your mom? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to call your mom when you get there.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to call your mom when you get there.",
+    "fire": "You're home. You wanted me to remind you to call your mom.",
+    "fire_found": "You're home. You wanted me to remind you to call your mom.",
+    "fire_plain": "You're home. Reminder: call your mom."
+   }
+  },
+  {
+   "text": "Remind me to take out the trash when I leave work.",
+   "read": {
+    "trigger": "leave",
+    "place": "work",
+    "name": null,
+    "what": "take out the trash",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you leave work, I'll remind you to take out the trash.",
+    "set_found": "Okay. When you leave work, I'll remind you to take out the trash.",
+    "confirm": "When you leave work, remind you to take out the trash? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to take out the trash when you leave.",
+    "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to take out the trash when you leave.",
+    "fire": "You've left work. You wanted me to remind you to take out the trash.",
+    "fire_found": "You've left work. You wanted me to remind you to take out the trash.",
+    "fire_plain": "You've left work. Reminder: take out the trash."
+   }
+  },
+  {
+   "text": "remind me to buy milk next time I’m at the store",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "the store",
+    "what": "buy milk",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to the store, I'll remind you to buy milk.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy milk.",
+    "confirm": "When you get to the store, remind you to buy milk? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy milk when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at the store. You wanted me to remind you to buy milk.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to buy milk.",
+    "fire_plain": "You're at the store. Reminder: buy milk."
+   }
+  },
+  {
+   "text": "When I get to work, remind me to email Sam",
+   "read": {
+    "trigger": "arrive",
+    "place": "work",
+    "name": null,
+    "what": "email Sam",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to work, I'll remind you to email Sam.",
+    "set_found": "Okay. When you get to work, I'll remind you to email Sam.",
+    "confirm": "When you get to work, remind you to email Sam? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to email Sam when you get there.",
+    "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to email Sam when you get there.",
+    "fire": "You're at work. You wanted me to remind you to email Sam.",
+    "fire_found": "You're at work. You wanted me to remind you to email Sam.",
+    "fire_plain": "You're at work. Reminder: email Sam."
+   }
+  },
+  {
+   "text": "remind me when I get home to water the plants",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "water the plants",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get home, I'll remind you to water the plants.",
+    "set_found": "Okay. When you get home, I'll remind you to water the plants.",
+    "confirm": "When you get home, remind you to water the plants? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to water the plants when you get there.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to water the plants when you get there.",
+    "fire": "You're home. You wanted me to remind you to water the plants.",
+    "fire_found": "You're home. You wanted me to remind you to water the plants.",
+    "fire_plain": "You're home. Reminder: water the plants."
+   }
+  },
+  {
+   "text": "Amika, can you remind me about the package when I get home?",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "the package",
+    "joiner": "about"
+   },
+   "lines": {
+    "set": "Okay. When you get home, I'll remind you about the package.",
+    "set_found": "Okay. When you get home, I'll remind you about the package.",
+    "confirm": "When you get home, remind you about the package? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you about the package when you get there.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you about the package when you get there.",
+    "fire": "You're home. You wanted me to remind you about the package.",
+    "fire_found": "You're home. You wanted me to remind you about the package.",
+    "fire_plain": "You're home. Reminder: the package."
+   }
+  },
+  {
+   "text": "set a reminder to grab coffee for when I get to the office",
+   "read": {
+    "trigger": "arrive",
+    "place": "work",
+    "name": null,
+    "what": "grab coffee",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to work, I'll remind you to grab coffee.",
+    "set_found": "Okay. When you get to work, I'll remind you to grab coffee.",
+    "confirm": "When you get to work, remind you to grab coffee? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to grab coffee when you get there.",
+    "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to grab coffee when you get there.",
+    "fire": "You're at work. You wanted me to remind you to grab coffee.",
+    "fire_found": "You're at work. You wanted me to remind you to grab coffee.",
+    "fire_plain": "You're at work. Reminder: grab coffee."
+   }
+  },
+  {
+   "text": "remind me to buy stamps when I get to the post office tonight",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "the post office",
+    "what": "buy stamps",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to the post office, I'll remind you to buy stamps.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy stamps.",
+    "confirm": "When you get to the post office, remind you to buy stamps? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy stamps when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at the post office. You wanted me to remind you to buy stamps.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to buy stamps.",
+    "fire_plain": "You're at the post office. Reminder: buy stamps."
+   }
+  },
+  {
+   "text": "remind me to buy eggs once I am at Zephyr Market",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "Zephyr Market",
+    "what": "buy eggs",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to Zephyr Market, I'll remind you to buy eggs.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy eggs.",
+    "confirm": "When you get to Zephyr Market, remind you to buy eggs? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy eggs when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at Zephyr Market. You wanted me to remind you to buy eggs.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to buy eggs.",
+    "fire_plain": "You're at Zephyr Market. Reminder: buy eggs."
+   }
+  },
+  {
+   "text": "when I leave the gym remind me to stretch",
+   "read": {
+    "trigger": "leave",
+    "place": "named",
+    "name": "the gym",
+    "what": "stretch",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you leave the gym, I'll remind you to stretch.",
+    "set_found": "Okay. When you leave Zephyr Market, I'll remind you to stretch.",
+    "confirm": "When you leave the gym, remind you to stretch? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to stretch when you leave.",
+    "anchor_read_back": null,
+    "fire": "You've left the gym. You wanted me to remind you to stretch.",
+    "fire_found": "You've left Zephyr Market. You wanted me to remind you to stretch.",
+    "fire_plain": "You've left the gym. Reminder: stretch."
+   }
+  },
+  {
+   "text": "remind me to lock up when I leave home",
+   "read": {
+    "trigger": "leave",
+    "place": "home",
+    "name": null,
+    "what": "lock up",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you leave home, I'll remind you to lock up.",
+    "set_found": "Okay. When you leave home, I'll remind you to lock up.",
+    "confirm": "When you leave home, remind you to lock up? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to lock up when you leave.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to lock up when you leave.",
+    "fire": "You've left home. You wanted me to remind you to lock up.",
+    "fire_found": "You've left home. You wanted me to remind you to lock up.",
+    "fire_plain": "You've left home. Reminder: lock up."
+   }
+  },
+  {
+   "text": "hey amika please remind me to feed Biscuit as soon as I get back home",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "feed Biscuit",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get home, I'll remind you to feed Biscuit.",
+    "set_found": "Okay. When you get home, I'll remind you to feed Biscuit.",
+    "confirm": "When you get home, remind you to feed Biscuit? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to feed Biscuit when you get there.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to feed Biscuit when you get there.",
+    "fire": "You're home. You wanted me to remind you to feed Biscuit.",
+    "fire_found": "You're home. You wanted me to remind you to feed Biscuit.",
+    "fire_plain": "You're home. Reminder: feed Biscuit."
+   }
+  },
+  {
+   "text": "could you remind me to drop off the library books when I get to Quillfield Library please",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "Quillfield Library",
+    "what": "drop off the library books",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to Quillfield Library, I'll remind you to drop off the library books.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to drop off the library books.",
+    "confirm": "When you get to Quillfield Library, remind you to drop off the library books? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to drop off the library books when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at Quillfield Library. You wanted me to remind you to drop off the library books.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to drop off the library books.",
+    "fire_plain": "You're at Quillfield Library. Reminder: drop off the library books."
+   }
+  },
+  {
+   "text": "remind me to pick up the dry cleaning next time I go to Main Street Cleaners",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "Main Street Cleaners",
+    "what": "pick up the dry cleaning",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to Main Street Cleaners, I'll remind you to pick up the dry cleaning.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to pick up the dry cleaning.",
+    "confirm": "When you get to Main Street Cleaners, remind you to pick up the dry cleaning? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to pick up the dry cleaning when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at Main Street Cleaners. You wanted me to remind you to pick up the dry cleaning.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to pick up the dry cleaning.",
+    "fire_plain": "You're at Main Street Cleaners. Reminder: pick up the dry cleaning."
+   }
+  },
+  {
+   "text": "once I'm at work remind me to call the plumber",
+   "read": {
+    "trigger": "arrive",
+    "place": "work",
+    "name": null,
+    "what": "call the plumber",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to work, I'll remind you to call the plumber.",
+    "set_found": "Okay. When you get to work, I'll remind you to call the plumber.",
+    "confirm": "When you get to work, remind you to call the plumber? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to call the plumber when you get there.",
+    "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to call the plumber when you get there.",
+    "fire": "You're at work. You wanted me to remind you to call the plumber.",
+    "fire_found": "You're at work. You wanted me to remind you to call the plumber.",
+    "fire_plain": "You're at work. Reminder: call the plumber."
+   }
+  },
+  {
+   "text": "remind me to charge my laptop when I'm leaving the office",
+   "read": {
+    "trigger": "leave",
+    "place": "work",
+    "name": null,
+    "what": "charge my laptop",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you leave work, I'll remind you to charge your laptop.",
+    "set_found": "Okay. When you leave work, I'll remind you to charge your laptop.",
+    "confirm": "When you leave work, remind you to charge your laptop? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to charge your laptop when you leave.",
+    "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to charge your laptop when you leave.",
+    "fire": "You've left work. You wanted me to remind you to charge your laptop.",
+    "fire_found": "You've left work. You wanted me to remind you to charge your laptop.",
+    "fire_plain": "You've left work. Reminder: charge your laptop."
+   }
+  },
+  {
+   "text": "remind me to text Jo when I arrive at Larkspur Station",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "Larkspur Station",
+    "what": "text Jo",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to Larkspur Station, I'll remind you to text Jo.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to text Jo.",
+    "confirm": "When you get to Larkspur Station, remind you to text Jo? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to text Jo when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at Larkspur Station. You wanted me to remind you to text Jo.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to text Jo.",
+    "fire_plain": "You're at Larkspur Station. Reminder: text Jo."
+   }
+  },
+  {
+   "text": "When I'm home, could you remind me to take my vitamins",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "take my vitamins",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get home, I'll remind you to take your vitamins.",
+    "set_found": "Okay. When you get home, I'll remind you to take your vitamins.",
+    "confirm": "When you get home, remind you to take your vitamins? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to take your vitamins when you get there.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to take your vitamins when you get there.",
+    "fire": "You're home. You wanted me to remind you to take your vitamins.",
+    "fire_found": "You're home. You wanted me to remind you to take your vitamins.",
+    "fire_plain": "You're home. Reminder: take your vitamins."
+   }
+  },
+  {
+   "text": "remind me to return the drill when I leave my place",
+   "read": {
+    "trigger": "leave",
+    "place": "home",
+    "name": null,
+    "what": "return the drill",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you leave home, I'll remind you to return the drill.",
+    "set_found": "Okay. When you leave home, I'll remind you to return the drill.",
+    "confirm": "When you leave home, remind you to return the drill? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to return the drill when you leave.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to return the drill when you leave.",
+    "fire": "You've left home. You wanted me to remind you to return the drill.",
+    "fire_found": "You've left home. You wanted me to remind you to return the drill.",
+    "fire_plain": "You've left home. Reminder: return the drill."
+   }
+  },
+  {
+   "text": "remind me to check the mail when I get in to work",
+   "read": {
+    "trigger": "arrive",
+    "place": "work",
+    "name": null,
+    "what": "check the mail",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to work, I'll remind you to check the mail.",
+    "set_found": "Okay. When you get to work, I'll remind you to check the mail.",
+    "confirm": "When you get to work, remind you to check the mail? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to check the mail when you get there.",
+    "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you to check the mail when you get there.",
+    "fire": "You're at work. You wanted me to remind you to check the mail.",
+    "fire_found": "You're at work. You wanted me to remind you to check the mail.",
+    "fire_plain": "You're at work. Reminder: check the mail."
+   }
+  },
+  {
+   "text": "remind me to put the bins out when I come back home later",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": "put the bins out",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get home, I'll remind you to put the bins out.",
+    "set_found": "Okay. When you get home, I'll remind you to put the bins out.",
+    "confirm": "When you get home, remind you to put the bins out? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to put the bins out when you get there.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to put the bins out when you get there.",
+    "fire": "You're home. You wanted me to remind you to put the bins out.",
+    "fire_found": "You're home. You wanted me to remind you to put the bins out.",
+    "fire_plain": "You're home. Reminder: put the bins out."
+   }
+  },
+  {
+   "text": "Set me a reminder to buy batteries next time I'm at Hollowmere Hardware",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "Hollowmere Hardware",
+    "what": "buy batteries",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to Hollowmere Hardware, I'll remind you to buy batteries.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to buy batteries.",
+    "confirm": "When you get to Hollowmere Hardware, remind you to buy batteries? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to buy batteries when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at Hollowmere Hardware. You wanted me to remind you to buy batteries.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to buy batteries.",
+    "fire_plain": "You're at Hollowmere Hardware. Reminder: buy batteries."
+   }
+  },
+  {
+   "text": "okay amika remind me to grab the umbrella when I head out of the house",
+   "read": {
+    "trigger": "leave",
+    "place": "home",
+    "name": null,
+    "what": "grab the umbrella",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you leave home, I'll remind you to grab the umbrella.",
+    "set_found": "Okay. When you leave home, I'll remind you to grab the umbrella.",
+    "confirm": "When you leave home, remind you to grab the umbrella? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to grab the umbrella when you leave.",
+    "anchor_read_back": "Is home 12 Fernwood Lane? Say yes and I'll remember it, and remind you to grab the umbrella when you leave.",
+    "fire": "You've left home. You wanted me to remind you to grab the umbrella.",
+    "fire_found": "You've left home. You wanted me to remind you to grab the umbrella.",
+    "fire_plain": "You've left home. Reminder: grab the umbrella."
+   }
+  },
+  {
+   "text": "remind me to ask about the refund when I get to 12 Fernwood Lane",
+   "read": {
+    "trigger": "arrive",
+    "place": "named",
+    "name": "12 Fernwood Lane",
+    "what": "ask about the refund",
+    "joiner": "to"
+   },
+   "lines": {
+    "set": "Okay. When you get to 12 Fernwood Lane, I'll remind you to ask about the refund.",
+    "set_found": "Okay. When you get to Zephyr Market, I'll remind you to ask about the refund.",
+    "confirm": "When you get to 12 Fernwood Lane, remind you to ask about the refund? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you to ask about the refund when you get there.",
+    "anchor_read_back": null,
+    "fire": "You're at 12 Fernwood Lane. You wanted me to remind you to ask about the refund.",
+    "fire_found": "You're at Zephyr Market. You wanted me to remind you to ask about the refund.",
+    "fire_plain": "You're at 12 Fernwood Lane. Reminder: ask about the refund."
+   }
+  },
+  {
+   "text": "remind me about the parking permit after I get to work",
+   "read": {
+    "trigger": "arrive",
+    "place": "work",
+    "name": null,
+    "what": "the parking permit",
+    "joiner": "about"
+   },
+   "lines": {
+    "set": "Okay. When you get to work, I'll remind you about the parking permit.",
+    "set_found": "Okay. When you get to work, I'll remind you about the parking permit.",
+    "confirm": "When you get to work, remind you about the parking permit? Say yes and I'll set it.",
+    "read_back": "Zephyr Market, 0.4 miles from here? Say yes and I'll remind you about the parking permit when you get there.",
+    "anchor_read_back": "Is work 12 Fernwood Lane? Say yes and I'll remember it, and remind you about the parking permit when you get there.",
+    "fire": "You're at work. You wanted me to remind you about the parking permit.",
+    "fire_found": "You're at work. You wanted me to remind you about the parking permit.",
+    "fire_plain": "You're at work. Reminder: the parking permit."
+   }
+  },
+  {
+   "text": "remind me when I get home",
+   "read": {
+    "trigger": "arrive",
+    "place": "home",
+    "name": null,
+    "what": null,
+    "joiner": "to"
+   }
+  },
+  {
+   "text": "remind me to call when I get there",
+   "read": {
+    "not_a_place": true
+   }
+  },
+  {
+   "text": "remind me to bring the cake when I get to my mom's",
+   "read": {
+    "not_a_place": true
+   }
+  },
+  {
+   "text": "remind me to drop the keys when I get to her place",
+   "read": {
+    "not_a_place": true
+   }
+  },
+  {
+   "text": "remind me when I leave work",
+   "read": {
+    "trigger": "leave",
+    "place": "work",
+    "name": null,
+    "what": null,
+    "joiner": "to"
+   }
+  },
+  {
+   "text": "remind me to rest when I get to sleep",
+   "read": null
+  },
+  {
+   "text": "I wish someone would remind me when I get home",
+   "read": null
+  },
+  {
+   "text": "remind me at 4pm to stretch",
+   "read": null
+  },
+  {
+   "text": "remind me to stretch",
+   "read": null
+  },
+  {
+   "text": "dont remind me when I get home",
+   "read": null
+  },
+  {
+   "text": "my mom always reminds me to call when I get home",
+   "read": null
+  },
+  {
+   "text": "when I get home I just want to sleep",
+   "read": null
+  },
+  {
+   "text": "remind me why I bother when I get to work",
+   "read": null
+  },
+  {
+   "text": "remind me to tell her when I get to know her better",
+   "read": null
+  },
+  {
+   "text": "what should I do when I get home",
+   "read": null
+  },
+  {
+   "text": "remind me in 20 minutes to call Jo",
+   "read": null
+  },
+  {
+   "text": "coffee near me",
+   "read": null
+  },
+  {
+   "text": "how long to drive to the airport",
+   "read": null
+  },
+  {
+   "text": "I got home late and forgot to remind myself",
+   "read": null
+  },
+  {
+   "text": "remind me to call Jo when I get home and also tomorrow at 9",
+   "read": null
+  },
+  {
+   "text": "when you get home remind me to call",
+   "read": null
+  }
+ ]
+}
