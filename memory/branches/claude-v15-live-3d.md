@@ -260,3 +260,17 @@ Round 4, measured on Linux with Live3DTune's pose driver on VRM1_Constraint_Twis
 Compile 50475992710 on claude/v15-live-3d 4b8471b: success. testHerPlaceholderLoadsAndDrawsIn3DOnHome passed (76.7 s); testRecordsHerIdlingThenTalkingAsFrames passed (53.8 s), including the new checks that the body bars are met and that Home's stage is ready and drawn (over 2% of its pixels differ from its corner) after a recording. LIVE3D-CLIP-FILES 240. LIVE3D-MOTION simulator: frames 240, talking 120, idle arms 169; arms from bind 59.0 deg, from A-pose 23.5 deg, drop 65.3 deg; chest pitch 4.66 deg; hips 4.5 cm; wrist talking 76.4 cm; max viseme 0.66; bars met (the same numbers as the Linux test). In the frames: arms hang relaxed with the left hand on the hip, the wave plays from about 4.5 s, and the mouth opens less, but the VRoid sample's open mouth still draws as a flat red shape (smaller), with no teeth or tongue. Which of the three recorder changes fixed the blank Home (waiting for Home's stage to load, taking the renderer apart, rebuilding Home's stage) was not isolated.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3415 Live3D round 4: cloth springs get a softer, heavier-drag search in the tuner; hair keeps its grid
+Decision: SpringTuner also tries stiffness x0.15-0.3 and drag up to 0.5, only for cloth springs (not driven by the head or neck).
+Why: the skirt and sleeves failed the spring bars on the VRoid sample (0/36 untuned), and the round-4 item asked for stiffness down to x0.15 and drag to 0.5 for cloth. Result: 27/36 to 33/36, cloth 12/12, hair 21/24 unchanged.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3938 agent","a9a9b8c5:L3943 tool","a9a9b8c5:L4049 agent"],"by":["claude-code"]} -->
+
+## D-3416 Live3D round 4: the upper-arm bars count only idle-arm frames
+Decision: the upper-arm bars (from bind pose, from A-pose) are measured only on frames where no gesture or variant has the arms.
+Why: the wave raises an arm near the T-pose on purpose, so counting those frames fails a correct pose; before the scope, the run failed with "upper arm 8.2° from an A-pose" (L3671), and after it the bars passed at 59.0° and 23.5°.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3671 tool","a9a9b8c5:L3765 agent","a9a9b8c5:L3770 tool"],"by":["claude-code"]} -->
