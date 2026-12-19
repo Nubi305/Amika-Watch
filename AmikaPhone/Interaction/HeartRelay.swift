@@ -295,7 +295,16 @@ enum SpeaksFirstPhone {
                book.update({ $0.dropped(threadKey: key, day: HourlyMute.dayKey(now, calendar: .current)) }) {
                 try? store?.markAsked(key: key)  // dropped on two days: given up
             }
-            guard let text = written.text else { continue }
+            guard var text = written.text else { continue }
+            if slot.kind == .morning {
+                // remind-me item 2: the day after her morning line (rule-built, 0 tokens to her prompt), from the
+                // tools that are on; nothing in a care episode. Checked again after the reads: a flag stops it.
+                let facts = await PhoneMorningDay.facts(ring: slot.fireDate, settings: model.settings)
+                guard !book.ledger.careHold, PhoneHerMind.shared.turn === turn else { break }
+                text = MorningDay.line(text, facts: facts, ring: slot.fireDate, timeZone: .current,
+                                       careEpisode: book.careEpisode(turn: nil, at: Date()),
+                                       fahrenheit: Locale.current.measurementSystem == .us)
+            }
             schedule(written.slot, text: text, raw: written.raw, hers: written.hers, now: now,
                      about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn)
         }
