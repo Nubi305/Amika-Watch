@@ -75,3 +75,9 @@ hands-more 007cc070f: MUST 1 PhoneHands.swift :70 and :117 read ledger.careEpiso
 Why: Independent reviewer session, trial merge of lead + hands-more + errands, gate steps run
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-review-11 Soul fix 10 re-review: NOT YET; adds 26/41, two regressions, and complaints with harm words are swallowed
+Passing: ordinary 0/16 refused (pet ask in a long message now keeps the rest), restrictions 5/5, fillers 0, ports 0/91+3658+1500, 153 fix-9 refusals kept. Failing: adds refused 26/41; regressions 'call me\nbabe' (_CLAUSE_MARKS includes newline) and 'call me babe tho'; natural phrasings (would you mind calling me, nickname me, address me as, refer to me as, honeyyy, sweet-heart) pass through. New MUST: NAME_LEADS read 'I hate being called anorexic/a cutter/a liar' as restrictions, so 10/20 complaint lines get only the refusal line and pet_rest None (fix 9: 0/20); phrase backstop flags none; model screen not measured. Swift M1d only matches PhoneModel source substrings. Ruled fix 11: statements are talk, only imperatives to her are restrictions; invariant that a refusal never removes words from the turn; executed turn-order function in AmikaCore.
+Why: Independent reviewer, held-out probes, both ports (Swift /opt/swift), fb2f8a516
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

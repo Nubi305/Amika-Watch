@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-ship-10100 TestFlight: signed .ipa needs check_ipa --signed; App Store Connect refuses audio in the Watch's WKBackgroundModes (ITMS (finding, ship, 2026-12-19)
 - F-review-10100 review-48: errands merges (no MUST); hands-more holds for a care-episode race and a contacts.read bypass on the Mac rout (finding, review, 2026-12-19)
+- F-review-11 Soul fix 10 re-review: NOT YET; adds 26/41, two regressions, and complaints with harm words are swallowed (finding, review, 2026-12-19)
 - F-ci-10100 AliveBodyUITests' full-body accessibility audit is flaky on slow runners: no failure text, green on re-run (finding, ci, 2026-12-19)
 - F-art-27 Her 3D model: VRoid Studio on the Mac by hand, then one headless Blender script; image-to-3D can't run here (finding, art, 2026-12-19)
 - D-10100 First TestFlight upload succeeded (lead 76d87443b) (decision, 2026-12-19)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-review-10 Soul fix 9 (7b7792df): ports agree, but the pet-name refusal is too broad and too narrow; initials take fillers (finding, review, 2026-12-18)
 - F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds (finding, review, 2026-12-18)
 - F-merge-2900 claude/v15-mac-hands and the lead diverge on batch43 (finding, merge, 2026-12-18)
-- F-hands-3001 Mac-hands refuses held calls from turns with no id for 120 s after a non-person call (finding, hands, 2026-12-18)
 
 ## Every entry
 
@@ -2806,7 +2806,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
   - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
-- `findings/review.md`: 12 findings
+- `findings/review.md`: 13 findings
   - F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string
   - F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone
   - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
@@ -2819,6 +2819,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds
   - F-review-10 Soul fix 9 (7b7792df): ports agree, but the pet-name refusal is too broad and too narrow; initials take fillers
   - F-review-10100 review-48: errands merges (no MUST); hands-more holds for a care-episode race and a contacts.read bypass on the Mac rout
+  - F-review-11 Soul fix 10 re-review: NOT YET; adds 26/41, two regressions, and complaints with harm words are swallowed
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 9 findings
