@@ -40,7 +40,7 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "messages.send", defaultValue: ask, label: "Send a message from the Mac"),
         AgentTool(id: "mail.read", defaultValue: ask, label: "Read your mail in Mail on the Mac"),
         AgentTool(id: "apps.open", defaultValue: ask, label: "Open apps on the Mac"),
-        AgentTool(id: "shortcuts.run", defaultValue: ask, label: "Run your Shortcuts on the Mac"),
+        AgentTool(id: "shortcuts.run", defaultValue: ask, label: "Run your Shortcuts"),
         AgentTool(id: "files.search", defaultValue: on, label: "Find files on the Mac"),
         AgentTool(id: "files.open", defaultValue: on, label: "Open files on the Mac"),
         AgentTool(id: "notes.read", defaultValue: ask, label: "Read your Notes"),
@@ -57,15 +57,26 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "social.post", defaultValue: ask, label: "Post or reply for you, with a preview"),
         AgentTool(id: "history.recent", defaultValue: ask, label: "What you've been looking for online"),
         AgentTool(id: "news.today", defaultValue: on, label: "News and today's trends"),
+        AgentTool(id: "health.read", defaultValue: ask, label: "Read your sleep, steps and heart rate"),
+        AgentTool(id: "contacts.read", defaultValue: ask, label: "Find people in your contacts"),
+        AgentTool(id: "share.receive", defaultValue: on, label: "Things you share to her from other apps"),
     ]
-    /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings.
+    /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings. Shortcuts
+    /// is enforced on both: each device runs its own Shortcuts.
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
                                      "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open",
                                      "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add",
                                      "capture.photo", "capture.screen", "capture.audio", "presence",
                                      "web.search", "web.read", "social.trending", "social.feed",
-                                     "social.search", "social.post", "history.recent", "news.today"]
-    public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"]
+                                     "social.search", "social.post", "history.recent", "news.today", "contacts.read"]
+    public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
+                                       "shortcuts.run", "health.read", "contacts.read", "share.receive"]
+    /// agent_policy.py `ASK_AS_OFF["phone"]`: no turn of theirs to ask in (a share arrives from another app), so "ask
+    /// first" works as off and Settings does not offer it.
+    public static let askAsOffPhone = ["share.receive"]
+    /// agent_policy.py `_kept`: "ask first" is refused for the phone's ask-as-off tools: written or read, it is kept as
+    /// off, so AGENT.md, Settings and the gate say the same thing (the lead's review of hands-more 5-6).
+    static func kept(_ key: String, _ value: String) -> String { value == ask && askAsOffPhone.contains(key) ? off : value }
     /// agent_policy.py `WARN_ON`: Settings warns before one of these is set to on.
     public static let warnOn = ["messages.send", "shortcuts.run"]
 
@@ -76,7 +87,7 @@ public struct AgentPolicy: Sendable, Equatable {
         case "messages.send":
             return "Set sending messages to on? She still asks before each message, but a message she reads could try to get her to send one."
         case "shortcuts.run":
-            return "Set running Shortcuts to on? She still asks before each one, but a Shortcut can do anything it was built to do on your Mac."
+            return "Set running Shortcuts to on? She still asks before each one, but a Shortcut can do anything it was built to do."
         default:
             return "Set this to on? It can act for you without asking first."
         }
@@ -89,7 +100,7 @@ public struct AgentPolicy: Sendable, Equatable {
 
     public init(settings: [String: String] = [:]) {
         var s = AgentPolicy.defaults
-        for (k, v) in settings where s[k] != nil && AgentPolicy.values.contains(v) { s[k] = v }
+        for (k, v) in settings where s[k] != nil && AgentPolicy.values.contains(v) { s[k] = AgentPolicy.kept(k, v) }
         self.settings = s
     }
 
@@ -104,7 +115,7 @@ public struct AgentPolicy: Sendable, Equatable {
             guard !line.isEmpty, !line.pyStartsWith("#"), let colon = line.firstIndex(of: ":") else { continue }
             let key = String(line[..<colon]).pyStrip().pyLower
             let value = String(line[line.index(after: colon)...]).pyStrip().pyLower.pySplit().joined(separator: " ")
-            if found[key] != nil, values.contains(value) { found[key] = value }
+            if found[key] != nil, values.contains(value) { found[key] = kept(key, value) }
         }
         return found
     }
@@ -136,7 +147,7 @@ public struct AgentPolicy: Sendable, Equatable {
 
     @discardableResult public mutating func set(_ tool: String, _ value: String) -> Bool {
         guard settings[tool] != nil, AgentPolicy.values.contains(value) else { return false }
-        settings[tool] = value
+        settings[tool] = AgentPolicy.kept(tool, value)
         return true
     }
 

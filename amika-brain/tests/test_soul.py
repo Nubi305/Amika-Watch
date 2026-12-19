@@ -273,9 +273,9 @@ HANDS_ASK = {"messages.read", "messages.send", "mail.read", "apps.open", "shortc
 
 
 def test_defaults_are_todays_behaviour():
-    # Ask first by default: adding to their calendar, the Mac's hands that read or act, and web-eyes' post (a write)
-    # and their browsing history
-    asks = {"calendar.add", "social.post", "history.recent", *HANDS_ASK}
+    # Ask first by default: adding to their calendar, the Mac's hands that read or act, web-eyes' post (a write) and
+    # their browsing history, and hands-more's new doors
+    asks = {"calendar.add", "social.post", "history.recent", "health.read", "contacts.read", *HANDS_ASK}
     assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)
     assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks)
     assert agent_policy.WARN_ON == ("messages.send", "shortcuts.run")
@@ -311,7 +311,9 @@ def test_a_tool_set_off_is_refused_and_ask_runs_only_on_yes(tool):
     off = agent_policy.AgentPolicy({tool: agent_policy.OFF})
     assert off.gate(tool) == "refuse" and not agent_policy.may_run(off.gate(tool), True)
     ask = agent_policy.AgentPolicy({tool: agent_policy.ASK})
-    assert [agent_policy.may_run(ask.gate(tool), a) for a in (None, False, True)] == [False, False, True]
+    # a phone ask-as-off tool keeps "ask first" as off: never runs, yes or not (test_share_receive_refuses_ask_first...)
+    runs = [False, False, False] if tool in agent_policy.ASK_AS_OFF["phone"] else [False, False, True]
+    assert [agent_policy.may_run(ask.gate(tool), a) for a in (None, False, True)] == runs
 
 
 # -- the lead's review of 4995658 (2026-12-16)
@@ -461,3 +463,17 @@ def test_is_live_reads_without_taking():
     assert not talk.is_live(now=1000.0 + soul.PENDING_TTL + 1)
     talk.forget()
     assert not talk.is_live(now=1001.0)
+
+
+def test_share_receive_refuses_ask_first_and_keeps_it_as_off():
+    """The lead's review of hands-more 5-6: share.receive has no turn to ask in, so "ask first" is refused: read from
+    the file, given to the policy or set from Settings, it is kept as off, and the file says off."""
+    assert agent_policy.parse("share.receive: ask first")["share.receive"] == agent_policy.OFF
+    policy = agent_policy.AgentPolicy({"share.receive": agent_policy.ASK})
+    assert policy.settings["share.receive"] == agent_policy.OFF and policy.gate("share.receive") == "refuse"
+    assert "share.receive: off" in policy.text()
+    policy.set("share.receive", agent_policy.ASK)
+    assert policy.settings["share.receive"] == agent_policy.OFF
+    # every other tool keeps ask first as it was
+    assert agent_policy.parse("shortcuts.run: ask first\nmail.send: ask first")["shortcuts.run"] == agent_policy.ASK
+    assert agent_policy.parse("mail.send: ask first")["mail.send"] == agent_policy.ASK

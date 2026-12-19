@@ -176,6 +176,8 @@ struct SoulScreen: View {
 /// AGENT.md: each of her tools on, ask first or off. Enforced where each tool is called (AgentHands, the Bridge).
 struct AgentToolsScreen: View {
     @State private var policy = AgentPolicy()
+    /// A WARN_ON tool the person is setting to on (AgentPolicy.warning): applied only after they confirm.
+    @State private var warned: (id: String, text: String)?
 
     var body: some View {
         Form {
@@ -184,7 +186,8 @@ struct AgentToolsScreen: View {
                 ForEach(AgentPolicy.tools.filter { AgentPolicy.enforcedPhone.contains($0.id) }, id: \.id) { tool in
                     Picker(tool.label, selection: binding(tool.id)) {
                         Text("On").tag(AgentPolicy.on)
-                        Text("Ask first").tag(AgentPolicy.ask)
+                        // no "ask first" where there is no turn of theirs to ask in (it would work as off)
+                        if !AgentPolicy.askAsOffPhone.contains(tool.id) { Text("Ask first").tag(AgentPolicy.ask) }
                         Text("Off").tag(AgentPolicy.off)
                     }
                     .accessibilityIdentifier("agent.\(tool.id)")
@@ -193,6 +196,15 @@ struct AgentToolsScreen: View {
                 Text("Off: she never uses it. Ask first: she asks and does it only when you say yes. Your Mac keeps its own list.")
                     .foregroundStyle(.amikaText)
             }
+        }
+        .confirmationDialog(warned?.text ?? "", isPresented: Binding(get: { warned != nil },
+                                                                     set: { if !$0 { warned = nil } }),
+                            titleVisibility: .visible) {
+            Button("Set to on") {
+                if let id = warned?.id { apply(id, AgentPolicy.on) }
+                warned = nil
+            }
+            Button("Cancel", role: .cancel) { warned = nil }
         }
         .amikaScreenBackground()
         .navigationTitle("What she may do")
@@ -203,8 +215,16 @@ struct AgentToolsScreen: View {
     private func binding(_ id: String) -> Binding<String> {
         Binding(get: { policy.settings[id] ?? AgentPolicy.on },
                 set: { value in
-                    PhoneSoul.setTool(id, value)
-                    policy = PhoneSoul.policy()
+                    if let text = AgentPolicy.warning(for: id, setTo: value) {
+                        warned = (id, text)  // asked first; nothing changes until they confirm
+                        return
+                    }
+                    apply(id, value)
                 })
+    }
+
+    private func apply(_ id: String, _ value: String) {
+        PhoneSoul.setTool(id, value)
+        policy = PhoneSoul.policy()
     }
 }

@@ -52,8 +52,17 @@ public enum HandsCompose {
         // 1: a call: "call Sam", "phone my sister", "dial 555 0100", "FaceTime Sam" (a call prompt either way).
         lead + #"(?:call|phone|dial|facetime)\s+"# + who + #"(?:\s+(?:now|for me|please|on speaker))?$"#,
     ]
+    /// hands-more item 3: "text Mum I'm on my way", with no "that" or "saying": a name of one or two words (after an
+    /// optional "my"), then words that can only open a message (a closed list), then the message.
+    static let starters = ["i", "i'm", "im", "i'll", "i've", "i'd", "we", "we're", "we'll", "you", "you're", "are", "can",
+                           "could", "will", "would", "don't", "dont", "do", "did", "have", "be", "see", "running",
+                           "happy", "thanks", "thank", "love", "where", "what", "when", "how", "hi", "hello", "sorry",
+                           "good", "let's", "lets", "just", "leaving", "almost", "here", "home", "ok", "okay",
+                           "it's", "miss", "congrats", "congratulations", "goodnight", "dinner", "lunch"]
+    static let bare = HandsPattern(lead + #"(?:text|message|imessage)\s+((?:my\s+)?[\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*)??)\s+((?:"#
+                                   + starters.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|") + #")\b.{0,300})$"#)
     static let compiled = patterns.map(HandsPattern.init)
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && bare.regex != nil }
 
     /// Never a person to text or call: pronouns with no one named, "call it a day", "call off", "message received".
     static let notAName = HandsPattern(#"^(?:me|you|him|her|them|us|it|that|this|back|off|out|up|in|over|received|a|an|the|someone|somebody|anyone|everyone|people|nobody|myself|yourself|later|soon|tomorrow|tonight|today|is|was|are|were|has|had|keeps|died|dead|broke|rang|went|me's)\b"#)
@@ -70,6 +79,18 @@ public enum HandsCompose {
         if text.trimmingCharacters(in: .whitespaces).hasSuffix("?") { return nil }
         let s = said(text)
         let low = s.lowercased()
+        if let m = bare.search(low), let rawWho = m.group(1), let rawBody = m.group(2) {
+            // the shortest name before a word that opens a message: "text Sam Lee I'm outside" is Sam Lee
+            let name = ((s as NSString).substring(with: (low as NSString).range(of: rawWho))).trimmingCharacters(in: .whitespaces)
+            let r = (low as NSString).range(of: rawBody, options: .backwards)
+            let body = (s as NSString).substring(with: r).trimmingCharacters(in: .whitespaces)
+            let first = name.lowercased().split(separator: " ").first.map(String.init) ?? ""
+            let connectors: Set<String> = ["that", "saying", "says", "to", "and", "tell", "say"]
+            let named = Set(name.lowercased().split(separator: " ").map(String.init))
+            if !name.isEmpty, !notAName.matches(name.lowercased()), !starters.contains(first), !body.isEmpty, named.isDisjoint(with: connectors) {
+                return ComposeOrder(kind: .message, to: name, body: String(body.prefix(maxBody)))
+            }
+        }
         for (i, kind) in [(0, ComposeOrder.Kind.message), (1, .call)] {
             guard let m = compiled[i].search(low), let rawWho = m.group(1) else { continue }
             let range = (low as NSString).range(of: rawWho)
@@ -139,12 +160,29 @@ public enum HandsCompose {
 
     // MARK: her lines
 
-    // The lead's review, SHOULD 3: no name read from their contacts is in her lines (they are filed in her history and
-    // reach the Mac); only the word they said themselves, already in their own turn.
+    // The lead's review, SHOULD 3 (errands) and MUST 1 (hands-more): no name read from their contacts is filed in her
+    // history (it reaches the Mac). Her lines name no contact, but for `several`, which says the names aloud so they
+    // can pick and files `severalHistory` instead; only the word they said themselves, already in their own turn.
     public static let messageReady = "Your message is ready; send it when you're happy with it."
     public static func messagePickRecipient(_ said: String) -> String { "I couldn't find \(said) in your contacts; choose who it goes to in the message." }
     public static let callAsked = "Calling once you confirm."
     public static let facetimeAsked = "Starting FaceTime once you confirm."
     public static func notFound(_ said: String) -> String { "I couldn't find \(said) in your contacts." }
     public static func several(_ said: String) -> String { "You have more than one \(said) in your contacts; say their full name." }
+    /// hands-more item 3: several contacts fit; she asks which by first and last name, never reading a number. Said
+    /// only: the turn files `severalHistory(said)` (PhoneCompose: HandsErrandResult's history).
+    public static func several(_ said: String, _ names: [String]) -> String {
+        let named = Array(Set(names.map(shown).filter { !$0.isEmpty })).sorted().prefix(3)
+        let list = named.count == 2 ? named.joined(separator: " or ") : named.joined(separator: ", ")
+        return named.count < 2 ? several(said) : "Which \(said) do you mean: \(list)? Say their first and last name."
+    }
+    /// What her history keeps of `several`: no contact's name.
+    public static func severalHistory(_ said: String) -> String { "I asked which \(said) in their contacts they meant." }
+
+    /// A name as she says it back (a contact's name field is theirs, not hers to follow): letters, digits, spaces and
+    /// plain punctuation, at most 40 characters. Nothing in it is ever read as an order.
+    public static func shown(_ name: String) -> String {
+        let kept = name.unicodeScalars.filter { CharacterSet.letters.contains($0) || CharacterSet.decimalDigits.contains($0) || " '.-".unicodeScalars.contains($0) }
+        return String(String(String.UnicodeScalarView(kept)).prefix(40)).trimmingCharacters(in: .whitespaces)
+    }
 }

@@ -67,6 +67,78 @@ struct TellAmikaIntent: AppIntent {
     }
 }
 
+// hands-more step 6: her actions, for other apps' automations, Siri and the Action button. Each runs as Ask does: one
+// turn through the one door (IntentDoor.plan composes its words from a closed form and checks them with the hands'
+// grammar), source .intent, so it may ask or read but never confirms what waits for their yes or a SOUL.md change.
+
+struct RememberAmikaIntent: AppIntent {
+    static var title: LocalizedStringResource { "Tell Amika to Remember" }
+    /// Writes into her memory: unlocked only, as Tell.
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+    static var description: IntentDescription { IntentDescription("Tells Amika something to remember.") }
+    static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+
+    @Parameter(title: "What to remember", requestValueDialog: "What should Amika remember?")
+    var fact: String
+
+    init() {}
+
+    init(fact: String) { self.fact = fact }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let answer = await PhoneIntentDoor.run(.remember, words: fact)
+        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
+        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
+        return .result(value: said, dialog: "\(said)")
+    }
+}
+
+struct AddToAmikaListIntent: AppIntent {
+    static var title: LocalizedStringResource { "Add to My Amika List" }
+    /// Changes her lists: unlocked only.
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+    static var description: IntentDescription { IntentDescription("Adds one thing to one of your lists in Amika.") }
+    static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+
+    @Parameter(title: "Item", requestValueDialog: "What should Amika add to your list?")
+    var item: String
+
+    /// The list's name, one or two words ("shopping"); empty: the list she asks about, as "add milk to my list" does.
+    @Parameter(title: "List")
+    var list: String?
+
+    init() {}
+
+    init(item: String, list: String? = nil) { (self.item, self.list) = (item, list) }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let answer = await PhoneIntentDoor.run(.listAdd, words: item, list: list)
+        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
+        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
+        return .result(value: said, dialog: "\(said)")
+    }
+}
+
+struct WhatsNextAmikaIntent: AppIntent {
+    static var title: LocalizedStringResource { "Ask Amika What's Next Today" }
+    /// Reads their calendar aloud: unlocked only, as Ask.
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+    static var description: IntentDescription { IntentDescription("Asks Amika what is on your calendar today.") }
+    static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let answer = await PhoneIntentDoor.run(.whatsNext, words: nil)
+        let opened = await PhoneIntentDoor.openIfNeeded(answer) { try await continueInForeground(nil, alwaysConfirm: false) }
+        let said = IntentDoor.afterOpening(answer, opened: opened).spoken
+        return .result(value: said, dialog: "\(said)")
+    }
+}
+
 /// Siri phrases, Shortcuts, Spotlight and the Action Button get these with no setup (App Shortcuts page:
 /// "the shortcuts you create are available as soon as someone installs your app").
 struct AmikaPhoneShortcuts: AppShortcutsProvider {
@@ -80,5 +152,14 @@ struct AmikaPhoneShortcuts: AppShortcutsProvider {
         AppShortcut(intent: TellAmikaIntent(),
                     phrases: ["Tell \(.applicationName)", "Tell \(.applicationName) something", "Note for \(.applicationName)"],
                     shortTitle: "Tell Amika", systemImageName: "text.bubble.fill")
+        AppShortcut(intent: RememberAmikaIntent(),
+                    phrases: ["Tell \(.applicationName) to remember something", "\(.applicationName), remember this"],
+                    shortTitle: "Remember", systemImageName: "brain")
+        AppShortcut(intent: AddToAmikaListIntent(),
+                    phrases: ["Add to my \(.applicationName) list", "Add something to my \(.applicationName) list"],
+                    shortTitle: "Add to List", systemImageName: "checklist")
+        AppShortcut(intent: WhatsNextAmikaIntent(),
+                    phrases: ["Ask \(.applicationName) what's next today", "What's next today in \(.applicationName)"],
+                    shortTitle: "What's Next", systemImageName: "calendar")
     }
 }

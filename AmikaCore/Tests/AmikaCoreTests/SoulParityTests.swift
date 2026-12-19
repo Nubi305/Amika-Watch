@@ -93,8 +93,15 @@ struct SoulParityTests {
             let off = AgentPolicy(settings: [tool.id: AgentPolicy.off])
             #expect(off.gate(tool.id) == .refuse && !AgentPolicy.mayRun(off.gate(tool.id), approved: true))
             let ask = AgentPolicy(settings: [tool.id: AgentPolicy.ask])
-            #expect([nil, false, true].map { AgentPolicy.mayRun(ask.gate(tool.id), approved: $0) } == [false, false, true])
+            // a phone ask-as-off tool keeps "ask first" as off: it never runs, yes or not (agent_policy.py `_kept`)
+            let runs = AgentPolicy.askAsOffPhone.contains(tool.id) ? [false, false, false] : [false, false, true]
+            #expect([nil, false, true].map { AgentPolicy.mayRun(ask.gate(tool.id), approved: $0) } == runs, "\(tool.id)")
         }
+        let shared = AgentPolicy(text: "share.receive: ask first")
+        #expect(shared.settings["share.receive"] == AgentPolicy.off && shared.text.contains("share.receive: off"))
+        var set = AgentPolicy()
+        set.set("share.receive", AgentPolicy.ask)
+        #expect(set.settings["share.receive"] == AgentPolicy.off)
     }
 
     @Test func agentFileIsWrittenOnFirstStartAndReadBack() throws {
@@ -277,7 +284,8 @@ struct SoulParityTests {
                 let draft = CalendarDraft(title: "made-up dentist", start: Date(timeIntervalSince1970: 1_800_000_000), end: Date(timeIntervalSince1970: 1_800_003_600))
                 replies = [(HandsReply(text: "Add a made-up dentist tomorrow at 1pm?"), .calendarAdd),
                            (HandsReply(text: "Added.", actions: [.addEvent(draft)]), nil)]
-            case "weather", "places", "music", "facts", "compose":
+            case "weather", "places", "music", "facts", "compose", "shortcuts.run", "health.read", "contacts.read":
+                // hands-more: Shortcuts, Health and a name looked up in contacts (HandsMoreTests has the rest)
                 // errands steps 3 to 7: the asked form's reply (HandsErrandsAgentTests has the rest)
                 let sample = ErrandsSamples.text[id] ?? ""
                 if let intent = Hands.intent(sample), let reply = Hands.reply(to: sample, intent: intent, clock: HandsClock(now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!), ledger: HandsLedger(), screen: PhraseBackstopScreen(), id: "s1") {
@@ -286,6 +294,11 @@ struct SoulParityTests {
                     Issue.record("no reply for \(id)")
                     replies = []
                 }
+            case "share.receive":
+                // hands-more step 5: nothing shared reaches her when off, and ask first works as off (ShareInboxTests)
+                #expect(!ShareInbox.allowed(off) && !ShareInbox.allowed(AgentPolicy(settings: [id: AgentPolicy.ask])))
+                #expect(ShareInbox.allowed(AgentPolicy()))
+                replies = []
             default:
                 Issue.record("a phone tool with no test: \(id)")
                 replies = []
@@ -296,8 +309,16 @@ struct SoulParityTests {
             }
         }
         for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
-            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"].contains(tool.id))  // not shown on the phone
+            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
+                      "shortcuts.run", "health.read", "contacts.read", "share.receive"].contains(tool.id))  // not shown on the phone
         }
+    }
+
+    /// hands-more step 5: where "ask first" works as off, on each side, as agent_policy.py ASK_AS_OFF says.
+    @Test func askAsOffAgreesWithPython() throws {
+        let asOff = try #require(try Self.fixture("agent_cases")["ask_as_off"] as? [String: [String]])
+        #expect(AgentPolicy.askAsOffPhone == asOff["phone"])
+        for id in AgentPolicy.askAsOffPhone { #expect(AgentPolicy.enforcedPhone.contains(id)) }
     }
 
     /// MUST 1 (iPhone half): a held ask-first booking or calendar read does not outlive Delete All.

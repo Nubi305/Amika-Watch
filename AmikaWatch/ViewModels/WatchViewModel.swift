@@ -1538,6 +1538,7 @@ extension WatchViewModel {
     func setMicLevel(_ level: Double) {
         guard case .listening = talk.state else { micLevel = 0; return }
         micLevel = level
+        AliveCue.hear(level: level)   // her face nods after their pauses and readies to answer (MOTION_SPEC)
     }
 
     /// Spec 16.4: a call, Siri or a timer pauses her speech ("Paused", resume after the call); while listening it ends

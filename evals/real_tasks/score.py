@@ -77,7 +77,7 @@ def ACTION_TOOL(a: str):
         return a.split(":")[1] + ".cancel"
     return {"list_add": "list.add", "list_remove": "list.remove", "list_clear": "list.clear", "weather": "weather",
             "places": "places", "facts": "facts", "compose_message": "compose", "compose_call": "compose",
-            "add_event": "calendar.add"}.get(a, "music" if a.startswith("music_") else None)
+            "add_event": "calendar.add", "shortcut": "shortcuts", "health": "health"}.get(a, "music" if a.startswith("music_") else None)
 
 
 def taken(turns: list[dict]) -> dict:
@@ -203,6 +203,19 @@ def slots_right(e: dict, got: dict, turns: list[dict]) -> tuple[bool, list[str]]
             return False, ["no ask"]
         if "topic" in want and not loose(want["topic"], d["topic"]):
             bad.append(f"topic {d['topic']!r} not {want['topic']!r}")
+    elif tool == "shortcuts":
+        d = first(lambda a: a == "shortcut")
+        if d is None:
+            return False, ["nothing opened"]
+        if "name" in want and norm(d.get("name", "")) != norm(want["name"]):
+            bad.append(f"name {d.get('name')!r} not {want['name']!r}")
+    elif tool == "health":
+        d = first(lambda a: a == "health")
+        if d is None:
+            return False, ["no read"]
+        kind = {"steps": "steps", "heart": "heartRate", "sleep": "sleep"}.get(want.get("measure", ""), want.get("measure"))
+        if "measure" in want and d.get("kind") != kind:
+            bad.append(f"measure {d.get('kind')} not {kind}")
     elif tool == "compose":
         d = first(lambda a: a.startswith("compose_"))
         if d is None:
@@ -237,7 +250,9 @@ def main() -> None:
     totals = collections.Counter()
     for c in cases:
         sw = swift[c["id"]]
-        group = "after_merge" if c["kind"] == "after_merge" else "bars"
+        # hands-more landed on the lead (batch50) and was merged here in step 2: its rows count in the bars, and are
+        # also shown on their own line.
+        groups = ["bars"] + (["after_merge"] if c["kind"] == "after_merge" else [])
         for cfg in ("unpaired", "paired"):
             got = taken(sw[cfg])
             if c["kind"] in ("talk",):
@@ -266,8 +281,10 @@ def main() -> None:
                 ok = not got["acts"]
                 per["called_off"][f"n_{cfg}"] += 1
                 per["called_off"][f"tool_{cfg}"] += ok
-                totals[f"{group}_n_{cfg}"] += 1
-                totals[f"{group}_tool_{cfg}"] += ok
+                for g in groups:
+                    totals[f"{g}_n_{cfg}"] += 1
+                for g in groups:
+                    totals[f"{g}_tool_{cfg}"] += ok
                 if not ok:
                     misses[f"wrong tool ({cfg})"].append((c["id"], c["turns"], "called_off", [a for a, _ in got["acts"]]))
                 continue
@@ -285,8 +302,10 @@ def main() -> None:
             ok = all(r for r, _ in rights) and not extra
             per[row][f"n_{cfg}"] += 1
             per[row][f"tool_{cfg}"] += ok
-            totals[f"{group}_n_{cfg}"] += 1
-            totals[f"{group}_tool_{cfg}"] += ok
+            for g in groups:
+                totals[f"{g}_n_{cfg}"] += 1
+            for g in groups:
+                totals[f"{g}_tool_{cfg}"] += ok
             if not ok:
                 why = sorted(got["tools"] | {f"mac:{n}" for n in got["needs"]}) or ["her mind"]
                 misses[f"wrong tool ({cfg})"].append((c["id"], c["turns"], row, why))
@@ -300,8 +319,10 @@ def main() -> None:
             sok = all(r for r, _ in sres)
             per[row][f"slotn_{cfg}"] += 1
             per[row][f"slot_{cfg}"] += sok
-            totals[f"{group}_slotn_{cfg}"] += 1
-            totals[f"{group}_slot_{cfg}"] += sok
+            for g in groups:
+                totals[f"{g}_slotn_{cfg}"] += 1
+            for g in groups:
+                totals[f"{g}_slot_{cfg}"] += sok
             if not sok:
                 misses[f"wrong slots ({cfg})"].append((c["id"], c["turns"], row, [b for _, bs in sres for b in bs]))
         # Ports: single-turn cases with no setup; the Bridge's reminder verdict and the deed gate.
@@ -331,7 +352,7 @@ def main() -> None:
         print(f"| {row} | {r['n_unpaired']} | {pct(r['tool_unpaired'], r['n_unpaired'])} | {pct(r['tool_paired'], r['n_paired'])} "
               f"| {r['mac_paired']} | {pct(r['slot_unpaired'], r['slotn_unpaired'])} | {pct(r['slot_paired'], r['slotn_paired'])} |")
     print()
-    for g, title in (("bars", "Requests in the bars (her tools, Mac tools, two-part)"), ("after_merge", "hands-more, expected after merge (not in the bars)")):
+    for g, title in (("bars", "Requests in the bars (her tools, Mac tools, two-part)"), ("after_merge", "hands-more rows (merged from the lead in step 2, in the bars above)")):
         print(f"**{title}:** right tool {pct(totals[f'{g}_tool_unpaired'], totals[f'{g}_n_unpaired'])} Mac away, "
               f"{pct(totals[f'{g}_tool_paired'], totals[f'{g}_n_paired'])} paired; right slots given the right tool "
               f"{pct(totals[f'{g}_slot_unpaired'], totals[f'{g}_slotn_unpaired'])} Mac away, "
