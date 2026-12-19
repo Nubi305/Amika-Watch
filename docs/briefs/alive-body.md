@@ -290,3 +290,11 @@ HOME-FULL-BODY prints are not (the probe's log filter drops them).
   so ArtPackSync's `.mov` skip and the 1x1 header in ArtPackImportPhoneTests compile. Its probe re-ran the Home
   tests (HomeFullBodyUITests at both sizes, the full-body audit: passed). ArtPackImportPhoneTests did not run on the
   simulator in this run: not measured.
+- The lead's clarification of M2: the PNG limit is a fixed cap, 4096 a side for phone and phone-full and 1024 for a
+  Watch target, not the canvas. A layer 4 px wider than its canvas imports (tested). Gate exit 0 at a307f361.
+  Compile 50469985209 (a307f361, dispatched when one other Compile was active): core-mac green (AmikaCore on macOS);
+  apple built the app and its tests, then failed at the probe step. HomeFullBodyUITests passed at both sizes.
+  AliveBodyUITests' full-body audit failed with XCTest's "Audit failed to complete in time" (-56) after 343 s. It
+  was the first test on the probe's simulator, as in F-tests-63901; the same test passed in 57 s in run
+  50459150236. This push changed no app UI code. Not re-run: that rule's one re-run covers "not acquired by
+  Runner" only.
