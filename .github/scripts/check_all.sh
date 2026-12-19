@@ -43,7 +43,7 @@ step "amika-phone-turn build" bash -c "cd AmikaCore && PATH=$SWIFT:\$PATH swift 
 # The swift-crypto pin must build on every container's Swift, 6.2.0 too (review round 15-1); after the build above,
 # which makes its checkout.
 step "swift-crypto pin"     python3 .github/scripts/check_swift_pin.py
-step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/tests .github/scripts/test_character_workflow.py
+step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/tests .github/scripts/test_character_workflow.py evals/real_tasks/test_router.py
 # The art pack tests (ci.yml bridge job): they hold the iPhone and Watch ArtProofCheck.swift to one text, which a
 # merge broke unseen here (lead run 47296620287, F-ci-69).
 step "art pytest"           $PY -m pytest -q -p no:cacheprovider art

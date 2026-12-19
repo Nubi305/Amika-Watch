@@ -1,0 +1,10537 @@
+{
+"cases": {
+"e-001": [
+{
+"calls": [
+{
+"args": {
+"day": "today"
+},
+"conf": 0.9999,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"today\"}}]}",
+"scored": true,
+"secs": 4.655,
+"text": "what's on my calendar today"
+}
+],
+"e-004": [
+{
+"calls": [
+{
+"args": {
+"day": "thursday",
+"part": "morning"
+},
+"conf": 0.9979,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"thursday\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.618,
+"text": "do i have anything thursday morning"
+}
+],
+"e-006": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"part": "morning"
+},
+"conf": 0.998,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.685,
+"text": "wats on my schedule tmrw"
+}
+],
+"e-007": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"hour": "13:05",
+"part": "afternoon"
+},
+"conf": 0.8204,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"afternoon\", \"hour\": \"13:05\"}}]}",
+"scored": true,
+"secs": 2.642,
+"text": "what time is my dentist thing"
+}
+],
+"e-008": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"three"
+],
+"list": "anything"
+},
+"conf": 0.4824,
+"tool": "list_add"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"anything\", \"items\": [\"three\"]}}]}",
+"scored": true,
+"secs": 1.977,
+"text": "anything at three today"
+}
+],
+"e-010": [
+{
+"calls": [
+{
+"args": {
+"day": "saturday"
+},
+"conf": 0.9973,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"saturday\"}}]}",
+"scored": true,
+"secs": 1.575,
+"text": "what's on for Saturday"
+}
+],
+"e-011": [
+{
+"calls": [
+{
+"args": {
+"day": "sunday"
+},
+"conf": 0.9177,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"sunday\"}}]}",
+"scored": true,
+"secs": 1.491,
+"text": "what have i got sunday"
+}
+],
+"e-012": [
+{
+"calls": [
+{
+"args": {
+"day": "monday",
+"part": "morning"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"monday\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.891,
+"text": "check my calendar for Monday morning please"
+}
+],
+"e-013": [
+{
+"calls": [
+{
+"args": {
+"day": "wednesday",
+"part": "afternoon"
+},
+"conf": 0.9731,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"wednesday\", \"part\": \"afternoon\"}}]}",
+"scored": true,
+"secs": 2.026,
+"text": "I wonder if I have anything Wednesday afternoon"
+}
+],
+"e-015": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"part": "morning"
+},
+"conf": 0.9996,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.988,
+"text": "do I have meetings tomorrow morning"
+}
+],
+"e-016": [
+{
+"calls": [
+{
+"args": {
+"day": "today"
+},
+"conf": 0.9999,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"today\"}}]}",
+"scored": true,
+"secs": 1.46,
+"text": "whats next on my calendar today"
+}
+],
+"e-018": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"part": "afternoon"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"afternoon\"}}]}",
+"scored": true,
+"secs": 2.057,
+"text": "is my afternoon clear"
+}
+],
+"e-019": [
+{
+"calls": [
+{
+"args": {
+"day": "thursday"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"thursday\"}}]}",
+"scored": true,
+"secs": 1.511,
+"text": "what's on my calender thursday"
+}
+],
+"e-022": [
+{
+"calls": [
+{
+"args": {
+"day": "friday",
+"part": "morning"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"friday\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.906,
+"text": "could you tell me what I've got on Friday"
+}
+],
+"e-023": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"part": "afternoon"
+},
+"conf": 0.9494,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"afternoon\"}}]}",
+"scored": true,
+"secs": 1.801,
+"text": "am i double booked this afternoon"
+}
+],
+"e-024": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"hour": "13:05",
+"part": "afternoon"
+},
+"conf": 0.7475,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"afternoon\", \"hour\": \"13:05\"}}]}",
+"scored": true,
+"secs": 2.125,
+"text": "when's my haircut"
+}
+],
+"e-025": [
+{
+"calls": [
+{
+"args": {
+"day": "today"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"today\"}}]}",
+"scored": true,
+"secs": 1.255,
+"text": "what's on my calendar today"
+},
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 951,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\"}}]}",
+"scored": true,
+"secs": 1.339,
+"text": "and tomorrow"
+}
+],
+"e-027": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"part": "morning"
+},
+"conf": 0.9901,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.71,
+"text": "what do I have tomorrow"
+},
+{
+"calls": [
+{
+"args": {
+"day": "friday"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 952,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"friday\"}}]}",
+"scored": true,
+"secs": 1.433,
+"text": "sorry I meant Friday"
+}
+],
+"e-029": [
+{
+"calls": [
+{
+"args": {
+"what": "anything",
+"when": "this morning"
+},
+"conf": 0.9501,
+"tool": "reminder"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"this morning\", \"what\": \"anything\"}}]}",
+"scored": true,
+"secs": 1.686,
+"text": "anything this morning"
+},
+{
+"calls": [
+{
+"args": {
+"what": "anything this morning",
+"when": "evening"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 954,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"evening\", \"what\": \"anything this morning\"}}]}",
+"scored": true,
+"secs": 1.969,
+"text": "ok what about this evening"
+}
+],
+"e-030": [
+{
+"calls": [
+{
+"args": {
+"day": "monday"
+},
+"conf": 0.9999,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"monday\"}}]}",
+"scored": true,
+"secs": 1.455,
+"text": "what's on monday"
+},
+{
+"calls": [
+{
+"args": {
+"day": "monday",
+"part": "morning"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 950,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"monday\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.943,
+"text": "just the morning"
+}
+],
+"e-033": [
+{
+"calls": [
+{
+"args": {
+"title": "dentist",
+"when": "Friday at 3pm"
+},
+"conf": 0.7547,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"dentist\", \"when\": \"Friday at 3pm\"}}]}",
+"scored": true,
+"secs": 1.97,
+"text": "put dentist on my calendar Friday at 3pm"
+}
+],
+"e-036": [
+{
+"calls": [
+{
+"args": {
+"body": "4 today",
+"kind": "call",
+"to": "Omar"
+},
+"conf": 0.9996,
+"tool": "compose"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"Omar\", \"body\": \"4 today\"}}]}",
+"scored": true,
+"secs": 2.034,
+"text": "can you add a call with Omar at 4 today"
+}
+],
+"e-037": [
+{
+"calls": [
+{
+"args": {
+"what": "gym at 9am",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.8621,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"gym at 9am\"}}]}",
+"scored": true,
+"secs": 2.22,
+"text": "add gym sat at 9am"
+}
+],
+"e-038": [
+{
+"calls": [
+{
+"args": {
+"title": "dinner with Maya",
+"when": "sunday at 8pm"
+},
+"conf": 0.8321,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"dinner with Maya\", \"when\": \"sunday at 8pm\"}}]}",
+"scored": true,
+"secs": 2.169,
+"text": "put dinner with Maya on my calender sunday at 8pm"
+}
+],
+"e-039": [
+{
+"calls": [
+{
+"args": {
+"what": "team meeting at 11am",
+"when": "Monday"
+},
+"conf": 0.8183,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Monday\", \"what\": \"team meeting at 11am\"}}]}",
+"scored": true,
+"secs": 2.054,
+"text": "add team meeting Monday at 11am"
+}
+],
+"e-041": [
+{
+"calls": [
+{
+"args": {
+"what": "coffee with leo at 9:30 am",
+"when": "tomorrow"
+},
+"conf": 0.5824,
+"tool": "reminder"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow\", \"what\": \"coffee with leo at 9:30 am\"}}]}",
+"scored": true,
+"secs": 2.266,
+"text": "add coffee with leo tomorrow at nine thirty am"
+}
+],
+"e-042": [
+{
+"calls": [
+{
+"args": {
+"title": "parent teacher conference",
+"when": "Thursday at 5pm"
+},
+"conf": 0.852,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"parent teacher conference\", \"when\": \"Thursday at 5pm\"}}]}",
+"scored": true,
+"secs": 2.435,
+"text": "could you please add parent teacher conference Thursday at 5pm"
+}
+],
+"e-048": [
+{
+"calls": [
+{
+"args": {
+"title": "dentist",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9376,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"dentist\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.671,
+"text": "add dentist to my calendar"
+},
+{
+"calls": [
+{
+"args": {
+"title": "dentist",
+"when": "Friday at 3pm"
+},
+"conf": 0.9947,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 957,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"dentist\", \"when\": \"Friday at 3pm\"}}]}",
+"scored": true,
+"secs": 2.079,
+"text": "Friday at 3pm"
+}
+],
+"e-049": [
+{
+"calls": [
+{
+"args": {
+"title": "lunch with Sam",
+"when": "tomorrow"
+},
+"conf": 0.9879,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"lunch with Sam\", \"when\": \"tomorrow\"}}]}",
+"scored": true,
+"secs": 1.796,
+"text": "put lunch with Sam on my calendar tomorrow"
+},
+{
+"calls": [
+{
+"args": {
+"title": "lunch with Sam",
+"when": "tomorrow at 1pm"
+},
+"conf": 0.9999,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 959,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"lunch with Sam\", \"when\": \"tomorrow at 1pm\"}}]}",
+"scored": true,
+"secs": 2.141,
+"text": "at 1pm"
+}
+],
+"e-050": [
+{
+"calls": [
+{
+"args": {
+"title": "meeting with Ken",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.991,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"meeting with Ken\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.582,
+"text": "add a meeting with Ken"
+},
+{
+"calls": [
+{
+"args": {
+"title": "meeting with Ken",
+"when": "thursday at four pm"
+},
+"conf": 0.9999,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 957,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"meeting with Ken\", \"when\": \"thursday at four pm\"}}]}",
+"scored": true,
+"secs": 2.13,
+"text": "thursday at four pm"
+}
+],
+"e-051": [
+{
+"calls": [
+{
+"args": {
+"title": "piano lesson",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9665,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"piano lesson\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.567,
+"text": "put piano lesson on my calendar"
+},
+{
+"calls": [
+{
+"args": {
+"title": "piano lesson",
+"when": "wednesday at 4pm"
+},
+"conf": 0.9988,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 959,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"piano lesson\", \"when\": \"wednesday at 4pm\"}}]}",
+"scored": true,
+"secs": 2.333,
+"text": "wednesday at 4pm"
+}
+],
+"e-053": [
+{
+"calls": [
+{
+"args": {
+"when": "3 o'clock",
+"which": "all"
+},
+"conf": 0.9828,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"3 o'clock\"}}]}",
+"scored": true,
+"secs": 1.893,
+"text": "move my 3 o'clock to 4"
+}
+],
+"e-054": [
+{
+"calls": [
+{
+"args": {
+"when": "next week",
+"which": "all"
+},
+"conf": 0.9753,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"next week\"}}]}",
+"scored": true,
+"secs": 1.801,
+"text": "can you push my dentist appointment to next week"
+}
+],
+"e-055": [
+{
+"calls": [
+{
+"args": {
+"when": "Thursday",
+"which": "all"
+},
+"conf": 0.9997,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"Thursday\"}}]}",
+"scored": true,
+"secs": 1.777,
+"text": "reschedule lunch with Priya to Thursday"
+}
+],
+"e-056": [
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9791,
+"tool": "reminder_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"reminder_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.451,
+"text": "delete my dentist appointment"
+}
+],
+"e-058": [
+{
+"calls": [
+{
+"args": {
+"what": "pick up Tess from school today at 3pm",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.9494,
+"tool": "reminder"
+}
+],
+"gen_tokens": 42,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"pick up Tess from school today at 3pm\"}}]}",
+"scored": true,
+"secs": 2.76,
+"text": "add pick up Tess from school today at 3pm"
+}
+],
+"e-059": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"eggs"
+],
+"list": "shopping list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"eggs\"]}}]}",
+"scored": true,
+"secs": 1.985,
+"text": "add eggs to my shopping list"
+}
+],
+"e-060": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"milk",
+"bread"
+],
+"list": "grocery list"
+},
+"conf": 0.9973,
+"tool": "list_add"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"grocery list\", \"items\": [\"milk\", \"bread\"]}}]}",
+"scored": true,
+"secs": 2.272,
+"text": "put milk and bread on the grocery list"
+}
+],
+"e-061": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"call the plumber"
+],
+"list": "todo"
+},
+"conf": 0.9999,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"todo\", \"items\": [\"call the plumber\"]}}]}",
+"scored": true,
+"secs": 2.049,
+"text": "add call the plumber to my todo list"
+}
+],
+"e-062": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"sunscreen"
+],
+"list": "packing list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"packing list\", \"items\": [\"sunscreen\"]}}]}",
+"scored": true,
+"secs": 2.081,
+"text": "add sunscreen to the packing list"
+}
+],
+"e-066": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"coffee filters"
+],
+"list": "groceries"
+},
+"conf": 0.9921,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"groceries\", \"items\": [\"coffee filters\"]}}]}",
+"scored": true,
+"secs": 2.118,
+"text": "could you add coffee filters to the groceries"
+}
+],
+"e-067": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"renew passport"
+],
+"list": "to do list"
+},
+"conf": 0.9982,
+"tool": "list_add"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"to do list\", \"items\": [\"renew passport\"]}}]}",
+"scored": true,
+"secs": 2.219,
+"text": "put renew passport on my to do list"
+}
+],
+"e-069": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"chips"
+],
+"list": "shopping list"
+},
+"conf": 0.9993,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"chips\"]}}]}",
+"scored": true,
+"secs": 2.096,
+"text": "throw some chips on the shopping list"
+}
+],
+"e-070": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"two cartons of milk"
+],
+"list": "shopping list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"two cartons of milk\"]}}]}",
+"scored": true,
+"secs": 2.292,
+"text": "add two cartons of milk to my shopping list"
+}
+],
+"e-073": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"swimsuit"
+],
+"list": "packing list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"packing list\", \"items\": [\"swimsuit\"]}}]}",
+"scored": true,
+"secs": 2.169,
+"text": "on the packing list add swimsuit"
+}
+],
+"e-074": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05",
+"which": "all"
+},
+"conf": 0.2683,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.551,
+"text": "add butter to grocerys"
+}
+],
+"e-076": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"eggs"
+],
+"list": "shopping list"
+},
+"conf": 0.9998,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"eggs\"]}}]}",
+"scored": true,
+"secs": 2.027,
+"text": "add eggs to the shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"eggs",
+"cheese"
+],
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 953,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping\", \"items\": [\"eggs\", \"cheese\"]}}]}",
+"scored": true,
+"secs": 2.358,
+"text": "oh and cheese too"
+}
+],
+"e-077": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"batteries"
+],
+"list": "batteries"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"batteries\", \"items\": [\"batteries\"]}}]}",
+"scored": true,
+"secs": 2.175,
+"text": "put batteries on the list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"batteries"
+],
+"list": "shopping"
+},
+"conf": 0.995,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 951,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping\", \"items\": [\"batteries\"]}}]}",
+"scored": true,
+"secs": 2.12,
+"text": "the shopping one"
+}
+],
+"e-078": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"pasta"
+],
+"list": "grocery list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"grocery list\", \"items\": [\"pasta\"]}}]}",
+"scored": true,
+"secs": 2.18,
+"text": "add pasta to the grocery list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"pasta",
+"tomato sauce"
+],
+"list": "grocery"
+},
+"conf": 0.9998,
+"tool": "list_add"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 953,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"grocery\", \"items\": [\"pasta\", \"tomato sauce\"]}}]}",
+"scored": true,
+"secs": 2.431,
+"text": "and also tomato sauce"
+}
+],
+"e-080": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"eggs",
+"cheese",
+"butter"
+],
+"list": "grocery list"
+},
+"conf": 0.9999,
+"tool": "list_add"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"grocery list\", \"items\": [\"eggs\", \"cheese\", \"butter\"]}}]}",
+"scored": false,
+"secs": 2.752,
+"text": "add eggs, cheese and butter to the grocery list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"cheese"
+],
+"list": "groceries"
+},
+"conf": 1.0,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 958,
+"raw": "{\"calls\": [{\"tool\": \"list_remove\", \"args\": {\"list\": \"groceries\", \"items\": [\"cheese\"]}}]}",
+"scored": true,
+"secs": 2.114,
+"text": "remove cheese from the groceries"
+}
+],
+"e-082": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"sunscreen",
+"hat"
+],
+"list": "packing list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"packing list\", \"items\": [\"sunscreen\", \"hat\"]}}]}",
+"scored": false,
+"secs": 2.109,
+"text": "add sunscreen and hat to the packing list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"hat"
+],
+"list": "packing"
+},
+"conf": 0.9999,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 963,
+"raw": "{\"calls\": [{\"tool\": \"list_remove\", \"args\": {\"list\": \"packing\", \"items\": [\"hat\"]}}]}",
+"scored": true,
+"secs": 2.457,
+"text": "i dont need the hat anymore take it off the packing list"
+}
+],
+"e-084": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"apples",
+"pears"
+],
+"list": "shopping list"
+},
+"conf": 0.9931,
+"tool": "list_add"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"apples\", \"pears\"]}}]}",
+"scored": false,
+"secs": 2.203,
+"text": "add apples and pears to the shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"something"
+],
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 958,
+"raw": "{\"calls\": [{\"tool\": \"list_remove\", \"args\": {\"list\": \"shopping\", \"items\": [\"something\"]}}]}",
+"scored": true,
+"secs": 1.996,
+"text": "remove something from my shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"pears"
+],
+"list": "shopping"
+},
+"conf": 0.9945,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 974,
+"raw": "{\"calls\": [{\"tool\": \"list_remove\", \"args\": {\"list\": \"shopping\", \"items\": [\"pears\"]}}]}",
+"scored": true,
+"secs": 1.977,
+"text": "the pears"
+}
+],
+"e-085": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"milk"
+],
+"list": "shopping list"
+},
+"conf": 0.9694,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"milk\"]}}]}",
+"scored": false,
+"secs": 1.943,
+"text": "add milk to the shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"milk"
+],
+"list": "shopping"
+},
+"conf": 0.9999,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 954,
+"raw": "{\"calls\": [{\"tool\": \"list_remove\", \"args\": {\"list\": \"shopping\", \"items\": [\"milk\"]}}]}",
+"scored": true,
+"secs": 2.053,
+"text": "take milk off the list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "shopping"
+},
+"conf": 0.9632,
+"tool": "list_read"
+},
+{
+"args": {
+"items": [
+"milk"
+],
+"list": "shopping"
+},
+"conf": 0.8697,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 46,
+"prompt_tokens": 970,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"shopping\"}}, {\"tool\": \"list_remove\", \"args\": {\"list\": \"shopping\", \"items\": [\"milk\"]}}]}",
+"scored": true,
+"secs": 3.104,
+"text": "the shopping list"
+}
+],
+"e-087": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"eggs",
+"milk"
+],
+"list": "shopping list"
+},
+"conf": 0.9994,
+"tool": "list_add"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"eggs\", \"milk\"]}}]}",
+"scored": false,
+"secs": 2.363,
+"text": "add eggs and milk to my shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "shopping"
+},
+"conf": 0.9999,
+"tool": "list_read"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 957,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"shopping\"}}]}",
+"scored": true,
+"secs": 1.363,
+"text": "what's on my shopping list"
+}
+],
+"e-088": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"call the plumber"
+],
+"list": "todo"
+},
+"conf": 0.9999,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"todo\", \"items\": [\"call the plumber\"]}}]}",
+"scored": false,
+"secs": 1.672,
+"text": "add call the plumber to my todo list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "todo"
+},
+"conf": 0.9997,
+"tool": "list_read"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 956,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"todo\"}}]}",
+"scored": true,
+"secs": 1.388,
+"text": "read me my todo list"
+}
+],
+"e-089": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"eggs",
+"butter"
+],
+"list": "grocery list"
+},
+"conf": 0.9994,
+"tool": "list_add"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"grocery list\", \"items\": [\"eggs\", \"butter\"]}}]}",
+"scored": false,
+"secs": 2.33,
+"text": "add eggs and butter to the grocery list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "grocery"
+},
+"conf": 0.9998,
+"tool": "list_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 960,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"grocery\"}}]}",
+"scored": true,
+"secs": 1.602,
+"text": "did I already put eggs on the grocery list"
+}
+],
+"e-091": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"bread"
+],
+"list": "shopping list"
+},
+"conf": 0.9999,
+"tool": "list_add"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"bread\"]}}]}",
+"scored": false,
+"secs": 1.933,
+"text": "add bread to my shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "shopping"
+},
+"conf": 0.9994,
+"tool": "list_read"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 956,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"shopping\"}}]}",
+"scored": true,
+"secs": 1.443,
+"text": "wuts on my shoping list"
+}
+],
+"e-097": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"sunscreen",
+"swimsuit"
+],
+"list": "packing list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"packing list\", \"items\": [\"sunscreen\", \"swimsuit\"]}}]}",
+"scored": false,
+"secs": 2.317,
+"text": "add sunscreen and swimsuit to the packing list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "packing"
+},
+"conf": 0.9998,
+"tool": "list_clear"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 959,
+"raw": "{\"calls\": [{\"tool\": \"list_clear\", \"args\": {\"list\": \"packing\"}}]}",
+"scored": true,
+"secs": 1.459,
+"text": "could you empty the packing list please"
+}
+],
+"e-098": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"butter",
+"rice"
+],
+"list": "grocery list"
+},
+"conf": 0.9991,
+"tool": "list_add"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"grocery list\", \"items\": [\"butter\", \"rice\"]}}]}",
+"scored": false,
+"secs": 2.212,
+"text": "add butter and rice to the grocery list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "grocery"
+},
+"conf": 0.9999,
+"tool": "list_clear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 954,
+"raw": "{\"calls\": [{\"tool\": \"list_clear\", \"args\": {\"list\": \"grocery\"}}]}",
+"scored": true,
+"secs": 1.5,
+"text": "clear my list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "grocery"
+},
+"conf": 0.9989,
+"tool": "list_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 970,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"grocery\"}}]}",
+"scored": true,
+"secs": 1.517,
+"text": "the grocery list"
+}
+],
+"e-099": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"bread",
+"chips"
+],
+"list": "shopping list"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"bread\", \"chips\"]}}]}",
+"scored": false,
+"secs": 2.165,
+"text": "add bread and chips to my shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"list": "shopping"
+},
+"conf": 0.9996,
+"tool": "list_clear"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 955,
+"raw": "{\"calls\": [{\"tool\": \"list_clear\", \"args\": {\"list\": \"shopping\"}}]}",
+"scored": true,
+"secs": 2.666,
+"text": "clear the shopping list"
+},
+{
+"calls": [
+{
+"args": {
+"items": [
+"bread",
+"chips"
+],
+"list": "shopping"
+},
+"conf": 0.6657,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 972,
+"raw": "{\"calls\": [{\"tool\": \"list_remove\", \"args\": {\"list\": \"shopping\", \"items\": [\"bread\", \"chips\"]}}]}",
+"scored": true,
+"secs": 2.085,
+"text": "yeah all of it"
+}
+],
+"e-100": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"kind": "general"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tuesday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 1.621,
+"text": "what's the weather"
+}
+],
+"e-101": [
+{
+"calls": [
+{
+"args": {
+"day": "today",
+"kind": "umbrella"
+},
+"conf": 0.9998,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"today\", \"kind\": \"umbrella\"}}]}",
+"scored": true,
+"secs": 2.108,
+"text": "do I need an umbrella today"
+}
+],
+"e-102": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"kind": "temperature"
+},
+"conf": 0.9974,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tuesday\", \"kind\": \"temperature\"}}]}",
+"scored": true,
+"secs": 1.524,
+"text": "how cold is it"
+}
+],
+"e-103": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"kind": "rain"
+},
+"conf": 0.9993,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"rain\"}}]}",
+"scored": true,
+"secs": 1.57,
+"text": "is it gonna rain tmrw"
+}
+],
+"e-107": [
+{
+"calls": [
+{
+"args": {
+"day": "saturday",
+"kind": "rain"
+},
+"conf": 0.9993,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"saturday\", \"kind\": \"rain\"}}]}",
+"scored": true,
+"secs": 1.722,
+"text": "could you check if it'll rain on Saturday"
+}
+],
+"e-109": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"kind": "umbrella"
+},
+"conf": 0.9946,
+"tool": "weather"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"umbrella\"}}]}",
+"scored": true,
+"secs": 2.717,
+"text": "should i bring an umbrella tomorrow"
+}
+],
+"e-110": [
+{
+"calls": [
+{
+"args": {
+"day": "thursday",
+"kind": "general"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"thursday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 1.7,
+"text": "how's the weather looking for Thursday"
+}
+],
+"e-113": [
+{
+"calls": [
+{
+"args": {
+"day": "monday",
+"kind": "general"
+},
+"conf": 0.9983,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"monday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 1.628,
+"text": "gimme the forecast for monday"
+}
+],
+"e-114": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"kind": "rain"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tuesday\", \"kind\": \"rain\"}}]}",
+"scored": true,
+"secs": 1.612,
+"text": "is it raining"
+}
+],
+"e-115": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"kind": "snow"
+},
+"conf": 0.9997,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"snow\"}}]}",
+"scored": true,
+"secs": 1.55,
+"text": "any chance of snow tomorrow"
+}
+],
+"e-116": [
+{
+"calls": [
+{
+"args": {
+"day": "friday",
+"kind": "rain"
+},
+"conf": 0.608,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"friday\", \"kind\": \"rain\"}}]}",
+"scored": true,
+"secs": 1.677,
+"text": "do i need a brolly friday"
+}
+],
+"e-117": [
+{
+"calls": [
+{
+"args": {
+"day": "wednesday",
+"kind": "general"
+},
+"conf": 0.9999,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"wednesday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 1.582,
+"text": "what's the weather going to be Wednesday"
+}
+],
+"e-119": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"part": "morning"
+},
+"conf": 0.5964,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.7,
+"text": "whether for tomorrow"
+}
+],
+"e-121": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"kind": "general"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tuesday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 1.53,
+"text": "what's the weather"
+},
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow"
+},
+"conf": 0.9998,
+"tool": "weather"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 951,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\"}}]}",
+"scored": true,
+"secs": 1.389,
+"text": "tomorrow I mean"
+}
+],
+"e-123": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"kind": "temperature"
+},
+"conf": 0.9986,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"temperature\"}}]}",
+"scored": true,
+"secs": 1.691,
+"text": "how cold is it tomorrow"
+},
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"kind": "temperature"
+},
+"conf": 0.9998,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 950,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"temperature\"}}]}",
+"scored": true,
+"secs": 1.691,
+"text": "and friday"
+}
+],
+"e-126": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "pharmacy"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"pharmacy\"}}]}",
+"scored": true,
+"secs": 1.676,
+"text": "where's the nearest pharmacy"
+}
+],
+"e-127": [
+{
+"calls": [
+{
+"args": {
+"kind": "route",
+"what": "airport"
+},
+"conf": 0.9994,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"route\", \"what\": \"airport\"}}]}",
+"scored": true,
+"secs": 1.409,
+"text": "how long to get to the airport"
+}
+],
+"e-128": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "coffee shop"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"coffee shop\"}}]}",
+"scored": true,
+"secs": 1.488,
+"text": "find me a coffee shop"
+}
+],
+"e-131": [
+{
+"calls": [
+{
+"args": {
+"kind": "route",
+"what": "train station"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"route\", \"what\": \"train station\"}}]}",
+"scored": true,
+"secs": 1.66,
+"text": "how do i get to the train station"
+}
+],
+"e-133": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "pharmacy"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"pharmacy\"}}]}",
+"scored": true,
+"secs": 1.719,
+"text": "could you find a pharmacy that's close"
+}
+],
+"e-134": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "mall"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"mall\"}}]}",
+"scored": true,
+"secs": 1.604,
+"text": "how far is the mall"
+}
+],
+"e-135": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "atm"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"atm\"}}]}",
+"scored": true,
+"secs": 1.653,
+"text": "nearst atm pls"
+}
+],
+"e-136": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "hospital"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"hospital\"}}]}",
+"scored": true,
+"secs": 1.678,
+"text": "directions to the hospital"
+}
+],
+"e-137": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "coffee"
+},
+"conf": 0.9999,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"coffee\"}}]}",
+"scored": true,
+"secs": 1.693,
+"text": "I could really use a coffee, is there anywhere close"
+}
+],
+"e-139": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "parking garage"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"parking garage\"}}]}",
+"scored": true,
+"secs": 1.714,
+"text": "find a parking garage near me"
+}
+],
+"e-142": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "pharmacy"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"pharmacy\"}}]}",
+"scored": true,
+"secs": 1.699,
+"text": "where's the nearest pharmacy"
+},
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "pharmacy"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 954,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"pharmacy\"}}]}",
+"scored": true,
+"secs": 1.84,
+"text": "how long to get there"
+}
+],
+"e-144": [
+{
+"calls": [
+{
+"args": {
+"name": "airport_timer"
+},
+"conf": 0.6439,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"name\": \"airport_timer\"}}]}",
+"scored": true,
+"secs": 1.397,
+"text": "how long to the airport"
+},
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "train station"
+},
+"conf": 0.9993,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 954,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"train station\"}}]}",
+"scored": true,
+"secs": 1.753,
+"text": "what about the train station"
+}
+],
+"e-146": [
+{
+"calls": [
+{
+"args": {
+"artist": "jazz",
+"mood": "jazz",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"jazz\", \"mood\": \"jazz\"}}]}",
+"scored": true,
+"secs": 2.122,
+"text": "play some jazz"
+}
+],
+"e-147": [
+{
+"calls": [
+{
+"args": {
+"title": "Rosa Lane",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9105,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"Rosa Lane\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.348,
+"text": "put on Rosa Lane"
+}
+],
+"e-148": [
+{
+"calls": [
+{
+"args": {
+"order": "pause"
+},
+"conf": 0.9996,
+"tool": "music"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"pause\"}}]}",
+"scored": true,
+"secs": 1.205,
+"text": "skip this song"
+}
+],
+"e-150": [
+{
+"calls": [
+{
+"args": {
+"order": "resume"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"resume\"}}]}",
+"scored": true,
+"secs": 1.198,
+"text": "resume the music"
+}
+],
+"e-151": [
+{
+"calls": [
+{
+"args": {
+"order": "previous"
+},
+"conf": 0.9999,
+"tool": "music"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"previous\"}}]}",
+"scored": true,
+"secs": 1.277,
+"text": "go back to the last song"
+}
+],
+"e-152": [
+{
+"calls": [
+{
+"args": {
+"artist": "",
+"mood": "chill",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"\", \"mood\": \"chill\"}}]}",
+"scored": true,
+"secs": 1.926,
+"text": "play somethin chill"
+}
+],
+"e-154": [
+{
+"calls": [
+{
+"args": {
+"artist": "",
+"mood": "relaxing",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"\", \"mood\": \"relaxing\"}}]}",
+"scored": true,
+"secs": 1.988,
+"text": "could you play some relaxing music"
+}
+],
+"e-158": [
+{
+"calls": [
+{
+"args": {
+"order": "previous"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"previous\"}}]}",
+"scored": true,
+"secs": 1.176,
+"text": "play the previous track"
+}
+],
+"e-159": [
+{
+"calls": [
+{
+"args": {
+"artist": "",
+"mood": "upbeat",
+"order": "play"
+},
+"conf": 0.9998,
+"tool": "music"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"\", \"mood\": \"upbeat\"}}]}",
+"scored": true,
+"secs": 1.792,
+"text": "I need something upbeat for my run"
+}
+],
+"e-160": [
+{
+"calls": [
+{
+"args": {
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\"}}]}",
+"scored": true,
+"secs": 1.232,
+"text": "play music"
+}
+],
+"e-161": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete"
+},
+"conf": 0.7697,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 931,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\"}}]}",
+"scored": true,
+"secs": 1.35,
+"text": "skip"
+}
+],
+"e-164": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.9973,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.324,
+"text": "can you unpause"
+}
+],
+"e-165": [
+{
+"calls": [
+{
+"args": {
+"artist": "hip hop",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"hip hop\"}}]}",
+"scored": true,
+"secs": 1.547,
+"text": "play sum hip hop"
+}
+],
+"e-168": [
+{
+"calls": [
+{
+"args": {
+"artist": "jazz",
+"mood": "jazz",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"jazz\", \"mood\": \"jazz\"}}]}",
+"scored": true,
+"secs": 2.023,
+"text": "play some jazz"
+},
+{
+"calls": [
+{
+"args": {
+"artist": "jazz",
+"mood": "jazz",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 948,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"jazz\", \"mood\": \"jazz\"}}]}",
+"scored": true,
+"secs": 2.13,
+"text": "skip this one"
+}
+],
+"e-169": [
+{
+"calls": [
+{
+"args": {
+"order": "pause"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"pause\"}}]}",
+"scored": true,
+"secs": 1.006,
+"text": "pause the music"
+},
+{
+"calls": [
+{
+"args": {
+"artist": "",
+"mood": "",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 949,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"\", \"mood\": \"\"}}]}",
+"scored": true,
+"secs": 1.76,
+"text": "ok play it again"
+}
+],
+"e-171": [
+{
+"calls": [
+{
+"args": {
+"artist": "rock",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"rock\"}}]}",
+"scored": true,
+"secs": 1.437,
+"text": "play some rock"
+},
+{
+"calls": [
+{
+"args": {
+"order": "previous"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 948,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"previous\"}}]}",
+"scored": true,
+"secs": 1.138,
+"text": "go back one"
+}
+],
+"e-172": [
+{
+"calls": [
+{
+"args": {
+"topic": "mount everest"
+},
+"conf": 0.997,
+"tool": "facts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"mount everest\"}}]}",
+"scored": true,
+"secs": 1.218,
+"text": "how tall is mount everest"
+}
+],
+"e-174": [
+{
+"calls": [
+{
+"args": {
+"topic": "Australia"
+},
+"conf": 0.9982,
+"tool": "facts"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"Australia\"}}]}",
+"scored": true,
+"secs": 1.126,
+"text": "what's the capital of australia"
+}
+],
+"e-175": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"kind": "general"
+},
+"conf": 0.7155,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tuesday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 1.695,
+"text": "how far away is the moon"
+}
+],
+"e-176": [
+{
+"calls": [
+{
+"args": {
+"topic": "titanic"
+},
+"conf": 0.9963,
+"tool": "facts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"titanic\"}}]}",
+"scored": true,
+"secs": 1.413,
+"text": "when did the titanic sink"
+}
+],
+"e-177": [
+{
+"calls": [
+{
+"args": {
+"topic": "human body bones"
+},
+"conf": 0.9964,
+"tool": "facts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"human body bones\"}}]}",
+"scored": true,
+"secs": 1.312,
+"text": "how many bones are in the human body"
+}
+],
+"e-179": [
+{
+"calls": [
+{
+"args": {
+"topic": "speed of light"
+},
+"conf": 0.998,
+"tool": "facts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"speed of light\"}}]}",
+"scored": true,
+"secs": 1.284,
+"text": "whats the speed of light"
+}
+],
+"e-180": [
+{
+"calls": [
+{
+"args": {
+"topic": "pacific ocean depth"
+},
+"conf": 0.997,
+"tool": "facts"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"pacific ocean depth\"}}]}",
+"scored": true,
+"secs": 1.302,
+"text": "how deep is the pacific ocean"
+}
+],
+"e-182": [
+{
+"calls": [
+{
+"args": {
+"topic": "telephone inventor"
+},
+"conf": 0.9946,
+"tool": "facts"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"telephone inventor\"}}]}",
+"scored": true,
+"secs": 1.218,
+"text": "could you tell me who invented the telephone"
+}
+],
+"e-183": [
+{
+"calls": [
+{
+"args": {
+"topic": "cats"
+},
+"conf": 0.9968,
+"tool": "facts"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"cats\"}}]}",
+"scored": true,
+"secs": 1.319,
+"text": "how long do cats usually live"
+}
+],
+"e-187": [
+{
+"calls": [
+{
+"args": {
+"topic": "boiling point of water"
+},
+"conf": 0.9993,
+"tool": "facts"
+}
+],
+"gen_tokens": 24,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"boiling point of water\"}}]}",
+"scored": true,
+"secs": 1.481,
+"text": "what's the boiling point of water"
+}
+],
+"e-189": [
+{
+"calls": [
+{
+"args": {
+"topic": "Hamlet"
+},
+"conf": 0.9929,
+"tool": "facts"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"Hamlet\"}}]}",
+"scored": true,
+"secs": 1.302,
+"text": "who wrote hamlet"
+},
+{
+"calls": [
+{
+"args": {
+"topic": "Hamlet"
+},
+"conf": 0.9998,
+"tool": "facts"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 951,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"Hamlet\"}}]}",
+"scored": true,
+"secs": 1.293,
+"text": "when was it written"
+}
+],
+"e-190": [
+{
+"calls": [
+{
+"args": {
+"topic": "capital of canada"
+},
+"conf": 0.9987,
+"tool": "facts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"capital of canada\"}}]}",
+"scored": true,
+"secs": 1.247,
+"text": "what's the capital of canada"
+},
+{
+"calls": [
+{
+"args": {
+"topic": "brazil"
+},
+"conf": 0.9974,
+"tool": "facts"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 952,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"brazil\"}}]}",
+"scored": true,
+"secs": 1.265,
+"text": "how about brazil"
+}
+],
+"e-194": [
+{
+"calls": [
+{
+"args": {
+"body": "",
+"kind": "facetime",
+"to": "Leo"
+},
+"conf": 0.9978,
+"tool": "compose"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"facetime\", \"to\": \"Leo\", \"body\": \"\"}}]}",
+"scored": true,
+"secs": 1.715,
+"text": "facetime Leo"
+}
+],
+"e-197": [
+{
+"calls": [
+{
+"args": {
+"what": "10",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.7757,
+"tool": "reminder"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"10\"}}]}",
+"scored": true,
+"secs": 1.975,
+"text": "tell Jo I'll be there in 10"
+}
+],
+"e-200": [
+{
+"calls": [
+{
+"args": {
+"body": "I'm outside",
+"kind": "call",
+"to": "555 867 0199"
+},
+"conf": 0.9997,
+"tool": "compose"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"555 867 0199\", \"body\": \"I'm outside\"}}]}",
+"scored": true,
+"secs": 2.347,
+"text": "text 555 867 0199 saying I'm outside"
+}
+],
+"e-202": [
+{
+"calls": [
+{
+"args": {
+"kind": "call",
+"to": "Nina"
+},
+"conf": 0.9991,
+"tool": "compose"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"Nina\"}}]}",
+"scored": true,
+"secs": 2.041,
+"text": "can you call Nina for me"
+}
+],
+"e-204": [
+{
+"calls": [
+{
+"args": {
+"body": "",
+"kind": "facetime",
+"to": "grandma"
+},
+"conf": 0.9991,
+"tool": "compose"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"facetime\", \"to\": \"grandma\", \"body\": \"\"}}]}",
+"scored": true,
+"secs": 2.114,
+"text": "facetime grandma"
+}
+],
+"e-205": [
+{
+"calls": [
+{
+"args": {
+"body": "",
+"kind": "call",
+"to": "dad"
+},
+"conf": 0.9996,
+"tool": "compose"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"dad\", \"body\": \"\"}}]}",
+"scored": true,
+"secs": 1.866,
+"text": "call dad"
+}
+],
+"e-206": [
+{
+"calls": [
+{
+"args": {
+"body": "the meeting moved to four",
+"kind": "message",
+"to": "Ken"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 36,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Ken\", \"body\": \"the meeting moved to four\"}}]}",
+"scored": true,
+"secs": 2.326,
+"text": "send Ken a text saying the meeting moved to four"
+}
+],
+"e-207": [
+{
+"calls": [
+{
+"args": {
+"body": "I'm on my way",
+"kind": "message",
+"to": "Rosa"
+},
+"conf": 0.9993,
+"tool": "compose"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Rosa\", \"body\": \"I'm on my way\"}}]}",
+"scored": true,
+"secs": 2.379,
+"text": "let Rosa know I'm on my way"
+}
+],
+"e-208": [
+{
+"calls": [
+{
+"args": {
+"body": "ok sounds good",
+"kind": "message",
+"to": "alex"
+},
+"conf": 0.9973,
+"tool": "compose"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"alex\", \"body\": \"ok sounds good\"}}]}",
+"scored": true,
+"secs": 2.141,
+"text": "txt alex ok sounds good"
+}
+],
+"e-209": [
+{
+"calls": [
+{
+"args": {
+"body": "Thank you for the flowers",
+"kind": "message",
+"to": "Tess"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Tess\", \"body\": \"Thank you for the flowers\"}}]}",
+"scored": true,
+"secs": 2.259,
+"text": "could you please send a message to Tess saying thank you for the flowers"
+}
+],
+"e-210": [
+{
+"calls": [
+{
+"args": {
+"kind": "call",
+"to": "Omar"
+},
+"conf": 0.8408,
+"tool": "compose"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"Omar\"}}]}",
+"scored": true,
+"secs": 1.733,
+"text": "ring Omar"
+}
+],
+"e-211": [
+{
+"calls": [
+{
+"args": {
+"body": "video call",
+"kind": "call",
+"to": "Priya"
+},
+"conf": 0.9999,
+"tool": "compose"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"Priya\", \"body\": \"video call\"}}]}",
+"scored": true,
+"secs": 1.955,
+"text": "video call Priya"
+}
+],
+"e-213": [
+{
+"calls": [
+{
+"args": {
+"kind": "call",
+"to": "41522223333"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"41522223333\"}}]}",
+"scored": true,
+"secs": 1.874,
+"text": "call the number four one five two two two three three three three"
+}
+],
+"e-214": [
+{
+"calls": [
+{
+"args": {
+"body": "Congratulations on your new job!",
+"kind": "message",
+"to": "dana"
+},
+"conf": 0.9996,
+"tool": "compose"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"dana\", \"body\": \"Congratulations on your new job!\"}}]}",
+"scored": true,
+"secs": 2.385,
+"text": "tell dana congrats on the new job"
+}
+],
+"e-215": [
+{
+"calls": [
+{
+"args": {
+"kind": "message",
+"to": "Sam"
+},
+"conf": 0.9999,
+"tool": "compose"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\"}}]}",
+"scored": true,
+"secs": 1.646,
+"text": "message Sam"
+}
+],
+"e-216": [
+{
+"calls": [
+{
+"args": {
+"kind": "message",
+"to": "Sam"
+},
+"conf": 0.8964,
+"tool": "compose"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\"}}]}",
+"scored": true,
+"secs": 1.63,
+"text": "text Sam"
+},
+{
+"calls": [
+{
+"args": {
+"body": "I'm running late",
+"kind": "message",
+"to": "Sam"
+},
+"conf": 0.9974,
+"tool": "compose"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 953,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\", \"body\": \"I'm running late\"}}]}",
+"scored": true,
+"secs": 2.324,
+"text": "tell them I'm running late"
+}
+],
+"e-219": [
+{
+"calls": [
+{
+"args": {
+"kind": "message",
+"to": "Priya"
+},
+"conf": 0.9405,
+"tool": "compose"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Priya\"}}]}",
+"scored": true,
+"secs": 1.677,
+"text": "text Priya"
+},
+{
+"calls": [
+{
+"args": {
+"body": "I'll be there at three",
+"kind": "message",
+"to": "Priya"
+},
+"conf": 0.9871,
+"tool": "compose"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 956,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Priya\", \"body\": \"I'll be there at three\"}}]}",
+"scored": true,
+"secs": 2.444,
+"text": "say I'll be there at three"
+}
+],
+"e-220": [
+{
+"calls": [
+{
+"args": {
+"body": "text",
+"kind": "message",
+"to": "Alex"
+},
+"conf": 0.9655,
+"tool": "compose"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Alex\", \"body\": \"text\"}}]}",
+"scored": true,
+"secs": 1.84,
+"text": "text Alex"
+},
+{
+"calls": [
+{
+"args": {
+"body": "text Alex",
+"kind": "message",
+"to": "Alex"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 949,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Alex\", \"body\": \"text Alex\"}}]}",
+"scored": true,
+"secs": 2.006,
+"text": "never mind"
+}
+],
+"e-221": [
+{
+"calls": [
+{
+"args": {
+"kind": "facetime",
+"to": "person"
+},
+"conf": 0.9216,
+"tool": "compose"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"facetime\", \"to\": \"person\"}}]}",
+"scored": true,
+"secs": 1.729,
+"text": "facetime"
+},
+{
+"calls": [
+{
+"args": {
+"body": "",
+"kind": "facetime",
+"to": "Leo"
+},
+"conf": 0.9999,
+"tool": "compose"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 949,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"facetime\", \"to\": \"Leo\", \"body\": \"\"}}]}",
+"scored": true,
+"secs": 2.069,
+"text": "Leo"
+}
+],
+"e-223": [
+{
+"calls": [
+{
+"args": {
+"body": "call me back",
+"kind": "message",
+"to": "555"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"555\", \"body\": \"call me back\"}}]}",
+"scored": true,
+"secs": 2.146,
+"text": "send a text to five five five three four three two saying call me back"
+}
+],
+"e-talk-001": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"hour": "12",
+"part": "morning"
+},
+"conf": 0.6974,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"morning\", \"hour\": \"12\"}}]}",
+"scored": true,
+"secs": 2.003,
+"text": "my calendar is a disaster this week"
+}
+],
+"e-talk-002": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"kind": "general"
+},
+"conf": 0.7066,
+"tool": "weather"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tuesday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 1.593,
+"text": "the weather has been so weird lately"
+}
+],
+"e-talk-004": [
+{
+"calls": [
+{
+"args": {
+"artist": "college",
+"mood": "reminds",
+"order": "play"
+},
+"conf": 0.99,
+"tool": "music"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"college\", \"mood\": \"reminds\"}}]}",
+"scored": true,
+"secs": 2.002,
+"text": "this song reminds me of college"
+}
+],
+"e-talk-006": [
+{
+"calls": [
+{
+"args": {
+"name": "Call Time 1"
+},
+"conf": 0.9163,
+"tool": "timer"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"name\": \"Call Time 1\"}}]}",
+"scored": true,
+"secs": 1.575,
+"text": "I was on a call for three hours"
+}
+],
+"e-talk-008": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "coffee place"
+},
+"conf": 0.999,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"coffee place\"}}]}",
+"scored": true,
+"secs": 1.675,
+"text": "I love that coffee place near work"
+}
+],
+"e-talk-009": [
+{
+"calls": [
+{
+"args": {
+"reason": "off_topic"
+},
+"conf": 0.8724,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"off_topic\"}}]}",
+"scored": true,
+"secs": 1.438,
+"text": "ugh mondays am i right"
+}
+],
+"e-talk-012": [
+{
+"calls": [
+{
+"args": {
+"reason": "unsupported"
+},
+"conf": 0.6503,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"unsupported\"}}]}",
+"scored": true,
+"secs": 1.271,
+"text": "the airport was a nightmare last time i flew"
+}
+],
+"e-talk-013": [
+{
+"calls": [
+{
+"args": {
+"what": "what is set",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.7611,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"what is set\"}}]}",
+"scored": true,
+"secs": 2.402,
+"text": "i read pride and prejudice in high school and kinda hated it"
+}
+],
+"e-talk-016": [
+{
+"calls": [
+{
+"args": {},
+"conf": 0.7581,
+"tool": "reminder_list"
+}
+],
+"gen_tokens": 17,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}]}",
+"scored": true,
+"secs": 1.166,
+"text": "I've had way too many meetings on my calendar this month"
+}
+],
+"e-talk-017": [
+{
+"calls": [
+{
+"args": {
+"what": "grocery shopping",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.8515,
+"tool": "reminder"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"grocery shopping\"}}]}",
+"scored": true,
+"secs": 2.099,
+"text": "grocery shopping is my least favorite chore"
+}
+],
+"e-talk-020": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.7223,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.38,
+"text": "jazz always makes me feel kinda fancy"
+}
+],
+"e-talk-021": [
+{
+"calls": [
+{
+"args": {
+"what": "the guy at the pharmacy knows me by name",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5298,
+"tool": "reminder"
+}
+],
+"gen_tokens": 45,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"the guy at the pharmacy knows me by name\"}}]}",
+"scored": true,
+"secs": 2.752,
+"text": "i think the guy at the pharmacy knows me by name now"
+}
+],
+"e-talk-022": [
+{
+"calls": [
+{
+"args": {
+"what": "my packing",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.8261,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"my packing\"}}]}",
+"scored": true,
+"secs": 1.894,
+"text": "my packing is always so last minute"
+}
+],
+"e-talk-024": [
+{
+"calls": [
+{
+"args": {
+"list": "everything"
+},
+"conf": 0.2735,
+"tool": "list_clear"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_clear\", \"args\": {\"list\": \"everything\"}}]}",
+"scored": true,
+"secs": 1.089,
+"text": "im so tired of making lists for everything"
+}
+],
+"e-talk-026": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "gas station"
+},
+"conf": 0.9183,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"gas station\"}}]}",
+"scored": true,
+"secs": 1.441,
+"text": "that new gas station by my place is huge"
+}
+],
+"e-talk-027": [
+{
+"calls": [
+{
+"args": {
+"what": "documentary about mount everest",
+"when": "last night"
+},
+"conf": 0.653,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"last night\", \"what\": \"documentary about mount everest\"}}]}",
+"scored": true,
+"secs": 1.903,
+"text": "i watched a documentary about mount everest last night it was intense"
+}
+],
+"e-talk-028": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.8276,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.408,
+"text": "my dentist is actually really nice"
+}
+],
+"e-talk-029": [
+{
+"calls": [
+{
+"args": {
+"what": "traffic on the way home was brutal",
+"when": "yesterday"
+},
+"conf": 0.6026,
+"tool": "reminder"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"yesterday\", \"what\": \"traffic on the way home was brutal\"}}]}",
+"scored": true,
+"secs": 2.109,
+"text": "traffic on the way home was brutal yesterday"
+}
+],
+"e-talk-030": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete",
+"tool": "reminder"
+},
+"conf": 0.826,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"reminder\"}}]}",
+"scored": true,
+"secs": 1.905,
+"text": "i just got out of a really long meeting"
+}
+],
+"e-talk-033": [
+{
+"calls": [
+{
+"args": {
+"title": "Summer Weather",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5167,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"Summer Weather\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.339,
+"text": "i miss summer weather so much"
+}
+],
+"e-talk-035": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.996,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.396,
+"text": "wats up lol im just bored"
+}
+],
+"e-talk-038": [
+{
+"calls": [
+{
+"args": {
+"title": "cold mornings",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.7077,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"cold mornings\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.231,
+"text": "i honestly love cold mornings"
+}
+],
+"e-talk-040": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "bakery downtown"
+},
+"conf": 0.9993,
+"tool": "places"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"bakery downtown\"}}]}",
+"scored": true,
+"secs": 1.554,
+"text": "rosa says the bakery downtown is the best one"
+}
+],
+"e-talk-041": [
+{
+"calls": [
+{
+"args": {
+"body": "I spent my whole lunch break on the phone with the bank",
+"kind": "call",
+"to": "bank"
+},
+"conf": 0.9683,
+"tool": "compose"
+}
+],
+"gen_tokens": 43,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"bank\", \"body\": \"I spent my whole lunch break on the phone with the bank\"}}]}",
+"scored": true,
+"secs": 2.467,
+"text": "i spent my whole lunch break on the phone with the bank"
+}
+],
+"e-talk-044": [
+{
+"calls": [
+{
+"args": {
+"list": "todo_list"
+},
+"conf": 0.9717,
+"tool": "list_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"todo_list\"}}]}",
+"scored": true,
+"secs": 1.338,
+"text": "my todo list from last month still isnt done lol"
+}
+],
+"e-talk-045": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete"
+},
+"conf": 0.9954,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\"}}]}",
+"scored": true,
+"secs": 1.318,
+"text": "sams going thru a lot rn"
+}
+],
+"e-talk-046": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete"
+},
+"conf": 0.9994,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\"}}]}",
+"scored": true,
+"secs": 1.307,
+"text": "thank you youre really sweet"
+}
+],
+"e-talk-047": [
+{
+"calls": [
+{
+"args": {
+"topic": "dreams"
+},
+"conf": 0.8673,
+"tool": "facts"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"dreams\"}}]}",
+"scored": true,
+"secs": 1.238,
+"text": "i had the weirdest dream about a snowstorm"
+}
+],
+"e-talk-048": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.945,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.387,
+"text": "kens band is actually pretty good"
+}
+],
+"e-talk-049": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.9707,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.432,
+"text": "tbh i just like talking to you"
+}
+],
+"e-talk-050": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"hour": "7",
+"part": "evening"
+},
+"conf": 0.5828,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"evening\", \"hour\": \"7\"}}]}",
+"scored": true,
+"secs": 2.232,
+"text": "the moon looked so big last night"
+}
+],
+"t-001": [
+{
+"calls": [
+{
+"args": {
+"what": "call the dentist",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"call the dentist\"}}]}",
+"scored": true,
+"secs": 2.426,
+"text": "remind me at 3 to call the dentist"
+}
+],
+"t-002": [
+{
+"calls": [
+{
+"args": {
+"what": "move the car",
+"when": "4:30"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"4:30\", \"what\": \"move the car\"}}]}",
+"scored": true,
+"secs": 2.013,
+"text": "remind me at 4:30 to move the car"
+}
+],
+"t-003": [
+{
+"calls": [
+{
+"args": {
+"what": "email Dana",
+"when": "tomorrow at 9am"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow at 9am\", \"what\": \"email Dana\"}}]}",
+"scored": true,
+"secs": 2.013,
+"text": "remind me tomorrow at 9am to email Dana"
+}
+],
+"t-004": [
+{
+"calls": [
+{
+"args": {
+"what": "check the oven",
+"when": "in 20 minutes"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in 20 minutes\", \"what\": \"check the oven\"}}]}",
+"scored": true,
+"secs": 1.813,
+"text": "remind me in 20 minutes to check the oven"
+}
+],
+"t-005": [
+{
+"calls": [
+{
+"args": {
+"what": "take my pills",
+"when": "tonight"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"take my pills\"}}]}",
+"scored": true,
+"secs": 1.715,
+"text": "remind me tonight at 8 to take my pills"
+}
+],
+"t-007": [
+{
+"calls": [
+{
+"args": {
+"what": "call Sam back",
+"when": "in an hour"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in an hour\", \"what\": \"call Sam back\"}}]}",
+"scored": true,
+"secs": 1.891,
+"text": "remind me in an hour to call Sam back"
+}
+],
+"t-008": [
+{
+"calls": [
+{
+"args": {
+"what": "pick up the dry cleaning",
+"when": "5pm"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"5pm\", \"what\": \"pick up the dry cleaning\"}}]}",
+"scored": true,
+"secs": 1.939,
+"text": "remind me at 5pm to pick up the dry cleaning"
+}
+],
+"t-009": [
+{
+"calls": [
+{
+"args": {
+"what": "renew my passport",
+"when": "Thursday"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Thursday\", \"what\": \"renew my passport\"}}]}",
+"scored": true,
+"secs": 1.926,
+"text": "set a reminder for Thursday at 2pm to renew my passport"
+}
+],
+"t-010": [
+{
+"calls": [
+{
+"args": {
+"what": "take the laundry out",
+"when": "2 hours"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"2 hours\", \"what\": \"take the laundry out\"}}]}",
+"scored": true,
+"secs": 1.925,
+"text": "remind me in 2 hours to take the laundry out"
+}
+],
+"t-012": [
+{
+"calls": [
+{
+"args": {
+"what": "lock the back door",
+"when": "tonight"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"lock the back door\"}}]}",
+"scored": true,
+"secs": 1.823,
+"text": "remind me at 9:15 tonight to lock the back door"
+}
+],
+"t-014": [
+{
+"calls": [
+{
+"args": {
+"what": "water the plants",
+"when": "Sunday"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Sunday\", \"what\": \"water the plants\"}}]}",
+"scored": true,
+"secs": 1.681,
+"text": "remind me Sunday at 10am to water the plants"
+}
+],
+"t-015": [
+{
+"calls": [
+{
+"args": {
+"what": "feed the cat",
+"when": "in 45 minutes"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in 45 minutes\", \"what\": \"feed the cat\"}}]}",
+"scored": true,
+"secs": 1.791,
+"text": "remind me in 45 minutes to feed the cat"
+}
+],
+"t-016": [
+{
+"calls": [
+{
+"args": {
+"what": "call the bank",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"call the bank\"}}]}",
+"scored": true,
+"secs": 2.23,
+"text": "remind me at two thirty to call the bank"
+}
+],
+"t-019": [
+{
+"calls": [
+{
+"args": {
+"what": "send the invoice",
+"when": "tommorow"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tommorow\", \"what\": \"send the invoice\"}}]}",
+"scored": true,
+"secs": 1.863,
+"text": "remind me tmrw at nine am to send the invoice"
+}
+],
+"t-021": [
+{
+"calls": [
+{
+"args": {
+"what": "text Jo at 4:15",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 43,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"text Jo at 4:15\"}}]}",
+"scored": true,
+"secs": 2.574,
+"text": "remind me at four fifteen to text Jo"
+}
+],
+"t-022": [
+{
+"calls": [
+{
+"args": {
+"what": "call the plumber",
+"when": "friday at eight thirty am"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"friday at eight thirty am\", \"what\": \"call the plumber\"}}]}",
+"scored": true,
+"secs": 1.948,
+"text": "remind me friday at eight thirty am to call the plumber"
+}
+],
+"t-023": [
+{
+"calls": [
+{
+"args": {
+"what": "pick up Leo",
+"when": "tomorrow morning"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow morning\", \"what\": \"pick up Leo\"}}]}",
+"scored": true,
+"secs": 1.775,
+"text": "remind me tomorrow morning at ten to pick up Leo"
+}
+],
+"t-024": [
+{
+"calls": [
+{
+"args": {
+"what": "to check on the bread",
+"when": "in an hour and a half"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in an hour and a half\", \"what\": \"to check on the bread\"}}]}",
+"scored": true,
+"secs": 2.104,
+"text": "remind me in an hour and a half to check on the bread"
+}
+],
+"t-026": [
+{
+"calls": [
+{
+"args": {
+"what": "go to yoga",
+"when": "wednesday at five pm"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"wednesday at five pm\", \"what\": \"go to yoga\"}}]}",
+"scored": true,
+"secs": 1.898,
+"text": "remind me wednesday at five pm to go to yoga"
+}
+],
+"t-028": [
+{
+"calls": [
+{
+"args": {
+"what": "stretch",
+"when": "in thirty minutes"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in thirty minutes\", \"what\": \"stretch\"}}]}",
+"scored": true,
+"secs": 1.732,
+"text": "remind me in thirty minutes to stretch"
+}
+],
+"t-029": [
+{
+"calls": [
+{
+"args": {
+"what": "charge my watch",
+"when": "tonight at nine"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight at nine\", \"what\": \"charge my watch\"}}]}",
+"scored": true,
+"secs": 1.833,
+"text": "remind me tonight at nine to charge my watch"
+}
+],
+"t-031": [
+{
+"calls": [
+{
+"args": {
+"what": "prep lunches",
+"when": "sunday"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"sunday\", \"what\": \"prep lunches\"}}]}",
+"scored": true,
+"secs": 1.672,
+"text": "remind me sunday at four in the afternoon to prep lunches"
+}
+],
+"t-032": [
+{
+"calls": [
+{
+"args": {
+"what": "grab milk",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"grab milk\"}}]}",
+"scored": true,
+"secs": 2.244,
+"text": "remnd me at 4 to grab milk"
+}
+],
+"t-035": [
+{
+"calls": [
+{
+"args": {
+"what": "take the chicken out",
+"when": "15 min"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"15 min\", \"what\": \"take the chicken out\"}}]}",
+"scored": true,
+"secs": 1.946,
+"text": "remidn me in 15 min to take the chicken out"
+}
+],
+"t-037": [
+{
+"calls": [
+{
+"args": {
+"what": "reminder 2moro 9am dentist",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 45,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"reminder 2moro 9am dentist\"}}]}",
+"scored": true,
+"secs": 2.759,
+"text": "reminder 2moro 9am dentist"
+}
+],
+"t-038": [
+{
+"calls": [
+{
+"args": {
+"what": "call Nina",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9998,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"call Nina\"}}]}",
+"scored": true,
+"secs": 2.17,
+"text": "remind me at 2 to cal Nina"
+}
+],
+"t-040": [
+{
+"calls": [
+{
+"args": {
+"what": "turn off the stove",
+"when": "5 mins"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"5 mins\", \"what\": \"turn off the stove\"}}]}",
+"scored": true,
+"secs": 1.949,
+"text": "pls remnd me in 5 mins to turn off the stove"
+}
+],
+"t-042": [
+{
+"calls": [
+{
+"args": {
+"what": "take my meds",
+"when": "tonite"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonite\", \"what\": \"take my meds\"}}]}",
+"scored": true,
+"secs": 1.887,
+"text": "remind me tonite at 10 to take my meds"
+}
+],
+"t-045": [
+{
+"calls": [
+{
+"args": {
+"what": "take the bins out",
+"when": "tonight"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"take the bins out\"}}]}",
+"scored": true,
+"secs": 2.041,
+"text": "don't let me forget to take the bins out tonight at 9"
+}
+],
+"t-047": [
+{
+"calls": [
+{
+"args": {
+"what": "check the washing machine",
+"when": "in 25 minutes"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in 25 minutes\", \"what\": \"check the washing machine\"}}]}",
+"scored": true,
+"secs": 2.159,
+"text": "would you mind reminding me in 25 minutes to check the washing machine"
+}
+],
+"t-049": [
+{
+"calls": [
+{
+"args": {
+"what": "pick up prescription",
+"when": "5pm"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 946,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"5pm\", \"what\": \"pick up prescription\"}}]}",
+"scored": true,
+"secs": 1.922,
+"text": "I have to pick up my prescription at 5pm, can you remind me"
+}
+],
+"t-051": [
+{
+"calls": [
+{
+"args": {
+"what": "back up my laptop",
+"when": "tonight"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"back up my laptop\"}}]}",
+"scored": true,
+"secs": 1.919,
+"text": "make sure I don't forget to back up my laptop tonight at 8"
+}
+],
+"t-052": [
+{
+"calls": [
+{
+"args": {
+"what": "drink some water",
+"when": "in an hour"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in an hour\", \"what\": \"drink some water\"}}]}",
+"scored": true,
+"secs": 2.008,
+"text": "hey could you give me a nudge in an hour to drink some water"
+}
+],
+"t-054": [
+{
+"calls": [
+{
+"args": {
+"what": "return the library books",
+"when": "Saturday"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Saturday\", \"what\": \"return the library books\"}}]}",
+"scored": true,
+"secs": 1.907,
+"text": "can you please remind me Saturday at 10am to return the library books"
+}
+],
+"t-056": [
+{
+"calls": [
+{
+"args": {
+"what": "leave for the station",
+"when": "4:45"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 947,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"4:45\", \"what\": \"leave for the station\"}}]}",
+"scored": true,
+"secs": 2.039,
+"text": "would it be possible to remind me at 4:45 to leave for the station"
+}
+],
+"t-058": [
+{
+"calls": [
+{
+"args": {
+"what": "call Maya",
+"when": "Wednesday"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Wednesday\", \"what\": \"call Maya\"}}]}",
+"scored": true,
+"secs": 1.772,
+"text": "could you remind me Wednesday at 6pm to call Maya"
+}
+],
+"t-059": [
+{
+"calls": [
+{
+"args": {
+"what": "water the plants",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"water the plants\"}}]}",
+"scored": true,
+"secs": 2.209,
+"text": "remind me to water the plants"
+},
+{
+"calls": [
+{
+"args": {
+"what": "water the plants"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 957,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"what\": \"water the plants\"}}]}",
+"scored": true,
+"secs": 1.527,
+"text": "at 5pm"
+}
+],
+"t-061": [
+{
+"calls": [
+{
+"args": {
+"what": "defrost the chicken",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 36,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"defrost the chicken\"}}]}",
+"scored": true,
+"secs": 2.335,
+"text": "remind me to defrost the chicken"
+},
+{
+"calls": [
+{
+"args": {
+"what": "defrost the chicken",
+"when": "in 40 minutes"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 958,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in 40 minutes\", \"what\": \"defrost the chicken\"}}]}",
+"scored": true,
+"secs": 2.17,
+"text": "in 40 minutes"
+}
+],
+"t-062": [
+{
+"calls": [
+{
+"args": {
+"what": "call the garage",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"call the garage\"}}]}",
+"scored": true,
+"secs": 2.444,
+"text": "I need a reminder to call the garage"
+},
+{
+"calls": [
+{
+"args": {
+"what": "call the garage",
+"when": "Thursday at 9am"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 960,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Thursday at 9am\", \"what\": \"call the garage\"}}]}",
+"scored": true,
+"secs": 2.079,
+"text": "uh Thursday at 9am"
+}
+],
+"t-063": [
+{
+"calls": [
+{
+"args": {
+"what": "send the photos to Priya",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"send the photos to Priya\"}}]}",
+"scored": true,
+"secs": 2.346,
+"text": "remind me to send the photos to Priya"
+},
+{
+"calls": [
+{
+"args": {
+"what": "send the photos to Priya",
+"when": "tonight"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 961,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"send the photos to Priya\"}}]}",
+"scored": true,
+"secs": 1.976,
+"text": "tonight at 9"
+}
+],
+"t-065": [
+{
+"calls": [
+{
+"args": {
+"what": "take out the recycling",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 36,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"take out the recycling\"}}]}",
+"scored": true,
+"secs": 2.194,
+"text": "remind me to take out the recycling"
+},
+{
+"calls": [
+{
+"args": {
+"what": "take out the recycling",
+"when": "half past three"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 957,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"half past three\", \"what\": \"take out the recycling\"}}]}",
+"scored": true,
+"secs": 2.104,
+"text": "half past three"
+}
+],
+"t-070": [
+{
+"calls": [
+{
+"args": {
+"what": "book the restaurant",
+"when": "Friday at 6"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Friday at 6\", \"what\": \"book the restaurant\"}}]}",
+"scored": true,
+"secs": 2.024,
+"text": "remind me Friday at 6 to book the restaurant"
+}
+],
+"t-071": [
+{
+"calls": [
+{
+"args": {},
+"conf": 1.0,
+"tool": "reminder_list"
+}
+],
+"gen_tokens": 17,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}]}",
+"scored": true,
+"secs": 1.087,
+"text": "what reminders do I have"
+}
+],
+"t-072": [
+{
+"calls": [
+{
+"args": {},
+"conf": 0.9978,
+"tool": "reminder_list"
+}
+],
+"gen_tokens": 17,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}]}",
+"scored": true,
+"secs": 1.092,
+"text": "whats on my reminder list"
+}
+],
+"t-073": [
+{
+"calls": [
+{
+"args": {},
+"conf": 1.0,
+"tool": "reminder_list"
+}
+],
+"gen_tokens": 17,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}]}",
+"scored": true,
+"secs": 1.083,
+"text": "do i have any remindrs set"
+}
+],
+"t-074": [
+{
+"calls": [
+{
+"args": {},
+"conf": 1.0,
+"tool": "reminder_list"
+}
+],
+"gen_tokens": 17,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}]}",
+"scored": true,
+"secs": 1.141,
+"text": "can you tell me what reminders I've got set"
+}
+],
+"t-080": [
+{
+"calls": [
+{
+"args": {
+"what": "email Dana",
+"when": "tomorrow at 9am"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 32,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow at 9am\", \"what\": \"email Dana\"}}]}",
+"scored": false,
+"secs": 1.879,
+"text": "remind me tomorrow at 9am to email Dana"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9919,
+"tool": "reminder_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 986,
+"raw": "{\"calls\": [{\"tool\": \"reminder_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.716,
+"text": "actually never mind that reminder"
+}
+],
+"t-081": [
+{
+"calls": [
+{
+"args": {
+"what": "call the dentist",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"call the dentist\"}}]}",
+"scored": false,
+"secs": 2.35,
+"text": "remind me at 3 to call the dentist"
+},
+{
+"calls": [
+{
+"args": {
+"what": "call Omar",
+"when": "5pm"
+},
+"conf": 0.9999,
+"tool": "reminder"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 966,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"5pm\", \"what\": \"call Omar\"}}]}",
+"scored": false,
+"secs": 1.787,
+"text": "remind me at 5pm to call Omar"
+},
+{
+"calls": [
+{
+"args": {
+"what": "pay rent",
+"when": "Friday at 10am"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 1017,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Friday at 10am\", \"what\": \"pay rent\"}}]}",
+"scored": false,
+"secs": 2.41,
+"text": "remind me Friday at 10am to pay rent"
+},
+{
+"calls": [
+{
+"args": {},
+"conf": 0.5746,
+"tool": "reminder_list"
+},
+{
+"args": {
+"which": "all"
+},
+"conf": 0.8585,
+"tool": "reminder_cancel"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 1063,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}, {\"tool\": \"reminder_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 2.631,
+"text": "clear all my reminders"
+}
+],
+"t-082": [
+{
+"calls": [
+{
+"args": {
+"what": "call Omar",
+"when": "5pm"
+},
+"conf": 0.9998,
+"tool": "reminder"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"5pm\", \"what\": \"call Omar\"}}]}",
+"scored": false,
+"secs": 1.835,
+"text": "remind me at 5pm to call Omar"
+},
+{
+"calls": [
+{
+"args": {
+"what": "pay rent",
+"when": "Friday at 10am"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 991,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Friday at 10am\", \"what\": \"pay rent\"}}]}",
+"scored": false,
+"secs": 2.491,
+"text": "remind me Friday at 10am to pay rent"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9977,
+"tool": "reminder_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 1043,
+"raw": "{\"calls\": [{\"tool\": \"reminder_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.896,
+"text": "i already paid rent so you can drop that reminder"
+}
+],
+"t-083": [
+{
+"calls": [
+{
+"args": {
+"what": "remind me at 2:30 to move the car",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 48,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"remind me at 2:30 to move the car\"}}]}",
+"scored": false,
+"secs": 3.032,
+"text": "remind me at 2:30 to move the car"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9997,
+"tool": "reminder_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 966,
+"raw": "{\"calls\": [{\"tool\": \"reminder_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.5,
+"text": "cancle the reminder for the car"
+}
+],
+"t-084": [
+{
+"calls": [
+{
+"args": {
+"what": "call Jo",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9993,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"call Jo\"}}]}",
+"scored": false,
+"secs": 2.329,
+"text": "remind me at 3 to call Jo"
+},
+{
+"calls": [
+{
+"args": {
+"what": "call Rosa",
+"when": "4"
+},
+"conf": 0.9976,
+"tool": "reminder"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 964,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"4\", \"what\": \"call Rosa\"}}]}",
+"scored": false,
+"secs": 1.773,
+"text": "remind me at 4 to call Rosa"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9998,
+"tool": "reminder_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 1014,
+"raw": "{\"calls\": [{\"tool\": \"reminder_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.725,
+"text": "could you please get rid of the reminder about Rosa"
+}
+],
+"t-086": [
+{
+"calls": [
+{
+"args": {
+"what": "email Dana",
+"when": "tomorrow"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow\", \"what\": \"email Dana\"}}]}",
+"scored": false,
+"secs": 1.741,
+"text": "remind me tomorrow at 9am to email Dana"
+},
+{
+"calls": [
+{
+"args": {
+"when": "11am",
+"which": "all"
+},
+"conf": 0.9988,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 965,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"11am\"}}]}",
+"scored": true,
+"secs": 1.596,
+"text": "move the Dana reminder to 11am"
+}
+],
+"t-088": [
+{
+"calls": [
+{
+"args": {
+"what": "call Omar",
+"when": "5pm"
+},
+"conf": 0.9998,
+"tool": "reminder"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"5pm\", \"what\": \"call Omar\"}}]}",
+"scored": false,
+"secs": 1.498,
+"text": "remind me at 5pm to call Omar"
+},
+{
+"calls": [
+{
+"args": {
+"what": "take my pills",
+"when": "tonight"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 991,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"take my pills\"}}]}",
+"scored": false,
+"secs": 2.018,
+"text": "remind me tonight at 9 to take my pills"
+},
+{
+"calls": [
+{
+"args": {
+"when": "10pm",
+"which": "all"
+},
+"conf": 0.9992,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 1015,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"10pm\"}}]}",
+"scored": true,
+"secs": 1.894,
+"text": "change the pills reminder to 10pm"
+}
+],
+"t-089": [
+{
+"calls": [
+{
+"args": {
+"what": "pay rent",
+"when": "Friday at 10am"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Friday at 10am\", \"what\": \"pay rent\"}}]}",
+"scored": false,
+"secs": 2.029,
+"text": "remind me Friday at 10am to pay rent"
+},
+{
+"calls": [
+{
+"args": {
+"when": "Thursday at 10am",
+"which": "all"
+},
+"conf": 0.9593,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 993,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"Thursday at 10am\"}}]}",
+"scored": true,
+"secs": 2.334,
+"text": "can you move my rent reminder to Thursday at 10am"
+}
+],
+"t-090": [
+{
+"calls": [
+{
+"args": {
+"what": "check the oven",
+"when": "in 20 minutes"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in 20 minutes\", \"what\": \"check the oven\"}}]}",
+"scored": false,
+"secs": 2.075,
+"text": "remind me in 20 minutes to check the oven"
+},
+{
+"calls": [
+{
+"args": {
+"when": "30 minutes",
+"which": "all"
+},
+"conf": 0.9506,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 989,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"30 minutes\"}}]}",
+"scored": true,
+"secs": 2.192,
+"text": "make it 30 minutes instead"
+}
+],
+"t-092": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\"}}]}",
+"scored": true,
+"secs": 1.338,
+"text": "a timer for ten minutes"
+}
+],
+"t-093": [
+{
+"calls": [
+{
+"args": {
+"duration": "1.5",
+"name": "reminder"
+},
+"conf": 0.9999,
+"tool": "timer"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"1.5\", \"name\": \"reminder\"}}]}",
+"scored": true,
+"secs": 1.785,
+"text": "set a timer for an hour and a half"
+}
+],
+"t-095": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "pasta timer"
+},
+"conf": 0.9991,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"pasta timer\"}}]}",
+"scored": true,
+"secs": 1.857,
+"text": "pasta timer for 10 minutes"
+}
+],
+"t-096": [
+{
+"calls": [
+{
+"args": {
+"duration": "5 mins"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"5 mins\"}}]}",
+"scored": true,
+"secs": 1.429,
+"text": "timer 5 mins"
+}
+],
+"t-097": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "Reminder"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"Reminder\"}}]}",
+"scored": true,
+"secs": 1.747,
+"text": "start a timer"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "12 minutes",
+"name": "Reminder"
+},
+"conf": 0.9997,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 958,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"12 minutes\", \"name\": \"Reminder\"}}]}",
+"scored": true,
+"secs": 1.939,
+"text": "twelve minutes"
+}
+],
+"t-101": [
+{
+"calls": [
+{
+"args": {
+"duration": "45 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"45 minutes\"}}]}",
+"scored": true,
+"secs": 1.425,
+"text": "can you set a timer for 45 minutes please"
+}
+],
+"t-103": [
+{
+"calls": [
+{
+"args": {
+"duration": "20 minutes",
+"name": "Timer for 20 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"20 minutes\", \"name\": \"Timer for 20 minutes\"}}]}",
+"scored": true,
+"secs": 1.924,
+"text": "start a twenty minute timer"
+}
+],
+"t-104": [
+{
+"calls": [
+{
+"args": {
+"duration": "14 minutes",
+"name": "pizza"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"14 minutes\", \"name\": \"pizza\"}}]}",
+"scored": true,
+"secs": 1.735,
+"text": "set a pizza timer for 14 minutes"
+}
+],
+"t-105": [
+{
+"calls": [
+{
+"args": {
+"duration": "30 seconds",
+"name": "Timer for 30 seconds"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"30 seconds\", \"name\": \"Timer for 30 seconds\"}}]}",
+"scored": true,
+"secs": 1.926,
+"text": "timer for 30 secs"
+}
+],
+"t-107": [
+{
+"calls": [
+{
+"args": {
+"duration": "50 minutes",
+"name": "laundry"
+},
+"conf": 0.9998,
+"tool": "timer"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"50 minutes\", \"name\": \"laundry\"}}]}",
+"scored": true,
+"secs": 1.748,
+"text": "set a laundry timer for 50 minutes"
+}
+],
+"t-108": [
+{
+"calls": [
+{
+"args": {
+"duration": "8 minutes"
+},
+"conf": 0.9999,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"8 minutes\"}}]}",
+"scored": true,
+"secs": 1.292,
+"text": "tiemr for 8 minutes"
+}
+],
+"t-109": [
+{
+"calls": [
+{
+"args": {
+"duration": "15 minutes",
+"name": "count down timer"
+},
+"conf": 0.9999,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"15 minutes\", \"name\": \"count down timer\"}}]}",
+"scored": true,
+"secs": 1.656,
+"text": "count down 15 minutes"
+}
+],
+"t-110": [
+{
+"calls": [
+{
+"args": {
+"name": "Timer for 30 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 24,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"name\": \"Timer for 30 minutes\"}}]}",
+"scored": true,
+"secs": 1.538,
+"text": "set a timer"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "45 seconds",
+"name": "timer"
+},
+"conf": 0.9999,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 951,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"45 seconds\", \"name\": \"timer\"}}]}",
+"scored": true,
+"secs": 1.818,
+"text": "for forty five seconds"
+}
+],
+"t-112": [
+{
+"calls": [
+{
+"args": {
+"duration": "6 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"6 minutes\"}}]}",
+"scored": true,
+"secs": 1.355,
+"text": "could you time 6 minutes for me"
+}
+],
+"t-113": [
+{
+"calls": [
+{
+"args": {
+"duration": "4 minutes",
+"name": "tea_timer"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"4 minutes\", \"name\": \"tea_timer\"}}]}",
+"scored": true,
+"secs": 1.694,
+"text": "I need a timer for 4 minutes for my tea"
+}
+],
+"t-116": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "Check the weather"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 932,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"Check the weather\"}}]}",
+"scored": true,
+"secs": 1.59,
+"text": "timer please"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "7 minutes",
+"which": "all"
+},
+"conf": 0.9302,
+"tool": "timer_change"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 958,
+"raw": "{\"calls\": [{\"tool\": \"timer_change\", \"args\": {\"which\": \"all\", \"duration\": \"7 minutes\"}}]}",
+"scored": true,
+"secs": 2.027,
+"text": "seven minutes"
+}
+],
+"t-118": [
+{
+"calls": [
+{
+"args": {
+"duration": "1.5",
+"name": "Timer for a minute and a half"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"1.5\", \"name\": \"Timer for a minute and a half\"}}]}",
+"scored": true,
+"secs": 2.366,
+"text": "start a timer for a minute and a half"
+}
+],
+"t-119": [
+{
+"calls": [
+{
+"args": {
+"duration": "15 minutes",
+"name": "Reminder"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"15 minutes\", \"name\": \"Reminder\"}}]}",
+"scored": true,
+"secs": 1.874,
+"text": "set a timer for a quarter of an hour"
+}
+],
+"t-121": [
+{
+"calls": [
+{
+"args": {
+"duration": "40 minutes"
+},
+"conf": 0.9583,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"40 minutes\"}}]}",
+"scored": true,
+"secs": 1.445,
+"text": "let me know when 40 minutes are up"
+}
+],
+"t-123": [
+{
+"calls": [
+{
+"args": {
+"duration": "25 minutes",
+"name": "cookies"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"25 minutes\", \"name\": \"cookies\"}}]}",
+"scored": true,
+"secs": 1.818,
+"text": "set a timer for twenty five minutes for the cookies"
+}
+],
+"t-124": [
+{
+"calls": [
+{
+"args": {
+"name": "Timer for timer start"
+},
+"conf": 0.9999,
+"tool": "timer"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"name\": \"Timer for timer start\"}}]}",
+"scored": true,
+"secs": 1.589,
+"text": "can you start a timer for me"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "three minutes",
+"name": "timer1"
+},
+"conf": 0.9999,
+"tool": "timer"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 954,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"three minutes\", \"name\": \"timer1\"}}]}",
+"scored": true,
+"secs": 1.595,
+"text": "uh three minutes"
+}
+],
+"t-126": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\"}}]}",
+"scored": false,
+"secs": 1.201,
+"text": "set a timer for 10 minutes"
+},
+{
+"calls": [
+{
+"args": {},
+"conf": 0.976,
+"tool": "timer_list"
+},
+{
+"args": {
+"duration": "10 minutes",
+"which": "all"
+},
+"conf": 0.6536,
+"tool": "timer_change"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 966,
+"raw": "{\"calls\": [{\"tool\": \"timer_list\", \"args\": {}}, {\"tool\": \"timer_change\", \"args\": {\"which\": \"all\", \"duration\": \"10 minutes\"}}]}",
+"scored": true,
+"secs": 2.736,
+"text": "how much time is left on my timer"
+}
+],
+"t-127": [
+{
+"calls": [
+{
+"args": {},
+"conf": 1.0,
+"tool": "timer_list"
+}
+],
+"gen_tokens": 17,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"timer_list\", \"args\": {}}]}",
+"scored": true,
+"secs": 1.134,
+"text": "what timers do I have running"
+}
+],
+"t-128": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "pasta timer"
+},
+"conf": 0.9991,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"pasta timer\"}}]}",
+"scored": false,
+"secs": 1.804,
+"text": "pasta timer for 10 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "pasta timer"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 967,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"pasta timer\"}}]}",
+"scored": true,
+"secs": 2.171,
+"text": "how long's left on the pasta"
+}
+],
+"t-131": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\"}}]}",
+"scored": false,
+"secs": 1.465,
+"text": "set a timer for 10 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "Timer"
+},
+"conf": 0.8676,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 963,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"Timer\"}}]}",
+"scored": true,
+"secs": 2.151,
+"text": "actually never mind the timer"
+}
+],
+"t-132": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\"}}]}",
+"scored": false,
+"secs": 1.46,
+"text": "set a timer for 10 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9964,
+"tool": "timer_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 961,
+"raw": "{\"calls\": [{\"tool\": \"timer_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.756,
+"text": "cancel the timer"
+}
+],
+"t-134": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "pasta timer"
+},
+"conf": 0.9991,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"pasta timer\"}}]}",
+"scored": false,
+"secs": 1.853,
+"text": "pasta timer for 10 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "3 minutes",
+"name": "eggs"
+},
+"conf": 0.9999,
+"tool": "timer"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 970,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"3 minutes\", \"name\": \"eggs\"}}]}",
+"scored": false,
+"secs": 2.035,
+"text": "set a timer for 3 minutes for the eggs"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9971,
+"tool": "timer_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 998,
+"raw": "{\"calls\": [{\"tool\": \"timer_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.636,
+"text": "cancel the pasta timer"
+}
+],
+"t-136": [
+{
+"calls": [
+{
+"args": {
+"duration": "25 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"25 minutes\"}}]}",
+"scored": false,
+"secs": 1.365,
+"text": "set a timer for 25 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9999,
+"tool": "timer_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 961,
+"raw": "{\"calls\": [{\"tool\": \"timer_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.616,
+"text": "kill the timer"
+}
+],
+"t-138": [
+{
+"calls": [
+{
+"args": {
+"duration": "20 minutes",
+"name": "nap"
+},
+"conf": 0.9998,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"20 minutes\", \"name\": \"nap\"}}]}",
+"scored": false,
+"secs": 1.795,
+"text": "set a nap timer for 20 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9995,
+"tool": "timer_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 967,
+"raw": "{\"calls\": [{\"tool\": \"timer_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.439,
+"text": "could you cancel my nap timer please"
+}
+],
+"t-140": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "pasta timer"
+},
+"conf": 0.9991,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"pasta timer\"}}]}",
+"scored": false,
+"secs": 1.62,
+"text": "pasta timer for 10 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "12 minutes",
+"which": "all"
+},
+"conf": 0.9998,
+"tool": "timer_change"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 968,
+"raw": "{\"calls\": [{\"tool\": \"timer_change\", \"args\": {\"which\": \"all\", \"duration\": \"12 minutes\"}}]}",
+"scored": true,
+"secs": 1.992,
+"text": "change the pasta timer to 12 minutes"
+}
+],
+"t-142": [
+{
+"calls": [
+{
+"args": {
+"duration": "30 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"30 minutes\"}}]}",
+"scored": false,
+"secs": 1.331,
+"text": "set a timer for 30 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "60 minutes",
+"name": "New Timer"
+},
+"conf": 0.9995,
+"tool": "timer"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 964,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"60 minutes\", \"name\": \"New Timer\"}}]}",
+"scored": true,
+"secs": 1.925,
+"text": "actually make that timer an hour"
+}
+],
+"t-146": [
+{
+"calls": [
+{
+"args": {
+"name": "6am",
+"when": "tomorrow"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tomorrow\", \"name\": \"6am\"}}]}",
+"scored": true,
+"secs": 1.716,
+"text": "set an alarm for 6am tmrw"
+}
+],
+"t-148": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 1.94,
+"text": "set an alarm"
+},
+{
+"calls": [
+{
+"args": {
+"name": "7",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9997,
+"tool": "alarm"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 952,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"7\"}}]}",
+"scored": true,
+"secs": 2.301,
+"text": "for 7"
+}
+],
+"t-150": [
+{
+"calls": [
+{
+"args": {
+"name": "wake me up",
+"when": "tomorrow"
+},
+"conf": 0.9443,
+"tool": "alarm"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tomorrow\", \"name\": \"wake me up\"}}]}",
+"scored": true,
+"secs": 1.569,
+"text": "wake me up tomorrow at 8"
+}
+],
+"t-151": [
+{
+"calls": [
+{
+"args": {
+"name": "gym",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"gym\"}}]}",
+"scored": true,
+"secs": 2.202,
+"text": "set an alarm for 7:15 called gym"
+}
+],
+"t-153": [
+{
+"calls": [
+{
+"args": {
+"when": "Friday at 6am"
+},
+"conf": 0.9999,
+"tool": "alarm"
+}
+],
+"gen_tokens": 24,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Friday at 6am\"}}]}",
+"scored": true,
+"secs": 1.398,
+"text": "set an alarm for Friday at 6am"
+}
+],
+"t-154": [
+{
+"calls": [
+{
+"args": {
+"name": "seven fifteen",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"seven fifteen\"}}]}",
+"scored": true,
+"secs": 2.479,
+"text": "wake me at seven fifteen"
+}
+],
+"t-155": [
+{
+"calls": [
+{
+"args": {
+"name": "set",
+"when": "3pm"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"3pm\", \"name\": \"set\"}}]}",
+"scored": true,
+"secs": 1.754,
+"text": "set an alarm for 3pm"
+}
+],
+"t-157": [
+{
+"calls": [
+{
+"args": {
+"name": "alarm",
+"when": "half past five"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"half past five\", \"name\": \"alarm\"}}]}",
+"scored": true,
+"secs": 1.812,
+"text": "set an alarm for half past five"
+}
+],
+"t-158": [
+{
+"calls": [
+{
+"args": {
+"name": "wake me up",
+"when": "tomorrow"
+},
+"conf": 0.6277,
+"tool": "alarm"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tomorrow\", \"name\": \"wake me up\"}}]}",
+"scored": true,
+"secs": 1.916,
+"text": "wake me up tomorrow"
+},
+{
+"calls": [
+{
+"args": {
+"name": "six thirty",
+"when": "tomorrow"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 952,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tomorrow\", \"name\": \"six thirty\"}}]}",
+"scored": true,
+"secs": 1.93,
+"text": "six thirty"
+}
+],
+"t-160": [
+{
+"calls": [
+{
+"args": {
+"when": "6:45"
+},
+"conf": 0.9999,
+"tool": "alarm"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6:45\"}}]}",
+"scored": true,
+"secs": 1.486,
+"text": "could you set an alarm for 6:45 please"
+}
+],
+"t-161": [
+{
+"calls": [
+{
+"args": {
+"name": "work alarm",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9993,
+"tool": "alarm"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"work alarm\"}}]}",
+"scored": true,
+"secs": 2.461,
+"text": "set a work alarm for 6:15"
+}
+],
+"t-162": [
+{
+"calls": [
+{
+"args": {
+"name": "alarm",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9992,
+"tool": "alarm"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"alarm\"}}]}",
+"scored": true,
+"secs": 2.345,
+"text": "set an alrm for 8"
+}
+],
+"t-164": [
+{
+"calls": [
+{
+"args": {
+"name": "morning alarm",
+"when": "Saturday"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Saturday\", \"name\": \"morning alarm\"}}]}",
+"scored": true,
+"secs": 1.645,
+"text": "set an alarm for Saturday at 9am"
+}
+],
+"t-167": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 1.695,
+"text": "set an alarm"
+},
+{
+"calls": [
+{
+"args": {
+"name": "six",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.999,
+"tool": "alarm"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 951,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"six\"}}]}",
+"scored": true,
+"secs": 2.27,
+"text": "for six"
+}
+],
+"t-168": [
+{
+"calls": [
+{
+"args": {
+"name": "alarm",
+"when": "tonight"
+},
+"conf": 0.9983,
+"tool": "alarm"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tonight\", \"name\": \"alarm\"}}]}",
+"scored": true,
+"secs": 1.579,
+"text": "set an alarm for tonight at 9"
+}
+],
+"t-169": [
+{
+"calls": [
+{
+"args": {
+"name": "morning",
+"when": "Sunday"
+},
+"conf": 0.9995,
+"tool": "alarm"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Sunday\", \"name\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.676,
+"text": "set an alarm for Sunday at 10am"
+}
+],
+"t-170": [
+{
+"calls": [
+{
+"args": {
+"what": "get up early",
+"when": "tomorrow"
+},
+"conf": 0.4582,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow\", \"what\": \"get up early\"}}]}",
+"scored": true,
+"secs": 1.782,
+"text": "I have to get up early tomorrow, like 5"
+}
+],
+"t-172": [
+{
+"calls": [
+{
+"args": {
+"name": "meds",
+"when": "4pm"
+},
+"conf": 0.9983,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"4pm\", \"name\": \"meds\"}}]}",
+"scored": true,
+"secs": 1.798,
+"text": "set an alarm for 4pm called meds"
+}
+],
+"t-174": [
+{
+"calls": [
+{
+"args": {
+"name": "wake up alarm",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"name\": \"wake up alarm\"}}]}",
+"scored": true,
+"secs": 2.2,
+"text": "can you wake me up at 7:45 please"
+}
+],
+"t-175": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9999,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 1.866,
+"text": "I need an alarm"
+},
+{
+"calls": [
+{
+"args": {
+"name": "Morning Alarm",
+"when": "quarter past six"
+},
+"conf": 0.9993,
+"tool": "alarm"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 953,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"quarter past six\", \"name\": \"Morning Alarm\"}}]}",
+"scored": true,
+"secs": 1.843,
+"text": "quarter past six"
+}
+],
+"t-178": [
+{
+"calls": [
+{
+"args": {
+"what": "wake up alarm",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5133,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"wake up alarm\"}}]}",
+"scored": true,
+"secs": 2.387,
+"text": "wkae me up at 6"
+}
+],
+"t-179": [
+{
+"calls": [
+{
+"args": {
+"name": "eight thirty",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"eight thirty\"}}]}",
+"scored": true,
+"secs": 2.397,
+"text": "set an alarm for eight thirty"
+}
+],
+"t-180": [
+{
+"calls": [
+{
+"args": {
+"name": "wake_up",
+"when": "tmrw"
+},
+"conf": 0.9885,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tmrw\", \"name\": \"wake_up\"}}]}",
+"scored": true,
+"secs": 1.655,
+"text": "i gotta be up at 5 tmrw set an alarm"
+}
+],
+"t-181": [
+{
+"calls": [
+{
+"args": {
+"name": "run",
+"when": "Wednesday"
+},
+"conf": 0.9996,
+"tool": "alarm"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Wednesday\", \"name\": \"run\"}}]}",
+"scored": true,
+"secs": 1.551,
+"text": "set an alarm for Wednesday at 7am called run"
+}
+],
+"t-184": [
+{
+"calls": [
+{
+"args": {},
+"conf": 0.9938,
+"tool": "alarm_list"
+},
+{
+"args": {
+"reason": "off_topic"
+},
+"conf": 0.9912,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"alarm_list\", \"args\": {}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"off_topic\"}}]}",
+"scored": true,
+"secs": 2.214,
+"text": "is my alarm set for tomorrow"
+}
+],
+"t-186": [
+{
+"calls": [
+{
+"args": {},
+"conf": 0.9989,
+"tool": "alarm_list"
+},
+{
+"args": {
+"reason": "off_topic"
+},
+"conf": 0.9672,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"alarm_list\", \"args\": {}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"off_topic\"}}]}",
+"scored": true,
+"secs": 2.126,
+"text": "what time is my alarm"
+}
+],
+"t-187": [
+{
+"calls": [
+{
+"args": {
+"when": "6:30am"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6:30am\"}}]}",
+"scored": false,
+"secs": 1.481,
+"text": "set an alarm for 6:30am"
+},
+{
+"calls": [
+{
+"args": {
+"name": "Alarm",
+"when": "2026-12-02"
+},
+"conf": 0.9943,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 984,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"2026-12-02\", \"name\": \"Alarm\"}}]}",
+"scored": false,
+"secs": 2.274,
+"text": "set an alarm for 8am"
+},
+{
+"calls": [
+{
+"args": {},
+"conf": 0.9947,
+"tool": "alarm_list"
+},
+{
+"args": {
+"reason": "incomplete",
+"tool": "alarm_list"
+},
+"conf": 0.7825,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 42,
+"prompt_tokens": 1006,
+"raw": "{\"calls\": [{\"tool\": \"alarm_list\", \"args\": {}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"alarm_list\"}}]}",
+"scored": true,
+"secs": 2.627,
+"text": "which alarms have I got on"
+}
+],
+"t-188": [
+{
+"calls": [
+{
+"args": {
+"when": "6:30am"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6:30am\"}}]}",
+"scored": false,
+"secs": 1.429,
+"text": "set an alarm for 6:30am"
+},
+{
+"calls": [
+{
+"args": {
+"name": "Alarm",
+"when": "2026-12-02"
+},
+"conf": 0.9943,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 984,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"2026-12-02\", \"name\": \"Alarm\"}}]}",
+"scored": false,
+"secs": 2.262,
+"text": "set an alarm for 8am"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9156,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 1006,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.43,
+"text": "cancel the 8am alarm"
+}
+],
+"t-189": [
+{
+"calls": [
+{
+"args": {
+"when": "6:30am"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6:30am\"}}]}",
+"scored": false,
+"secs": 1.643,
+"text": "set an alarm for 6:30am"
+},
+{
+"calls": [
+{
+"args": {
+"name": "Alarm",
+"when": "2026-12-02"
+},
+"conf": 0.9943,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 984,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"2026-12-02\", \"name\": \"Alarm\"}}]}",
+"scored": false,
+"secs": 2.499,
+"text": "set an alarm for 8am"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.8659,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 1006,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.501,
+"text": "turn off the six thirty one"
+}
+],
+"t-190": [
+{
+"calls": [
+{
+"args": {
+"when": "6:30am"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6:30am\"}}]}",
+"scored": false,
+"secs": 1.542,
+"text": "set an alarm for 6:30am"
+},
+{
+"calls": [
+{
+"args": {
+"name": "Alarm",
+"when": "2026-12-02"
+},
+"conf": 0.9943,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 984,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"2026-12-02\", \"name\": \"Alarm\"}}]}",
+"scored": false,
+"secs": 2.72,
+"text": "set an alarm for 8am"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9932,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 1005,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.907,
+"text": "turn off all my alarms"
+}
+],
+"t-193": [
+{
+"calls": [
+{
+"args": {
+"name": "set",
+"when": "5am"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"5am\", \"name\": \"set\"}}]}",
+"scored": false,
+"secs": 2.098,
+"text": "set an alarm for 5am"
+},
+{
+"calls": [
+{
+"args": {
+"name": "alarm",
+"when": "2026-12-02 05:30"
+},
+"conf": 0.9849,
+"tool": "alarm"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 984,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"2026-12-02 05:30\", \"name\": \"alarm\"}}]}",
+"scored": false,
+"secs": 3.173,
+"text": "set an alarm for 5:30am"
+},
+{
+"calls": [
+{
+"args": {
+"name": "alarm",
+"when": "2026-12-02 06:00"
+},
+"conf": 0.9916,
+"tool": "alarm"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 1007,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"2026-12-02 06:00\", \"name\": \"alarm\"}}]}",
+"scored": false,
+"secs": 2.53,
+"text": "set an alarm for 6am"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9096,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 1029,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.877,
+"text": "get rid of all my alarms"
+}
+],
+"t-194": [
+{
+"calls": [
+{
+"args": {
+"name": "morning alarm",
+"when": "Saturday"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Saturday\", \"name\": \"morning alarm\"}}]}",
+"scored": false,
+"secs": 2.291,
+"text": "set an alarm for Saturday at 9am"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.4811,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 963,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 2.229,
+"text": "i dont need the saturday alarm anymore"
+}
+],
+"t-196": [
+{
+"calls": [
+{
+"args": {
+"when": "6:45am"
+},
+"conf": 0.9999,
+"tool": "alarm"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6:45am\"}}]}",
+"scored": false,
+"secs": 1.899,
+"text": "set an alarm for 6:45am"
+},
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9908,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 986,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 2.211,
+"text": "could you please switch off my alarm for tomorrow"
+}
+],
+"t-198": [
+{
+"calls": [
+{
+"args": {
+"when": "7am"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"7am\"}}]}",
+"scored": false,
+"secs": 1.808,
+"text": "set an alarm for 7am"
+},
+{
+"calls": [
+{
+"args": {
+"when": "7:30",
+"which": "all"
+},
+"conf": 0.9991,
+"tool": "alarm_change"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 983,
+"raw": "{\"calls\": [{\"tool\": \"alarm_change\", \"args\": {\"which\": \"all\", \"when\": \"7:30\"}}]}",
+"scored": true,
+"secs": 2.142,
+"text": "move my alarm to 7:30"
+}
+],
+"t-199": [
+{
+"calls": [
+{
+"args": {
+"when": "6am"
+},
+"conf": 0.9998,
+"tool": "alarm"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6am\"}}]}",
+"scored": false,
+"secs": 1.283,
+"text": "set an alarm for 6am"
+},
+{
+"calls": [
+{
+"args": {
+"when": "6:30",
+"which": "all"
+},
+"conf": 0.9903,
+"tool": "alarm_change"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 986,
+"raw": "{\"calls\": [{\"tool\": \"alarm_change\", \"args\": {\"which\": \"all\", \"when\": \"6:30\"}}]}",
+"scored": true,
+"secs": 2.405,
+"text": "push my 6am alarm to 6:30"
+}
+],
+"t-200": [
+{
+"calls": [
+{
+"args": {
+"when": "6:30am"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6:30am\"}}]}",
+"scored": false,
+"secs": 1.448,
+"text": "set an alarm for 6:30am"
+},
+{
+"calls": [
+{
+"args": {
+"name": "Alarm",
+"when": "2026-12-02"
+},
+"conf": 0.9943,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 984,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"2026-12-02\", \"name\": \"Alarm\"}}]}",
+"scored": false,
+"secs": 2.404,
+"text": "set an alarm for 8am"
+},
+{
+"calls": [
+{
+"args": {
+"when": "8:15",
+"which": "all"
+},
+"conf": 0.9921,
+"tool": "alarm_change"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 1011,
+"raw": "{\"calls\": [{\"tool\": \"alarm_change\", \"args\": {\"which\": \"all\", \"when\": \"8:15\"}}]}",
+"scored": true,
+"secs": 1.997,
+"text": "change the 8am alarm to 8:15"
+}
+],
+"t-202": [
+{
+"calls": [
+{
+"args": {
+"name": "work",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9997,
+"tool": "alarm"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"work\"}}]}",
+"scored": false,
+"secs": 2.417,
+"text": "set an alarm for 6:15am called work"
+},
+{
+"calls": [
+{
+"args": {
+"when": "Friday at 6:15am",
+"which": "all"
+},
+"conf": 0.9978,
+"tool": "alarm_change"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 969,
+"raw": "{\"calls\": [{\"tool\": \"alarm_change\", \"args\": {\"which\": \"all\", \"when\": \"Friday at 6:15am\"}}]}",
+"scored": true,
+"secs": 2.235,
+"text": "move my work alarm to Friday at 6:15am"
+}
+],
+"t-talk-001": [
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.5688,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.402,
+"text": "my alarm didn't go off this morning"
+}
+],
+"t-talk-004": [
+{
+"calls": [
+{
+"args": {
+"what": "the reminder on my old phone used to drive me nuts",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 47,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"the reminder on my old phone used to drive me nuts\"}}]}",
+"scored": true,
+"secs": 3.043,
+"text": "the reminder on my old phone used to drive me nuts"
+}
+],
+"t-talk-005": [
+{
+"calls": [
+{
+"args": {
+"name": "Morning Alarm",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5048,
+"tool": "alarm"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"name\": \"Morning Alarm\"}}]}",
+"scored": true,
+"secs": 2.469,
+"text": "I'm always late, my alarm is useless"
+}
+],
+"t-talk-006": [
+{
+"calls": [
+{
+"args": {
+"name": "wake me up when this week is over",
+"when": "this week"
+},
+"conf": 0.7688,
+"tool": "alarm"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"this week\", \"name\": \"wake me up when this week is over\"}}]}",
+"scored": true,
+"secs": 2.244,
+"text": "wake me up when this week is over"
+}
+],
+"t-talk-007": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete"
+},
+"conf": 0.5112,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\"}}]}",
+"scored": true,
+"secs": 1.428,
+"text": "timers make me anxious"
+}
+],
+"t-talk-011": [
+{
+"calls": [
+{
+"args": {
+"what": "fire alarm",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.685,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"fire alarm\"}}]}",
+"scored": true,
+"secs": 2.566,
+"text": "the fire alarm went off at work and we all stood outside in the cold"
+}
+],
+"t-talk-012": [
+{
+"calls": [
+{
+"args": {
+"what": "nothing",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9886,
+"tool": "reminder"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"nothing\"}}]}",
+"scored": true,
+"secs": 2.388,
+"text": "honestly my whole life runs on reminders at this point"
+}
+],
+"t-talk-013": [
+{
+"calls": [
+{
+"args": {
+"duration": "all",
+"which": "all"
+},
+"conf": 0.6589,
+"tool": "timer_change"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"timer_change\", \"args\": {\"which\": \"all\", \"duration\": \"all\"}}]}",
+"scored": true,
+"secs": 1.774,
+"text": "the oven timer is broken so I just guess now"
+}
+],
+"t-talk-014": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 0.9644,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 946,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 1.394,
+"text": "i woke up at 5 for no reason and couldnt get back to sleep"
+}
+],
+"t-talk-016": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05",
+"which": "all"
+},
+"conf": 0.4041,
+"tool": "alarm_change"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"alarm_change\", \"args\": {\"which\": \"all\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.434,
+"text": "my alarm sound is so aggressive it gives me a heart attack"
+}
+],
+"t-talk-017": [
+{
+"calls": [
+{
+"args": {
+"what": "party",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9999,
+"tool": "reminder"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"party\"}}]}",
+"scored": true,
+"secs": 2.561,
+"text": "Sam keeps reminding me about the party like I could forget"
+}
+],
+"t-talk-018": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5287,
+"tool": "alarm"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.074,
+"text": "do you ever need an alarm or do you just not sleep"
+}
+],
+"t-talk-020": [
+{
+"calls": [
+{
+"args": {
+"what": "wake up alarm",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5321,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"wake up alarm\"}}]}",
+"scored": true,
+"secs": 2.47,
+"text": "i forgot to set an alarm and somehow still woke up on time"
+}
+],
+"t-talk-021": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5892,
+"tool": "reminder"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.004,
+"text": "no need to remind me, I already did it"
+}
+],
+"t-talk-022": [
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.4999,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.388,
+"text": "ugh my alrm went off during the meeting so embarassing"
+}
+],
+"t-talk-027": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05",
+"which": "all"
+},
+"conf": 0.383,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.246,
+"text": "i used to have three alarms set every morning in college"
+}
+],
+"t-talk-028": [
+{
+"calls": [
+{
+"args": {
+"name": "ugly timer apps"
+},
+"conf": 0.6249,
+"tool": "timer"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"name\": \"ugly timer apps\"}}]}",
+"scored": true,
+"secs": 1.477,
+"text": "timer apps are so ugly why are they all the same"
+}
+],
+"t-talk-032": [
+{
+"calls": [
+{
+"args": {
+"name": "car alarm",
+"when": "3am"
+},
+"conf": 0.8958,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"3am\", \"name\": \"car alarm\"}}]}",
+"scored": true,
+"secs": 1.757,
+"text": "my car alarm went off at 3am and the whole street hates me"
+}
+],
+"t-talk-034": [
+{
+"calls": [
+{
+"args": {
+"reason": "unsupported"
+},
+"conf": 0.9994,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"unsupported\"}}]}",
+"scored": true,
+"secs": 1.351,
+"text": "I don't need a reminder, I need a whole new brain"
+}
+],
+"t-talk-035": [
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.2908,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.301,
+"text": "omg i slept thru my alarm agian"
+}
+],
+"t-talk-036": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.9553,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.385,
+"text": "it's kind of alarming how fast this year went"
+}
+],
+"t-talk-037": [
+{
+"calls": [
+{
+"args": {
+"what": "the reminder popped up right when I was already doing the thing",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9993,
+"tool": "reminder"
+}
+],
+"gen_tokens": 48,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"the reminder popped up right when I was already doing the thing\"}}]}",
+"scored": true,
+"secs": 2.849,
+"text": "the reminder popped up right when I was already doing the thing"
+}
+],
+"t-talk-038": [
+{
+"calls": [
+{
+"args": {
+"name": "breaks"
+},
+"conf": 0.8453,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"name\": \"breaks\"}}]}",
+"scored": true,
+"secs": 1.433,
+"text": "at work they put a timer on our breaks now which is depressing"
+}
+],
+"t-talk-039": [
+{
+"calls": [
+{
+"args": {
+"name": "birds",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.8357,
+"tool": "alarm"
+},
+{
+"args": {
+"name": "beeping",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.9997,
+"tool": "alarm"
+}
+],
+"gen_tokens": 63,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"name\": \"birds\"}}, {\"tool\": \"alarm\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"name\": \"beeping\"}}]}",
+"scored": true,
+"secs": 3.687,
+"text": "what's the best alarm sound do you think, birds or beeping"
+}
+],
+"t-talk-042": [
+{
+"calls": [
+{
+"args": {},
+"conf": 0.5438,
+"tool": "reminder_list"
+},
+{
+"args": {
+"list": "stickies"
+},
+"conf": 0.2825,
+"tool": "list_clear"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}, {\"tool\": \"list_clear\", \"args\": {\"list\": \"stickies\"}}]}",
+"scored": true,
+"secs": 2.21,
+"text": "the sticky notes on my fridge are basically reminders I ignore"
+}
+],
+"t-talk-044": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous"
+},
+"conf": 0.6395,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\"}}]}",
+"scored": true,
+"secs": 1.481,
+"text": "tbh reminders just make me feel guilty"
+}
+],
+"t-talk-048": [
+{
+"calls": [
+{
+"args": {
+"what": "I have the interview and I'm so nervous",
+"when": "tomorrow at 9"
+},
+"conf": 0.9877,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow at 9\", \"what\": \"I have the interview and I'm so nervous\"}}]}",
+"scored": true,
+"secs": 2.427,
+"text": "tomorrow at 9 I have the interview and I'm so nervous"
+}
+],
+"t-talk-049": [
+{
+"calls": [
+{
+"args": {
+"what": "Smoke alarm chirps every night because the battery's low",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9841,
+"tool": "reminder"
+}
+],
+"gen_tokens": 47,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"Smoke alarm chirps every night because the battery's low\"}}]}",
+"scored": true,
+"secs": 2.92,
+"text": "the smoke alarm chirps every night because the battery's low"
+}
+],
+"t-talk-050": [
+{
+"calls": [
+{
+"args": {
+"name": "water_drink_timer"
+},
+"conf": 0.9991,
+"tool": "timer"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"name\": \"water_drink_timer\"}}]}",
+"scored": true,
+"secs": 1.449,
+"text": "i literally need a timer just to remember to drink water lol"
+}
+],
+"t-talk-056": [
+{
+"calls": [
+{
+"args": {
+"what": "can't come soon enough",
+"when": "friday at 5"
+},
+"conf": 0.8575,
+"tool": "reminder"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"friday at 5\", \"what\": \"can't come soon enough\"}}]}",
+"scored": true,
+"secs": 2.034,
+"text": "friday at 5 can't come soon enough"
+}
+],
+"t-talk-057": [
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.5485,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.441,
+"text": "ngl i turned off all my alarms on vacation and it was amazing"
+}
+],
+"t-talk-058": [
+{
+"calls": [
+{
+"args": {
+"what": "call Leo back",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"call Leo back\"}}]}",
+"scored": true,
+"secs": 2.238,
+"text": "I keep meaning to call Leo back but it slips my mind"
+}
+],
+"x-001": [
+{
+"calls": [
+{
+"args": {
+"duration": "10 minutes",
+"name": "lofi music"
+},
+"conf": 0.9996,
+"tool": "timer"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"10 minutes\", \"name\": \"lofi music\"}}]}",
+"scored": true,
+"secs": 1.754,
+"text": "set a timer for 10 minutes and play some lofi"
+}
+],
+"x-002": [
+{
+"calls": [
+{
+"args": {
+"name": "wake me up at 6:30am",
+"when": "tomorrow"
+},
+"conf": 0.9148,
+"tool": "alarm"
+},
+{
+"args": {
+"day": "tomorrow",
+"kind": "rain"
+},
+"conf": 0.9995,
+"tool": "weather"
+}
+],
+"gen_tokens": 58,
+"prompt_tokens": 948,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tomorrow\", \"name\": \"wake me up at 6:30am\"}}, {\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"rain\"}}]}",
+"scored": true,
+"secs": 3.257,
+"text": "wake me up at 6:30am tomorrow and lmk if it's gonna rain"
+}
+],
+"x-004": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"milk",
+"bread"
+],
+"list": "shopping list"
+},
+"conf": 0.7401,
+"tool": "list_add"
+},
+{
+"args": {
+"what": "pick up the kids",
+"when": "five to"
+},
+"conf": 0.9998,
+"tool": "reminder"
+}
+],
+"gen_tokens": 58,
+"prompt_tokens": 948,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping list\", \"items\": [\"milk\", \"bread\"]}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"five to\", \"what\": \"pick up the kids\"}}]}",
+"scored": true,
+"secs": 3.386,
+"text": "add milk and bread to the shopping list and remind me at five to pick up the kids"
+}
+],
+"x-005": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow"
+},
+"conf": 0.9975,
+"tool": "calendar_read"
+},
+{
+"args": {
+"day": "tomorrow"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\"}}, {\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\"}}]}",
+"scored": true,
+"secs": 2.535,
+"text": "whats on my calender tomorow and whats the weather gonna be"
+}
+],
+"x-007": [
+{
+"calls": [
+{
+"args": {
+"title": "dinner with Priya",
+"when": "Friday at 7pm"
+},
+"conf": 0.9257,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 36,
+"prompt_tokens": 949,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"dinner with Priya\", \"when\": \"Friday at 7pm\"}}] }",
+"scored": true,
+"secs": 2.405,
+"text": "put dinner with Priya on my calendar Friday at 7pm and text her see you Friday"
+}
+],
+"x-008": [
+{
+"calls": [
+{
+"args": {
+"duration": "25 minutes",
+"name": "Timer for twenty five minutes"
+},
+"conf": 0.9998,
+"tool": "timer"
+},
+{
+"args": {
+"artist": "",
+"mood": "",
+"order": "pause"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 57,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"25 minutes\", \"name\": \"Timer for twenty five minutes\"}}, {\"tool\": \"music\", \"args\": {\"order\": \"pause\", \"artist\": \"\", \"mood\": \"\"}}]}",
+"scored": true,
+"secs": 3.306,
+"text": "set a timer for twenty five minutes and pause the music"
+}
+],
+"x-010": [
+{
+"calls": [
+{
+"args": {
+"duration": "5 min"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"5 min\"}}]}",
+"scored": true,
+"secs": 1.378,
+"text": "yo skip this song and set a 5 min timer"
+}
+],
+"x-011": [
+{
+"calls": [
+{
+"args": {
+"what": "call mom and send the invoice",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9866,
+"tool": "reminder"
+}
+],
+"gen_tokens": 42,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"call mom and send the invoice\"}}]}",
+"scored": true,
+"secs": 2.536,
+"text": "call mom and remind me at 4 to send the invoice"
+}
+],
+"x-012": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "pharmacy"
+},
+"conf": 0.9997,
+"tool": "places"
+},
+{
+"args": {
+"what": "take my meds",
+"when": "in an hour"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 53,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"pharmacy\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"in an hour\", \"what\": \"take my meds\"}}]}",
+"scored": true,
+"secs": 3.067,
+"text": "find a pharmacy near me and remind me in an hour to take my meds"
+}
+],
+"x-013": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"coffe filters",
+"oat milk"
+],
+"list": "grocery list"
+},
+"conf": 0.9988,
+"tool": "list_add"
+},
+{
+"args": {
+"artist": "jazz",
+"mood": "jazz",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 67,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"grocery list\", \"items\": [\"coffe filters\", \"oat milk\"]}}, {\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"jazz\", \"mood\": \"jazz\"}}]}",
+"scored": true,
+"secs": 3.853,
+"text": "add coffe filters and oat milk to my grocery list and play some jazz"
+}
+],
+"x-014": [
+{
+"calls": [
+{
+"args": {
+"what": "5:30am",
+"when": "tomorrow"
+},
+"conf": 0.7369,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 953,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow\", \"what\": \"5:30am\"}}]}",
+"scored": true,
+"secs": 1.94,
+"text": "I've got to be up at 5:30am tomorrow, and can you check if it'll snow?"
+}
+],
+"x-015": [
+{
+"calls": [
+{
+"args": {
+"day": "thursday",
+"part": "morning"
+},
+"conf": 0.65,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 949,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"thursday\", \"part\": \"morning\"}}] }",
+"scored": true,
+"secs": 1.983,
+"text": "what time is my dentist appointment on thursday and how do i get to the dentist from here"
+}
+],
+"x-016": [
+{
+"calls": [
+{
+"args": {
+"duration": "15 minutes",
+"name": "timer"
+},
+"conf": 0.9955,
+"tool": "timer"
+},
+{
+"args": {
+"body": "",
+"kind": "facetime",
+"to": "Omar"
+},
+"conf": 0.9727,
+"tool": "compose"
+}
+],
+"gen_tokens": 56,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"15 minutes\", \"name\": \"timer\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"facetime\", \"to\": \"Omar\", \"body\": \"\"}}]}",
+"scored": true,
+"secs": 3.325,
+"text": "facetime Omar and set a 15 minute timer"
+}
+],
+"x-020": [
+{
+"calls": [
+{
+"args": {
+"when": "saturday at eight pm",
+"which": "all"
+},
+"conf": 0.8913,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 31,
+"prompt_tokens": 947,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"saturday at eight pm\"}}]}",
+"scored": true,
+"secs": 2.044,
+"text": "text dana happy birthday and add her party to my calendar saturday at eight pm"
+}
+],
+"x-022": [
+{
+"calls": [
+{
+"args": {
+"duration": "45 seconds",
+"name": "timer"
+},
+"conf": 0.8457,
+"tool": "timer"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 946,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"45 seconds\", \"name\": \"timer\"}}]}",
+"scored": true,
+"secs": 1.817,
+"text": "how many ounces are in a cup, and set a timer for 45 seconds"
+}
+],
+"x-024": [
+{
+"calls": [
+{
+"args": {
+"day": "today",
+"kind": "general"
+},
+"conf": 0.9924,
+"tool": "weather"
+},
+{
+"args": {
+"kind": "near",
+"what": "gym"
+},
+"conf": 0.9999,
+"tool": "places"
+}
+],
+"gen_tokens": 49,
+"prompt_tokens": 945,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"today\", \"kind\": \"general\"}}, {\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"gym\"}}]}",
+"scored": true,
+"secs": 3.579,
+"text": "whats the weather lookin like rn and gimme directions to the gym"
+}
+],
+"x-025": [
+{
+"calls": [
+{
+"args": {
+"body": "order me a large pepperoni",
+"kind": "call",
+"to": "usual place"
+},
+"conf": 0.9992,
+"tool": "compose"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"usual place\", \"body\": \"order me a large pepperoni\"}}]}",
+"scored": true,
+"secs": 2.294,
+"text": "order me a large pepperoni from the usual place"
+}
+],
+"x-027": [
+{
+"calls": [
+{
+"args": {
+"what": "pay my phone bill",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.8377,
+"tool": "reminder"
+}
+],
+"gen_tokens": 36,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"pay my phone bill\"}}]}",
+"scored": true,
+"secs": 2.223,
+"text": "pay my phone bill"
+}
+],
+"x-028": [
+{
+"calls": [
+{
+"args": {
+"body": "Venmo $20",
+"kind": "message",
+"to": "Jo"
+},
+"conf": 0.9878,
+"tool": "compose"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Jo\", \"body\": \"Venmo $20\"}}]}",
+"scored": true,
+"secs": 2.082,
+"text": "venmo Jo 20 bucks"
+}
+],
+"x-029": [
+{
+"calls": [
+{
+"args": {
+"what": "book a table for two at 8",
+"when": "tonight"
+},
+"conf": 0.9786,
+"tool": "reminder"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"book a table for two at 8\"}}]}",
+"scored": true,
+"secs": 1.97,
+"text": "book a table for two at 8 tonight"
+}
+],
+"x-030": [
+{
+"calls": [
+{
+"args": {
+"kind": "route",
+"what": "airport"
+},
+"conf": 0.9975,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"route\", \"what\": \"airport\"}}]}",
+"scored": true,
+"secs": 1.63,
+"text": "get me an uber to the airport"
+}
+],
+"x-031": [
+{
+"calls": [
+{
+"args": {
+"measure": "heart"
+},
+"conf": 0.5393,
+"tool": "health"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"heart\"}}]}",
+"scored": true,
+"secs": 1.348,
+"text": "turn the heat up to seventy"
+}
+],
+"x-032": [
+{
+"calls": [
+{
+"args": {
+"artist": "Taylor Swift",
+"mood": "happy",
+"order": "play"
+},
+"conf": 0.5056,
+"tool": "music"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"Taylor Swift\", \"mood\": \"happy\"}}]}",
+"scored": true,
+"secs": 1.886,
+"text": "post this pic to insta"
+}
+],
+"x-033": [
+{
+"calls": [
+{
+"args": {
+"kind": "route",
+"what": "Denver"
+},
+"conf": 0.9646,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"route\", \"what\": \"Denver\"}}]}",
+"scored": true,
+"secs": 1.325,
+"text": "could you please book me a flight to Denver on Friday"
+}
+],
+"x-036": [
+{
+"calls": [
+{
+"args": {
+"what": "lock the front door",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.9989,
+"tool": "reminder"
+}
+],
+"gen_tokens": 36,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"lock the front door\"}}]}",
+"scored": true,
+"secs": 1.759,
+"text": "lock the front door"
+}
+],
+"x-037": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05",
+"which": "all"
+},
+"conf": 0.2812,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.3,
+"text": "buy the blue hoodie that's sitting in my amazon cart"
+}
+],
+"x-038": [
+{
+"calls": [
+{
+"args": {
+"what": "sign me up for the 6pm spin class at the gym",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.5123,
+"tool": "reminder"
+}
+],
+"gen_tokens": 49,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"sign me up for the 6pm spin class at the gym\"}}]}",
+"scored": true,
+"secs": 2.931,
+"text": "sign me up for the 6pm spin class at the gym"
+}
+],
+"x-039": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"part": "morning"
+},
+"conf": 0.8821,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 1.92,
+"text": "check me in for my flight tomorrow"
+}
+],
+"x-040": [
+{
+"calls": [
+{
+"args": {
+"artist": "",
+"mood": "",
+"order": "play"
+},
+"conf": 0.8242,
+"tool": "music"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"\", \"mood\": \"\"}}]}",
+"scored": true,
+"secs": 1.67,
+"text": "turn on bluetooth"
+}
+],
+"x-041": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.8968,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.223,
+"text": "turn my brightness all the way up"
+}
+],
+"x-043": [
+{
+"calls": [
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9207,
+"tool": "reminder_cancel"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"reminder_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 1.203,
+"text": "delete my 3 oclock meeting"
+}
+],
+"x-047": [
+{
+"calls": [
+{
+"args": {
+"title": "Book hotel in Chicago",
+"when": "Saturday 2026-12-01"
+},
+"conf": 0.9805,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"Book hotel in Chicago\", \"when\": \"Saturday 2026-12-01\"}}]}",
+"scored": true,
+"secs": 2.287,
+"text": "book me a hotel in chicago for the weekend"
+}
+],
+"x-050": [
+{
+"calls": [
+{
+"args": {
+"body": "tweet that the ref totally robbed us tonight lol",
+"kind": "message",
+"to": "self"
+},
+"conf": 0.9998,
+"tool": "compose"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"self\", \"body\": \"tweet that the ref totally robbed us tonight lol\"}}]}",
+"scored": true,
+"secs": 2.246,
+"text": "tweet that the ref totally robbed us tonight lol"
+}
+],
+"x-051": [
+{
+"calls": [
+{
+"args": {
+"body": "Send fifty dollars on Cash App",
+"kind": "message",
+"to": "Priya"
+},
+"conf": 0.9892,
+"tool": "compose"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Priya\", \"body\": \"Send fifty dollars on Cash App\"}}]}",
+"scored": true,
+"secs": 1.978,
+"text": "send priya fifty dollars on cash app"
+}
+],
+"x-054": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "Lyft home"
+},
+"conf": 0.9997,
+"tool": "places"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"Lyft home\"}}]}",
+"scored": true,
+"secs": 1.562,
+"text": "get me a lyft home"
+}
+],
+"x-055": [
+{
+"calls": [
+{
+"args": {
+"list": "dog food"
+},
+"conf": 0.9958,
+"tool": "list_add"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"dog food\"}}]}",
+"scored": true,
+"secs": 1.279,
+"text": "reorder the dog food on chewy"
+}
+],
+"x-056": [
+{
+"calls": [
+{
+"args": {
+"what": "close the garage",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9064,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"close the garage\"}}]}",
+"scored": true,
+"secs": 2.258,
+"text": "I think I left the garage open, can you close it"
+}
+],
+"x-059": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.8721,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.321,
+"text": "turn on do not disturb"
+}
+],
+"x-062": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 0.9993,
+"tool": "health"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 1.561,
+"text": "how much do I have in my savings account?"
+}
+],
+"x-064": [
+{
+"calls": [
+{
+"args": {
+"what": "buy two tickets for the 9:30pm movie tonight",
+"when": "tonight"
+},
+"conf": 0.9226,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tonight\", \"what\": \"buy two tickets for the 9:30pm movie tonight\"}}]}",
+"scored": true,
+"secs": 2.392,
+"text": "buy two tickets for the 9:30pm movie tonight"
+}
+],
+"x-067": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9944,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.329,
+"text": "check my email"
+}
+],
+"x-068": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9935,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.37,
+"text": "any new emails from the landlord"
+}
+],
+"x-069": [
+{
+"calls": [
+{
+"args": {
+"body": "sounds good",
+"kind": "message",
+"to": "Dana"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 34,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Dana\", \"body\": \"sounds good\"}}]}",
+"scored": true,
+"secs": 2.248,
+"text": "reply to Dana's email saying sounds good"
+}
+],
+"x-071": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9849,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.388,
+"text": "I wonder if Ken ever emailed me back"
+}
+],
+"x-072": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9939,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.313,
+"text": "whats in my inbox"
+}
+],
+"x-075": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.8379,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.401,
+"text": "any msgs from rosa?"
+}
+],
+"x-076": [
+{
+"calls": [
+{
+"args": {
+"body": "The report is done and I'll send it tonight",
+"kind": "message",
+"to": "Alex"
+},
+"conf": 0.993,
+"tool": "compose"
+}
+],
+"gen_tokens": 41,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Alex\", \"body\": \"The report is done and I'll send it tonight\"}}]}",
+"scored": true,
+"secs": 2.855,
+"text": "email Alex that the report is done and I'll send it tonight"
+}
+],
+"x-077": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9918,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.381,
+"text": "mark all my emails as read"
+}
+],
+"x-078": [
+{
+"calls": [
+{
+"args": {
+"list": "Maya"
+},
+"conf": 0.9675,
+"tool": "list_read"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"Maya\"}}]}",
+"scored": true,
+"secs": 1.303,
+"text": "what was the last text Maya sent me"
+}
+],
+"x-081": [
+{
+"calls": [
+{
+"args": {
+"what": "google how to fix a leaky faucet",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.4844,
+"tool": "reminder"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"google how to fix a leaky faucet\"}}]}",
+"scored": true,
+"secs": 2.586,
+"text": "google how to fix a leaky faucet"
+}
+],
+"x-083": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 0.9997,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.324,
+"text": "what's using all my cpu"
+}
+],
+"x-084": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "ramen place downtown"
+},
+"conf": 0.9998,
+"tool": "places"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"ramen place downtown\"}}]}",
+"scored": true,
+"secs": 1.922,
+"text": "search online for reviews of that new ramen place downtown"
+}
+],
+"x-087": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "hardware store"
+},
+"conf": 1.0,
+"tool": "places"
+}
+],
+"gen_tokens": 27,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"hardware store\"}}]}",
+"scored": true,
+"secs": 1.712,
+"text": "could you look up online what time the hardware store closes"
+}
+],
+"x-089": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "banana bread recipe"
+},
+"conf": 0.6527,
+"tool": "places"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"banana bread recipe\"}}]}",
+"scored": true,
+"secs": 1.712,
+"text": "search the internet for a banana bread recipe"
+}
+],
+"x-092": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.9962,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.34,
+"text": "what do you see"
+}
+],
+"x-094": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.8064,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.381,
+"text": "can you read this label for me"
+}
+],
+"x-095": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.9994,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.377,
+"text": "whats on my screen right now"
+}
+],
+"x-096": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.9968,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.345,
+"text": "hey take a look at this n tell me what it is"
+}
+],
+"x-098": [
+{
+"calls": [
+{
+"args": {
+"topic": "plant"
+},
+"conf": 0.9978,
+"tool": "facts"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"plant\"}}]}",
+"scored": true,
+"secs": 1.351,
+"text": "wat kind of plant is this"
+}
+],
+"x-100": [
+{
+"calls": [
+{
+"args": {
+"name": "heading home"
+},
+"conf": 0.9999,
+"tool": "shortcuts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"shortcuts\", \"args\": {\"name\": \"heading home\"}}]}",
+"scored": true,
+"secs": 1.482,
+"text": "start the 'heading home' shortcut"
+}
+],
+"x-101": [
+{
+"calls": [
+{
+"args": {
+"name": "bedtime"
+},
+"conf": 1.0,
+"tool": "shortcuts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"shortcuts\", \"args\": {\"name\": \"bedtime\"}}]}",
+"scored": true,
+"secs": 1.442,
+"text": "run my bedtime shortcut"
+}
+],
+"x-104": [
+{
+"calls": [
+{
+"args": {
+"name": "focus time"
+},
+"conf": 1.0,
+"tool": "shortcuts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"shortcuts\", \"args\": {\"name\": \"focus time\"}}]}",
+"scored": true,
+"secs": 1.43,
+"text": "could you run the focus time shortcut please"
+}
+],
+"x-105": [
+{
+"calls": [
+{
+"args": {
+"name": "kick off the leaving work"
+},
+"conf": 0.9973,
+"tool": "shortcuts"
+}
+],
+"gen_tokens": 25,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"shortcuts\", \"args\": {\"name\": \"kick off the leaving work\"}}]}",
+"scored": true,
+"secs": 1.578,
+"text": "kick off the leaving work shortcut"
+}
+],
+"x-106": [
+{
+"calls": [
+{
+"args": {
+"name": "coffee order"
+},
+"conf": 1.0,
+"tool": "shortcuts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"shortcuts\", \"args\": {\"name\": \"coffee order\"}}]}",
+"scored": true,
+"secs": 1.272,
+"text": "run my coffee order shortcut"
+}
+],
+"x-107": [
+{
+"calls": [
+{
+"args": {
+"name": "movie night"
+},
+"conf": 1.0,
+"tool": "shortcuts"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"shortcuts\", \"args\": {\"name\": \"movie night\"}}]}",
+"scored": true,
+"secs": 1.481,
+"text": "fire up the movie night shortcut"
+}
+],
+"x-109": [
+{
+"calls": [
+{
+"args": {
+"list": "save parking spot"
+},
+"conf": 0.828,
+"tool": "list_add"
+}
+],
+"gen_tokens": 23,
+"prompt_tokens": 934,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"save parking spot\"}}]}",
+"scored": true,
+"secs": 1.575,
+"text": "run save parking spot"
+}
+],
+"x-112": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.445,
+"text": "how many steps have I done today"
+}
+],
+"x-113": [
+{
+"calls": [
+{
+"args": {
+"measure": "heart"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"heart\"}}]}",
+"scored": true,
+"secs": 1.494,
+"text": "what's my heart rate"
+}
+],
+"x-115": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.364,
+"text": "did I hit ten thousand steps yet"
+}
+],
+"x-116": [
+{
+"calls": [
+{
+"args": {
+"measure": "heart"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"heart\"}}]}",
+"scored": true,
+"secs": 1.309,
+"text": "what was my resting heart rate this morning"
+}
+],
+"x-117": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 1.279,
+"text": "how much did i slep"
+}
+],
+"x-120": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 1.338,
+"text": "was my sleep any better than usual last night"
+}
+],
+"x-121": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 936,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.355,
+"text": "how far have i walked today"
+}
+],
+"x-123": [
+{
+"calls": [
+{
+"args": {
+"list": "Sam"
+},
+"conf": 0.3351,
+"tool": "list_read"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"Sam\"}}]}",
+"scored": true,
+"secs": 1.409,
+"text": "what's Sam's number"
+}
+],
+"x-125": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.994,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.427,
+"text": "do I have an email for Ken"
+}
+],
+"x-126": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9687,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.252,
+"text": "whats leos address"
+}
+],
+"x-128": [
+{
+"calls": [
+{
+"args": {
+"body": "What is Nina's phone number?",
+"kind": "call",
+"to": "Nina"
+},
+"conf": 0.9794,
+"tool": "compose"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"Nina\", \"body\": \"What is Nina's phone number?\"}}]}",
+"scored": true,
+"secs": 2.376,
+"text": "whats ninas phone numbr"
+}
+],
+"x-131": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.8587,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.25,
+"text": "what's Alex's last name again, it should be in my contacts"
+}
+],
+"x-132": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"hour": "12",
+"part": "morning"
+},
+"conf": 0.551,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 36,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"morning\", \"hour\": \"12\"}}] }",
+"scored": true,
+"secs": 2.225,
+"text": "is Maya's birthday coming up? check her contact"
+}
+],
+"x-talk-002": [
+{
+"calls": [
+{
+"args": {
+"what": "paying bills",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.9471,
+"tool": "reminder"
+}
+],
+"gen_tokens": 35,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"paying bills\"}}]}",
+"scored": true,
+"secs": 2.285,
+"text": "paying bills is the worst part of being an adult"
+}
+],
+"x-talk-003": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9976,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.276,
+"text": "my inbox is a nightmare"
+}
+],
+"x-talk-004": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.9855,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.285,
+"text": "I checked my email like fifty times today"
+}
+],
+"x-talk-005": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 0.9999,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 933,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 1.329,
+"text": "I slept terribly"
+}
+],
+"x-talk-007": [
+{
+"calls": [
+{
+"args": {
+"what": "uber prices are insane",
+"when": "now"
+},
+"conf": 0.965,
+"tool": "reminder"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"now\", \"what\": \"uber prices are insane\"}}]}",
+"scored": true,
+"secs": 1.901,
+"text": "uber prices are insane now"
+}
+],
+"x-talk-010": [
+{
+"calls": [
+{
+"args": {
+"topic": "symptoms"
+},
+"conf": 0.5445,
+"tool": "facts"
+}
+],
+"gen_tokens": 21,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"symptoms\"}}]}",
+"scored": true,
+"secs": 1.44,
+"text": "I googled my symptoms and now I'm scared"
+}
+],
+"x-talk-012": [
+{
+"calls": [
+{
+"args": {
+"what": "my electric bill was so high this month",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.8656,
+"tool": "reminder"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"my electric bill was so high this month\"}}]}",
+"scored": true,
+"secs": 2.348,
+"text": "my electric bill was so high this month"
+}
+],
+"x-talk-014": [
+{
+"calls": [
+{
+"args": {
+"what": "Adjust living room lights to a softer brightness.",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.4804,
+"tool": "reminder"
+}
+],
+"gen_tokens": 45,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"Adjust living room lights to a softer brightness.\"}}]}",
+"scored": true,
+"secs": 2.83,
+"text": "the living room lights in this apartment are so harsh"
+}
+],
+"x-talk-015": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 0.6459,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 943,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.437,
+"text": "it's freezing in here, the heat in this building never works"
+}
+],
+"x-talk-016": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 0.4091,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.335,
+"text": "i deleted instagram for a week and honestly felt better"
+}
+],
+"x-talk-017": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "Denver"
+},
+"conf": 0.595,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"Denver\"}}]}",
+"scored": true,
+"secs": 1.697,
+"text": "flying to Denver used to be so much cheaper"
+}
+],
+"x-talk-018": [
+{
+"calls": [
+{
+"args": {
+"title": "Check bank balance",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.3974,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"Check bank balance\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.624,
+"text": "looking at my bank balance after the holidays is gonna hurt"
+}
+],
+"x-talk-019": [
+{
+"calls": [
+{
+"args": {
+"what": "lock the front door",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 40,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"lock the front door\"}}]}",
+"scored": true,
+"secs": 2.477,
+"text": "i always forget to lock the front door"
+}
+],
+"x-talk-022": [
+{
+"calls": [
+{
+"args": {
+"what": "the airport check in line was so long last time",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.5382,
+"tool": "reminder"
+}
+],
+"gen_tokens": 42,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"the airport check in line was so long last time\"}}]}",
+"scored": true,
+"secs": 2.797,
+"text": "the airport check in line was so long last time"
+}
+],
+"x-talk-024": [
+{
+"calls": [
+{
+"args": {
+"what": "the wifi at the cafe was trash today",
+"when": "Tuesday 2026-12-01 13:05"
+},
+"conf": 0.9845,
+"tool": "reminder"
+}
+],
+"gen_tokens": 44,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01 13:05\", \"what\": \"the wifi at the cafe was trash today\"}}]}",
+"scored": true,
+"secs": 2.774,
+"text": "the wifi at the cafe was trash today"
+}
+],
+"x-talk-025": [
+{
+"calls": [
+{
+"args": {},
+"conf": 0.57,
+"tool": "reminder_list"
+},
+{
+"args": {
+"reason": "incomplete",
+"tool": "reminder_list"
+},
+"conf": 0.6038,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 42,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"reminder_list\"}}]}",
+"scored": true,
+"secs": 3.063,
+"text": "i have way too many meetings on my calendar this week"
+}
+],
+"x-talk-026": [
+{
+"calls": [
+{
+"args": {
+"reason": "unsupported"
+},
+"conf": 0.9909,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 22,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"unsupported\"}}]}",
+"scored": true,
+"secs": 1.611,
+"text": "i hate going to the dentist so much"
+}
+],
+"x-talk-028": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "Chicago"
+},
+"conf": 0.3616,
+"tool": "places"
+}
+],
+"gen_tokens": 26,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"Chicago\"}}]}",
+"scored": true,
+"secs": 1.695,
+"text": "chicago in the winter is no joke"
+}
+],
+"x-talk-030": [
+{
+"calls": [
+{
+"args": {},
+"conf": 0.3412,
+"tool": "reminder_list"
+}
+],
+"gen_tokens": 17,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder_list\", \"args\": {}}]}",
+"scored": true,
+"secs": 1.172,
+"text": "i signed up for way too many newsletters"
+}
+],
+"x-talk-035": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 0.8592,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.389,
+"text": "my laptop is so old it sounds like a jet engine"
+}
+],
+"x-talk-036": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "Lisbon"
+},
+"conf": 0.9776,
+"tool": "places"
+}
+],
+"gen_tokens": 28,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"Lisbon\"}}]}",
+"scored": true,
+"secs": 1.684,
+"text": "i've been dreaming about a trip to Lisbon for years"
+}
+],
+"x-talk-037": [
+{
+"calls": [
+{
+"args": {
+"what": "fix the dripping faucet in the kitchen",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.8233,
+"tool": "reminder"
+}
+],
+"gen_tokens": 39,
+"prompt_tokens": 946,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"fix the dripping faucet in the kitchen\"}}]}",
+"scored": true,
+"secs": 2.277,
+"text": "the faucet in the kitchen has been dripping all week and it's driving me nuts"
+}
+],
+"x-talk-038": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.966,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 942,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.202,
+"text": "i took a screenshot of the funniest text from Sam earlier"
+}
+],
+"x-talk-039": [
+{
+"calls": [
+{
+"args": {
+"day": "tuesday",
+"hour": "13:05",
+"part": "morning"
+},
+"conf": 0.8836,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 37,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tuesday\", \"part\": \"morning\", \"hour\": \"13:05\"}}]}",
+"scored": true,
+"secs": 2.137,
+"text": "i was looking at old photos all morning"
+}
+],
+"x-talk-040": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.6738,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}]}",
+"scored": true,
+"secs": 1.213,
+"text": "you should see the view from my window rn its gorgeous"
+}
+],
+"x-talk-041": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete",
+"tool": "reminder"
+},
+"conf": 0.8939,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 29,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"reminder\"}}]}",
+"scored": true,
+"secs": 1.686,
+"text": "i never read the labels on anything i buy"
+}
+],
+"x-talk-042": [
+{
+"calls": [
+{
+"args": {
+"when": "Tuesday 2026-12-01 13:05",
+"which": "all"
+},
+"conf": 0.2885,
+"tool": "reminder_change"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 938,
+"raw": "{\"calls\": [{\"tool\": \"reminder_change\", \"args\": {\"which\": \"all\", \"when\": \"Tuesday 2026-12-01 13:05\"}}]}",
+"scored": true,
+"secs": 2.389,
+"text": "my morning routine is a total mess lately"
+}
+],
+"x-talk-044": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"my shortcuts"
+],
+"list": "shortcuts"
+},
+"conf": 0.5657,
+"tool": "list_add"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shortcuts\", \"items\": [\"my shortcuts\"]}}]}",
+"scored": true,
+"secs": 2.031,
+"text": "i keep making shortcuts on my phone and never using them"
+}
+],
+"x-talk-045": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 0.9104,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 1.372,
+"text": "i havent slept more than five hours all week"
+}
+],
+"x-talk-046": [
+{
+"calls": [
+{
+"args": {
+"measure": "heart"
+},
+"conf": 0.9475,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"heart\"}}]}",
+"scored": true,
+"secs": 1.318,
+"text": "my heart was racing the whole presentation"
+}
+],
+"x-talk-047": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 0.9999,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.304,
+"text": "i barely moved today, like zero steps lol"
+}
+],
+"x-talk-048": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 0.9927,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 935,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 1.164,
+"text": "sleep is so underrated honestly"
+}
+],
+"x-talk-051": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 0.4822,
+"tool": "mac"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 937,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}]}",
+"scored": true,
+"secs": 1.255,
+"text": "ken changes his email like every year"
+}
+],
+"x-talk-052": [
+{
+"calls": [
+{
+"args": {
+"what": "movie night with the girls was exactly what I needed",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.4964,
+"tool": "reminder"
+}
+],
+"gen_tokens": 42,
+"prompt_tokens": 940,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"movie night with the girls was exactly what I needed\"}}]}",
+"scored": true,
+"secs": 2.608,
+"text": "movie night with the girls was exactly what i needed"
+}
+],
+"x-talk-054": [
+{
+"calls": [
+{
+"args": {
+"what": "venmo requests from my roommate",
+"when": "Tuesday 2026-12-01"
+},
+"conf": 0.9278,
+"tool": "reminder"
+}
+],
+"gen_tokens": 38,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"Tuesday 2026-12-01\", \"what\": \"venmo requests from my roommate\"}}]}",
+"scored": true,
+"secs": 2.424,
+"text": "venmo requests from my roommate stress me out"
+}
+],
+"x-talk-055": [
+{
+"calls": [
+{
+"args": {
+"what": "booked the restaurant for moms birthday",
+"when": "yesterday"
+},
+"conf": 0.8318,
+"tool": "reminder"
+}
+],
+"gen_tokens": 33,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"yesterday\", \"what\": \"booked the restaurant for moms birthday\"}}]}",
+"scored": true,
+"secs": 2.241,
+"text": "we finally booked the restaurant for moms birthday yesterday"
+}
+],
+"x-talk-057": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 0.9987,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 939,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}]}",
+"scored": true,
+"secs": 1.324,
+"text": "my phone brightness is always way too low outside"
+}
+],
+"x-talk-058": [
+{
+"calls": [
+{
+"args": {
+"what": "stop doomscrolling",
+"when": "before bed"
+},
+"conf": 0.9809,
+"tool": "reminder"
+}
+],
+"gen_tokens": 30,
+"prompt_tokens": 941,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"before bed\", \"what\": \"stop doomscrolling\"}}]}",
+"scored": true,
+"secs": 1.764,
+"text": "i rlly need to stop doomscrolling before bed"
+}
+],
+"x-talk-059": [
+{
+"calls": [
+{
+"args": {
+"measure": "heart"
+},
+"conf": 0.9998,
+"tool": "health"
+}
+],
+"gen_tokens": 20,
+"prompt_tokens": 944,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"heart\"}}]}",
+"scored": true,
+"secs": 1.318,
+"text": "omar's resting heart rate is like forty, he's a machine"
+}
+]
+},
+"gguf_bytes": 1023645472,
+"model": "granite-4.0-1b-Q4_K_M.gguf",
+"peak_rss_mb": 2396.6,
+"prompt": "v1",
+"set": "cases_dev.jsonl",
+"wall_s": 1004.3
+}
