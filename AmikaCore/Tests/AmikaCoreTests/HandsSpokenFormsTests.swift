@@ -390,3 +390,86 @@ struct HandsCantDoGateTests {
         #expect(DeedCare.gate(his) != "buy" && DeedCare.gate(his) != "home", "\(his)")
     }
 }
+
+@Suite("Hands: a change books the new one and cancels the old one, said done only on the system's answer (real tasks changes)")
+struct HandsChangeTests {
+    static func stamp(_ t: TimeInterval) -> String {
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.string(from: Date(timeIntervalSince1970: t))
+    }
+
+    static func at(_ s: String) -> TimeInterval {
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.date(from: s)!.timeIntervalSince1970
+    }
+
+    static func change(_ said: String, _ items: [HandsBooking]) -> HandsReply? {
+        guard let intent = Hands.intent(said) else { return nil }
+        return Hands.reply(to: said, intent: intent, clock: HandsClock(now: t0, timeZone: utc), ledger: HandsLedger(items: items), id: "c1")
+    }
+
+    static func cancelled(_ r: HandsReply?) -> [String] {
+        (r?.actions ?? []).flatMap { a -> [String] in if case .cancel(let b) = a { b.map(\.id) } else { [] } }
+    }
+
+    @Test(arguments: [
+        ("move the Dana reminder to 11am", HandsBooking.Kind.reminder, "2026-12-02 09:00", "email Dana", "2026-12-02 11:00"),
+        ("can you move my rent reminder to Thursday at 10am", .reminder, "2026-12-04 10:00", "pay rent", "2026-12-03 10:00"),
+        ("move my alarm to 7:30", .alarm, "2026-12-02 07:00", "", "2026-12-02 07:30"),
+        ("push my 6am alarm to 6:30", .alarm, "2026-12-02 06:00", "", "2026-12-02 06:30"),
+    ])
+    func oneMoves(_ said: String, _ kind: HandsBooking.Kind, _ old: String, _ what: String, _ new: String) throws {
+        let item = HandsBooking(id: "old", kind: kind, fireAt: Self.at(old), text: what)
+        let r = try #require(Self.change(said, [item]), "\(said)")
+        #expect(r.moves, "\(said)")
+        let b = try #require(booked(r).first, "\(said)")
+        #expect(b.kind == kind && Self.stamp(b.fireAt) == new && b.text == what, "\(said): \(Self.stamp(b.fireAt))")
+        #expect(Self.cancelled(r) == ["old"], "\(said)")
+        // The new one is booked before the old one is cancelled: PhoneHands keeps the old one if the new one fails.
+        if case .book = r.actions.first {} else { Issue.record("book first: \(said)") }
+    }
+
+    @Test func thePickedOneOfTwoMoves() throws {
+        let omar = HandsBooking(id: "a", kind: .reminder, fireAt: Self.at("2026-12-01 17:00"), text: "call Omar")
+        let pills = HandsBooking(id: "b", kind: .reminder, fireAt: Self.at("2026-12-01 21:00"), text: "take my pills")
+        let r = try #require(Self.change("change the pills reminder to 10pm", [omar, pills]))
+        #expect(Self.cancelled(r) == ["b"] && booked(r).map { Self.stamp($0.fireAt) } == ["2026-12-01 22:00"])
+        let early = HandsBooking(id: "a", kind: .alarm, fireAt: Self.at("2026-12-02 06:30"), text: "")
+        let late = HandsBooking(id: "b", kind: .alarm, fireAt: Self.at("2026-12-02 08:00"), text: "")
+        let r2 = try #require(Self.change("change the 8am alarm to 8:15", [early, late]))
+        #expect(Self.cancelled(r2) == ["b"] && booked(r2).map { Self.stamp($0.fireAt) } == ["2026-12-02 08:15"])
+        let work = HandsBooking(id: "w", kind: .alarm, fireAt: Self.at("2026-12-02 06:15"), text: "", name: "work")
+        let r3 = try #require(Self.change("move my work alarm to Friday at 6:15am", [work]))
+        #expect(Self.cancelled(r3) == ["w"] && booked(r3).map { Self.stamp($0.fireAt) } == ["2026-12-04 06:15"])
+        #expect(booked(r3).first?.name == "work")
+    }
+
+    @Test(arguments: [("change the pasta timer to 12 minutes", 720.0), ("actually make that timer an hour", 3600.0)])
+    func aTimerGetsANewLength(_ said: String, _ secs: TimeInterval) throws {
+        let timer = HandsBooking(id: "t", kind: .timer, fireAt: t0.timeIntervalSince1970 + 300, text: "", name: said.contains("pasta") ? "pasta" : nil, lasts: 600)
+        let r = try #require(Self.change(said, [timer]), "\(said)")
+        let b = try #require(booked(r).first, "\(said)")
+        #expect(abs(b.fireAt - t0.timeIntervalSince1970 - secs) < 1 && Self.cancelled(r) == ["t"], "\(said)")
+        #expect(r.text.hasPrefix("Okay. Your"), "\(r.text)")
+    }
+
+    @Test func nothingToMoveSaysSoAndActsOnNothing() throws {
+        let r = try #require(Self.change("move my alarm to 7:30", []))
+        #expect(booked(r).isEmpty && Self.cancelled(r).isEmpty && r.text == HandsChange.noneLine(.alarm))
+    }
+
+    @Test(arguments: ["change my alarm tone to something softer", "move the reminder to my other list",
+                      "make the reminder to call mom", "should I move my alarm to 7:30?", "I moved my alarm to 7:30 yesterday",
+                      "change of plans, no alarm needed tonight"])
+    func talkIsNotAChange(_ said: String) {
+        #expect(HandsChange.read(SpokenForms.canon(said)) == nil || Hands.intent(said) == nil, "\(said)")
+    }
+
+    @Test func everyPatternCompiles() { #expect(HandsChange.allPatternsCompile) }
+}

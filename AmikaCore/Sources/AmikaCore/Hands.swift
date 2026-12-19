@@ -140,6 +140,8 @@ public enum Hands {
     public static func intent(_ text: String) -> HandsIntent? {
         // Real tasks step 2: shorthand, order-word typos, fractions and indirect reminder orders (SpokenForms).
         let text = SpokenForms.canon(text)
+        // Real tasks step 2, changes: "move my alarm to 7:30" starts as a cancel of that kind (HandsChange).
+        if let change = HandsChange.intent(text), !HandsCancelParse.isQuestion(text) { return change }
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
         // one verb list, one set of openers and tails (HandsCancelParse.verbs, openers, politeTail).
         let whole: HandsIntent? = HandsCancelParse.wholeOrder(text).map {
@@ -580,6 +582,9 @@ public struct HandsReply: Sendable, Equatable {
     /// Real tasks round 3: a two-part ask with one errand in it ("set a timer for 10 minutes and play some jazz"): her
     /// line for the other part, said before the errand's answer (which takes the place of `text`, PhoneHands.finish).
     public var before: String?
+    /// Real tasks step 2, changes (HandsChange): the reply books the new one, then cancels the old one; PhoneHands
+    /// cancels the old one only when the system took the new one.
+    public var moves = false
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -772,6 +777,10 @@ extension Hands {
         }
         if intent == .reminder || intent == .alarm, HandsReminder.unreadableMinutes(text) {
             return HandsReply(text: HandsLine.unreadableMinutes)
+        }
+        // Real tasks step 2, changes: "move the pills reminder to 10pm" books the new one and cancels the old one.
+        if [.cancelReminders, .cancelAlarm, .cancelTimer].contains(intent), among == nil, let change = HandsChange.read(text) {
+            return HandsChange.reply(change, pending: pending(change.kind), clock: clock, id: id)
         }
         switch intent {
         case .reminder:

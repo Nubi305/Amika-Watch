@@ -18,6 +18,7 @@ AmikaCore swift test.
 | 7 | music: genres, "I need some music for my run", resume and back a track | 225/309 (73%) / 224/309 (72%) | 187/213 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 1 (an Ollama warm-up test read its log early; the wait fixed), then 0 on the amika-brain step rerun |
 | 8 | weather: "gimme", "tell me if it'll rain", "brolly", "weather for tomorrow"; "and friday" asks the same for that day | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 9 | can't-do: money sent by an app or in an amount, the phone's own settings, "can you close it" (both ports) | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
+| 10 | changes: a move books the new one first and cancels the old only once it is booked | 239/309 (77%) / 237/309 (77%) | 200/227 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -131,3 +132,14 @@ AmikaCore swift test.
   settings ("turn on bluetooth", "switch off do not disturb", "flashlight") and "can you close it". Each gets her honest
   "I can't …" line; nothing is done and nothing goes to the Mac's tools.
 - Left: x-062 "how much do I have in my savings account?" (a question, not an order; the gate reads orders only).
+
+## Round 10: changes (alarm, reminder and timer moves)
+
+- `HandsChange`: "move my 7 alarm to 7:30", "push the dentist reminder to 5", "make the pasta timer 12 minutes". A
+  change is a cancel and a booking: the reply books the new one first and cancels the old one second
+  (`HandsReply.moves`), and she says it is done only on the system's answer (D-26826). If the new one is not booked,
+  the old one is kept and she says so (`HandsChange.keptLine`; PhoneHands, reviewed by eye: not compiled on Linux).
+- "for", "until" and "till" move an alarm or reminder only to a clock time: "switch off my alarm for tomorrow" stays
+  a cancel, and "turn it off/on/over" is never a move.
+- Left: t-082 "i already paid rent so you can drop that reminder" (a cancel named by what was done), t-090
+  "make it 30 minutes instead" (a change of "it" with nothing named before it).

@@ -196,6 +196,8 @@ final class PhoneHands {
                 tried.append((booking, result))
                 if result == .booked { booked.append(booking) }
             case .cancel(let bookings):
+                // Real tasks step 2, changes: the old one goes only once the system took the new one.
+                if reply.moves && booked.isEmpty { continue }
                 // Round 28: "cancelled" only for what the system cancelled; the rest stays set and in her list.
                 let refused = await cancel(bookings)
                 cancelledNow += bookings.filter { b in !refused.contains { $0.id == b.id } }
@@ -233,7 +235,16 @@ final class PhoneHands {
         }
         let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
                                      ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current)) ?? addFailed
-        if let failed { return (failed, nil) }
+        if let failed {
+            // Real tasks step 2, changes: the new one was not set, so the old one was kept: she says so.
+            if reply.moves, booked.isEmpty, let kept = reply.actions.lazy.compactMap({ a -> HandsBooking? in
+                if case .cancel(let b) = a { return b.first }
+                return nil
+            }).first {
+                return (HandsChange.keptLine(failed, kept: kept, clock: HandsClock(now: Date(), timeZone: .current)), nil)
+            }
+            return (failed, nil)
+        }
         if let errand, errand.failed { return ((reply.before.map { $0 + " " } ?? "") + errand.line, nil) }
         return (nil, errand)
     }
