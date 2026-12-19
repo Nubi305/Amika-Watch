@@ -125,6 +125,10 @@ def create_app(
     async def talk(body: TalkRequest):
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        # listen-ahead (the lead's review 5): a plain /talk or /audio turn of theirs ends a provisional turn still held
+        # for that session, so a /talk/confirm after it confirms nothing
+        if (release := ctx.state.get("talk_release")) is not None:
+            release(body.session_id)
         count_turn = getattr(openamika, "person_turn", None)  # SOUL.md: every turn of theirs, whoever answers it
         if count_turn is not None:
             count_turn()
@@ -308,6 +312,9 @@ def create_app(
                                 status_code=403)
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        count_turn = getattr(openamika, "person_turn", None)  # SOUL.md (the lead's review 4): a Look is a turn of theirs
+        if count_turn is not None:
+            count_turn()
         if body.mode != "single":  # spec 24.1: Desk Mode is v2
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error="not_in_v1").model_dump(), status_code=400)
         if not body.photo_base64:

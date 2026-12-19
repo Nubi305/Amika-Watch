@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
-from ..agent_gate import normalise
+from ..agent_gate import plain_normalise as normalise  # an address or a text is data: never canonical
 
 _SITE = r"(x|twitter|reddit|youtube|you tube)"
 SITE_IDS = {"x": "x", "twitter": "x", "reddit": "reddit", "youtube": "youtube", "you tube": "youtube"}

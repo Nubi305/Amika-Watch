@@ -52,7 +52,8 @@ def test_a_wrong_value_then_goes_and_the_right_one_stays():
 
 def test_the_brain_takes_it_as_a_recall_question():
     src = (Path(__file__).resolve().parents[1] / "amika_brain/brain.py").read_text()
-    assert "recall_care.asks_thing(turn.text, given)" in src
+    # fix 10: care rules read `mind_heard`, the message less a refused pet-name ask (the whole message otherwise)
+    assert "recall_care.asks_thing(mind_heard, given)" in src
 
 
 def test_the_third_fresh_set_counts_hold():
