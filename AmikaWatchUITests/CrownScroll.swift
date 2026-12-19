@@ -10,19 +10,16 @@ import XCTest
 /// with a check after each cannot jump over a row; when the bottom is passed it turns back up.
 enum CrownScroll {
     /// Turns the Crown down in small steps until `element` exists and is hittable, then back up if it was not found.
-    /// `up`: the element is known to be above what shows, so the turns go up first (each step re-reads the app's tree,
-    /// and on a slow CI simulator twenty steps the wrong way cost minutes: NeedsYouWatchUITests, ci-green).
     @discardableResult
-    static func reach(_ element: XCUIElement, step: CGFloat = 0.2, steps: Int = 20, up: Bool = false) -> Bool {
+    static func reach(_ element: XCUIElement, step: CGFloat = 0.2, steps: Int = 20) -> Bool {
         func ready() -> Bool { element.exists && element.isHittable }
         if ready() { return true }
-        let first: CGFloat = up ? -step : step
         for _ in 0..<steps {
-            XCUIDevice.shared.rotateDigitalCrown(delta: first)
+            XCUIDevice.shared.rotateDigitalCrown(delta: step)
             if ready() { return true }
         }
         for _ in 0..<(steps * 2) {
-            XCUIDevice.shared.rotateDigitalCrown(delta: -first)
+            XCUIDevice.shared.rotateDigitalCrown(delta: -step)
             if ready() { return true }
         }
         return ready()

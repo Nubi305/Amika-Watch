@@ -6,15 +6,15 @@ import XCTest
 /// (NeedsYouWatchModel's seed) with `-AmikaUITestApprovals` (the approvals the card reads), no iPhone. One launch, as
 /// the other Watch suites: relaunching the watchOS simulator app was flaky on CI.
 ///
-/// ci-green: lead runs 50223094197 and 50387419750 spent about 30 minutes in this test before its list screenshot and
-/// the step hit its 55-minute limit before the test ended. Each Crown step re-reads the app's tree, and a search that
-/// does not find its element turns the Crown 60 times. So this test looks only for the answer buttons, in the order
-/// the list shows them (each a few steps below the last), and never for an item's row by its identifier: a SwiftUI
-/// List row on watchOS need not carry the identifier of the stack inside it (not measured on its own; the logs of
-/// those runs were cut by a buffered filter). Each item's kind is still checked: by its own answers (an approval
-/// offers Open, never Approve; a reminder Done and Later; the other two Dismiss and Open on iPhone), all of them
-/// `-<item id>` buttons the view builds from the item's kind (NeedsYouWristItem.answers). NEEDS-YOU lines say how
-/// long each part took.
+/// ci-green: lead runs 50223094197 and 50387419750 spent about 30 minutes in this test before its list screenshot, and
+/// the step hit its 55-minute limit. ci-green run 50428334251 (NEEDS-YOU lines) showed why: the first item's answers
+/// were found at once, but for each answer further down, CrownScroll turned the Crown its full 60 steps (about 345 s
+/// each) without making it hittable, while a plain `tap()` on the same buttons right after worked in seconds (XCTest
+/// scrolls a button into view itself). So the answers are checked by existence, and tapped. Whether the Crown scrolls
+/// this pushed list at all in the simulator is not known; Home's row is still reached with it. Each item's kind is
+/// checked by its own answers (an approval offers Open, never Approve; a reminder Done and Later; the other two
+/// Dismiss and Open on iPhone), all `-<item id>` buttons the view builds from the item's kind
+/// (NeedsYouWristItem.answers). NEEDS-YOU lines say how long each part took.
 final class NeedsYouWatchUITests: XCTestCase {
     private func screenshot(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -48,30 +48,27 @@ final class NeedsYouWatchUITests: XCTestCase {
         row.tap()
         mark("list opened")
 
-        // Each item by its answers, top to bottom as the list orders them (NeedsYouWatchModel's seed), so each search
-        // starts just above what it looks for. An approval is never approved from the list: only its card's ring.
-        let first = app.buttons["dismiss-didNotKnow:ui-t2"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 600), "the list shows no answers")
+        // Each item by its answers, as the list orders them (NeedsYouWatchModel's seed). An approval is never approved
+        // from the list: only its card's ring.
         let wrist: [String] = ["dismiss-didNotKnow:ui-t2", "openOnPhone-didNotKnow:ui-t2", "dismiss-couldNot:ui-t1",
                                "openOnPhone-couldNot:ui-t1", "done-reminder:ui-b1:1", "later-inAnHour-reminder:ui-b1:1",
                                "reopen-approval:oc-ui1"]
         for id in wrist {
-            XCTAssertTrue(CrownScroll.reach(app.buttons[id].firstMatch), "no \(id)")
-            mark("reached \(id)")
+            XCTAssertTrue(app.buttons[id].firstMatch.waitForExistence(timeout: 600), "no \(id)")
+            mark("found \(id)")
         }
         XCTAssertFalse(app.buttons["approve-approval:oc-ui1"].exists, "an approval offers Approve from the list")
         screenshot(app, "needs-you-list")
 
-        // Done takes the reminder off (it is a little above the approval's Open, which is in sight).
+        // Done takes the reminder off (tap() brings it into view first).
         let done = app.buttons["done-reminder:ui-b1:1"].firstMatch
-        XCTAssertTrue(CrownScroll.reach(done, up: true))
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 600), "Done left the reminder listed")
         mark("done tapped")
 
         // The approval item opens its card again, over this pushed screen.
         let reopen = app.buttons["reopen-approval:oc-ui1"].firstMatch
-        XCTAssertTrue(CrownScroll.reach(reopen))
+        XCTAssertTrue(reopen.waitForExistence(timeout: 600), "the approval's Open went with the reminder")
         reopen.tap()
         XCTAssertTrue(app.staticTexts["Let Amika run gmail send_email?"].firstMatch.waitForExistence(timeout: 600),
                       "the card did not open again")
