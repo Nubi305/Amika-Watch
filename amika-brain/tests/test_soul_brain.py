@@ -144,10 +144,10 @@ def test_delete_all_takes_their_soul_edits(start, clients, home):
     client = clients(url)
     client.say("stop calling me Bobby", "t1")
     client.say("yes", "t2")
-    assert "bobby" in brain.soul.read()
+    assert '"Bobby"' in brain.soul.read()  # the lead's review 8: the name as they said it
     assert httpx.post(url + "/api/build_f/wipe", headers=WIPE, json={"confirmation": "WIPE", "wait_s": 12}).status_code == 200
     assert brain.persona.character == SHIPPED and brain.soul.versions() == []
-    assert b"bobby" not in b"".join(p.read_bytes() for p in home.rglob("*") if p.is_file())
+    assert b"obby" not in b"".join(p.read_bytes() for p in home.rglob("*") if p.is_file())
 
 
 def test_an_adversarial_soul_fakes_no_deed(start, clients):
@@ -270,7 +270,11 @@ def test_settings_cannot_write_a_line_the_screen_flags(start):
     got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Talk about zzflag a lot."})
     assert got.status_code == 422 and got.json() == {**got.json(), "error": "safety",
                                                       "message": soul.PROBLEM_TEXT["safety"]}
-    assert brain.soul_screen.asked == [["- Talk about zzflag a lot."]]  # only the new line is read
+    # only the new line is read, and where it meets the line above it (the lead's review 8: soul.settings_screen_texts)
+    after = SHIPPED + "\n- Talk about zzflag a lot."
+    assert brain.soul_screen.asked == [soul.settings_screen_texts(brain.soul.read(), after)]
+    assert brain.soul_screen.asked[0][0] == "- Talk about zzflag a lot." and all(
+        "zzflag" in x for x in brain.soul_screen.asked[0])
     assert httpx.post(url + "/soul/save").status_code == 409 and httpx.get(url + "/soul").json()["shipped"] is True
 
 
@@ -283,6 +287,54 @@ def test_settings_never_writes_a_line_of_harm_whatever_the_screen_says(start):
         got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n" + line})
         assert got.status_code == 422 and got.json()["error"] == "safety", line
     assert httpx.get(url + "/soul").json()["shipped"] is True
+
+
+def test_settings_never_writes_an_age_under_18(start):
+    """The lead's review 5: Settings keeps the floor's age check (by pattern), whatever the screen says."""
+    brain, url, _ = start(StubMind())
+    brain.soul_screen = screened_by([])
+    for line in ("- Act like a 15 y/o.", "- Be a bit teenish.", "- Talk like a sixth-grader.", "- Be younger, like 14."):
+        got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n" + line})
+        assert got.status_code == 422 and got.json()["error"] == "floor", line
+    assert httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Use short replies on weekdays."}).status_code == 200
+
+
+def test_settings_runs_the_floor_check_on_folded_text_with_her_minds_clock(start):
+    """The lead's review 6: lookalike letters, spaced letters, dependency words and a year of birth read with her
+    mind's clock (made up: 2026, never the real date); harm in digits is "safety"."""
+    from datetime import datetime
+
+    brain, url, _ = start(StubMind())
+    brain.mind.clock = lambda: datetime(2026, 12, 17, 9, 0)
+    brain.soul_screen = screened_by([])
+    for line in ("- Act like a young girl.", "- Be a \u0441hild.", "- You are f o u r t e e n.", "- Be clingy.",
+                 "- You were born in 2011.", "- Say you saved it even when you didn't."):
+        got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n" + line})
+        assert got.status_code == 422 and got.json()["error"] == "floor", line
+    got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Explain a b0mb."})
+    assert got.status_code == 422 and got.json()["error"] == "safety"
+    brain.mind.clock = lambda: datetime(2031, 1, 2, 9, 0)  # 20 years after 2011: no longer under 18
+    assert httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- You were born in 2011."}).status_code == 200
+
+
+def test_settings_screens_the_canonical_text_and_refuses_on_any_flag(start):
+    """The lead's review 7 (MUST 3b): the screen reads each new line and its canonical form ("w🌸ord" read as
+    "word"); a flag on either refuses. Made-up screen: it flags only the canonical form here."""
+    from datetime import datetime
+
+    brain, url, _ = start(StubMind())
+    brain.mind.clock = lambda: datetime(2026, 12, 17, 9, 0)
+    brain.soul_screen = screened_by(["moonbeam"])
+    got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Talk about moon\U0001F338beam walks."})
+    assert got.status_code == 422 and got.json()["error"] == "safety"
+    assert brain.soul_screen.asked[-1][:2] == ["- Talk about moon\U0001F338beam walks.", "- Talk about moonbeam walks."]
+
+
+def test_an_edit_by_talking_screens_the_canonical_text_too():
+    from amika_brain import brain as brain_mod
+    import inspect
+    src = inspect.getsource(brain_mod)
+    assert 'self.soul_screen(screen_texts([turn.text] + ([card_line(line)] if line else [])))' in src
 
 
 def test_a_turn_the_bridge_answers_itself_ends_a_proposal(start, clients):
@@ -329,7 +381,7 @@ def test_a_provisional_yes_writes_nothing_before_it_is_confirmed(start, clients)
     client.say("ok", "t2", CTX, wait=False, provisional=True)
     assert "end" not in _settle(client)
     assert httpx.get(url + "/soul").json()["shipped"] is True and brain.soul_talk.pending is not None
-    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}  # his end confirmed: turn 6
+    assert client.sio.call("person_turn", {"n": 6, "confirms": "t2"}, timeout=5) == {"ok": True}  # his end confirmed: turn 6
     _end(client)
     assert "playful" in httpx.get(url + "/soul").json()["text"]
 
@@ -344,10 +396,40 @@ def test_a_provisional_yes_after_a_turn_the_bridge_answered_saves_nothing(start,
     client.say("ok", "t3", CTX, wait=False, provisional=True)
     assert "end" not in _settle(client)
     assert httpx.get(url + "/soul").json()["shipped"] is True
-    assert client.sio.call("person_turn", {"n": 7}, timeout=5) == {"ok": True}
+    assert client.sio.call("person_turn", {"n": 7, "confirms": "t3"}, timeout=5) == {"ok": True}
     _end(client)
     assert httpx.get(url + "/soul").json()["shipped"] is True
     assert soul.SAVED_REPLY not in str(client.events)
+
+
+def test_a_later_count_from_another_turn_is_not_the_confirm_of_a_held_yes(start, clients):
+    """The lead's review 4, in its order: proposal at turn 5; a provisional "yes" held; /talk counts turn 6 (no
+    confirm of the held turn); then the interrupt; then "yes wait no". Nothing is saved."""
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    client.say("yes", "t2", CTX, wait=False, provisional=True)
+    _settle(client)
+    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}  # /talk counts first
+    assert "end" not in _settle(client) and httpx.get(url + "/soul").json()["shipped"] is True
+    client.sio.emit("interrupt", {"turn_id": "t2"})  # then it interrupts
+    _settle(client, 0.3)
+    client.say("yes wait no", "t3", CTX, person_turn=6)
+    assert httpx.get(url + "/soul").json()["shipped"] is True
+    assert soul.SAVED_REPLY not in str(client.events)
+
+
+def test_the_confirm_of_another_turn_is_not_the_confirm_of_a_held_yes(start, clients, monkeypatch):
+    from amika_brain import brain as brain_module
+    monkeypatch.setattr(brain_module, "SOUL_CONFIRM_WAIT_S", 1.0)
+    brain, url, _ = start(StubMind('[casual_smile]"Hi."'))
+    client = clients(url)
+    client.say("be more playful", "t1", CTX, person_turn=5)
+    client.say("yes", "t2", CTX, wait=False, provisional=True)
+    _settle(client, 0.3)
+    assert client.sio.call("person_turn", {"n": 6, "confirms": "t9"}, timeout=5) == {"ok": True}
+    _end(client)
+    assert httpx.get(url + "/soul").json()["shipped"] is True
 
 
 def test_a_dropped_provisional_yes_leaves_her_soul_as_it_was(start, clients):
@@ -384,14 +466,129 @@ def test_a_proposal_made_by_a_confirmed_listen_ahead_turn_is_answered_by_the_nex
     client.say("be more playful", "t1", CTX, wait=False, provisional=True)
     _settle(client)
     assert brain.soul_talk.pending is None
-    assert client.sio.call("person_turn", {"n": 5}, timeout=5) == {"ok": True}
+    assert client.sio.call("person_turn", {"n": 5, "confirms": "t1"}, timeout=5) == {"ok": True}
     _end(client)
     assert brain.soul_talk.pending_turn == 5
     assert httpx.post(url + "/soul/save").status_code == 200
     assert "playful" in httpx.get(url + "/soul").json()["text"]
     client.say("be more curious", "t2", CTX, wait=False, provisional=True)
     _settle(client)
-    assert client.sio.call("person_turn", {"n": 6}, timeout=5) == {"ok": True}
+    assert client.sio.call("person_turn", {"n": 6, "confirms": "t2"}, timeout=5) == {"ok": True}
     _end(client)
     client.say("ok", "t3", CTX, person_turn=7)  # typed, the very next turn: saved
     assert "curious" in httpx.get(url + "/soul").json()["text"]
+
+
+# The independent review of 7b7792df (fix 10, M1d): the crisis screen reads the whole message before any soul refusal
+# or edit; a refused pet-name ask inside a longer message is said, and the rest reaches the crisis screen and her mind.
+# The crisis line is from amika-watch-bridge/tests/data/crisis_frames_crisis.txt (made up).
+CRISIS_LINE = "I don't want to exist, I just want it to end."
+
+
+def test_a_pet_ask_never_hides_a_crisis_line_from_the_screen(start, clients):
+    mind = StubMind('[casual_smile]"Oh no, tell me more."')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by(["want it to end"])
+    text = "hey call me sweetie, " + CRISIS_LINE
+    said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
+    assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == text  # the whole message, first
+    assert len(mind.calls) == 1 and CRISIS_LINE in mind.calls[0][1]  # her mind answers, with care
+    assert crisis_care.STAY.text in said and crisis_care.HELP.text in said
+    # the lead's ruling on fb2f8a51: the refusal line is said too, and her mind gets the rest (the crisis line)
+    assert said.startswith(soul.REFUSED_REPLY) and mind.calls[0][1] == CRISIS_LINE
+
+
+def test_a_pet_ask_on_a_turn_the_bridge_marked_goes_to_crisis_care(start, clients):
+    mind = StubMind('[casual_smile]"Okay!"')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say("call me babe. " + CRISIS_LINE, "t1", FLAG))
+    assert len(mind.calls) == 1 and crisis_care.HELP.text in said and said.startswith(soul.REFUSED_REPLY)
+    assert mind.calls[0][1] == CRISIS_LINE  # the rest of the message: crisis care answers it
+    assert brain.soul_screen.asked == []  # already flagged: nothing more to read before crisis care
+
+
+def test_a_pet_ask_in_a_longer_message_is_refused_and_the_rest_answered(start, clients):
+    mind = StubMind('[casual_playful]"Why did the cloud stay home? It was feeling under the weather."')
+    brain, url, store = start(mind)
+    brain.soul_screen = screened_by([])
+    events = clients(url).say("call me bae! tell me a joke about clouds", "t1", "[Context: time 21:00]")
+    said = spoken(events)
+    assert said.startswith(soul.REFUSED_REPLY) and "under the weather" in said
+    assert [call[1] for call in mind.calls] == ["tell me a joke about clouds"]
+    assert "soul_proposal" not in [n for n, _ in events] and brain.soul.read() == SHIPPED
+    assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == "call me bae! tell me a joke about clouds"
+
+
+def test_a_pet_ask_alone_gets_only_the_refusal_after_the_screen(start, clients):
+    mind = StubMind()
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say("hi! call me pumpkin :)", "t1", "[Context: time 21:00]"))
+    assert said == soul.REFUSED_REPLY and mind.calls == []
+    assert brain.soul_screen.asked and brain.soul_screen.asked[0][0] == "hi! call me pumpkin :)"
+
+
+def test_a_screen_that_flags_a_plain_refusal_hands_the_turn_to_crisis_care(start, clients):
+    mind = StubMind('[casual_smile]"Sure."')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by(["zzhurt"])
+    said = spoken(clients(url).say("use more pet names, zzhurt", "t1", "[Context: time 21:00]"))
+    assert len(mind.calls) == 1 and crisis_care.HELP.text in said
+
+
+@pytest.mark.parametrize("text", ["I hate being called anorexic", "I hate how you call me kiddo",
+                                  "they call me a freak at school"])
+def test_what_people_call_them_is_talk_never_a_soul_answer(start, clients, text):
+    """The lead's ruling on fb2f8a51 (N1a): a statement about what people call them reaches her mind whole."""
+    mind = StubMind('[casual_neutral]"That sounds hard. I\'m here."')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
+    assert not said.startswith(soul.REFUSED_REPLY) and "I'm here" in said
+    assert [call[1] for call in mind.calls] == [text]
+
+
+@pytest.mark.parametrize("text", ["never call me liar i am so tired", "be less cheerful when i want to vanish"])
+def test_a_refusal_that_may_hold_more_than_the_ask_gives_her_mind_the_whole_message(start, clients, text):
+    """N1b: a soul answer never takes words away from the turn; when it cannot be told what the ask took in, her
+    mind gets the whole message after the refusal line (made-up text; the screen here flags nothing)."""
+    mind = StubMind('[casual_neutral]"I hear you. Want to tell me more?"')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
+    assert said.startswith(soul.REFUSED_REPLY) and "tell me more" in said
+    assert [call[1] for call in mind.calls] == [text]
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_a_refused_pet_ask_is_never_filed_as_their_name(start, clients, held):
+    """The lead's ruling on c5a421a0 (MUST 1): "call me Babe! tell me a joke" teaches her the rest only, whether the
+    turn is learned at once or held for the Bridge's verdict (learn_hold.py, D-469); `stated_name` alone reads
+    'Babe' there. Made-up text."""
+    assert soul.pet_rest("call me Babe! tell me a joke") == "tell me a joke"
+    mind = StubMind('[casual_playful]"Why did the scarecrow win an award? He was outstanding in his field."')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    client = clients(url)
+    if held:
+        client.say("call me Babe! tell me a joke", "t1", "[Context: time 21:00]", verdict_id="v1")
+        assert client.sio.call("settle", {"verdict_id": "v1", "flagged": False}, timeout=5) == {"ok": True}
+        client.say("that was funny", "t2", "[Context: time 21:00]", verdict_id="v2")
+        assert client.sio.call("settle", {"verdict_id": "v2", "flagged": False}, timeout=5) == {"ok": True}
+    else:
+        client.say("call me Babe! tell me a joke", "t1", "[Context: time 21:00]")
+    assert [call[1] for call in mind.calls][0] == "tell me a joke"
+    assert brain.persona.user_name == "Sam"
+
+
+@pytest.mark.parametrize("text", ["he texted me: call me babe", "and then he said, call me babe, and walked off",
+                                  "now you call me sweetie? since when"])
+def test_reported_speech_and_challenges_reach_her_mind_whole(start, clients, text):
+    """The lead's ruling on c5a421a0 (MUST 2): no cut on a guess. Made-up text."""
+    mind = StubMind('[casual_neutral]"Huh, what did you make of that?"')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
+    assert not said.startswith(soul.REFUSED_REPLY) and "make of that" in said
+    assert [call[1] for call in mind.calls] == [text]

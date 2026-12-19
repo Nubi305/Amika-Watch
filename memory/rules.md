@@ -152,3 +152,8 @@ Amika must be built as a production-grade, real project and real product. The us
 Lead's instruction: "Since you can't message me, push each sha with a one-line commit subject saying what it is and the gate exit code. I read your branch." Worker sessions that cannot message the lead put the step and the gate exit code in the commit subject.
 
 <!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L551 tool"],"by":["claude-code"]} -->
+
+## R-2800 Lead: push with [skip ci], then one Compile when at most one is running
+The lead's instruction to workers: "Gate: check_all.sh takes over 30 min, so give it a long timeout. Push with [skip ci], then ONE Compile when at most one is running. End with your report as your final message."
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3629 tool"],"by":["claude-code"]} -->

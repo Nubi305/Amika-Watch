@@ -19,4 +19,16 @@ final class GivenNamesShipTests: XCTestCase {
         XCTAssertEqual(MemoryRules.statedName("call me alex"), "Alex")
         print("NAMES-SHIP \(MemoryRules.givenNames.count) names from \(url.path)")
     }
+
+    /// The lead's review 8: the shared tables (soul_text.json) ship in the app too. Without them the soul checks fail
+    /// closed (no edit by talking, no Settings save), so a missing file would stop every edit.
+    func testTheSoulTablesAreReadFromInsideTheApp() throws {
+        let app = Bundle.main.bundleURL.resolvingSymlinksInPath().path
+        let url = try XCTUnwrap(SoulText.url(), "soul_text.json is not in the app")
+        XCTAssertTrue(url.resolvingSymlinksInPath().path.hasPrefix(app + "/"), "read from outside the app: \(url.path)")
+        let text = try XCTUnwrap(SoulText.shared)
+        XCTAssertGreaterThan(text.dictionary.count, 70000)
+        XCTAssertEqual(Soul.askedLine("be gentler in the evening").kind, "edit")
+        print("SOUL-TEXT-SHIP \(text.dictionary.count) words from \(url.path)")
+    }
 }

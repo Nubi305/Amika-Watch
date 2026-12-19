@@ -24,8 +24,9 @@ import Foundation
     @Test func theCareAndTheLearnerReadTheVerdictAgain() throws {
         let model = try source("AmikaPhone/Models/PhoneModel.swift")
         #expect(model.contains("let late = await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait)"))
-        #expect(model.contains("verdict: TurnVerdicts.stronger(verdict, late)"))
-        #expect(model.contains("let lastVerdict = TurnVerdicts.stronger(verdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))"))
+        // the lead's ruling on c5a421a0 (MUST 3): the turn's verdict as SoulTurnOrder raised it (`turnVerdict`)
+        #expect(model.contains("verdict: TurnVerdicts.stronger(turnVerdict, late)"))
+        #expect(model.contains("let lastVerdict = TurnVerdicts.stronger(turnVerdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))"))
         #expect(model.contains("shown : lastVerdict)"))
     }
 

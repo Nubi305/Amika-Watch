@@ -202,3 +202,8 @@ A `SecureField` given `prompt: Text("")` gives the accessibility audit an empty 
 Unsure (self-check): The note states as fact that the empty prompt is what gives the audit an empty text node, but the transcript only calls that a likely cause, and a later run pointed at the hidden field labels instead. The transcript: "most likely the empty placeholder I'd added" (L5566, L5614).
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5548 agent","2b5c70e6:L5626 tool","2b5c70e6:L5566 agent","2b5c70e6:L5614 agent"],"by":["claude-code"]} -->
+
+## F-apps-2700 Video clip decode is checked only on the iOS simulator in CI, not on Linux
+Shared/ClipVideoDecoder.swift (AVAssetReader, BGRA into AliveClipCache) cannot run on Linux. Linux checks cover only the plain-Swift header reader ClipVideo. On macOS CI, AmikaPhoneTests/ClipVideoDecoderTests.testAnHEVCAlphaClipIsCheckedAndDecodedIntoTheClipCacheWithItsAlpha passed on the iOS simulator in Compile 50432752547 (not skipped). Its CLIP-VIDEO prints do not appear in the job log. watchOS HEVC-alpha decode is not checked; the Watch keeps PNG clips.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5994 agent","f14b39fe:L6002 agent","f14b39fe:L6014 agent"],"by":["claude-code"]} -->
