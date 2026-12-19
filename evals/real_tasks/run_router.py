@@ -162,10 +162,51 @@ me want to stay in bed", "I keep forgetting my keys", "saturday at noon is the w
 Answer with one word: yes or no."""
 
 
+# v3 (step 2, tuned on dev): the item numbers say which one, and the request check names every tool's kind of ask.
+# Its examples are made up here, none is a bench line.
+PROMPTS["v3"] = PROMPTS["v2"].replace(
+    """Leave out a slot they did not say.""",
+    """Leave out a slot they did not say.
+"which" is the number of the item they mean in What is set (the one at that time, or of that name); "all" only when
+they say all of them.""")
+
+REQUEST_PROMPT_V3 = """You decide whether the person is asking their phone assistant to do something for them right now.
+The assistant can:
+- reminders, timers and alarms: set one, say which are set or how long is left, cancel one, change its time;
+- their calendar: say what is on it (or when something is), add an event;
+- their lists: add to, take off, read, clear;
+- the weather; a place nearby or the way there; music (play, pause, resume, skip, go back);
+- a general knowledge question with one answer; a text, call or FaceTime to someone;
+- their Mac: their email and messages, a web search, the computer itself, or looking at the screen or camera;
+- run one of their Shortcuts by name; their Health numbers (sleep, steps, distance walked, heart rate).
+
+Answer yes when they ask for one of these in any words: a question, an order, a polite, short or indirect ask, with
+typos or slang. When the assistant has just asked them something, their answer (a time, a length, a name, a yes) is a
+yes too.
+Examples of yes: "could u wake me at 6:15", "do I need a jacket tomorrow", "throw oat milk on the list",
+"I need to remember to water the plants at 8", "anything on my schedule friday", "how many miles is a marathon",
+"tell Noor I'm running late", "turn this off", "next", "for 25 minutes", "how did I sleep", "steps so far today?",
+"did the landlord write back", "look this up online: best hiking boots", "what am I looking at", "run my gym shortcut",
+"when is my eye exam".
+Answer no when they are talking with her: telling what happened, sharing a feeling, complaining, joking, giving an
+opinion, or naming a time, a place, a song, an alarm, a list, their sleep or a person without asking for anything.
+Also no when they ask for something the assistant cannot do.
+Examples of no: "my timer went off in the middle of my nap", "the pharmacy line was endless", "weather like this makes
+me want to stay in bed", "I keep forgetting my keys", "saturday at noon is the wedding, I'm so excited",
+"I walked so much today my feet hurt", "my inbox makes me want to scream", "order me a pizza",
+"move my dentist appointment to friday".
+Answer with one word: yes or no."""
+
+
 def system_prompt(version: str, state: list[str]) -> str:
     tools = "\n".join(f"- {n}({_slot_text(s)}): {d}" for n, (d, s) in TOOLS.items())
     return PROMPTS[version].format(tools=tools, now="Tuesday 2026-12-01 13:05",
                                    state="\n".join(state) if state else "nothing")
+
+
+def no_thinking(prompt: str) -> str:
+    """A template that opens a thinking block (LFM3's) gets it closed at once: the answer is the call itself."""
+    return prompt + "\n</think>\n\n" if prompt.rstrip().endswith("<think>") else prompt
 
 
 class Server:
@@ -228,14 +269,14 @@ def confidences(content: str, probs: list[dict]) -> list[float]:
     return out
 
 
-def p_yes(server: Server, history: list[tuple[str, str]], line: str) -> float:
+def p_yes(server: Server, history: list[tuple[str, str]], line: str, version: str = "v2") -> float:
     """The model's own probability that the turn is a request for her tools: P(yes) / (P(yes) + P(no)), from the
     first answer token's raw probabilities (before the yes|no grammar)."""
-    msgs = [{"role": "system", "content": REQUEST_PROMPT}]
+    msgs = [{"role": "system", "content": REQUEST_PROMPT_V3 if version == "v3" else REQUEST_PROMPT}]
     for said, did in history[-2:]:
         msgs += [{"role": "user", "content": said}, {"role": "assistant", "content": did}]
     msgs.append({"role": "user", "content": line})
-    prompt = server.post("/apply-template", {"messages": msgs})["prompt"]
+    prompt = no_thinking(server.post("/apply-template", {"messages": msgs})["prompt"])
     r = server.post("/completion", {"prompt": prompt, "grammar": 'root ::= "yes" | "no" | "Yes" | "No"',
                                     "temperature": 0, "n_predict": 1, "n_probs": 40, "cache_prompt": True})
     top = (r.get("completion_probabilities") or [{}])[0].get("top_logprobs") or []
@@ -249,9 +290,9 @@ def ask(server: Server, version: str, state: list[str], history: list[tuple[str,
     for said, did in history:
         msgs += [{"role": "user", "content": said}, {"role": "assistant", "content": did}]
     msgs.append({"role": "user", "content": line})
-    prompt = server.post("/apply-template", {"messages": msgs})["prompt"]
+    prompt = no_thinking(server.post("/apply-template", {"messages": msgs})["prompt"])
     t0 = time.monotonic()
-    request = p_yes(server, history, line) if version != "v1" else None
+    request = p_yes(server, history, line, version) if version != "v1" else None
     r = server.post("/completion", {"prompt": prompt, "json_schema": SCHEMA, "temperature": 0, "n_predict": 160,
                                     "n_probs": 1, "cache_prompt": True, "seed": 0})
     try:
@@ -293,6 +334,34 @@ def run_case(ask_fn, case: dict) -> list[dict]:
     return turns
 
 
+def add_request(args) -> None:
+    """The request check alone, added to a run's turns (the tool calls stay that run's): the turns replay through the
+    same ungated session, so the check sees the history the run's model saw."""
+    import router_score
+
+    run = json.loads(Path(args.add_request).read_text())
+    server = Server(os.environ.get("LLAMA_SERVER", "llama-server"), args.model, args.port, args.threads)
+    t_start = time.monotonic()
+    try:
+        for n, (cid, turns) in enumerate(run["cases"].items()):
+            session = router_score.Session()
+            for got in turns:
+                if not got.get("crisis"):
+                    t0 = time.monotonic()
+                    got["p_request"] = round(p_yes(server, session.history, got["text"], args.prompt), 4)
+                    got["secs"] = round(got["secs"] + time.monotonic() - t0, 3)
+                session.take(got["text"], got, gate=None)
+            if n % 50 == 0:
+                print(f"{args.tag}: {n}/{len(run['cases'])} {time.monotonic() - t_start:.0f}s", flush=True)
+    finally:
+        run["peak_rss_mb"] = max(run["peak_rss_mb"], round(server.peak_rss_mb(), 1))
+        server.stop()
+    run["prompt"] = f"{run['prompt']}+request {args.prompt}"
+    name = Path(args.add_request).name.replace(".json", f"_r{args.prompt}.json")
+    (HERE / "out" / name).write_text(json.dumps(run, indent=0, sort_keys=True), encoding="utf-8")
+    print(f"{args.tag}: -> out/{name}")
+
+
 def main(argv: list[str]) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -302,7 +371,10 @@ def main(argv: list[str]) -> None:
     ap.add_argument("--port", type=int, default=8092)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--add-request", help="a v1 run: add only the request check (--prompt v2 or v3) to its turns")
     args = ap.parse_args(argv)
+    if args.add_request:
+        return add_request(args)
     cases = [json.loads(l) for l in (HERE / args.set).read_text(encoding="utf-8").splitlines() if l.strip()]
     if args.limit:
         cases = cases[:args.limit]

@@ -158,3 +158,8 @@ def test_v2s_request_check_under_its_gate_is_talk():
     got["p_request"] = 0.9
     v = rs.Session().take("find me a coffee place near work", got, 0.5, now=NOW, req_gate=0.5)
     assert v["actions"] == ["places"]
+
+
+def test_a_thinking_block_is_closed_before_the_answer():
+    assert rr.no_thinking("<|im_start|>assistant\n<think>").endswith("<think>\n</think>\n\n")
+    assert rr.no_thinking("<|start_of_role|>assistant<|end_of_role|>") == "<|start_of_role|>assistant<|end_of_role|>"

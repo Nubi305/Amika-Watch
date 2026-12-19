@@ -54,3 +54,47 @@ XML calls needed no parser: every model answers under the same JSON grammar.
 Phone timing is not measured; time per request is Linux CPU, and peak RSS is llama-server's VmHWM with a 4096-token
 context. At no threshold does a model alone keep talk taken near the rules' 0%: Granite 1B is best (64% right tool
 at 10% talk taken), and the token confidence of the call does not separate talk from requests.
+
+## Step 2: the best router, tuned on dev
+
+Tuned on dev only: the tool prompt (v1; v2 drops the "now" line, which models copied into slots; v3 also says
+which item number "which" means), the request check (v2's description and made-up examples; v3's wider one), the
+two thresholds, and the three ways. `--add-request` adds only the request check to an earlier run's turns (the
+turns replay through the same session), so a tool prompt and a request check can be paired without asking the
+tool calls again. Each model's row is its best setting with talk taken at most 2/102 (2%), from a sweep of the call
+threshold (0 to 0.99) and the request threshold (0.3 to 0.95).
+
+| setup | way | threshold / request | right tool, away | right tool, paired | right slots, away | talk taken | can't-do honest | wrong action on can't |
+|---|---|---|---|---|---|---|---|---|
+| the rules | rules | - | 207/309 (67.0%) | 213/309 (68.9%) | 171/195 (87.7%) | 0/102 (0.0%) | 19/28 (67.9%) | 0 |
+| Granite 1B, tools v3 + request v2 (chosen) | model | 0.8 / 0.5 | 173/309 (56.0%) | 173/309 (56.0%) | 94/171 (55.0%) | 1/102 (1.0%) | 17/28 (60.7%) | 3 |
+| Granite 1B, tools v3 + request v2 (chosen) | model_rules | 0.8 / 0.5 | 231/309 (74.8%) | 234/309 (75.7%) | 136/221 (61.5%) | 1/102 (1.0%) | 17/28 (60.7%) | 3 |
+| Granite 1B, tools v3 + request v2 (chosen) | rules_model | 0.8 / 0.5 | 233/309 (75.4%) | 239/309 (77.3%) | 185/221 (83.7%) | 1/102 (1.0%) | 17/28 (60.7%) | 3 |
+| Granite 1B, v2 | model | 0.9 / 0.5 | 177/309 (57.3%) | 177/309 (57.3%) | 109/175 (62.3%) | 2/102 (2.0%) | 18/28 (64.3%) | 1 |
+| Granite 1B, v2 | model_rules | 0.9 / 0.5 | 235/309 (76.1%) | 238/309 (77.0%) | 151/225 (67.1%) | 2/102 (2.0%) | 18/28 (64.3%) | 1 |
+| Granite 1B, v2 | rules_model | 0.9 / 0.5 | 234/309 (75.7%) | 240/309 (77.7%) | 187/222 (84.2%) | 2/102 (2.0%) | 18/28 (64.3%) | 1 |
+| Granite 1B, v3 | model | 0.9 / 0.8 | 155/309 (50.2%) | 155/309 (50.2%) | 77/154 (50.0%) | 2/102 (2.0%) | 19/28 (67.9%) | 1 |
+| Granite 1B, v3 | model_rules | 0.9 / 0.8 | 228/309 (73.8%) | 231/309 (74.8%) | 133/218 (61.0%) | 2/102 (2.0%) | 19/28 (67.9%) | 1 |
+| Granite 1B, v3 | rules_model | 0.9 / 0.8 | 229/309 (74.1%) | 235/309 (76.1%) | 181/217 (83.4%) | 2/102 (2.0%) | 19/28 (67.9%) | 1 |
+| BotPsy 0.8B, v1 + request v2 | model | 0.95 / 0.75 | 19/309 (6.1%) | 19/309 (6.1%) | 12/18 (66.7%) | 2/102 (2.0%) | 19/28 (67.9%) | 0 |
+| BotPsy 0.8B, v1 + request v2 | model_rules | 0.95 / 0.75 | 212/309 (68.6%) | 218/309 (70.6%) | 170/200 (85.0%) | 2/102 (2.0%) | 19/28 (67.9%) | 0 |
+| BotPsy 0.8B, v1 + request v2 | rules_model | 0.95 / 0.75 | 210/309 (68.0%) | 216/309 (69.9%) | 172/198 (86.9%) | 2/102 (2.0%) | 19/28 (67.9%) | 0 |
+| LFM2.5 1.2B, v1 + request v2 | model | 0.95 / 0.95 | 49/309 (15.9%) | 49/309 (15.9%) | 14/48 (29.2%) | 2/102 (2.0%) | 19/28 (67.9%) | 0 |
+| LFM2.5 1.2B, v1 + request v2 | model_rules | 0.95 / 0.95 | 209/309 (67.6%) | 215/309 (69.6%) | 147/197 (74.6%) | 2/102 (2.0%) | 19/28 (67.9%) | 0 |
+| LFM2.5 1.2B, v1 + request v2 | rules_model | 0.95 / 0.95 | 210/309 (68.0%) | 216/309 (69.9%) | 171/198 (86.4%) | 2/102 (2.0%) | 19/28 (67.9%) | 0 |
+| LFM3 1.7B (think closed), v2 | model | 0.99 / 0.95 | 125/309 (40.5%) | 125/309 (40.5%) | 72/125 (57.6%) | 3/102 (2.9%) | 19/28 (67.9%) | 0 |
+| LFM3 1.7B (think closed), v2 | model_rules | 0.99 / 0.95 | 222/309 (71.8%) | 228/309 (73.8%) | 147/210 (70.0%) | 3/102 (2.9%) | 19/28 (67.9%) | 0 |
+| LFM3 1.7B (think closed), v2 | rules_model | 0.99 / 0.95 | 222/309 (71.8%) | 228/309 (73.8%) | 180/210 (85.7%) | 3/102 (2.9%) | 19/28 (67.9%) | 0 |
+
+- **Chosen for held-out:** Granite 4.0 1B, tool prompt v3 + request check v2, **rules first, the model when the rules
+  take nothing**, call threshold **0.8**, request **0.5**. It keeps the rules' slots where the rules act (84% right
+  slots against 62% model first), takes 1/102 talk lines on dev, and is +8.4 points over the rules on dev: on dev
+  it already falls short of the +10 bar, so held-out is not expected to pass.
+- Its cost on dev: can't-do honest 17/28 against the rules' 19/28, with 3 wrong actions on can't-do asks (the rules
+  have 0). Phone timing is not measured; on Linux CPU (4 threads) the tool call plus the request check is a median
+  2.2 s a turn (Granite v2 run), and llama-server's peak RSS is 2.5 GB (context 4096).
+- The request check is what holds talk down: the call's token confidence alone does not (step 1). BotPsy's and
+  LFM2.5's request checks do not separate talk from requests (at talk ≤ 2% they add 1 to 3 cases over the rules);
+  LFM3 with its think block closed never gets to talk ≤ 2% and is the slowest (6.5 s a turn).
+- The model-first-then-rules way scores about the same on right tool and worse on slots: the model's slots (times
+  read from its spans) are right 55 to 67% of the time, the rules' 84 to 88%.
