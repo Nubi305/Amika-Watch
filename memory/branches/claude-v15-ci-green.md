@@ -178,3 +178,14 @@ The lead (review-53: failed once in a full gate, passed alone 3 of 3). Mechanism
 ci-green round 5's palette header type was named AmikaSectionHeader, which Shared/AmikaComponents.swift already declares (the Mac's and Home's section titles), so every Apple job of run 50518864115 (43e54ba7) failed to build: 'invalid redeclaration of AmikaSectionHeader'. Renamed AmikaListHeader (db58e5a39). The Linux container's swiftc -parse cannot catch a redeclaration; grep the Shared folder for a new type name before adding one. Nothing of round 5 has run on CI yet.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3510 ITSAppUsesNonExemptEncryption is NO
+Decision: ITSAppUsesNonExemptEncryption is set to NO (export compliance declared in 475cb1232).
+Why: not stated in the lead's message beyond the TestFlight upload context.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2974 tool","ffbb743a:L2980 tool"],"by":["claude-code"]} -->
+
+## R-3500 App Intent text says "phone" and "watch", never the Apple product names
+Lead: App Store Connect dropped TestFlight builds 15-21 because an App Intent description said "iPhone" (ITMS-90626). The lint `.github/scripts/lint_intent_text.py` fails on Apple product names in App Intent text: say "phone" and "watch".
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2974 tool"],"by":["claude-code"]} -->
