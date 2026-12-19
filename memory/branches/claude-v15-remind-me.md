@@ -106,3 +106,9 @@ Decision: the Watch's Mac-path reminders keep the text 'Reminder: x' with no but
 Why: the day-in-life fixture records that text and the Watch has no button handling, so the change is not small (the lead said to list them in KNOWN_ISSUES if not small).
 
 <!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1346 agent","9c526a77:L1353 agent"],"by":["claude-code"]} -->
+
+## D-3706 Proactive gate (idea #4): one AmikaCore gate before every first word of hers; leave nudges outside the budget and care h
+ProactiveGate (AmikaCore) checks every line she says first before it is booked; PhoneProactive keeps its ledger (UserDefaults amika.proactive.ledger, wiped by Delete All). Order: check-in always passes (R-2200); care episode skips held kinds; fingerprint duplicate within 7 days skips; snooze waits (one-shot) or skips (recurring); QuietHours [start,end) local wall clock waits until windowEnd (calendar.nextDate .nextTime, DST-safe) or skips; per-topic cooldown 4 h; budget 2 per LOCAL day (HourlyMute.dayKey with the person's calendar) for counted kinds. Kinds: morning, followUp, asked, howItWent, leave, recap, birthday, checkIn. leave is not counted and not care-held. Interruption from need: low passive, normal active, timely time-sensitive. Presence (CXCallObserver, carAudio route): pass with voice false. A pass replaces unread lines of its kind. The person's own reminders, timers and alarms never pass it. Not built: snooze buttons; the Watch's own first words.
+Why: Lead's round-2 item 1; a leave nudge held by the daily 2 or a care hold would cost a missed appointment, as their own re
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
