@@ -392,6 +392,18 @@ public enum MemoryRules {
     static let eventDaysBefore = 2, eventDaysAfter = 3
     public static let followUpMark = "ask him about it"
     public static let followUpPeek = "(follow-up check)"
+    // She checks a fact she is unsure of rather than stating it: what her mind drew and he never said again
+    // (suspected), or where he lives or works when he last said it `staleDays` ago. Once in `checkAgainDays` a fact.
+    static let staleDays = 180.0
+    static let checkAgainDays = 30.0
+    public static let checkLine = "You are not sure this is still true, so if it comes up, check it lightly in your own words instead of "
+        + "stating it (like \"you're still ..., right?\"): {line}"
+    // A question about how things were before ("where did I live before?", "what was my old job?") reads the closed windows.
+    static let before = PyRegex(#"\b(?:before|used\s+to|previous(?:ly)?|formerly|former|(?:my|the)\s+old)\b"#, ignoreCase: true)
+    static let asking = PyRegex(#"\?\s*$|^\W*(?:where|what|who|which|when|how|did|was|were|do|does|is|are)\b"#, ignoreCase: true)
+    static let wasLine = "No longer true (until {day}): {text}"
+    static let maxWas = 2
+    static let beforeStems = stems("before used previous previously formerly former old")  // the asking words score nothing
     static let datedDaysAfter = 3
     static let undatedDays = (1, 2)
     static let maxThreads = 60

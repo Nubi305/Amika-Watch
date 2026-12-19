@@ -55,20 +55,21 @@ TZ = "America/New_York"  # not UTC: a day worked out in the wrong zone shows (an
 SUITES = {
     # name: (working directory, test paths)
     "brain": ("amika-brain", ["tests/test_memory.py", "tests/test_memory_life.py", "tests/test_memory_diet.py",
-                              "tests/test_follow_up.py", "tests/test_honest_memory.py"]),
+                              "tests/test_follow_up.py", "tests/test_honest_memory.py",
+                              "tests/test_memory_time.py"]),
     "evals": (".", ["testkit/evals/tests/test_week.py", "testkit/evals/tests/test_follow_up_eval.py",
                     "testkit/evals/tests/test_memory_long.py"]),
 }
 METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire", "history", "people", "learn_from",
            "threads", "forget_thread", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",
-           "close", "fill_vectors")
+           "close", "fill_vectors", "why")
 FUNCTIONS = ("stem", "stems", "words", "one_line", "tokens", "event_date", "event_day", "when_label", "is_diet",
              "diet_rank", "asks_about_food", "chunks_from", "facts_from", "thread_of", "opens_with_greeting",
              "follow_up_moment", "thread_due", "follow_up_line", "people_from", "unsaid", "stated_name")
 READS = ("facts", "threads", "history", "people", "recent_turns", "counts")  # what they return follows from the rows
 TABLES = (("turns", "id, turn_id, at, kind, user_text, reply_text, reply_raw", "id"),
-          ("facts", "id, key, kind, text, at, event_on, person, vec", "id"),
-          ("fact_history", "id, key, kind, text, at, replaced_at", "id"),
+          ("facts", "id, key, kind, text, at, event_on, person, vec, turn_id, valid_from, sure, seen, used, used_at, checked_at", "id"),
+          ("fact_history", "id, key, kind, text, at, replaced_at, valid_from, turn_id, why", "id"),
           ("threads", "id, key, text, said_at, event_on, state, asked_at, settled_at", "id"),
           ("meta", "name, value", "name"))
 

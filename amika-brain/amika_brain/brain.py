@@ -297,7 +297,7 @@ class AmikaBrain(Brain):
     def _learn_turn(self, turn: Turn) -> None:
         """What a kept talk turn teaches her: the rules' facts, a name stated, and the learn call."""
         try:
-            self.store.learn_from(turn.text)
+            self.store.learn_from(turn.text, turn_id=turn.turn_id)  # each fact links to the turn it came from
             self._take_name(stated_name(turn.text))
         except Exception as exc:
             log.warning("memory write failed: %s", type(exc).__name__)

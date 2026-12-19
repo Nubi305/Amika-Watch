@@ -107,7 +107,7 @@ struct MemoryParityTests {
     static func json(_ day: MemoryDay?) -> MemoryJSON { day.map { .object(["date": .string($0.iso)]) } ?? .null }
     static func json(_ r: MemoryRecall) -> MemoryJSON {
         .object(["facts": .array(r.facts.map { .string($0) }), "moments": .array(r.moments.map { .string($0) }),
-                 "follow_up": .string(r.followUp), "block": .string(r.block())])
+                 "follow_up": .string(r.followUp), "check": .string(r.check), "block": .string(r.block())])
     }
     static func strings(_ list: [String]) -> MemoryJSON { .array(list.map { .string($0) }) }
 
@@ -180,15 +180,23 @@ struct MemoryParityTests {
             })
         case "learn":
             return .bool(try store.learn(key: a.str("key") ?? "", kind: a.str("kind") ?? "", text: a.str("text") ?? "", at: a.num("at"),
-                                         eventOn: a.str("event_on"), person: a.str("person")))
+                                         eventOn: a.str("event_on"), person: a.str("person"), turnId: a.str("turn_id")))
+        case "why":
+            guard let w = try store.why(key: a.str("key") ?? "") else { return .null }
+            return .object(["key": .string(w.key), "kind": .string(w.kind), "text": .string(w.text), "said_at": .number(w.saidAt),
+                            "valid_from": .number(w.validFrom), "turn_id": json(w.turnId), "turn": json(w.turn),
+                            "seen": .number(Double(w.seen)), "used": .number(Double(w.used)), "used_at": json(w.usedAt),
+                            "sure": .string(w.sure), "event_on": json(w.eventOn),
+                            "before": .array(w.before.map { .object(["text": .string($0.text), "valid_from": .number($0.validFrom),
+                                                                     "valid_until": .number($0.validUntil), "why": .string($0.why)]) })])
         case "retire":
-            return .bool(try store.retire(key: a.str("key") ?? "", at: a.num("at")))
+            return .bool(try store.retire(key: a.str("key") ?? "", at: a.num("at"), why: a.str("why") ?? "retired"))
         case "history":
             return .array(try store.history().map { json(MemoryFact(key: $0.key, kind: $0.kind, text: $0.text, at: $0.at)) })
         case "people":
             return .object(Dictionary(try store.people().map { ($0.name, MemoryJSON.string($0.relation)) }, uniquingKeysWith: { $1 }))
         case "learn_from":
-            return .number(Double(try store.learnFrom(a.str("user_text") ?? "", at: a.num("at"))))
+            return .number(Double(try store.learnFrom(a.str("user_text") ?? "", at: a.num("at"), turnId: a.str("turn_id"))))
         case "threads":
             return .array(try store.threads().map(json))
         case "forget_thread":
@@ -200,7 +208,7 @@ struct MemoryParityTests {
             return .null
         case "learn_inferred":
             guard case .array(let items)? = a["sentences"] else { return .number(0) }
-            return .number(Double(try store.learnInferred(items, at: a.num("at"), said: a.str("said"))))
+            return .number(Double(try store.learnInferred(items, at: a.num("at"), said: a.str("said"), turnId: a.str("turn_id"))))
         case "facts":
             return .array(try store.facts().map(json))
         case "recall":
@@ -241,8 +249,9 @@ struct MemoryParityTests {
     static let signatures: [String: [String]] = [
         "add_turn": ["turn_id", "user_text", "reply_text", "reply_raw", "kind", "at"],
         "cut_turn": ["turn_id", "reply_text", "reply_raw"], "drop_turn": ["turn_id"], "recent_turns": ["count"],
-        "learn": ["key", "kind", "text", "at", "event_on", "person"], "retire": ["key", "at"], "learn_from": ["user_text", "at"],
-        "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "learn_inferred": ["sentences", "at", "said"],
+        "learn": ["key", "kind", "text", "at", "event_on", "person", "turn_id"], "retire": ["key", "at", "why"],
+        "learn_from": ["user_text", "at", "turn_id"], "why": ["key"],
+        "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
         "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark"], "fill_vectors": ["limit"],
         // module functions
         "stem": ["word"], "stems": ["text"], "words": ["text"], "one_line": ["text", "limit"], "tokens": ["text"],
