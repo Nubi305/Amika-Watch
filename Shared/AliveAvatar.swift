@@ -172,6 +172,19 @@ enum AliveCue {
         gestureDate = date
     }
 
+    /// The person's loudness while she listens (VoiceActivity's level, 0...1, one reading a mic buffer): every face
+    /// on screen hears it, nods after their pauses and readies to answer when they stop (AmikaCore ListenCues). Only
+    /// the last second is kept; a face reads each reading once.
+    private(set) static var heard: [(serial: Int, level: Double, at: Date)] = []
+    private(set) static var heardSerial = 0
+
+    static func hear(level: Double, at date: Date = Date()) {
+        heardSerial += 1
+        heard.append((heardSerial, level, date))
+        if let keep = heard.firstIndex(where: { date.timeIntervalSince($0.at) <= 1 }), keep > 0 { heard.removeFirst(keep) }
+        if heard.count > 64 { heard.removeFirst(heard.count - 64) }
+    }
+
     /// A new line in a chat: her reply (with what the person said before it) cues a gesture when its words call for
     /// one (BodyCue.of). Not for a care turn, and not for old lines loaded from history.
     static func chatLine(heard: String?, reply: String, care: Bool, at date: Date) {
@@ -189,6 +202,7 @@ final class AliveDirectorBox {
     /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
     private var nodSeen = AliveCue.nodSerial
     private var gestureSeen = AliveCue.gestureSerial
+    private var heardSeen = AliveCue.heardSerial
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
@@ -201,6 +215,12 @@ final class AliveDirectorBox {
             if let cue = AliveCue.gestureCue, date.timeIntervalSince(AliveCue.gestureDate) < BodyLife.cueWait {
                 director.cue(cue, at: date.timeIntervalSinceReferenceDate)
             }
+        }
+        if heardSeen != AliveCue.heardSerial {
+            for reading in AliveCue.heard where reading.serial > heardSeen {
+                director.hear(level: reading.level, at: reading.at.timeIntervalSinceReferenceDate)
+            }
+            heardSeen = AliveCue.heardSerial
         }
         if nodSeen != AliveCue.nodSerial {
             nodSeen = AliveCue.nodSerial

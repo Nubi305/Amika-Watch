@@ -47,26 +47,26 @@ struct AliveDirectorTests {
         #expect(abs(a.x) <= 0.45 && abs(a.y) <= 0.25)
     }
 
-    @Test func blinksComeAtNaturalIntervalsSometimesDouble() {
-        var schedule = BlinkSchedule(seed: 42, start: 0)
-        let starts = schedule.blinks(from: 0, to: 3_600)
-        var gaps: [Double] = []
-        var doubles = 0
-        for (a, b) in zip(starts, starts.dropFirst()) {
-            let gap = b - a
-            if abs(gap - (BlinkSchedule.duration + BlinkSchedule.doubleGap)) < 1e-9 {
-                doubles += 1
-            } else {
-                gaps.append(gap)
-            }
+    @Test func blinksComeAtTheSpecRatesWithRandomGapsSometimesDouble() {
+        // MOTION_SPEC: about 17 a minute idle and 26 talking; gaps never periodic (coefficient of variation > 0.5);
+        // each blink 100-400 ms. Three simulated hours each.
+        for (talking, rate) in [(false, 12.0...25.0), (true, 20.0...30.0)] {
+            var schedule = BlinkSchedule(seed: 42, start: 0)
+            let blinks = schedule.blinks(from: 0, to: 10_800, talking: talking)
+            let perMinute = Double(blinks.count) / 180
+            #expect(rate.contains(perMinute), "talking \(talking): \(perMinute) a minute")
+            #expect(abs(perMinute - (talking ? 26 : 17)) < 2, "talking \(talking): \(perMinute) a minute")
+            let gaps = zip(blinks, blinks.dropFirst()).map { $1.start - $0.start }
+            let mean = gaps.reduce(0, +) / Double(gaps.count)
+            let sd = (gaps.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(gaps.count)).squareRoot()
+            #expect(sd / mean > 0.5, "gap CV \(sd / mean)")
+            #expect(blinks.allSatisfy { $0.length >= 0.1 && $0.length <= 0.4 })
+            // Blinks never overlap.
+            #expect(zip(blinks, blinks.dropFirst()).allSatisfy { $0.start + $0.length < $1.start })
+            let doubles = gaps.filter { $0 < 0.5 }.count
+            let share = Double(doubles) / Double(blinks.count)
+            #expect(share > 0.05 && share < 0.2, "double share \(share)")
         }
-        #expect(gaps.allSatisfy { $0 >= 2 - 1e-9 && $0 <= 6 + 1e-9 })
-        let mean = gaps.reduce(0, +) / Double(gaps.count)
-        #expect(mean > 2.8 && mean < 4.2, "mean blink gap \(mean)")
-        let doubleShare = Double(doubles) / Double(starts.count - doubles)
-        #expect(doubleShare > 0.1 && doubleShare < 0.25, "double share \(doubleShare)")
-        // Not a metronome: the gaps spread across the range.
-        #expect(gaps.contains { $0 < 2.6 } && gaps.contains { $0 > 4.5 })
     }
 
     @Test func blinkTimingIsReproducibleFromTheSeed() {
@@ -80,11 +80,12 @@ struct AliveDirectorTests {
 
     @Test func oneBlinkClosesFullyAndReopens() {
         var schedule = BlinkSchedule(seed: 3, start: 0)
-        let start = schedule.blinks(from: 0, to: 10)[0]
+        let blink = schedule.blinks(from: 0, to: 10)[0]
+        let start = blink.start
         #expect(schedule.openness(at: start - 0.01) == 1)
-        #expect(schedule.openness(at: start + 0.03) > 0 && schedule.openness(at: start + 0.03) < 1)
-        #expect(schedule.openness(at: start + BlinkSchedule.closing + 0.02) == 0)
-        #expect(schedule.openness(at: start + BlinkSchedule.duration + 0.001) == 1)
+        #expect(schedule.openness(at: start + 0.15 * blink.length) > 0 && schedule.openness(at: start + 0.15 * blink.length) < 1)
+        #expect(schedule.openness(at: start + 0.4 * blink.length) == 0)
+        #expect(schedule.openness(at: start + blink.length + 0.001) == 1)
     }
 
     @Test func idleFramesBlinkBreatheAndSway() {
@@ -106,13 +107,23 @@ struct AliveDirectorTests {
         #expect(sways.max()! > 0.3 && sways.min()! < -0.3, "she sways both ways")
     }
 
-    @Test func breathIsAFourSecondCycle() {
-        var director = AliveDirector(seed: 1, start: 0)
-        let a = director.frame(at: 10, state: .idle).scale
-        let b = director.frame(at: 14, state: .idle).scale
-        let mid = director.frame(at: 12, state: .idle).scale
-        #expect(abs(a - b) < 1e-9)
-        #expect(abs(mid - a) > 0.02)
+    /// MOTION_SPEC: 12-20 breaths a minute, each a little different (no fixed loop), even sleepy.
+    @Test func sheBreathesTwelveToTwentyTimesAMinuteNeverOnALoop() {
+        for energy in [1.0, DayEnergy.of(hour: 2)] {
+            var breath = BreathCycle(seed: 1, start: 0)
+            let starts = breath.starts(from: 0, to: 600, energy: energy)
+            let perMinute = Double(starts.count) / 10
+            #expect(perMinute >= 12 && perMinute <= 20, "energy \(energy): \(perMinute) a minute")
+            let lengths = Set(zip(starts, starts.dropFirst()).map { (($1 - $0) * 10).rounded() })
+            #expect(lengths.count > 5, "breaths of \(lengths.count) lengths")
+        }
+        // The inhale is shorter than the exhale: the rise from empty to full takes 40 % of a breath.
+        var breath = BreathCycle(seed: 2, start: 0)
+        let samples = stride(from: 0.0, to: 60, by: 0.01).map { breath.value(at: $0) }
+        var rising = 0
+        for (a, b) in zip(samples, samples.dropFirst()) where b > a { rising += 1 }
+        let share = Double(rising) / Double(samples.count)
+        #expect(share > 0.35 && share < 0.45, "rising \(share)")
     }
 
     @Test func neverBlinksWhileAnEmotionHoldsTheEyesClosed() {
@@ -136,10 +147,24 @@ struct AliveDirectorTests {
             #expect(thinking.gazeY <= -0.6)
             #expect(thinking.eyes == .lookUp || thinking.eyes == .half || thinking.eyes == .closed)
         }
-        for i in 300..<600 {
-            let listening = director.frame(at: Double(i) / 30, state: .listening)
-            #expect(listening.gazeX == 0 && listening.gazeY == 0)
+        // Listening: eyes on the person 70-80 % of the time (MOTION_SPEC accepts 60-85 %), never a stare past 5 s,
+        // glancing away in between. Ten simulated minutes.
+        var on = 0, listenLooks = 0, held = 0.0, longestHold = 0.0
+        for i in 300..<(300 + 600 * 20) {
+            let listening = director.frame(at: Double(i) / 20, state: .listening)
+            listenLooks += 1
+            if listening.gazeX == 0 && listening.gazeY == 0 {
+                on += 1
+                held += 0.05
+                longestHold = max(longestHold, held)
+            } else {
+                held = 0
+            }
         }
+        let share = Double(on) / Double(listenLooks)
+        print(String(format: "MOTION-SPEC listening gaze: on the person %.2f, longest look %.1f s", share, longestHold))
+        #expect(share >= 0.7 && share <= 0.8, "on the person \(share)")
+        #expect(longestHold <= 5.05, "longest look \(longestHold) s")
         var idleDirector = AliveDirector(seed: 9, start: 0)
         var looks = Set<String>()
         for i in 0..<(60 * 20) {
@@ -167,21 +192,32 @@ struct AliveDirectorTests {
 
     @Test func noBlinkInTheFirstHalfOfAnEmotionChange() {
         // Find a blink, then change state exactly then: the eyes stay at rest.
-        var probe = BlinkSchedule(seed: 11, start: 0)
-        let blink = probe.blinks(from: 1, to: 20)[0]
+        var probe = AliveDirector(seed: 11, start: 0)
+        let times = (30..<600).map { Double($0) / 30 }
+        guard let blink = times.first(where: { probe.frame(at: $0, state: .idle).eyeOpenness < 1 }) else {
+            Issue.record("no blink in 20 s"); return
+        }
         var director = AliveDirector(seed: 11, start: 0)
-        _ = director.frame(at: blink - 0.5, state: .idle)
+        for t in times where t < blink { _ = director.frame(at: t, state: .idle) }
         let f = director.frame(at: blink + 0.07, state: .listening)
         #expect(f.eyeOpenness == 1 && f.eyes == .surprised)
     }
 
     @Test func calmConditionsGiveStills() {
-        for conditions in [AliveConditions(reduceMotion: true), AliveConditions(luminanceReduced: true), AliveConditions(lowPower: true)] {
+        for conditions in [AliveConditions(luminanceReduced: true), AliveConditions(lowPower: true)] {
             var director = AliveDirector(seed: 4, start: 0)
             let frames = (0..<200).map { director.frame(at: Double($0) / 20, state: .idle, conditions: conditions) }
             #expect(Set(frames.map { "\($0)" }).count == 1, "\(conditions) is a still")
             #expect(frames[0].still && frames[0].scale == 1 && frames[0].swayDegrees == 0 && frames[0].eyeOpenness == 1)
         }
+        // Reduce Motion keeps her breath and blinks only (MOTION_SPEC): no sway, no glance, no head or body motion.
+        var reduced = AliveDirector(seed: 4, start: 0)
+        let frames = (0..<(60 * 15)).map { reduced.frame(at: Double($0) / 15, state: .idle, conditions: AliveConditions(reduceMotion: true)) }
+        #expect(frames.allSatisfy { $0.still && $0.swayDegrees == 0 && $0.gazeX == 0 && $0.gazeY == 0 && $0.headRoll == 0
+            && $0.headX == 0 && $0.headY == 0 && $0.bobY == 0 })
+        #expect(frames.allSatisfy { var b = $0.body; b.breath = 0; return b == .rest })
+        #expect(frames.contains { $0.scale > 1.025 } && frames.contains { $0.scale < 1.005 }, "she breathes")
+        #expect(frames.contains { $0.eyes == .closed }, "she blinks")
         // Sleeping never moves (quiet hours), even with full motion allowed.
         var director = AliveDirector(seed: 4, start: 0)
         let sleeping = (0..<100).map { director.frame(at: Double($0) / 10, state: .sleeping) }
@@ -196,7 +232,7 @@ struct AliveDirectorTests {
         let low = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(lowPower: true))
         #expect(low.mouth == .o && low.mouthOpen == 0.7 && low.scale == 1)
         let reduce = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(reduceMotion: true))
-        #expect(reduce.mouth == .o && reduce.mouthOpen == 0.7 && reduce.scale == 1 && reduce.swayDegrees == 0)
+        #expect(reduce.mouth == .o && reduce.mouthOpen == 0.7 && reduce.swayDegrees == 0 && reduce.headRoll == 0)
         let dim = director.frame(at: 1, state: .talking, speech: speech, conditions: AliveConditions(luminanceReduced: true))
         #expect(dim.mouth == .a && dim.mouthOpen == 0.4 && dim.still)
     }
@@ -214,7 +250,8 @@ struct AliveDirectorTests {
     @Test func frameRatePlan() {
         #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions()) == 1.0 / 20)
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions()) == 1.0 / 30)
-        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true)) == nil)
+        #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true)) == 1.0 / 15)
+        #expect(AliveDirector.frameInterval(state: .sleeping, speaking: false, conditions: AliveConditions(reduceMotion: true)) == nil)
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(reduceMotion: true)) == 1.0 / 15)
         #expect(AliveDirector.frameInterval(state: .talking, speaking: true, conditions: AliveConditions(luminanceReduced: true)) == nil)
         #expect(AliveDirector.frameInterval(state: .idle, speaking: false, conditions: AliveConditions(luminanceReduced: true)) == nil)

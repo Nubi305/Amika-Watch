@@ -355,9 +355,13 @@ extension AliveManifest {
         }
         if let playing {
             let f = playing.clip.frames[playing.shown.frame]
-            out.append(BodyDraw(file: f.file, rect: VRect(x: 0, y: 0, width: canvas.width, height: canvas.height),
-                                transform: .identity, opacity: playing.shown.opacity))
+            let whole = VRect(x: 0, y: 0, width: canvas.width, height: canvas.height)
+            out.append(BodyDraw(file: f.file, rect: whole, transform: .identity, opacity: playing.shown.opacity))
             out += head
+            // What lies over her head in this frame (a hand, fingers): last, where the frame is, as solid as it.
+            if let front = f.front {
+                out.append(BodyDraw(file: front, rect: whole, transform: .identity, opacity: playing.shown.opacity))
+            }
         }
         return out
     }

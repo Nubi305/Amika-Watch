@@ -141,3 +141,42 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(talk.startsOnHold)
     }
 }
+
+/// Her whole figure on Home with the full body (the lead's round of 2026-12-19): head to shoes between the greeting and
+/// the message bar, her words beside or above her, never over her. Spaces are the greeting-to-bar band, points.
+@Suite struct PhoneHomeFullBodyTests {
+    /// iPhone 17 Pro Max and iPhone SE: their band between greeting and bar (about), and figures from tall and narrow
+    /// to wide.
+    static let bands: [(name: String, width: Double, height: Double)] = [("17 Pro Max", 440, 640), ("SE", 375, 420)]
+
+    @Test func herWholeFigureFitsTheBandWithItsMarginAndHerWordsNeverCoverHer() {
+        for band in Self.bands {
+            for aspect in [0.3, 0.42, 0.6, 1.0] {
+                let plan = PhoneHomeLayout.fullBodyPlan(width: band.width, height: band.height, aspect: aspect)
+                let room = band.width - 2 * AmikaSpacing.phonePadding
+                // Her figure keeps its shape and fits: within the screen's padding, and the band less the words above her.
+                #expect(abs(plan.figureWidth / plan.figureHeight - aspect) < 1e-9, "\(band.name) \(aspect)")
+                #expect(plan.figureWidth <= room + 1e-9)
+                #expect(plan.aboveHeight + plan.figureHeight + 2 * PhoneHomeLayout.fullBodyMargin <= band.height + 1e-9)
+                if plan.beside {
+                    // Beside: the column and her side by side within the padding, never overlapping.
+                    #expect(plan.besideWidth >= PhoneHomeLayout.besideMinWidth)
+                    #expect(plan.figureWidth + AmikaSpacing.s + plan.besideWidth <= room + 1e-9)
+                    #expect(plan.aboveHeight == 0)
+                } else {
+                    #expect(plan.aboveHeight > 0 && plan.aboveHeight <= band.height * PhoneHomeLayout.aboveShare)
+                }
+            }
+        }
+    }
+
+    @Test func aNarrowFigureGetsHerWordsBesideHerAndAWideOneAbove() {
+        let narrow = PhoneHomeLayout.fullBodyPlan(width: 440, height: 640, aspect: 0.3)
+        #expect(narrow.beside && narrow.figureHeight == 640 - 2 * PhoneHomeLayout.fullBodyMargin)
+        let wide = PhoneHomeLayout.fullBodyPlan(width: 375, height: 420, aspect: 0.6)
+        #expect(!wide.beside && wide.aboveHeight == 126)
+        // Wider than the screen allows: as wide as the room, shorter.
+        let fit = PhoneHomeLayout.fullBodyFit(width: 375, height: 900, aspect: 1)
+        #expect(fit.w == 335 && fit.h == 335)
+    }
+}
