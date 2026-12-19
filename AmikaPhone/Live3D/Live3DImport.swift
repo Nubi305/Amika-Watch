@@ -114,13 +114,13 @@ final class Her3DModel {
         let outcome: Result<(Data, SpringTuner.Result?, VRMModelCheck.Summary), Her3DImportFailure> = await Task.detached(priority: .userInitiated) {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            // Size first, then a mapped read: never .alwaysMapped on a file another app can change under us.
+            // Size first, then one read (VRMModelCheck: mapped only if safe, never .alwaysMapped); the bytes checked are
+            // the bytes tuned and kept.
             let summary: VRMModelCheck.Summary, data: Data
             do {
-                summary = try VRMModelCheck.check(fileAt: url)
-                data = try Data(contentsOf: url, options: .mappedIfSafe)
-                // Read again from the bytes kept, so what was checked is what is kept.
-                _ = try VRMModelCheck.check(data)
+                let checked = try VRMModelCheck.check(fileAt: url)
+                data = checked.data
+                summary = checked.summary
             } catch let problem as VRMModelCheck.Problem {
                 return .failure(.refused(VRMModelCheck.sentence(problem)))
             } catch {

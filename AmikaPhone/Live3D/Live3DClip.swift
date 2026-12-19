@@ -93,8 +93,10 @@ final class Live3DClip {
                 let distance = Float(0.15) / tan(15 * .pi / 180)
                 faceCamera.look(at: center, from: center + SIMD3<Float>(0, 0, distance * s), relativeTo: nil)
             }
-            try await Self.render(renderer, camera: bodyCamera, into: body)
-            try await Self.render(renderer, camera: faceCamera, into: face)
+            try Self.render(renderer, camera: bodyCamera, into: body)
+            try Self.render(renderer, camera: faceCamera, into: face)
+            // Let the status reach the screen between frames.
+            await Task.yield()
             let name = String(format: "clip3d-f%03d-t%05dms.png", k, Int((t * 1000).rounded()))
             if Self.writePNG(body: body, face: face, to: Self.folder().appendingPathComponent(name)) { written += 1 }
             status = "recording \(k + 1)"
@@ -111,16 +113,15 @@ final class Live3DClip {
         return texture
     }
 
-    private static func render(_ renderer: RealityRenderer, camera: Entity, into texture: MTLTexture) async throws {
+    /// One pass into `texture`, waited for as VRMKit's own offscreen renderer waits (its completion comes on another
+    /// thread), bounded at 30 s.
+    private static func render(_ renderer: RealityRenderer, camera: Entity, into texture: MTLTexture) throws {
         renderer.activeCamera = camera
-        let output = try RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture))
-        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
-            do {
-                try renderer.updateAndRender(deltaTime: 1 / 240, cameraOutput: output, onComplete: { _ in done.resume() })
-            } catch {
-                done.resume(throwing: error)
-            }
-        }
+        let finished = DispatchSemaphore(value: 0)
+        try renderer.updateAndRender(deltaTime: 1 / 240,
+                                     cameraOutput: try RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture)),
+                                     onComplete: { _ in finished.signal() })
+        guard finished.wait(timeout: .now() + 30) == .success else { throw Failure.timedOut }
     }
 
     private static func image(_ texture: MTLTexture) -> CGImage? {

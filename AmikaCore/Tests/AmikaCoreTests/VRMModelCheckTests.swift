@@ -334,7 +334,9 @@ struct Her3DModelStaysTests {
         // Kept out of backups, unreadable while locked, read mapped only if safe.
         #expect(code.contains("isExcludedFromBackup = true"))
         #expect(code.contains(".completeFileProtection") && code.contains("FileProtectionType.complete]"))
-        #expect(code.contains(".mappedIfSafe") && !code.contains(".alwaysMapped"))
+        #expect(code.contains("VRMModelCheck.check(fileAt:") && !code.contains(".alwaysMapped"))
+        let check = try String(contentsOf: Self.repo.appendingPathComponent("AmikaCore/Sources/AmikaCore/Live3D/VRMModelCheck.swift"), encoding: .utf8)
+        #expect(check.contains("options: .mappedIfSafe") && !check.contains("options: .alwaysMapped"))
         // Checked, then tuned, off the main thread.
         #expect(code.contains("Task.detached") && code.contains("VRMModelCheck.check(") && code.contains("SpringTuner.tune("))
     }
