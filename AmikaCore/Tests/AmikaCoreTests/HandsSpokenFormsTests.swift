@@ -286,3 +286,36 @@ struct HandsComposeSaidTests {
         #expect(HandsCompose.order(said) == nil, "\(said)")
     }
 }
+
+@Suite("Hands: music asked by genre, a bare unpause, back to the last song (real tasks round 7)")
+struct HandsMusicSaidTests {
+    @Test(arguments: [
+        ("play some jazz", MusicOrder.play(mood: "jazz", artist: nil)),
+        ("play sum hip hop", .play(mood: "hip hop", artist: nil)),
+        ("play somethin chill", .play(mood: "calm", artist: nil)),
+        ("put on some classical music", .play(mood: "classical", artist: nil)),
+        ("I need something upbeat for my run", .play(mood: "upbeat", artist: nil)),
+        ("can you unpause", .resume),
+        ("ok play it again", .resume),
+        ("go back to the last song", .previous),
+    ])
+    func anOrder(_ said: String, _ order: MusicOrder) {
+        #expect(HandsMusic.order(said) == order, "\(said)")
+        #expect(Hands.intent(said) == .music, "\(said)")
+    }
+
+    @Test func aGenreIsSaidAsSome() {
+        #expect(HandsMusic.line(.play(mood: "jazz", artist: nil), .playing(count: 3)) == "Playing some jazz from your library.")
+        #expect(HandsMusic.line(.play(mood: "jazz", artist: nil), .nothingFound) == "I couldn't find any jazz in your library.")
+        #expect(HandsMusic.line(.play(mood: "calm", artist: nil), .playing(count: 3)) == "Playing something calm from your library.")
+        #expect(HandsMusic.genres.allSatisfy { HandsMusic.moods[$0] != nil })
+    }
+
+    @Test(arguments: ["skip", "next", "I need something upbeat in my life", "skip the small talk", "i want to skip work",
+                      "should I play some jazz?", "do you play rock?", "resume where we left off yesterday",
+                      "go back to the last thing you said", "i need something calm to happen for once",
+                      "skip it, I don't want to talk about it"])
+    func talkIsNot(_ said: String) {
+        #expect(HandsMusic.order(said) == nil, "\(said)")
+    }
+}

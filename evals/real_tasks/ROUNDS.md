@@ -15,6 +15,7 @@ AmikaCore swift test.
 | merge | the lead 709ea8a4 (hands-more): its 20 rows join the bars (289 to 309) | 201/309 (65%) / 207/309 (67%) | 165/189 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 5 | places: a kind of place with no "near me", routes to one | 207/309 (67%) / 213/309 (69%) | 171/195 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 6 | compose: "txt", "ring", "video call", "send X a text saying", "tell X", "let X know", numbers said as words | 215/309 (70%) / 220/309 (71%) | 180/203 (89%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 7 | music: genres, "I need some music for my run", resume and back a track | 225/309 (73%) / 224/309 (72%) | 187/213 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 1 (an Ollama warm-up test read its log early; the wait fixed), then 0 on the amika-brain step rerun |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -94,8 +95,21 @@ AmikaCore swift test.
 
 - "txt Sam", "ring Leo", "video call Nina" (FaceTime), "send Priya a text saying ...", "shoot Ken a message", "tell
   Sam I'm running late", "let Maya know I'll be there at three": a message or a call, by the same name lookup.
-- A number said as words in a message body is written as digits ("at three" stays as said when it is a time word in a
-  sentence; "call five five five ..." reads as digits).
+- A phone number said digit by digit, three digits or more ("call the number four one five two two two ..."), is
+  written as digits; other number words stay as said. (Corrected in round 7: round 6's note said more than this.)
 - Left: e-216 and e-219, a body said on the turn after "text Sam" ("tell them I'm running late"); e-220 "never mind"
   after "text Alex" (the sheet opens on the first turn, so there is nothing to call off); e-221 "facetime" then "Leo".
 - Gate 6: exit 0 (AmikaCore 3711 tests, 1 known issue).
+
+## Round 7: music (to 13/16 Mac away)
+
+- Genres are moods she plays from their library (jazz, rock, hip hop, classical, lo-fi …): "play some jazz",
+  "sum jazz pls"; "I need some music for my run", "give me something chill"; "unpause", "resume", "play it again";
+  "go back to the previous song".
+- Bare "skip" stays her mind's: round 29's stop set keeps it (lookAlikesDoNothing), so e-161 stays a miss.
+- Left: e-147 "put on Rosa Lane" (an artist name, no word that says music), e-171 "go back one" after "play some rock".
+  e-152 "chill" and e-154 "relaxing" book the mood "calm"; the bench wants the word as said (not relabelled).
+- Gate 7: exit 1. amika-brain's `test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain` read the log
+  once right after "ready", which is set before her /api/show and the "persona read" line; under the gate's load it
+  read between them. The test now waits for the line as it waits for the rest. That step rerun: 4511 passed, exit 0.
+  AmikaCore swift test in gate 7: 3714 tests, 1 known issue. Every other step passed.
