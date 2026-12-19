@@ -752,7 +752,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     down; SettingsGroupsUITests Light and Dark, PhoneLabUITests.testLabPassesTheAccessibilityAudit, PhoneWiringUITests.
     testSettingsShowsAccountsAndDisconnectsAndHasNoIMessageSwitch): every one is a section header in the system header
     grey, and the one header already in palette text ('On this Wi-Fi') passed on the same screens. Every iPhone header
-    now draws `.amikaText` (Section(amika:), AmikaSectionHeader; lint_section_headers.py). Whether that clears them is
+    now draws `.amikaText` (Section(amika:), AmikaListHeader; lint_section_headers.py). Whether that clears them is
     not measured until a run. SettingsGroups Light's 'Hands-free…' footer (already palette text) failed "content still
     moving" at y 745: not explained.
   - MemoryUITests.testMemoryAuditAtTheLargestTextSize ("no fact on the memory screen"): a test fault. At the largest

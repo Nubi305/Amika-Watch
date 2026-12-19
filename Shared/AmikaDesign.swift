@@ -55,20 +55,20 @@ extension ShapeStyle where Self == AmikaTextStyle {
 /// contrast audit in every CI run from 50428334251 to 50477846239, while 'On this Wi-Fi', the one header already in
 /// `.amikaText`, passed on the same screens (ci-green; the footers moved to palette text earlier, D-383).
 /// .github/scripts/lint_section_headers.py keeps every iPhone header on it.
-struct AmikaSectionHeader: View {
+struct AmikaListHeader: View {
     let text: Text
     var body: some View { text.foregroundStyle(.amikaText) }
 }
 
-extension Section where Parent == AmikaSectionHeader, Footer == EmptyView, Content: View {
+extension Section where Parent == AmikaListHeader, Footer == EmptyView, Content: View {
     /// `Section("Voice") { … }` with its header in palette text.
     init(amika title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        self.init(content: content, header: { AmikaSectionHeader(text: Text(title)) })
+        self.init(content: content, header: { AmikaListHeader(text: Text(title)) })
     }
 
     /// `Section(name) { … }` for a title that is not a literal, header in palette text.
     init<S: StringProtocol>(amika title: S, @ViewBuilder content: () -> Content) {
-        self.init(content: content, header: { AmikaSectionHeader(text: Text(title)) })
+        self.init(content: content, header: { AmikaListHeader(text: Text(title)) })
     }
 }
 

@@ -125,7 +125,7 @@ Tried: `getrusage(RUSAGE_THREAD, &ru)` in a Swift probe compiled with /opt/swift
 <!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2132 tool","ffbb743a:L2137 agent","ffbb743a:L2138 tool","ffbb743a:L2141 agent","ffbb743a:L2143 tool"],"by":["claude-code"]} -->
 
 ## D-3507 iPhone section headers draw palette text (Section(amika:), lint_section_headers.py)
-Every List/Form section header in AmikaPhone draws .amikaText: titled sections use Section(amika:) (Shared/AmikaDesign.swift, AmikaSectionHeader), header closures give their Text .foregroundStyle(.amikaText) (the Memory screen's own colors.text stays). .github/scripts/lint_section_headers.py (ci.yml, check_all.sh) fails on a plain Section("…") or a header in the system grey. Rejected: an audit rule for headers (D-210). Whether it clears the audits is not measured until a CI run.
+Every List/Form section header in AmikaPhone draws .amikaText: titled sections use Section(amika:) (Shared/AmikaDesign.swift, AmikaListHeader), header closures give their Text .foregroundStyle(.amikaText) (the Memory screen's own colors.text stays). .github/scripts/lint_section_headers.py (ci.yml, check_all.sh) fails on a plain Section("…") or a header in the system grey. Rejected: an audit rule for headers (D-210). Whether it clears the audits is not measured until a CI run.
 Why: Run 50477846239 and earlier: the failing first-row contrast cells ('Voice', 'Report', 'Gmail' at (16,157.7,370,44)) and
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
