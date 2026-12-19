@@ -72,3 +72,32 @@ The bandit step of check_all.sh fails on an assert in bridge code: "Issue: [B101
 node .context-librarian/cli.mjs checkpoint --now ... (unverified) fails with "unknown flag --now for checkpoint; see node .context-librarian/cli.mjs checkpoint --help". Usage is checkpoint [--next STEP]... [--session ID] [--file FILE] [--json] <summary...|->: the summary is the positional words and --next adds a next step.
 
 <!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1244 tool","28e86897:L1250 tool","28e86897:L1253 agent"],"by":["claude-code"]} -->
+
+## F-errands-3900 place-remind step 3 pushed at 836ac67 (take sheets 1 and 4); Compile 50509785699 green
+Branch claude/v15-place-remind at 836ac67: step 3 (take sheets 1 and 4) pushed; check_all exited 0; Compile 50509785699 green on apple and core-mac. Take sheets 2 (fix confirmation) and 3 (budget past 20) were proposed but not built. Lead to review and merge claude/v15-place-remind.
+
+<!-- librarian {"since":"2026-12-19","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-3906 Place reminders: take sheet items 1 and 4 built in step 3; items 2 and 3 not built
+Decision: Step 3 (836ac67) builds take sheet items 1 (exit hold, stale watches stopped) and 4 (lost watches put back at launch, iOS problem reports said in her lines; local event log still open). Items 2 (GPS grade before speaking an arrival) and 3 (keep nearest 20 watched past the limit) are proposed, not built.
+Why: The lead's take sheet (TAKE_SHEETS_2026-12.md section 2) listed six ideas. The worker's note: item 2 needs a `LocationOnce` rework that also affects weather and places; item 3 changes the brief's 'limit said when reached' behaviour, so 'the call is yours'.
+Rejected: Building items 2 and 3 in this step.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1299 agent","28e86897:L1301 tool","28e86897:L1325 agent","28e86897:L1450 agent"],"by":["claude-code"]} -->
+
+## D-3907 Leave reminders wait a 3 s exit hold before ringing
+Decision: A 'when I leave' place reminder is held for `PlaceReminders.exitHold` (3 s) after she goes out. If she is back inside during the hold, it was GPS jitter at the edge and nothing rings. A held reminder that iOS delays rings at the next launch.
+Why: Take sheet item 1 (OwnTracks/Home Assistant style hold-down, one event at a time). The worker set the hold in the engine and updated the leave test to match.
+Rejected: Ringing at once on exit, which the earlier leave test expected.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1301 tool","28e86897:L1325 agent","28e86897:L1343 agent","28e86897:L1450 agent"],"by":["claude-code"]} -->
+
+## F-build-3902 Full gate on place-remind step 3 exited 0 in one clean run
+`bash .github/scripts/check_all.sh` on `claude/v15-place-remind` at 836ac67 exited 0: Swift 3,724 tests in 671 suites passed after 201.178 s with 1 known issue. Compile 50509785699 (apple and core-mac) green afterwards.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1403 tool","28e86897:L1414 tool","28e86897:L1426 tool","28e86897:L1432 tool"],"by":["claude-code"]} -->
+
+## F-place-remind-3900 PlaceFire had no public initializer, so the app target could not build it
+The app `AmikaPhone/Services/PhonePlaceReminders.swift` could not construct `PlaceFire` from AmikaCore because it had no public init. Fix: `public init(id: String, title: String, body: String)` added to `PlaceFire` in `AmikaCore/Sources/AmikaCore/PlaceReminders.swift`; the 100 place and Delete All tests passed after it.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1364 tool","28e86897:L1370 agent","28e86897:L1371 agent","28e86897:L1372 tool"],"by":["claude-code"]} -->
