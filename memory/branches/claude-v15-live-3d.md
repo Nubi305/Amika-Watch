@@ -274,3 +274,15 @@ Why: the wave raises an arm near the T-pose on purpose, so counting those frames
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L3671 tool","a9a9b8c5:L3765 agent","a9a9b8c5:L3770 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3417 VRMKit 0.12.0 has a spring center: setCenter(_:share:forJoint:)
+VRMKit 0.12.0's SpringBoneRig.swift exposes `setCenter(_ center: Node, share: Float, forJoint joint: Node)`. The center has to be above the joint, and no spring may swing it; the springs restart at rest when it is set. Share 0 swings the spring as if it had no center, 1 as if the center were the spring's center. Not yet used in Amika's code.
+Why: the lead's research sweep asked for hair and skirt chains in a center space tied to her body, and the worker checked whether VRMKit already exposes center before writing its own.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4241 agent","a9a9b8c5:L4242 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3418 Research sweep 2026-12: TalkingHead's example avatars are CC BY-NC 4.0; idle eye-jump gap table sums to 1.715
+From the lead's docs/research/REPO_SWEEP_2026-12.md (origin/claude/epic-brown-wgr4lg 20aa948), section 3: TalkingHead (MIT) has example avatars under CC BY-NC 4.0 (brunette.glb), so they must not be used. The idle eye-jump gap table (10 bands, 800 to 4800 ms, ±0.25 target offset) sums to 1.715 as written and must be normalized first. three-vrm is MIT; the spec's license is unclear (no LICENSE at the repo root). VRMKit is MIT and active.
+Why: the lead's research note, read by the live-3d worker before building motion recipes.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L4223 tool","a9a9b8c5:L4217 tool"],"by":["claude-code"]} -->
