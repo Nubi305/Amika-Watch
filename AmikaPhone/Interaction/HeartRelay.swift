@@ -55,7 +55,7 @@ struct MomentsSettingsSection: View {
             Toggle("Bedtime wind-down", isOn: $model.settings.momentBedtime)
                 .accessibilityIdentifier("momentBedtimeToggle")
         } header: {
-            Text("Moments")
+            Text("Moments").foregroundStyle(.amikaText)
         } footer: {
             VStack(alignment: .leading, spacing: AmikaSpacing.s) {
                 Text(MomentText.limitFooter).foregroundStyle(.amikaText)

@@ -84,7 +84,16 @@ final class PhoneHandsUITests: XCTestCase {
         XCTAssertTrue(waitFor(app, "Okay, undone: I cancelled the reminder I just set.", timeout: 10), "Undo must take the booking back")
         XCTAssertFalse(element(app, "handsUndo").exists, "an undo cannot be undone: the button goes")
         send(app, "What reminders do I have?")
-        XCTAssertFalse(waitFor(app, "You have one reminder", timeout: 5), "nothing may stay booked after the undo")
+        // Her answer to the list, then whether the ferns are in it. Not "You have one reminder" alone: what she booked
+        // is a file that outlives a launch (PhonePrivateFiles), so on a shard's simulator another test's reminder can
+        // still be listed (ci-green: run 50477846239 failed here once and passed on its retry).
+        let answer = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You have", "You don't have")).firstMatch
+        _ = answer.waitForExistence(timeout: 600)
+        let ferns = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "You have", "water the ferns")).firstMatch
+        print("MEASURE HANDS-UNDO list after the undo: '\(answer.label)'")
+        XCTAssertFalse(ferns.exists, "nothing may stay booked after the undo: \(answer.label)")
         screenshot(app, "phone-hands-undone")
     }
 }

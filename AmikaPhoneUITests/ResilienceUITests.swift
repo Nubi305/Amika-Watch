@@ -23,11 +23,28 @@ final class ResilienceUITests: XCTestCase {
         add(shot)
     }
 
+    /// The link banner is for a person with a Mac (PhoneOnlyWording.linkBanner, the gap check's item 7): with none she
+    /// runs on the iPhone and Airplane Mode takes nothing from her. So the test pairs a stand-in Mac (the app's own
+    /// `amika.bridgeURL` default and the UI-test key; nothing listens there, and -AmikaUITest keeps the seeded state
+    /// from health checks), then checks a phone-only launch shows no link banner. ci-green, run 50477846239: with no
+    /// Mac the banner never came, in every run since the phone-first wording; the 10 s wait is now 600 s (R-97200).
     func testHomeSaysAirplaneModeAndPublicWiFi() {
-        let app = launch(["-AmikaUITestAirplane", "-AmikaUITestPublicWiFi"])
-        XCTAssertTrue(text(app, "Airplane Mode - Amika offline").waitForExistence(timeout: 10))
+        let app = launch(["-AmikaUITestAirplane", "-AmikaUITestPublicWiFi",
+                          "-amika.bridgeURL", "http://127.0.0.1:8765", "-AmikaUITestBridgeKey", "resilience-made-up-key-0123456789abcdef"])
+        // With her mind ready she answers on the iPhone and says so; without it, she is offline (PhoneOnlyWording).
+        let airplane = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Airplane Mode - ")).firstMatch
+        XCTAssertTrue(airplane.waitForExistence(timeout: 600), "no Airplane Mode banner with a Mac paired")
         XCTAssertTrue(text(app, "You are on public WiFi - Use Tailscale or VPN, not HTTP").exists)
         screenshot(app, "resilience-airplane-public-wifi")
+        app.terminate()
+
+        let phoneOnly = launch(["-AmikaUITestAirplane", "-AmikaUITestPublicWiFi"])
+        let wifi = text(phoneOnly, "You are on public WiFi - Use Tailscale or VPN, not HTTP")
+        XCTAssertTrue(wifi.waitForExistence(timeout: 600), "no public Wi-Fi banner")
+        XCTAssertFalse(phoneOnly.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Airplane Mode - ")).firstMatch.exists,
+                       "with no Mac, Airplane Mode takes nothing from her: no link banner")
     }
 
     func testStorageFullOffersDeleteAllAndLowPowerIsSaid() {

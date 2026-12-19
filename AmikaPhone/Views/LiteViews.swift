@@ -76,7 +76,7 @@ struct LiteSettingsSection: View {
                     Button("Cancel", role: .cancel) {}
                 }
         } header: {
-            Text("Lite Amika")
+            Text("Lite Amika").foregroundStyle(.amikaText)
         } footer: {
             Text("\(model.macPaired ? "When your Mac is asleep, a short on-device Amika answers on this iPhone. No memory, no tools. What you said goes to your Mac's chat history when it is back." : "Until her full mind is ready, a short on-device Amika answers on this iPhone. No memory, no tools.") Every lite reply is labelled \"lite\". \(LiteText.voiceFooter) While she speaks, this iPhone's mic listens only for when you start talking.").foregroundStyle(.amikaText)
         }

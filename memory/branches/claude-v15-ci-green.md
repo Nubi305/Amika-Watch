@@ -123,3 +123,19 @@ Rejected: not stated.
 Tried: `getrusage(RUSAGE_THREAD, &ru)` in a Swift probe compiled with /opt/swift/usr/bin/swiftc on Linux. Error: `cannot find 'RUSAGE_THREAD' in scope`. Worked instead: getrusage(__rusage_who_t(1), &ru) (unverified) (1 is RUSAGE_THREAD in glibc's resource.h); the probe printed `0 0 0 320 0`. Use this in MemoryStoreTests on Linux; the Darwin path is separate.
 
 <!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2132 tool","ffbb743a:L2137 agent","ffbb743a:L2138 tool","ffbb743a:L2141 agent","ffbb743a:L2143 tool"],"by":["claude-code"]} -->
+
+## D-3507 iPhone section headers draw palette text (Section(amika:), lint_section_headers.py)
+Every List/Form section header in AmikaPhone draws .amikaText: titled sections use Section(amika:) (Shared/AmikaDesign.swift, AmikaSectionHeader), header closures give their Text .foregroundStyle(.amikaText) (the Memory screen's own colors.text stays). .github/scripts/lint_section_headers.py (ci.yml, check_all.sh) fails on a plain Section("…") or a header in the system grey. Rejected: an audit rule for headers (D-210). Whether it clears the audits is not measured until a CI run.
+Why: Run 50477846239 and earlier: the failing first-row contrast cells ('Voice', 'Report', 'Gmail' at (16,157.7,370,44)) and
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3510 ci-green round 5: Memory XXXL and Resilience airplane were test faults; MindDownload and EasySetup notice not found
+Run 50477846239. MemoryUITests XXXL: the screen opened (memoryExportNote audited at y 818) but the lazy list built no memoryFact row within the 10 s wait: a test fault (layout, not seeding); the test now swipes to the first fact, polled to 600 s. Resilience airplane: LinkBanners shows the link banner only with a Mac paired (PhoneOnlyWording.linkBanner) and the test paired none: a test fault, not a slow banner; it now pairs a stand-in Mac (-amika.bridgeURL, -AmikaUITestBridgeKey) and checks phone-only shows none. EasySetup Light/Dark 'no Settings tab' came ~7 s after Home's audits with the bar whole: Tabs.open polled only 6 swipes; now polls to 600 s, opens a collapsed bar, prints the bar. Not found: MindDownload ask at XXXL element-less Text clipped / Dynamic Type unsupported (F-ci-111 class; progress card passes); EasySetup light-home-notice element-less Potentially inaccessible text. PhoneHands undo flake: the hands ledger is a file that outlives a launch, so 'You have one reminder' can be another test's; the check now names the ferns.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3511 phone-memory: locally the slowest tenth of recalls is user CPU, not kernel, faults or switches
+MemoryStoreTests speed() now gates on the best of 5 passes' p95 (lead, 2026-12-19), warns (::warning) when the median of 5 passes' recall CPU p95 is over 30 ms, and prints MEMORY-SLOW per pass: getrusage RUSAGE_THREAD (__rusage_who_t(1)) around each timed recall. Local release run (this container, 2026-12-19): passes 10.57, 10.50, 10.49, 9.63, 11.23 ms (median 10.50); slowest tenth about 10.5 ms CPU = user 10.4 + kernel 0.02-0.23, 1-3 minor faults, 0-0.1 involuntary switches; the rest about 5-7 ms. So here the p95 is set by heavier queries (pure user CPU). The CI slow mode (passes of 16-30 ms beside 8 ms, run 50445764852) is not reproduced locally; its cause is not measured until the phone-memory job prints MEMORY-SLOW.
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

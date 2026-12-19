@@ -26,6 +26,7 @@ step "lint_core_access"     python3 .github/scripts/lint_core_access.py
 step "lint_test_waits"      python3 .github/scripts/lint_test_waits.py
 step "lint_ui_links"        python3 .github/scripts/lint_ui_links.py
 step "lint_apostrophes"     python3 .github/scripts/lint_apostrophes.py
+step "lint_section_headers" python3 .github/scripts/lint_section_headers.py
 step "lint_int32_literals" python3 .github/scripts/lint_int32_literals.py
 step "check_guards"         python3 .github/scripts/check_guards.py
 step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts

@@ -138,7 +138,7 @@ struct MessageSourcesSettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Message sources") {
+        Section(amika: "Message sources") {
             Toggle("Gmail", isOn: $model.settings.gmail)
             Toggle("Outlook", isOn: $model.settings.outlook)
             // D-45: no iMessage switch (it needs a Mac Bridge that v1 does not have).
@@ -152,7 +152,7 @@ struct HourlySettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Hourly") {
+        Section(amika: "Hourly") {
             Toggle("Hourly Time Voice", isOn: $model.settings.hourlyTimeVoice)
             Toggle("Hourly Digest", isOn: $model.settings.hourlyDigest)
             Toggle("Quiet Hours", isOn: $model.settings.quietHours.enabled)
@@ -180,7 +180,7 @@ struct WatchTalkSettingsSection: View {
             LabeledContent("Quick Ideas", value: model.ideaRelay.waitingLine ?? "All sent")
             if let problem = model.ideaRelay.lastError { Text(problem).font(.footnote) }  // refused, dropped or Bridge off
         } header: {
-            Text("Watch Talk")
+            Text("Watch Talk").foregroundStyle(.amikaText)
         } footer: {
             Text("Hands-free: Double Tap the Talk button, or run \"Talk to Amika\" from the Shortcuts app.").foregroundStyle(.amikaText)
         }
@@ -191,7 +191,7 @@ struct VoiceSettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Voice") {
+        Section(amika: "Voice") {
             Toggle("Amika voice", isOn: $model.settings.voice)
             Picker("Voice speed", selection: $model.settings.voiceSpeed) {
                 ForEach(VoiceSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
@@ -209,7 +209,7 @@ struct AmikaArtSettingsSection: View {
             ArtPackRow()
             Live2DToggle()
         } header: {
-            Text("Amika")
+            Text("Amika").foregroundStyle(.amikaText)
         } footer: {
             Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.").foregroundStyle(.amikaText)
         }
@@ -220,7 +220,7 @@ struct PrivacySettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Privacy") {
+        Section(amika: "Privacy") {
             Toggle("Health Context", isOn: $model.settings.healthContext)
             FaceIDLockToggle()
         }
@@ -247,7 +247,7 @@ struct CrisisSettingsSection: View {
                     }
                 }
         } header: {
-            Text("Crisis support")
+            Text("Crisis support").foregroundStyle(.amikaText)
         } footer: {
             Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. On this iPhone she learns nothing from that message.").foregroundStyle(.amikaText)
         }
@@ -259,7 +259,7 @@ struct AppearanceSettingsSection: View {
     @AppStorage(FullBodySwitch.key) var fullBody = FullBodySwitch.defaultOn
 
     var body: some View {
-        Section("Appearance") {
+        Section(amika: "Appearance") {
             // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
             Picker("Theme", selection: $theme) {
                 ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
@@ -274,7 +274,7 @@ struct AppearanceSettingsSection: View {
 
 struct AboutSettingsSection: View {
     var body: some View {
-        Section("About") {
+        Section(amika: "About") {
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
             ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
             SideloadExpiryRow()
@@ -325,7 +325,7 @@ struct DebugSettingsSection: View {
     let model: PhoneModel
 
     var body: some View {
-        Section("Debug") {
+        Section(amika: "Debug") {
             NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
                 .accessibilityIdentifier("labLink")
             NavigationLink("Lab: her two minds") { BrainLabScreen(model: model) }  // docs/LAB.md, docs/PHONE_BRAIN.md

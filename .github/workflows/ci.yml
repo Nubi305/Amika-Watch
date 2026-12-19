@@ -80,6 +80,7 @@ jobs:
       - run: python3 .github/scripts/lint_test_waits.py  # a test's wait polls and gives up at 600 s, not sooner (F-ci-113)
       - run: python3 .github/scripts/lint_ui_links.py  # a UI test's link goes through AppLinks: XCUIApplication.open starts a new process
       - run: python3 .github/scripts/lint_apostrophes.py  # her memory's rules read his words with apostrophe marks straightened
+      - run: python3 .github/scripts/lint_section_headers.py  # iPhone section headers in palette text: the system grey failed the contrast audit (ci-green)
       - run: python3 .github/scripts/lint_int32_literals.py  # a literal over the real Watch's 32-bit Int: a compile error only its device build meets (F-ci-147)
       - name: "Security scans (docs/SECURITY.md): bandit against the triaged baseline, pip-audit"
         run: |

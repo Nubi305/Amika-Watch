@@ -313,11 +313,31 @@ final class ArtProofUITests: XCTestCase {
 /// The tab bar minimizes while a screen scrolls down (PhoneViews.swift: .tabBarMinimizeBehavior(.onScrollDown)), and
 /// then only the current tab shows (run 47004745570: no "Amika" tab after scrolling Settings to Delete All). A user
 /// scrolls back up to bring the tabs back; so does this.
+///
+/// ci-green (run 50477846239): EasySetup's Light and Dark audits ended "no Settings tab, even after scrolling back up"
+/// about 7 s after Home's audits, with the tab bar printed whole at (0, 791, 402, 83): six quick swipes were the whole
+/// wait. Now it polls for the tab, bounded at 600 s (R-97200): a swipe down while it is missing (the minimized bar), a
+/// tap on the bar's collapsed button (it opens the bar), else a short wait; and it prints what the bar held if not.
 enum Tabs {
-    static func open(_ name: String, in app: XCUIApplication) {
+    static func open(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let tab = app.tabBars.buttons[name]
-        for _ in 0..<6 where !(tab.exists && tab.isHittable) { app.swipeDown() }
-        XCTAssertTrue(tab.exists && tab.isHittable, "no \(name) tab, even after scrolling back up")
+        let started = Date()
+        var swipes = 0, waits = 0, expands = 0
+        while !(tab.exists && tab.isHittable), Date().timeIntervalSince(started) < 600 {
+            let collapsed = app.tabBars.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
+            if collapsed.exists, collapsed.isHittable, expands < 3 {
+                collapsed.tap(); expands += 1
+            } else if swipes < 6 {
+                app.swipeDown(); swipes += 1
+            } else {
+                _ = tab.waitForExistence(timeout: 5); waits += 1
+            }
+        }
+        if swipes + waits + expands > 0 || !tab.isHittable {
+            let bar = app.tabBars.buttons.allElementsBoundByIndex.map { "'\($0.label)' value='\($0.value ?? "")' \($0.frame) hittable \($0.isHittable)" }
+            print("TABS open \(name): \(swipes) swipe(s), \(expands) expand(s), \(waits) wait(s), \(Int(Date().timeIntervalSince(started))) s; bar: \(bar)")
+        }
+        XCTAssertTrue(tab.exists && tab.isHittable, "no \(name) tab, even after scrolling back up", file: file, line: line)
         tab.tap()
     }
 }
