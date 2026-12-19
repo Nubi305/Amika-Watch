@@ -18,3 +18,9 @@ Run 50416736434 archived and signed every target with extension_app_group=off (s
 Why: TestFlight runs 50416736434 and 50419674578
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-10100 First TestFlight upload succeeded (lead 76d87443b)
+Uploaded from the lead 76d87443b (batch47 + TestFlight fixes) with extension_app_group=off: widgets and watch face show defaults until their identifiers get the App Group. Build number = the run number. Warnings only: no dSYM for llama.framework; built with the iOS 26.5 SDK. Next: the person adds themselves as an internal tester and installs from TestFlight (docs/TESTFLIGHT_DAY.md steps 10-11); following builds come from batch48 once its gate and Compile are green.
+Why: TestFlight run 50423450271: EXPORT SUCCEEDED, Upload succeeded, package processing
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
