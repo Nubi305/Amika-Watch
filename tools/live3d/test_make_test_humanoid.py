@@ -12,7 +12,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import make_test_humanoid as m  # noqa: E402
 
-COMMITTED = ROOT / "art" / "placeholder3d" / "TestHumanoid.vrm"
+COMMITTED = ROOT / "tools" / "live3d" / "TestHumanoid.vrm"
 
 # VRM 1.0's required human bones (VRMC_vrm humanoid; VRMKit's VRM1.Humanoid.HumanBones decodes them as non-optional).
 REQUIRED = ["hips", "spine", "head", "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg", "rightLowerLeg",
@@ -47,8 +47,15 @@ def read(gltf, binary, accessor):
     return [flat[i:i + width] for i in range(0, len(flat), width)]
 
 
+def test_git_keeps_the_file():
+    # The app bundles it (project.yml): a path git ignores builds here and fails on CI's fresh checkout, as art/ did.
+    import subprocess
+    ignored = subprocess.run(["git", "check-ignore", "-q", str(COMMITTED)], cwd=ROOT, check=False)
+    assert ignored.returncode == 1, f"git ignores {COMMITTED.relative_to(ROOT)}"
+
+
 def test_the_committed_file_is_what_the_script_writes():
-    assert COMMITTED.read_bytes() == m.make(), "run: python3 tools/live3d/make_test_humanoid.py art/placeholder3d/TestHumanoid.vrm"
+    assert COMMITTED.read_bytes() == m.make(), "run: python3 tools/live3d/make_test_humanoid.py tools/live3d/TestHumanoid.vrm"
 
 
 def test_it_is_small():

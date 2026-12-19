@@ -17,7 +17,7 @@ What it holds, so the runtime has everything to drive:
 
 Deterministic: the same script writes the same bytes (test_make_test_humanoid.py checks the committed file).
 
-    python3 tools/live3d/make_test_humanoid.py art/placeholder3d/TestHumanoid.vrm
+    python3 tools/live3d/make_test_humanoid.py tools/live3d/TestHumanoid.vrm
 """
 from __future__ import annotations
 

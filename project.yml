@@ -56,7 +56,7 @@ targets:
         buildPhase: resources
       # The 3D look's placeholder model (tools/live3d/make_test_humanoid.py), never her own: hers stays private and
       # comes from the art pack the person imports (D-009).
-      - path: art/placeholder3d/TestHumanoid.vrm
+      - path: tools/live3d/TestHumanoid.vrm
         buildPhase: resources
     dependencies:
       - package: AmikaCore
