@@ -49,3 +49,15 @@ git-ignored apart from its listed sources (F-live-3d-3401).
   go through `MotionRetarget` (AmikaCore), which turns each bone about the model's axes.
 - **Only in Debug builds of the app.** Release builds exclude it (project.yml). It is for tests and for looking at
   MToon, springs and expressions on a real VRoid model.
+
+## VRM1_Constraint_Twist_Sample_tuned.vrm (the same sample, springs tuned)
+
+- **Made from:** `VRM1_Constraint_Twist_Sample.vrm` above, by `springcheck --tune` (tools/live3d/springcheck,
+  Live3DTune) on 2026-12-19. Only the `stiffness` and `dragForce` of the long springs' joints in `VRMC_springBone`
+  changed; the JSON was re-serialized and the binary chunk is byte for byte the original's.
+  - sha256 `2ee98890f75df6fc7d63401c7c4e3fcca1191ac285bbfe36fab53cab8b63192d`. The tuner is deterministic on Linux:
+    two runs wrote the same bytes.
+- **License:** the original's (VRM Public License 1.0, (c) 2022 pixiv Inc.), whose meta allows modification with
+  redistribution (`allowModificationRedistribution`). Its meta is unchanged.
+- **Only in Debug builds of the app,** in place of the untuned file, which stays in the repository for the tuner's
+  test. Release builds exclude it (project.yml).

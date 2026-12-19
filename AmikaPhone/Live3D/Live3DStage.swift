@@ -31,8 +31,9 @@ enum Look3DSwitch {
 
 enum Live3DModel {
     static let placeholderName = "TestHumanoid"
-    /// pixiv's VRM 1.0 sample (VRoid), Debug builds only: `-AmikaLive3DModel twist`.
-    static let vroidSampleName = "VRM1_Constraint_Twist_Sample"
+    /// pixiv's VRM 1.0 sample (VRoid) with its springs tuned (tools/live3d/springcheck --tune), Debug builds only:
+    /// `-AmikaLive3DModel twist`.
+    static let vroidSampleName = "VRM1_Constraint_Twist_Sample_tuned"
 
     /// The model to load: the bundled placeholder, or in Debug builds the VRoid sample when asked.
     static func url(_ bundle: Bundle = .main) -> URL? {

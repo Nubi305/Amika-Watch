@@ -33,6 +33,9 @@ packages:
   VRMKit:
     url: https://github.com/tattn/VRMKit.git
     exactVersion: 0.12.0
+  # The spring tuner (tools/live3d/springcheck, library Live3DTune): run on her own model when the person imports it.
+  Live3DTune:
+    path: tools/live3d/springcheck
 targets:
   AmikaPhone:
     type: application
@@ -60,8 +63,9 @@ targets:
       - path: tools/live3d/TestHumanoid.vrm
         buildPhase: resources
       # The second placeholder (pixiv's VRoid sample, art/MODEL_SOURCES.md): Debug builds only, for tests and for
-      # looking at MToon, springs and expressions on a real VRoid model. Release excludes it (settings below).
-      - path: tools/live3d/VRM1_Constraint_Twist_Sample.vrm
+      # looking at MToon, springs and expressions on a real VRoid model, with its springs as the spring tuner left them
+      # (tools/live3d/springcheck --tune). Release excludes it (settings below).
+      - path: tools/live3d/VRM1_Constraint_Twist_Sample_tuned.vrm
         buildPhase: resources
     dependencies:
       - package: AmikaCore
@@ -74,6 +78,8 @@ targets:
         product: VRMKit
       - package: VRMKit
         product: VRMRealityKit
+      - package: Live3DTune
+        product: Live3DTune
       - target: AmikaWatch
         embed: true
       - target: AmikaWidgets
@@ -90,7 +96,7 @@ targets:
       configs:
         Release:
           # The VRoid sample (10.8 MB) is for Debug builds and tests only.
-          EXCLUDED_SOURCE_FILE_NAMES: VRM1_Constraint_Twist_Sample.vrm
+          EXCLUDED_SOURCE_FILE_NAMES: VRM1_Constraint_Twist_Sample_tuned.vrm
   AmikaWatch:
     type: application
     platform: watchOS
