@@ -1582,3 +1582,9 @@ A probe line naming AmikaPhoneUITests/PetUITests was refused: "probe refused: na
 On a worker branch where `origin/claude/epic-brown-wgr4lg` was not fetched, `bash .github/scripts/check_all.sh` (quick) printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` at the app-files-parse step. Fetch the lead ref first (`git fetch -q origin claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg`); the step then diffs against it.
 
 <!-- librarian {"since":"2026-12-17","evidence":["610063b1:L414 tool","610063b1:L423 agent","610063b1:L432 agent"],"by":["claude-code"]} -->
+
+## F-ci-10100 AliveBodyUITests' full-body accessibility audit is flaky on slow runners: no failure text, green on re-run
+testAccessibilityAuditWithHerFullBody passed in 75.8 s (batch46), 43.1 s (batch47), then on batch48 attempt 1 started and never reported, TEST EXECUTE FAILED (exit 65), no crash report; attempt 2 passed in 107.4 s. Errands touches no body view. Treat one red with no failure text as a runner flake: re-run once; a second red is real. Its duration is creeping toward whatever bound ends it; worth a look by alive-body.
+Why: Compile 50421908218 on batch48 a769a35: attempt 1 TEST EXECUTE FAILED with no case line for the audit; attempt 2 passed
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

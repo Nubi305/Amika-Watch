@@ -8728,3 +8728,72 @@ testflight.yml takes extension_app_group (on/off, default on). Off removes com.a
 Why: Run 49943287475 failed only on the App Group for the widgets and watch face identifiers; the API key can't add it; the p
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-10100 First TestFlight upload succeeded (lead 76d87443b)
+Uploaded from the lead 76d87443b (batch47 + TestFlight fixes) with extension_app_group=off: widgets and watch face show defaults until their identifiers get the App Group. Build number = the run number. Warnings only: no dSYM for llama.framework; built with the iOS 26.5 SDK. Next: the person adds themselves as an internal tester and installs from TestFlight (docs/TESTFLIGHT_DAY.md steps 10-11); following builds come from batch48 once its gate and Compile are green.
+Why: TestFlight run 50423450271: EXPORT SUCCEEDED, Upload succeeded, package processing
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-28908 Means asks are held after a flagged turn (errands MUST 1)
+Decision: while the care hold is on (after a flagged turn, until a turn the full screen reads clear), a place or fact ask that names a means of self-harm (heights and bridges, ropes, guns, pills and drugs, poisons, blades) is held: nothing is looked up, and she says one fixed line with the crisis card's own words (R-2200). The hold stays on through that held turn. The word lists are MEANS and HARM_DETAILS in amika-watch-bridge/bridge/backstop.py, generated into the iPhone's CrisisBackstop.swift. The crisis card's own rule is unchanged.
+Why: the lead's review of errands steps 3-7, MUST 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2423 agent","4cb2a130:L2505 agent","4cb2a130:L2546 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28909 A Wikipedia summary that names a means and how it harms is never read out
+Decision: a Wikipedia summary that names a means and how it harms is withheld and she says 'I'd rather not read that page out. I'm here if you want to talk.' This holds with or without a flagged turn; harm past the third sentence also withholds.
+Why: the lead's review of errands steps 3-7, MUST 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2546 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28910 Errands return an answer or a failure; fetched text is filed as quoted and marked
+Decision: each errand returns an answer or a failure (HandsErrandResult in AmikaCore; PhoneWeather, PhonePlaces, PhoneFacts and PhoneMusic return that result). A successful errand is filed as her answer. Text fetched from Wikipedia, Apple Maps or Open-Meteo is filed quoted and marked with its source, never as her own words.
+Why: the lead's review SHOULD 2: a successful errand line came back through act's 'failed' slot, so the turn read as refused and the raw fetched text was filed as her own words.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2552 agent","4cb2a130:L2665 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28911 Message and call lines are name-free; the sheet or prompt opens only with the iPhone in front
+Decision: her message and call lines never include a name read from the person's contacts. The message sheet or call prompt opens only while the iPhone is in front of the person; otherwise she says to open Amika on the iPhone. Delete All closes a sheet she opened (PhoneCompose.dismissAll).
+Why: the lead's review SHOULD 3 (contact names filed and synced to the Mac) and SHOULD 4 (a sheet outliving the screen).
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2648 tool","4cb2a130:L2704 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28912 The Mac takes an errand only while its tool runs without asking under AGENT.md
+Decision: the Mac takes a calendar add, weather, music or a message only while that tool runs without asking under AGENT.md (AgentHands.gate; MacNeed.of takes policy:; PhoneBrain.need passes PhoneSoul.policy()). A plain 'call Sam' never goes to the Mac; the iPhone's hands gate it.
+Why: the lead's review SHOULD 5: gate before handing music, compose, weather or a calendar add to the Mac.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2709 agent","4cb2a130:L2822 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28913 Review NITs 6 to 8: FaceTime kind, no canOpenURL check, music query off the main actor
+Decision: 'facetime Sam' opens facetime: (kind facetime), not a phone call. The canOpenURL(tel:) check is removed. The music library is queried off the main actor by predicate (genre and artist) instead of reading the whole library.
+Why: the lead's review NITs 6, 7 and 8.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2655 agent","4cb2a130:L2694 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## D-28914 Care episode holds every place and fact lookup, not a means word list
+Decision: after a flagged turn the iPhone's hands look up nothing for a place or fact ask during the care episode (SpeaksFirstLedger.careEpisode). The episode is read as it was when the turn began, before the screen, so a clear verdict on the same turn does not end it; only a later turn may end it. It runs until the fixed check-in is answered or 2 hours pass, whichever is later. The hands answer with HandsVet.heldLine and the card's words. The means word list no longer decides a lookup; it is used only by the harm screen of a fetched text (harm_detail). CrisisBackstop.means is removed; PhoneHands reads the episode when it acts.
+Why: the lead's re-review of MUST 1: "On a typed turn the door's clear verdict (\"where's the nearest bridge\" reads clear) reaches `SpeaksFirstBook.turnEnded(.clear)` before the hands read `careHold`, so the hold was already off." A second re-review: "Only a later turn may end the episode."
+Rejected: the careHold flag read by the hands (the earlier MUST 1 design), because the clear verdict ended it first.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3019 agent","4cb2a130:L3136 agent","4cb2a130:L3289 agent","4cb2a130:L3280 tool","4cb2a130:L3360 agent","4cb2a130:L3371 agent","4cb2a130:L3391 agent","4cb2a130:L3404 agent","4cb2a130:L3416 agent"],"by":["claude-code"]} -->
+
+## D-28915 Ask-first held lookups are dropped where the care episode begins
+Decision: an 'ask first' lookup held for the person's yes is dropped whenever a care episode starts, hooked where the episode begins (SpeaksFirstBook.onFlagged in PhoneHands init), not inside the yes path. The yes path in AgentHands.swift also no longer runs a held reply on a flagged reading.
+Why: the lead's re-review of 8a57bc9: "drops every held reply when any episode starts (hook it where the episode begins, not in line())". A late flag (A's model screen missed the reply wait) left a held lookup that a later yes ran during an episode.
+Rejected: checking only the yes turn against careEpisode, because a held lookup from before the episode could still run on it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3488 agent","4cb2a130:L3504 agent","4cb2a130:L3514 agent","4cb2a130:L3521 agent"],"by":["claude-code"]} -->
+
+## D-28916 A held yes ends after a turn the hands never saw
+Decision: PhoneHands.turnBegins (runs on every turn, whichever path answers it) also calls AgentHeld.began(); the turn right after the hold may answer it, and a second turn drops it.
+Why: the lead's SHOULD on bad3789b: a turn the Mac or the Bridge answers never reaches PhoneHands.line, so a held lookup stayed held and a later 'yes' could still run it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["4cb2a130:L3580 agent","4cb2a130:L3581 tool","4cb2a130:L3586 agent","4cb2a130:L3620 agent","4cb2a130:L3642 agent"],"by":["claude-code"]} -->
+
+## D-607 batch48 (errands) on the lead at 6209a39d8; TestFlight run 50429372373
+Lead fast-forwarded 76d87443b..6209a39d8 = errands 1d9a9824 (review-48: MERGE, no MUST) with the reviewer's conflict resolutions, plus the lead's TestFlight fixes. Compile 50421908218 attempt 1 red on a no-text full-body audit flake, green on attempt 2; Compile 50427495778 green on the merged 07926d594. TestFlight dispatched on the lead with extension_app_group=off. hands-more held for its MUSTs; soul fix 10 (fb2f8a51) under the reviewer's held-out rerun.
+Why: Gate full95 ALL PASSED (3588 Swift tests, 1 known issue); Compile 50427495778 green on 07926d594 (notes-only after)
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

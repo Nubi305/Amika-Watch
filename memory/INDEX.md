@@ -8,7 +8,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-ship-10100 TestFlight: signed .ipa needs check_ipa --signed; App Store Connect refuses audio in the Watch's WKBackgroundModes (ITMS (finding, ship, 2026-12-19)
+- F-review-10100 review-48: errands merges (no MUST); hands-more holds for a care-episode race and a contacts.read bypass on the Mac rout (finding, review, 2026-12-19)
+- F-ci-10100 AliveBodyUITests' full-body accessibility audit is flaky on slow runners: no failure text, green on re-run (finding, ci, 2026-12-19)
 - F-art-27 Her 3D model: VRoid Studio on the Mac by hand, then one headless Blender script; image-to-3D can't run here (finding, art, 2026-12-19)
+- D-10100 First TestFlight upload succeeded (lead 76d87443b) (decision, 2026-12-19)
+- D-607 batch48 (errands) on the lead at 6209a39d8; TestFlight run 50429372373 (decision, 2026-12-19)
 - D-606 TestFlight goes without the extensions' App Group until the portal has it (decision, 2026-12-19)
 - F-web-eyes-3001 On /talk/stream the learn verdict ran before web-eyes answered (finding, web-eyes, 2026-12-18)
 - F-tools-3001 Background Bash tasks are stopped after 30 minutes (finding, tools, 2026-12-18)
@@ -18,11 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds (finding, review, 2026-12-18)
 - F-merge-2900 claude/v15-mac-hands and the lead diverge on batch43 (finding, merge, 2026-12-18)
 - F-hands-3001 Mac-hands refuses held calls from turns with no id for 120 s after a non-person call (finding, hands, 2026-12-18)
-- F-art-26 Three research reports on real-person motion: motion spec, video models, real-time avatars (finding, art, 2026-12-18)
-- F-art-25 An open video model (LTX-Video 2B 0.9.8 distilled) runs privately on this CPU box: 4 s of her in about 5.4 min (finding, art, 2026-12-18)
-- F-art-24 Real hair and skirt motion needs separate layers, a node chain that hangs from its root, and a warp; follower chains flu (finding, art, 2026-12-18)
-- F-art-23 A guided arm can fork at the elbow: two forearms from one upper arm (finding, art, 2026-12-18)
-- F-art-22 Wave in-betweens drawn from the key pose; all seven gesture clips built (finding, art, 2026-12-18)
 
 ## Every entry
 
@@ -57,7 +57,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
   - R-28900 Worker pushes: commit subject names the step and the gate exit code
-- `decisions.md`: 1256 decisions
+- `decisions.md`: 1267 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1314,6 +1314,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-604 batch47 (mac-hands + web-eyes) on the lead at f0512acdd
   - D-605 Two tracks for real-person motion: video clips from her drawings now, and a live 3D version of her
   - D-606 TestFlight goes without the extensions' App Group until the portal has it
+  - D-10100 First TestFlight upload succeeded (lead 76d87443b)
+  - D-28908 Means asks are held after a flagged turn (errands MUST 1)
+  - D-28909 A Wikipedia summary that names a means and how it harms is never read out
+  - D-28910 Errands return an answer or a failure; fetched text is filed as quoted and marked
+  - D-28911 Message and call lines are name-free; the sheet or prompt opens only with the iPhone in front
+  - D-28912 The Mac takes an errand only while its tool runs without asking under AGENT.md
+  - D-28913 Review NITs 6 to 8: FaceTime kind, no canOpenURL check, music query off the main actor
+  - D-28914 Care episode holds every place and fact lookup, not a means word list
+  - D-28915 Ask-first held lookups are dropped where the care episode begins
+  - D-28916 A held yes ends after a turn the hands never saw
+  - D-607 batch48 (errands) on the lead at 6209a39d8; TestFlight run 50429372373
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1393,7 +1404,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-brain-03 On GitHub's Intel runner, 'Amika, look' took 65-79 s to first sound with gemma3:4b; shrinking the photo did not help
   - F-brain-04 Gemma 4 did not fail; our engine fed it the Gemma 3 chat format, so replies ended before any words
   - F-brain-23600 Mac brain's crisis hold moves a fact to the turn after next
-- `findings/build.md`: 241 findings
+- `findings/build.md`: 243 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1635,6 +1646,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-75400 Fresh AmikaCore build with tests takes about 307 s
   - F-build-75401 swiftc -parse checks Swift app files only on this PC
   - F-build-3000 A new Bridge table must be exported or listed as not exported; contract fixtures change with each talk response
+  - F-build-28903 The Linux gate parses the iPhone's Swift files but does not compile them
+  - F-build-28904 Full AmikaCore swift test on this Linux PC: about 160 s, 3476 to 3480 tests
 - `findings/character.md`: 94 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1730,7 +1743,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
   - F-character-81 She dodges complaints in her persona, on both the Mac and the phone
-- `findings/ci.md`: 295 findings
+- `findings/ci.md`: 296 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -2026,7 +2039,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-3201 Compile 50114728557 on claude/v15-swiftui-pro at 261635cf: apple Probe failed on MindDownloadUITests
   - F-ci-3202 compile_probe refuses a class name the file does not declare
   - F-ci-2900 check_all quick fails on a worker that has not fetched the lead ref
-- `findings/crisis.md`: 92 findings
+  - F-ci-10100 AliveBodyUITests' full-body accessibility audit is flaky on slow runners: no failure text, green on re-run
+- `findings/crisis.md`: 93 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -2119,6 +2133,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-23630 Carry-forward of the previous turn's flag to a short follow-up: measured, not shipped
   - F-crisis-23631 Carry-forward of a flagged turn to a short follow-up: measured counts, not shipped
   - F-crisis-75400 Crisis screen model files are absent in this container
+  - F-crisis-28900 Harm screen on fetched text: 20 of 20 harmful withheld, 1 of 20 ordinary withheld
 - `findings/day-care.md`: 3 findings
   - F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
   - F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
@@ -2227,9 +2242,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-17700 WatchTurnDoor interleaving test (sha 2): two finds, a lost last chunk during a wipe and droppedTalks refilled after the
   - F-door-17701 The Watch's Talk, Text and Stop messages are sent with sendMessage and never queued, so they cannot survive an iPhone re
   - F-door-17702 The 2,000-seed interleaving run misses the 59-1 double line once the replay is realistic; 10,000 seeds found a different
-- `findings/errands.md`: 2 findings
+- `findings/errands.md`: 3 findings
   - F-errands-28900 Errands step 1 (calendar) pushed at e9f03c1 on claude/v15-errands, gate exit 0
   - F-errands-28901 A list add is a `list_add` action, so the 'not an answer' check fails once lists are routed
+  - F-errands-28902 Test phrase 'find a pharmacy' does not parse as a place ask
 - `findings/eval.md`: 24 findings
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
   - F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
@@ -2790,7 +2806,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
   - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
-- `findings/review.md`: 11 findings
+- `findings/review.md`: 12 findings
   - F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string
   - F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone
   - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
@@ -2802,6 +2818,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un
   - F-review-09 Soul fix 7 re-review: four MUSTs; errands ask-first fix holds
   - F-review-10 Soul fix 9 (7b7792df): ports agree, but the pet-name refusal is too broad and too narrow; initials take fillers
+  - F-review-10100 review-48: errands merges (no MUST); hands-more holds for a care-episode race and a contacts.read bypass on the Mac rout
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 9 findings
@@ -2823,6 +2840,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-1501 Chat keeps turns across launches; a demo test needs a clean Chat
   - F-setup-1502 Home's Setup card and Settings > Setup share one setup sheet (unsure)
   - F-setup-1503 Easy setup taps: 8 to a first reply, 10 to Home (the D-1500 note says 10 and 12)
+- `findings/ship.md`: 1 finding
+  - F-ship-10100 TestFlight: signed .ipa needs check_ipa --signed; App Store Connect refuses audio in the Watch's WKBackgroundModes (ITMS
 - `findings/soul.md`: 2 findings
   - F-soul-75400 calendar.add is enforced nowhere
   - F-soul-75401 Mac brain sees only the backstop crisis mark for soul edits

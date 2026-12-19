@@ -69,3 +69,9 @@ Parity: 0/91 held-out + 0/3073 fixture + 0/1500 fuzz disagreements between Pytho
 Why: Independent reviewer, held-out probes, both ports run (Swift 6.2.4 on Linux)
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## F-review-10100 review-48: errands merges (no MUST); hands-more holds for a care-episode race and a contacts.read bypass on the Mac rout
+hands-more 007cc070f: MUST 1 PhoneHands.swift :70 and :117 read ledger.careEpisode(at: Date()) when the hands act, so a clear verdict that cancels the check-in lets a shortcut run mid-episode (errands fixed the same race in 8a57bc9); fix with book.careEpisode(turn:at:) in the app's real order. MUST 2 MacNeed.of (BrainChoice.swift:237) checks only the intent's tool, so 'text Sam ...' goes to the Mac whatever contacts.read says and bridge/hands/imessage.py reads the Mac's Contacts ungated. MUST 3 five AGENT.md conflicts with web-eyes, resolve as a union and regenerate soul fixtures. errands 1d9a9824: no MUST; HandsMeansCareTests pins PhoneHands' exact text (pin meaning instead). batch48 = lead + errands with the reviewer's resolutions (a769a35f6). check_all.sh on both branches takes over 30 min.
+Why: Independent reviewer session, trial merge of lead + hands-more + errands, gate steps run
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
