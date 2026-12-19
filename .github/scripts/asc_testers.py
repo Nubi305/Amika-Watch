@@ -3,7 +3,7 @@
 API, so no step is left on App Store Connect's website (docs/TESTFLIGHT_DAY.md steps 9 and 10):
 
   1. export compliance: each processed build still waiting for the answer gets "no non-exempt encryption" (Amika's
-     only encryption is Apple's own: HTTPS and CryptoKit; the account holder's go-ahead, D-70001);
+     only encryption is Apple's own: HTTPS and CryptoKit; the account holder's go-ahead, D-64800);
   2. an internal tester group with access to every build, made when the app has none;
   3. the account holder in that group (an internal tester must be a user of the team; the account holder is one).
 

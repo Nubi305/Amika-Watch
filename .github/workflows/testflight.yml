@@ -306,7 +306,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
 
   # Mode "testers": makes the uploaded builds installable by the account holder from the TestFlight app, through the
-  # API (docs/TESTFLIGHT_DAY.md steps 9 and 10; D-70001). Linux, a minute; builds and uploads nothing. The log is public,
+  # API (docs/TESTFLIGHT_DAY.md steps 9 and 10; D-64800). Linux, a minute; builds and uploads nothing. The log is public,
   # so asc_testers.py prints build numbers and states only, never an e-mail address, a name or an ID.
   testers:
     needs: gate

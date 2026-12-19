@@ -134,10 +134,10 @@ def test_the_preflight_names_todays_blockers_in_the_repo(capsys):
     preflight = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(preflight)
     blockers, notes = preflight.check(ROOT)
-    # Both apps have their (placeholder) icon now. The export compliance key stays unset on purpose: the account
-    # holder declares it in App Store Connect (the lead's decision 2), so it is a note, never a blocker.
+    # Both apps have their (placeholder) icon now. The account holder gave the export compliance answer to the lead
+    # on 2026-12-19 (D-64800: Apple's own encryption only), so the iPhone app declares it and no note is left.
     assert blockers == []
-    assert any("ITSAppUsesNonExemptEncryption" in n for n in notes)
+    assert not any("ITSAppUsesNonExemptEncryption" in n for n in notes)
     assert preflight.main(["x", str(ROOT)]) == 0
 
 
