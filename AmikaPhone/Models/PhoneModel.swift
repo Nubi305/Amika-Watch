@@ -680,6 +680,7 @@ final class PhoneModel {
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
+        SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }
@@ -758,6 +759,7 @@ final class PhoneModel {
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
+        SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         await screenFirst(id, text).value  // told before her first word (round 32-5)
@@ -1726,6 +1728,7 @@ extension PhoneModel {
         }
         busyNotice.turnTaken()  // a turn is taken: the notice from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
+        SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
         soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
         defer { intentTurns[id] = nil }

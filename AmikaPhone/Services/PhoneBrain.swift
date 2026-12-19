@@ -62,7 +62,7 @@ final class PhoneBrain {
 
     /// What only the Mac has for his words, with his turn before it (MailTurnMemory).
     func need(_ text: String?) -> MacNeed? {
-        text.flatMap { MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970)) }
+        text.flatMap { MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970), policy: PhoneSoul.policy()) }
     }
 
     /// His turn's words are decided: whether it was about mail is kept for the next one.

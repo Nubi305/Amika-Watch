@@ -255,7 +255,7 @@ struct NeedsYouStoreTests {
         #expect(store.contains("wipes += 1"))
         #expect(hands.contains("let wipes = PhoneNeedsYou.shared.wipes"))
         let begin = try #require(hands.range(of: "let wipes = PhoneNeedsYou.shared.wipes")).lowerBound
-        let act = try #require(hands.range(of: "if let failed = await act(reply)")).lowerBound
+        let act = try #require(hands.range(of: "let acted = await act(reply)")).lowerBound
         #expect(begin < act)  // read before the booking waits on iOS
     }
 
