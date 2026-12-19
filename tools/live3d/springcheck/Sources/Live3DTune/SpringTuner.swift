@@ -93,7 +93,7 @@ public enum SpringTuner {
     }
 
     /// What one spring was given.
-    public struct Choice: Sendable, Equatable {
+    public struct Choice: Sendable, Equatable, Codable {
         public let spring: Int
         public let name: String
         /// Nil: left as it was, because nothing on the grid did better.
@@ -115,6 +115,23 @@ public enum SpringTuner {
     public enum Problem: Error, Equatable, Sendable {
         case notVRM1
         case noSprings
+    }
+
+    /// A tune written down: the choices, and the SHA-256 (hex) of the file they make from the source on Linux.
+    /// tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json holds the VRoid sample's, so the repository keeps 1 KB
+    /// in place of a second 10.8 MB copy (review-52).
+    public struct Tuning: Sendable, Equatable, Codable {
+        public let choices: [Choice]
+        public let sha256: String
+        public init(choices: [Choice], sha256: String) { self.choices = choices; self.sha256 = sha256 }
+    }
+
+    /// The file a tune made, rebuilt from its source and its choices without running the grid again: the same bytes
+    /// the tuner wrote, on the same platform.
+    public static func apply(_ choices: [Choice], to glb: Data) throws -> Data {
+        var json = try SpringJSON(glb)
+        for c in choices { if let k = c.stiffnessScale, let d = c.dragForce { json.set(spring: c.spring, stiffnessScale: k, dragForce: d) } }
+        return try json.data()
     }
 
     // MARK: - Measuring

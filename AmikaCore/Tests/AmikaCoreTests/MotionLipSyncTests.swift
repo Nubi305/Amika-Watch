@@ -64,9 +64,9 @@ struct MotionLipSyncTests {
         #expect(plan.stresses.count == 2)
         #expect(abs(plan.stresses[0] - (2 + 11 * frame)) < 1e-9)
         #expect(abs(plan.stresses[1] - (2 + 24 * frame)) < 1e-9)
-        // Shapes in the order spoken: ə (aa) l (aa, narrower) O (oh) w (ou) ɜ (aa) ɹ (ih) l (aa) d (ih); h has no
+        // Shapes in the order spoken: ə (ee, the half-open schwa) l (aa, narrow) O (oh) w (ou) ɜ (aa) ɹ (ih) l (aa) d (ih); h has no
         // shape of its own (it holds the one before it, and here there is none), and "." holds d's.
-        #expect(plan.visemes.map(\.shape) == [.aa, .aa, .oh, .ou, .aa, .ih, .aa, .ih])
+        #expect(plan.visemes.map(\.shape) == [.ee, .aa, .oh, .ou, .aa, .ih, .aa, .ih])
         let d = plan.visemes.last!
         // d (3 frames) and the held "." (6) would last 225 ms: cut at 200, then the overlap.
         #expect(abs(d.start - (2 + 37 * frame - SpeechPlanner.overlap)) < 1e-9)
@@ -200,5 +200,60 @@ struct MotionLipSyncTests {
         #expect(MotionMouth.blend([1, 1, 1, 1, 1]).allSatisfy { $0 <= MotionMouth.cap })
         #expect(MotionMouth.blend([1, 0, 0, 0, 0])[0] <= 0.7)
         #expect(MotionMouth.blend([0, 0, 0, 0, 1])[4] <= 0.7)
+    }
+}
+
+/// Take sheet live-3d take 1 (HeadTTS's span rules, MIT; ideas only): stress marks take no time of their own and start
+/// the sound after them, ː lengthens the sound before, and modifier letters (ˈ ˌ ː ᵊ) never make a mouth of their own.
+/// The take's expected numbers assumed the old weights (aa 1.0) and no overlap; with round 4's peaks (vowels 0.6/0.9 of
+/// Blair's weight), the 10 ms overlap and the 200 ms cap they are the ones below.
+@Suite("Lip sync: Kokoro's marks and gaps (take 1)")
+struct KokoroMarksTests {
+    @Test func modifierLettersAreLettersToSwiftSoTheyAreNamedOutright() {
+        // The cause the take pinned: Character.isLetter passes the marks, so without their own case they became ih 0.3.
+        #expect(("ˌ" as Character).isLetter)
+        #expect(("ː" as Character).isLetter)
+        #expect(Viseme.of("ˌ") == .rest && Viseme.of("ː") == .rest && Viseme.of("ᵊ") == .rest && Viseme.of("ˈ") == .rest)
+        #expect(Viseme.of("ᵻ") == .i && Viseme.of("j") == .i)
+        // The schwa is a half-open E (HeadTTS), not AI's wide aa.
+        #expect(Viseme.of("ə") == .e)
+    }
+
+    @Test func stressAndLengthMarksJoinTheirSounds() {
+        let plan = SpeechPlanner.kokoro(text: "ma", tokens: ["", "m", "ˈ", "ɑ", "ˌ", "i", "ː", ".", ""],
+                                        durations: [0, 2, 2, 4, 2, 4, 2, 4, 0], audioSeconds: nil, start: 0)
+        let aa = SpeechPlanner.shape(of: "ɑ")!.weight, ih = SpeechPlanner.shape(of: "i")!.weight
+        #expect(plan.visemes.count == 2)
+        // ɑ from its stress mark (0.05) to 0.20; i from its ˌ (0.20) through its ː and the full stop's hold, capped at
+        // 200 ms (0.40); then 10 ms each side.
+        let expected = [(MotionExpression.aa, aa, 0.04, 0.21), (.ih, ih, 0.19, 0.41)]
+        for (v, e) in zip(plan.visemes, expected) {
+            #expect(v.shape == e.0 && abs(v.weight - e.1) < 1e-9 && abs(v.start - e.2) < 1e-9 && abs(v.end - e.3) < 1e-9,
+                    "\(v)")
+        }
+        #expect(plan.stresses.count == 1 && abs(plan.stresses[0] - 0.05) < 1e-9)
+        // No ih 0.3 (Blair's etc) span from a mark.
+        let etc = 0.3 * SpeechPlanner.otherPeak / SpeechPlanner.lipPeak
+        #expect(!plan.visemes.contains { abs($0.weight - etc) < 1e-9 })
+    }
+
+    @Test func theRecordedReplyMakesNoMouthFromAMark() throws {
+        let rec = try LipSyncRecording.load()
+        let tokens = rec.tokens.map(\.p)
+        let frames = rec.tokens.map { Int((($0.e - $0.s) / SpeechPlanner.kokoroFrame).rounded()) }
+        let plan = SpeechPlanner.kokoro(text: "", tokens: tokens, durations: frames, audioSeconds: nil, start: 0)
+        let etc = 0.3 * SpeechPlanner.otherPeak / SpeechPlanner.lipPeak
+        // Rebuild each token's time as kokoro() does, and look for a span that starts inside a mark's own time.
+        var t = 0.0, marks: [(Double, Double)] = []
+        for (p, f) in zip(tokens, frames) {
+            let len = Double(f) * SpeechPlanner.kokoroFrame
+            if ["ˌ", "ː", "ᵊ"].contains(p) { marks.append((t, t + len)) }
+            t += len
+        }
+        #expect(!marks.isEmpty)
+        let fromMarks = plan.visemes.filter { v in
+            abs(v.weight - etc) < 1e-9 && marks.contains { v.start + SpeechPlanner.overlap >= $0.0 - 1e-9 && v.start + SpeechPlanner.overlap < $0.1 - 1e-9 }
+        }
+        #expect(fromMarks.isEmpty, "\(fromMarks)")
     }
 }

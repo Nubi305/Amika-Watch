@@ -26,7 +26,7 @@ let package = Package(
             .product(name: "AmikaCore", package: "AmikaCore"),
             .product(name: "SIMDCompat", package: "swift-simd-compat"),
         ]),
-        .executableTarget(name: "springcheck", dependencies: ["Live3DTune"]),
+        .executableTarget(name: "springcheck", dependencies: ["Live3DTune", .product(name: "AmikaCore", package: "AmikaCore")]),
         .testTarget(name: "SpringCheckTests", dependencies: [
             "Live3DTune",
             .product(name: "VRMKitRuntime", package: "VRMKit"),

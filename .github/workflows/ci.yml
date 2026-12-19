@@ -130,9 +130,13 @@ jobs:
         timeout-minutes: 15
         run: .github/scripts/swift_test_watch.sh
       # Her live 3D look's spring bones and the VRoid sample's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
+      # LIVE3D_FULL_TUNE: here only, the spring tuner runs its whole grid on the VRoid sample again and must choose
+      # what tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json holds (check_all skips it: minutes, review-52).
       - name: live3d springcheck
         if: matrix.shard == 'rest'
-        timeout-minutes: 15
+        timeout-minutes: 20
+        env:
+          LIVE3D_FULL_TUNE: "1"
         run: cd tools/live3d/springcheck && swift test
       # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama, D-271): the release's ios-arm64 and macOS slices,
       # pinned by SHA-256, and a simulator slice built from the same pinned commit (tools/mind/fetch_llama_xcframework.sh).

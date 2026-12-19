@@ -7,7 +7,7 @@
 // fast a UI test can take screenshots. Each frame is one PNG: her whole body on the left, her face on the right at 2x
 // the pixels (a 0.3 m close-up), so the mouth can be seen moving. Files go to Documents/live3d-clip, named with no "."
 // but the extension ("clip3d-f000-t00000ms.png"); Compile prints them (compile.yml). They are renders of the
-// placeholder or the VRoid sample, never her imported model: the UI test runs with none imported. Delete All removes
+// placeholder or the VRoid sample, never her imported model: the recorder loads Live3DModel.bundled() by name. Delete All removes
 // the folder with her model's (DeleteAll.Store.her3DModel).
 //
 // Round 4: the recorder also measures the pose stream (Live3DMotionMeasure, Live3DTune: her upper arms against the
@@ -70,7 +70,9 @@ final class Live3DClip {
         guard let device = MTLCreateSystemDefaultDevice() else { throw Failure.noMetal }
         let runtime = Live3DRuntime()
         runtime.reseed(7)
-        guard let scene = await runtime.prepare(), let vrm = runtime.model,
+        // A bundled model, named here: never her imported one, even if one is kept (review-52).
+        guard let model = Live3DModel.bundled() else { throw Failure.noScene }
+        guard let scene = await runtime.prepare(model: model), let vrm = runtime.model,
               let bodyCamera = scene.first(where: { $0 is PerspectiveCamera }) else { throw Failure.noScene }
         vrm.isAutomaticUpdateEnabled = false
         guard let driver = runtime.poseDriver, let instance = vrm.instance else { throw Failure.noScene }

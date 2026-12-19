@@ -4,11 +4,35 @@ import Live3DTune
 import AmikaCore
 
 // The spring tuner (round 3, item 2) on pixiv's VRoid sample, both made-up test data, neither her model (D-009).
-// Untuned, its long springs pass none of MOTION_SPEC's turn checks; the tuned copy in the repository passes 33 of 36:
-// 21 of the long hair's 24 and all 12 of the clothes' (round 4: cloth also tries stiffness down to x0.15 and drag up
-// to 0.5). Measured on Linux at VRMKit's 60 Hz.
+// Untuned, its long springs pass none of MOTION_SPEC's turn checks; tuned they pass 33 of 36: 21 of the long hair's 24
+// and all 12 of the clothes' (round 4: cloth also tries stiffness down to x0.15 and drag up to 0.5). Measured on Linux
+// at VRMKit's 60 Hz, on this one sample: the count says nothing about her own model, which is tuned on import.
+//
+// The repository keeps the tune's choices (VRM1_Constraint_Twist_Sample_tuning.json, 1 KB), not a second 10.8 MB copy
+// (review-52): the tuned file is rebuilt from them. Running the whole grid again takes minutes in a debug build, so it
+// runs only with LIVE3D_FULL_TUNE=1 (ci.yml's rest shard); check_all tunes the script-made placeholder instead
+// (ImportTuneTests).
 
-let tunedSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tuned.vrm").path
+let sampleTuningURL = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tuning.json")
+let sampleTuning: SpringTuner.Tuning = {
+    // A missing or broken file fails every test that uses it, with this message.
+    guard let data = try? Data(contentsOf: sampleTuningURL),
+          let t = try? JSONDecoder().decode(SpringTuner.Tuning.self, from: data) else {
+        fatalError("unreadable: \(sampleTuningURL.path)")
+    }
+    return t
+}()
+/// The tuned sample, rebuilt from the stored choices into a file of this test run's own.
+let tunedSample: String = {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("springcheck-\(ProcessInfo.processInfo.processIdentifier)-tuned-sample.vrm")
+    do {
+        let source = try Data(contentsOf: URL(fileURLWithPath: twistSample))
+        try SpringTuner.apply(sampleTuning.choices, to: source).write(to: url)
+    } catch { fatalError("could not rebuild the tuned sample: \(error)") }
+    return url.path
+}()
+let fullTune = ProcessInfo.processInfo.environment["LIVE3D_FULL_TUNE"] == "1"
 
 @Suite("Spring tuner: pixiv's VRoid sample") struct SpringTunerTests {
     func load(_ path: String) throws -> Data { try Data(contentsOf: URL(fileURLWithPath: path)) }
@@ -21,7 +45,17 @@ let tunedSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tu
         #expect(checks.filter(\.passes).count <= 1)
     }
 
-    @Test func theTunedSampleInTheRepositoryPasses33Of36() async throws {
+    @Test func theStoredTuningRebuildsTheTunersBytes() throws {
+        #expect(sampleTuning.choices.count == 12)
+        let tuned = try SpringTuner.apply(sampleTuning.choices, to: try load(twistSample))
+        // JSONSerialization writes numbers its own way on each platform; the hash was taken on Linux.
+        #if os(Linux)
+        #expect(CrisisScreenSHA256.hex(tuned) == sampleTuning.sha256)
+        #endif
+        _ = try VRMModelCheck.check(tuned)
+    }
+
+    @Test func theTunedSamplePasses33Of36() async throws {
         let checks = try await SpringTuner.measure(try load(tunedSample))
         let hair = checks.filter { $0.driver == "head" }
         for c in checks where !c.passes {
@@ -39,7 +73,8 @@ let tunedSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tu
         for c in checks { #expect(c.settle <= SpringTuner.Bars.settle && c.peak <= SpringTuner.Bars.peakOfChain, "\(c.name) \(c.axis)") }
     }
 
-    @Test func tuningLeavesTheInputAloneAndMatchesTheRepositorysCopy() async throws {
+    @Test(.enabled(if: fullTune, "LIVE3D_FULL_TUNE=1: the whole grid, minutes in a debug build"))
+    func tuningLeavesTheInputAloneAndMatchesTheStoredTuning() async throws {
         let input = try load(twistSample)
         let copy = input
         let result = try await SpringTuner.tune(input)
@@ -70,9 +105,10 @@ let tunedSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample_tu
             return root as NSDictionary
         }
         #expect(try stripped(a.json) == stripped(b.json))
-        // What a run of the tuner writes is what the repository holds (same platform, same bytes).
+        // What a run of the tuner chooses is what the repository holds, and on Linux the same bytes.
+        #expect(result.choices == sampleTuning.choices)
         #if os(Linux)
-        #expect(result.tuned == (try load(tunedSample)))
+        #expect(CrisisScreenSHA256.hex(result.tuned) == sampleTuning.sha256)
         #endif
         // And the model still passes VRMKit's own reading and the import check.
         _ = try VRMModelCheck.check(result.tuned)

@@ -50,14 +50,21 @@ git-ignored apart from its listed sources (F-live-3d-3401).
 - **Only in Debug builds of the app.** Release builds exclude it (project.yml). It is for tests and for looking at
   MToon, springs and expressions on a real VRoid model.
 
-## VRM1_Constraint_Twist_Sample_tuned.vrm (the same sample, springs tuned)
+## VRM1_Constraint_Twist_Sample_tuning.json (the same sample's springs, tuned)
 
-- **Made from:** `VRM1_Constraint_Twist_Sample.vrm` above, by `springcheck --tune` (tools/live3d/springcheck,
-  Live3DTune) on 2026-12-19, again the same day with round 4's cloth grid (33 of 36 turn checks pass, from 27). Only the `stiffness` and `dragForce` of the long springs' joints in `VRMC_springBone`
-  changed; the JSON was re-serialized and the binary chunk is byte for byte the original's.
-  - sha256 `b3efa620d3c7faddaf309dc57a754efdba1c82c8c7b6cb251ffac83511e61775`. The tuner is deterministic on Linux:
-    two runs wrote the same bytes.
+- **What it is:** the spring tuner's choices for the sample above (a stiffness scale and a drag for each of its 12
+  long springs), written by `springcheck --tune VRM1_Constraint_Twist_Sample.vrm VRM1_Constraint_Twist_Sample_tuning.json`
+  (tools/live3d/springcheck, Live3DTune) on 2026-12-19, with round 4's cloth grid. It is 1 KB: the repository no longer
+  keeps the 10.8 MB tuned copy (review-52). `SpringTuner.apply` rebuilds the tuned file from the sample and these
+  choices; only the `stiffness` and `dragForce` of the long springs' joints in `VRMC_springBone` change, the JSON is
+  re-serialized and the binary chunk is byte for byte the original's.
+  - The rebuilt file's sha256 on Linux, stored in the JSON: `b3efa620d3c7faddaf309dc57a754efdba1c82c8c7b6cb251ffac83511e61775`
+    (the same bytes the removed tuned copy had). springcheck checks it on every run; with `LIVE3D_FULL_TUNE=1` (ci.yml's
+    rest shard) it runs the whole grid again and must choose the same.
+  - **The count is in-sample.** 33 of the sample's 36 turn checks pass tuned (0 untuned on this grid's measure; round 3's
+    tune passed 27). The tuner chose these numbers on this very sample, so the count says how well it fits this model
+    and nothing about her own model, which is tuned on import and measured then.
 - **License:** the original's (VRM Public License 1.0, (c) 2022 pixiv Inc.), whose meta allows modification with
   redistribution (`allowModificationRedistribution`). Its meta is unchanged.
-- **Only in Debug builds of the app,** in place of the untuned file, which stays in the repository for the tuner's
-  test. Release builds exclude it (project.yml).
+- **Only in Debug builds of the app,** with the untuned sample: the app writes the tuned file to Caches the first time
+  `-AmikaLive3DModel twist` asks for it (Live3DModel.tunedSample). Release builds exclude both (project.yml).

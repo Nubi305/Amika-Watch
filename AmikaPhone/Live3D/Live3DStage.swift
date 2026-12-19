@@ -33,22 +33,46 @@ enum Look3DSwitch {
 
 enum Live3DModel {
     static let placeholderName = "TestHumanoid"
-    /// pixiv's VRM 1.0 sample (VRoid) with its springs tuned (tools/live3d/springcheck --tune), Debug builds only:
-    /// `-AmikaLive3DModel twist`.
-    static let vroidSampleName = "VRM1_Constraint_Twist_Sample_tuned"
+    /// pixiv's VRM 1.0 sample (VRoid), Debug builds only: `-AmikaLive3DModel twist`. Its springs are tuned by the
+    /// stored choices (tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json, SpringTuner.apply): the repository keeps
+    /// no tuned copy (review-52).
+    static let vroidSampleName = "VRM1_Constraint_Twist_Sample"
+    static let vroidTuningName = "VRM1_Constraint_Twist_Sample_tuning"
 
-    /// The model to load: hers when the person imported one (Live3DImport.swift), else the bundled placeholder, or in
-    /// Debug builds the VRoid sample when asked.
+    /// The model to load: hers when the person imported one (Live3DImport.swift), else a bundled one.
     static func url(_ bundle: Bundle = .main) -> URL? {
         if let hers = Her3DModelFiles.kept { return hers }
+        return bundled(bundle)
+    }
+
+    /// A bundled model, never hers: the placeholder, or in Debug builds the tuned VRoid sample when asked. The clip
+    /// recorder loads only this (Live3DClip.swift).
+    static func bundled(_ bundle: Bundle = .main) -> URL? {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if let k = args.firstIndex(of: "-AmikaLive3DModel"), k + 1 < args.count, args[k + 1] == "twist" {
-            return bundle.url(forResource: vroidSampleName, withExtension: "vrm")
+            return tunedSample(bundle)
         }
         #endif
         return bundle.url(forResource: placeholderName, withExtension: "vrm")
     }
+
+    #if DEBUG
+    /// The VRoid sample with the stored tuning applied, written once to Caches (rebuilt when the tuning changes).
+    static func tunedSample(_ bundle: Bundle) -> URL? {
+        guard let source = bundle.url(forResource: vroidSampleName, withExtension: "vrm"),
+              let tuningURL = bundle.url(forResource: vroidTuningName, withExtension: "json"),
+              let tuningData = try? Data(contentsOf: tuningURL),
+              let tuning = try? JSONDecoder().decode(SpringTuner.Tuning.self, from: tuningData),
+              let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        let out = caches.appendingPathComponent("vroid-sample-tuned-\(tuning.sha256.prefix(12)).vrm")
+        if FileManager.default.fileExists(atPath: out.path) { return out }
+        guard let data = try? Data(contentsOf: source),
+              let tuned = try? SpringTuner.apply(tuning.choices, to: data),
+              (try? tuned.write(to: out, options: .atomic)) != nil else { return nil }
+        return out
+    }
+    #endif
 }
 
 /// Where the stage is: read by VoiceOver as her state, and by the UI test as the element's value.
@@ -99,11 +123,12 @@ final class Live3DRuntime {
     /// Loads the model, poses it, and returns what the scene holds: her, her light, the camera that frames her. The
     /// stage adds them to its RealityView; the clip recorder (Live3DClip.swift) renders them offscreen. Nil on a
     /// failure, kept in `status`.
-    func prepare() async -> [Entity]? {
+    /// `model`: the file to load; nil loads Live3DModel.url() (hers, else the placeholder).
+    func prepare(model: URL? = nil) async -> [Entity]? {
         guard entity == nil, !loading else { return nil }
         loading = true
         defer { loading = false }
-        guard let url = Live3DModel.url() else {
+        guard let url = model ?? Live3DModel.url() else {
             status = .failed("no model in the app bundle (\(Live3DModel.placeholderName).vrm)")
             return nil
         }

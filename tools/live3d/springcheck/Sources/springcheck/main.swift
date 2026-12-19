@@ -1,7 +1,10 @@
 import Foundation
 import Live3DTune
+import AmikaCore
 
 // springcheck --tune IN.vrm OUT.vrm: tunes IN's long springs (Live3DTune) and writes OUT. IN is never changed.
+// springcheck --tune IN.vrm OUT.json: writes the tune's choices and the SHA-256 of the file they make (SpringTuner.Tuning),
+// which SpringTuner.apply rebuilds from IN.
 // springcheck IN.vrm: prints the checks without tuning.
 
 func line(_ c: SpringTuner.Check) -> String {
@@ -27,13 +30,20 @@ do {
             print("  \(c.name): " + (c.stiffnessScale.map { String(format: "stiffness x%.1f, drag %.2f", $0, c.dragForce ?? 0) } ?? "as it was"))
         }
         print("Passing: \(result.passingBefore)/\(result.before.count) before, \(result.passingAfter)/\(result.after.count) after")
-        try result.tuned.write(to: output)
+        if output.pathExtension == "json" {
+            let tuning = SpringTuner.Tuning(choices: result.choices, sha256: CrisisScreenSHA256.hex(result.tuned))
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try encoder.encode(tuning).write(to: output)
+        } else {
+            try result.tuned.write(to: output)
+        }
     } else if args.count == 1 {
         let checks = try await SpringTuner.measure(try Data(contentsOf: URL(fileURLWithPath: args[0])))
         checks.forEach { print(line($0)) }
         print("Passing: \(checks.filter(\.passes).count)/\(checks.count)")
     } else {
-        print("usage: springcheck IN.vrm | springcheck --tune IN.vrm OUT.vrm")
+        print("usage: springcheck IN.vrm | springcheck --tune IN.vrm OUT.vrm|OUT.json")
         exit(2)
     }
 } catch {
