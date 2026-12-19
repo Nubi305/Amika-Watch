@@ -70,12 +70,21 @@ struct TalkToAmikaIntent: OpenIntent {
 // ways-in step 2: the Errand control (AmikaComplication/ErrandControl.swift) runs this, in the app and the extension.
 /// The Errand control's intent (compiled here so the complication extension has it too, as TalkToAmikaIntent): opens the app,
 /// which opens the Errand screen and starts listening when errands are on.
+/// The Errand control's own OpenIntent target: each OpenIntent needs a target type of its own (the App Intents metadata
+/// processor refuses two with AmikaPlace, Compile 50500198371).
+enum ErrandPlace: String, AppEnum {
+    case errand
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Errand in Amika" }
+    static var caseDisplayRepresentations: [ErrandPlace: DisplayRepresentation] { [.errand: "Errand"] }
+}
+
 struct StartErrandIntent: OpenIntent {
     static var title: LocalizedStringResource { "Start an Errand with Amika" }
     static var description: IntentDescription { IntentDescription("Opens Amika on the wrist and listens for one thing to do.") }
 
-    @Parameter(title: "Place", default: .talk)
-    var target: AmikaPlace
+    @Parameter(title: "Place", default: .errand)
+    var target: ErrandPlace
 
     init() {}
 

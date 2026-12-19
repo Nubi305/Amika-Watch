@@ -52,8 +52,9 @@ struct SetTimerIntent: AppIntent {
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
+    // 1440: IntentDoor.maxTimerMinutes, as a literal (the App Intents metadata needs one; SiriToolsTests checks they match).
     @Parameter(title: "Minutes", description: "How long the timer runs, in whole minutes.",
-               inclusiveRange: (1, IntentDoor.maxTimerMinutes), requestValueDialog: "How many minutes?")
+               inclusiveRange: (1, 1440), requestValueDialog: "How many minutes?")
     var minutes: Int
 
     static var parameterSummary: some ParameterSummary { Summary("Set a timer for \(\.$minutes) minutes") }

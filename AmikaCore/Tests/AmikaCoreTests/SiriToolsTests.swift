@@ -115,4 +115,12 @@ struct SiriToolsTests {
         #expect(IntentDoor.answer(.reminder, verdict: nil, line: line, card: nil).spoken == line.text)
         #expect(IntentDoor.answer(.timer, verdict: nil, line: nil, card: nil).spoken == IntentDoor.noReply)
     }
+
+    /// Set a Timer's Siri range is a literal (App Intents metadata needs one, Compile 50500198371): it is the door's.
+    @Test func theTimerIntentsRangeIsTheDoors() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Intents/SiriToolIntents.swift"), encoding: .utf8)
+        #expect(source.contains("inclusiveRange: (1, \(IntentDoor.maxTimerMinutes))"))
+    }
 }
