@@ -120,3 +120,27 @@ Rejected: not stated.
 review-53 MUST 1: NSLocationDefaultAccuracyReduced stays true app-wide. Weather and places nearby need only ~1 km (the Open-Meteo rounding in NSLocationWhenInUseUsageDescription). A place reminder asks iOS's temporary full accuracy (purpose key PlaceReminders in NSLocationTemporaryUsageDescriptionDictionary) and says once, after her okay, where to keep Precise on in Settings (PlaceProblem.preciseForNow). Always: asked at the first place reminder from notDetermined, or once as the When-In-Use upgrade (PlaceBook.alwaysAsked).
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3911 "Always" is asked at the first place reminder when iOS has never asked (notDetermined); if they…
+Decision: "Always" is asked at the first place reminder when iOS has never asked (notDetermined); if they gave While Using, Amika asks once ever for the upgrade (PlaceBook.alwaysAsked). The wait for the answer ends on the answer or when the app is active again after the prompt; if iOS shows no prompt, it stops after 3 s.
+Why: review-53 MUST 1 on the Always and Precise Location handling.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1882 agent","28e86897:L1919 agent"],"by":["claude-code"]} -->
+
+## D-3912 Turning places.remind off (from Settings, at launch, or on any late event) stops every watch iOS…
+Decision: turning `places.remind` off (from Settings, at launch, or on any late event) stops every watch iOS holds for the app and drops the reminders; home and work are kept. While it is off the app never opens iOS's place monitor. PRIVACY.md says so, and tests check the code and the PRIVACY.md wording.
+Why: review-53 MUST 4 (turning the setting off had to stop watches).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1791 agent","28e86897:L1919 agent"],"by":["claude-code"]} -->
+
+## F-ci-3901 python3 .github/scripts/lintisolation.py failed on…
+`python3 .github/scripts/lint_isolation.py` failed on AmikaPhone/Services/PhonePlaceReminders.swift:131 and :134 with: `closure passed to addObserver from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`)`. Fixed by writing the observer as { @Sendable _ in Task { @MainActor [weak self] in ... } } (unverified) instead of MainActor.assumeIsolated; the lint then printed `Framework callbacks in @MainActor code: all @Sendable or reviewed`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1811 tool","28e86897:L1815 agent","28e86897:L1817 tool"],"by":["claude-code"]} -->
+
+## F-phone-3900 A temporary full-accuracy request (requestTemporaryFullAccuracyAuthorization (unverified)) needs…
+A temporary full-accuracy request (requestTemporaryFullAccuracyAuthorization (unverified)) needs `NSLocationTemporaryUsageDescriptionDictionary` in AmikaPhone/Info.plist with a `PlaceReminders` purpose string; AmikaPhone/Info.plist now has it (added after NSLocationDefaultAccuracyReduced). `plutil`/plistlib parse and `.github/scripts/lint_plists.py` pass. The real Precise prompt is not measured.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1769 agent","28e86897:L1771 tool"],"by":["claude-code"]} -->
