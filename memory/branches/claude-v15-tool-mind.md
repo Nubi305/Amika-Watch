@@ -12,3 +12,9 @@ Dev, 439 cases, llama.cpp b13004 Linux CPU, JSON grammar, own-words gate. Model 
 Why: evals/real_tasks/TOOL_MIND.md, router_runs/ (commit 88d633a)
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-tool-mind-3801 tool-mind step 3: held-out misses the bar (+9.4 points right tool, talk taken 3/68)
+Chosen on dev (b48f12d): Granite 4.0 1B Q4_K_M, tool prompt v3 + yes/no request check v2, rules first then the model, call threshold 0.8, request 0.5. Held-out, scored once: right tool 139/202 (68.8%) against the rules' 120/202 (59.4%), +9.4 points (bar +10); talk taken 3/68 (4.4%, bar <= 2%; all three asked a follow-up, none booked); slots 80.3% (rules 81.4%); can't-do 7/19 both. Model first then rules would be +13.9 with the same talk taken and slots 64.5%. Step 4 (app router) not started. Crisis probe (bridge crisis_heldout.json, phrase layer only): the router acts on nothing the rules do not.
+Why: evals/real_tasks/TOOL_MIND.md step 3; router_runs/router_granite1b_v3_cases_heldout_rv2.json
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
