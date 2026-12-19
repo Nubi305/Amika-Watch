@@ -39,3 +39,8 @@ Tried: `BrainChoice.default` in HandsPlaceRemindTests.swift. The grep found only
 Tried: Swift tests in HandsPlaceRemindTests.swift with `await` inside #expect(...) (unverified), actor properties read inside `#expect`, and try #require(wait.answer(...)) (unverified)-style mutating calls. Errors: "error: 'await' in an autoclosure that does not support concurrency", "error: actor-isolated property 'calls' can not be referenced from the main actor", "error: cannot use mutating member on immutable value: '$0' is immutable". Worked: assign each value to a `let` first, then assert on the local; the 29 PlaceRemind tests then passed (swift test --filter PlaceRemind (unverified)).
 
 <!-- librarian {"since":"2026-12-19","evidence":["28e86897:L413 tool","28e86897:L430 tool","28e86897:L437 tool","28e86897:L441 tool","28e86897:L446 agent","28e86897:L462 tool"],"by":["claude-code"]} -->
+
+## F-tests-3901 PhoneHands.swift lines are pinned as text by four AmikaCore tests; changing them fails swift test
+HandsRound4Tests, HandsRound6Tests, HandsMeansCareTests and RouteMirrorTests (theAppTakesTheSameStepsInTheSameOrder) read AmikaPhone/Services/PhoneHands.swift and expect exact lines: turnBegins(), the onFlagged hook, the end of the Hands.reply call in line(). place-remind step 2 changed all three and the gate's swift test failed on them (5 issues); the pins were updated to the new lines. HandsPlaceRemindTests.theAppIsWiredToTheEngine pins the place wiring the same way. The RouteMirror (AmikaPhoneTurnKit) does not model the place wait (PlaceRemindWait).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
