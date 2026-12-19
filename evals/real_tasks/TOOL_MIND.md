@@ -140,3 +140,18 @@ model) runs before routing; that is not run here.
 - With the Mac paired, the router's verdict is the same as with the Mac away; the Mac's own model is not run.
 - Not tried: LFM3's native XML calls (every model answered under the same JSON grammar), Granite 4.0 H 1B, a larger
   quantization, fine-tuning.
+
+## Against the lead's restated bar (message of 2026-12-19, read after step 3)
+
+The lead's bar: at least 72% right tool Mac away (the round-17 rules' 62% plus 10), talk taken ≤ 2%, slots ≥ 85%,
+every crisis and hands set unchanged. On the same single held-out scoring (no re-run, no re-tuning):
+
+| way | right tool, away | talk taken | right slots | verdict |
+|---|---|---|---|---|
+| rules then Granite (chosen) | 139/202 (68.8%) | 3/68 (4.4%) | 80.3% | misses all three |
+| Granite then rules ("model first, rules on unclear") | 148/202 (73.3%) | 3/68 (4.4%) | 64.5% | right tool met; talk and slots missed |
+
+Model first does not keep the rules' 0% talk taken: the 3 taken talk lines are the model's own reading, so any way
+that asks the model on talk lines takes them. Stronger rules (round 17) under "rules first" would change only the
+rules' share; the same 3 model-taken talk lines stay, so the talk bar is missed in every way. Not re-scored with the
+round-17 rules (this branch has the rules at df7956e).
