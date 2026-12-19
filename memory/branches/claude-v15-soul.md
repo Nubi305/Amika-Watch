@@ -27,7 +27,7 @@ Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/bri
 ## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
 mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-18 known_failure","2026-12-17 known_failure","2026-12-16 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-19 known_failure","2026-12-18 known_failure","2026-12-17 known_failure","2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## D-75401 Mac Settings edit SOUL.md and AGENT.md through her brain on this Mac
 Decision: The Mac app's Settings reads and writes SOUL.md and AGENT.md through her brain on this Mac (BrainSoulClient over the brain's /soul and /agent routes), not by opening the brain's folder. In UI tests soulClient is nil and no brain is reached.
@@ -359,3 +359,20 @@ tools/soul_text.py now reads sources from the inputs: classes_unicode 15.1.0; co
 In tests/test_soul_brain.py, a stub reply about the weather ('Sunny and mild tomorrow') is replaced by the brain's own weather line, so the test saw 'The weather doesn't reach me. What's it like out there?'. Use a non-weather line (a joke) in a stub when the test checks the rest of the reply.
 
 <!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7083 tool","7cf8833f:L7088 agent","7cf8833f:L7089 agent"],"by":["claude-code"]} -->
+
+## D-75435 Pet asks are read per clause; restrictions are edits (review fix 10, M1)
+Decision: a pet ask is read one clause at a time. Only asking words may come before it and only closing words after it. Restrictions and complaints ("I hate when you call me buddy", "don't you call me honey") are edits, never refusals. "give me a pet name" counts only when it is for them.
+Why: the independent review of 7b7792df, M1a to M1c.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7770 agent"],"by":["claude-code"]} -->
+
+## D-75436 A refused pet ask in a longer message: her refusal line first, then her mind answers the rest
+Decision: the whole message is screened before any soul answer on the Mac brain, the iPhone and the Bridge. On a refused pet ask inside a longer message, her fixed refusal line is said first and her mind answers the rest (`Soul.petRest` on the iPhone, `mind_heard` in brain.py). The card and the late screen read the whole message. Her first sentence is held on such a turn. Related: D-75433.
+Why: the independent review of 7b7792df, M1d: a pet-ask refusal must never hide a crisis line, and deed care read "call me" inside a longer message as a phone request (F-deed-75400).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7165 tool","7cf8833f:L7174 tool","7cf8833f:L7770 agent"],"by":["claude-code"]} -->
+
+## F-soul-75405 Pet-ask probes: tuned sets score 100%; the first fresh untuned set missed one add
+Sets A and B were tuned against before measuring and reached 100%. Fresh untuned set C, written and measured before any change, gave: adds refused 19 of 20 (missed "well, call me sugar then", because "then" was not a closing word); ordinary lines refused 0 of 15; restrictions kept as edits 4 of 4; fillers proposed 0 of 3. Fix: "then" added to the closing tail words. Sets A, B and C were then added to tools/soul_fixtures.py. Measure a fresh set before tuning.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7578 tool","7cf8833f:L7588 agent","7cf8833f:L7602 agent"],"by":["claude-code"]} -->
