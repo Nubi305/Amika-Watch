@@ -105,6 +105,11 @@ final class Live3DRuntime {
     @ObservationIgnored private var side: Double = 1
     @ObservationIgnored private var speechSerial = 0
     @ObservationIgnored private var planEnd: TimeInterval = -1
+    /// The person's loudness while she listens (AliveCue.hear) as nods and readying (MotionStageFeed, ListenCues).
+    @ObservationIgnored private var feed = MotionStageFeed()
+    @ObservationIgnored private var heardSeen = AliveCue.heardSerial
+    /// The tone of her line now: the face her mind tagged in it (`[face:]`) as a tone cue (take 3).
+    @ObservationIgnored private var tone: MotionToneCue?
     /// What she is doing and whether the person asked for less motion; the stage keeps these current.
     @ObservationIgnored var input = MotionInput(state: .idle)
     /// The largest of the five mouth weights set in the last frame: the clip recorder reports it.
@@ -189,6 +194,7 @@ final class Live3DRuntime {
                 let plan = Live3DSpeech.plan(line, start: clock)
                 director.speak(plan, now: clock)
                 planEnd = plan.end
+                if let face = plan.face, let t = MotionTone.of(face: face) { tone = MotionToneCue(tone: t, at: clock) }
             } else {
                 director.stopSpeaking()
                 planEnd = -1
@@ -198,8 +204,20 @@ final class Live3DRuntime {
         let voiceOnly = planEnd < clock && VoiceMouth.shared.speaking
         let nowTalking = planEnd >= clock || voiceOnly
         if nowTalking != talking { talking = nowTalking }
-        var input = self.input
-        if nowTalking { input.state = .talking }
+        // What the person said while she listened: each reading at its own time on her clock.
+        if heardSeen != AliveCue.heardSerial {
+            let now = Date()
+            for reading in AliveCue.heard where reading.serial > heardSeen {
+                for (cue, at) in feed.hear(level: reading.level, at: clock - now.timeIntervalSince(reading.at)) {
+                    director.cue(cue, at: at)
+                }
+            }
+            heardSeen = AliveCue.heardSerial
+        }
+        // Her voice's loudness (VoiceMouth follows the audio) moves her head on its peaks (take 6).
+        let level = nowTalking && VoiceMouth.shared.speaking ? VoiceMouth.shared.shape(at: Date())?.open : nil
+        let input = MotionStageFeed.input(state: self.input.state, reduceMotion: self.input.conditions.reduceMotion,
+                                          talking: nowTalking, voiceLevel: level, care: AliveCareSource.now, tone: tone)
         let frame = director.frame(at: clock, input: input)
         trace = frame.trace
         apply(frame, mouth: voiceOnly ? Live3DSpeech.weights(VoiceMouth.shared.shape(at: Date())) : nil)

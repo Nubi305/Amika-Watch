@@ -36,6 +36,19 @@ public enum MotionTone: String, Sendable, CaseIterable {
         return nil
     }
 
+    /// A face her mind tagged (`[face:]`, GestureTags) as a tone, so the tag gets the tone's blend, hold and paused
+    /// blinks; nil for a face that is no tone (the mouth shapes, blink).
+    public static func of(face: MotionExpression) -> MotionTone? {
+        switch face {
+        case .happy: .happy
+        case .sad: .sad
+        case .angry: .angry
+        case .surprised: .surprised
+        case .relaxed: .relaxed
+        default: nil
+        }
+    }
+
     /// AIRI's table: what each tone shows at full strength, and how long it takes to blend in.
     var targets: [(MotionExpression, Double)] {
         switch self {

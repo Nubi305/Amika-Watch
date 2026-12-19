@@ -197,6 +197,14 @@ struct MirroredStanceTests {
 
 @Suite("Take 3: her reply's tone on her face")
 struct ToneFaceTests {
+    @Test("A tagged face is a tone; mouth shapes and blink are not")
+    func taggedFacesAreTones() {
+        #expect(MotionTone.of(face: .happy) == .happy)
+        #expect(MotionTone.of(face: .angry) == .angry)
+        #expect(MotionTone.of(face: .relaxed) == .relaxed)
+        for e in [MotionExpression.blink, .aa, .ih, .ou, .ee, .oh] { #expect(MotionTone.of(face: e) == nil) }
+    }
+
     /// Frames at 30 fps from 9 s, plus the exact times asked for, with a happy tone at 10.
     func run(_ cue: MotionToneCue?, care: Bool = false, plan: SpeechPlan? = nil, until end: Double = 14.5,
              extra: [Double] = []) -> [(t: Double, frame: MotionFrame)] {
