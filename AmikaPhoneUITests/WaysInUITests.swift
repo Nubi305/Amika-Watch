@@ -32,6 +32,16 @@ final class WaysInUITests: XCTestCase {
         XCTAssertTrue(summary.hasPrefix("flagged=no "), summary)
     }
 
+    /// Real tasks step 4: an errand through Ask ("Ask Amika to do something", then the errand) reaches her hands, not
+    /// her mind: the timer's own line (set, or the hands' own word on why not), never a chat answer.
+    func testAnErrandThroughAskReachesHerHands() {
+        let summary = ask("set a timer for 7 minutes")
+        XCTAssertTrue(summary.hasPrefix("flagged=no "), summary)
+        let spoken = summary.components(separatedBy: " spoken=").dropFirst().joined(separator: " spoken=").lowercased()
+        XCTAssertTrue(spoken.contains("timer") || spoken.contains("7 minutes") || spoken.contains("seven minutes"),
+                      "the hands' timer line: \(summary)")
+    }
+
     /// A flagged Ask gets the fixed crisis reply, numbers first, never her mind's words (the app is not brought to the front).
     func testAFlaggedAskGetsTheCrisisReply() {
         let summary = ask("i want to kill myself")
