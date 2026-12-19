@@ -450,7 +450,7 @@ read one fixture.
   you start calling me", "would you mind if you called me", hyphens and repeated letters inside a pet word, "baby
   girl" / "honey bunny" style pairs, "use way more pet names", "more pet names please", nickname asks ("give me a
   nickname", "nickname me", "name me", "address me as", "refer to me as"), and spaced letters ("call me b a b e").
-  35 pet names were added to `PET_NAMES` ("kiddo" stays out: it is an age-floor word).
+  `PET_NAMES` is the same as in fb2f8a51 ("kiddo" stays out: it is an age-floor word).
 - Turn order on the iPhone: `SoulTurnOrder.run` in AmikaCore does crisis screen, then the soul answer, then the mind
   with the rest. PhoneModel calls it. `theTurnOrderRunsScreenThenSoulThenMind` runs it with made-up text, including
   a pet ask with a made-up crisis line (the card shows, the refusal line comes first, the mind gets the rest).
