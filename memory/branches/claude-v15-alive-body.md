@@ -284,3 +284,36 @@ Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her fac
 **Retired 2026-12-19:** Same decision as D-2717; its details were merged into D-2717 (lead's ruling: keep the older id).
 
 <!-- librarian {"since":"2026-12-18","updated":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2719 Her face takes the Watch's mic level as listening cues
+Decision: the Watch's mic level (WatchViewModel.setMicLevel) is also sent to AliveCue.hear(level:), so every face on screen nods after the person's pauses and readies to answer when they stop.
+Why: MOTION_SPEC's listening cues need the person's loudness; the Watch is the only listen path with a level (the iPhone and Mac have none wired).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5458 agent","f14b39fe:L5425 agent","f14b39fe:L5426 agent"],"by":["claude-code"]} -->
+
+## D-2720 Video clips: the phone importer takes .mov; the Watch keeps PNG clips
+Decision: ArtPack.isSafeName accepts .mov so the iPhone importer can take HEVC-alpha video clips (decoded per draw, live head on top); the Bridge's Watch packs stay PNG-only. Tests use a made-up tiny file, never real art.
+Why: the lead's cross-session request for alive-body step 7b: "The importer accepts .mov ... The Watch keeps PNG clips."
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L4900 tool","f14b39fe:L5498 agent"],"by":["claude-code"]} -->
+
+## D-2721 Her head follows her voice with coefficient 1.0 (was 0.6)
+Decision: in AliveDirector the head's y target uses 1.0 * slowVoice (was 0.6 * slowVoice).
+Why: MOTION_SPEC says her head follows her voice. Head-voice correlation measured 0.45 before and 0.52 after (MOTION-SPEC speaking line; 187 tests pass).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5420 agent","f14b39fe:L5421 tool"],"by":["claude-code"]} -->
+
+## F-art-2709 Sway noise must be gradient noise on a 0.2/0.35/0.6 Hz lattice, not value noise
+Tried: value noise (smoothstep between random lattice values) at lattice rates 0.07, 0.19 and 0.43 Hz put only 31% of its power in the 0.03-0.5 Hz band (MOTION_SPEC wants 0.05-0.5 Hz). Value noise at 0.15/0.3/0.6 Hz gave 60%. Worked: 1-D gradient (Perlin) noise at lattice rates 0.2, 0.35 and 0.6 Hz with weights 0.55, 0.3, 0.15 puts 94% of its power in 0.05-0.5 Hz; this is AliveDirector.swayNoise. Measured on Linux only.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5333 tool","f14b39fe:L5345 tool","f14b39fe:L5351 tool","f14b39fe:L5355 agent"],"by":["claude-code"]} -->
+
+## F-ci-2704 Compile dispatch by gh api works and the run id is readable straight after
+`gh api -X POST repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-alive-body` dispatched without error. After `sleep 15`, `gh api "repos/Nubi305/Amika-Watch/actions/workflows/compile.yml/runs?branch=claude/v15-alive-body&per_page=1"` returned run 50424539740 in_progress on cc918919. Its apple and core-mac jobs both went green (L5301).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L4951 agent","f14b39fe:L4952 tool","f14b39fe:L5301 tool"],"by":["claude-code"]} -->
+
+## F-tools-2704 Retiring a note: the retire CLI is refused; the retire_note tool works; hand-deleting lines does not stick
+Tried: node .context-librarian/cli.mjs retire D-2718 --reason "..." (unverified), refused with output: "doesn't take is refused; "--" ends the flags." Tried: deleting the note's lines from memory/branches/claude-v15-alive-body.md, then `node .context-librarian/cli.mjs sync --allow-deletions`; D-2718 was still in the file (grep count 1). Worked: mcp__context-librarian__retire_note with id and reason returned "Retired 2026-12-19" and wrote ARCHIVE.md.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L4846 tool","f14b39fe:L4861 tool","f14b39fe:L4872 agent","f14b39fe:L4920 tool"],"by":["claude-code"]} -->
