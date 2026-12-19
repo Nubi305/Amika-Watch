@@ -140,3 +140,30 @@ AmikaCore Recap: evening 20:30 daily, weekly Sunday 18:00; sections calendar/rem
 Why: Lead's round 2 item 3 (repo sweep idea #7)
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3710 Review 52 MUSTs 1-2: rewrite under the other id; leave nudges are extras in care
+MUST 1: PhoneHands.rewritePending no longer calls notify. AmikaCore ReminderRewrite books the new line under HandsBooking.rewriteNotificationId (notificationId + '-b', alternating) and removes the old only on iOS's true; on false/nil it removes only the new id; nothing pending is never booked anew. allNotificationIds holds both ids, so cancel takes either. Fresh bookings keep withdraw-on-timeout (D-26826) and remove a leftover '-b'. The Lock Screen Snooze before due uses the same path. MUST 2: ProactiveKind.leave is heldInCare; LeaveTime.plan(care:) books nothing and withdraws unrung nudges; PhoneLeaveTime passes careEpisode (includes the hold) and careBegan() runs from SpeaksFirstBook.onFlagged. Item 4 (birthdays) is stashed until the lead clears it.
+Why: Lead's review-52 MUSTs on 27be57b78
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3711 Round 2 item 4 (birthdays) is held in a git stash until the lead clears it
+Decision: item 4's files (Birthdays.swift, BirthdaysTests.swift, PhoneBirthdays.swift and the wiring) are in `git stash` as stash@{0} "round2-item4-birthdays (held by the lead)", not on claude/v15-remind-me.
+Why: the agent's restatement of the lead's order: "The lead has asked me to stop new items and fix two open review MUSTs first."
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2989 agent","9c526a77:L2990 agent"],"by":["claude-code"]} -->
+
+## F-ci-3702 PhoneHandsUITests testUndoOnHerLineTakesTheBookingBack is intermittent in the apple probe
+Failed on claude/v15-remind-me a339f4f (Compile 50493846787) with `Elements matching predicate '"handsUndo" IN identifiers'`, the Undo button not found. Passed on f60de29 (Compile 50498717257, 42.262 s) and in the earlier log of run 50462459456 (56.864 s). Not fixed; a screenshot before the Undo check was added (`phone-hands-undo-line`). Report it as intermittent.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2351 tool","9c526a77:L2412 tool","9c526a77:L2419 agent","9c526a77:L2876 agent"],"by":["claude-code"]} -->
+
+## F-ci-3703 Reading a Compile run: ci_summary, the job log and screenshots
+python3 .github/scripts/ci_summary.py --run <run id> (unverified) prints each job's status and failed step. Per-test results: gh api repos/nubi305/amika-watch/actions/jobs/<apple job id>/logs (unverified) then grep Test Case.*passed|failed (unverified). Screenshots from a probe log: python3 .github/scripts/screens_from_log.py <log> <dir> (unverified) (it wrote 7 files on run 50493846787).
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2345 tool","9c526a77:L2383 agent","9c526a77:L2868 agent"],"by":["claude-code"]} -->
+
+## F-tests-3701 DeleteAll's store list must name every new app file that adds a notification or writes a file
+Tried: the round 2 item 3 gate on claude/v15-remind-me failed lint_core_access, the scripts pytest (`assert lint.main() == 0`, `E assert 1 == 0`) and AmikaCore swift test. The swift failure was `Test everyStoringCallInTheAppsIsAListedStore() recorded an issue at DeleteAllTests.swift:37:9: Expectation failed: (found.subtracting(known).sorted()`. Cause: the new AmikaPhone/Services/PhoneRecap.swift `center.add(` and its UNNotificationRequest add were not in DeleteAll.knownStoringCalls. Lint also needed a public init on ReminderNotification (Wrist.swift). Fix: list each new call in knownStoringCalls with its store, and give the struct a public init.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2890 tool","9c526a77:L2895 agent","9c526a77:L2901 agent","9c526a77:L2911 agent","9c526a77:L2917 agent"],"by":["claude-code"]} -->
