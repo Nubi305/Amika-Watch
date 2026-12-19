@@ -298,3 +298,13 @@ HOME-FULL-BODY prints are not (the probe's log filter drops them).
   was the first test on the probe's simulator, as in F-tests-63901; the same test passed in 57 s in run
   50459150236. This push changed no app UI code. Not re-run: that rule's one re-run covers "not acquired by
   Runner" only.
+
+## Pack export leaves intermediates out (the lead, 2026-12-19, after review 49)
+
+The lead's private import check: a pack that still held `bodyrig.py`'s `layers/phone-full/body.json` was refused
+whole (`unsafeEntry`), rightly. The importer is unchanged. `bodyrig.py` now writes `body.json` only when it has no
+`--manifest`; with one, the `body` section goes into the manifest and an old `body.json` in `--out` is removed.
+`alive.pack_name_problems` mirrors `ArtPackIndex.isSafeName` for a pack folder. test_bodyrig.py writes the made-up
+proof pack plus a made-up full body cut into `layers/phone-full/` and checks every file passes. A Swift test holds
+`isSafeName` to the same good and bad names, so the Python and Swift rules agree. Listed in art/MANIFEST.md
+"A pack zip".

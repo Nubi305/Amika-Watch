@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -93,6 +94,24 @@ def _inside(path: Path, parent: Path) -> bool:
         return True
     except ValueError:
         return False
+
+
+# AmikaCore's ArtPackIndex.isSafeName: the only names Import Her Art takes in layers/<target>/ (manifest.json, or a
+# lower-case PNG or .mov name of at most 100 characters). Anything else, an intermediate like body.json included,
+# makes it refuse the whole zip.
+PACK_NAME = re.compile(r"(manifest\.json|[a-z0-9][a-z0-9_-]{0,95}\.(png|mov))")
+
+
+def pack_name_problems(layers: Path) -> list[str]:
+    """Every file under `layers` (a pack's layers/ folder) whose place or name Import Her Art would refuse."""
+    problems = []
+    for p in sorted(Path(layers).rglob("*")):
+        if p.is_dir():
+            continue
+        rel = p.relative_to(layers)
+        if len(rel.parts) != 2 or not PACK_NAME.fullmatch(rel.parts[1]):
+            problems.append(f"{rel.as_posix()}: Import Her Art takes only <target>/manifest.json, PNGs and .mov")
+    return problems
 
 
 def check_paths(inputs: list[Path] = (), outputs: list[Path] = ()) -> list[str]:

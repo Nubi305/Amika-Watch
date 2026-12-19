@@ -46,8 +46,12 @@ layers/watch-45/manifest.json
 `cd <pack> && zip -r pack.zip layers` makes one; so does Finder's Compress on the `layers` folder or on the pack's
 folder around it: the import skips Finder's `__MACOSX/` and `.DS_Store` entries and takes off one top-level folder
 around `layers/`. Nothing else may be in the zip; at most 2,000 files and 150 MB unzipped; names are lower case PNGs,
-`.mov` clip videos or `manifest.json`. A PNG may be at most 4096 pixels on a side (a layer may overhang its canvas a
-little); a Watch target's PNGs at most 1024 on a side and the whole target at most 24 MB. The import replaces the kept pack with exactly the zip's targets.
+`.mov` clip videos or `manifest.json` (ArtPackIndex.isSafeName). Intermediates stay out: `bodyrig.py` writes
+`body.json` only when it is given no `--manifest` (with one, the section goes into the manifest and an old
+`body.json` beside the parts is removed), so never zip a folder holding one. `alive.pack_name_problems(<pack>/layers)`
+lists any file the import would refuse, before you zip. A PNG may be at most 4096 pixels on a side (a layer may
+overhang its canvas a little); a Watch target's PNGs at most 1024 on a side and the whole target at most 24 MB. The
+import replaces the kept pack with exactly the zip's targets.
 
 ## How the runtime draws a frame
 

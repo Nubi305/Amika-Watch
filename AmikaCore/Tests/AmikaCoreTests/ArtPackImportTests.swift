@@ -359,6 +359,17 @@ struct ArtPackImportTests {
         #expect(throws: ArtPackImport.Problem.target("phone", .fileTooBig)) { try ArtPackImport.plan(phone + [packed]) }
     }
 
+    /// The names art/test_bodyrig.py holds alive.PACK_NAME to, held here to isSafeName itself, so the two agree: an
+    /// exported pack that passes the Python check imports. body.json, bodyrig's intermediate, is refused.
+    @Test func thePackExportersNameRuleIsTheImporters() {
+        for good in ["manifest.json", "clip_wave.mov", String(repeating: "a", count: 96) + ".png", "0-tail_left.png"] {
+            #expect(ArtPackIndex.isSafeName(good), "\(good)")
+        }
+        for bad in ["body.json", "Base.png", "_x.png", "notes.txt", ".DS_Store", String(repeating: "a", count: 97) + ".png"] {
+            #expect(!ArtPackIndex.isSafeName(bad), "\(bad)")
+        }
+    }
+
     @Test func theWatchIsNotSentClipVideos() {
         let files = ["manifest.json", "base.png", "clip_wave.mov", "CLIP.MOV"].map {
             ArtPackIndex.File(name: $0, sha256: String(repeating: "a", count: 64), bytes: 1)

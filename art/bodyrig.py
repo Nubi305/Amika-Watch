@@ -4,7 +4,8 @@
 Decision D-2701: her real likeness comes from the private art pack (D-009), and the
 rig moves it. This takes one standing, front-facing, background-free picture and
 her joints on it (placed by hand or by a pose model, in a JSON file), and writes one
-PNG per part plus the manifest's `body` section:
+PNG per part plus the manifest's `body` section (into --manifest; without one, into
+--out/body.json, an intermediate that never goes in a pack zip):
 
     python art/bodyrig.py --image art/private/body.png --joints art/private/body_joints.json \
         --out art/private/body_parts [--manifest art/private/phone/manifest.json]
@@ -709,7 +710,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--image", type=Path, required=True, help="standing, front-facing, RGBA (background removed)")
     p.add_argument("--joints", type=Path, required=True, help='JSON: {"neck": {"x": .., "y": ..}, ...}, canvas px')
-    p.add_argument("--out", type=Path, required=True, help="folder for the part PNGs and body.json")
+    p.add_argument("--out", type=Path, required=True,
+                   help="folder for the part PNGs (and body.json when no --manifest is given; never put it in a pack)")
     p.add_argument("--manifest", type=Path, help="a manifest to add the body section to (written in place)")
     p.add_argument("--tail-left", type=parse_box, help="x,y,w,h of her screen-left twin tail")
     p.add_argument("--tail-right", type=parse_box, help="x,y,w,h of her screen-right twin tail")
@@ -741,11 +743,15 @@ def main(argv: list[str] | None = None) -> int:
     section = body_section(joints, parts)
     for part, entry in zip(parts, section["parts"]):
         alive.save_png(part["pixels"], args.out / entry["file"])
-    (args.out / "body.json").write_text(json.dumps(section, indent=2))
     if args.manifest:
         manifest = json.loads(args.manifest.read_text())
         manifest["body"] = section
         args.manifest.write_text(json.dumps(manifest, indent=2))
+        # The section is in the manifest: no body.json beside the parts, where a pack zip would carry it and Import Her
+        # Art would refuse the zip (it takes manifest.json, PNGs and .mov only). One from an older run goes too.
+        (args.out / "body.json").unlink(missing_ok=True)
+    else:
+        (args.out / "body.json").write_text(json.dumps(section, indent=2))
     print(f"bodyrig: {len(parts)} parts in {args.out}")
     return 0
 

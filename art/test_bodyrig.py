@@ -103,6 +103,47 @@ def test_main_writes_parts_and_the_manifest_body(tmp_path):
     assert any(p["bone"] == "head" for p in body["parts"])
     for p in body["parts"]:
         assert (out / p["file"]).exists()
+    # The section is in the manifest: no body.json beside the parts (a pack zip with it is refused on import).
+    assert not (out / "body.json").exists()
+
+
+def test_without_a_manifest_body_json_is_written(tmp_path):
+    img = stick_figure()
+    alive.save_png(img, tmp_path / "body.png")
+    (tmp_path / "joints.json").write_text(json.dumps(JOINTS))
+    out = tmp_path / "parts"
+    assert bodyrig.main(["--image", str(tmp_path / "body.png"), "--joints", str(tmp_path / "joints.json"),
+                         "--out", str(out)]) == 0
+    assert "parts" in json.loads((out / "body.json").read_text())
+
+
+def test_an_exported_pack_holds_only_names_the_importer_takes(tmp_path):
+    """The lead's follow-up to review 49: a pack the tools write (the made-up proof pack, and a made-up full body
+    cut by bodyrig into layers/phone-full/ with its manifest) holds only manifest.json and PNG or .mov names that
+    pass ArtPackIndex.isSafeName; a leftover body.json from an older run is removed."""
+    import proofpack
+    proofpack.write_pack(tmp_path)
+    full = tmp_path / "layers" / "phone-full"
+    full.mkdir(parents=True)
+    (full / "body.json").write_text("{}")   # left by an older run
+    manifest = full / "manifest.json"
+    manifest.write_text(json.dumps({"schema": "amika-alive/1", "target": "phone-full"}))
+    alive.save_png(stick_figure(), tmp_path / "body.png")
+    (tmp_path / "joints.json").write_text(json.dumps(JOINTS))
+    assert bodyrig.main(["--image", str(tmp_path / "body.png"), "--joints", str(tmp_path / "joints.json"),
+                         "--out", str(full), "--manifest", str(manifest)]) == 0
+    assert len(list(full.glob("*.png"))) >= 8
+    assert alive.pack_name_problems(tmp_path / "layers") == []
+    # The check itself: what Import Her Art refuses is named.
+    for bad in ("body.json", "Base.png", "_x.png", "notes.txt", ".DS_Store", "a" * 97 + ".png"):
+        (full / bad).write_text("x")
+        assert alive.pack_name_problems(tmp_path / "layers") == [
+            f"phone-full/{bad}: Import Her Art takes only <target>/manifest.json, PNGs and .mov"], bad
+        (full / bad).unlink()
+    for good in ("clip_wave.mov", "a" * 96 + ".png", "0-tail_left.png"):
+        (full / good).write_text("x")
+        assert alive.pack_name_problems(tmp_path / "layers") == [], good
+        (full / good).unlink()
 
 
 def test_refuses_paths_inside_the_repository(tmp_path, capsys):
