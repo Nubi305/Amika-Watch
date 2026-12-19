@@ -65,3 +65,9 @@ Tried: editing AmikaCore/Tests/AmikaCoreTests/MemoryStoreTests.swift while `swif
 On the lead's apple (rest) runs (148663290309, 146915728802, 145728385830, 154895185092, 155146424209) the same three tests fail each time: AliveBodyUITests testAccessibilityAuditWithHerFullBody (failed after 46.158 s) and EasySetupUITests testNewScreensPassTheAuditDark (failed after 293.742 s), plus a third listed in docs/KNOWN_ISSUES.md 'Not measured'.
 
 <!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L456 tool","ffbb743a:L527 tool","ffbb743a:L535 tool"],"by":["claude-code"]} -->
+
+## F-ci-3506 iPhone UI tests by name in two shards do not fit; packed by minutes into four
+Run 50428334251: rest (A-L) hit the 115-min step again in EasySetupUITests (47.4 min for 7 of 13 tests, plus AuditEvidence 18.8); late (M-Z) took 97 min of tests and 110 of its 115-min step. Class minutes range 0.1 to ~70, so a split by name cannot be even. phone_shards.py now packs classes largest-first into dynamic/rest/late/more by measured minutes (65-70 each, unmeasured classes count 5). Six late tests fail both tries in their first run (see docs/KNOWN_ISSUES.md Not measured); ArtProof, PhoneWatchReply, ReduceMotion skip every test.
+Why: Run 50428334251 measured each class
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

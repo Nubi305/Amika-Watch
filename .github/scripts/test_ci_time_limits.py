@@ -42,10 +42,11 @@ def test_both_app_jobs_keep_the_lead_and_main_gate():
         assert "refs/heads/claude/epic-brown-wgr4lg" in gate and "refs/heads/main" in gate and "github.event_name != 'push'" in gate
 
 
-def test_the_iphone_suite_runs_in_three_shards_that_cover_every_class_once():
-    """Run 47474147288: the whole iPhone suite ran past its 115-minute step. The "dynamic" shard runs only the SLOW
-    classes; "rest" (A-L) and "late" (M-Z) split the others by name (ci-green: "rest" alone never finished from
-    2026-12-05 to run 50387419750), so each class runs in one shard; a stopped shard still shows its lines."""
+def test_the_iphone_suite_runs_in_four_shards_that_cover_every_class_once():
+    """Run 47474147288: the whole iPhone suite ran past its 115-minute step. The classes are packed into shards by
+    their measured minutes, "dynamic" holding the SLOW classes (ci-green: "rest" alone never finished from 2026-12-05
+    to run 50387419750, and a split by name left A-L over its limit in run 50428334251), so each class runs in one
+    shard and no shard is planned past 80 minutes; a stopped shard still shows its lines."""
     import phone_shards
 
     job = macos_jobs()["apple"]
@@ -61,15 +62,19 @@ def test_the_iphone_suite_runs_in_three_shards_that_cover_every_class_once():
     assert "grep --line-buffered" in run and "fflush()" in run
     upload = next(s for s in job["steps"] if s.get("name") == "Upload results")
     assert "${{ matrix.shard }}" in upload["with"]["name"]
-    # Each class in exactly one shard: what "dynamic" and "late" list, "rest" skips, and nothing else.
+    # Each class in exactly one shard: what the others list, "rest" skips, and nothing else.
     only = {shard: [p.split("/", 1)[1] for p in phone_shards.picks(shard, slow, every)] for shard in phone_shards.SHARDS}
-    assert all(p.startswith("-only-testing:") for p in phone_shards.picks("late", slow, every))
     assert all(p.startswith("-skip-testing:") for p in phone_shards.picks("rest", slow, every))
-    assert sorted(only["rest"]) == sorted(only["dynamic"] + only["late"])
-    assert not set(only["dynamic"]) & set(only["late"])
+    listed = [c for s in phone_shards.SHARDS if s != "rest" for c in only[s]]
+    for s in phone_shards.SHARDS:
+        if s != "rest":
+            assert only[s] and all(p.startswith("-only-testing:") for p in phone_shards.picks(s, slow, every)), s
+    assert len(listed) == len(set(listed)) and sorted(only["rest"]) == sorted(listed)
+    assert set(slow) <= set(only["dynamic"])
     rest = [c for c in every if c not in only["rest"]]
-    assert rest and only["late"] and all(not phone_shards.is_late(c) for c in rest)
-    assert sorted(rest + only["dynamic"] + only["late"]) == every
+    assert rest and sorted(rest + listed) == every
+    for s, names in phone_shards.pack(slow, every).items():
+        assert sum(map(phone_shards.minutes, names)) <= 80, (s, names)
 
 
 def test_a_new_ui_test_class_lands_in_one_shard(tmp_path):
@@ -79,9 +84,11 @@ def test_a_new_ui_test_class_lands_in_one_shard(tmp_path):
     (tmp_path / "B.swift").write_text("/// Like `class Helper: XCTestCase`, but not one.\nstruct Helper {}\n")
     every = phone_shards.classes(tmp_path)
     assert every == ["AppleUITests", "ZebraUITests"]
-    assert phone_shards.picks("late", ["AppleUITests"], every) == ["-only-testing:AmikaPhoneUITests/ZebraUITests"]
-    assert phone_shards.picks("rest", ["AppleUITests"], every) == [
-        "-skip-testing:AmikaPhoneUITests/AppleUITests", "-skip-testing:AmikaPhoneUITests/ZebraUITests"]
+    assert phone_shards.picks("dynamic", ["AppleUITests"], every) == ["-only-testing:AmikaPhoneUITests/AppleUITests"]
+    assert phone_shards.picks("rest", ["AppleUITests"], every) == ["-skip-testing:AmikaPhoneUITests/AppleUITests"]
+    # Zebra has no minutes yet, so it counts DEFAULT and lands in the emptiest shard: "rest", which runs it by
+    # skipping only the others.
+    assert phone_shards.pack(["AppleUITests"], every)["rest"] == ["ZebraUITests"]
 
 
 def test_her_phone_memory_is_held_to_python_in_a_release_build_on_linux():

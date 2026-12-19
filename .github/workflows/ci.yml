@@ -102,15 +102,16 @@ jobs:
     # 140: the iOS step is 115 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
     timeout-minutes: 140
     # Shards side by side (run 47474147288: the whole iPhone suite ran past its 115-minute step limit; the run
-    # before took 110 minutes, 101 of them UI tests, 42 in DynamicTypeUITests alone, run 47457820967). "dynamic" runs
-    # the classes listed in SLOW; the others are split by name (.github/scripts/phone_shards.py): "rest" A-L, "late"
-    # M-Z (ci-green: "rest" alone ran into its 115-minute step on every full run on the lead from 2026-12-05 to run
-    # 50387419750, and reached only the classes A-E). Every test class runs in one shard and a new class lands in one
-    # by itself. Each shard builds the app for itself. All must be green (D-019).
+    # before took 110 minutes, 101 of them UI tests, 42 in DynamicTypeUITests alone, run 47457820967). The classes are
+    # packed into four shards by their minutes in run 50428334251 (.github/scripts/phone_shards.py), "dynamic" holding
+    # the classes in SLOW (ci-green: one "rest" ran into its 115-minute step on every full run on the lead from
+    # 2026-12-05 to run 50387419750; split by name, A-L ran out again in EasySetupUITests and M-Z took 97 minutes of
+    # tests). Every test class runs in one shard and a new class lands in one by itself. Each shard builds the app for
+    # itself. All must be green (D-019).
     strategy:
       fail-fast: false
       matrix:
-        shard: [dynamic, rest, late]
+        shard: [dynamic, rest, late, more]
     env:
       SLOW: DynamicTypeUITests PhoneWiringUITests PairingUITests
     steps:

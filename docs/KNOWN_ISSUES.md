@@ -736,13 +736,24 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 - **iPhone UI tests that never ran on the lead (ci-green, 2026-12-19):** the "rest" shard of ci.yml's apple job ran
   into its 115-minute step on every full run on the lead from 2026-12-05 to run 50387419750 and reached only the
-  classes A-E. These 24 classes (each `...UITests`) have no result in the lead's last three full runs (50223094197,
-  50298480551, 50387419750): FirstEvening, Journal, KeepMemory, Listening, LiteChat, LiteState, Look, Memory,
-  MindDownload, NeedsYou, Onboarding, PhoneHands, PhoneHome, PhoneInteraction, PhoneLab, PhonePet, PhoneWatchReply,
-  Pocket, ReduceMotion, Resilience, SettingsGroups, Sparks, Streaming, WaysIn. ci.yml now splits
-  "rest" in two (A-L and a new "late" shard, M-Z; .github/scripts/phone_shards.py); their first results come from the
-  next full run.
-- **Three iPhone UI tests fail on every recent full run (runs 50223094197, 50298480551, 50387419750), not fixed:**
+  classes A-E. Run 50428334251 (on claude/v15-ci-green, rest split A-L and M-Z) ran the M-Z ones for the first time
+  (failures below). These 7 classes (each `...UITests`) still have no result: FirstEvening, Journal, KeepMemory,
+  Listening, LiteChat, LiteState, Look (A-L ran out again in EasySetupUITests). ci.yml now packs the classes into
+  four shards by their minutes (.github/scripts/phone_shards.py); their first results come from the next full run.
+- **Every test in ArtProof, PhoneWatchReply and ReduceMotion skipped itself in run 50428334251:** they ran, but
+  checked nothing there. Why each skips was not read.
+- **iPhone UI tests that fail in their first full run (run 50428334251, job 155595457311, both tries), not fixed:**
+  MemoryUITests.testMemoryAuditAtTheLargestTextSize ("no fact on the memory screen"); MindDownloadUITests.
+  testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit (text clipped and Dynamic Type unsupported at line 141;
+  contrast on 'Amika's mind is a 2.5 GB download.' and 'Keep downloaded model files'); PhoneHandsUITests.
+  testUndoOnHerLineTakesTheBookingBack ("nothing may stay booked after the undo", then "no Undo button beside her
+  line"); PhoneHomeUITests.testEverythingReachableAndNothingClippedAtTheLargestTextSize (homeHisLine,
+  phoneTalkButton, lookWithMeButton, homeChatHistory and homeInput "not reachable at accessibilityXXXL");
+  ResilienceUITests.testHomeSaysAirplaneModeAndPublicWiFi (no "Airplane Mode - Amika offline" within its 10 s wait,
+  line 28); SettingsGroupsUITests.testAccessibilityAuditOnEveryGroupInLight (Settings-hourly: contrast on the
+  "Hands-free: Double Tap the Talk button..." line, then "content still moving after 3 attempt(s)").
+- **Three iPhone UI tests fail on every recent full run (runs 50223094197, 50298480551, 50387419750, 50428334251),
+  not fixed:**
   AliveBodyUITests.testAccessibilityAuditWithHerFullBody (the audit throws "Invalid target app", code -902, with her
   full body on); EasySetupUITests.testNewScreensPassTheAuditDark ("no Settings tab, even after scrolling back up",
   after the home-setup placement; it passed on 2026-12-09 and 2026-12-10); EasySetupUITests.
