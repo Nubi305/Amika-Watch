@@ -19,6 +19,7 @@ AmikaCore swift test.
 | 8 | weather: "gimme", "tell me if it'll rain", "brolly", "weather for tomorrow"; "and friday" asks the same for that day | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 9 | can't-do: money sent by an app or in an amount, the phone's own settings, "can you close it" (both ports) | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 10 | changes: a move books the new one first and cancels the old only once it is booked | 239/309 (77%) / 237/309 (77%) | 200/227 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
+| 11 | timers and cancels: named timers, "count down", "never mind the X timer", wake-ups, "I wonder if I have" | 246/309 (80%) / 244/309 (79%) | 211/234 (90%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -143,3 +144,11 @@ AmikaCore swift test.
   a cancel, and "turn it off/on/over" is never a move.
 - Left: t-082 "i already paid rent so you can drop that reminder" (a cancel named by what was done), t-090
   "make it 30 minutes instead" (a change of "it" with nothing named before it).
+
+## Round 11: timers, cancels and wake-ups
+
+- `HandsSaidOrders`, whole-turn rewrites into the hands' own orders: "pasta timer for 12 minutes", "count down 5
+  minutes", "let me know when 10 minutes are up", "never mind the pasta timer", "I don't need the 6 alarm", "turn off
+  the six thirty one", "I've got to be up at 6" (an alarm), "I wonder if I have anything Friday" (a calendar read).
+- A cancel named by a reminder's words matches only when every word said is among the reminder's (`textFits`).
+- Left: t-128 "how long's left on the pasta" (a timer named without the word timer).

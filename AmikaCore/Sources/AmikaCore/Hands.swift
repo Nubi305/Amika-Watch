@@ -139,7 +139,7 @@ public enum Hands {
     /// that lists or reads their things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
         // Real tasks step 2: shorthand, order-word typos, fractions and indirect reminder orders (SpokenForms).
-        let text = SpokenForms.canon(text)
+        let text = HandsSaidOrders.order(SpokenForms.canon(text))
         // Real tasks step 2, changes: "move my alarm to 7:30" starts as a cancel of that kind (HandsChange).
         if let change = HandsChange.intent(text), !HandsCancelParse.isQuestion(text) { return change }
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
@@ -746,7 +746,7 @@ extension Hands {
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
-        let text = SpokenForms.canon(text)
+        let text = HandsSaidOrders.order(SpokenForms.canon(text))
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
             held.careHeld = true

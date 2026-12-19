@@ -19,7 +19,7 @@ public enum HandsChange {
     static let kinds = #"(reminder|alarm|timer)"#
     static let patterns: [String] = [
         // 0: "move the Dana reminder to 11am", "push my 6am alarm to 6:30", "change the pasta timer to 12 minutes".
-        lead + #"(?:move|change|push|shift|reschedule|switch|bump|make)\s+(?:my|the|that|this)?\s*(.{0,30}?)\s*"# + kinds
+        lead + #"(?:move|change|push|shift|reschedule|switch|bump|make)(?!\s+(?:off|on|over)\b)\s+(?:my|the|that|this)?\s*(.{0,30}?)\s*"# + kinds
             + #"\s+(?:to|for|until|till)\s+(.{1,40}?)(?:\s+instead)?(?:\s+please)?\W*$"#,
         // 1: "actually make that timer an hour", "make the alarm 7:30 instead".
         lead + #"(?:make|change)\s+(?:my|the|that|this)\s+(.{0,30}?)\s*"# + kinds + #"\s+(an? \w+|\d.{0,30}?|half an hour)(?:\s+instead)?(?:\s+please)?\W*$"#,
@@ -42,6 +42,9 @@ public enum HandsChange {
             let which = (m.group(1) ?? "").trimmingCharacters(in: .whitespaces)
             // A timer changes its length; an alarm or a reminder its time or day.
             if kind == .timer ? HandsTimer.seconds(in: to) == nil : !(clockAt.matches(to) || dayWord.matches(to)) { continue }
+            // "my alarm for tomorrow" names the alarm: "for / until" moves one only to a clock time ("bump the alarm for 7").
+            if kind != .timer, s.range(of: #"\b"# + k + #"\s+(?:for|until|till)\s"#, options: .regularExpression) != nil,
+               !clockAt.matches(to) { continue }
             return HandsChangeAsk(kind: kind, which: which, to: to)
         }
         return nil

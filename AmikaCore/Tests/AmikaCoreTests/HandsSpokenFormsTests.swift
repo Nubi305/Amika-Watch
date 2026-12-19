@@ -471,5 +471,41 @@ struct HandsChangeTests {
         #expect(HandsChange.read(SpokenForms.canon(said)) == nil || Hands.intent(said) == nil, "\(said)")
     }
 
+    @Test(arguments: ["could you please switch off my alarm for tomorrow", "change the reminder for friday",
+                      "turn my alarm for tomorrow off"])
+    func aCancelOrANamedOneIsNoMove(_ said: String) { #expect(HandsChange.read(said) == nil, "\(said)") }
+
     @Test func everyPatternCompiles() { #expect(HandsChange.allPatternsCompile) }
+}
+
+@Suite("Hands: timers and cancels said the way people say them, and a reminder picked by its words (real tasks)")
+struct HandsSaidOrdersTests {
+    @Test(arguments: [("pasta timer for 10 minutes", 600.0, "pasta"), ("count down 15 minutes", 900.0, nil),
+                      ("could you time 6 minutes for me", 360.0, nil), ("let me know when 40 minutes are up", 2400.0, nil),
+                      ("tea timer of four minutes please", 240.0, "tea")] as [(String, Double, String?)])
+    func aTimer(_ said: String, _ secs: Double, _ name: String?) throws {
+        #expect(Hands.intent(said) == .timer, "\(said)")
+        let r = try #require(Hands.reply(to: said, intent: .timer, clock: HandsClock(now: t0, timeZone: utc), ledger: HandsLedger(), id: "s1"))
+        let b = try #require(booked(r).first, "\(said)")
+        #expect(abs(b.fireAt - t0.timeIntervalSince1970 - secs) < 1 && b.name == name, "\(said): \(b)")
+    }
+
+    @Test(arguments: ["my timer for 10 minutes went off twice", "the kitchen timer for 10 minutes is broken",
+                      "time flies when 40 minutes are up", "let me know when you're up", "count down the days till summer",
+                      "never mind the timer, what's for dinner", "I never mind the alarm", "time 6 minutes was my best mile"])
+    func talkIsNot(_ said: String) {
+        #expect(Hands.intent(said) != .timer && Hands.intent(said) != .cancelTimer && Hands.intent(said) != .cancelAlarm, "\(said)")
+    }
+
+    @Test(arguments: [("actually never mind the timer", HandsIntent.cancelTimer), ("never mind that reminder", .cancelReminders),
+                      ("forget the 7am alarm", .cancelAlarm)])
+    func aCancel(_ said: String, _ intent: HandsIntent) { #expect(Hands.intent(said) == intent, "\(said)") }
+
+    @Test(arguments: [("the car", "move the car", true), ("Rosa", "call Rosa", true), ("call mom", "call mom's doctor", false),
+                      ("the dentist", "call Rosa", false), ("call Rosa", "call Rosa", true)])
+    func aReminderPickedByItsWords(_ said: String, _ booked: String, _ fits: Bool) {
+        #expect(HandsCancelParse.textFits(said, booked) == fits, "\(said) / \(booked)")
+    }
+
+    @Test func everyPatternCompiles() { #expect(HandsSaidOrders.allPatternsCompile) }
 }
