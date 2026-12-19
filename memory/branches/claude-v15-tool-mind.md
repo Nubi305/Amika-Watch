@@ -37,3 +37,24 @@ Rejected: none stated.
 llama.cpp tag b13004 builds here with `cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF`, then `cmake --build build -j3 --target llama-server llama-quantize llama-cli` (exit 0). Granite 4.0 1B converts with the repo's convert_hf_to_gguf.py --outtype f16 (run from a venv with requirements-convert_hf_to_gguf.txt; torch 2.11.0+cu130); llama-quantize to Q4_K_M gives 1.02 GB. A first attempt that chained the venv pip install with the convert exited 2 (L165); running the convert alone worked (L170, L171).
 
 <!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L87 agent","aa0cd525:L88 tool","aa0cd525:L165 tool","aa0cd525:L170 agent","aa0cd525:L171 tool"],"by":["claude-code"]} -->
+
+## D-3802 Export compliance: ITSAppUsesNonExemptEncryption set to NO (D-64800)
+Decision: export compliance declares ITSAppUsesNonExemptEncryption as NO, per the lead's D-64800.
+Why: not stated beyond the lead's message that the key is now NO.
+
+<!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L1021 tool","aa0cd525:L1038 tool"],"by":["claude-code"]} -->
+
+## F-ship-3800 App Intent text with an Apple product name is rejected by TestFlight
+Per the lead's message: App Store Connect dropped TestFlight builds 15-21 because an App Intent description said "iPhone" (ITMS-90626). Lint fails on Apple product names in App Intent text; write "phone" and "watch" instead. The lint is lint_intent_text.py, run in the quick gate.
+
+<!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L1021 tool","aa0cd525:L1067 tool"],"by":["claude-code"]} -->
+
+## F-tool-mind-3803 tool-mind step 3 against the lead's restated bar: missed
+Lead's bar (message of 2026-12-19): at least 72% right tool Mac away, talk taken 2% or less, right slots 85% or more, every crisis and hands set unchanged. Held-out, one scoring, no re-run: rules then Granite 139/202 (68.8%), talk 3/68 (4.4%), slots 80.3%; Granite then rules 148/202 (73.3%), talk 3/68 (4.4%), slots 64.5%. No way passes. The 3 talk lines taken are the model's own reading; none booked anything. Step 4 stays unstarted. Recorded in evals/real_tasks/TOOL_MIND.md, commit 446cace.
+
+<!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L939 agent","aa0cd525:L947 tool","aa0cd525:L953 agent","aa0cd525:L964 agent"],"by":["claude-code"]} -->
+
+## F-tools-3800 Calling Monitor without loading it failed with InputValidationError: "The required parameter…
+Calling Monitor without loading it failed with InputValidationError: "The required parameter `description` is missing". The error said to run ToolSearch with query "select:Monitor" first, then retry. Monitor needs `description` and `timeout_ms` as well as `command`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L1050 tool"],"by":["claude-code"]} -->
