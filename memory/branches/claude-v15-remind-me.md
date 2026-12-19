@@ -173,3 +173,21 @@ SpeaksFirstPlan.decide plans the HowItWent ask last (after mornings, follow-up a
 Why: Lead's review-52 SHOULDs (delivered late, after the MUSTs push)
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3713 D-66001 one daily budget: the gate's 2 unprompted lines
+There is ONE budget, the gate's: 2 unprompted lines per local day, for speaks-first, the errands ask and follow-ups. SpeaksFirstPlan.dailyCap reads it and keeps no count of its own. Recaps and the morning brief the person switched on themselves are asked for: they don't take from the 2, but still obey quiet hours, care and 'Keep her words off'. A .wait(until:) verdict is booked at until, not dropped.
+Why: Lead's ruling in review-52 re-check, 2026-12-19
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3714 Passes that await check Delete All after each await and withdraw what they booked
+Decision: `PhoneHands.rewritePending` and `PhoneLeaveTime.refresh` check the Delete All state after every await. If Delete All is running or unfinished, they book nothing more and withdraw what they booked meanwhile. The check lives in `PhoneIntentDoor`.
+Why: review 52 SHOULD on Delete All races: a pass that awaited could book reminders after a wipe started.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L3373 agent","9c526a77:L3403 agent"],"by":["claude-code"]} -->
+
+## F-build-3704 Locating a failing #expect in the Linux test build
+`swift build --build-tests 2>&1 | grep -B3 "error: cannot use mutating"` printed nothing. `/opt/swift/usr/bin/swift build --build-tests 2>&1 | tail -15` showed the failing line as `AmikaCore/Tests/AmikaCoreTests/HowItWentTests.swift:196:73`. Use the tail to find the line.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L3478 agent","9c526a77:L3479 tool","9c526a77:L3485 tool","9c526a77:L3502 tool"],"by":["claude-code"]} -->
