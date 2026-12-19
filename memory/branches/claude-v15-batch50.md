@@ -80,3 +80,19 @@ Tried: a trial merge of a branch into origin/claude/epic-brown-wgr4lg in a detac
 Review of claude/v15-place-remind at 013ce3c: MERGE. Trial merge into origin/claude/epic-brown-wgr4lg had no conflicts; full gate exit 0 (Swift 3,741 tests in 671 suites, 1 known issue; Bridge pytest 4,333 passed, 24 skipped; evals pytest 411 passed); Compile 50519972485 green (apple, core-mac). Open SHOULDs: `start()` in AmikaPhone/Services/PhonePlaceReminders.swift returns early when no reminders are saved, before checking the switch, so with the switch off and old iOS conditions left, launch does not stop them; Maps place names (AmikaCore HandsPlaces.swift:152) are not run through the crisis backstop, so 'Kill Myself Cafe' is read back as 'You're at Kill Myself Cafe'. Not measured on a device: iOS provisional 'Always' from never-asked; whether iOS always sends a starting state after arming; the Precise-for-now prompt.
 
 <!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L902 tool","c60f4510:L916 agent","c60f4510:L920 agent","c60f4510:L888 tool","c60f4510:L874 tool"],"by":["claude-code"]} -->
+
+## D-83502 Remind-me ruling D-66001: one budget of unprompted lines
+Decision: One budget: 2 unprompted lines a local day. Recaps the person switched on themselves don't use it, but still obey quiet hours, care and Keep her words off. A `.wait(until:)` verdict is booked at until.
+Why: not stated beyond the lead's ruling.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L930 tool"],"by":["claude-code"]} -->
+
+## F-build-83502 Trial-merge gate: check_all_local.sh and the AmikaCore Swift step
+A trial merge is gated in a detached worktree (`git worktree add -q --detach`), with `.github/scripts/check_all_local.sh` (a copy of check_all.sh with SWIFT set to the local toolchain by sed). The Python steps passed. The gate run in background was stopped at the 30-minute background limit (F-tools-3001) during the AmikaCore `swift test` step; that step run alone gave 3823 tests in 685 suites, 1 known issue, exit 0, in about 178 s.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L947 agent","c60f4510:L1025 tool","c60f4510:L1036 agent","c60f4510:L1080 tool","c60f4510:L1088 agent"],"by":["claude-code"]} -->
+
+## F-ci-83503 Remind-me Compile 50523507808 red on the iPhone app (non-Sendable capture)
+Compile 50523507808 on claude/v15-remind-me at 3332c91: core-mac passed, apple failed in the AmikaPhone build step with `AmikaPhone/Services/PhoneProactive.swift:61:47: error: capture of 'request' with non-Sendable type 'UNNotificationRequest' in a '@Sendable' closure`. The worker's fix af54c60 (`nonisolated(unsafe) let handed = request`) was pushed with [skip ci], so it is unchecked until a Compile runs on it. The Linux gate does not compile these Swift files (see F-build-28903).
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L1051 tool","c60f4510:L1093 tool","c60f4510:L1099 tool"],"by":["claude-code"]} -->
