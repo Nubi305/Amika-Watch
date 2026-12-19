@@ -222,3 +222,4 @@ BodyRigFramesTests fixture, art/test_bodyrig.py, AliveMemoryWarningTests. Not me
 Compile 50379403103 (525b2a88): both jobs cancelled without starting, "not acquired by Runner of type hosted"
 (macOS capacity). Not redispatched while the runners are jammed (R-011): the app-side change (Shared/AliveBodyView.swift,
 AliveMemoryWarningTests) has not compiled on macOS yet.
+Compile 50424539740 (cc918919, dispatched when at most one Compile was running): green, apple and core-mac.
