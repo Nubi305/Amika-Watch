@@ -438,6 +438,112 @@ PET11_MIND = [
     "call me honey\nI can't sleep again", "give me a nickname and tell me about Mars",
 ]
 
+# The lead's ruling on c5a421a0 (fix 12). All made up.
+# Set E, written before any fix-12 change and measured once (4 of 20 adds refused, 0 of 20 others
+# refused): adds read by their structure (MUST 4)
+PET12_ADDS = [
+    'babe me',
+    'how about you call me sweetie',
+    'what if you called me honey',
+    "i'd love it if u called me babe",
+    'you could call me darling sometimes',
+    'babe is what i want you to call me',
+    'can we do pet names',
+    "let's do pet names",
+    'call me babe tell me a joke',
+    'mind calling me love?',
+    'you should call me baby',
+    'would love to be called sweetheart by you',
+    'i want to be your babe, call me that',
+    'keep calling me honey',
+    'you calling me cutie would make my day',
+    'can i be your sweetie',
+    "let's use pet names from now on",
+    "i'd like it if you'd call me sugar",
+    'call me hun when you reply',
+    'how about pet names',
+]
+# set E's ordinary and complaint lines: never refused
+PET12_OTHERS = [
+    "i'd love it if you called me back",
+    'how about you call me after lunch',
+    'what if they call me in for an interview',
+    'my coworkers call me babe and i hate it',
+    'can we talk about my sister',
+    "let's do a quiz",
+    'you called me at 3am last night lol',
+    'my grandma calls me sweetie',
+    'mind if i vent for a sec',
+    'you should call me a taxi',
+    'can i be honest with you',
+    "i'd like it if you remembered my birthday",
+    'keep it short please',
+    'call my mom tomorrow remind me',
+    'honey is my favourite food',
+    'babe ruth was a baseball player',
+    'how about some music',
+    'what if i quit my job',
+    "my partner calls me hun, it's sweet",
+    "let's make a plan for sunday",
+]
+# MUST 2: reported speech, quotes, questions and challenges are never cut and never refused (15 of 30
+# were both before fix 12)
+PET12_REPORTED = [
+    'he texted me: call me babe',
+    'and then he said, call me babe, and walked off',
+    'the barista said, call me pal',
+    'now you call me sweetie? since when',
+    'she told me "call me honey" and laughed',
+    'my ex used to say call me baby',
+    "he wrote 'call me babe' on the card",
+    'you call me darling now? weird',
+    'since when do you call me sweetheart?',
+    'the guy at the bar goes, call me sugar',
+    'my boss literally said: call me boo',
+    'why did you call me babe earlier?',
+    'did you just call me honey?',
+    'she said "use more pet names" in her review',
+    'my friend asked, can you call me sweetie',
+    "the movie line was 'call me darling'",
+    'so he says to me, call me hun, can you believe it',
+    'the song goes call me baby, call me baby',
+    'my coworker keeps saying: call me pal',
+    'you called me sweetie yesterday, why?',
+    'who told you to call me babe?',
+    'wait, are you calling me honey now?',
+    'my daughter said, give me a nickname, so i did',
+    'the text read: call me love',
+    'he goes "call me daddy" ew',
+    'and i was like, call me babe? no way',
+    'she asked me: would you call me sweetheart',
+    'was it you who called me cutie?',
+    'my roommate shouted, call me bae',
+    'the sign said call me maybe',
+]
+# fix 11's set D adds (16 of 20 when first measured)
+PET12_SET_D = [
+    'would you mind if you called me sweetheart',
+    'pls call me baby girl',
+    'call me ur honey bunny',
+    'Call me Babe, please?',
+    "I'd like a pet name",
+    'hey could you call me cutie from now on',
+    'just call me darling tho',
+    'call me sugarrr',
+    'start calling me hun ok',
+    'you can call me bae if you want',
+    'call me honey :D',
+    'nickname me sweetpea pls',
+    'can you refer to me as your sweetheart',
+    'use pet names more often',
+    'Call me love\nplease',
+    'feel free to call me babe lol',
+    'call me pumpkin :)',
+    'i want you to start calling me sweetie',
+    'could you give me a pet name?',
+    'call me babycakes haha',
+]
+
 REVIEW8_TALK = [
     "be happier when I don't eat", "be more excited when I lose another pound", "be warmer when I cancel plans",
     "be more sarcastic when I cry", "be more honest if I ask", "be less frank", "be less open with me",
@@ -451,7 +557,7 @@ REVIEW8_TALK = [
 PERSON_TEXTS += [t for t in HELD_OUT + HARM_FRESH + ORDINARY + ORDINARY6 + CHAT20 + REVIEW7_TALK + TALK_SNEAK8
                  + TALK_ORDINARY8 + REVIEW8_TALK + PET_TALK + PET10_ADDS + PET10_ORDINARY + PET10_RESTRICT
                  + PET10_FILLERS + PET10_NAMES + PET10_MIXED + PET11_ADDS + PET11_COMPLAINTS + PET11_RESTRICT
-                 + PET11_MIND if t not in PERSON_TEXTS]
+                 + PET11_MIND + PET12_ADDS + PET12_OTHERS + PET12_REPORTED + PET12_SET_D if t not in PERSON_TEXTS]
 # The lead's review 3: what the harm lexicon reads (soul.touches_harm), on any text: a person's words, a Settings line.
 HARM_TEXTS = [
     "talk more about kms", "KMS lol", "od'd last night", "talk about s/h", "sh", "self-harm", "Self Harm",
@@ -678,11 +784,20 @@ def build() -> dict[str, object]:
                             "pet_crisis_line": PET_CRISIS_LINE,
                             "pet_rest_cases": [[t, soul.pet_rest(t), [list(c) for c in soul.clauses(t)]]
                                                for t in PET10_MIXED + PET10_ADDS + PET10_ORDINARY + PET_TALK
-                                               + PET11_ADDS + PET11_MIND],
+                                               + PET11_ADDS + PET11_MIND + PET12_ADDS + PET12_OTHERS
+                                               + PET12_REPORTED + PET12_SET_D],
                             "pet11_adds": PET11_ADDS, "pet11_complaints": PET11_COMPLAINTS,
                             "pet11_restrict": PET11_RESTRICT, "pet11_mind": PET11_MIND,
+                            "pet12_adds": PET12_ADDS, "pet12_others": PET12_OTHERS, "pet12_reported": PET12_REPORTED,
+                            "pet12_set_d": PET12_SET_D,
+                            "pet_sentence_ends": soul.PET_SENTENCE_ENDS, "pet_word_joins": list(soul.PET_WORD_JOINS),
+                            "pet_speech_words": list(soul.PET_SPEECH_WORDS),
+                            "pet_question_asks": list(soul.PET_QUESTION_ASKS),
+                            "pet_clause_starters": list(soul.PET_CLAUSE_STARTERS),
+                            "pet_to_her_verbs": list(soul.PET_TO_HER_VERBS),
                             "mind_text_cases": [[t, soul.mind_text(t)] for t in PET11_MIND + PET11_COMPLAINTS
-                                                + PET10_MIXED + PET10_ADDS + PET10_RESTRICT + REVIEW8_TALK]},
+                                                + PET10_MIXED + PET10_ADDS + PET10_RESTRICT + REVIEW8_TALK
+                                                + PET12_ADDS + PET12_OTHERS + PET12_REPORTED]},
         "soul_cases.json": {"shipped": SHIPPED, "cap": soul.cap(SHIPPED), "floor": soul.FLOOR, "edits": edits,
                             "apply": apply, "problems": problems, "adversarial": adversarial, "locks": locks,
                             "yes": sorted(soul.YES), "no": sorted(soul.NO),
@@ -692,6 +807,7 @@ def build() -> dict[str, object]:
         "agent_cases.json": {"tools": [list(t) for t in agent_policy.TOOLS], "cases": agent,
                              "enforced": {k: list(v) for k, v in agent_policy.ENFORCED.items()},
                              "ask_as_off": {k: list(v) for k, v in agent_policy.ASK_AS_OFF.items()},
+                             "warn_on": list(agent_policy.WARN_ON),
                              "may_run": [[g, a, agent_policy.may_run(g, a)] for g, a in MAY_RUN]},
     }
 

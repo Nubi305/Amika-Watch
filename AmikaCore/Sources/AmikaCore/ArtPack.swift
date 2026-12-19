@@ -189,7 +189,9 @@ public struct ArtPackStore: Sendable {
         guard let url = fileURL(target: target, name: ArtPackIndex.manifestFile), let data = try? Data(contentsOf: url),
               var manifest = try? AliveManifest.decode(data) else { return nil }
         if manifest.target == nil { manifest.target = target }
-        return manifest
+        // A clip with a frame the pack does not keep is left out (her figure would flip to the drawn body there).
+        let kept = Set(installed()?.targets[target]?.files.map(\.name) ?? [])
+        return manifest.keepingClips { kept.contains($0) }
     }
 
     /// Makes `folder` and every folder missing on the way to it, outermost first, and hands each one made to the

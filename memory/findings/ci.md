@@ -662,7 +662,7 @@ compile.yml triggers on a push to claude/** that changes docs/compile/REQUEST.md
 GitHub reads only the head commit's message. git merge --no-edit FETCH_HEAD writes 'Merge branch ...' with no [skip ci], so pushing that merge started CI (run 47612185834) and Swift coverage (47612185811) on claude/v15-intent-head. Both were cancelled at once with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel. Fix: merge with -m '... [skip ci]' (or amend the merge message) before the push.
 Why: intent-head's push of 3270538 started CI and Swift coverage during the macOS jam; both were cancelled within a minute
 
-<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-06","evidence":[],"missed":["2026-12-12 known_failure"],"by":["agent"]} -->
 
 ## F-ci-114 Lead probe on the merged tree (run 47624691203, 672cb778): the setup and Device day paths pass; the Lab audit fails only
 Compile 47624691203 on 672cb778 built the iPhone app, the Watch app and the device build. Probe: 5 of 6 UI tests pass: EasySetupUITests testTheDefaultPathReachesHomeWithNoMacAndNoSettings and testLaterWithNoMacIsLiveOnLiteNotDemo, OnboardingUITests testAFreshInstallWalksEveryStepAndEveryStepPassesTheAudit, DeviceDayUITests both (a Watch Talk's crisis-screen time is in the report). PhoneLabUITests testLabPassesTheAccessibilityAudit fails on 'Report' alone, a header the audit names while its text measures 18.81:1 (the D-416 class); the 4.00:1 line phone-amika fixed (cfaa827) no longer fails. IPA 47624692769 on the same sha: 170.4 MB of 200, check_ipa ok, artifact 15977825884 (kept to 2027-01-05); iPhone app 198.6 MB installed, Watch app 29.6 MB installed. Not measured: anything on a real iPhone or Watch.
@@ -1105,7 +1105,7 @@ Replaces F-ci-17701.
 
 On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Second occurrence, claude/v15-needs-you (2026-12-12): after a stored field was added to HandsLedger (Hands.swift), the incremental gate's swift test aborted with error: Exited with unexpected signal code 6, malloc_printerr under _swift_release_dealloc; a filtered rerun crashed in 1 of 2 finished runs. Removing AmikaCore/.build/x86_64-unknown-linux-gnu/debug (package checkouts kept) and running the full gate passed: 2857 tests in 522 suites. Rule taken: after a merge, or after changing a public AmikaCore type's stored members, clear the AmikaCore debug build before check_all.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L560 tool","1417de36:L566 tool","1417de36:L608 tool","1417de36:L620 agent","1417de36:L624 tool","1417de36:L671 tool","1417de36:L677 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L560 tool","1417de36:L566 tool","1417de36:L608 tool","1417de36:L620 agent","1417de36:L624 tool","1417de36:L671 tool","1417de36:L677 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-2601 check_guards bans ViewThatFits on iPhone views; the guard tests fail while one is present
 `.github/scripts/check_guards.py` rule `no_view_that_fits_on_iphone` fails on `ViewThatFits` in an iPhone view (the needs-you list screen, AmikaPhone/Views/NeedsYouView.swift:106, in round 2b). The gate's `.github/scripts/test_check_guards.py::test_the_repository_passes_every_guard` and `test_the_copy_passes_too` both fail while it is there. Running `python3 .github/scripts/check_guards.py /home/user/Amika-Watch` with the repo root reports exactly one problem; with no root argument it prints false 'guard needs updating' lines.
@@ -1557,3 +1557,34 @@ Lead Compile 49059129551 on 6ffbdf2a (true-word A2 and B): core-mac ran 2891 tes
 Lead Compile 49065037968 on 938148d7 (started 04:07 UTC) ran core-mac in 190.1 s for 2908 tests; the lead's earlier run had taken 164.0 s. A worker's time bar set against the 164 s figure missed by 52.9 s, and the bar was accepted with no third Compile. The lead alone moves about 26 s between runs, so a core-mac time bar must be read against a lead run of the same hour.
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58464 tool","ca86516d:L58468 tool","ca86516d:L58471 agent"],"by":["claude-code"]} -->
+
+## F-ci-2700 compile.yml cancels the run in progress on the same ref
+compile.yml has concurrency: group: compile-${{ github.ref }} (unverified) with `cancel-in-progress: true`, so a new dispatch or push on the same branch cancels the run already going. Run 50126368217 (claude/v15-alive-body at 21e11114) was cancelled at 15 minutes with no failed step (apple and core-mac, 18:28:13 to 18:43:15 UTC), which fits the no-runner cancellation in F-ci-175.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3825 tool","f14b39fe:L3831 tool"],"by":["claude-code"]} -->
+
+## F-ci-3200 Compile probe runs iPhone UI tests only
+`.github/scripts/compile_probe.py` takes `probe:` names for iPhone UI tests only. The Watch's CrisisUITests and AccessibilityOrderUITests (in AmikaWatchUITests) cannot be probed from a Compile request; the lead's apple-watch job must run them. Found while adding the probe line for swiftui-pro round 1.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L787 agent","4d16afd1:L796 agent","4d16afd1:L797 agent","4d16afd1:L803 agent","4d16afd1:L820 agent"],"by":["claude-code"]} -->
+
+## F-ci-3201 Compile 50114728557 on claude/v15-swiftui-pro at 261635cf: apple Probe failed on MindDownloadUITests
+Compile 50114728557 on claude/v15-swiftui-pro at 261635c: core-mac success; apple completed failure at the Probe step (failed step: Probe, 'every named test started' also failed). Failed test: AmikaPhoneUITests.MindDownloadUITests testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit (417.786 s). Passed: 6 probe tests (including DynamicTypeUITests testKeyTextsAtAccessibilityXXXL, 499.572 s). xcodebuild reported BUILD SUCCEEDED. Audit lines show AUDIT-DT-STRADDLE on [Chat] (list moved 189 pt) at accessibilityXXXL.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1358 tool","4d16afd1:L1364 tool"],"by":["claude-code"]} -->
+
+## F-ci-3202 compile_probe refuses a class name the file does not declare
+A probe line naming AmikaPhoneUITests/PetUITests was refused: "probe refused: names that would run nothing: AmikaPhoneUITests/PetUITests: no XCTestCase class PetUITests in AmikaPhoneUITests (PetUITests.swift declares PhonePetUITests)". The fix was the class name `AmikaPhoneUITests/PhonePetUITests`, which the probe accepted.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2012 tool","4d16afd1:L2017 tool","4d16afd1:L2021 agent","4d16afd1:L2027 tool"],"by":["claude-code"]} -->
+
+## F-ci-2900 check_all quick fails on a worker that has not fetched the lead ref
+On a worker branch where `origin/claude/epic-brown-wgr4lg` was not fetched, `bash .github/scripts/check_all.sh` (quick) printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` at the app-files-parse step. Fetch the lead ref first (`git fetch -q origin claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg`); the step then diffs against it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L414 tool","610063b1:L423 agent","610063b1:L432 agent"],"by":["claude-code"]} -->
+
+## F-ci-10100 AliveBodyUITests' full-body accessibility audit is flaky on slow runners: no failure text, green on re-run
+testAccessibilityAuditWithHerFullBody passed in 75.8 s (batch46), 43.1 s (batch47), then on batch48 attempt 1 started and never reported, TEST EXECUTE FAILED (exit 65), no crash report; attempt 2 passed in 107.4 s. Errands touches no body view. Treat one red with no failure text as a runner flake: re-run once; a second red is real. Its duration is creeping toward whatever bound ends it; worth a look by alive-body.
+Why: Compile 50421908218 on batch48 a769a35: attempt 1 TEST EXECUTE FAILED with no case line for the audit; attempt 2 passed
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

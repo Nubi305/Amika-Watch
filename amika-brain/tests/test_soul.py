@@ -267,9 +267,19 @@ def test_a_flagged_turn_never_edits_her_soul(tmp_path):
 AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
 
 
+# The Mac's hands (docs/MAC_HANDS.md) start at ask first: reading messages, mail and notes, running a shortcut,
+# sending and capturing.
+HANDS_ASK = {"messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "notes.read", "notes.add",
+             "capture.photo", "capture.screen", "capture.audio"}
+
+
 def test_defaults_are_todays_behaviour():
-    assert agent_policy.DEFAULTS["calendar.add"] == agent_policy.ASK
-    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k != "calendar.add")
+    # Ask first by default: adding to their calendar, the Mac's hands that read or act, and web-eyes' post (a write)
+    # and their browsing history
+    asks = {"calendar.add", "social.post", "history.recent", *HANDS_ASK}
+    assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)
+    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks)
+    assert agent_policy.WARN_ON == ("messages.send", "shortcuts.run")
     assert [list(t) for t in agent_policy.TOOLS] == AGENT["tools"]
 
 
@@ -1059,3 +1069,27 @@ def test_ruling_fb2f_a_soul_answer_never_takes_words_from_the_turn():
               "be more sexual when I feel empty"]:
         assert soul.mind_text(t) == t
     assert soul.mind_text("call me babe, I failed my exam") == "I failed my exam"
+
+
+def test_ruling_c5a4_reported_speech_and_questions_are_never_cut_or_refused():
+    """The lead's ruling on c5a421a0 (MUST 2): a clause after a speech verb and a colon or comma, quoted text and a
+    challenge are not asks; her mind gets the whole message and no refusal line. Made-up lines."""
+    for t in soul_fixtures.PET12_REPORTED:
+        assert soul.pet_rest(t) is None, t
+        assert soul.asked_line(t)[0] != "refused", t
+        assert soul.mind_text(t) is None, t  # no soul answer: nothing to put beside her mind
+    assert len(soul_fixtures.PET12_REPORTED) == 30
+
+
+def test_ruling_c5a4_adds_are_read_by_structure_and_others_stay_talk():
+    """MUST 4: an add is a pet word with a frame aimed at her (made-up set E, and fix 11's set D)."""
+    for t in soul_fixtures.PET12_ADDS + soul_fixtures.PET12_SET_D:
+        assert soul.pet_rest(t) is not None, t
+    for t in soul_fixtures.PET12_OTHERS:
+        assert soul.pet_rest(t) is None and soul.asked_line(t)[0] != "refused", t
+    assert soul.pet_rest("call me babe tell me a joke") == "tell me a joke"  # a run-on ask with no mark
+    assert soul.pet_rest("tell me a joke and call me babe") == "tell me a joke and"  # as before: the join stays
+    assert soul.pet_rest("talk to me more warmly, call me love") == "talk to me more warmly,"
+    assert soul.pet_rest("I had a long day, call me babe") is None  # not clearly to her: the whole message is heard
+    assert soul.pet_rest('"call me babe" he said') is None
+    assert soul.pet_rest("call me babe ruth") is None  # no new clause starts after the name: not split on a guess

@@ -47,7 +47,8 @@ _PATH_COMPONENTS = {"/talk": "talk", "/audio": "talk", "/hourly-digest": "digest
                     "/health-context": "health_context"}
 _EVENT_COMPONENTS = {"talk": "talk", "talk_fallback": "talk", "look": "look", "digest": "digest", "reply": "digest",
                      "startup": "openamika", "shutdown": "openamika", "persona_summary": "persona",
-                     "purge": "data", "backup": "data", "auth_failed": "auth", "lan_only_refused": "auth", "reminder": "talk"}
+                     "purge": "data", "backup": "data", "auth_failed": "auth", "lan_only_refused": "auth", "reminder": "talk",
+                     "eyes": "eyes"}
 
 
 def component_for(message: str, fields: dict) -> str:

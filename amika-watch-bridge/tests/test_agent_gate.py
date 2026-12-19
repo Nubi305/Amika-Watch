@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from bridge import agent_gate
+from bridge.hands.catalog import MAC_TOOLS
 from conftest import NOW
 from test_approvals import TS, FakeBrain, brain, brain_status, make_app  # noqa: F401  (fixtures)
 from test_look_turn import BRIGHT
@@ -212,7 +213,7 @@ def _day(tool: str) -> bool:
 
 
 @pytest.mark.parametrize("tool", AGENT["enforced"]["mac"])
-def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_app, tool):  # noqa: F811
+def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_app, tool, tmp_path):  # noqa: F811
     """Walks every tool the Mac's Settings shows (agent_policy.ENFORCED["mac"]): set off, it is blocked here."""
     agent(**{tool.replace(".", "__"): "off"})
     if tool == "reminders":
@@ -235,8 +236,34 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
     elif tool == "openamika.jobs":
         r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
         assert r.status_code == 403
+    elif tool in {t.policy for t in MAC_TOOLS}:  # the Mac's hands (bridge/hands): every tool of that id, off
+        for hand in (t for t in MAC_TOOLS if t.policy == tool and not t.stops):
+            args = {k: ("x" if v.get("type") == "string" else 1) for k, v in hand.input_schema["properties"].items()
+                    if k in hand.input_schema.get("required", [])}
+            got = client.post("/hands/call", json={"name": hand.name, "arguments": args}, headers=auth).json()
+            assert (got["status"], got["text"]) == ("off", agent_gate.OFF_REPLY), hand.name
+            assert hand.name not in [t["name"] for t in client.get("/hands/tools", headers=auth).json()["tools"]]
+    elif tool in EYES_ARGS:  # web-eyes (bridge/eyes/) on the same host: the route and the /talk turn refuse, nothing read
+        from bridge.eyes.browser import FakeBrowser
+        from bridge.eyes.routes import install
+        from eyes_fakes import SOCIAL_PAGES, FakeSearch, fake_parts
+        state = client.app.state.ctx.state
+        search, browser = FakeSearch(), FakeBrowser(SOCIAL_PAGES)
+        install(state, fake_parts(tmp_path, search=search, browser=browser, seen=(seen := [])))
+        name = tool.replace(".", "_")
+        got = client.post("/hands/call", json={"name": name, "arguments": EYES_ARGS[tool], "origin": "voice",
+                                               "text": "made-up ask"}, headers=auth).json()
+        assert (got["status"], got["text"]) == ("off", agent_gate.OFF_REPLY)
+        assert name not in [t["name"] for t in client.get("/hands/tools", headers=auth).json()["tools"]]
+        assert not search.queries and not browser.visited and not browser.sent and not seen
+        assert state["hands"].holding("phone") is None
     else:
         pytest.fail(f"{tool} is shown on the Mac with no check here")
+
+
+EYES_ARGS = {"web.search": {"query": "night trains"}, "web.read": {"url": "https://news.example/article"},
+             "social.trending": {"site": "x"}, "social.feed": {"site": "x"}, "social.search": {"site": "reddit", "query": "a"},
+             "social.post": {"site": "x", "text": "hi"}, "history.recent": {}, "news.today": {"country": "GB"}}
 
 
 # ---------------------------------------------------------------------------------- SOUL.md, the lead's review 2

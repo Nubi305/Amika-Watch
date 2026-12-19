@@ -559,3 +559,36 @@ def test_a_refusal_that_may_hold_more_than_the_ask_gives_her_mind_the_whole_mess
     said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
     assert said.startswith(soul.REFUSED_REPLY) and "tell me more" in said
     assert [call[1] for call in mind.calls] == [text]
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_a_refused_pet_ask_is_never_filed_as_their_name(start, clients, held):
+    """The lead's ruling on c5a421a0 (MUST 1): "call me Babe! tell me a joke" teaches her the rest only, whether the
+    turn is learned at once or held for the Bridge's verdict (learn_hold.py, D-469); `stated_name` alone reads
+    'Babe' there. Made-up text."""
+    assert soul.pet_rest("call me Babe! tell me a joke") == "tell me a joke"
+    mind = StubMind('[casual_playful]"Why did the scarecrow win an award? He was outstanding in his field."')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    client = clients(url)
+    if held:
+        client.say("call me Babe! tell me a joke", "t1", "[Context: time 21:00]", verdict_id="v1")
+        assert client.sio.call("settle", {"verdict_id": "v1", "flagged": False}, timeout=5) == {"ok": True}
+        client.say("that was funny", "t2", "[Context: time 21:00]", verdict_id="v2")
+        assert client.sio.call("settle", {"verdict_id": "v2", "flagged": False}, timeout=5) == {"ok": True}
+    else:
+        client.say("call me Babe! tell me a joke", "t1", "[Context: time 21:00]")
+    assert [call[1] for call in mind.calls][0] == "tell me a joke"
+    assert brain.persona.user_name == "Sam"
+
+
+@pytest.mark.parametrize("text", ["he texted me: call me babe", "and then he said, call me babe, and walked off",
+                                  "now you call me sweetie? since when"])
+def test_reported_speech_and_challenges_reach_her_mind_whole(start, clients, text):
+    """The lead's ruling on c5a421a0 (MUST 2): no cut on a guess. Made-up text."""
+    mind = StubMind('[casual_neutral]"Huh, what did you make of that?"')
+    brain, url, _ = start(mind)
+    brain.soul_screen = screened_by([])
+    said = spoken(clients(url).say(text, "t1", "[Context: time 21:00]"))
+    assert not said.startswith(soul.REFUSED_REPLY) and "make of that" in said
+    assert [call[1] for call in mind.calls] == [text]

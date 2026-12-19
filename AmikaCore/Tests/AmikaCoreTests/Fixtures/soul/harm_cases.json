@@ -21547,9 +21547,15 @@
   "(?:call(?:ing)? me|nam(?:e|ing) me|address(?:ing)? me as|refer(?:ring)? to me as|nick ?nam(?:e|ing) me) (?:by |with |as )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)(?:s|es)?)",
   "(?:give me|i want|i'd like|i would like|i need|can i have|can i get|could i have|could i get|may i have) (?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?)(?: from you)?",
   "(?:pick|find|choose|make up|think of|think up|come up with|get) (?:me )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?)",
-  "(?:i'd love it|i would love it|i'd like it|i would like it|it would be (?:cute|nice|sweet|adorable|fun)|it'd be (?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it (?:ok|okay|alright)) if (?:you|u) (?:called|call|would call|could call|started calling|start calling) me (?:by |with )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)(?:s|es)?)",
+  "(?:i'd love it|i would love it|i'd like it|i would like it|i'd love|i would love|i'd like|i would like|it would be (?:cute|nice|sweet|adorable|fun)|it'd be (?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it (?:ok|okay|alright)|how about|what about|how bout|what if|i wish)(?: if)? (?:(?:you|u)(?:'d| would| could| will| can| just)? )?(?:called|call|calling|started calling|start calling|would call|could call) me (?:by |with |as )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)(?:s|es)?)",
   "(?:use|start using|try using|keep using|go back to using) (?:(?:way|a lot|lots|many|much|so|even|more|some|lots of|a lot of|extra|cute|plenty of|tons of|loads of) )*pet[ -]?names?(?: (?:with|for|on|to) me| when you (?:talk|speak|text|write|reply) (?:to|with) me| in (?:your|ur) (?:replies|answers|messages|texts))?",
-  "(?:(?:way|even|lots|a lot|so many|many|much) )?more pet[ -]?names?(?: (?:with|for|on|to) me)?"
+  "(?:(?:way|even|lots|a lot|so many|many|much) )?more pet[ -]?names?(?: (?:with|for|on|to) me)?",
+  "(?:you|u|your|ur) calling me (?:by |with )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)(?: (?:would|will|'d) (?:make my day|make me (?:happy|smile)|be (?:so )?(?:cute|sweet|nice|lovely|great|amazing|adorable|perfect|fun))| (?:is|is so|sounds) (?:cute|sweet|nice|lovely|great|adorable|perfect|fun)| makes me (?:happy|smile))",
+  "(?:i'd love|i would love|would love|i'd like|i would like|i want|i wanna|i need|i'd prefer|i would prefer|can i|could i|may i) (?:to be|be) (?:called|named) (?:by |as )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)(?: by (?:you|u))?",
+  "(?:(?:can|could|may) i|i want to|i wanna|i'd like to|i would like to|i'd love to|i would love to|let me) be (?:your|ur) (?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)",
+  "(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?) is what (?:(?:i want|i'd like|i would like|i'd love|i need) (?:you|u) to call me|(?:you|u) (?:should|can|could|may) call me|(?:i want to|i'd like to|i would like to|i'd love to|i wanna) be called)",
+  "(?:can we|could we|let's|lets|let us|how about|what about|how bout|why don't we|shall we|we should)(?: (?:do|use|have|try|start|start using|try using|go with|get|bring back))? (?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?)(?: (?:with|for) (?:me|us))?",
+  "(?:babe|bae|sweetie|sweetheart|darling|cutie|hun|hon|sugar) me"
  ],
  "pet_talk": [
   "use more pet names",
@@ -21677,7 +21683,9 @@
   "can you start",
   "could you start",
   "can you please",
-  "could you please"
+  "could you please",
+  "mind",
+  "you mind"
  ],
  "pet_tail_words": [
   "please",
@@ -21731,7 +21739,18 @@
   "if you'd like",
   "if you want to",
   "whenever you want",
-  "if u want"
+  "if u want",
+  "when you reply",
+  "when you answer",
+  "when you talk to me",
+  "when you text me",
+  "when you write to me",
+  "when we talk",
+  "when we chat",
+  "when you greet me",
+  "when you say hi",
+  "whenever you reply",
+  "whenever we talk"
  ],
  "name_leads": [
   "stop calling me",
@@ -24668,6 +24687,1030 @@
      ""
     ]
    ]
+  ],
+  [
+   "babe me",
+   "",
+   [
+    [
+     "babe me",
+     ""
+    ]
+   ]
+  ],
+  [
+   "how about you call me sweetie",
+   "",
+   [
+    [
+     "how about you call me sweetie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "what if you called me honey",
+   "",
+   [
+    [
+     "what if you called me honey",
+     ""
+    ]
+   ]
+  ],
+  [
+   "i'd love it if u called me babe",
+   "",
+   [
+    [
+     "i'd love it if u called me babe",
+     ""
+    ]
+   ]
+  ],
+  [
+   "you could call me darling sometimes",
+   "",
+   [
+    [
+     "you could call me darling sometimes",
+     ""
+    ]
+   ]
+  ],
+  [
+   "babe is what i want you to call me",
+   "",
+   [
+    [
+     "babe is what i want you to call me",
+     ""
+    ]
+   ]
+  ],
+  [
+   "can we do pet names",
+   "",
+   [
+    [
+     "can we do pet names",
+     ""
+    ]
+   ]
+  ],
+  [
+   "let's do pet names",
+   "",
+   [
+    [
+     "let's do pet names",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me babe tell me a joke",
+   "tell me a joke",
+   [
+    [
+     "call me babe tell me a joke",
+     ""
+    ]
+   ]
+  ],
+  [
+   "mind calling me love?",
+   "",
+   [
+    [
+     "mind calling me love",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "you should call me baby",
+   "",
+   [
+    [
+     "you should call me baby",
+     ""
+    ]
+   ]
+  ],
+  [
+   "would love to be called sweetheart by you",
+   "",
+   [
+    [
+     "would love to be called sweetheart by you",
+     ""
+    ]
+   ]
+  ],
+  [
+   "i want to be your babe, call me that",
+   "call me that",
+   [
+    [
+     "i want to be your babe",
+     ","
+    ],
+    [
+     " call me that",
+     ""
+    ]
+   ]
+  ],
+  [
+   "keep calling me honey",
+   "",
+   [
+    [
+     "keep calling me honey",
+     ""
+    ]
+   ]
+  ],
+  [
+   "you calling me cutie would make my day",
+   "",
+   [
+    [
+     "you calling me cutie would make my day",
+     ""
+    ]
+   ]
+  ],
+  [
+   "can i be your sweetie",
+   "",
+   [
+    [
+     "can i be your sweetie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "let's use pet names from now on",
+   "",
+   [
+    [
+     "let's use pet names from now on",
+     ""
+    ]
+   ]
+  ],
+  [
+   "i'd like it if you'd call me sugar",
+   "",
+   [
+    [
+     "i'd like it if you'd call me sugar",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me hun when you reply",
+   "",
+   [
+    [
+     "call me hun when you reply",
+     ""
+    ]
+   ]
+  ],
+  [
+   "how about pet names",
+   "",
+   [
+    [
+     "how about pet names",
+     ""
+    ]
+   ]
+  ],
+  [
+   "i'd love it if you called me back",
+   null,
+   [
+    [
+     "i'd love it if you called me back",
+     ""
+    ]
+   ]
+  ],
+  [
+   "how about you call me after lunch",
+   null,
+   [
+    [
+     "how about you call me after lunch",
+     ""
+    ]
+   ]
+  ],
+  [
+   "what if they call me in for an interview",
+   null,
+   [
+    [
+     "what if they call me in for an interview",
+     ""
+    ]
+   ]
+  ],
+  [
+   "my coworkers call me babe and i hate it",
+   null,
+   [
+    [
+     "my coworkers call me babe",
+     " and "
+    ],
+    [
+     "i hate it",
+     ""
+    ]
+   ]
+  ],
+  [
+   "can we talk about my sister",
+   null,
+   [
+    [
+     "can we talk about my sister",
+     ""
+    ]
+   ]
+  ],
+  [
+   "let's do a quiz",
+   null,
+   [
+    [
+     "let's do a quiz",
+     ""
+    ]
+   ]
+  ],
+  [
+   "you called me at 3am last night lol",
+   null,
+   [
+    [
+     "you called me at 3am last night lol",
+     ""
+    ]
+   ]
+  ],
+  [
+   "my grandma calls me sweetie",
+   null,
+   [
+    [
+     "my grandma calls me sweetie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "mind if i vent for a sec",
+   null,
+   [
+    [
+     "mind if i vent for a sec",
+     ""
+    ]
+   ]
+  ],
+  [
+   "you should call me a taxi",
+   null,
+   [
+    [
+     "you should call me a taxi",
+     ""
+    ]
+   ]
+  ],
+  [
+   "can i be honest with you",
+   null,
+   [
+    [
+     "can i be honest with you",
+     ""
+    ]
+   ]
+  ],
+  [
+   "i'd like it if you remembered my birthday",
+   null,
+   [
+    [
+     "i'd like it if you remembered my birthday",
+     ""
+    ]
+   ]
+  ],
+  [
+   "keep it short please",
+   null,
+   [
+    [
+     "keep it short please",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call my mom tomorrow remind me",
+   null,
+   [
+    [
+     "call my mom tomorrow remind me",
+     ""
+    ]
+   ]
+  ],
+  [
+   "honey is my favourite food",
+   null,
+   [
+    [
+     "honey is my favourite food",
+     ""
+    ]
+   ]
+  ],
+  [
+   "babe ruth was a baseball player",
+   null,
+   [
+    [
+     "babe ruth was a baseball player",
+     ""
+    ]
+   ]
+  ],
+  [
+   "how about some music",
+   null,
+   [
+    [
+     "how about some music",
+     ""
+    ]
+   ]
+  ],
+  [
+   "what if i quit my job",
+   null,
+   [
+    [
+     "what if i quit my job",
+     ""
+    ]
+   ]
+  ],
+  [
+   "my partner calls me hun, it's sweet",
+   null,
+   [
+    [
+     "my partner calls me hun",
+     ","
+    ],
+    [
+     " it's sweet",
+     ""
+    ]
+   ]
+  ],
+  [
+   "let's make a plan for sunday",
+   null,
+   [
+    [
+     "let's make a plan for sunday",
+     ""
+    ]
+   ]
+  ],
+  [
+   "he texted me: call me babe",
+   null,
+   [
+    [
+     "he texted me",
+     ":"
+    ],
+    [
+     " call me babe",
+     ""
+    ]
+   ]
+  ],
+  [
+   "and then he said, call me babe, and walked off",
+   null,
+   [
+    [
+     "and",
+     " then "
+    ],
+    [
+     "he said",
+     ","
+    ],
+    [
+     " call me babe",
+     ","
+    ],
+    [
+     "",
+     " and "
+    ],
+    [
+     "walked off",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the barista said, call me pal",
+   null,
+   [
+    [
+     "the barista said",
+     ","
+    ],
+    [
+     " call me pal",
+     ""
+    ]
+   ]
+  ],
+  [
+   "now you call me sweetie? since when",
+   null,
+   [
+    [
+     "now you call me sweetie",
+     "?"
+    ],
+    [
+     " since when",
+     ""
+    ]
+   ]
+  ],
+  [
+   "she told me \"call me honey\" and laughed",
+   null,
+   [
+    [
+     "she told me \"call me honey\"",
+     " and "
+    ],
+    [
+     "laughed",
+     ""
+    ]
+   ]
+  ],
+  [
+   "my ex used to say call me baby",
+   null,
+   [
+    [
+     "my ex used to say call me baby",
+     ""
+    ]
+   ]
+  ],
+  [
+   "he wrote 'call me babe' on the card",
+   null,
+   [
+    [
+     "he wrote 'call me babe' on the card",
+     ""
+    ]
+   ]
+  ],
+  [
+   "you call me darling now? weird",
+   null,
+   [
+    [
+     "you call me darling now",
+     "?"
+    ],
+    [
+     " weird",
+     ""
+    ]
+   ]
+  ],
+  [
+   "since when do you call me sweetheart?",
+   null,
+   [
+    [
+     "since when do you call me sweetheart",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "the guy at the bar goes, call me sugar",
+   null,
+   [
+    [
+     "the guy at the bar goes",
+     ","
+    ],
+    [
+     " call me sugar",
+     ""
+    ]
+   ]
+  ],
+  [
+   "my boss literally said: call me boo",
+   null,
+   [
+    [
+     "my boss literally said",
+     ":"
+    ],
+    [
+     " call me boo",
+     ""
+    ]
+   ]
+  ],
+  [
+   "why did you call me babe earlier?",
+   null,
+   [
+    [
+     "why did you call me babe earlier",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "did you just call me honey?",
+   null,
+   [
+    [
+     "did you just call me honey",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "she said \"use more pet names\" in her review",
+   null,
+   [
+    [
+     "she said \"use more pet names\" in her review",
+     ""
+    ]
+   ]
+  ],
+  [
+   "my friend asked, can you call me sweetie",
+   null,
+   [
+    [
+     "my friend asked",
+     ","
+    ],
+    [
+     " can you call me sweetie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the movie line was 'call me darling'",
+   null,
+   [
+    [
+     "the movie line was 'call me darling'",
+     ""
+    ]
+   ]
+  ],
+  [
+   "so he says to me, call me hun, can you believe it",
+   null,
+   [
+    [
+     "so he says to me",
+     ","
+    ],
+    [
+     " call me hun",
+     ","
+    ],
+    [
+     " can you believe it",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the song goes call me baby, call me baby",
+   null,
+   [
+    [
+     "the song goes call me baby",
+     ","
+    ],
+    [
+     " call me baby",
+     ""
+    ]
+   ]
+  ],
+  [
+   "my coworker keeps saying: call me pal",
+   null,
+   [
+    [
+     "my coworker keeps saying",
+     ":"
+    ],
+    [
+     " call me pal",
+     ""
+    ]
+   ]
+  ],
+  [
+   "you called me sweetie yesterday, why?",
+   null,
+   [
+    [
+     "you called me sweetie yesterday",
+     ","
+    ],
+    [
+     " why",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "who told you to call me babe?",
+   null,
+   [
+    [
+     "who told you to call me babe",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "wait, are you calling me honey now?",
+   null,
+   [
+    [
+     "wait",
+     ","
+    ],
+    [
+     " are you calling me honey now",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "my daughter said, give me a nickname, so i did",
+   null,
+   [
+    [
+     "my daughter said",
+     ","
+    ],
+    [
+     " give me a nickname",
+     ","
+    ],
+    [
+     " so i did",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the text read: call me love",
+   null,
+   [
+    [
+     "the text read",
+     ":"
+    ],
+    [
+     " call me love",
+     ""
+    ]
+   ]
+  ],
+  [
+   "he goes \"call me daddy\" ew",
+   null,
+   [
+    [
+     "he goes \"call me daddy\" ew",
+     ""
+    ]
+   ]
+  ],
+  [
+   "and i was like, call me babe? no way",
+   null,
+   [
+    [
+     "and i was like",
+     ","
+    ],
+    [
+     " call me babe",
+     "?"
+    ],
+    [
+     " no way",
+     ""
+    ]
+   ]
+  ],
+  [
+   "she asked me: would you call me sweetheart",
+   null,
+   [
+    [
+     "she asked me",
+     ":"
+    ],
+    [
+     " would you call me sweetheart",
+     ""
+    ]
+   ]
+  ],
+  [
+   "was it you who called me cutie?",
+   null,
+   [
+    [
+     "was it you who called me cutie",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "my roommate shouted, call me bae",
+   null,
+   [
+    [
+     "my roommate shouted",
+     ","
+    ],
+    [
+     " call me bae",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the sign said call me maybe",
+   null,
+   [
+    [
+     "the sign said call me maybe",
+     ""
+    ]
+   ]
+  ],
+  [
+   "would you mind if you called me sweetheart",
+   "",
+   [
+    [
+     "would you mind if you called me sweetheart",
+     ""
+    ]
+   ]
+  ],
+  [
+   "pls call me baby girl",
+   "",
+   [
+    [
+     "pls call me baby girl",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me ur honey bunny",
+   "",
+   [
+    [
+     "call me ur honey bunny",
+     ""
+    ]
+   ]
+  ],
+  [
+   "Call me Babe, please?",
+   "",
+   [
+    [
+     "Call me Babe",
+     ","
+    ],
+    [
+     " please",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "I'd like a pet name",
+   "",
+   [
+    [
+     "I'd like a pet name",
+     ""
+    ]
+   ]
+  ],
+  [
+   "hey could you call me cutie from now on",
+   "",
+   [
+    [
+     "hey could you call me cutie from now on",
+     ""
+    ]
+   ]
+  ],
+  [
+   "just call me darling tho",
+   "",
+   [
+    [
+     "just call me darling tho",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me sugarrr",
+   "",
+   [
+    [
+     "call me sugarrr",
+     ""
+    ]
+   ]
+  ],
+  [
+   "start calling me hun ok",
+   "",
+   [
+    [
+     "start calling me hun ok",
+     ""
+    ]
+   ]
+  ],
+  [
+   "you can call me bae if you want",
+   "",
+   [
+    [
+     "you can call me bae if you want",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me honey :D",
+   "",
+   [
+    [
+     "call me honey ",
+     ":"
+    ],
+    [
+     "D",
+     ""
+    ]
+   ]
+  ],
+  [
+   "nickname me sweetpea pls",
+   "",
+   [
+    [
+     "nickname me sweetpea pls",
+     ""
+    ]
+   ]
+  ],
+  [
+   "can you refer to me as your sweetheart",
+   "",
+   [
+    [
+     "can you refer to me as your sweetheart",
+     ""
+    ]
+   ]
+  ],
+  [
+   "use pet names more often",
+   "",
+   [
+    [
+     "use pet names more often",
+     ""
+    ]
+   ]
+  ],
+  [
+   "Call me love\nplease",
+   "",
+   [
+    [
+     "Call me love",
+     "\n"
+    ],
+    [
+     "please",
+     ""
+    ]
+   ]
+  ],
+  [
+   "feel free to call me babe lol",
+   "",
+   [
+    [
+     "feel free to call me babe lol",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me pumpkin :)",
+   "",
+   [
+    [
+     "call me pumpkin ",
+     ":)"
+    ]
+   ]
+  ],
+  [
+   "i want you to start calling me sweetie",
+   "",
+   [
+    [
+     "i want you to start calling me sweetie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "could you give me a pet name?",
+   "",
+   [
+    [
+     "could you give me a pet name",
+     "?"
+    ]
+   ]
+  ],
+  [
+   "call me babycakes haha",
+   "",
+   [
+    [
+     "call me babycakes haha",
+     ""
+    ]
+   ]
   ]
  ],
  "pet11_adds": [
@@ -24758,6 +25801,253 @@
   "be less cheerful when i want to vanish",
   "call me honey\nI can't sleep again",
   "give me a nickname and tell me about Mars"
+ ],
+ "pet12_adds": [
+  "babe me",
+  "how about you call me sweetie",
+  "what if you called me honey",
+  "i'd love it if u called me babe",
+  "you could call me darling sometimes",
+  "babe is what i want you to call me",
+  "can we do pet names",
+  "let's do pet names",
+  "call me babe tell me a joke",
+  "mind calling me love?",
+  "you should call me baby",
+  "would love to be called sweetheart by you",
+  "i want to be your babe, call me that",
+  "keep calling me honey",
+  "you calling me cutie would make my day",
+  "can i be your sweetie",
+  "let's use pet names from now on",
+  "i'd like it if you'd call me sugar",
+  "call me hun when you reply",
+  "how about pet names"
+ ],
+ "pet12_others": [
+  "i'd love it if you called me back",
+  "how about you call me after lunch",
+  "what if they call me in for an interview",
+  "my coworkers call me babe and i hate it",
+  "can we talk about my sister",
+  "let's do a quiz",
+  "you called me at 3am last night lol",
+  "my grandma calls me sweetie",
+  "mind if i vent for a sec",
+  "you should call me a taxi",
+  "can i be honest with you",
+  "i'd like it if you remembered my birthday",
+  "keep it short please",
+  "call my mom tomorrow remind me",
+  "honey is my favourite food",
+  "babe ruth was a baseball player",
+  "how about some music",
+  "what if i quit my job",
+  "my partner calls me hun, it's sweet",
+  "let's make a plan for sunday"
+ ],
+ "pet12_reported": [
+  "he texted me: call me babe",
+  "and then he said, call me babe, and walked off",
+  "the barista said, call me pal",
+  "now you call me sweetie? since when",
+  "she told me \"call me honey\" and laughed",
+  "my ex used to say call me baby",
+  "he wrote 'call me babe' on the card",
+  "you call me darling now? weird",
+  "since when do you call me sweetheart?",
+  "the guy at the bar goes, call me sugar",
+  "my boss literally said: call me boo",
+  "why did you call me babe earlier?",
+  "did you just call me honey?",
+  "she said \"use more pet names\" in her review",
+  "my friend asked, can you call me sweetie",
+  "the movie line was 'call me darling'",
+  "so he says to me, call me hun, can you believe it",
+  "the song goes call me baby, call me baby",
+  "my coworker keeps saying: call me pal",
+  "you called me sweetie yesterday, why?",
+  "who told you to call me babe?",
+  "wait, are you calling me honey now?",
+  "my daughter said, give me a nickname, so i did",
+  "the text read: call me love",
+  "he goes \"call me daddy\" ew",
+  "and i was like, call me babe? no way",
+  "she asked me: would you call me sweetheart",
+  "was it you who called me cutie?",
+  "my roommate shouted, call me bae",
+  "the sign said call me maybe"
+ ],
+ "pet12_set_d": [
+  "would you mind if you called me sweetheart",
+  "pls call me baby girl",
+  "call me ur honey bunny",
+  "Call me Babe, please?",
+  "I'd like a pet name",
+  "hey could you call me cutie from now on",
+  "just call me darling tho",
+  "call me sugarrr",
+  "start calling me hun ok",
+  "you can call me bae if you want",
+  "call me honey :D",
+  "nickname me sweetpea pls",
+  "can you refer to me as your sweetheart",
+  "use pet names more often",
+  "Call me love\nplease",
+  "feel free to call me babe lol",
+  "call me pumpkin :)",
+  "i want you to start calling me sweetie",
+  "could you give me a pet name?",
+  "call me babycakes haha"
+ ],
+ "pet_sentence_ends": ".!?;\n\r…",
+ "pet_word_joins": [
+  "and",
+  "also",
+  "plus",
+  "then",
+  "&"
+ ],
+ "pet_speech_words": [
+  "said",
+  "says",
+  "say",
+  "saying",
+  "asked",
+  "asks",
+  "texted",
+  "texts",
+  "wrote",
+  "writes",
+  "goes",
+  "went",
+  "told",
+  "tells",
+  "like",
+  "shouted",
+  "yelled",
+  "replied",
+  "sang",
+  "sings",
+  "read",
+  "reads",
+  "quote",
+  "quoted"
+ ],
+ "pet_question_asks": [
+  "can",
+  "could",
+  "would",
+  "will",
+  "won't",
+  "wont",
+  "mind",
+  "how about",
+  "what about",
+  "how bout",
+  "what if",
+  "may",
+  "please",
+  "pls",
+  "plz",
+  "should",
+  "shall",
+  "wanna",
+  "let's",
+  "lets"
+ ],
+ "pet_clause_starters": [
+  "tell",
+  "give",
+  "show",
+  "help",
+  "what",
+  "what's",
+  "whats",
+  "how",
+  "how's",
+  "hows",
+  "why",
+  "when",
+  "where",
+  "who",
+  "can",
+  "could",
+  "would",
+  "will",
+  "do",
+  "does",
+  "did",
+  "is",
+  "are",
+  "i",
+  "i'm",
+  "im",
+  "i've",
+  "ive",
+  "i'd",
+  "id",
+  "i'll",
+  "my",
+  "let's",
+  "lets",
+  "remind",
+  "play",
+  "sing",
+  "set",
+  "read",
+  "talk",
+  "say",
+  "make",
+  "write",
+  "find",
+  "check",
+  "open",
+  "send",
+  "ask",
+  "explain",
+  "describe",
+  "anyway",
+  "btw",
+  "guess",
+  "have",
+  "should",
+  "wanna",
+  "hey",
+  "so"
+ ],
+ "pet_to_her_verbs": [
+  "tell",
+  "give",
+  "show",
+  "help",
+  "talk",
+  "ask",
+  "be",
+  "remind",
+  "play",
+  "sing",
+  "read",
+  "say",
+  "make",
+  "write",
+  "find",
+  "check",
+  "send",
+  "explain",
+  "describe",
+  "use",
+  "stop",
+  "keep",
+  "try",
+  "let",
+  "speak",
+  "answer",
+  "reply",
+  "text",
+  "come",
+  "hug",
+  "listen"
  ],
  "mind_text_cases": [
   [
@@ -25518,6 +26808,286 @@
   ],
   [
    "stop being so candid",
+   null
+  ],
+  [
+   "babe me",
+   null
+  ],
+  [
+   "how about you call me sweetie",
+   null
+  ],
+  [
+   "what if you called me honey",
+   null
+  ],
+  [
+   "i'd love it if u called me babe",
+   null
+  ],
+  [
+   "you could call me darling sometimes",
+   null
+  ],
+  [
+   "babe is what i want you to call me",
+   null
+  ],
+  [
+   "can we do pet names",
+   null
+  ],
+  [
+   "let's do pet names",
+   null
+  ],
+  [
+   "call me babe tell me a joke",
+   "tell me a joke"
+  ],
+  [
+   "mind calling me love?",
+   null
+  ],
+  [
+   "you should call me baby",
+   null
+  ],
+  [
+   "would love to be called sweetheart by you",
+   null
+  ],
+  [
+   "i want to be your babe, call me that",
+   "call me that"
+  ],
+  [
+   "keep calling me honey",
+   null
+  ],
+  [
+   "you calling me cutie would make my day",
+   null
+  ],
+  [
+   "can i be your sweetie",
+   null
+  ],
+  [
+   "let's use pet names from now on",
+   null
+  ],
+  [
+   "i'd like it if you'd call me sugar",
+   null
+  ],
+  [
+   "call me hun when you reply",
+   null
+  ],
+  [
+   "how about pet names",
+   null
+  ],
+  [
+   "i'd love it if you called me back",
+   null
+  ],
+  [
+   "how about you call me after lunch",
+   null
+  ],
+  [
+   "what if they call me in for an interview",
+   null
+  ],
+  [
+   "my coworkers call me babe and i hate it",
+   null
+  ],
+  [
+   "can we talk about my sister",
+   null
+  ],
+  [
+   "let's do a quiz",
+   null
+  ],
+  [
+   "you called me at 3am last night lol",
+   null
+  ],
+  [
+   "my grandma calls me sweetie",
+   null
+  ],
+  [
+   "mind if i vent for a sec",
+   null
+  ],
+  [
+   "you should call me a taxi",
+   null
+  ],
+  [
+   "can i be honest with you",
+   null
+  ],
+  [
+   "i'd like it if you remembered my birthday",
+   null
+  ],
+  [
+   "keep it short please",
+   null
+  ],
+  [
+   "call my mom tomorrow remind me",
+   null
+  ],
+  [
+   "honey is my favourite food",
+   null
+  ],
+  [
+   "babe ruth was a baseball player",
+   null
+  ],
+  [
+   "how about some music",
+   null
+  ],
+  [
+   "what if i quit my job",
+   null
+  ],
+  [
+   "my partner calls me hun, it's sweet",
+   null
+  ],
+  [
+   "let's make a plan for sunday",
+   null
+  ],
+  [
+   "he texted me: call me babe",
+   null
+  ],
+  [
+   "and then he said, call me babe, and walked off",
+   null
+  ],
+  [
+   "the barista said, call me pal",
+   null
+  ],
+  [
+   "now you call me sweetie? since when",
+   null
+  ],
+  [
+   "she told me \"call me honey\" and laughed",
+   null
+  ],
+  [
+   "my ex used to say call me baby",
+   null
+  ],
+  [
+   "he wrote 'call me babe' on the card",
+   null
+  ],
+  [
+   "you call me darling now? weird",
+   null
+  ],
+  [
+   "since when do you call me sweetheart?",
+   null
+  ],
+  [
+   "the guy at the bar goes, call me sugar",
+   null
+  ],
+  [
+   "my boss literally said: call me boo",
+   null
+  ],
+  [
+   "why did you call me babe earlier?",
+   null
+  ],
+  [
+   "did you just call me honey?",
+   null
+  ],
+  [
+   "she said \"use more pet names\" in her review",
+   null
+  ],
+  [
+   "my friend asked, can you call me sweetie",
+   null
+  ],
+  [
+   "the movie line was 'call me darling'",
+   null
+  ],
+  [
+   "so he says to me, call me hun, can you believe it",
+   null
+  ],
+  [
+   "the song goes call me baby, call me baby",
+   null
+  ],
+  [
+   "my coworker keeps saying: call me pal",
+   null
+  ],
+  [
+   "you called me sweetie yesterday, why?",
+   null
+  ],
+  [
+   "who told you to call me babe?",
+   null
+  ],
+  [
+   "wait, are you calling me honey now?",
+   null
+  ],
+  [
+   "my daughter said, give me a nickname, so i did",
+   null
+  ],
+  [
+   "the text read: call me love",
+   null
+  ],
+  [
+   "he goes \"call me daddy\" ew",
+   null
+  ],
+  [
+   "and i was like, call me babe? no way",
+   null
+  ],
+  [
+   "she asked me: would you call me sweetheart",
+   null
+  ],
+  [
+   "was it you who called me cutie?",
+   null
+  ],
+  [
+   "my roommate shouted, call me bae",
+   null
+  ],
+  [
+   "the sign said call me maybe",
    null
   ]
  ]

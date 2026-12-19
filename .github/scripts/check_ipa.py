@@ -41,6 +41,9 @@ from pathlib import Path, PurePosixPath
 LIMIT_BYTES = 200 * 1000 * 1000
 
 PRIVATE = re.compile(r"(^|/)(PrivateAssets[^/]*|\.env|[^/]*\.mobileprovision)(/|$)")
+# A signed App Store build carries one profile per bundle, where codesign puts it. Allowed only with --signed (the
+# TestFlight upload); an unsigned .ipa (ipa.yml, the rehearsal) must carry none, and any other profile is refused.
+SIGNED_PROFILE = re.compile(r"^Payload/(?:[^/]+/)*[^/]+\.(?:app|appex)/embedded\.mobileprovision$")
 UNFILLED = re.compile(r"\$\([A-Z_]+\)")
 
 
@@ -196,7 +199,8 @@ def check_models(archive: zipfile.ZipFile, app: str, manifest: dict, problems: l
                 problems.append(f"bundled model file {name} is not the pinned bytes (SHA-256)")
 
 
-def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES) -> tuple[list[str], list[str]]:
+def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES,
+              signed: bool = False) -> tuple[list[str], list[str]]:
     """(problems, summary lines)."""
     problems: list[str] = []
     summary: list[str] = []
@@ -213,7 +217,7 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES)
     with archive:
         names = {n.rstrip("/") for n in archive.namelist()}
         for name in sorted(names):
-            if PRIVATE.search(name):
+            if PRIVATE.search(name) and not (signed and SIGNED_PROFILE.match(name)):
                 problems.append(f"private file in the .ipa: {name}")
         apps = bundles(names, "Payload", ".app")
         if len(apps) != 1:
@@ -272,12 +276,14 @@ def main(argv: list[str]) -> int:
     parser.add_argument("ipa")
     parser.add_argument("--models", help="PhoneModels/phone_models.json: check every bundled model file is inside")
     parser.add_argument("--limit-mb", type=float, default=LIMIT_BYTES / 1e6)
+    parser.add_argument("--signed", action="store_true",
+                        help="a signed App Store build: each bundle's own embedded.mobileprovision is expected")
     try:
         args = parser.parse_args(argv)
     except SystemExit:
         return 2
     manifest = json.loads(open(args.models).read()) if args.models else None
-    problems, summary = check_ipa(args.ipa, manifest, int(args.limit_mb * 1e6))
+    problems, summary = check_ipa(args.ipa, manifest, int(args.limit_mb * 1e6), signed=args.signed)
     argv = [args.ipa]
     for line in summary:
         print(line)

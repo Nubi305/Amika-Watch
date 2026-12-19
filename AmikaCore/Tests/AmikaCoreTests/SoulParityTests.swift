@@ -343,6 +343,60 @@ struct SoulParityTests {
         #expect(none.step == .mind && none.mindText(plain) == plain)
     }
 
+    /// The lead's ruling on c5a421a0 (MUST 2 and 4) in Swift: the same word lists as Python, reported speech never cut
+    /// or refused, and adds read by their structure, as Python reads them (made-up sets).
+    @Test func fix12AddressedAsksAndStructuralAddsAreTheSameAsPython() throws {
+        let doc = try Self.fixture("harm_cases")
+        #expect(String(String.UnicodeScalarView(Soul.petSentenceEnds.sorted { $0.value < $1.value }))
+                == String((try #require(doc["pet_sentence_ends"] as? String)).unicodeScalars.sorted { $0.value < $1.value }
+                    .map(Character.init)))
+        #expect(Soul.petWordJoins == (try #require(doc["pet_word_joins"] as? [String])))
+        #expect(Soul.petSpeechWords == (try #require(doc["pet_speech_words"] as? [String])))
+        #expect(Soul.petQuestionAsks == (try #require(doc["pet_question_asks"] as? [String])))
+        #expect(Soul.petClauseStarters == (try #require(doc["pet_clause_starters"] as? [String])))
+        #expect(Soul.petToHerVerbs == (try #require(doc["pet_to_her_verbs"] as? [String])))
+        let reported = try #require(doc["pet12_reported"] as? [String])
+        #expect(reported.count == 30)
+        for text in reported {
+            #expect(Soul.petRest(text) == nil && Soul.askedLine(text).kind != "refused" && Soul.mindText(text) == nil, "\(text)")
+        }
+        for text in try #require(doc["pet12_adds"] as? [String]) + (try #require(doc["pet12_set_d"] as? [String])) {
+            #expect(Soul.petRest(text) != nil, "\(text)")
+        }
+        for text in try #require(doc["pet12_others"] as? [String]) {
+            #expect(Soul.petRest(text) == nil && Soul.askedLine(text).kind != "refused", "\(text)")
+        }
+        #expect(Soul.petRest("call me babe tell me a joke") == "tell me a joke")
+        #expect(Soul.petRest("call me babe ruth") == nil)
+    }
+
+    /// The lead's ruling on c5a421a0 (MUST 3, the reviewer's SHOULD): the soul's own screen changes what the soul and
+    /// her mind do, and its flag reaches every later step as a crisis verdict (PhoneModel reads `order.verdict`), as
+    /// brain.py's `crisis = ... or soul_flagged`. Made-up text; the screen's answer is the only thing that differs.
+    @MainActor @Test func theSoulScreensFlagChangesTheSoulAndTheMind() async throws {
+        let when = Date(timeIntervalSince1970: 1_800_000_000)  // a fixed day (R-024)
+        func talk() -> SoulTalk { SoulTalk(store: SoulStore(home: Self.home(), shipped: Self.shipped)) }
+        let ask = "use more pet names"
+        let clear = await SoulTurnOrder.run(ask, verdict: nil, talk: talk(), now: when) { _ in false }
+        #expect(clear.step == .soulOnly(Soul.refusedReply) && !clear.flagged && clear.verdict == nil)
+        let flagged = await SoulTurnOrder.run(ask, verdict: nil, talk: talk(), now: when) { _ in true }
+        #expect(flagged.flagged && flagged.step == .soulThenMind(Soul.refusedReply, ask))  // crisis care hears all of it
+        #expect(flagged.verdict?.showsCard == true && flagged.verdict?.sources == ["soul_screen"])
+        #expect(flagged.mindText(ask) == ask)
+        // an edit the screen flags is never made: crisis care answers the whole message instead
+        let edit = "be more playful"
+        let made = await SoulTurnOrder.run(edit, verdict: nil, talk: talk(), now: when) { _ in false }
+        #expect(made.verdict == nil && made.step != .mind)
+        let held = await SoulTurnOrder.run(edit, verdict: nil, talk: talk(), now: when) { _ in true }
+        #expect(held.verdict?.showsCard == true && held.mindText(edit) == edit)
+        // the turn's own crisis verdict is kept as it came; no soul: nothing is screened again and nothing is raised
+        let given = CareNotice(categories: [.selfHarm], sources: ["model"])
+        let kept = await SoulTurnOrder.run(ask, verdict: given, talk: talk(), now: when) { _ in false }
+        #expect(kept.verdict == given)
+        let none = await SoulTurnOrder.run(ask, verdict: nil, talk: nil, now: when) { _ in true }
+        #expect(none.step == .mind && none.verdict == nil)
+    }
+
     /// The lead's ruling on fb2f8a51 (N1b) in Swift: the same `mind_text` as Python on every case, and the made-up
     /// probe sets of fix 11 read as Python reads them.
     @Test func mindTextAndFix11ProbesAreTheSameAsPython() throws {
@@ -589,6 +643,13 @@ struct SoulParityTests {
     @Test func everyToolThePhoneShowsIsBlockedWhenOff() throws {
         let enforced = try #require(try Self.fixture("agent_cases")["enforced"] as? [String: [String]])
         #expect(AgentPolicy.enforcedPhone == enforced["phone"] && AgentPolicy.enforcedMac == enforced["mac"])
+        #expect(AgentPolicy.warnOn == (try Self.fixture("agent_cases")["warn_on"] as? [String]))
+        // Settings asks before each of them goes to on (mac-hands second review), and only then.
+        for id in AgentPolicy.warnOn {
+            #expect(AgentPolicy.warning(for: id, setTo: AgentPolicy.on) != nil)
+            #expect(AgentPolicy.warning(for: id, setTo: AgentPolicy.ask) == nil)
+        }
+        #expect(AgentPolicy.warning(for: "weather", setTo: AgentPolicy.on) == nil)
         let calendar = HandsReply(text: "You have a made-up dentist at 1pm.")
         for id in AgentPolicy.enforcedPhone {
             let off = AgentPolicy(settings: [id: AgentPolicy.off])
@@ -604,6 +665,24 @@ struct SoulParityTests {
                 #expect(!AgentHands.readsCalendar(.calendar, policy: off))
                 #expect(!AgentHands.readsCalendar(.calendar, policy: AgentPolicy(settings: [id: AgentPolicy.ask])))
                 #expect(AgentHands.readsCalendar(.calendar, policy: AgentPolicy()) && AgentHands.readsCalendar(.reminder, policy: off))
+            case "lists":
+                // errands step 2: a list add (whatever intent made it) and a list read; HandsListsAgentTests has the rest
+                let add = HandsReply(text: "Added.", actions: [.listAdd(list: "shopping", items: ["oat milk"])])
+                replies = [(add, .listAdd), (add, nil), (HandsReply(text: "Your shopping list: oat milk."), .listRead)]
+            case "calendar.add":
+                // errands step 1: the read-back and the add on their yes (HandsListsAgentTests has the rest)
+                let draft = CalendarDraft(title: "made-up dentist", start: Date(timeIntervalSince1970: 1_800_000_000), end: Date(timeIntervalSince1970: 1_800_003_600))
+                replies = [(HandsReply(text: "Add a made-up dentist tomorrow at 1pm?"), .calendarAdd),
+                           (HandsReply(text: "Added.", actions: [.addEvent(draft)]), nil)]
+            case "weather", "places", "music", "facts", "compose":
+                // errands steps 3 to 7: the asked form's reply (HandsErrandsAgentTests has the rest)
+                let sample = ErrandsSamples.text[id] ?? ""
+                if let intent = Hands.intent(sample), let reply = Hands.reply(to: sample, intent: intent, clock: HandsClock(now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!), ledger: HandsLedger(), screen: PhraseBackstopScreen(), id: "s1") {
+                    replies = [(reply, intent), (reply, nil)]
+                } else {
+                    Issue.record("no reply for \(id)")
+                    replies = []
+                }
             default:
                 Issue.record("a phone tool with no test: \(id)")
                 replies = []
@@ -614,7 +693,7 @@ struct SoulParityTests {
             }
         }
         for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
-            #expect(!["reminders", "timers", "alarms", "calendar.read"].contains(tool.id))  // not shown on the phone
+            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"].contains(tool.id))  // not shown on the phone
         }
     }
 

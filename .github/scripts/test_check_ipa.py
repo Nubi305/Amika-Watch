@@ -31,7 +31,7 @@ def good():
     bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{PHONE_ID}.widgets",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=PHONE_ID)
-    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.complication",
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.faces",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/Assets.car"] = b"car"
     files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
@@ -129,7 +129,7 @@ def test_a_build_with_the_placeholder_prefix_is_refused(tmp_path):
     bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{wrong}.widgets",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     bundle(files, WATCH, "Amika", f"{wrong}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=wrong)
-    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.complication",
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.faces",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
     files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
@@ -390,3 +390,30 @@ def test_a_watch_app_without_silero_s_licence_fails(tmp_path):
     del files[f"{WATCH}/LICENSE-silero-vad.txt"]
     assert problems(tmp_path, files) == [
         "Watch app: no LICENSE-silero-vad.txt at Payload/Amika.app/Watch/Amika.app (it ships Silero VAD, MIT)"]
+
+
+def signed_profiles():
+    return [f"{APP}/embedded.mobileprovision", f"{APP}/PlugIns/AmikaWidgets.appex/embedded.mobileprovision",
+            f"{WATCH}/embedded.mobileprovision", f"{WATCH}/PlugIns/AmikaComplication.appex/embedded.mobileprovision"]
+
+
+def test_a_signed_build_may_carry_each_bundles_own_profile_and_nothing_else_private(tmp_path):
+    files = good()
+    for p in signed_profiles():
+        files[p] = b"profile"
+    path = ipa(tmp_path, files, "Amika.ipa")
+    assert check_ipa.check_ipa(path, signed=True)[0] == []
+    assert len([p for p in check_ipa.check_ipa(path)[0] if "private file" in p]) == 4   # unsigned: all refused
+    for extra in (f"{APP}/Profiles/team.mobileprovision", f"{APP}/.env", f"{APP}/PrivateAssets.xcassets/a.png",
+                  f"{APP}/PlugIns/AmikaWidgets.appex/Sub/embedded.mobileprovision"):
+        more = dict(files); more[extra] = b"x"
+        assert any(extra in p for p in check_ipa.check_ipa(ipa(tmp_path, more, "more.ipa"), signed=True)[0]), extra
+
+
+def test_only_the_testflight_upload_checks_as_signed():
+    flow = (ROOT / ".github/workflows/testflight.yml").read_text()
+    lines = [l for l in flow.splitlines() if "check_ipa.py" in l and "python3" in l]
+    assert len(lines) == 2 and sum("--signed" in l for l in lines) == 1
+    upload = flow[flow.index("Archive, sign in the cloud"):]
+    assert "check_ipa.py build/check.ipa --models PhoneModels/phone_models.json --signed" in upload
+    assert "--signed" not in (ROOT / ".github/workflows/ipa.yml").read_text()

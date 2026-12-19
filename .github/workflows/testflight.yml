@@ -25,6 +25,18 @@ on:
         description: "Xcode version to archive with (empty: the newest Xcode 26 on the runner)"
         required: false
         default: ""
+      revoke_ci_dev_certs:
+        description: "yes: before signing, revoke the Apple Development certificates earlier CI runs made (named 'Created via API'); the person's own and all distribution certificates are never touched"
+        required: false
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
+      extension_app_group:
+        description: "on: the widgets and the watch face share the App Group with the app. off: only those two are built without it (their identifiers lack the group in the portal); they then show their defaults"
+        required: false
+        type: choice
+        options: ["on", "off"]
+        default: "on"
 
 concurrency:
   group: testflight
@@ -87,6 +99,7 @@ jobs:
           sudo xcode-select -s "$XCODE"
           echo "Archived with: $(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
           echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Her voice files (cache)
         uses: actions/cache@v4
@@ -179,6 +192,13 @@ jobs:
           set -o pipefail
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
           python3 .github/scripts/asc_check.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Each run's automatic signing makes a development certificate on a runner that is then thrown away; after a
+      # few runs Apple refuses a new one (run 50429372373). Listed every run; revoked only when asked (asc_certs.py).
+      - name: Signing certificates on the team (revoke the CI-made development ones when asked)
+        run: |
+          set -o pipefail
+          if [ "${{ inputs.revoke_ci_dev_certs }}" = "yes" ]; then REVOKE=--revoke-ci; else REVOKE=; fi
+          python3 .github/scripts/asc_certs.py "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" $REVOKE | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Toolchain (the newest Xcode 26, unless one is named)
         env:
           WANT_XCODE: ${{ inputs.xcode }}
@@ -192,6 +212,7 @@ jobs:
           sudo xcode-select -s "$XCODE"
           echo "Archived with: $(xcodebuild -version | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
           echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
       # The same model files as ipa.yml: her voice (pinned downloads), the crisis screen (built). llama.cpp's framework is fetched below.
       - name: Her voice files (cache)
@@ -225,6 +246,15 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.yourname"; exit 1; }
+          # The widgets' and the watch face's identifiers need App Groups ticked in the developer portal, which the API
+          # key can't do. Until they have it, a build can leave the group off those two extensions only: they then show
+          # Amika and their defaults ("no digest yet"), never wrong data (Shared/PetStore.swift).
+          if [ "${{ inputs.extension_app_group }}" = "off" ]; then
+            for f in Config/Entitlements/AmikaWidgets.entitlements Config/Entitlements/AmikaComplication.entitlements; do
+              /usr/libexec/PlistBuddy -c "Delete :com.apple.security.application-groups" "$f"
+            done
+            echo "Built with the App Group off for the widgets and the watch face only: they show their defaults until their identifiers get the group." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           xcodegen generate
           mkdir -p build
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8"
@@ -245,7 +275,7 @@ jobs:
           mkdir -p build/check/Payload
           cp -R build/Amika.xcarchive/Products/Applications/*.app build/check/Payload/
           (cd build/check && zip -qry ../check.ipa Payload)
-          python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json --signed | tee -a "$GITHUB_STEP_SUMMARY"
           python3 .github/scripts/appstore_check.py build/check.ipa | tee -a "$GITHUB_STEP_SUMMARY"
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>

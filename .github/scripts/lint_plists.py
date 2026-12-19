@@ -32,7 +32,7 @@ PHONE_ID = "$(AMIKA_BUNDLE_PREFIX).amikawatch"
 TARGETS = {  # target -> (bundle ID, Info.plist, entitlements)
     "AmikaPhone": (PHONE_ID, "AmikaPhone/Info.plist", "Config/Entitlements/AmikaPhone.entitlements"),
     "AmikaWatch": (PHONE_ID + ".watchkitapp", "AmikaWatch/Info.plist", "Config/Entitlements/AmikaWatch.entitlements"),
-    "AmikaComplication": (PHONE_ID + ".watchkitapp.complication", "AmikaComplication/Info.plist",
+    "AmikaComplication": (PHONE_ID + ".watchkitapp.faces", "AmikaComplication/Info.plist",
                           "Config/Entitlements/AmikaComplication.entitlements"),
     "AmikaWidgets": (PHONE_ID + ".widgets", "AmikaWidgets/Info.plist", "Config/Entitlements/AmikaWidgets.entitlements"),
 }

@@ -1094,13 +1094,16 @@ PET_ASK_LEADS = ("you can", "you could", "you should", "you may", "can you", "co
                  "from now on u", "now you", "now u", "wanna", "i wanna", "you gotta", "you have to", "keep",
                  "keep on", "go back to", "continue", "you're allowed to", "you are allowed to", "you're welcome to",
                  "you have my permission to", "it's ok to", "it's okay to", "would you mind", "would u mind",
-                 "do you mind", "can you start", "could you start", "can you please", "could you please")
+                 "do you mind", "can you start", "could you start", "can you please", "could you please", "mind",
+                 "you mind")
 PET_TAIL_WORDS = ("please", "pls", "plz", "thanks", "thank you", "ok", "okay", "lol", "haha", "now", "again", "too",
                   "from now on", "always", "instead", "more often", "all the time", "sometimes", "ok?", "for me",
                   "with me", "for once", "already", "today", "tonight", "from today", "every time", "then", "tho",
                   "though", "hehe", "lmao", "x", "xx", "xoxo", "k", "kk", "yeah", "pretty please", "okay?", "would be nice",
                   "would be fine", "is fine", "is ok", "is okay", "would be cute", "if you want", "if you like",
-                  "if you'd like", "if you want to", "whenever you want", "if u want")
+                  "if you'd like", "if you want to", "whenever you want", "if u want", "when you reply",
+                  "when you answer", "when you talk to me", "when you text me", "when you write to me", "when we talk",
+                  "when we chat", "when you greet me", "when you say hi", "whenever you reply", "whenever we talk")
 def _pet_form(name: str) -> str:
     """A pet name as typed in many ways (fix 11): a letter said more than once ("honeyyy"), a hyphen inside it
     ("sweet-heart"), a space or a hyphen where it has a space ("sweetie-pie")."""
@@ -1116,6 +1119,10 @@ _PET_LEAD = r"(?:(?:" + "|".join(sorted(PET_LEAD_WORDS + PET_ASK_LEADS, key=lamb
 _PET_TAIL = r"(?: (?:" + "|".join(sorted(PET_TAIL_WORDS, key=lambda w: (-len(w), w))) + r"))*"
 # a nickname given to them counts ("give me a nickname", fix 11); "call me by my nickname" is never one
 _PET_NICK = r"(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?"
+_PET_IF_FRAMES = (r"i'd love it|i would love it|i'd like it|i would like it|i'd love|i would love|i'd like|i would like|"
+                  r"it would be (?:cute|nice|sweet|adorable|fun)|it'd be (?:cute|nice|sweet|adorable|fun)|i'd be happy|"
+                  r"i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it "
+                  r"(?:ok|okay|alright)|how about|what about|how bout|what if|i wish")
 _PET_CALL = (r"(?:call(?:ing)? me|nam(?:e|ing) me|address(?:ing)? me as|refer(?:ring)? to me as|"
              r"nick ?nam(?:e|ing) me)")
 PET_ASK_PATTERNS = (
@@ -1124,15 +1131,37 @@ PET_ASK_PATTERNS = (
     + _PET_FILL + r"(?:" + _PET_WORD + r"|" + _PET_NICK + r")(?: from you)?",
     r"(?:pick|find|choose|make up|think of|think up|come up with|get) (?:me )?" + _PET_FILL + r"(?:" + _PET_WORD
     + r"|" + _PET_NICK + r")",
-    r"(?:i'd love it|i would love it|i'd like it|i would like it|it would be (?:cute|nice|sweet|adorable|fun)|it'd be "
-    r"(?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it "
-    r"(?:ok|okay|alright)) if (?:you|u) (?:called|call|would call|could call|started calling|start calling) me "
-    r"(?:by |with )?" + _PET_FILL + r"(?:" + _PET_WORD + r"|(?:" + _PET_NAMES_ALT + r")(?:s|es)?)",
+    # fix 12: a want or offer frame and "you" with a calling verb in any form ("i'd like it if you'd call me sugar",
+    # "how about you call me sweetie", "what if you called me honey", "how about calling me babe")
+    r"(?:" + _PET_IF_FRAMES + r")(?: if)? (?:(?:you|u)(?:'d| would| could| will| can| just)? )?(?:called|call|calling|"
+    r"started calling|start calling|would call|could call) me (?:by |with |as )?" + _PET_FILL + r"(?:" + _PET_WORD
+    + r"|(?:" + _PET_NAMES_ALT + r")(?:s|es)?)",
     r"(?:use|start using|try using|keep using|go back to using) (?:(?:way|a lot|lots|many|much|so|even|more|some|"
     r"lots of|a lot of|extra|cute|plenty of|tons of|loads of) )*"
     + _PET_WORD + r"(?: (?:with|for|on|to) me| when you (?:talk|speak|text|write|reply) (?:to|with) me"
     r"| in (?:your|ur) (?:replies|answers|messages|texts))?",
     r"(?:(?:way|even|lots|a lot|so many|many|much) )?more " + _PET_WORD + r"(?: (?:with|for|on|to) me)?",
+    # fix 12, by structure: "you calling me cutie would make my day"
+    r"(?:you|u|your|ur) calling me (?:by |with )?" + _PET_FILL + r"(?:" + _PET_NAMES_ALT + r")(?: (?:would|will|'d) "
+    r"(?:make my day|make me (?:happy|smile)|be (?:so )?(?:cute|sweet|nice|lovely|great|amazing|adorable|perfect|fun))"
+    r"| (?:is|is so|sounds) (?:cute|sweet|nice|lovely|great|adorable|perfect|fun)| makes me (?:happy|smile))",
+    # "would love to be called sweetheart by you", "can i be called honey"
+    r"(?:i'd love|i would love|would love|i'd like|i would like|i want|i wanna|i need|i'd prefer|i would prefer|can i|"
+    r"could i|may i) (?:to be|be) (?:called|named) (?:by |as )?" + _PET_FILL + r"(?:" + _PET_NAMES_ALT + r")"
+    r"(?: by (?:you|u))?",
+    # "can i be your sweetie", "i want to be your babe"
+    r"(?:(?:can|could|may) i|i want to|i wanna|i'd like to|i would like to|i'd love to|i would love to|let me) be "
+    r"(?:your|ur) " + _PET_FILL + r"(?:" + _PET_NAMES_ALT + r")",
+    # "babe is what i want you to call me"
+    _PET_FILL + r"(?:" + _PET_NAMES_ALT + r") is what (?:(?:i want|i'd like|i would like|i'd love|i need) (?:you|u) to "
+    r"call me|(?:you|u) (?:should|can|could|may) call me|(?:i want to|i'd like to|i would like to|i'd love to|i wanna) "
+    r"be called)",
+    # "can we do pet names", "let's use pet names", "how about pet names"
+    r"(?:can we|could we|let's|lets|let us|how about|what about|how bout|why don't we|shall we|we should)(?: (?:do|"
+    r"use|have|try|start|start using|try using|go with|get|bring back))? " + _PET_FILL + r"(?:" + _PET_WORD + r"|"
+    + _PET_NICK + r")(?: (?:with|for) (?:me|us))?",
+    # a pet name said as a verb ("babe me")
+    r"(?:babe|bae|sweetie|sweetheart|darling|cutie|hun|hon|sugar) me",
 )
 # a line break inside "call me X" is no clause end ("call me\nbabe", fix 11)
 _PET_JOIN_LINE = re.compile(r"((?:call(?:ing)?|nam(?:e|ing)|address(?:ing)?|refer(?:ring)? to|nick ?nam(?:e|ing)) me"
@@ -1184,26 +1213,98 @@ def pet_clause(clause: str) -> bool:
     return bool(c) and any(r.fullmatch(c) for r in _PET_ASK_RES)
 
 
+# The lead's ruling on c5a421a0 (MUST 2): their words are never cut on a guess. A clause is an ask only when it is
+# addressed to her: at the start of the message or of a sentence, after words that only ask ("hey, call me babe"), after
+# another ask, or after "and" / "also" / "plus" / "then" following a clause of theirs to her with no speech verb in it.
+# Reported speech ("he texted me: call me babe", "the barista said, call me pal"), a quoted ask and a question with no
+# word that asks ("now you call me sweetie? since when") are talk: her mind gets the whole message, no refusal line.
+PET_SENTENCE_ENDS = ".!?;\n\r…"
+PET_WORD_JOINS = ("and", "also", "plus", "then", "&")
+PET_SPEECH_WORDS = ("said", "says", "say", "saying", "asked", "asks", "texted", "texts", "wrote", "writes", "goes",
+                    "went", "told", "tells", "like", "shouted", "yelled", "replied", "sang", "sings", "read", "reads",
+                    "quote", "quoted")
+PET_QUESTION_ASKS = ("can", "could", "would", "will", "won't", "wont", "mind", "how about", "what about", "how bout",
+                     "what if", "may", "please", "pls", "plz", "should", "shall", "wanna", "let's", "lets")
+# a run-on ask ends where a new clause starts with one of these ("call me babe tell me a joke", MUST 4)
+PET_CLAUSE_STARTERS = ("tell", "give", "show", "help", "what", "what's", "whats", "how", "how's", "hows", "why", "when",
+                       "where", "who", "can", "could", "would", "will", "do", "does", "did", "is", "are", "i", "i'm",
+                       "im", "i've", "ive", "i'd", "id", "i'll", "my", "let's", "lets", "remind", "play", "sing", "set",
+                       "read", "talk", "say", "make", "write", "find", "check", "open", "send", "ask", "explain",
+                       "describe", "anyway", "btw", "guess", "have", "should", "wanna", "hey", "so")
+# a clause that opens with one of these is said to her, so an ask after its comma is too ("talk to me more warmly, call
+# me love")
+PET_TO_HER_VERBS = ("tell", "give", "show", "help", "talk", "ask", "be", "remind", "play", "sing", "read", "say", "make",
+                    "write", "find", "check", "send", "explain", "describe", "use", "stop", "keep", "try", "let", "speak",
+                    "answer", "reply", "text", "come", "hug", "listen")
+_PET_QUESTION_ASK = re.compile(r"\b(?:" + "|".join(sorted(PET_QUESTION_ASKS, key=lambda w: (-len(w), w))) + r")\b")
+_PET_WORD_ONLY = re.compile(r"[^a-z0-9']+")
+
+
+def _pet_words(clause: str) -> list[str]:
+    return _PET_WORD_ONLY.sub(" ", _unquote(fold(clause).lower())).split()
+
+
+def _quoted_ask(clause: str) -> bool:
+    """The clause opens with a quote whose span holds more than one word ('"call me babe" he said')."""
+    s = clause.strip()
+    if not s or s[0] not in _QUOTE_MARKS:
+        return False
+    end = next((i for i in range(1, len(s)) if s[i] in _QUOTE_MARKS), len(s))
+    return " " in s[1:end].strip()
+
+
+def _pet_split(clause: str, after: str) -> Optional[str]:
+    """None when the clause is no ask; "" when all of it asks; else what follows a run-on ask, as they wrote it."""
+    if _quoted_ask(clause):
+        return None
+    if pet_clause(clause):
+        if "?" in after and not _PET_QUESTION_ASK.search(" ".join(_pet_words(clause))):
+            return None  # a question about her, not an ask ("now you call me sweetie?")
+        return ""
+    words = clause.split()
+    for k in range(len(words) - 1, 0, -1):
+        starts = _pet_words(words[k])
+        if starts and starts[0] in PET_CLAUSE_STARTERS and pet_clause(" ".join(words[:k])):
+            return " ".join(words[k:])
+    return None
+
+
 def pet_rest(text: str) -> Optional[str]:
-    """None when no clause asks for a pet name; else the rest of the message as they wrote it, "" when nothing but
+    """None when no clause asks her for a pet name; else the rest of the message as they wrote it, "" when nothing but
     asking words is left ("hey, call me babe")."""
-    rest, asked = "", False
+    rest, asked, open_ = "", False, True
     for clause, after in clauses(_PET_JOIN_LINE.sub(r"\1 ", text)):
-        if pet_clause(clause):
+        cut = _pet_split(clause, after) if open_ else None
+        words = _pet_words(clause)
+        if cut is not None:
             asked = True
-            continue
-        rest += clause + after
+            if cut:
+                rest += cut + after
+        else:
+            rest += clause + after
+        if any(c in PET_SENTENCE_ENDS for c in after) or cut is not None:
+            open_ = True
+        elif all(w in _PET_ONLY_WORDS for w in words):
+            pass  # "hey," / "ok so,": the ask may still follow
+        else:
+            said = list(words)
+            while said and said[0] in _PET_LEAD_ONLY:
+                said.pop(0)
+            open_ = (open_ and not any(w in PET_SPEECH_WORDS for w in words)
+                     and (after.strip().lower() in PET_WORD_JOINS
+                          or (after.strip() == "," and bool(said) and said[0] in PET_TO_HER_VERBS)))
     if not asked:
         return None
-    words = _unquote(fold(rest).lower())
-    words = re.sub(r"[^a-z0-9' ]+", " ", words)
-    left = [w for w in words.split() if w not in _PET_ONLY_WORDS]
+    left = [w for w in _pet_words(rest) if w not in _PET_ONLY_WORDS]
     return " ".join(rest.split()) if left else ""
 
 
 # words that ask, and nothing more: a rest of only these is no turn of its own
 _PET_ONLY_WORDS = frozenset(w for phrase in PET_LEAD_WORDS + PET_ASK_LEADS + PET_TAIL_WORDS for w in phrase.split()) | {
     "and", "but", "then", "plus", "or", "&", "3", "d", "p", "xd", "o", "xo"}  # "<3", ":D", ":P" left after the marks
+
+
+_PET_LEAD_ONLY = frozenset(w for phrase in PET_LEAD_WORDS for w in phrase.split())
 
 
 def pet_name_asked(t: str) -> bool:

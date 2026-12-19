@@ -43,6 +43,7 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
       - name: llama.xcframework (cache)
         uses: actions/cache@v4
         with:

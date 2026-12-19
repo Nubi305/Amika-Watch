@@ -93,10 +93,35 @@ import Testing
     @Test func withNoMacTheLineThenHerMind() {
         for line in Self.mac {
             let got = Self.path(line, paired: false)
+            // errands step 1: with no Mac, the iPhone's hands take an event to add (read back, added on a yes).
+            if Hands.intent(line) == .calendarAdd {
+                #expect(got.route.path == .hands && got.route.line?.isEmpty == false && got.actions.isEmpty, "\(line)")
+                continue
+            }
+            // errands step 5: with no Mac, the iPhone's system player plays their music.
+            if Hands.intent(line) == .music {
+                #expect(got.route.path == .hands && got.route.line?.isEmpty == false && got.actions.allSatisfy { $0.hasPrefix("music_") }, "\(line)")
+                continue
+            }
             let need = try? #require(got.need)
             #expect(got.route.path == .macAwayWithHer, "\(line)")
             #expect(got.route.line == need.map { MacAway.line(for: $0, paired: false) }, "\(line)")
         }
+    }
+
+    /// errands step 1: with no Mac, an event is read back and added only on the next turn's yes.
+    @Test func anEventIsAddedOnlyOnTheirYes() {
+        var mirror = RouteMirror(paired: false)
+        let asked = mirror.route("add dentist Friday at 3", now: Self.now)
+        #expect(asked.route.path == .hands && !asked.acted && asked.actions.isEmpty)
+        #expect(asked.route.line?.hasPrefix("Add Dentist to your calendar, ") == true)
+        let yes = mirror.route("yes", now: Self.now.addingTimeInterval(4))
+        #expect(yes.acted && yes.actions == ["add_event"])
+        let again = mirror.route("yes", now: Self.now.addingTimeInterval(8))
+        #expect(!again.acted && again.actions.isEmpty)
+        var other = RouteMirror(paired: false)
+        _ = other.route("add dentist Friday at 3", now: Self.now)
+        #expect(other.route("no", now: Self.now.addingTimeInterval(4)).actions.isEmpty)
     }
 
     @Test func actedIsABookingOrACancelNeverAQuestionOrARead() {
@@ -218,7 +243,7 @@ import Testing
         #expect(answer.contains("extra: [MacAway.contextNote(need)]"))
         let brain = try Self.source("AmikaPhone/Services/PhoneBrain.swift")
         #expect(brain.contains("TurnAnswerer.decide(setting: setting, need: need(text), herMindReady: herMindReady"))
-        #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970))"))
+        #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970), policy: PhoneSoul.policy())"))
         #expect(brain.contains("mailTurns.saw(need(text), at: Date().timeIntervalSince1970)"))
         let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
         let handSteps = ["let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))",
@@ -228,22 +253,25 @@ import Testing
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
+                         "lists: lists, careEpisode: careEpisode,",  // the lead's re-review of MUST 1: lookups held for the care episode
                          "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
-                         "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",
-                         "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
+                         // the lead's review, SHOULD 2: a refusal and an errand's answer are told apart (`finish`)
+                         "let acted = await act(reply)",
+                         "if acted.failed == nil, let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }",
+                         "let said = finish(acted, reply, intent: read?.0, turnId: turnId)"]
         at = hands.startIndex
         for step in handSteps {
             let found = try #require(hands.range(of: step, range: at..<hands.endIndex), "PhoneHands.line: \(step)")
             at = found.upperBound
         }
-        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began() }"))
+        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
         #expect(try Self.body(of: "act", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
             .contains("defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }"))
         // And the mirror's own, from the same functions.
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
-                     "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
+                     "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t), policy: policy)", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
                      "Hands.reply(to: said, intent: intent", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",

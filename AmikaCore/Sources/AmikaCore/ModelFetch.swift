@@ -665,3 +665,15 @@ public struct SHA256Stream: ModelHasher {
 
     private func rotr(_ x: UInt32, _ n: UInt32) -> UInt32 { (x >> n) | (x << (32 - n)) }
 }
+
+/// When a download's byte count is worth showing (swiftui-pro round 1): the app keeps a write callback's count only when
+/// the progress moved at least a tenth of a percent, reached the end, or the total is unknown, so the screens that read
+/// it redraw about a thousand times over a download, not on every URLSession callback.
+public enum MindProgressStep {
+    public static func moved(from shown: Int, to bytes: Int, total: Int) -> Bool {
+        guard total > 0 else { return bytes != shown }
+        if bytes >= total || bytes < shown { return bytes != shown }
+        // In Int64: AmikaCore also builds for a 32-bit Watch, where a gigabyte times 1000 overflows Int.
+        return Int64(bytes) * 1000 / Int64(total) != Int64(shown) * 1000 / Int64(total)
+    }
+}

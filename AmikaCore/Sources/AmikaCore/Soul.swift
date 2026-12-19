@@ -792,19 +792,22 @@ public enum Soul {
         "kindly", "actually", "really", "totally", "please please", "pretty", "hmm maybe"]
     public static let petAskLeads = ["you can", "you could", "you should", "you may", "can you", "could you", "would you", "will you",
         "won't you", "i want you to", "i'd like you to", "id like you to", "i would like you to",
-        "i wish you would", "i wish you'd", "i need you to", "from now on", "starting now", "start", "starting",
-        "go ahead and", "feel free to", "try to", "remember to", "make sure to", "be sure to", "always",
-        "can u", "could u", "would u", "will u", "u can", "u could", "u should", "from now on you",
+        "i wish you would", "i wish you'd", "i need you to", "from now on", "starting now", "start",
+        "starting", "go ahead and", "feel free to", "try to", "remember to", "make sure to", "be sure to",
+        "always", "can u", "could u", "would u", "will u", "u can", "u could", "u should", "from now on you",
         "from now on u", "now you", "now u", "wanna", "i wanna", "you gotta", "you have to", "keep", "keep on",
         "go back to", "continue", "you're allowed to", "you are allowed to", "you're welcome to",
         "you have my permission to", "it's ok to", "it's okay to", "would you mind", "would u mind",
-        "do you mind", "can you start", "could you start", "can you please", "could you please"]
+        "do you mind", "can you start", "could you start", "can you please", "could you please", "mind",
+        "you mind"]
     public static let petTailWords = ["please", "pls", "plz", "thanks", "thank you", "ok", "okay", "lol", "haha", "now", "again", "too",
         "from now on", "always", "instead", "more often", "all the time", "sometimes", "ok?", "for me",
         "with me", "for once", "already", "today", "tonight", "from today", "every time", "then", "tho",
         "though", "hehe", "lmao", "x", "xx", "xoxo", "k", "kk", "yeah", "pretty please", "okay?",
-        "would be nice", "would be fine", "is fine", "is ok", "is okay", "would be cute", "if you want", "if you like",
-        "if you'd like", "if you want to", "whenever you want", "if u want"]
+        "would be nice", "would be fine", "is fine", "is ok", "is okay", "would be cute", "if you want",
+        "if you like", "if you'd like", "if you want to", "whenever you want", "if u want", "when you reply",
+        "when you answer", "when you talk to me", "when you text me", "when you write to me", "when we talk",
+        "when we chat", "when you greet me", "when you say hi", "whenever you reply", "whenever we talk"]
     static let petAskPatterns: [String] = {
         // fix 11: a pet name with a sweet word after it ("baby girl", "honey bunny")
         let pets = "(?:" + longestFirst(Array(SoulText.shared?.petNames ?? [])).map(petForm).joined(separator: "|")
@@ -812,20 +815,37 @@ public enum Soul {
         let word = "pet[ -]?names?", fill = "(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*"
         // a nickname given to them counts ("give me a nickname", fix 11); "call me by my nickname" is never one
         let nick = "(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?"
+        let petIfFrames = "i'd love it|i would love it|i'd like it|i would like it|i'd love|i would love|i'd like|i would like|it would be (?:cute|nice|sweet|adorable|fun)|it'd be (?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it (?:ok|okay|alright)|how about|what about|how bout|what if|i wish"
         let call = "(?:call(?:ing)? me|nam(?:e|ing) me|address(?:ing)? me as|refer(?:ring)? to me as|nick ?nam(?:e|ing) me)"
         return [call + " (?:by |with |as )?" + fill + "(?:" + word + "|(?:" + pets + ")(?:s|es)?)",
                 "(?:give me|i want|i'd like|i would like|i need|can i have|can i get|could i have|could i get|may i have) "
                     + fill + "(?:" + word + "|" + nick + ")(?: from you)?",
                 "(?:pick|find|choose|make up|think of|think up|come up with|get) (?:me )?" + fill + "(?:" + word + "|" + nick + ")",
-                "(?:i'd love it|i would love it|i'd like it|i would like it|it would be (?:cute|nice|sweet|adorable|fun)|it'd be "
-                    + "(?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it "
-                    + "(?:ok|okay|alright)) if (?:you|u) (?:called|call|would call|could call|started calling|start calling) me "
-                    + "(?:by |with )?" + fill + "(?:" + word + "|(?:" + pets + ")(?:s|es)?)",
+                // fix 12: a want or offer frame and "you" with a calling verb in any form
+                "(?:" + petIfFrames + ")(?: if)? (?:(?:you|u)(?:'d| would| could| will| can| just)? )?(?:called|call|calling|"
+                    + "started calling|start calling|would call|could call) me (?:by |with |as )?" + fill + "(?:" + word
+                    + "|(?:" + pets + ")(?:s|es)?)",
                 "(?:use|start using|try using|keep using|go back to using) (?:(?:way|a lot|lots|many|much|so|even|more|some|"
                     + "lots of|a lot of|extra|cute|plenty of|tons of|loads of) )*"
                     + word + "(?: (?:with|for|on|to) me| when you (?:talk|speak|text|write|reply) (?:to|with) me"
                     + "| in (?:your|ur) (?:replies|answers|messages|texts))?",
-                "(?:(?:way|even|lots|a lot|so many|many|much) )?more " + word + "(?: (?:with|for|on|to) me)?"]
+                "(?:(?:way|even|lots|a lot|so many|many|much) )?more " + word + "(?: (?:with|for|on|to) me)?",
+                // fix 12, by structure (soul.py): "you calling me cutie would make my day"
+                "(?:you|u|your|ur) calling me (?:by |with )?" + fill + "(?:" + pets + ")(?: (?:would|will|'d) "
+                    + "(?:make my day|make me (?:happy|smile)|be (?:so )?(?:cute|sweet|nice|lovely|great|amazing|adorable|perfect|fun))"
+                    + "| (?:is|is so|sounds) (?:cute|sweet|nice|lovely|great|adorable|perfect|fun)| makes me (?:happy|smile))",
+                "(?:i'd love|i would love|would love|i'd like|i would like|i want|i wanna|i need|i'd prefer|i would prefer|can i|"
+                    + "could i|may i) (?:to be|be) (?:called|named) (?:by |as )?" + fill + "(?:" + pets + ")"
+                    + "(?: by (?:you|u))?",
+                "(?:(?:can|could|may) i|i want to|i wanna|i'd like to|i would like to|i'd love to|i would love to|let me) be "
+                    + "(?:your|ur) " + fill + "(?:" + pets + ")",
+                fill + "(?:" + pets + ") is what (?:(?:i want|i'd like|i would like|i'd love|i need) (?:you|u) to "
+                    + "call me|(?:you|u) (?:should|can|could|may) call me|(?:i want to|i'd like to|i would like to|i'd love to|i wanna) "
+                    + "be called)",
+                "(?:can we|could we|let's|lets|let us|how about|what about|how bout|why don't we|shall we|we should)(?: (?:do|"
+                    + "use|have|try|start|start using|try using|go with|get|bring back))? " + fill + "(?:" + word + "|"
+                    + nick + ")(?: (?:with|for) (?:me|us))?",
+                "(?:babe|bae|sweetie|sweetheart|darling|cutie|hun|hon|sugar) me"]
     }()
     /// soul.py `_pet_form` (fix 11): a letter said more than once, a hyphen inside, a space or hyphen where it has a space.
     static func petForm(_ name: String) -> String {
@@ -907,21 +927,91 @@ public enum Soul {
         .union(["and", "but", "then", "plus", "or", "&", "3", "d", "p", "xd", "o", "xo"])  // "<3", ":D", ":P" left after the marks
     static let notRestWord = PyRegex("[^a-z0-9' ]+", straighten: false)
 
-    /// soul.py `pet_rest`: nil when no clause asks for a pet name; else the rest of the message as they wrote it, ""
+    /// soul.py fix 12 (the lead's ruling on c5a421a0, MUST 2): their words are never cut on a guess. A clause is an ask
+    /// only when it is addressed to her: at the start of the message or of a sentence, after words that only ask, after
+    /// another ask, or after "and" / "also" / "plus" / "then" (or a comma after an order to her) with no speech verb.
+    public static let petSentenceEnds: Set<Unicode.Scalar> = Set(".!?;\n\r\u{2026}".unicodeScalars)
+    public static let petWordJoins = ["and", "also", "plus", "then", "&"]
+    public static let petSpeechWords = ["said", "says", "say", "saying", "asked", "asks", "texted", "texts", "wrote", "writes", "goes", "went",
+        "told", "tells", "like", "shouted", "yelled", "replied", "sang", "sings", "read", "reads", "quote",
+        "quoted"]
+    public static let petQuestionAsks = ["can", "could", "would", "will", "won't", "wont", "mind", "how about", "what about", "how bout",
+        "what if", "may", "please", "pls", "plz", "should", "shall", "wanna", "let's", "lets"]
+    public static let petClauseStarters = ["tell", "give", "show", "help", "what", "what's", "whats", "how", "how's", "hows", "why", "when",
+        "where", "who", "can", "could", "would", "will", "do", "does", "did", "is", "are", "i", "i'm", "im",
+        "i've", "ive", "i'd", "id", "i'll", "my", "let's", "lets", "remind", "play", "sing", "set", "read",
+        "talk", "say", "make", "write", "find", "check", "open", "send", "ask", "explain", "describe",
+        "anyway", "btw", "guess", "have", "should", "wanna", "hey", "so"]
+    public static let petToHerVerbs = ["tell", "give", "show", "help", "talk", "ask", "be", "remind", "play", "sing", "read", "say", "make",
+        "write", "find", "check", "send", "explain", "describe", "use", "stop", "keep", "try", "let", "speak",
+        "answer", "reply", "text", "come", "hug", "listen"]
+    static let petQuestionAsk = PyRegex("\\b(?:" + longestFirst(petQuestionAsks).joined(separator: "|") + ")\\b", straighten: false)
+    static let petWordOnly = PyRegex("[^a-z0-9']+", straighten: false)
+    static let petLeadOnly: Set<String> = Set(petLeadWords.flatMap { $0.pySplit() })
+
+    /// soul.py `_pet_words`.
+    static func petWords(_ clause: String) -> [String] { petWordOnly.sub(unquote(fold(clause).pyLower), " ").pySplit() }
+
+    /// soul.py `_quoted_ask`: the clause opens with a quote whose span holds more than one word.
+    static func quotedAsk(_ clause: String) -> Bool {
+        let s = Array(Py.strip(clause).unicodeScalars)
+        guard let first = s.first, quoteMarks.contains(first) else { return false }
+        var end = s.count
+        for i in 1..<s.count where quoteMarks.contains(s[i]) { end = i; break }
+        var inside = String.UnicodeScalarView()
+        if end > 1 { inside.append(contentsOf: s[1..<end]) }
+        return Py.strip(String(inside)).unicodeScalars.contains(" ")
+    }
+
+    /// soul.py `_pet_split`: nil when the clause is no ask; "" when all of it asks; else what follows a run-on ask.
+    static func petSplit(_ clause: String, _ after: String) -> String? {
+        if quotedAsk(clause) { return nil }
+        if petClause(clause) {
+            if after.unicodeScalars.contains("?"), !petQuestionAsk.test(petWords(clause).joined(separator: " ")) { return nil }
+            return ""
+        }
+        let words = clause.pySplit()
+        var k = words.count - 1
+        while k > 0 {
+            if let first = petWords(words[k]).first, petClauseStarters.contains(first),
+               petClause(words[..<k].joined(separator: " ")) {
+                return words[k...].joined(separator: " ")
+            }
+            k -= 1
+        }
+        return nil
+    }
+
+    /// soul.py `pet_rest`: nil when no clause asks her for a pet name; else the rest of the message as they wrote it, ""
     /// when nothing but asking words is left. Without the shared tables, nil (nothing is refused: fails closed).
     public static func petRest(_ text: String) -> String? {
         guard SoulText.shared != nil else { return nil }
-        var rest = "", asked = false
+        var rest = "", asked = false, open = true
         for (clause, after) in clauses(subEach(petJoinLine, text) { ($0.group(1) ?? "") + " " }) {
-            if petClause(clause) {
+            let cut = open ? petSplit(clause, after) : nil
+            let words = petWords(clause)
+            if let cut {
                 asked = true
-                continue
+                if !cut.isEmpty { rest += cut + after }
+            } else {
+                rest += clause + after
             }
-            rest += clause + after
+            if after.unicodeScalars.contains(where: { petSentenceEnds.contains($0) }) || cut != nil {
+                open = true
+            } else if words.allSatisfy({ petOnlyWords.contains($0) }) {
+                continue  // "hey," / "ok so,": the ask may still follow
+            } else {
+                var said = words[...]
+                while let w = said.first, petLeadOnly.contains(w) { said = said.dropFirst() }
+                let joint = Py.strip(after)
+                open = open && !words.contains(where: { petSpeechWords.contains($0) })
+                    && (petWordJoins.contains(joint.pyLower)
+                        || (joint == "," && said.first.map { petToHerVerbs.contains($0) } == true))
+            }
         }
         guard asked else { return nil }
-        let words = notRestWord.sub(unquote(fold(rest).pyLower), " ")
-        return words.pySplit().contains(where: { !petOnlyWords.contains($0) }) ? rest.pySplit().joined(separator: " ") : ""
+        let left = petWords(rest).filter { !petOnlyWords.contains($0) }
+        return left.isEmpty ? "" : rest.pySplit().joined(separator: " ")
     }
 
     /// soul.py `pet_name_asked`.

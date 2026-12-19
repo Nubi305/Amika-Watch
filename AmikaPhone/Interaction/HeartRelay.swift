@@ -160,12 +160,17 @@ enum SpeaksFirstPhone {
     /// The app's model, for Chat (her rung lines go in before their words).
     private static weak var model: PhoneModel?
 
+    /// A turn of the person's begins (every reports.begin in PhoneModel), before its screen tells the door: the care
+    /// episode as it stands is kept for that turn's lookups (SpeaksFirstBook.turnBegins; the lead's re-review of 5cc53ee).
+    static func turnBegins(_ turnId: String, now: Date = Date()) { book.turnBegins(turnId, at: now) }
+
     /// A reading of the person's words (PhoneModel's screen, or the Bridge's flag): a flag cancels every pending line
     /// of hers at once; a clear reading by the full screen lifts the hold; anything else leaves it.
     /// A backup flag (the Bridge's card, the phrase backstop, a verdict read outside the door): it sets the hold, and
     /// is not counted (the door's tell counts the turn).
     static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
         book.turnEnded(reading, at: date, counted: false)
+        AliveCareSource.refresh()  // her face and body keep care from this frame
     }
 
     private static var doorClock = SpeaksFirstDoorClock()
@@ -179,7 +184,11 @@ enum SpeaksFirstPhone {
         let at = doorClock.time(turnId, now: now)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
+        AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
     }
+
+    /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).
+    static var careHolds: Bool { AliveConditions.care(ledger: book.ledger) }
 
     /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
     static func macAnswered(now: Date = Date()) {

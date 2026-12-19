@@ -67,6 +67,10 @@ class TalkResponse(BaseModel):
     # Wrist part 4 (bridge/reminders.py): "Remind me at 4pm to stretch" -> {id, at, day, fire_at, text}; the apps book
     # it as a local notification on the Watch. null on every other turn.
     reminder: Optional[Reminder] = None
+    # web-eyes (bridge/eyes/routes.py): what she looked at, when this turn was a search, a page, a site or the news:
+    # {tool, ok, said, items: [{title, url, snippet, source, untrusted: true}], links, done, error, preview}. The
+    # iPhone shows the links; an ask first post rides here as `preview`. null on every other turn.
+    eyes: Optional[dict] = None
 
 
 MAX_AUDIO_B64 = 1_100_000  # sized for 15 s at 24 kHz (720,000 bytes = 960,000 base64 chars), which an older Watch still
@@ -425,6 +429,8 @@ class DebugResponse(BaseModel):
     openamika_pinned: Optional[bool] = None
     openamika_api_fingerprint: Optional[str] = None
     persona_hash: Optional[str] = None
+    # crisis-reach (d), D-469: counts only (clear, flagged, no_id); None without a crisis screen or a brain that settles
+    crisis_verdicts: Optional[Dict[str, int]] = None
 
 
 class PcStatus(BaseModel):

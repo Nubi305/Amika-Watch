@@ -8,7 +8,7 @@ spec 16.4/16.16 and V15_DESIGN section 7's "no always-on wake word" **for this o
 
 | Fact | Consequence here |
 |---|---|
-| watchOS: `WKBackgroundModes audio` + an active `playAndRecord` session keeps recording in the background, but recording must be **started from a user action in the foreground** and **cannot resume by itself** after a call or Siri interruption | The Watch shows **Start listening**; an interruption pauses listening, posts "Tap to resume listening" and the status says *Paused - tap to resume*. It never claims to listen when it is not. |
+| watchOS: `UIBackgroundModes audio` (App Store Connect refuses `audio` in WKBackgroundModes, ITMS-90362) + an active `playAndRecord` session keeps recording in the background, but recording must be **started from a user action in the foreground** and **cannot resume by itself** after a call or Siri interruption | The Watch shows **Start listening**; an interruption pauses listening, posts "Tap to resume listening" and the status says *Paused - tap to resume*. It never claims to listen when it is not. |
 | watchOS has **no Speech framework** (no `SFSpeechRecognizer`, no `SpeechAnalyzer`) | The Watch only detects *that someone speaks* (energy VAD). The words are checked on the iPhone. |
 | iOS: audio background mode + a session activated in the foreground keeps recording; on-device recognition has no 1-minute limit; background recognition is undocumented | The iPhone checks snippets with on-device `SFSpeechRecognizer` (`requiresOnDeviceRecognition`). Whether this works with the iPhone locked: **not measured** — test it. |
 | Free Apple ID: Background Modes allowed, Siri capability not | No Siri entitlement is used. |

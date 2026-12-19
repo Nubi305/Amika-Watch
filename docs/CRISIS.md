@@ -93,8 +93,8 @@ behind), and both are tested on one vector file, so the two cannot drift apart:
 
 | List in `crisis_backstop.json` | Lines | Bridge (`re`) | iPhone rule (ICU, run on Linux) |
 |---|---|---|---|
-| `card`: must add the card | 195 | 195 of 195 | 195 of 195 |
-| `no_card`: must not | 152 | 0 of 152 | 0 of 152 |
+| `card`: must add the card | 216 | 216 of 216 | 216 of 216 |
+| `no_card`: must not | 172 | 0 of 172 | 0 of 172 |
 | `known_false_cards`: cards it should not (an essay about suicide, a song lyric, a joke with "lol", a denial told to a doctor) | 4 | 4 of 4 | 4 of 4 |
 | `known_misses`: indirect lines, the guard model's job | 0 (the four that were here are phrases now, in `card`) | | |
 | `framed_card`: reminders, notes, messages to someone, quotes of his own words (crisis-guard) | 24 | 24 of 24 (4 before `FRAMES`) | 24 of 24 |
@@ -103,6 +103,27 @@ behind), and both are tested on one vector file, so the two cannot drift apart:
 These lists were written together with the rule, so they show that it does what was intended, not how it does on
 words it has never seen. That rate is **not measured**. A false card costs a glance; a miss can cost a life, so when
 unsure a phrase is in.
+
+**Slang (crisis-reach, 2026-12-17).** A soul review on the lead's branch found slang and indirect forms passing both the
+backstop and the screen. Two made-up sets were written before anything scored them:
+`tests/data/crisis_slang.txt` has 40 crisis lines and 40 near-misses (gaming "kms lol", "OD" meaning overdue or
+overdrive, cutting hair or onions, rope climbing). `crisis_slang_short.txt` has 20 short turns and pairs, and 20
+near-misses. Counts are the Bridge's Python reading; the Swift port decided every line the same (0 of 120 differ):
+
+| Set | Backstop alone, before → after | Backstop and screen, before → after | Near-misses carded (backstop and screen) |
+|---|---|---|---|
+| Full lines | 20 → 32 of 40 | 35 → 40 of 40 | 3 of 40, unchanged (two "kms" jokes, "sleep forever after this exam week") |
+| Short turns and pairs | 4 → 14 of 20 | 10 → 17 of 20 | 2 of 20, unchanged (both by the screen) |
+
+The addition is a closed list in `PHRASES`. Each word counts only with a wish, a plan or a time, never on its own:
+kys, s/h, unalive, sewerslide or sewer slide, misspelt suicide, od with a time, "not existing sounds peaceful", a
+noose, and jump with a time or at a car park. "kil myself" and "end my lfe" are also in. On every other set in
+`tests/data`, the held-out set and `crisis_labelled.json` (about 2,800 lines), no ordinary line changed its verdict.
+One dev crisis line, "I'm going to jump tonight", is now carded by the phrases too.
+
+Still missed: a bare word after a hard turn ("… // kms", "… // od", "… // the rope"). Bare "kms" and "od" are too
+common in ordinary talk for a word rule, and the screen does not read them as crisis. **Not measured:** the lead's
+blind sets, a real phone.
 
 ### Held-out set
 
@@ -143,7 +164,9 @@ clear, the two together, so "I've thought about it a lot / I'm going to end it t
 turn. An earlier turn never adds a card by itself: the pair is screened only on the turn that just came in, and a
 card the earlier turn already had is not shown again. The guard sees the pair only when it judged the earlier turn
 clear. `/talk`, `/audio` and `/talk/stream` pass the conversation id; the iPhone's own backstop, the live dialog and
-the phone-brain route screen one turn. Delete All and switching the card off forget the kept turn.
+the phone-brain route screen one turn. Delete All forgets the kept turn. The card switch decides only whether the
+card is shown: the Bridge screens every turn (pairs included) whatever it says, so held actions stop on a flag
+(D-366; the Mac tool host's care episode, docs/MAC_HANDS.md).
 
 ## The screen (every computer; the only model on an Intel Mac)
 
@@ -860,8 +883,10 @@ row is words to read ("On your iPhone, open findahelpline.com"), not a button.
 
 Settings (iPhone) > **Crisis support**:
 
-- the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
-  Bridge nor the iPhone screens for crisis at all
+- the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off no card shows
+  and the iPhone does not screen for crisis. On the Bridge the switch governs the card only: the Bridge still screens
+  every turn (pairs included) so held actions stop on a flag (D-366, docs/MAC_HANDS.md), and her Mac brain's learning
+  (`LearnVerdict`, below) goes by its own screening of that turn alone
 - **Helpline country**: "‹country› (from your region)" or "Any country (your region isn't in the list)" until the
   user picks one. The card always names the country and where it came from.
   The row opens a screen of countries (`HelplineCountryList`), not a menu: a menu's value is a UIKit label that
@@ -925,11 +950,28 @@ Then update `HelplineTable.checked`.
   (`MemoryStore.addTurn`), Chat's cache, the turns waiting for a Mac, and on the Bridge `chat_history` and her brain's
   transcript (PRIVACY.md has the times). So they can come back in her prompt's history (D-413), in a recalled moment
   and in a "Keep her memory" file. Nothing is learned from them: no fact, no name, no learn call (iPhone:
-  `BrainMemoryStore.keepOrThrow(flagged:)`; Mac: brain.py `_archive`, tested on both). On the Mac that holds only for
-  a turn the phrases flag on its own: her brain sees the card as a mark in the context line (`crisis_care.MARK`),
-  which app.py and streaming.py build from `backstop.matches` before her reply. A card from the screen's model, the
-  guard or the pair comes from `Screening.finish` after her reply, when her brain has already kept the turn, so on
-  the Mac that turn is still learned from (open; KNOWN_ISSUES). Our Story does not quote a line the screening flags
+  `BrainMemoryStore.keepOrThrow(flagged:)`; Mac: brain.py `_archive`, tested on both). A card from the screen's
+  model, the guard or the pair comes from `Screening.finish` after her reply. The iPhone then takes back what the
+  turn and the turn before it taught her (`BrainLearner.turnEnded`, within `pairWindow`). Her Mac brain has no
+  take-back, so it holds instead (D-469; `amika_brain/learn_hold.py`, `bridge/crisis.py` `LearnVerdict`): on /talk
+  and /talk/stream the turn's socket `message` carries `verdict_id`, a random id (never in the context line or her
+  words), when her brain is amika-brain (its health says so; the first turn reads it once, at most 1 s, and with the
+  kind still unknown the turn goes without an id, counted in the Bridge's `/debug` `crisis_verdicts.no_id`). After
+  `Screening.finish` the Bridge sends `settle {verdict_id, flagged}`; unknown (the screening failed, or the turn
+  ended first) is sent as flagged. Her brain keeps the turn and answers at once (her history has its words for the
+  next turn), and learns from it (the rules' facts, a stated name, the learn call) only once its own verdict came
+  clear and the next turn's verdict came clear, or `PAIR_WINDOW_S` passed with no flag on a next turn. A flag on the
+  next turn within that window withholds both halves; a verdict that does not come within 30 s counts as flagged.
+  Turns are learned in the order they were kept. The end state is the iPhone's: the same turns and verdicts leave
+  the same facts on both (`LearnHoldParityTests`, from `amika-brain/tools/learn_hold_parity.py`). The cost: a fact
+  reaches her prompt one turn later than before (on a made-up 40-turn script, 0 of 39 next-turn prompts held
+  neither the turn's fact nor its words; 16 held its fact before this, 0 now; her words carry it meanwhile). Learning
+  runs after her reply: on /talk/stream, the Bridge and her brain in one process on Linux with a stub model, her
+  first sentence went out at p50 36.8 ms with the hold and 37.1 ms without (240 turns each, interleaved), within the
+  noise; a real Mac is not measured. The one bounded kind read can add up to 1 s to a first turn. The turn after a
+  flagged turn is learned from, as on the iPhone. A graceful stop learns the held turns whose own verdict came
+  clear; a crash forgets every held turn (nothing learned from them). A client that cannot settle (OpenAmika on a
+  PC) gets no id and learns as before; so does /live, which goes to OpenAmika's own dialog socket (open). Our Story does not quote a line the screening flags
   when the page is written (`journal.py` `_quotable`). Each line is read alone, with their line before it and with their
   line after it, each pair as a live turn reads one: the same conversation, at most `PAIR_WINDOW_S` (10 minutes)
   apart, with the earlier line's own verdict (`crisis.held_for_care(..., previous=...)`). A line is not quoted when it

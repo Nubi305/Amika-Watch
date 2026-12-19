@@ -43,6 +43,11 @@ public struct RouteMirror: Sendable, Equatable {
     public private(set) var after = HandsAfter()
     public private(set) var ledger = HandsLedger()
     public private(set) var mailTurns = MailTurnMemory()
+    /// errands step 2: their lists, as the iPhone's memory store would hold them.
+    public private(set) var lists = HandsListSnapshot()
+
+    /// Her AGENT.md, as PhoneBrain passes PhoneSoul.policy() to MacNeed.of: the defaults unless a case sets it.
+    public var policy = AgentPolicy()
 
     public init(paired: Bool) { self.paired = paired }
 
@@ -63,7 +68,7 @@ public struct RouteMirror: Sendable, Equatable {
         let t = now.timeIntervalSince1970
         // MacPresence.of: never paired is away; paired and heard from is there. With her mind ready, away is away.
         let macAway = !paired
-        let need = MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))
+        let need = MacNeed.of(text, afterMail: mailTurns.afterMail(now: t), policy: policy)  // PhoneBrain: PhoneSoul.policy()
         let answerer = TurnAnswerer.decide(setting: .auto, need: need, herMindReady: true, liteAvailable: true,
                                            macAway: macAway, speed: BrainSpeed(), now: t)
         mailTurns.saw(need, at: t)  // PhoneBrain.decided
@@ -81,7 +86,7 @@ public struct RouteMirror: Sendable, Equatable {
             if Hands.onPhone(answerer.choice, macAway: macAway) {
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
                 let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
-                    Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: calendar,
+                    Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, lists: lists, calendar: calendar,
                                 id: "hands-\(Int(t * 1000))", among: among)
                 }
                 if let reply = decided {
@@ -101,6 +106,41 @@ public struct RouteMirror: Sendable, Equatable {
                             actions += bookings.map { "cancel:\($0.kind.rawValue)" }
                         case .askCalendar:
                             actions.append("ask_calendar")
+                        case .weather:
+                            // errands step 3: a read; the mirror asks no weather service.
+                            actions.append("weather")
+                        case .places:
+                            // errands step 4: a read; the mirror asks no maps.
+                            actions.append("places")
+                        case .compose(let order):
+                            // errands step 7: a sheet or a prompt the person answers; the mirror opens neither.
+                            actions.append(order.kind == .message ? "compose_message" : "compose_call")
+                        case .facts:
+                            // errands step 6: a read; the mirror asks no Wikipedia.
+                            actions.append("facts")
+                        case .music(let order):
+                            // errands step 5: the system player on the iPhone; the mirror plays nothing.
+                            acted = true
+                            switch order {
+                            case .play: actions.append("music_play")
+                            case .pause: actions.append("music_pause")
+                            case .resume: actions.append("music_resume")
+                            case .next: actions.append("music_next")
+                            case .previous: actions.append("music_previous")
+                            }
+                        case .addEvent:
+                            // errands step 1: their yes to her read-back. The mirror writes no calendar.
+                            acted = true
+                            actions.append("add_event")
+                        case .listAdd, .listRemove, .listClear:
+                            // errands step 2: kept in her memory store on the iPhone; here, in the mirror's lists.
+                            lists.apply(action)
+                            acted = true
+                            switch action {
+                            case .listAdd: actions.append("list_add")
+                            case .listRemove: actions.append("list_remove")
+                            default: actions.append("list_clear")
+                            }
                         }
                     }
                     // "Which one should I cancel?": his next turn may answer it, inside what she listed (PhoneHands.line).
@@ -127,6 +167,7 @@ public struct RouteMirror: Sendable, Equatable {
         slot = HandsSlot()
         after = HandsAfter()
         ledger = HandsLedger()
+        lists = HandsListSnapshot()
         mailTurns.wipe()
     }
 

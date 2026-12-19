@@ -30,7 +30,7 @@ Two tests check the text of AmikaPhone/Services/PhoneHands.swift and PhoneHandsA
 Tried: a wide Swift filter after round 30 edits. The tool said: 'recorded an issue at HandsTruthTests.swift:44:9: Expectation failed: !((kit → ...'.
 Worked: updating the expected strings in both tests (HandsHistoryTests.swift passed after the update).
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-testing-26801 DeleteAllDuringLearnTests failed once under the full parallel run
 DeleteAllDuringLearnTests (the Delete All mid-call test) failed once in a full parallel swift test run, where it took about 18 s, and passed 2 of 2 when run alone with --filter DeleteAllDuringLearn. Treated as load-sensitive; not measured further.
@@ -41,3 +41,8 @@ DeleteAllDuringLearnTests (the Delete All mid-call test) failed once in a full p
 DeleteAllDuringLearnTests.swift:113 ('On her mind's governor: Delete All mid-call stores no row...') failed with `!FileManager.default.fileExists(atPath: folder.path)` returning false (the /tmp/amika-deleteall-learn-<uuid> folder still existed). It took 18.6 s in a loaded wide-filter parallel run and passed 2/2 alone in 0.9 s. Reported to the lead, which routes it to phone-turn.
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10117 agent","812182fb:L10225 tool"],"by":["claude-code"]} -->
+
+## F-testing-28900 Routing calendar adds to the iPhone breaks Mac-route tests
+After calendar adds were wired into Hands, the filter Errands|Hands|Calendar|MacNeed|BrainChoice|RouteMirror|Mirror failed 9 issues, e.g. RouteMirrorTests.swift:97 'Expectation failed: (got.route.path → .hands) == .macAwayWithHer' and MacNeedTalkTests.swift:64 'Expectation failed: (MacNeed.of(line) → nil) == (need → .tools)'. Fixed by keeping adds on the Mac while it is paired (BrainChoice.swift) and updating the expectations in RouteMirrorTests.swift and HandsTests.swift; then 316 tests passed.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L278 tool","4cb2a130:L283 agent","4cb2a130:L291 agent","4cb2a130:L296 agent","4cb2a130:L297 tool"],"by":["claude-code"]} -->

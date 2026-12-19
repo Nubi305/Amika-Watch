@@ -468,9 +468,47 @@ read one fixture.
 - The model screen (D-601) is not measured here. The iPhone app itself is not compiled here (Mac runners only);
   AmikaCore is built and tested on Linux.
 
+## The lead's ruling on c5a421a0 (review fix 12)
+
+- MUST 1: the lead's branch (`claude/epic-brown-wgr4lg`) is merged. In brain.py, learning moved into `_learn_turn`
+  behind the learn hold (D-469); it now reads `learn_text` (the rest of a message whose pet-name ask was refused) for
+  the rules' facts, the name and the learn call. Test: "call me Babe! tell me a joke" never files "Babe" as their name,
+  learned at once or held for the Bridge's verdict (`test_soul_brain.py`). In the Bridge, both sides were kept: the
+  held confirm of a provisional turn (fix 4) and the verdict id (D-469).
+  The lead's web-eyes grammar read its commands through `agent_gate.normalise`, which this branch made canonical (fix
+  7) for reading a yes; that joined "news.example" and broke two of its tests. The grammar now reads them through
+  `plain_normalise` (the old steps); a yes and a no are still read canonically.
+- MUST 2: no cut on a guess. A clause is an ask only when it is addressed to her: at the start of the message or of
+  a sentence (`.`, `!`, `?`, `;`, a line break), after words that only ask ("hey,"), after another ask, after "and /
+  also / plus / then", or after a comma that follows an order to her ("talk to me more warmly, call me love"), and
+  never with a speech verb before it. A quoted ask and a question with no word that asks ("now you call me sweetie?
+  since when") are talk. Otherwise her mind gets the whole message and no refusal line. Test: 30 made-up reported
+  speech and question lines, 0 cut and 0 refused, in both ports.
+- MUST 3: on the iPhone, `SoulTurnOrder` gives the turn's `verdict`. When only the soul's own screen flagged the
+  message, it is a crisis notice (source `soul_screen`), and PhoneModel's later steps (her mind, the card, what she
+  learns) read it, as brain.py's `crisis = ... or soul_flagged`. Test: `theSoulScreensFlagChangesTheSoulAndTheMind`
+  runs the same message with the screen clear and flagged and checks that the soul's step, her mind's text and the
+  verdict change.
+- MUST 4: adds are read by their structure: a pet word (or "pet names", "nickname") with a frame aimed at her ("you"
+  with a calling verb in any form, a want or offer frame: "i'd love", "how about", "what if", "mind", "can we",
+  "let's", "X is what I want you to call me", "to be called X", "be your X"), never negated or a complaint. A run-on
+  ask with no mark ("call me babe tell me a joke") is split only where a new clause starts ("call me babe ruth" is
+  not split).
+- Measured, made-up probes written by me:
+  - Set E (20 adds, 20 ordinary or complaint lines), written before any fix-12 change and measured once: adds
+    refused 4 of 20, others refused 0 of 20. After fix 12: 20 of 20 and 0 of 20. Set E is now tuned.
+  - Reported speech: 15 of 30 cut and refused before fix 12; 0 of 30 after.
+  - Earlier sets, after fix 12: fix-10 adds 90 of 90, fix-11 adds 30 of 30, set D 20 of 20; ordinary 0 of 70;
+    statements 0 of 32; restrictions kept as edits 22 of 22; fillers 0 of 29.
+  - No existing fixture row changed its answer (the harm and floor fixtures keep their refusals).
+- The lead's held-out set of 41 and the reviewer's next fresh set are not in this repo: not measured here.
+- The model screen (D-601) is not measured here. The iPhone app itself is not compiled here (Mac runners only).
+
 ## Gaps
 
-- On the iPhone a flag from the soul screen does not raise the verdict her mind sees (it was so before fix 11).
+- On the iPhone the route (PhoneTurnRoute) is chosen from the turn's verdict before the soul's screen runs. A turn
+  flagged only by that screen that also needs the Mac while it is away still gets the Mac-away line before her reply
+  (a turn the verdict flags gets care with no Mac line first). Her reply after it reads the raised verdict.
 
 - Ask first for the camera is not enforced on the iPhone.
 - Alarms and timers are gated on the iPhone only.

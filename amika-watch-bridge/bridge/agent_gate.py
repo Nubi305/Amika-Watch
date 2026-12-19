@@ -17,6 +17,13 @@ Where each tool is gated here:
               and on keep the card as today (OpenAmika asks for every device change and job step it asks for now).
               The person's tap on the card is the yes.
 
+The Mac's hands (bridge/hands, docs/MAC_HANDS.md): messages.*, mail.read, apps.open, shortcuts.run, files.*, notes.*,
+              capture.*, presence and mail.send's Mail.app tools, at the tool host's one call site (Hands.call).
+- web.search, web.read, social.trending, social.feed, social.search, social.post, history.recent, news.today
+              web-eyes (bridge/eyes/, docs/WEB_EYES.md): registered on the same tool host (Hands.call), on
+              /hands/call and the /talk turns it answers: off runs nothing (her OFF_REPLY); ask first holds the call
+              for the person's plain yes naming that hold; social.post always confirms, with its preview.
+
 ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
 list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
 Delete All (DELETE /data) drops every action held for a yes (`forget_held`).
@@ -42,9 +49,15 @@ TOOL_OFF = "tool_off"
 ON, ASK, OFF = "on", "ask first", "off"
 DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mail.send": ON, "calendar.read": ON,
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
-            "music": ON, "facts": ON, "compose": ON}
+            "music": ON, "facts": ON, "compose": ON,
+            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ASK, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON,
+            # web-eyes (bridge/eyes/): on the same tool host (Hands.call), which gates them here
+            "web.search": ON, "web.read": ON, "social.trending": ON, "social.feed": ON,
+            "social.search": ON, "social.post": ASK, "history.recent": ASK, "news.today": ON}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
-ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs")
+ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
+                "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
+                "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
 OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."
@@ -175,6 +188,21 @@ def canonical(text: str) -> str:
         out.append(t[i])
         i += 1
     return "".join(out)
+
+
+def plain_normalise(text: str) -> str:
+    """The words as typed, folded only in case and spaces, with her name and closing marks off: for a command whose
+    words are data (web-eyes' grammar: an address, a text to post), where `canonical` would join "news.example"."""
+    t = " ".join(text.replace("\u2019", "'").lower().split()).rstrip(".!?, ")
+    changed = True
+    while changed:
+        changed = False
+        for lead in _LEADS:
+            if t.startswith(lead):
+                t, changed = t[len(lead):].lstrip(" ,"), True
+    if t.endswith(" please"):
+        t = t[: -len(" please")].rstrip(" ,")
+    return t
 
 
 def normalise(text: str) -> str:

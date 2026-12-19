@@ -18,7 +18,15 @@ public enum AgentHands {
         case .timer: return "timers"
         case .alarm: return "alarms"
         case .calendar: return "calendar.read"
+        case .calendarAdd: return "calendar.add"  // errands step 1: her read-back is its ask (`gate`)
+        case .weather: return "weather"  // errands step 3
+        case .places: return "places"  // errands step 4
+        case .music: return "music"  // errands step 5
+        case .facts: return "facts"  // errands step 6
+        case .compose: return "compose"  // errands step 7
+        case .listAdd, .listRead: return "lists"
         case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
+        case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
         }
     }
 
@@ -31,18 +39,39 @@ public enum AgentHands {
         }
     }
 
-    /// The tools a reply would use: each booking's, and the calendar read on a calendar turn.
+    /// The tools a reply would use: each booking's, "lists" for each list add and "calendar.add" for each event added
+    /// (whatever intent made them), the calendar read on a calendar turn, the lists read on a list-read turn and
+    /// calendar.add on an add's read-back.
     public static func tools(_ reply: HandsReply, intent: HandsIntent?) -> [String] {
         var found: [String] = []
-        for action in reply.actions { if case .book(let booking) = action { found.append(tool(booking.kind)) } }
+        for action in reply.actions {
+            if case .book(let booking) = action { found.append(tool(booking.kind)) }
+            if case .listAdd = action { found.append("lists") }
+            if case .addEvent = action { found.append("calendar.add") }
+            if case .compose = action { found.append("compose") }
+            if case .facts = action { found.append("facts") }
+            if case .music(let order) = action, order != .pause { found.append("music") }  // pausing is always theirs
+            if case .places = action { found.append("places") }
+            if case .weather = action { found.append("weather") }
+        }
         if intent == .calendar { found.append("calendar.read") }
+        if intent == .listRead { found.append("lists") }
+        if intent == .calendarAdd { found.append("calendar.add") }
         return found
     }
 
     /// (what to do now, what to hold for their yes). One tool off: nothing of the reply is done. One ask first: the
     /// whole reply waits for their yes. A reply that books nothing and reads no calendar passes as it is.
+    /// A tool's gate as the hands read it: calendar.add's "ask first" is its read-back, so it runs (`gate`).
+    public static func gate(tool: String, policy: AgentPolicy) -> AgentGate {
+        let gate = policy.gate(tool)
+        return tool == "calendar.add" && gate == .ask ? .run : gate
+    }
+
+    /// calendar.add's "ask first" is her read-back: the event is added only on their yes to it (HandsAfter), so it is
+    /// not asked twice; off refuses the read-back and the add alike.
     public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy) -> (now: HandsReply, held: HandsReply?) {
-        let gates = tools(reply, intent: intent).map { policy.gate($0) }
+        let gates = tools(reply, intent: intent).map { gate(tool: $0, policy: policy) }
         if gates.contains(.refuse) { return (HandsReply(text: AgentPolicy.offReply), nil) }
         if gates.contains(.ask) { return (HandsReply(text: askLine), reply) }
         return (reply, nil)
@@ -60,25 +89,51 @@ public struct AgentHeld: Sendable {
     public static let ttl: TimeInterval = 120
     /// What waits: a reply to act on, or a calendar turn's words to read only after their yes (nothing is read before).
     private var held: (reply: HandsReply?, read: String?, at: Date)?
+    /// Turns begun since the hold (began()): only the very next turn may answer it.
+    private var turnsSince = 0
 
     public init() {}
 
     public var waiting: Bool { held != nil }
 
-    public mutating func hold(_ reply: HandsReply, now: Date) { held = (reply, nil, now) }
+    public mutating func hold(_ reply: HandsReply, now: Date) { (held, turnsSince) = ((reply, nil, now), 0) }
 
     /// A calendar read held for "ask first": their words, read again only on their yes.
-    public mutating func holdRead(_ text: String, now: Date) { held = (nil, text, now) }
+    public mutating func holdRead(_ text: String, now: Date) { (held, turnsSince) = ((nil, text, now), 0) }
 
-    /// (was one held, the reply to act on, the calendar words to read) when this turn is a closed yes in time; nil
-    /// otherwise. Every turn ends the hold; a flagged turn acts on nothing.
-    public mutating func answer(_ text: String, now: Date, flagged: Bool = false) -> (had: Bool, reply: HandsReply?, read: String?) {
-        guard let h = held else { return (false, nil, nil) }
-        held = nil
-        let yes = !flagged && Soul.yes.contains(Soul.normalise(text)) && now.timeIntervalSince(h.at) <= Self.ttl
-        return (true, yes ? h.reply : nil, yes ? h.read : nil)
+    /// A turn begins, whichever path answers it (PhoneHands.turnBegins): the turn after the hold is the one that may
+    /// answer it; once a second has begun (a turn the Mac or the Bridge answered, which never reaches the hands) what
+    /// is held goes (the lead's review of bad3789b).
+    public mutating func began() {
+        guard held != nil else { return }
+        turnsSince += 1
+        if turnsSince > 1 { held = nil }
     }
 
-    /// Delete All, and any turn the hands do not take: nothing held outlives it.
+    /// (was one held, the reply to act on, the calendar words to read) when this turn is a closed yes in time; nil
+    /// otherwise. Every turn ends the hold; a flagged turn acts on nothing. `careEpisode`: the yes turn's care episode
+    /// (SpeaksFirstBook.careEpisode(turn:at:)): a held place or fact lookup is not run in one, and `episodeHeld` says
+    /// so (she says HandsVet.heldLine), as a lookup asked in the episode is held (the lead's re-review of 8a57bc9).
+    public mutating func answer(_ text: String, now: Date, flagged: Bool = false, careEpisode: Bool = false)
+        -> (had: Bool, reply: HandsReply?, read: String?, episodeHeld: Bool) {
+        guard let h = held else { return (false, nil, nil, false) }
+        held = nil
+        let yes = !flagged && Soul.yes.contains(Soul.normalise(text)) && now.timeIntervalSince(h.at) <= Self.ttl
+        if yes, careEpisode, let reply = h.reply, Self.looksUp(reply) { return (true, nil, nil, true) }
+        return (true, yes ? h.reply : nil, yes ? h.read : nil, false)
+    }
+
+    /// The reply looks a place or a page up (HandsVet.episodeHeld's errands).
+    public static func looksUp(_ reply: HandsReply) -> Bool {
+        reply.actions.contains {
+            switch $0 {
+            case .places, .facts: true
+            default: false
+            }
+        }
+    }
+
+    /// Delete All, any turn the hands do not take, and any flagged turn (a care episode starts or goes on:
+    /// SpeaksFirstBook.onFlagged): nothing held outlives it.
     public mutating func forget() { held = nil }
 }

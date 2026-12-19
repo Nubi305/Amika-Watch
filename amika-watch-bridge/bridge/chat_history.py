@@ -12,6 +12,7 @@ daily purge does the same. Delete All wipes them. The text is never logged; the 
 """
 from __future__ import annotations
 
+import inspect
 import logging
 from typing import Any
 
@@ -70,10 +71,14 @@ def record_turns(client: Any, history: ChatHistory, budget_s: float) -> None:
     """Wraps `client.talk` on this instance (the routes in app.py call it), so every turn lands in the history.
     `budget_s`: TALK_TIMEOUT_S; her line is kept only if the response went out within it."""
     inner = client.talk
+    try:  # crisis-reach (d), D-469: a talk that takes the turn's `verdict_id` still gets it through this wrapper
+        passes_id = "verdict_id" in inspect.signature(inner).parameters
+    except (TypeError, ValueError):
+        passes_id = False
 
-    async def talk(text: str, context_line: str, session_id: str):
+    async def recorded(text: str, context_line: str, session_id: str, **id_kw):
         history.add(session_id, "user", text)
-        reply = await inner(text, context_line, session_id)
+        reply = await inner(text, context_line, session_id, **id_kw)
         if not reply.fallback:
             async def keep_if_delivered(scope: request_scope.RequestScope) -> None:
                 if scope.delivered_within(budget_s):
@@ -82,6 +87,13 @@ def record_turns(client: Any, history: ChatHistory, budget_s: float) -> None:
             if not request_scope.after_response(keep_if_delivered):
                 history.add(session_id, "amika", reply.text)  # not inside a request: handed back right now
         return reply
+
+    if passes_id:
+        async def talk(text: str, context_line: str, session_id: str, verdict_id: str = ""):
+            return await recorded(text, context_line, session_id, **({"verdict_id": verdict_id} if verdict_id else {}))
+    else:
+        async def talk(text: str, context_line: str, session_id: str):
+            return await recorded(text, context_line, session_id)
 
     client.talk = talk
 

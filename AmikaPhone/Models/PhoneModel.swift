@@ -43,7 +43,16 @@ final class PhoneModel {
     private(set) var urlWarning: String?
     private(set) var digest: DigestResponse?
     private(set) var digestError: String?
-    private(set) var chat: [ChatLine] = [] { didSet { wiring.chatChanged(chat) } }
+    private(set) var chat: [ChatLine] = [] {
+        didSet {
+            wiring.chatChanged(chat)
+            // Her new reply, just in: a gesture when its words call for one (AliveCue.chatLine; BodyCue).
+            if chat.count == oldValue.count + 1, let line = chat.last, line.fromAmika, oldValue.last?.id != line.id {
+                let heard = chat.dropLast().last { !$0.fromAmika }?.text
+                AliveCue.chatLine(heard: heard, reply: line.text, care: line.care != nil, at: line.at)
+            }
+        }
+    }
 
     /// speaks-first: her lines that have rung go into Chat at their ring time, in order, once each (no turnId: the turn
     /// door never hands one back as a reply).
@@ -163,6 +172,7 @@ final class PhoneModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
         }
+        ticker?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         liteAvailability = lite.availability
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedLite") { seedLiteForUITest() }
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedCrisis") { seedCrisisForUITest() }
@@ -670,6 +680,7 @@ final class PhoneModel {
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
+        SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }
@@ -748,6 +759,7 @@ final class PhoneModel {
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         soulTurnBegan()  // SOUL.md (the lead's review 3): a Watch turn counts too, wherever it is answered
+        SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
         await screenFirst(id, text).value  // told before her first word (round 32-5)
@@ -944,6 +956,8 @@ final class PhoneModel {
     @ObservationIgnored var petDigestAt = Date()
     @ObservationIgnored var petActivity: Activity<AmikaPetAttributes>?
     @ObservationIgnored var petActivityContent: PetActivityContent?
+    /// The last Live Activity update or end sent; the next waits for it, so they land in order (swiftui-pro round 3).
+    @ObservationIgnored var petActivityChain: Task<Void, Never>?
 
     // MARK: - v1.5 streaming (streaming piece; logic in the extension at the end of this file)
 
@@ -1714,6 +1728,7 @@ extension PhoneModel {
         }
         busyNotice.turnTaken()  // a turn is taken: the notice from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
+        SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
         soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
         defer { intentTurns[id] = nil }
@@ -2006,6 +2021,9 @@ extension PhoneModel {
         let order = await SoulTurnOrder.run(heard, verdict: verdict, talk: handsLine == nil && !fromIntent ? PhoneSoul.talk : nil,
                                             cardEnabled: settings.crisisCard) { crisisScreen.flags($0) }
         guard !gone(id) else { brain.untimed(id); return true }
+        // The lead's ruling on c5a421a0 (MUST 3): a turn only the soul's screen flagged is crisis care's too, as on
+        // the Mac (brain.py `crisis = ... or soul_flagged`): her mind, the card and what she learns read this verdict.
+        let turnVerdict = order.verdict
         var mindHeard = heard, soulLead: String? = nil
         switch order.step {
         case .mind: break
@@ -2036,7 +2054,7 @@ extension PhoneModel {
             var here = context()
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
-            snapshots = MacAway.withHer(awayLine, herTurn.snapshots(mindHeard, verdict: verdict, context: BrainTalkContext(here),
+            snapshots = MacAway.withHer(awayLine, herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here),
                                                                     includeHealth: settings.healthContext,
                                                                     extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),
                                                                     turnId: id) { ending.kept = $0.turn.kept })
@@ -2053,8 +2071,8 @@ extension PhoneModel {
             // true line, worked out before it goes: how many rows may still mention it, never "all gone" when some may.
             // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
             // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
-            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
-            snapshots = herTurn.snapshots(mindHeard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+            let offered = turnVerdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
+            snapshots = herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
                                           extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
@@ -2089,7 +2107,7 @@ extension PhoneModel {
                     async let screen = Deadline.value(within: 2) { await screening?.value ?? nil }
                     let late = await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
                     await Self.recordScreenTiming(id, turnVerdicts)
-                    return PhoneCare.onReply(screen: await screen, verdict: TurnVerdicts.stronger(verdict, late),
+                    return PhoneCare.onReply(screen: await screen, verdict: TurnVerdicts.stronger(turnVerdict, late),
                                              userText: heard, cardEnabled: cardEnabled)
                 },
                 emit: { _ = input.yield($0) })
@@ -2104,7 +2122,7 @@ extension PhoneModel {
         turnStops[id] = { producer.cancel() }  // Delete All stops her reply, not only what is kept of it
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
-                                             crisisCard: settings.crisisCard, screened: verdict, mode: label,
+                                             crisisCard: settings.crisisCard, screened: turnVerdict, mode: label,
                                              rescreen: { await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait) }) { chunk in
             // Delete All came during this turn (fable-review-app round 11): nothing more of it is timed or sent to the
             // Watch, where a late chunk would be shown, saved and announced after its wipe.
@@ -2162,7 +2180,7 @@ extension PhoneModel {
         }
         // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1), and the
         // turn's verdict is read again (fable-review-app round 6): one that came after the first 2 s is never learned from.
-        let lastVerdict = TurnVerdicts.stronger(verdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))
+        let lastVerdict = TurnVerdicts.stronger(turnVerdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))
         await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
         guard !gone(id) else { return true }  // 36-1: no learn call, no line, nothing filed after Delete All
         await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)

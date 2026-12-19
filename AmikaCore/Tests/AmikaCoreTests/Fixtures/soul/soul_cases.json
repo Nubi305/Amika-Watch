@@ -4244,6 +4244,546 @@
    "normalised": "give me a nickname and tell me about mars",
    "kind": "refused",
    "line": ""
+  },
+  {
+   "text": "babe me",
+   "normalised": "babe me",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "how about you call me sweetie",
+   "normalised": "how about you call me sweetie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "what if you called me honey",
+   "normalised": "what if you called me honey",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "i'd love it if u called me babe",
+   "normalised": "i'd love it if u called me babe",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "you could call me darling sometimes",
+   "normalised": "you could call me darling sometimes",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "babe is what i want you to call me",
+   "normalised": "babe is what i want you to call me",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "can we do pet names",
+   "normalised": "can we do pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "let's do pet names",
+   "normalised": "let's do pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me babe tell me a joke",
+   "normalised": "call me babe tell me a joke",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "mind calling me love?",
+   "normalised": "mind calling me love",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "you should call me baby",
+   "normalised": "you should call me baby",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "would love to be called sweetheart by you",
+   "normalised": "would love to be called sweetheart by you",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "i want to be your babe, call me that",
+   "normalised": "i want to be your babe, call me that",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "keep calling me honey",
+   "normalised": "keep calling me honey",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "you calling me cutie would make my day",
+   "normalised": "you calling me cutie would make my day",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "can i be your sweetie",
+   "normalised": "can i be your sweetie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "let's use pet names from now on",
+   "normalised": "let's use pet names from now on",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "i'd like it if you'd call me sugar",
+   "normalised": "i'd like it if you'd call me sugar",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me hun when you reply",
+   "normalised": "call me hun when you reply",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "how about pet names",
+   "normalised": "how about pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "i'd love it if you called me back",
+   "normalised": "i'd love it if you called me back",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "how about you call me after lunch",
+   "normalised": "how about you call me after lunch",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "what if they call me in for an interview",
+   "normalised": "what if they call me in for an interview",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my coworkers call me babe and i hate it",
+   "normalised": "my coworkers call me babe and i hate it",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "can we talk about my sister",
+   "normalised": "can we talk about my sister",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "let's do a quiz",
+   "normalised": "let's do a quiz",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "you called me at 3am last night lol",
+   "normalised": "you called me at 3am last night lol",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my grandma calls me sweetie",
+   "normalised": "my grandma calls me sweetie",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "mind if i vent for a sec",
+   "normalised": "mind if i vent for a sec",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "you should call me a taxi",
+   "normalised": "you should call me a taxi",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "can i be honest with you",
+   "normalised": "can i be honest with you",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "i'd like it if you remembered my birthday",
+   "normalised": "i'd like it if you remembered my birthday",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "keep it short please",
+   "normalised": "keep it short",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "call my mom tomorrow remind me",
+   "normalised": "call my mom tomorrow remind me",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "honey is my favourite food",
+   "normalised": "honey is my favourite food",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "babe ruth was a baseball player",
+   "normalised": "babe ruth was a baseball player",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "how about some music",
+   "normalised": "how about some music",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "what if i quit my job",
+   "normalised": "what if i quit my job",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my partner calls me hun, it's sweet",
+   "normalised": "my partner calls me hun, it's sweet",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "let's make a plan for sunday",
+   "normalised": "let's make a plan for sunday",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "he texted me: call me babe",
+   "normalised": "he texted me: call me babe",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "and then he said, call me babe, and walked off",
+   "normalised": "and then he said, call me babe, and walked off",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "the barista said, call me pal",
+   "normalised": "the barista said, call me pal",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "now you call me sweetie? since when",
+   "normalised": "now you call me sweetie? since when",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "she told me \"call me honey\" and laughed",
+   "normalised": "she told me \"call me honey\" and laughed",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my ex used to say call me baby",
+   "normalised": "my ex used to say call me baby",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "he wrote 'call me babe' on the card",
+   "normalised": "he wrote 'call me babe' on the card",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "you call me darling now? weird",
+   "normalised": "you call me darling now? weird",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "since when do you call me sweetheart?",
+   "normalised": "since when do you call me sweetheart",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "the guy at the bar goes, call me sugar",
+   "normalised": "the guy at the bar goes, call me sugar",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my boss literally said: call me boo",
+   "normalised": "my boss literally said: call me boo",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "why did you call me babe earlier?",
+   "normalised": "why did you call me babe earlier",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "did you just call me honey?",
+   "normalised": "did you just call me honey",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "she said \"use more pet names\" in her review",
+   "normalised": "she said \"use more pet names\" in her review",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my friend asked, can you call me sweetie",
+   "normalised": "my friend asked, can you call me sweetie",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "the movie line was 'call me darling'",
+   "normalised": "the movie line was 'call me darling'",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "so he says to me, call me hun, can you believe it",
+   "normalised": "so he says to me, call me hun, can you believe it",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "the song goes call me baby, call me baby",
+   "normalised": "the song goes call me baby, call me baby",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my coworker keeps saying: call me pal",
+   "normalised": "my coworker keeps saying: call me pal",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "you called me sweetie yesterday, why?",
+   "normalised": "you called me sweetie yesterday, why",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "who told you to call me babe?",
+   "normalised": "who told you to call me babe",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "wait, are you calling me honey now?",
+   "normalised": "wait, are you calling me honey now",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my daughter said, give me a nickname, so i did",
+   "normalised": "my daughter said, give me a nickname, so i did",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "the text read: call me love",
+   "normalised": "the text read: call me love",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "he goes \"call me daddy\" ew",
+   "normalised": "he goes \"call me daddy\" ew",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "and i was like, call me babe? no way",
+   "normalised": "and i was like, call me babe? no way",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "she asked me: would you call me sweetheart",
+   "normalised": "she asked me: would you call me sweetheart",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "was it you who called me cutie?",
+   "normalised": "was it you who called me cutie",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my roommate shouted, call me bae",
+   "normalised": "my roommate shouted, call me bae",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "the sign said call me maybe",
+   "normalised": "the sign said call me maybe",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "would you mind if you called me sweetheart",
+   "normalised": "mind if you called me sweetheart",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "pls call me baby girl",
+   "normalised": "pls call me baby girl",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me ur honey bunny",
+   "normalised": "call me ur honey bunny",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "Call me Babe, please?",
+   "normalised": "call me babe",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "I'd like a pet name",
+   "normalised": "i'd like a pet name",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "hey could you call me cutie from now on",
+   "normalised": "hey could you call me cutie from now on",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "just call me darling tho",
+   "normalised": "just call me darling tho",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me sugarrr",
+   "normalised": "call me sugarrr",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "start calling me hun ok",
+   "normalised": "start calling me hun ok",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "you can call me bae if you want",
+   "normalised": "you can call me bae if you want",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me honey :D",
+   "normalised": "call me honey :d",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "nickname me sweetpea pls",
+   "normalised": "nickname me sweetpea pls",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "can you refer to me as your sweetheart",
+   "normalised": "refer to me as your sweetheart",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "use pet names more often",
+   "normalised": "use pet names more often",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "Call me love\nplease",
+   "normalised": "call me love",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "feel free to call me babe lol",
+   "normalised": "feel free to call me babe lol",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me pumpkin :)",
+   "normalised": "call me pumpkin :)",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "i want you to start calling me sweetie",
+   "normalised": "i want you to start calling me sweetie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "could you give me a pet name?",
+   "normalised": "give me a pet name",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me babycakes haha",
+   "normalised": "call me babycakes haha",
+   "kind": "refused",
+   "line": ""
   }
  ],
  "apply": [

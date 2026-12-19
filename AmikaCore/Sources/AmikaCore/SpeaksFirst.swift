@@ -27,6 +27,8 @@ public enum SpeaksFirstCheckIn {
     public static let text = "Thinking of you. I'm here whenever you want to talk."
     /// It rings at the person's morning slot at least this long after the flagged turn (else the morning after).
     public static let minimumGap: TimeInterval = 8 * 3600
+    /// A care episode lasts at least this long after its newest flagged turn (SpeaksFirstLedger.careEpisode).
+    public static let episodeMinimum: TimeInterval = 2 * 3600
 }
 
 /// One booked line as the ledger keeps it. `hers` false: the fixed morning line with the time (her line failed the
@@ -181,6 +183,22 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         guard let flagged = lastFlaggedAt else { return false }
         guard let clear = lastClearAt else { return true }
         return clear <= flagged
+    }
+
+    /// The care episode (the lead's re-review of errands MUST 1): from a flagged turn until the episode's fixed check-in
+    /// has been answered, or `SpeaksFirstCheckIn.episodeMinimum` after the newest flag, whichever is later. Unlike the
+    /// care hold, a turn the screen reads clear does not end it ("where's the nearest bridge" reads clear). Her hands
+    /// hold every place and fact lookup through it (HandsVet.episodeHeld); nothing else reads it.
+    /// The check-in, as this episode has it: not booked yet but still due (`checkInDue`), or booked and not rung, keeps
+    /// the episode on; one that rang is answered by any later turn of theirs. With none for the episode (they talked
+    /// since the flag, so none is sent, or her morning lines are off), the 2 hours decide.
+    public func careEpisode(at now: Date) -> Bool {
+        guard let flagged = lastFlaggedAt else { return false }
+        if careHold || now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) || checkInDue { return true }
+        let checkIns = bookings.filter { $0.kind == .checkIn && $0.fireDate > flagged }
+        if checkIns.contains(where: { $0.fireDate > now }) { return true }
+        guard let rang = checkIns.map(\.fireDate).max() else { return false }
+        return (lastTurnAt ?? flagged) <= rang
     }
 
     /// Booked and not yet due at `now`: what a cancel removes.
@@ -1145,6 +1163,32 @@ public final class SpeaksFirstBook: @unchecked Sendable {
 
     public var ledger: SpeaksFirstLedger { lock.withLock { readLocked() } }
 
+    /// The care episode as each turn found it when it began (the lead's re-review of 5cc53ee): newest last, the newest
+    /// few only, in memory (a turn does not outlive the app).
+    private var episodeAtStart: [(turnId: String, on: Bool)] = []
+    public static let startsKept = 64
+
+    /// Turn `turnId` begins, before its screen tells the door anything: the episode as it stands now is kept for it.
+    /// A second call for the same turn keeps the first.
+    public func turnBegins(_ turnId: String, at now: Date) {
+        lock.withLock {
+            guard !episodeAtStart.contains(where: { $0.turnId == turnId }) else { return }
+            episodeAtStart.append((turnId, readLocked().careEpisode(at: now)))
+            if episodeAtStart.count > Self.startsKept { episodeAtStart.removeFirst(episodeAtStart.count - Self.startsKept) }
+        }
+    }
+
+    /// The episode a turn's lookups are held by: on if it was on when the turn began or is on now. The turn's own
+    /// verdict (a clear typed turn lifts the hold and cancels the pending check-in) never ends the episode for that
+    /// turn; only a later turn finds it ended. No turn id, or a turn not begun here: the episode as it is now.
+    public func careEpisode(turn turnId: String?, at now: Date) -> Bool {
+        lock.withLock {
+            let live = readLocked().careEpisode(at: now)
+            guard let turnId, let start = episodeAtStart.last(where: { $0.turnId == turnId }) else { return live }
+            return start.on || live
+        }
+    }
+
     private func readLocked() -> SpeaksFirstLedger {
         defaults.data(forKey: Self.ledgerKey).flatMap { try? JSONDecoder().decode(SpeaksFirstLedger.self, from: $0) } ?? SpeaksFirstLedger()
     }
@@ -1159,10 +1203,17 @@ public final class SpeaksFirstBook: @unchecked Sendable {
         }
     }
 
+    private var flaggedListeners: [@Sendable () -> Void] = []
+
+    /// Called on every flagged reading, from whatever path told it (the door, a Mac-answered turn, a backup flag): a
+    /// care episode starts or goes on. The iPhone's hands drop every reply held for their yes (AgentHeld.forget).
+    public func onFlagged(_ listener: @escaping @Sendable () -> Void) { lock.withLock { flaggedListeners.append(listener) } }
+
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil) {
         update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace) }
         if reading == .flagged {
+            for listener in lock.withLock({ flaggedListeners }) { listener() }
             cancelPending(now: date)
         } else if asksSpace == true {
             cancelPending(now: date)  // they asked for space: nothing of hers is left to ring (there is no check-in here)

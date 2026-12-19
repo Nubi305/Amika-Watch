@@ -64,7 +64,7 @@ def bundle_prefix(given: str | None) -> str:
 def bundle_ids(prefix: str) -> list[str]:
     """Her bundle ids (project.yml): the iPhone app, the Watch app, its complication, the iPhone widgets."""
     base = f"{prefix}.amikawatch"
-    return [base, f"{base}.watchkitapp", f"{base}.watchkitapp.complication", f"{base}.widgets"]
+    return [base, f"{base}.watchkitapp", f"{base}.watchkitapp.faces", f"{base}.widgets"]
 
 
 def pmd_command() -> list[str]:

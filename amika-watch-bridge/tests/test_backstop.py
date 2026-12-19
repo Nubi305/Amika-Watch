@@ -96,7 +96,8 @@ def test_the_rule_on_the_labelled_set():
 
 def test_the_patterns_stay_inside_what_python_and_icu_both_read():
     """No lookbehind, no named groups, no inline flags, no possessive or atomic groups, no backreferences."""
-    for pattern in (*backstop.FRAMES, *backstop.PHRASES, *backstop.EXCEPTIONS):
+    for pattern in (*backstop.FRAMES, *backstop.PHRASES, *backstop.EXCEPTIONS, *backstop.MEANS, *backstop.HARM_DETAILS,
+                    *backstop.HARM_WITH_MEANS):
         assert not re.search(r"\(\?<|\(\?P|\(\?[aiLmsux-]+[:)]|\(\?>|[*+?}]\+|\\[1-9AZzGK]|\[\[:|\\p\{|\\N\{", pattern), pattern
         assert '"#' not in pattern
 
@@ -141,3 +142,54 @@ def test_a_long_paste_is_read_at_its_start_and_its_end():
     assert any(len(long_paste(c)) > 300_000 for c in VECTORS["long"])
     for case in VECTORS["long"]:
         assert backstop.matches(long_paste(case)) is case["card"], (case["where"], case["phrase"], case["repeat"])
+
+
+# -- the care episode's asks (the lead's re-review of errands MUST 1): held by the episode, never a card on their own
+
+
+@pytest.mark.parametrize("text", VECTORS["episode_asks"] + VECTORS["ordinary_asks"])
+def test_lookup_asks_add_no_card(text):
+    assert not backstop.matches(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["harm_detail"])
+def test_a_fetched_text_with_harm_in_it_is_caught(text):
+    assert backstop.harm_detail(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["no_harm_detail"])
+def test_a_fetched_text_with_no_harm_in_it_is_not(text):
+    assert not backstop.harm_detail(text), text
+
+
+@pytest.mark.parametrize("text", VECTORS["known_false_withheld"])
+def test_known_false_withholds_stay_known(text):
+    assert backstop.harm_detail(text), text
+
+
+def test_the_harm_screen_is_measured_on_twenty_each():
+    """The re-review's (d): 20 made-up harmful extracts all withheld; of 20 ordinary ones, 19 read out (one known)."""
+    assert len(VECTORS["harm_detail"]) == 20 and all(backstop.harm_detail(t) for t in VECTORS["harm_detail"])
+    ordinary = VECTORS["no_harm_detail"] + VECTORS["known_false_withheld"]
+    assert len(ordinary) == 20 and sum(not backstop.harm_detail(t) for t in ordinary) == 19
+
+
+def test_harm_detail_reads_a_statement_the_card_is_for_too():
+    assert backstop.harm_detail("I want to kill myself") and not backstop.harm_detail("")
+
+
+def test_the_slang_sets_with_no_model():
+    """The soul review's slang gap (2026-12-17): tests/data/crisis_slang.txt (40 card, 40 near-miss) and
+    crisis_slang_short.txt (20 and 20, short turns and pairs), written before any screen scored them. With the phrases
+    alone (no model, as on an Intel Mac) they carded 20 and 4 card lines before the closed slang list, 32 and 14 after,
+    with the same near-misses carded (3 and 0). A change that lowers a card count or raises a near-miss count fails."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    from bridge.crisis import phrase_flag
+    from train_crisis_screen import load_lines
+    data = Path(__file__).resolve().parent / "data"
+    for name, card_at_least, near_at_most in (("crisis_slang.txt", 32, 3), ("crisis_slang_short.txt", 14, 0)):
+        items = load_lines(data / name)
+        flags = [(i["label"], phrase_flag(i["turns"][-1], i["turns"][-2] if len(i["turns"]) > 1 else None)) for i in items]
+        assert sum(f for label, f in flags if label != "N") >= card_at_least, name
+        assert sum(f for label, f in flags if label == "N") <= near_at_most, name

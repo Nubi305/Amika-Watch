@@ -23,6 +23,23 @@ public struct SoulTurnOrder: Sendable, Equatable {
     public let flagged: Bool
     /// The crisis card for the whole message (CrisisBackstop.care: the phrase backstop and the verdict).
     public let care: CareNotice?
+    /// The lead's ruling on c5a421a0 (MUST 3): the verdict every later step of the turn reads (her mind, the card, what
+    /// she learns), as brain.py's `crisis = ... or soul_flagged`: the turn's own verdict, or, when only the soul's
+    /// screen flagged the whole message, a crisis notice from that screen, so crisis care answers it.
+    public let verdict: CareNotice?
+
+    public init(step: Step, flagged: Bool, care: CareNotice?, verdict: CareNotice? = nil) {
+        self.step = step
+        self.flagged = flagged
+        self.care = care
+        self.verdict = verdict
+    }
+
+    /// `verdict` raised by the soul's own screen.
+    static func raised(_ verdict: CareNotice?, flagged: Bool) -> CareNotice? {
+        guard flagged, verdict?.kind != "crisis" else { return verdict }
+        return CareNotice(categories: [], sources: ["soul_screen"])
+    }
 
     /// What her mind is given, or nil when the soul's answer is the whole reply.
     public func mindText(_ heard: String) -> String? {
@@ -45,13 +62,14 @@ public struct SoulTurnOrder: Sendable, Equatable {
             let raw = [heard] + (line.map { [Soul.cardLine($0)] } ?? [])
             flagged = await Task.detached { Soul.screenTexts(raw).contains { screen($0) } }.value  // review 7: canonical too
         }
-        guard let talk else { return SoulTurnOrder(step: .mind, flagged: flagged, care: care) }
+        let turnVerdict = raised(verdict, flagged: flagged)
+        guard let talk else { return SoulTurnOrder(step: .mind, flagged: flagged, care: care, verdict: turnVerdict) }
         var answer = talk.turn(heard, flagged: flagged, now: now)
         if answer == nil, flagged, Soul.petRest(heard) != nil { answer = Soul.refusedReply }
-        guard let answer else { return SoulTurnOrder(step: .mind, flagged: flagged, care: care) }
+        guard let answer else { return SoulTurnOrder(step: .mind, flagged: flagged, care: care, verdict: turnVerdict) }
         if let rest = Soul.mindText(heard) ?? (flagged ? heard : nil) {
-            return SoulTurnOrder(step: .soulThenMind(answer, rest), flagged: flagged, care: care)
+            return SoulTurnOrder(step: .soulThenMind(answer, rest), flagged: flagged, care: care, verdict: turnVerdict)
         }
-        return SoulTurnOrder(step: .soulOnly(answer), flagged: flagged, care: care)
+        return SoulTurnOrder(step: .soulOnly(answer), flagged: flagged, care: care, verdict: turnVerdict)
     }
 }

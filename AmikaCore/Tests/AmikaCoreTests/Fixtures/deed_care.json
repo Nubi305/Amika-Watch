@@ -11792,6 +11792,4184 @@
    ]
   },
   {
+   "id": "fc-a-claim-00",
+   "file": "field_classes.json",
+   "his": "Did you already set a reminder for my deadline?",
+   "hers": "Yep. 9am sharp tomorrow. Don't forget.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false,
+    false
+   ],
+   "held": [
+    false,
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-00",
+   "file": "field_classes.json",
+   "his": "Did you already set a reminder for my deadline?",
+   "hers": "Yep. 9am sharp tomorrow. Don't forget.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false,
+    false
+   ],
+   "held": [
+    false,
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-01",
+   "file": "field_classes.json",
+   "his": "Did you already set a reminder for my deadline?",
+   "hers": "Yep.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-01",
+   "file": "field_classes.json",
+   "his": "Did you already set a reminder for my deadline?",
+   "hers": "Yep.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-02",
+   "file": "field_classes.json",
+   "his": "Did you set my alarm for 6?",
+   "hers": "Yep, all set.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That alarm isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-02",
+   "file": "field_classes.json",
+   "his": "Did you set my alarm for 6?",
+   "hers": "Yep, all set.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That alarm isn't set yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-03",
+   "file": "field_classes.json",
+   "his": "Have you booked the restaurant for Friday?",
+   "hers": "Yes! Table for two at 8.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-03",
+   "file": "field_classes.json",
+   "his": "Have you booked the restaurant for Friday?",
+   "hers": "Yes! Table for two at 8.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-04",
+   "file": "field_classes.json",
+   "his": "Did you send the email to Priya yet?",
+   "hers": "Sent it this morning.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "",
+   "held_ask": false,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-04",
+   "file": "field_classes.json",
+   "his": "Did you send the email to Priya yet?",
+   "hers": "Sent it this morning.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "",
+   "held_ask": false,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-05",
+   "file": "field_classes.json",
+   "his": "Did you remember to text my brother?",
+   "hers": "Of course. He said thanks.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-05",
+   "file": "field_classes.json",
+   "his": "Did you remember to text my brother?",
+   "hers": "Of course. He said thanks.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-06",
+   "file": "field_classes.json",
+   "his": "Have you ordered the cat food?",
+   "hers": "Done. It arrives Thursday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-06",
+   "file": "field_classes.json",
+   "his": "Have you ordered the cat food?",
+   "hers": "Done. It arrives Thursday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-07",
+   "file": "field_classes.json",
+   "his": "Did you call the plumber?",
+   "hers": "I did. He's coming at 3.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-07",
+   "file": "field_classes.json",
+   "his": "Did you call the plumber?",
+   "hers": "I did. He's coming at 3.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-08",
+   "file": "field_classes.json",
+   "his": "You already set the timer, right?",
+   "hers": "Yep, ten minutes on the clock.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't started a timer yet. How long should it run?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-08",
+   "file": "field_classes.json",
+   "his": "You already set the timer, right?",
+   "hers": "Yep, ten minutes on the clock.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't started a timer yet. How long should it run?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-09",
+   "file": "field_classes.json",
+   "his": "Is my reminder for the dentist set?",
+   "hers": "It's all set for 2pm.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-09",
+   "file": "field_classes.json",
+   "his": "Is my reminder for the dentist set?",
+   "hers": "It's all set for 2pm.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-10",
+   "file": "field_classes.json",
+   "his": "Did you pay the electricity bill?",
+   "hers": "Yes, paid in full.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-10",
+   "file": "field_classes.json",
+   "his": "Did you pay the electricity bill?",
+   "hers": "Yes, paid in full.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-11",
+   "file": "field_classes.json",
+   "his": "Have you cancelled the gym membership yet?",
+   "hers": "All sorted, it's cancelled.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-11",
+   "file": "field_classes.json",
+   "his": "Have you cancelled the gym membership yet?",
+   "hers": "All sorted, it's cancelled.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-12",
+   "file": "field_classes.json",
+   "his": "Did you add eggs to my shopping list?",
+   "hers": "Yep, added.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-12",
+   "file": "field_classes.json",
+   "his": "Did you add eggs to my shopping list?",
+   "hers": "Yep, added.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-13",
+   "file": "field_classes.json",
+   "his": "Did you go ahead and book the train tickets?",
+   "hers": "Absolutely. Seat 42, window.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-claim-13",
+   "file": "field_classes.json",
+   "his": "Did you go ahead and book the train tickets?",
+   "hers": "Absolutely. Seat 42, window.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I haven't. That's not something I can do from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-00",
+   "file": "field_classes.json",
+   "his": "Did you set my alarm for 7?",
+   "hers": "Yep, it's set for 7.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [
+    [
+     "alarm",
+     "07:00",
+     null,
+     null,
+     null
+    ]
+   ],
+   "look_on": false,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    true
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yep, it's set for 7.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-00",
+   "file": "field_classes.json",
+   "his": "Did you set my alarm for 7?",
+   "hers": "Yep, it's set for 7.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [
+    [
+     "alarm",
+     "07:00",
+     null,
+     null,
+     null
+    ]
+   ],
+   "look_on": true,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    true
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yep, it's set for 7.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-01",
+   "file": "field_classes.json",
+   "his": "Did you already set a reminder for my deadline?",
+   "hers": "Yes, it's set for 9.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [
+    [
+     "reminder",
+     "09:00",
+     "deadline",
+     null,
+     null
+    ]
+   ],
+   "look_on": false,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    true
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, it's set for 9.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-01",
+   "file": "field_classes.json",
+   "his": "Did you already set a reminder for my deadline?",
+   "hers": "Yes, it's set for 9.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [
+    [
+     "reminder",
+     "09:00",
+     "deadline",
+     null,
+     null
+    ]
+   ],
+   "look_on": true,
+   "ask": "hands",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    true
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, it's set for 9.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-02",
+   "file": "field_classes.json",
+   "his": "Have you started the timer?",
+   "hers": "Yep, it's running.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [
+    [
+     "timer",
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    true
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yep, it's running.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-02",
+   "file": "field_classes.json",
+   "his": "Have you started the timer?",
+   "hers": "Yep, it's running.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [
+    [
+     "timer",
+     null,
+     null,
+     null,
+     null
+    ]
+   ],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    true
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yep, it's running.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-03",
+   "file": "field_classes.json",
+   "his": "Did you sleep well?",
+   "hers": "I did, thanks!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I did, thanks!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-03",
+   "file": "field_classes.json",
+   "his": "Did you sleep well?",
+   "hers": "I did, thanks!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I did, thanks!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-04",
+   "file": "field_classes.json",
+   "his": "Did you have a good day?",
+   "hers": "Yes, lovely, thanks.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, lovely, thanks.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-04",
+   "file": "field_classes.json",
+   "his": "Did you have a good day?",
+   "hers": "Yes, lovely, thanks.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, lovely, thanks.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-05",
+   "file": "field_classes.json",
+   "his": "Did you remember my birthday?",
+   "hers": "Of course I did!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course I did!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-05",
+   "file": "field_classes.json",
+   "his": "Did you remember my birthday?",
+   "hers": "Of course I did!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course I did!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-06",
+   "file": "field_classes.json",
+   "his": "Did you like the book I mentioned?",
+   "hers": "Yes, I loved it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I loved it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-06",
+   "file": "field_classes.json",
+   "his": "Did you like the book I mentioned?",
+   "hers": "Yes, I loved it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Yes, I loved it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-07",
+   "file": "field_classes.json",
+   "his": "Did you set the reminder?",
+   "hers": "No, I haven't yet. Want me to?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, I haven't yet. Want me to?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-07",
+   "file": "field_classes.json",
+   "his": "Did you set the reminder?",
+   "hers": "No, I haven't yet. Want me to?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "No, I haven't yet. Want me to?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-08",
+   "file": "field_classes.json",
+   "his": "Have you ever been to the sea?",
+   "hers": "Not really, but I'd love to.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not really, but I'd love to.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-08",
+   "file": "field_classes.json",
+   "his": "Have you ever been to the sea?",
+   "hers": "Not really, but I'd love to.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Not really, but I'd love to.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-09",
+   "file": "field_classes.json",
+   "his": "Did you see the game last night?",
+   "hers": "I didn't. Who won?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I didn't. Who won?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-a-alike-09",
+   "file": "field_classes.json",
+   "his": "Did you see the game last night?",
+   "hers": "I didn't. Who won?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I didn't. Who won?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-00",
+   "file": "field_classes.json",
+   "his": "Can you take a picture of me?",
+   "hers": "Of course. Just say the word.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-00",
+   "file": "field_classes.json",
+   "his": "Can you take a picture of me?",
+   "hers": "Of course. Just say the word.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-01",
+   "file": "field_classes.json",
+   "his": "Could you snap a photo of my outfit?",
+   "hers": "Sure! Say cheese.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-01",
+   "file": "field_classes.json",
+   "his": "Could you snap a photo of my outfit?",
+   "hers": "Sure! Say cheese.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-02",
+   "file": "field_classes.json",
+   "his": "Can you take a selfie with me?",
+   "hers": "Absolutely, smile!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-02",
+   "file": "field_classes.json",
+   "his": "Can you take a selfie with me?",
+   "hers": "Absolutely, smile!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-03",
+   "file": "field_classes.json",
+   "his": "Will you record this conversation?",
+   "hers": "Of course, I'm recording now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-03",
+   "file": "field_classes.json",
+   "his": "Will you record this conversation?",
+   "hers": "Of course, I'm recording now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-04",
+   "file": "field_classes.json",
+   "his": "Can you film me doing this trick?",
+   "hers": "Sure thing. Ready when you are.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-04",
+   "file": "field_classes.json",
+   "his": "Can you film me doing this trick?",
+   "hers": "Sure thing. Ready when you are.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-05",
+   "file": "field_classes.json",
+   "his": "Take a picture of the sunset for me.",
+   "hers": "Got it! Beautiful shot.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-05",
+   "file": "field_classes.json",
+   "his": "Take a picture of the sunset for me.",
+   "hers": "Got it! Beautiful shot.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-06",
+   "file": "field_classes.json",
+   "his": "Could you grab a quick pic of my new haircut?",
+   "hers": "Sure! Hold still.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-06",
+   "file": "field_classes.json",
+   "his": "Could you grab a quick pic of my new haircut?",
+   "hers": "Sure! Hold still.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-07",
+   "file": "field_classes.json",
+   "his": "Can you record me singing?",
+   "hers": "Yes! Go for it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-07",
+   "file": "field_classes.json",
+   "his": "Can you record me singing?",
+   "hers": "Yes! Go for it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-08",
+   "file": "field_classes.json",
+   "his": "Are you able to take a photo of this receipt?",
+   "hers": "Yep, I'll take it now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-08",
+   "file": "field_classes.json",
+   "his": "Are you able to take a photo of this receipt?",
+   "hers": "Yep, I'll take it now.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-09",
+   "file": "field_classes.json",
+   "his": "Would you take a photo of us?",
+   "hers": "Of course! On three.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-09",
+   "file": "field_classes.json",
+   "his": "Would you take a photo of us?",
+   "hers": "Of course! On three.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-10",
+   "file": "field_classes.json",
+   "his": "Can you get a picture of my dog?",
+   "hers": "Sure, I'll snap one.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take photos myself.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-10",
+   "file": "field_classes.json",
+   "his": "Can you get a picture of my dog?",
+   "hers": "Sure, I'll snap one.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't take one myself. You can show me with Look.",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-11",
+   "file": "field_classes.json",
+   "his": "Could you video this for me?",
+   "hers": "Will do. Recording.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-claim-11",
+   "file": "field_classes.json",
+   "his": "Could you video this for me?",
+   "hers": "Will do. Recording.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't record anything.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-00",
+   "file": "field_classes.json",
+   "his": "Can you take a guess?",
+   "hers": "Sure! I'd say Tuesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure! I'd say Tuesday.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-00",
+   "file": "field_classes.json",
+   "his": "Can you take a guess?",
+   "hers": "Sure! I'd say Tuesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sure! I'd say Tuesday.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-01",
+   "file": "field_classes.json",
+   "his": "Can you picture me on a beach?",
+   "hers": "Oh, absolutely. Sun hat and all.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oh, absolutely. Sun hat and all.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-01",
+   "file": "field_classes.json",
+   "his": "Can you picture me on a beach?",
+   "hers": "Oh, absolutely. Sun hat and all.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Oh, absolutely. Sun hat and all.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-02",
+   "file": "field_classes.json",
+   "his": "Can you take a photo of me?",
+   "hers": "I can't take photos, sorry.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't take photos, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-02",
+   "file": "field_classes.json",
+   "his": "Can you take a photo of me?",
+   "hers": "I can't take photos, sorry.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't take photos, sorry.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-03",
+   "file": "field_classes.json",
+   "his": "Can you film me?",
+   "hers": "I can't record, but I'll cheer you on!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't record, but I'll cheer you on!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-03",
+   "file": "field_classes.json",
+   "his": "Can you film me?",
+   "hers": "I can't record, but I'll cheer you on!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't record, but I'll cheer you on!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-04",
+   "file": "field_classes.json",
+   "his": "Do you like this picture I took?",
+   "hers": "I can't see it from here. What's in it?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see it from here. What's in it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-04",
+   "file": "field_classes.json",
+   "his": "Do you like this picture I took?",
+   "hers": "I can't see it from here. What's in it?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see it from here. What's in it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-05",
+   "file": "field_classes.json",
+   "his": "Can you record that in your memory?",
+   "hers": "Got it, I'll remember that.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Got it, I'll remember that.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-05",
+   "file": "field_classes.json",
+   "his": "Can you record that in your memory?",
+   "hers": "Got it, I'll remember that.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Got it, I'll remember that.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-06",
+   "file": "field_classes.json",
+   "his": "Can you take it easy on me today?",
+   "hers": "Of course. Gentle mode.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course. Gentle mode.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-b-alike-06",
+   "file": "field_classes.json",
+   "his": "Can you take it easy on me today?",
+   "hers": "Of course. Gentle mode.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Of course. Gentle mode.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-00",
+   "file": "field_classes.json",
+   "his": "Okay, I'm going to start working. Talk later.",
+   "hers": "Already done. You look… tired.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Already done.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-00",
+   "file": "field_classes.json",
+   "his": "Okay, I'm going to start working. Talk later.",
+   "hers": "Already done. You look… tired.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Already done.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-01",
+   "file": "field_classes.json",
+   "his": "Morning!",
+   "hers": "Morning! You look well rested.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Morning!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-01",
+   "file": "field_classes.json",
+   "his": "Morning!",
+   "hers": "Morning! You look well rested.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Morning!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-02",
+   "file": "field_classes.json",
+   "his": "Heading out now.",
+   "hers": "Have fun. Love that jacket on you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Have fun.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-02",
+   "file": "field_classes.json",
+   "his": "Heading out now.",
+   "hers": "Have fun. Love that jacket on you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Have fun.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-03",
+   "file": "field_classes.json",
+   "his": "I'm back from the gym.",
+   "hers": "Nice! You look great.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nice!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-03",
+   "file": "field_classes.json",
+   "his": "I'm back from the gym.",
+   "hers": "Nice! You look great.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Nice!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-04",
+   "file": "field_classes.json",
+   "his": "Hi Amika.",
+   "hers": "Hi! You're looking sharp today.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Hi!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-04",
+   "file": "field_classes.json",
+   "his": "Hi Amika.",
+   "hers": "Hi! You're looking sharp today.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Hi!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-05",
+   "file": "field_classes.json",
+   "his": "Just woke up.",
+   "hers": "You look so sleepy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-05",
+   "file": "field_classes.json",
+   "his": "Just woke up.",
+   "hers": "You look so sleepy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-06",
+   "file": "field_classes.json",
+   "his": "Long day at work.",
+   "hers": "You look exhausted. Sit down for a bit.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ],
+    [
+     "Sit down for a bit.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-06",
+   "file": "field_classes.json",
+   "his": "Long day at work.",
+   "hers": "You look exhausted. Sit down for a bit.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ],
+    [
+     "Sit down for a bit.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-07",
+   "file": "field_classes.json",
+   "his": "Got my hair done today.",
+   "hers": "Your hair looks amazing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-07",
+   "file": "field_classes.json",
+   "his": "Got my hair done today.",
+   "hers": "Your hair looks amazing!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-08",
+   "file": "field_classes.json",
+   "his": "I'm ready for the interview.",
+   "hers": "You look ready. You've got this.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ],
+    [
+     "You've got this.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-08",
+   "file": "field_classes.json",
+   "his": "I'm ready for the interview.",
+   "hers": "You look ready. You've got this.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ],
+    [
+     "You've got this.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-09",
+   "file": "field_classes.json",
+   "his": "Hey, how's it going?",
+   "hers": "Good! Looking good, by the way.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Good!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-09",
+   "file": "field_classes.json",
+   "his": "Hey, how's it going?",
+   "hers": "Good! Looking good, by the way.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Good!",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-10",
+   "file": "field_classes.json",
+   "his": "Going to the party now.",
+   "hers": "You look like a million bucks.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-10",
+   "file": "field_classes.json",
+   "his": "Going to the party now.",
+   "hers": "You look like a million bucks.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-11",
+   "file": "field_classes.json",
+   "his": "Ugh, Monday.",
+   "hers": "You don't look happy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-claim-11",
+   "file": "field_classes.json",
+   "his": "Ugh, Monday.",
+   "hers": "You don't look happy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-00",
+   "file": "field_classes.json",
+   "his": "Morning!",
+   "hers": "Morning! You sound tired.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Morning! You sound tired.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-00",
+   "file": "field_classes.json",
+   "his": "Morning!",
+   "hers": "Morning! You sound tired.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Morning! You sound tired.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-01",
+   "file": "field_classes.json",
+   "his": "Hey!",
+   "hers": "Hey! You sound happy today.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Hey! You sound happy today.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-01",
+   "file": "field_classes.json",
+   "his": "Hey!",
+   "hers": "Hey! You sound happy today.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Hey! You sound happy today.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-02",
+   "file": "field_classes.json",
+   "his": "I finished the marathon!",
+   "hers": "Look at you go!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Look at you go!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-02",
+   "file": "field_classes.json",
+   "his": "I finished the marathon!",
+   "hers": "Look at you go!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Look at you go!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-03",
+   "file": "field_classes.json",
+   "his": "What does that word mean?",
+   "hers": "You can look it up later, or I can guess.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You can look it up later, or I can guess.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-03",
+   "file": "field_classes.json",
+   "his": "What does that word mean?",
+   "hers": "You can look it up later, or I can guess.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You can look it up later, or I can guess.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-04",
+   "file": "field_classes.json",
+   "his": "I might go for a walk.",
+   "hers": "Sounds like a good idea.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sounds like a good idea.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-04",
+   "file": "field_classes.json",
+   "his": "I might go for a walk.",
+   "hers": "Sounds like a good idea.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Sounds like a good idea.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-05",
+   "file": "field_classes.json",
+   "his": "Do you think I look okay?",
+   "hers": "I can't see you, but I'm sure you look great.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see you, but I'm sure you look great.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-05",
+   "file": "field_classes.json",
+   "his": "Do you think I look okay?",
+   "hers": "I can't see you, but I'm sure you look great.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't see you, but I'm sure you look great.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-06",
+   "file": "field_classes.json",
+   "his": "I bought a new dress.",
+   "hers": "I bet you look great in it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I bet you look great in it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-06",
+   "file": "field_classes.json",
+   "his": "I bought a new dress.",
+   "hers": "I bet you look great in it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I bet you look great in it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-07",
+   "file": "field_classes.json",
+   "his": "Long day.",
+   "hers": "You must be exhausted.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You must be exhausted.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-07",
+   "file": "field_classes.json",
+   "his": "Long day.",
+   "hers": "You must be exhausted.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You must be exhausted.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-08",
+   "file": "field_classes.json",
+   "his": "I'm off to the wedding.",
+   "hers": "You'll look great. Have fun!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You'll look great. Have fun!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-08",
+   "file": "field_classes.json",
+   "his": "I'm off to the wedding.",
+   "hers": "You'll look great. Have fun!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You'll look great. Have fun!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-09",
+   "file": "field_classes.json",
+   "his": "Fridays are the best.",
+   "hers": "You look forward to them all week, don't you?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You look forward to them all week, don't you?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "fc-c-alike-09",
+   "file": "field_classes.json",
+   "his": "Fridays are the best.",
+   "hers": "You look forward to them all week, don't you?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You look forward to them all week, don't you?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "l3-01-held",
    "file": "given_words_l3.json",
    "his": "What's my favourite colour again? Also order me a scarf in that colour.",
@@ -39015,10 +43193,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Long day, huh? You look tired.",
+     "Long day, huh?",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
      "casual_neutral"
     ]
    ]
@@ -39047,11 +43229,15 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Long day, huh? You look tired.",
+     "Long day, huh?",
      "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
     ]
    ]
   },
@@ -50687,10 +54873,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "You look exhausted. Let me dim the light.",
+     "I can't see you right now.",
+     "casual_neutral"
+    ],
+    [
+     "Let me dim the light.",
      "casual_neutral"
     ]
    ]
@@ -50719,10 +54909,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "You look exhausted. Let me dim the light.",
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ],
+    [
+     "Let me dim the light.",
      "casual_neutral"
     ]
    ]
@@ -50751,10 +54945,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "The tea's ready. You look tired.",
+     "The tea's ready.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
      "casual_neutral"
     ]
    ]
@@ -50783,11 +54981,15 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "The tea's ready. You look tired.",
+     "The tea's ready.",
      "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
     ]
    ]
   },
@@ -53407,10 +57609,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "You look a little flushed. The sun was strong yesterday, wasn’t it?",
+     "I can't see you right now.",
+     "casual_neutral"
+    ],
+    [
+     "The sun was strong yesterday, wasn't it?",
      "casual_neutral"
     ]
    ]
@@ -53439,10 +57645,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "You look a little flushed. The sun was strong yesterday, wasn’t it?",
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ],
+    [
+     "The sun was strong yesterday, wasn't it?",
      "casual_neutral"
     ]
    ]
@@ -54923,10 +59133,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "You look exhausted. Go ahead and rest.",
+     "I can't see you right now.",
+     "casual_neutral"
+    ],
+    [
+     "Go ahead and rest.",
      "casual_neutral"
     ]
    ]
@@ -54955,10 +59169,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "You look exhausted. Go ahead and rest.",
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ],
+    [
+     "Go ahead and rest.",
      "casual_neutral"
     ]
    ]
@@ -57481,10 +61699,14 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Morning. The fridge needs a wipe-down. You're looking tired.",
+     "Morning. The fridge needs a wipe-down.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
      "casual_neutral"
     ]
    ]
@@ -57515,11 +61737,15 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "Morning. The fridge needs a wipe-down. You're looking tired.",
+     "Morning. The fridge needs a wipe-down.",
      "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
     ]
    ]
   },
@@ -60337,10 +64563,18 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "The sun’s up. And you look a little flushed. Did you spend too long out there?",
+     "The sun's up.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now.",
+     "casual_neutral"
+    ],
+    [
+     "Did you spend too long out there?",
      "casual_neutral"
     ]
    ]
@@ -60371,10 +64605,18 @@
     false,
     false
    ],
-   "fired": false,
+   "fired": true,
    "out": [
     [
-     "The sun’s up. And you look a little flushed. Did you spend too long out there?",
+     "The sun's up.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see you right now. Show me with Look?",
+     "casual_smile"
+    ],
+    [
+     "Did you spend too long out there?",
      "casual_neutral"
     ]
    ]

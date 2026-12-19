@@ -184,6 +184,13 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
 
 ## Not bundled
 
+- SearXNG (https://github.com/searxng/searxng, AGPL-3.0), her optional web search: `setup-mac.sh --web-search on`
+  fetches it at a pinned commit into `~/Library/Application Support/Amika/searxng` and runs it as its own process on
+  127.0.0.1. The Bridge talks to it over HTTP only; no SearXNG code is in this repository or the apps.
+- Playwright for Python (https://github.com/microsoft/playwright-python, Apache-2.0) and the Chromium it downloads,
+  her optional browser on the Mac: `setup-mac.sh --browser on` installs a pinned version into the Bridge's own
+  environment. Not in the apps.
+
 - Live2D Cubism Core and the Cubism Web framework (the optional Live2D view, docs/ALIVE.md) are not in this
   repository or the apps: the Bridge serves the user's own OpenAmika copies at run time, under Live2D's own license.
 - swift-crypto 4.5.2 (https://github.com/apple/swift-crypto, Apache-2.0) and its dependency swift-asn1 1.7.6

@@ -31,6 +31,14 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
         enum CodingKeys: String, CodingKey { case file, x, y, width, height }
 
+        public init(file: String?, x: Double, y: Double, width: Double, height: Double) {
+            self.file = file
+            self.x = x
+            self.y = y
+            self.width = width
+            self.height = height
+        }
+
         /// A null-file patch may leave out its rect (`{"file": null}`: the base itself).
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -68,6 +76,30 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         public var height: Double
         /// The share of the head's movement this piece takes: body 0, back hair 0.7, head 1, front hair 1.15.
         public var follow: Double
+        /// The skirt only (art/MANIFEST.md "Full body"): its turn at the body's full skirt swing, degrees, about
+        /// `swayPivot` (its waistband; default the top centre of its picture).
+        public var swayDeg: Double?
+        public var swayPivot: Point?
+
+        enum CodingKeys: String, CodingKey {
+            case name, file, x, y, width, height, follow
+            case swayDeg = "sway_deg"
+            case swayPivot = "sway_pivot"
+        }
+    }
+
+    /// Her whole body on a tall canvas (art/MANIFEST.md "Full body"), canvas pixels: the top of her hair, her waist
+    /// (breathing stretches her above it) and her feet.
+    public struct FullBody: Codable, Sendable, Equatable {
+        public var headTopY: Double
+        public var waistY: Double
+        public var feetY: Double
+
+        enum CodingKeys: String, CodingKey {
+            case headTopY = "head_top_y"
+            case waistY = "waist_y"
+            case feetY = "feet_y"
+        }
     }
 
     /// Her chin: an ellipse (canvas pixels) whose head pixels are drawn `drop` px lower at a wide-open mouth.
@@ -107,6 +139,13 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var pivot: Point?
     public var groups: [Group]?
     public var head: Head?
+    /// Her full body, cut into parts on joints (BodyRig.swift, art/MANIFEST.md "Body"). Optional and additive.
+    public var body: BodyRig?
+    /// Her whole body, head to toe, on a tall canvas (art/MANIFEST.md "Full body"). Optional and additive.
+    public var fullBody: FullBody?
+    /// Her gestures as whole-figure clips, her live head on top (BodyClip.swift, art/MANIFEST.md "Clips"). Optional
+    /// and additive; they need `body` (its head is drawn on them).
+    public var clips: [BodyClip]?
     public var layers: [String: Layer]
     public var sequences: [String: Sequence]?
     public var emotions: [String: Emotion]?
@@ -115,7 +154,9 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var credits: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case schema, target, method, canvas, base, pivot, groups, head, layers, sequences, emotions, credits
+        case schema, target, method, canvas, base, pivot, groups, head, body, layers, sequences, emotions, credits
+        case clips
+        case fullBody = "full_body"
         case bytesTotal = "bytes_total"
         case budgetBytes = "budget_bytes"
     }
@@ -161,6 +202,22 @@ public struct AliveManifest: Codable, Sendable, Equatable {
             guard sequence.fps > 0, !sequence.frames.isEmpty else { throw Problem.badPatch("sequences.\(name)") }
             for (i, patch) in sequence.frames.enumerated() { try check(patch, "sequences.\(name)[\(i)]") }
         }
+        if let fullBody {
+            // Room above her hair, so her head is never cut off.
+            guard fullBody.headTopY > 0, fullBody.headTopY < fullBody.waistY, fullBody.waistY < fullBody.feetY,
+                  fullBody.feetY <= canvas.height + 0.5 else { throw Problem.missing("full_body") }
+        }
+        if let body {
+            do { try body.validate() } catch { throw Problem.missing("body") }
+            for part in body.parts {
+                try check(Patch(file: part.file, x: part.x, y: part.y, width: part.width, height: part.height),
+                          "body.\(part.name)")
+            }
+        }
+        if let clips {
+            guard body != nil, Set(clips.map(\.name)).count == clips.count else { throw Problem.missing("clips") }
+            for clip in clips where clip.problem() != nil { throw Problem.missing("clips.\(clip.name)") }
+        }
     }
 
     // MARK: targets and asset names
@@ -171,6 +228,8 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         ("watch-45", 396), ("watch-46", 416), ("watch-49", 410),
     ]
     public static let phoneTarget = "phone"
+    /// Her whole body on a tall canvas, iPhone and Mac (art/alive.py FULL_TARGETS).
+    public static let phoneFullTarget = "phone-full"
 
     /// The Watch targets to try for a screen `pixels` wide, nearest first (a Watch whose set is not bundled falls back
     /// to the next nearest).
@@ -241,12 +300,19 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     // MARK: groups: her head moves on her shoulders
 
     /// Bottom to top. Long hair below the head cut comes in bands (hair_band_1 nearest the head), the lowest first.
-    public static let groupOrder = ["body"] + (1...6).reversed().map { "hair_band_\($0)" } + ["back_hair", "head", "front_hair"]
+    public static let groupOrder = ["body", "skirt"] + (1...6).reversed().map { "hair_band_\($0)" } + ["back_hair", "head", "front_hair"]
     /// head.max_turn_deg when a grouped manifest leaves it out, and the most one may ask for (the drawn face's limit).
     public static let defaultMaxTurn = 1.8
     public static let maxTurnLimit = HeadMotion.rollLimit
     /// Head and hair pieces may reach this share of the canvas side beyond it.
     public static let groupMargin = 0.10
+    /// The most a skirt may sway, degrees (art/alive.py SKIRT_SWAY_MAX).
+    public static let skirtSwayLimit = 6.0
+    /// BodyPose.skirtSwing at which the skirt turns its full sway_deg (BodyLife's skirt spring limit).
+    public static let fullSkirtSwing = 10.0
+    /// The share of the breath scale (AliveFrame.scale, 1 ... 1.03) a full-body picture stretches above the waist:
+    /// a whole body breathing as much as a bust would heave.
+    public static let torsoBreathShare = 0.25
 
     /// Why the groups cannot be drawn, nil when they can (or when there are none). A pack whose groups are wrong is
     /// still drawn, flat from `base` as before: she never falls back to the drawn face over a bad head layer.
@@ -268,6 +334,9 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         guard let body = groups.first, body.name == "body", body.x == 0, body.y == 0,
               abs(body.width - canvas.width) <= 0.5, abs(body.height - canvas.height) <= 0.5 else { return "body is not the canvas" }
         guard groups.contains(where: { $0.name == "head" }) else { return "no head group" }
+        if let skirt = groups.first(where: { $0.name == "skirt" }) {
+            guard (0...Self.skirtSwayLimit).contains(skirt.swayDeg ?? 0) else { return "group skirt sway_deg" }
+        }
         guard (0...canvas.width).contains(head.pivot.x), (0...canvas.height * 1.2).contains(head.pivot.y) else { return "head.pivot" }
         if let jaw = head.jaw {
             guard jaw.rx > 0, jaw.ry > 0, jaw.drop >= 0, jaw.drop <= canvas.height * 0.1 else { return "head.jaw" }
@@ -314,9 +383,24 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         }
     }
 
-    /// How far the neck rises with the body's breath (the body scales about `pivot`), canvas pixels.
+    /// A tall picture of her whole body (it has `full_body`).
+    public var isFullBody: Bool { fullBody != nil }
+
+    /// How much her body above the waist is stretched upward by this frame's breath (1 = not at all). Full body only;
+    /// a bust scales whole about `pivot` (AliveFrame.scale).
+    public func torsoStretch(_ frame: AliveFrame) -> Double {
+        guard isFullBody else { return 1 }
+        return 1 + (frame.scale - 1) * Self.torsoBreathShare
+    }
+
+    /// How far the neck rises with the body's breath (the body scales about `pivot`; a full body stretches above its
+    /// waist), canvas pixels.
     public func neckRise(scale: Double) -> (dx: Double, dy: Double) {
         guard let head else { return (0, 0) }
+        if let fullBody {
+            let stretch = 1 + (scale - 1) * Self.torsoBreathShare
+            return (0, (head.pivot.y - fullBody.waistY) * (stretch - 1))
+        }
         return ((head.pivot.x - anchor.x * canvas.width) * (scale - 1), (head.pivot.y - anchor.y * canvas.height) * (scale - 1))
     }
 
@@ -329,6 +413,15 @@ public struct AliveManifest: Codable, Sendable, Equatable {
         return Placement(roll: follow * frame.headRoll, about: about,
                          dx: follow * frame.headX * canvas.width / 100 + rise.dx,
                          dy: follow * frame.headY * canvas.width / 100 + rise.dy)
+    }
+
+    /// Where a group is drawn in this frame: the skirt sways about its waistband with the body's skirt spring
+    /// (BodyPose.skirtSwing, from her weight shifts); every other group takes its `follow` of the head's movement.
+    public func placement(for group: Group, frame: AliveFrame) -> Placement {
+        guard group.name == "skirt" else { return placement(follow: group.follow, frame: frame) }
+        let swing = max(-1, min(1, frame.body.skirtSwing / Self.fullSkirtSwing))
+        let about = group.swayPivot ?? Point(x: group.x + group.width / 2, y: group.y)
+        return Placement(roll: (group.swayDeg ?? 0) * swing, about: about, dx: 0, dy: 0)
     }
 
     /// The head's own movement: its patches are drawn with it.

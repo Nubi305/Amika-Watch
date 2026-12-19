@@ -111,11 +111,13 @@ struct AliveArtSet {
     }
 
     /// The pack first (these targets best first, then any other target it keeps: the Watch keeps one), then the
-    /// catalog. nil: draw AmikaFace.
-    static func load(targets: [String]) -> AliveArtSet? {
+    /// catalog. nil: draw AmikaFace. A full-body target (tall, art/MANIFEST.md "Full body") is never the fallback
+    /// for a bust; `strict` tries only `targets`.
+    static func load(targets: [String], strict: Bool = false) -> AliveArtSet? {
         if let store = ArtPackFiles.store {
             let kept = (store.installed()?.targets.keys).map { Array($0).sorted() } ?? []
-            for target in targets + kept.filter({ !targets.contains($0) }) {
+            let others = strict ? [] : kept.filter { !targets.contains($0) && !AliveArt.fullBodyTargets.contains($0) }
+            for target in targets + others {
                 guard let manifest = store.manifest(target: target), let folder = store.folder(target: target) else { continue }
                 let set = AliveArtSet(manifest: manifest, source: .pack(folder))
                 if set.hasBase { return set }
@@ -156,14 +158,31 @@ final class AliveArtLibrary {
     static let shared = AliveArtLibrary()
 
     private(set) var art: AliveArtSet?
+    /// Her whole body (a "phone-full" set: iPhone and Mac), when the pack has one. The Watch keeps the bust.
+    private(set) var fullBody: AliveArtSet?
 
     private init() {
         art = AliveArtSet.load(targets: AliveArt.targets)
+        fullBody = Self.loadFullBody()
     }
 
     func reload() {
         AliveImageCache.clear()
+        AliveClipCache.clear()
         art = AliveArtSet.load(targets: AliveArt.targets)
+        fullBody = Self.loadFullBody()
+    }
+
+    private static func loadFullBody() -> AliveArtSet? {
+        #if os(watchOS)
+        return nil
+        #else
+        guard let set = AliveArtSet.load(targets: AliveArt.fullBodyTargets, strict: true), set.manifest.isFullBody else {
+            return nil
+        }
+        FullBodySwitch.turnOnOnceForArt()
+        return set
+        #endif
     }
 }
 
@@ -245,16 +264,20 @@ struct AliveComposite: View {
         let canvas = CGSize(width: size, height: height)
         return ZStack(alignment: .topLeading) {
             ForEach(groups, id: \.name) { group in
-                let place = manifest.placement(follow: group.follow, frame: frame)
+                let place = manifest.placement(for: group, frame: frame)
                 ZStack(alignment: .topLeading) {
-                    piece(group.file, x: group.x, y: group.y, width: group.width, height: group.height, k: k)
+                    if group.name == "body", let fullBody = manifest.fullBody {
+                        torso(group, waist: fullBody.waistY, stretch: manifest.torsoStretch(frame), k: k, canvas: canvas)
+                    } else {
+                        piece(group.file, x: group.x, y: group.y, width: group.width, height: group.height, k: k)
+                    }
                     if group.name == "head" {
                         jaw(manifest, group, k: k, canvas: canvas)
                         patches(manifest, k: k)
                     }
                 }
                 .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
-                .scaleEffect(group.name == "body" ? frame.scale : 1,
+                .scaleEffect(group.name == "body" && !manifest.isFullBody ? frame.scale : 1,
                              anchor: UnitPoint(x: manifest.anchor.x, y: manifest.anchor.y))
                 .rotationEffect(.degrees(place.roll), anchor: UnitPoint(x: place.about.x / manifest.canvas.width,
                                                                          y: place.about.y / manifest.canvas.height))
@@ -264,6 +287,28 @@ struct AliveComposite: View {
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
         .clipped()
         .offset(y: CGFloat(frame.bobY) * size / 100)
+    }
+
+    /// Her whole body's breath: below the waist as drawn, above it stretched upward about the waist line (the two
+    /// halves meet at the waist, where the stretch is nothing).
+    @ViewBuilder
+    private func torso(_ body: AliveManifest.Group, waist: Double, stretch: Double, k: CGFloat, canvas: CGSize) -> some View {
+        let waistY = CGFloat(waist) * k
+        ZStack(alignment: .topLeading) {
+            piece(body.file, x: body.x, y: body.y, width: body.width, height: body.height, k: k)
+                .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+                .mask(alignment: .topLeading) {
+                    Rectangle().frame(width: canvas.width, height: max(0, canvas.height - waistY)).offset(y: waistY)
+                }
+            piece(body.file, x: body.x, y: body.y, width: body.width, height: body.height, k: k)
+                .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+                .scaleEffect(x: 1, y: CGFloat(stretch), anchor: UnitPoint(x: 0.5, y: waistY / max(canvas.height, 1)))
+                .mask(alignment: .topLeading) {
+                    // One point past the waist, so no hairline gap shows between the halves.
+                    Rectangle().frame(width: canvas.width, height: waistY + 1)
+                }
+        }
+        .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
     }
 
     /// The chin dropped with the jaw: the head drawn `jawDrop` lower, seen through an ellipse that is solid at the

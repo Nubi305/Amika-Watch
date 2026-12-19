@@ -56,6 +56,7 @@ from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaDown, OpenAmikaWarming, build_context_line
 from .reply_rules import with_english_note
 from . import reminders
+from .eyes import routes as eyes_routes
 from .schemas import AudioRequest, TalkContext, TalkRequest
 from .storage import StoreSpec
 
@@ -265,6 +266,19 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                        "fallback": False, "error": "", "emotion": "casual_happy", "care": None,
                        "reminder": asked.reminder.model_dump() if asked.reminder else None, "timing": {}}
 
+    async def eyes_reply(text: str, session_id: str, seen) -> AsyncIterator[tuple[str, dict]]:
+        """web-eyes: her line from what the tool did, as one sentence; what she looked at rides on `done` (`eyes`)."""
+        remember(session_id, "user", text)
+        remember(session_id, "amika", eyes_routes.history_line(seen))  # history.recent's answer is never kept
+        log_event(logger, "eyes", event="eyes", session_id=session_id, action=seen.tool, status=seen.status,
+                  count=len(seen.items))
+        yield "text", {"delta": seen.said}
+        yield "status", {"phase": "speaking", "detail": ""}
+        yield "sentence", {"index": 0, "text": seen.said, "emotion": "casual_happy", "avatar_state": "talking"}
+        yield "done", {"text": seen.said, "audio_base64": None, "audio_format": "pcm16_24k_mono", "avatar_state": "talking",
+                       "fallback": False, "error": "", "emotion": "casual_happy", "care": None, "reminder": None,
+                       "eyes": eyes_routes.eyes_json(seen), "timing": {}}
+
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
                      transcript: Optional[str] = None, stt_ms: Optional[float] = None,
                      look=None, user_line: Optional[str] = None,
@@ -329,10 +343,45 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 with contextlib.suppress(Exception):
                     screening.cancel()
             return
+        # web-eyes (bridge/eyes/routes.py), as on /talk: only on their confirmed end (a listen-ahead turn runs no
+        # tool), after the screening's verdict (a flagged turn runs none, and starts the tool host's care episode).
+        if look is None:
+            eyes_routes.note_turn(ctx.state, text, ctx.now())
+        seen = None
+        if look is None and asked is None and held is None and said_no is None and eyes_routes.matches(ctx.state, session_id, text):
+            if not await confirmed():
+                if screening is not None:
+                    with contextlib.suppress(Exception):
+                        screening.cancel()
+                return
+            try:
+                answered = await eyes_routes.answer_turn(ctx.state, session_id, text, screening, ctx.now(),
+                                                         origin="voice")
+            except Exception as exc:  # never a tool on a screening that could not finish
+                answered = None
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+            if answered is not None:
+                seen, vetted_care = answered  # seen None: flagged, nothing ran; her brain and the crisis path answer
+                vetted = True
+        # crisis-reach (d), as on /talk: her brain learns from this turn only on a clear verdict after the screening
+        # (made once web-eyes has had the turn: a turn it answers never reaches her brain)
+        verdict = None
+        if crisis is not None and look is None and asked is None and seen is None and hasattr(client, "talk_stream"):
+            from .crisis import LearnVerdict
+
+            try:
+                verdict = await LearnVerdict.follow(ctx.state, client, text, screening, sends=client.talk_stream)
+            except Exception as exc:
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
         # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
-        streamed = hasattr(client, "talk_stream") and asked is None
+        streamed = hasattr(client, "talk_stream") and asked is None and seen is None
         if look is not None:
             source = look(line)
+            count_when_confirmed()
+        elif seen is not None:
+            source = eyes_reply(text, session_id, seen)
             count_when_confirmed()
         elif asked is not None:
             source = reminder_reply(text, session_id, asked)
@@ -341,8 +390,12 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             # her brain is told a turn is provisional (it leaves no trace when dropped) by a client that can say so
             told = gate is not None and "provisional" in inspect.signature(client.talk_stream).parameters
             holds = told and streamed and "held" in inspect.signature(client.talk_stream).parameters
-            source = (client.talk_stream(text, line, session_id, **({"provisional": True} if told else {}),
-                                         **({"held": gate} if holds else {}))
+            extra = {"provisional": True} if told else {}
+            if holds:
+                extra["held"] = gate
+            if verdict is not None:  # the id rides in the turn's `message` (D-469 H2)
+                extra["verdict_id"] = verdict.id
+            source = (client.talk_stream(text, line, session_id, **extra)
                       if streamed else whole_reply(text, line, session_id))
             if not holds:
                 count_when_confirmed()
@@ -352,13 +405,20 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if vetted:  # already finished by reminders.vet
                 return care_json(vetted_care)
             if screening is None:
+                if verdict is not None:
+                    verdict.done(None)
                 return None
             try:
-                return care_json(await screening.finish())
+                found = await screening.finish()
             except Exception as exc:
+                if verdict is not None:
+                    verdict.failed(exc)
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
                           error_kind=type(exc).__name__)
                 return None
+            if verdict is not None:
+                verdict.done(found)
+            return care_json(found)
 
         async def pump() -> None:
             try:
@@ -464,6 +524,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             if screening is not None:
                 with contextlib.suppress(Exception):
                     screening.cancel()
+            if verdict is not None:
+                verdict.close()
             hung_up.cancel()
             if tools_task is not None:
                 tools_task.cancel()

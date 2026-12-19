@@ -147,3 +147,8 @@ Lead's rule, as relayed to the workers on 2026-12-06 (L36786, L36917): nothing a
 Amika must be built as a production-grade, real project and real product. The user asked: "this has to be production grade a real project a real product don't hold back" (L44859). Work to that quality bar on every change, and do not ship a demo-level build.
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["claude-code"]} -->
+
+## R-28900 Worker pushes: commit subject names the step and the gate exit code
+Lead's instruction: "Since you can't message me, push each sha with a one-line commit subject saying what it is and the gate exit code. I read your branch." Worker sessions that cannot message the lead put the step and the gate exit code in the commit subject.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L551 tool"],"by":["claude-code"]} -->
