@@ -31,3 +31,37 @@ Why: MEMORY-SPEED lines of the lead's runs 49700715826 through 50387419750 and r
 On the lead's runs, release recall CPU p95 per pass read 10.21 to 37.26 ms, often rising within one job (10.63, 16.11, 23.89 in 50298480551); 50387419750 failed (28.43, 23.49, 24.23) and its re-run job 155547996831 passed (17.19, 23.66, 20.56). The same test on a quiet Linux box reads flat passes (10.35, 10.25, 10.28), so the variation is the hosted runner, not the test. ci-green keeps the gate as it was (best of the first 3, 20 ms) and adds 2 more passes plus a fixed memory-walk reference timed after each pass, printed as MEMORY-SPREAD (recall p95 over reference), for the lead to rule on the bar.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-ci-3504 phone-memory: recall's CPU p95 is bimodal on CI (about 7-9 or about 18 ms a pass) while a fixed reference holds
+With ci-green's MEMORY-SPREAD, one CI job read recall CPU p95 per pass 18.03, 18.06, 8.62, 6.88, 18.51 ms while a fixed 16 MB memory-walk reference read 0.29-0.30 ms in every pass. So the runner did not slow down: some passes' recall did more CPU work in its tail. A ratio to a baseline does not steady the bar. A quiet Linux box reads about 10 ms flat. The cause of the 18 ms mode is not found (not measured: which recall calls make the tail, whether SQLite checkpoints or FTS merges coincide with it).
+Why: Run 50428334251, job 155595457260, MEMORY-SPREAD line
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3500 NeedsYouWatchUITests taps answers in list order, without Crown scrolling for answers further down
+Decision: NeedsYouWatchUITests taps each answer in list order on the hittable approvalDeny button, and does not Crown-scroll for answers further down.
+Why: CrownScroll turned the Crown its full 60 steps (about 345 s) for each answer further down, and the Watch step hit its 55-minute limit (runs 50223094197, 50387419750).
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L974 tool","ffbb743a:L942 agent"],"by":["claude-code"]} -->
+
+## D-3501 Watch stream fixture: parts long enough to need more lines than Talk shows
+Decision: the Watch stream fixture's parts are long enough to need 8 or more lines on the 40 mm Watch, so the scroll test can see her newest words kept in sight.
+Why: StreamingUITests.swift:57 failed on Ultra with "100.5 is not greater than 115.25" (WATCH-STREAM [end] text=(10.0, 10.75, 188.5, 100.5) in run 50387419750).
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L371 tool","ffbb743a:L424 agent"],"by":["claude-code"]} -->
+
+## D-3502 Watch step log filter is line-buffered, and a failed Watch test runs once more
+Decision: the Watch step's log filter uses `grep --line-buffered`, and a failed Watch test runs once more, as the iPhone step does (D-170).
+Why: the killed Watch steps (runs 50223094197, 50387419750) showed no test lines, because the grep was not line-buffered; the log of run 50428334251 did show them.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L111 agent","ffbb743a:L424 agent","ffbb743a:L956 tool"],"by":["claude-code"]} -->
+
+## F-build-3500 Editing a test file while swift test -c release builds fails the build
+Tried: editing AmikaCore/Tests/AmikaCoreTests/MemoryStoreTests.swift while `swift test -c release --filter "MemoryStoreTests/speed"` was compiling. Error: `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/MemoryStoreTests.swift' was modified during the build`, and the run measured nothing. Worked instead: copy the file aside and run the A/B from the copy, with no edits to the tree during the build.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L709 tool","ffbb743a:L715 agent"],"by":["claude-code"]} -->
+
+## F-ci-3505 Three iPhone UI tests fail on every apple (rest) run on the lead
+On the lead's apple (rest) runs (148663290309, 146915728802, 145728385830, 154895185092, 155146424209) the same three tests fail each time: AliveBodyUITests testAccessibilityAuditWithHerFullBody (failed after 46.158 s) and EasySetupUITests testNewScreensPassTheAuditDark (failed after 293.742 s), plus a third listed in docs/KNOWN_ISSUES.md 'Not measured'.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L456 tool","ffbb743a:L527 tool","ffbb743a:L535 tool"],"by":["claude-code"]} -->
