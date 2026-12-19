@@ -92,3 +92,8 @@ Background `check_all.sh` runs (gate-s3 `real 35m7.828s`, `exit 1`; gate-s35 `ex
 Compile 50522203813 (claude/v15-memory-time fd1e9c8, probe AmikaPhoneUITests/MemoryUITests): 10 passed, one failed: testMemoryAuditAtTheLargestTextSize, MemoryUITests.swift:37 'no fact on the memory screen'. Its screenshot (phone-memory-xxxl) shows the demo banner, the search field and the 'She may still hold this in other words' note filling the screen; openFromSettings waits 10 s for a memoryFact without scrolling, and List does not create rows off screen. The memory-time promises section is not on that screen (empty in the seed) and that header predates the branch (d46a40d), so the cause is not this branch. No earlier run of this test was found in recent ci.yml or Compile runs, so whether it ever passed is not measured. Fix (not done): swipe up in openFromSettings until a fact exists, as openFromHome does.
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-memory-time-4101 memory-time recall time after S1–S5 (memory-long recall_ms, model-free, Linux)
+Measured on claude/v15-memory-time at 0d05dca and fd1e9c8 against the pre-memory-time tree 9d7432c, old and new run in turn, two runs each, seed 1. Swift median: old 23.55 and 25.0 ms, new 28.1 and 31.9 ms (max old 39.9/52.4, new 65.5/44.5). Python median: old 1.75 and 1.95 ms, new 3.2 and 3.35 ms. in_prompt was 21 in every run. The one-write use-count change (D-4105) did not visibly reduce the extra time. An earlier timing had shown old at 19.85/19.3 ms (Swift) and 1.4/1.4 ms (Python), on a less busy machine. Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L2011 tool","f14121cb:L2016 agent","f14121cb:L2247 agent"],"by":["claude-code"]} -->
