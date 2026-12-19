@@ -12,6 +12,8 @@ AmikaCore swift test.
 | 2 | calendar.read: more ways to ask, a follow-up moves the day or part | 178/289 (62%) / 187/289 (65%) | 142/166 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 | 3 | two-part: split when both halves stand alone | 185/289 (64%) / 191/289 (66%) | 149/173 (86%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 (swift step rerun after a source pin) |
 | 4 | facts: general questions with one definite answer | 196/289 (68%) / 202/289 (70%) | 160/184 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 1, then 0 on the swift step rerun (two hands sets) |
+| merge | the lead 709ea8a4 (hands-more): its 20 rows join the bars (289 to 309) | 201/309 (65%) / 207/309 (67%) | 165/189 (87%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
+| 5 | places: a kind of place with no "near me", routes to one | 207/309 (67%) / 213/309 (69%) | 171/195 (88%) | 0/102 | 19/28 (68%) | 0 of 362 | 0 |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -68,3 +70,21 @@ AmikaCore swift test.
 - Expectations to look at, not relabelled: t-148, t-151, t-157, t-160 to t-162, t-167, t-179 expect a bare "alarm for
   7" said at 13:05 to ring at 7am tomorrow; the hands set 7pm today, the next time that clock reads. Both are
   defensible; the bench row was written for the morning reading.
+
+## Merge of the lead (batch50, hands-more)
+
+- hands-more's 20 rows now count in the bars, and are shown on their own line too: 5/20 right (shortcuts 3/7,
+  Health 2/7, Contacts 0/6). Contacts in hands-more is the name lookup behind a message or call, not a read of a
+  contact: "what's Sam's number" has no tool yet, so those 6 rows stay misses (not relabelled).
+- RouteMirror gave a shortcut or a Health read no details, which put the scorer's actions and details out of step.
+
+## Round 5: places (3/12 to 9/12)
+
+- A closed list of kinds of place (`HandsPlaces.kinds`: coffee shop, pharmacy, atm, gas station, train station,
+  hospital, airport, mall …): "find me a coffee shop", "nearest atm please" are a near search; "how do I get to the
+  train station", "directions to the hospital", "how long to the airport", "how far is the mall" a route. Only those
+  kinds: "how do I get to heaven", "take me to dinner", "how long to the weekend", "how far is the moon" are not.
+- "that's close", "which is nearby" end a near search; "nearst" and "directons" are typos of order words (both ports,
+  vectors).
+- Left: e-137 "is there anywhere close" after "I could really use a coffee" (the kind is in another clause), and the
+  follow-ups e-142, e-144 ("how long to get there", "what about the train station").

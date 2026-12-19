@@ -29,12 +29,13 @@ SHORTHAND = {
     "rn": "right now", "wats": "what's", "wuts": "what's", "whats": "what's", "wat": "what", "u": "you", "ur": "your", "wkae": "wake", "waek": "wake",
 }
 ORDER_WORDS = ("remind", "reminder", "reminders", "alarm", "alarms", "timer", "timers", "tomorrow", "tonight",
-               "calendar", "cancel", "minutes")
+               "calendar", "cancel", "minutes", "nearest", "directions")
 # English words a typo rule would otherwise take for an order word.
 REAL_WORDS = frozenset({
     "reminds", "reminded", "remains", "rewind", "remand", "timed", "times", "timber", "timely", "tamer", "tiger",
     "alarmed", "cancer", "cancels", "canceled", "candor", "calendars", "minuets", "minute", "mutes", "tonights",
-    "torment", "rewinds", "reminding", "mitten", "taller", "tower", "time", "tamer", "remain", "romance",
+    "torment", "rewinds", "reminding", "mitten", "taller", "tower", "time", "tamer", "remain", "romance", "neatest",
+    "direction",
 })
 
 

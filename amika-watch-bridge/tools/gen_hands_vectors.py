@@ -172,6 +172,8 @@ REMINDERS = [
 ]
 # Real tasks step 2 (bridge/spoken_forms.py): shorthand, order-word typos, fractions and indirect orders. Made up.
 SPOKEN = [
+    # real tasks round 5: places' order words
+    "nearst atm pls", "directons to the hospital", "the neatest garden in town", "which direction is north",
     "remnd me tmrw at 9 to water the ferns",
     "pls remind me in an hour and a half to move the car",
     "remind me in a quarter of an hour to flip the bread",

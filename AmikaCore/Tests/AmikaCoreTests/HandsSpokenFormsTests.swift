@@ -218,3 +218,33 @@ struct HandsGeneralFactsTests {
         #expect(Hands.intent(said) != .facts, "\(said)")
     }
 }
+
+@Suite("Hands: places named by kind, with no \"near me\", and routes to them (real tasks round 5)")
+struct HandsPlacesKindTests {
+    @Test(arguments: [
+        ("find me a coffee shop", PlaceAsk.Kind.near, "coffee shop"),
+        ("nearst atm pls", .near, "atm"),
+        ("could you find a pharmacy that's close", .near, "pharmacy"),
+        ("look for a gas station please", .near, "gas station"),
+        ("how do i get to the train station", .route, "the train station"),
+        ("directions to the hospital", .route, "the hospital"),
+        ("gimme directions to the nearest pharmacy", .route, "the nearest pharmacy"),
+        ("how long to the airport", .route, "the airport"),
+        ("how far is the mall", .route, "the mall"),
+        ("take me to the library", .route, "the library"),
+    ])
+    func aKindOfPlaceIsLookedUp(_ said: String, _ kind: PlaceAsk.Kind, _ what: String) throws {
+        #expect(Hands.intent(said) == .places, "\(said)")
+        guard case .ask(let ask)? = HandsPlaces.read(SpokenForms.canon(said)) else { Issue.record("\(said)"); return }
+        #expect(ask.kind == kind && ask.what == what, "\(said): \(ask)")
+    }
+
+    /// Not a kind of place from the closed list, or not a place at all: talk, or another tool.
+    @Test(arguments: ["how do i get to heaven", "how far is the moon", "take me to dinner", "find me a boyfriend",
+                      "how long to the weekend", "how do i get to the next level", "how do i get to sleep",
+                      "find me a reason to smile", "take me to the top", "how far is the truth",
+                      "how do i get to the bank of my feelings", "i need directions in life"])
+    func notAPlaceKindIsNot(_ said: String) {
+        #expect(Hands.intent(said) != .places, "\(said)")
+    }
+}

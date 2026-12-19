@@ -17,11 +17,11 @@ public enum SpokenForms {
         "rn": "right now", "wats": "what's", "wuts": "what's", "whats": "what's", "wat": "what", "u": "you", "ur": "your", "wkae": "wake", "waek": "wake",
     ]
     static let orderWords = ["remind", "reminder", "reminders", "alarm", "alarms", "timer", "timers", "tomorrow", "tonight",
-                             "calendar", "cancel", "minutes"]
+                             "calendar", "cancel", "minutes", "nearest", "directions"]
     static let realWords: Set<String> = [
         "reminds", "reminded", "remains", "rewind", "remand", "timed", "times", "timber", "timely", "tamer", "tiger",
         "alarmed", "cancer", "cancels", "canceled", "candor", "calendars", "minuets", "minute", "mutes", "tonights",
-        "torment", "rewinds", "reminding", "mitten", "taller", "tower", "time", "remain", "romance",
+        "torment", "rewinds", "reminding", "mitten", "taller", "tower", "time", "remain", "romance", "neatest", "direction",
     ]
 
     /// One letter added, dropped or changed, or two next to each other swapped.
