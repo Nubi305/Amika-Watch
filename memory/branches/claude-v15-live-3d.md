@@ -183,3 +183,15 @@ Replaces F-tools-2503.
 A chained sleep is sometimes refused: `sleep 400; tail -5 <task output file>` was refused in another session with "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block.", and `sleep 240` followed by `tail -2` was refused the same way. It is not every chained sleep: in session a9a9b8c5, `sleep 400; tail -5` (L2190), `sleep 540; grep` (L2201), `sleep 580; grep` (L2205), `sleep 590; gh api` (L2309) and `sleep 595; gh api` (L2315, L2325) all ran normally. When one is refused, wait with a background until-loop (`until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done`, run_in_background: true) or Read the output file.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2190 agent","a9a9b8c5:L2201 agent","a9a9b8c5:L2205 agent","a9a9b8c5:L2254 agent","a9a9b8c5:L2258 agent","a9a9b8c5:L2262 agent","a9a9b8c5:L2309 agent","a9a9b8c5:L2315 agent","a9a9b8c5:L2325 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-3408 Spring tuner on pixiv's Twist sample: 0/36 -> 27/36 (Linux, 60 Hz)
+Live3DTune (tools/live3d/springcheck) with the lead's grid (stiffness x{0.4..3.0} x drag {0.04..0.3}) and bars (lag 100-250 ms, 1-3 overshoots >3 mm past final rest, settled within 2 s of turn end, peak <=45% of chain) on 12 long springs x 3 turns (25 deg in 0.4 s after 3 s settle): before 0/36 (hair lag median ~350 ms, hair overshoots 0), after 27/36: hair 21/24, hips-driven tops 2/6 (lag stays 67-117 ms even at x0.4; these 2-joint cloth springs start at drag 0.05 near leg colliders), sleeves 4/6 (pitch turns barely swing them, 0 overshoots). The lead's prototype reported 20/24, 6/6, 6/6. Release tune 11.6 s, debug 268 s; deterministic on Linux (same bytes twice, debug equal to release). Tuned copy tools/live3d/VRM1_Constraint_Twist_Sample_tuned.vrm sha256 2ee98890...192d; only stiffness/dragForce changed.
+Why: Measured by springcheck --tune and SpringTunerTests in this session
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3409 JSONSerialization numbers 0 and 1 pass 'is Bool' (Linux and Apple)
+A JSON 0 or 1 comes back as NSNumber and 'value is Bool' is true for it, so a check that refuses Bool refused node index 0 and 1. Test the class instead: type(of: n) == type(of: NSNumber(value: true)) (__NSCFBoolean on both Foundations). Fixed in AmikaCore VRMModelCheck JSONInt.isBoolean; test missingOrDanglingBonesAreNamed covers it.
+Why: VRMModelCheck refused a model whose hips were node 0 until fixed
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
