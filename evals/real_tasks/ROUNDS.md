@@ -20,6 +20,7 @@ AmikaCore swift test.
 | 9 | can't-do: money sent by an app or in an amount, the phone's own settings, "can you close it" (both ports) | 231/309 (75%) / 229/309 (74%) | 193/219 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 10 | changes: a move books the new one first and cancels the old only once it is booked | 239/309 (77%) / 237/309 (77%) | 200/227 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 11 | timers and cancels: named timers, "count down", "never mind the X timer", wake-ups, "I wonder if I have" | 246/309 (80%) / 244/309 (79%) | 211/234 (90%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
+| 12 | shortcuts and health: "kick off", "fire up", "activate"; steps, walking, resting heart rate, sleep | 254/309 (82%) / 252/309 (82%) | 219/242 (90%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -152,3 +153,11 @@ AmikaCore swift test.
   the six thirty one", "I've got to be up at 6" (an alarm), "I wonder if I have anything Friday" (a calendar read).
 - A cancel named by a reminder's words matches only when every word said is among the reminder's (`textFits`).
 - Left: t-128 "how long's left on the pasta" (a timer named without the word timer).
+
+## Round 12: shortcuts and health (hands-more rows)
+
+- `HandsShortcuts`: "kick off", "fire up", "fire off", "activate", and a name in quotes.
+- `HandsHealth`: "did I hit 10k steps yet", "how far have I walked", "resting heart rate", "slep" (typo), "was my
+  sleep any better last night".
+- Left: x-109 "run save parking spot" (the bench wants the shortcut; "run" with no "my" or "shortcut" stays out, so
+  "run late" and "run errands" are not read as one; arguable, not relabelled).

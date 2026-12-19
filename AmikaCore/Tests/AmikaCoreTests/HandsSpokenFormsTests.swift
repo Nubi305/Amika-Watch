@@ -509,3 +509,23 @@ struct HandsSaidOrdersTests {
 
     @Test func everyPatternCompiles() { #expect(HandsSaidOrders.allPatternsCompile) }
 }
+
+@Suite("hands-more: shortcuts and Health asked the way people say them (real tasks)")
+struct HandsMoreSaidTests {
+    @Test(arguments: [("start the 'heading home' shortcut", "heading home"), ("kick off the leaving work shortcut", "leaving work"),
+                      ("fire up the movie night shortcut", "movie night")])
+    func aShortcut(_ said: String, _ name: String) {
+        #expect(HandsShortcuts.order(said)?.name.lowercased() == name, "\(said)")
+    }
+
+    @Test(arguments: [("did I hit ten thousand steps yet", HealthAsk.Kind.steps), ("how far have i walked today", .steps),
+                      ("what was my resting heart rate this morning", .heartRate), ("how much did i slep", .sleep),
+                      ("was my sleep any better than usual last night", .sleep)])
+    func aHealthRead(_ said: String, _ kind: HealthAsk.Kind) { #expect(HandsHealth.ask(said)?.kind == kind, "\(said)") }
+
+    @Test(arguments: ["how far did I go in life", "did I hit my steps goal on purpose", "was my sleep schedule ruined by the trip",
+                      "kick off the meeting shortcut talk later", "fire up the grill"])
+    func talkIsNot(_ said: String) {
+        #expect(HandsHealth.ask(said) == nil && HandsShortcuts.order(said) == nil, "\(said)")
+    }
+}
