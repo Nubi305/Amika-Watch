@@ -529,3 +529,70 @@ struct HandsMoreSaidTests {
         #expect(HandsHealth.ask(said) == nil && HandsShortcuts.order(said) == nil, "\(said)")
     }
 }
+
+@Suite("Hands: a list said the way people say it (real tasks lists)")
+struct HandsListsSaidTests {
+    @Test(arguments: [
+        ("could you add coffee filters to the groceries", HandsLists.Order.add(items: "coffee filters", list: "grocery")),
+        ("add butter to grocerys", .add(items: "butter", list: "grocery")),
+        ("on the packing list add swimsuit", .add(items: "swimsuit", list: "packing")),
+        ("remove cheese from the groceries", .remove(items: "cheese", list: "grocery")),
+        ("wuts on my shoping list", .read(list: "shopping")),
+        ("did I already put eggs on the grocery list", .read(list: "grocery")),
+    ])
+    func anOrder(_ said: String, _ order: HandsLists.Order) { #expect(HandsLists.order(said) == order, "\(said)") }
+
+    @Test(arguments: ["I ate the groceries", "we went to the groceries", "did I put the cat out", "on the list of things I hate add mondays",
+                      "groceries are expensive", "did I already tell you about my list of fears"])
+    func talkIsNot(_ said: String) { #expect(HandsLists.order(said) == nil, "\(said)") }
+}
+
+@Suite("Hands: one more thing for the list just added to, and yes to a clear by the list's name (real tasks lists)")
+struct HandsListFollowTests {
+    @Test(arguments: [("add eggs to the shopping list", "oh and cheese too", "add cheese to my shopping list"),
+                      ("add pasta to the grocery list", "and also tomato sauce", "add tomato sauce to my grocery list"),
+                      ("add sunscreen to the packing list", "plus a hat", "add a hat to my packing list")])
+    func oneMore(_ first: String, _ next: String, _ order: String) throws {
+        var slot = HandsSlot()
+        #expect(slot.turn(first, now: t0)?.intent == .listAdd)
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(10))
+        let r = try #require(got, "\(next)")
+        #expect(r.intent == .listAdd && r.text == order, "\(r.text)")
+    }
+
+    @Test(arguments: ["and that's it", "thanks", "oh and how are you", "and then I cried", "cheese", "and also why", "ok cool",
+                      "and nothing else", "and set a timer for 5 minutes too"])
+    func notMore(_ next: String) {
+        var slot = HandsSlot()
+        _ = slot.turn("add eggs to the shopping list", now: t0)
+        slot.began()
+        let got = slot.turn(next, now: t0.addingTimeInterval(10))
+        #expect(got?.intent != .listAdd, "\(next)")
+    }
+
+    @Test func onlyRightAfterAnAdd() {
+        var slot = HandsSlot()
+        _ = slot.turn("what's the weather", now: t0)
+        slot.began()
+        #expect(slot.turn("oh and cheese too", now: t0.addingTimeInterval(10)) == nil)
+    }
+
+    @Test(arguments: ["yeah all of it", "the grocery list", "my groceries", "yes", "everything"])
+    func aClearIsYes(_ said: String) {
+        var after = HandsAfter()
+        var asked = HandsReply(text: "Clear your grocery list (2 items)? Say yes to clear it.")
+        asked.proposesClear = "grocery"
+        after.after(asked, booked: [], cancelled: [], now: t0)
+        #expect(after.turn(said, now: t0.addingTimeInterval(5)) == .clear("grocery"), "\(said)")
+    }
+
+    @Test(arguments: ["the shopping list", "all of my problems", "no"])
+    func aClearIsNotYes(_ said: String) {
+        var after = HandsAfter()
+        var asked = HandsReply(text: "Clear your grocery list (2 items)? Say yes to clear it.")
+        asked.proposesClear = "grocery"
+        after.after(asked, booked: [], cancelled: [], now: t0)
+        #expect(after.turn(said, now: t0.addingTimeInterval(5)) != .clear("grocery"), "\(said)")
+    }
+}

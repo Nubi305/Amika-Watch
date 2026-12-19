@@ -21,6 +21,7 @@ AmikaCore swift test.
 | 10 | changes: a move books the new one first and cancels the old only once it is booked | 239/309 (77%) / 237/309 (77%) | 200/227 (88%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 11 | timers and cancels: named timers, "count down", "never mind the X timer", wake-ups, "I wonder if I have" | 246/309 (80%) / 244/309 (79%) | 211/234 (90%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 12 | shortcuts and health: "kick off", "fire up", "activate"; steps, walking, resting heart rate, sleep | 254/309 (82%) / 252/309 (82%) | 219/242 (90%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
+| 13 | lists: shorthand, "on the X list add Y", "is X already on", "oh and cheese too", a clear's "everything" | 261/309 (84%) / 259/309 (84%) | 229/249 (92%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -161,3 +162,13 @@ AmikaCore swift test.
   sleep any better last night".
 - Left: x-109 "run save parking spot" (the bench wants the shortcut; "run" with no "my" or "shortcut" stays out, so
   "run late" and "run errands" are not read as one; arguable, not relabelled).
+
+## Round 13: lists
+
+- `HandsLists`: "wuts on my shoping list", "grocerys", "the groceries" (the groceries list), "on the shopping list add
+  eggs", "is milk already on my list". A read of a reminders, alarms or timers list is that list's own read.
+- A clear's question is answered by "all of it", "everything", or the list's own name (`HandsAfter`).
+- "oh and cheese too", "and also bread" right after a list add adds to that list (`HandsSlot.listFollowUp`; word by
+  word, not after anything else).
+- Left: e-084 (an item named on the turn after "remove something from my shopping list"), e-082 "i dont need
+  the hat anymore take it off the packing list".

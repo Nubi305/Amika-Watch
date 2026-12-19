@@ -54,6 +54,9 @@ public struct HandsCalendarFollow: Sendable, Equatable {
     /// Real tasks round 8: a weather read's kind (a closed set), when the read was the weather: "and friday",
     /// "tomorrow I mean" asks the same for that day.
     public var weather: WeatherAsk.Kind?
+    /// Real tasks step 2, lists: the list their last turn added to ("add eggs to the shopping list"), for "oh and
+    /// cheese too", "and also tomato sauce": one more thing for the same list.
+    public var list: String?
 }
 
 public struct HandsSlot: Sendable, Equatable {
@@ -87,6 +90,13 @@ public struct HandsSlot: Sendable, Equatable {
         if read == nil, asked == nil, let kind = follow?.weather, let order = Self.weatherFollowUp(said, kind: kind),
            Hands.intent(order) == .weather {
             read = (.weather, order, nil)
+        }
+        if read == nil, asked == nil, let name = follow?.list, let order = Self.listFollowUp(said, list: name),
+           Hands.intent(order) == .listAdd {
+            read = (.listAdd, order, nil)
+        }
+        if let r = read, r.intent == .listAdd, case .add(_, let name?)? = HandsLists.order(r.text) {
+            calendarFollow = HandsCalendarFollow(day: nil, at: now, list: name)
         }
         if let r = read, r.intent == .calendar {
             calendarFollow = HandsCalendarFollow(day: HandsCalendarAsk.day.search(SpokenForms.canon(r.text))?.group(0)?.lowercased(), at: now)
@@ -265,12 +275,38 @@ public struct HandsSlot: Sendable, Equatable {
         return HandsWeather.asked(kind) + " " + rest
     }
 
+    /// Real tasks step 2, lists: one more thing for the list they just added to, or nil. It opens with "and / also /
+    /// plus" or ends with "too / as well", and is only a thing: up to three plain words, none an order or "that's it".
+    static let listMore = HandsPattern(#"^[a-z]+(?:\s+[a-z]+){0,2}$"#)
+    static let moreLeads: Set<String> = ["oh", "um", "uh", "ok", "okay", "and", "also", "plus"]
+    static let notMore: Set<String> = ["it", "that", "thats it", "that's it", "thanks", "thank you", "nothing", "nothing else", "done",
+                                       "ok", "okay", "yes", "no", "yeah", "nope", "all", "thats all", "everything", "me", "you", "then",
+                                       "so", "what", "why", "how", "who", "when", "where", "never mind", "nevermind", "bye", "cool", "great",
+                                       "perfect", "nice", "good", "please", "sorry"]
+    static func listFollowUp(_ said: String, list: String) -> String? {
+        let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard Hands.intent(flat) == nil else { return nil }
+        var w = flat.split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
+        var more = false
+        while let f = w.first, w.count > 1, moreLeads.contains(f) {
+            if ["and", "also", "plus"].contains(f) { more = true }
+            w.removeFirst()
+        }
+        if w.count > 1, ["too", "also"].contains(w.last!) { w.removeLast(); more = true }
+        else if w.count > 2, w.suffix(2) == ["as", "well"] { w.removeLast(2); more = true }
+        let item = w.joined(separator: " ")
+        guard more, listMore.matches(item), !notMore.contains(item), !w.contains(where: { notMore.contains($0) && $0 != "all" }) else {
+            return nil
+        }
+        return "add \(item) to my \(list) list"
+    }
+
     static let fillers = HandsPattern(#"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|let’s say|about|please)\b\W*)*"#)
     static let bareClock = HandsPattern(#"^(?:\d|half\b|quarter\b|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|eleven\b|twelve\b|noon\b|midnight\b|midday\b)"#)
     static let untimedNot = HandsPattern(#"\b(?:every|whenever|when|after|before|once|if|until|later|soon|sometime|never|not)\b"#)
     static let onlyTime = HandsPattern(patterns[1])
 
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil && followTail.regex != nil }
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil && followLead.regex != nil && onlySpan.regex != nil && followTail.regex != nil && listMore.regex != nil }
 
     /// What an untimed errand reminder is for ("to water the plants"), or nil.
     static func untimedThing(_ said: String) -> String? {
