@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from bridge import reminders  # noqa: E402
+from bridge import reminders, spoken_forms  # noqa: E402
 from bridge.calendar_context import LatestCalendar, StoredEvent  # noqa: E402
 
 OUT = ROOT.parent / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "hands_vectors.json"
@@ -170,6 +170,32 @@ REMINDERS = [
     "remind me at 7 in the morning to take my pills",
     "remind me at 6:45 in the evening to call dad",
 ]
+# Real tasks step 2 (bridge/spoken_forms.py): shorthand, order-word typos, fractions and indirect orders. Made up.
+SPOKEN = [
+    "remnd me tmrw at 9 to water the ferns",
+    "pls remind me in an hour and a half to move the car",
+    "remind me in a quarter of an hour to flip the bread",
+    "don't let me forget to call the plumber at 4",
+    "can you make sure I remember to post the parcel tomorrow at noon",
+    "give me a nudge in 20 minutes to drink some water",
+    "I have to pick up the dry cleaning at 5pm, can you remind me",
+    "I need to remember to book the vet at 3",
+    "I need to remember to breathe",
+    "it reminds me of home",
+    "my cancer scare was last year",
+    "the timer is broken",
+    "time flies",
+    "set an alrm for 7am tmrw",
+    "set a tiemr for three quarters of an hour",
+    "whats on my calender tmrw",
+    "remind me 2nite at 8 to lock the shed",
+    "u ok? I was thinking about ur trip",
+    "cancle my alarm",
+    "Hey, don’t let me forget about the bins tonight",
+    "I need a reminder to call the garage",
+    "can you set a reminder about the bins at 8pm",
+]
+REMINDERS += [t for t in SPOKEN if "remind" in t.lower() or "forget" in t.lower() or "nudge" in t.lower() or "remember" in t.lower()]
 
 # Sentences for asked_for and words_flag only (some are not reminder requests at all).
 WORDS = REMINDERS + [
@@ -269,6 +295,7 @@ def vectors() -> dict:
         "words": [{"text": t, "asked_for": reminders.asked_for(t), "words_flag": reminders.words_flag(t),
                    "asks": reminders.asks_for_reminder(t)} for t in WORDS],
         "calendar": [calendar_vector(*c) for c in CALENDAR],
+        "spoken_forms": [{"text": t, "canon": spoken_forms.canon(t)} for t in SPOKEN],
         "ask_back_cannot": reminders.ASK_BACK_CANNOT,
         "ask_backs": [ask_back_vector(t, now, zone) for now, zone in CLOCKS for t in ASK_BACKS],
         "ask_back_taken": [{"text": t, "taken": (g := reminders.ask_back_taken_back(t)) is not None,

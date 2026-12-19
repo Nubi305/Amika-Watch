@@ -108,6 +108,8 @@ public struct HandsClock: Sendable, Equatable {
 public enum HandsReminder {
     public static let cannotSet = "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am."
     public static let defaultText = "your reminder"
+    /// Real tasks step 2: "remind me to water the plants" with no time.
+    public static let askWhen = "When should I remind you? Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am."
     /// This week: "next Friday at 7" said on a Friday is 7 days and some hours ahead. Further out is not what she promises.
     public static let maxAhead: TimeInterval = 8 * 24 * 3600
     static let days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -172,7 +174,7 @@ public enum HandsReminder {
     /// tonight, it was so bad" (a time is the object, not the when), "remind me that it gets better" are talk. Judged
     /// with the Bridge on one set (Fixtures/hands_talk_sets.json).
     public static func asks(_ text: String) -> Bool {
-        let flat = MemoryRules.straight(text)
+        let flat = SpokenForms.canon(MemoryRules.straight(text))
         if Hands.takenBack.search(flat.lowercased()) != nil { return false }  // round 30b (33-4), as the Bridge's asks_for_reminder
         let parts = Hands.clauses(flat)
         for (i, clause) in parts.enumerated() {
@@ -529,6 +531,7 @@ public enum HandsReminder {
     /// and is within the next 48 hours. `id` names the notification (a new UUID per request).
     public static func answer(_ text: String, clock: HandsClock, id: String = UUID().uuidString) -> HandsReminderAnswer? {
         guard asks(text) else { return nil }
+        let text = SpokenForms.canon(text)  // "remnd me tmrw…" reads as "remind me tomorrow…", as the Bridge's answer
         let (moment, rest) = whenSlotted(clockWords(text), clock, dayRule: true)
         if moment == unclearMoment { return HandsReminderAnswer(text: morningOrEvening) }
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= maxAhead else {

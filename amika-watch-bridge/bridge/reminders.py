@@ -26,6 +26,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel
 
+from . import spoken_forms
+
 from . import backstop
 
 if TYPE_CHECKING:  # bridge/schemas.py imports Reminder from here
@@ -294,7 +296,7 @@ def _has_time(text: str) -> bool:
 
 
 def asks_for_reminder(text: str) -> bool:
-    flat = (text or "").replace("’", "'")
+    flat = spoken_forms.canon((text or "").replace("’", "'"))
     if _TAKEN_BACK.search(flat):
         return False
     parts = clauses(flat)
@@ -534,6 +536,7 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     the time could be read and is within the next 48 hours."""
     if not asks_for_reminder(text):
         return None
+    text = spoken_forms.canon(text.replace("’", "'"))  # "remnd me tmrw…" reads as "remind me tomorrow…"
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
     moment, rest = _when_slotted(clock_words(text), local_now, day_rule=True)
     if moment is _UNCLEAR:

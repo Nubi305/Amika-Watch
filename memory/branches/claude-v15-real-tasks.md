@@ -63,3 +63,9 @@ Rejected: not stated.
 Probe run on canon() (L760): 'set a timer for 15 minutes', 'set an alarm for 8' and 'remind me to call the garage at 9' come out in the plain form. The talk lines 'I need to remember to breathe', 'it reminds me of home', 'my cancer scare' and 'the timer is broken' stay unchanged. Only the probe output was seen; the blind sets and both port test suites were not run.
 
 <!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L760 tool"],"by":["claude-code"]} -->
+
+## D-3605 Real tasks round 1: spoken forms read on both ports, and an untimed errand reminder holds its thing in the slot for 2 mi
+SpokenForms.canon (Swift) and bridge/spoken_forms.py canon (Python) rewrite a turn before the hands' rules read it: a closed shorthand table (tmrw, pls, rn), a one-edit typo of the hands' own order words (never an English word: REAL_WORDS), lengths said as fractions, and indirect reminder openers ('don't let me forget to', 'give me a nudge', 'I need a reminder to', 'I need to remember to' only with a time). The crisis vet still reads the raw words. Parity: hands_vectors.json spoken_forms, HandsTests.spokenFormsAreTheBridges. HandsAsked gained 'thing': only for 'remind me to <errand verb> …' with no time she asks when (HandsReminder.askWhen) and the slot holds the thing for its 2 minutes and one turn, emptied with it; a bare order still holds no words (HandsSlotTests.theSlotHoldsNoWords). Rejected: keeping D-26809 whole (the follow-up could not book); asking when for every untimed 'remind me to' (takes talk like 'remind me to breathe').
+Why: Dev bench: 15 reminder requests were lost to typos, shorthand, indirect asks and 'remind me to X' then a time; D-26809's
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

@@ -20,6 +20,10 @@ public struct HandsAsked: Sendable, Equatable {
     /// Round 26: their answer picked nothing and went to her mind; the question waits one more turn (inside the same 2
     /// minutes), and on that turn only a whole selection or "never mind" acts. Kept once only.
     public var kept = false
+    /// Real tasks step 2: for "remind me to water the plants" with no time, what to remind them of, so the time on the
+    /// next turn ("at 5pm") books it. Their words, deliberately (a change to D-26809's "never their words", whose reason
+    /// is routing): held in memory for the slot's 2 minutes at most and emptied with it, never stored or sent.
+    public var thing: String? = nil
     /// How long the slot waits for their answer.
     public static let lasts: TimeInterval = 120
 }
@@ -76,10 +80,14 @@ public struct HandsSlot: Sendable, Equatable {
             }
             return intent.map { ($0, said, nil) }
         }
-        if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
+        if let waiting, let order = Self.answer(said, to: waiting.kind, thing: waiting.thing), let intent = Hands.intent(order) {
             return (intent, order, nil)
         }
         if let intent = Hands.intent(said) { return (intent, said, nil) }
+        if let thing = Self.untimedThing(said) {
+            asked = HandsAsked(kind: .reminder, at: now, thing: thing)
+            return (.reminder, said, nil)
+        }
         guard let kind = Self.bareOrder(said) else { return nil }
         asked = HandsAsked(kind: kind, at: now)
         switch kind {
@@ -181,12 +189,30 @@ public struct HandsSlot: Sendable, Equatable {
         #"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|forty-five|fifty|quarter|past|to|of|oh|\d[\w:.]*)\b\W*)+$"#,
     ]
     static let bare = HandsPattern(patterns[0])
+    /// Real tasks step 2: a whole reminder order for an errand with no time ("remind me to water the plants"): she asks
+    /// when. Only an errand verb opens it, so "remind me to breathe", "remind me to go easy on myself" stay her mind's.
+    static let untimed = HandsPattern(
+        #"^\W*(?:(?:hey|ok|okay|so|amika|please|can you|could you|would you|will you|just)\b\W*)*remind me\s+(to\s+"#
+        + #"(?:call|ring|phone|text|email|e-mail|message|send|buy|get|grab|pick up|pay|book|water|feed|take out|defrost|"#
+        + #"charge|post|mail|order|renew|return|clean|wash|move|collect|drop off|sign|submit|print|pack|schedule|fill|"#
+        + #"top up|walk the dog|bring|empty|iron|cancel|reply to|email back|text back|call back)\b[^.?!,;]*?)\s*(?:please)?\W*$"#)
+    static let fillers = HandsPattern(#"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|let’s say|about|please)\b\W*)*"#)
+    static let bareClock = HandsPattern(#"^(?:\d|half\b|quarter\b|one\b|two\b|three\b|four\b|five\b|six\b|seven\b|eight\b|nine\b|ten\b|eleven\b|twelve\b|noon\b|midnight\b|midday\b)"#)
+    static let untimedNot = HandsPattern(#"\b(?:every|whenever|when|after|before|once|if|until|later|soon|sometime|never|not)\b"#)
     static let onlyTime = HandsPattern(patterns[1])
 
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && untimed.regex != nil && untimedNot.regex != nil && fillers.regex != nil && bareClock.regex != nil }
+
+    /// What an untimed errand reminder is for ("to water the plants"), or nil.
+    static func untimedThing(_ said: String) -> String? {
+        let flat = SpokenForms.canon(MemoryRules.straight(said))
+        guard let thing = untimed.search(flat)?.group(1), !untimedNot.matches(thing),
+              !HandsReminder.hasTime(HandsReminder.clockWords(flat)), Hands.takenBack.search(flat.lowercased()) == nil else { return nil }
+        return thing
+    }
 
     static func bareOrder(_ said: String) -> HandsAsked.Kind? {
-        let flat = MemoryRules.straight(said)
+        let flat = SpokenForms.canon(MemoryRules.straight(said))
         guard let m = bare.search(flat) else { return nil }
         if m.group(2) != nil { return .reminder }
         if m.group(3) != nil { return .alarm }
@@ -200,8 +226,8 @@ public struct HandsSlot: Sendable, Equatable {
 
     /// The order their answer completes, or nil when it is not only a time or a duration. A reminder may also say what
     /// ("to call the bank at 5"), read as "remind me to call the bank at 5".
-    static func answer(_ said: String, to kind: HandsAsked.Kind) -> String? {
-        let flat = MemoryRules.straight(said).trimmingCharacters(in: .whitespacesAndNewlines)
+    static func answer(_ said: String, to kind: HandsAsked.Kind, thing: String? = nil) -> String? {
+        let flat = SpokenForms.canon(MemoryRules.straight(said)).trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .timer:
             return onlyTime.matches(flat) && HandsTimer.seconds(in: flat) != nil ? "set a timer for \(flat)" : nil
@@ -212,6 +238,14 @@ public struct HandsSlot: Sendable, Equatable {
         case .cancelTimer, .cancelAlarm, .cancelReminder: return nil  // read whole by HandsCancelParse.answer (D-434)
         case .reminder:
             // Books only with a time (rule 1): "at 5 to call the bank", "in 20 minutes"; not "about tonight, it was so bad".
+            // After "remind me to water the plants" (no time), a time alone books that thing.
+            if let thing, onlyTime.matches(flat) {
+                // "uh Thursday at 9am", "half past three": the fillers go, and a bare clock time reads as "at …".
+                var when = Self.fillers.sub("", flat)
+                if Self.bareClock.matches(when) { when = "at " + when }
+                let order = "remind me \(when) \(thing)"
+                return HandsReminder.asks(order) ? order : nil
+            }
             let order = "remind me \(flat)"
             guard onlyTime.matches(flat) || HandsReminder.toBook.matches(order) else { return nil }
             return HandsReminder.asks(order) ? order : nil

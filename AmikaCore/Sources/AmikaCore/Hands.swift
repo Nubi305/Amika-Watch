@@ -124,6 +124,8 @@ public enum Hands {
     /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
     /// that lists or reads their things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
+        // Real tasks step 2: shorthand, order-word typos, fractions and indirect reminder orders (SpokenForms).
+        let text = SpokenForms.canon(text)
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
         // one verb list, one set of openers and tails (HandsCancelParse.verbs, openers, politeTail).
         let whole: HandsIntent? = HandsCancelParse.wholeOrder(text).map {
@@ -654,6 +656,8 @@ extension Hands {
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
+        // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
+        let text = SpokenForms.canon(text)
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine)
             held.careHeld = true
@@ -679,7 +683,9 @@ extension Hands {
         case .reminder:
             guard let answer = HandsReminder.answer(HandsNames.labelledReminder(text) ?? text, clock: clock, id: id) else {
                 // A bare "remind me": the hands ask when (the one-turn slot, HandsSlot).
-                return HandsSlot.bareOrder(text) == .reminder ? HandsReply(text: HandsReminder.cannotSet) : nil
+                if HandsSlot.bareOrder(text) == .reminder { return HandsReply(text: HandsReminder.cannotSet) }
+                // Real tasks step 2: an errand with no time ("remind me to water the plants"): she asks when.
+                return HandsSlot.untimedThing(text) != nil ? HandsReply(text: HandsReminder.askWhen) : nil
             }
             guard let r = answer.reminder, let at = r.fireDate else { return HandsReply(text: answer.text) }
             let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text)

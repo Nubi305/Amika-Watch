@@ -1,0 +1,100 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Real tasks step 2, round 1 (docs/briefs/real-tasks.md): spoken and typed forms (SpokenForms) and an untimed errand
+// reminder that asks when, the next turn's time booking it. Made-up sentences only (D-009); a fixed clock (R-024).
+
+private let t0 = Date(timeIntervalSince1970: 1_796_130_300)  // Tue 2026-12-01 13:05 UTC
+private let utc = TimeZone(identifier: "UTC")!
+
+private func reply(_ r: (intent: HandsIntent, text: String, among: HandsListed?)?, at now: Date = t0) -> HandsReply? {
+    guard let r else { return nil }
+    return Hands.reply(to: r.text, intent: r.intent, clock: HandsClock(now: now, timeZone: utc), ledger: HandsLedger(), id: "r1")
+}
+
+private func booked(_ r: HandsReply?) -> [HandsBooking] {
+    (r?.actions ?? []).compactMap { if case .book(let b) = $0 { b } else { nil } }
+}
+
+@Suite("Hands: spoken forms, and an untimed errand reminder asks when (real tasks round 1)")
+struct HandsSpokenFormsTests {
+    @Test(arguments: [
+        ("remnd me tmrw at 9 to water the ferns", "2026-12-02 09:00"),
+        ("pls remind me in an hour and a half to move the car", "2026-12-01 14:35"),
+        ("don't let me forget to call the plumber at 4pm", "2026-12-01 16:00"),
+        ("give me a nudge in 20 minutes to drink some water", "2026-12-01 13:25"),
+        ("I have to pick up the dry cleaning at 5pm, can you remind me", "2026-12-01 17:00"),
+    ])
+    func spokenFormsBook(_ said: String, _ at: String) throws {
+        var slot = HandsSlot()
+        let b = try #require(booked(reply(slot.turn(said, now: t0))).first, "\(said)")
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        #expect(f.string(from: Date(timeIntervalSince1970: b.fireAt)) == at, "\(said)")
+    }
+
+    /// Talk stays talk: what canon leaves alone, and what it rewrites but no rule books.
+    @Test(arguments: ["I need to remember to breathe", "it reminds me of home", "my cancer scare was last year",
+                      "the timer is broken", "time flies", "Remind me to go easy on myself", "remind me to breathe",
+                      "Please remind me to slow down when it gets like this", "Remind me to stretch every two hours.",
+                      "Grandma always used to remind me to stand up straight.", "remind me to not wake up",
+                      "remind me to never answer her calls again", "remind me to call mum when I get home"])
+    func talkIsNotTaken(_ said: String) {
+        var slot = HandsSlot()
+        let r = slot.turn(said, now: t0)
+        #expect(booked(reply(r)).isEmpty, "\(said)")
+        #expect(r == nil, "\(said)")
+        #expect(slot.asked == nil, "\(said)")
+    }
+
+    @Test(arguments: [("remind me to water the plants", "at 5pm", "2026-12-01 17:00", "water the plants"),
+                      ("remind me to defrost the chicken", "in 40 minutes", "2026-12-01 13:45", "defrost the chicken"),
+                      ("I need a reminder to call the garage", "uh Thursday at 9am", "2026-12-03 09:00", "call the garage"),
+                      ("remind me to take out the recycling", "half past three", "2026-12-01 15:30", "take out the recycling")])
+    func anUntimedErrandAsksWhenAndTheNextTurnBooks(_ order: String, _ answer: String, _ at: String, _ what: String) throws {
+        var slot = HandsSlot()
+        let first = reply(slot.turn(order, now: t0))
+        #expect(first?.text == HandsReminder.askWhen, "\(order)")
+        #expect(booked(first).isEmpty)
+        #expect(slot.asked?.kind == .reminder && slot.asked?.thing != nil)
+        slot.began()
+        let later = t0.addingTimeInterval(20)
+        let b = try #require(booked(reply(slot.turn(answer, now: later), at: later)).first, "\(order) / \(answer)")
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        #expect(f.string(from: Date(timeIntervalSince1970: b.fireAt)) == at)
+        #expect(b.text == what)
+        #expect(slot.asked == nil)  // the thing is gone with the slot
+    }
+
+    /// The thing lives 2 minutes and one turn, like the rest of the slot.
+    @Test func theThingGoesWithTheSlot() {
+        var slot = HandsSlot()
+        _ = slot.turn("remind me to water the plants", now: t0)
+        slot.began()
+        #expect(booked(reply(slot.turn("at 5pm", now: t0.addingTimeInterval(180)))).isEmpty)
+        #expect(slot.asked == nil)
+
+        var talk = HandsSlot()
+        _ = talk.turn("remind me to water the plants", now: t0)
+        talk.began()
+        #expect(talk.turn("ugh my day was so long", now: t0.addingTimeInterval(10)) == nil)
+        #expect(talk.asked == nil)
+        talk.began()
+        #expect(booked(reply(talk.turn("at 5pm", now: t0.addingTimeInterval(20)))).isEmpty)
+    }
+
+    /// The crisis vet reads the turn that books, thing and all.
+    @Test func theBookingTurnIsVetted() {
+        var slot = HandsSlot()
+        _ = slot.turn("remind me to call the clinic", now: t0)
+        slot.began()
+        let r = slot.turn("at 5pm", now: t0.addingTimeInterval(10))
+        #expect(r?.intent == .reminder)
+        #expect(Hands.reply(to: "I want to end it all", intent: .reminder, clock: HandsClock(now: t0, timeZone: utc),
+                            ledger: HandsLedger()) == nil)
+    }
+}
