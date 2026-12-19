@@ -271,3 +271,18 @@ def test_round30b_times_and_orders_taken_back():
         assert reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"]) is None, said
     got = reminders.answer("remind me at 4 to tell him to forget it", CONTEXT["time"], CONTEXT["timezone"])
     assert got and got.reminder and got.reminder.text == "tell him to forget it"
+
+
+# Held-out review (made-up lines): after an alarm or a timer with its own time, a reminder order with its own time is
+# booked from its own clause; with no time of its own, the day said before it still holds (round 3's rule).
+@pytest.mark.parametrize("said, day, at, what", [
+    ("set an alarm for 6:10am and remind me at 9am tomorrow to call the plumber", "2026-12-02", "09:00", "call the plumber"),
+    ("start a timer for 12 minutes and then remind me in two hours to feed the cat", "2026-12-01", "15:05", "feed the cat"),
+    ("call the vet tomorrow and remind me at 4 to buy dog food", "2026-12-02", "16:00", "buy dog food"),
+])
+def test_a_reminder_after_a_timed_order_keeps_its_own_time(said, day, at, what):
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 1, 13, 5, tzinfo=timezone.utc)
+    a = reminders.answer(said, now.isoformat(), "UTC", now=now)
+    assert a is not None and a.reminder is not None, said
+    assert (a.reminder.day, a.reminder.at, a.reminder.text) == (day, at, what)

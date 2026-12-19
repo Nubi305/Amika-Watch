@@ -203,6 +203,9 @@ SPOKEN = [
 REMINDERS += [
     "add milk and bread to the shopping list and remind me at five to pick up the kids",
     "find a pharmacy near me and then remind me in an hour to take my meds",
+    # Held-out review (made up): the reminder's own clause carries its own time, so the alarm's time stays the alarm's.
+    "set an alarm for 6:10am and remind me at 9am tomorrow to call the plumber",
+    "start a timer for 12 minutes and then remind me in two hours to feed the cat",
     "call the vet tomorrow and remind me at 4 to buy dog food",
     "I'm so tired and remind me at 9 to rest",
 ]

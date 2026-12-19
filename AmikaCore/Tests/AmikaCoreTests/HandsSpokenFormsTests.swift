@@ -155,6 +155,7 @@ struct HandsTwoPartTests {
     @Test(arguments: [("set a timer for 10 minutes and play some relaxing music", HandsIntent.timer, HandsIntent.music),
                       ("add milk and bread to the shopping list and remind me at five to pick up the kids", .listAdd, .reminder),
                       ("find a pharmacy near me and remind me in an hour to take my meds", .places, .reminder),
+                      ("set an alarm for 6:10am and remind me at 9am tomorrow to call the plumber", .alarm, .reminder),
                       ("facetime Omar and set a 15 minute timer", .compose, .timer),
                       ("set a timer for twenty five minutes and pause the music", .timer, .music)])
     func bothHalvesStandAlone(_ said: String, _ first: HandsIntent, _ second: HandsIntent) throws {

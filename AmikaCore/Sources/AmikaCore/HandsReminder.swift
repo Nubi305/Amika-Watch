@@ -553,17 +553,20 @@ public enum HandsReminder {
     }
 
     /// Real tasks round 3: "add milk to the list and remind me at five to pick up the kids": the order is read from its
-    /// own clause when what comes before it holds no time and no other reminder (bridge/reminders.py own_clause).
+    /// own clause when what comes before it holds no time and no other reminder (bridge/reminders.py own_clause), or when
+    /// its own clause carries its own time after an alarm or timer: "set an alarm for 6:10am and remind me at 9 tomorrow".
     static let orderAfterJoin = HandsPattern(
         #"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*remind me\b)"#)
     static let remindWord = HandsPattern(#"\bremind"#)
+    static let clockOrder = HandsPattern(#"\b(?:alarms?|timers?|wake me)\b"#)
 
     static func ownClause(_ text: String) -> String {
         guard let m = orderAfterJoin.search(text) else { return text }
         let ns = text as NSString
         let head = ns.substring(to: m.range.location)
-        guard !hasTime(clockWords(head)), !remindWord.matches(head) else { return text }
-        return ns.substring(from: m.range.location + m.range.length)
+        let tail = ns.substring(from: m.range.location + m.range.length)
+        guard !remindWord.matches(head), !hasTime(clockWords(head)) || (clockOrder.matches(head) && hasTime(clockWords(tail))) else { return text }
+        return tail
     }
 
     /// What they asked to be reminded of, whatever the time words say (also on the "I can't set that one" path).

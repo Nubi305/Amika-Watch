@@ -296,15 +296,24 @@ def _has_time(text: str) -> bool:
 
 
 # Real tasks round 3: "add milk to the list and remind me at five to pick up the kids": the order is read from its own
-# clause when what comes before it holds no time and no other reminder (AmikaCore HandsReminder.ownClause).
+# clause when what comes before it holds no time and no other reminder (AmikaCore HandsReminder.ownClause). Held-out
+# review: "set an alarm for 6:10am and remind me at 9 tomorrow to call the plumber": the order's own clause carries its
+# own time and the order before it is an alarm or timer, so that time is the alarm's and the reminder is read from its
+# clause all the same ("call the vet tomorrow and remind me at 4" still keeps the day said before it).
 _ORDER_AFTER_JOIN = re.compile(
     r"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*remind me\b)",
     re.I)
 
 
+_CLOCK_ORDER = re.compile(r"\b(?:alarms?|timers?|wake me)\b", re.I)
+
+
 def own_clause(text: str) -> str:
     m = _ORDER_AFTER_JOIN.search(text)
-    if m and not _has_time(clock_words(text[:m.start()])) and not re.search(r"\bremind", text[:m.start()], re.I):
+    if m is None or re.search(r"\bremind", text[:m.start()], re.I):
+        return text
+    head, tail = text[:m.start()], text[m.end():]
+    if not _has_time(clock_words(head)) or (_CLOCK_ORDER.search(head) and _has_time(clock_words(tail))):
         return text[m.end():]
     return text
 
