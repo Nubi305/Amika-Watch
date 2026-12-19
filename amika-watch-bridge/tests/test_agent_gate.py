@@ -22,6 +22,7 @@ from test_reminders import body, parse
 FIX = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "soul"
 AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
 SOUL = json.loads((FIX / "soul_cases.json").read_text(encoding="utf-8"))
+HARM = json.loads((FIX / "harm_cases.json").read_text(encoding="utf-8"))
 
 
 def agent(**settings: str) -> None:
@@ -43,6 +44,12 @@ def test_the_bridges_reader_gives_what_both_brains_give():
         assert {i: keeper.gate(i) for i in case["gates"]} == case["gates"]
     for edit in SOUL["edits"]:
         assert agent_gate.normalise(edit["text"]) == edit["normalised"]
+    # the lead's review 7: the same canonical text as both brains
+    assert agent_gate.CONFUSABLES == {chr(cp): t for cp, t in HARM["confusables"]} and sorted(agent_gate.INVISIBLE) == HARM["invisible"]
+    # the lead's review 8: the shared classes, unassigned and Unicode 16 code points included
+    for case in HARM["code_points"]:
+        assert agent_gate.letters(case["text"]) == case["letters"]
+        assert agent_gate.canonical(case["text"]) == case["canonical"]
 
 
 def test_no_file_is_todays_behaviour():
@@ -277,6 +284,14 @@ def test_every_turn_of_theirs_is_counted_the_ones_the_bridge_answers_too(client,
     for text in ("Remind me at 9pm to water the plants", "hello there"):
         assert client.post(route, json=body(text, "s1"), headers=auth).status_code == 200
     assert len(counted) == 2
+
+
+def test_a_look_is_counted_as_a_turn_of_theirs(client, auth):
+    """The lead's review 4: POST /look is a turn of theirs too; a proposal waiting for a yes dies on it."""
+    counted: list[int] = []
+    client.app.state.ctx.openamika.person_turn = lambda: counted.append(1) or len(counted)
+    client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth)
+    assert len(counted) == 1
 
 
 def test_the_live_link_tells_the_count_and_answers_her_brains_screen(make_client):
