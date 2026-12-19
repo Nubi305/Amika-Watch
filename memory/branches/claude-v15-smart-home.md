@@ -99,3 +99,9 @@ After changing amika-watch-bridge/bridge/home_ask.py, the Python test `tests/tes
 The review-54 reviewer's 38 talk lines are not on any remote branch (git grep over the remote branches and the librarian search for 'unlock my potential' found nothing). Only the 7 lines quoted in the review exist in the repo. Until the reviewer sends the set, the 38 are not measured.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1073 agent","e43d8c98:L1075 tool","e43d8c98:L1078 agent"],"by":["claude-code"]} -->
+
+## D-4208 Every HomeKit call has a deadline; a timed-out write is unconfirmed, never done
+Decision: every HomeKit call (load, read, write, scene) races a deadline (HomeDeadline, paced by HomeSettle.device); a write or scene that misses its deadline counts as write_unconfirmed, and Delete All cancels a home turn in flight.
+Why: review-54 MUST 1 required that every HomeKit call have a deadline.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1701 agent","e43d8c98:L1806 agent"],"by":["claude-code"]} -->
