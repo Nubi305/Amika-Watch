@@ -353,3 +353,39 @@ with open(path, "wb") as f: plistlib.dump(d, f)
     assert has["AmikaPhone"] and has["AmikaWatch"]
     assert not has["AmikaShare"] and not has["AmikaWidgets"] and not has["AmikaComplication"]
     assert block.index("PlistBuddy") < len(block) and step.index("PlistBuddy") < step.index("xcodegen generate")
+
+
+def test_homekit_is_off_by_default_and_added_only_when_on():
+    """smart-home: the `homekit` switch adds the entitlement and the app's flag only when on (docs/briefs/smart-home.md)."""
+    import shutil, subprocess, tempfile, plistlib
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    on = flow.get("on", flow.get(True))
+    choice = on["workflow_dispatch"]["inputs"]["homekit"]
+    assert choice["default"] == "off" and choice["options"] == ["off", "on"]
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    start = step.index("HOMEKIT=NO")
+    block = step[start:step.index("xcodegen generate", start)]
+    assert 'AMIKA_HOMEKIT="$HOMEKIT"' in step and step.index("HOMEKIT=NO") < step.index("xcodebuild archive")
+    root = Path(__file__).resolve().parents[2]
+    for switch, want in (("off", False), ("on", True)):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            shutil.copytree(root / "Config/Entitlements", tmp / "Config/Entitlements")
+            fake = tmp / "PlistBuddy"
+            fake.write_text("""#!/usr/bin/env python3
+import plistlib, sys
+cmd, path = sys.argv[2], sys.argv[3]
+with open(path, "rb") as f: d = plistlib.load(f)
+assert cmd == "Add :com.apple.developer.homekit bool true", cmd
+d["com.apple.developer.homekit"] = True
+with open(path, "wb") as f: plistlib.dump(d, f)
+""")
+            fake.chmod(0o755)
+            script = (block.replace("/usr/libexec/PlistBuddy", str(fake)).replace('"$GITHUB_STEP_SUMMARY"', "/dev/null")
+                      .replace("${{ inputs.homekit }}", switch) + '\necho "$HOMEKIT"')
+            out = subprocess.run(["bash", "-c", script], cwd=tmp, check=True, capture_output=True, text=True).stdout
+            assert out.strip().splitlines()[-1] == ("YES" if want else "NO")
+            for f in sorted((tmp / "Config/Entitlements").glob("*.entitlements")):
+                with open(f, "rb") as fh:
+                    has = "com.apple.developer.homekit" in plistlib.load(fh)
+                assert has == (want and f.stem == "AmikaPhone"), f.stem

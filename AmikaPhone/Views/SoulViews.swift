@@ -14,6 +14,8 @@ struct SoulSettingsSection: View {
                 .accessibilityIdentifier("settings.soul")
             NavigationLink("What she may do") { AgentToolsScreen() }
                 .accessibilityIdentifier("settings.agentTools")
+            NavigationLink("Her home") { HomeSettingsScreen() }
+                .accessibilityIdentifier("settings.home")
         } header: {
             Text("Her soul")
         } footer: {

@@ -255,7 +255,7 @@ public enum DeleteAll {
         /// PhoneHerMind.shared.wipe() in Delete All (the store closed, then PhoneMemoryFiles.deleteAll()).
         case memory
         /// iPhone Application Support/Private, out of backups: the turns waiting for her brain, Chat's cache, what her
-        /// hands booked, his cached core facts and what waits on them (needs-you.json) (AmikaCore PrivateFiles; AmikaPhone/Services/PhonePrivateFiles.swift).
+        /// hands booked, his cached core facts, what waits on them (needs-you.json) and their Apple Home list (home.json) (AmikaCore PrivateFiles; AmikaPhone/Services/PhonePrivateFiles.swift).
         /// Deleted by PhonePrivateFiles.deleteAll() in Delete All (each owner also removes its own file when it wipes).
         case privateFiles
         /// The App Group's ShareInbox folder: what they shared to her from another app's share sheet, waiting for the

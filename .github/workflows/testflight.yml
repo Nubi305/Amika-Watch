@@ -37,6 +37,12 @@ on:
         type: choice
         options: ["on", "off"]
         default: "on"
+      homekit:
+        description: "on: the iPhone app gets the HomeKit entitlement and Amika can read (and, once they allow it in her Settings, change) their Apple Home. Needs HomeKit ticked on <prefix>.amikawatch in the developer portal first. off: no entitlement; she says Apple Home isn't set up in this version yet"
+        required: false
+        type: choice
+        options: ["off", "on"]
+        default: "off"
 
 concurrency:
   group: testflight
@@ -260,13 +266,21 @@ jobs:
             done
             echo "Built with the App Group off for the extensions only: the widgets show their defaults and the share sheet says it could not send, until their identifiers get the group." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          # smart-home: HomeKit is added to the iPhone app only when asked for (its identifier needs HomeKit ticked in
+          # the portal, which the API key can't do). Off, the app has no entitlement and never asks iOS for their home.
+          HOMEKIT=NO
+          if [ "${{ inputs.homekit }}" = "on" ]; then
+            /usr/libexec/PlistBuddy -c "Add :com.apple.developer.homekit bool true" Config/Entitlements/AmikaPhone.entitlements
+            HOMEKIT=YES
+            echo "Built with HomeKit on for the iPhone app." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           xcodegen generate
           mkdir -p build
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8"
                 -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild archive -project AmikaWatch.xcodeproj -scheme AmikaPhone -configuration Release \
             -destination 'generic/platform=iOS' -archivePath build/Amika.xcarchive "${AUTH[@]}" \
-            DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$TEAM" AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic AMIKA_HOMEKIT="$HOMEKIT" \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" 2>&1 | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           if ! grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log; then
             # The Watch app's, the extensions' or the App Group's ID held by another team (a free Apple ID's install).

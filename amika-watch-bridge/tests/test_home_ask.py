@@ -1,0 +1,66 @@
+"""bridge/home_ask.py: home asks as the Python port reads them (docs/briefs/smart-home.md item 1). AmikaCore's
+HomeAskTests holds the Swift port to the same patterns, word lists and answers (tools/gen_home_vectors.py). Every
+sentence, home and device is made up (D-009)."""
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from bridge import agent_gate, home_ask
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize("text,kind,target,value,unit", [
+    ("is the front door locked?", "read_locks", "front door", None, None),
+    ("Are the doors locked", "read_locks", None, None, None),
+    ("what\u2019s the temperature inside?", "read_temperature", None, None, None),
+    ("which lights are on?", "read_lights", None, None, None),
+    ("turn off the kitchen light", "power_off", "kitchen light", None, None),
+    ("Turn the lights off in the kitchen", "power_off", "kitchen lights", None, None),
+    ("dim the desk lamp to 30%", "brightness", "desk lamp", 30, "percent"),
+    ("set it to 70", "thermostat", None, 70, None),
+    ("set the thermostat to 21 degrees c", "thermostat", None, 21, "c"),
+    ("goodnight scene", "scene", "goodnight", None, None),
+    ("lock the front door", "lock", "front door", None, None),
+    ("lock up", "lock", None, None, None),
+    ("unlock the back door", "unlock", "back door", None, None),
+    ("open the garage", "open", "garage", None, None),
+    ("Hey Amika, can you turn on the porch light please", "power_on", "porch light", None, None),
+])
+def test_reads_the_ask(text, kind, target, value, unit):
+    ask = home_ask.read(text)
+    assert ask is not None, text
+    assert (ask.kind, ask.target, ask.value, ask.unit) == (kind, target, value, unit)
+
+
+@pytest.mark.parametrize("text", [
+    "turn off the alarm", "set a timer for 10 minutes", "turn off the music", "lock my phone",
+    "I wish I could turn off the lights", "don't unlock the door", "the lights are too bright", "is it on",
+    "remind me to lock the door", "what's the temperature outside", "turn off wifi", "the front door is locked",
+])
+def test_talk_and_other_hands_are_not_home_asks(text):
+    assert home_ask.read(text) is None
+
+
+def test_locks_and_doors_are_security_and_opening_unsecures():
+    assert home_ask.is_security(home_ask.read("lock the front door"))
+    assert home_ask.unsecures(home_ask.read("unlock the back door"))
+    assert home_ask.unsecures(home_ask.read("open the garage"))
+    assert not home_ask.unsecures(home_ask.read("close the garage door"))
+    assert home_ask.is_read(home_ask.read("is the garage door open"))
+    assert not home_ask.is_security(home_ask.read("turn off the kitchen light"))
+
+
+def test_the_bridge_never_runs_a_home_tool():
+    # the iPhone alone reads and changes their home; the Bridge's gate keeps both at their safe defaults
+    assert agent_gate.DEFAULTS["home.read"] == agent_gate.ASK and agent_gate.DEFAULTS["home.control"] == agent_gate.OFF
+    assert "home.read" not in agent_gate.ENFORCED_MAC and "home.control" not in agent_gate.ENFORCED_MAC
+
+
+def test_the_swift_vectors_are_current():
+    out = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_home_vectors.py"), "--check"], capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr

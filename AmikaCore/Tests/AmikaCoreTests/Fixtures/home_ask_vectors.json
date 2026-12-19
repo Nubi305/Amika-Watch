@@ -1,0 +1,1015 @@
+{
+ "patterns": [
+  [
+   "read_locks",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:is|are)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+(?:still\\s+)?(?:locked|unlocked|locked\\s+up)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_locks",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?did\\s+i\\s+lock\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_locks",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:is|are)\\s+(?:the\\s+)?(?:doors?|house|everything)\\s+(?:all\\s+)?locked(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_door",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:is|are)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?(?:door|doors|garage|garage\\s+door|gate|gates))\\s+(?:still\\s+)?(open|closed|shut)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_temperature",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?what(?:'s|\\s+is)\\s+the\\s+temperature\\s+(?:inside|in\\s+here|indoors|at\\s+home|in\\s+the\\s+house)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_temperature",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?how\\s+(?:warm|cold|hot)\\s+is\\s+it\\s+(?:inside|in\\s+here|indoors|at\\s+home|in\\s+the\\s+house)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_temperature",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?what(?:'s|\\s+is)\\s+(?:the\\s+)?thermostat\\s+(?:set\\s+to|at|reading|on|saying)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_temperature",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?what(?:'s|\\s+is)\\s+the\\s+(?:inside|indoor|house)\\s+temperature(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_temperature",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?what(?:'s|\\s+is)\\s+the\\s+temperature\\s+in\\s+(?:the\\s+|my\\s+)?(.+?)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_temperature",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?how\\s+(?:warm|cold|hot)\\s+is\\s+(?:it\\s+in\\s+)?(?:the\\s+|my\\s+)(.+?)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_lights",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:which|what)\\s+lights\\s+are\\s+(?:still\\s+)?on(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_lights",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:are|is)\\s+(?:any\\s+(?:of\\s+)?)?(?:the\\s+)?lights?\\s+(?:still\\s+)?(?:on|left\\s+on)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_lights",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?did\\s+i\\s+leave\\s+(?:any\\s+(?:of\\s+)?)?(?:the\\s+)?lights\\s+on(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_power",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:is|are)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+(?:still\\s+)?(?:switched\\s+|turned\\s+)?(?:on|off)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "read_power",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?did\\s+i\\s+leave\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+on(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "arm",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?arm\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(?:security(?:\\s+system)?|alarm\\s+system|home\\s+alarm|house\\s+alarm|security\\s+alarm|home\\s+security|the\\s+alarm|alarm)(?:\\s+(?:in|to|on)\\s+)?(?:\\s*(stay|away|night|home)(?:\\s+mode)?)?(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "disarm",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?disarm\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(?:security(?:\\s+system)?|alarm\\s+system|home\\s+alarm|house\\s+alarm|security\\s+alarm|home\\s+security|the\\s+alarm|alarm)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "arm",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:turn|switch|set)\\s+on\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(?:security(?:\\s+system)?|alarm\\s+system|home\\s+security)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "disarm",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:turn|switch|shut)\\s+off\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(?:security(?:\\s+system)?|alarm\\s+system|home\\s+security)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "lock_word",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(lock|unlock)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "lock_word",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(lock)\\s+(up|everything|everything\\s+up)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "door_word",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(open|close|shut)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?(?:door|doors|garage|garage\\s+door|gate|gates))(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "scene",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:(?:run|start|activate|set|play|do|turn\\s+on|switch\\s+on|put\\s+on)\\s+)?(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+scene(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "scene",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:run|start|activate|set|play|do|turn\\s+on|switch\\s+on|put\\s+on)\\s+(?:the\\s+)?scene\\s+(.+?)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "thermostat",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:set|turn|put|change)\\s+(?:the\\s+|my\\s+)?(thermostat|heat|heating|temperature|ac|a/c|air\\s+conditioning|air|it|hvac)(?:\\s+(?:up|down))?\\s+to\\s+(\\d{1,3})(?:\\s*(?:degrees|deg|\\u00b0))?(?:\\s*(f|c|fahrenheit|celsius))?(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "thermostat",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?make\\s+it\\s+(\\d{1,3})\\s*(?:degrees|deg|\\u00b0)(?:\\s*(f|c|fahrenheit|celsius))?(?:\\s+(?:in\\s+here|inside|in\\s+the\\s+house))?(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "level",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(dim|brighten|set|turn(?:\\s+(?:up|down))?|put|change)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)(?:\\s+(?:up|down))?\\s+to\\s+(\\d{1,3})(?:\\s*(%|percent|per\\s+cent|degrees|deg|\\u00b0))?(?:\\s*(f|c|fahrenheit|celsius))?(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "power",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:turn|switch|shut|flip)\\s+(on|off)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "power_room",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:turn|switch|shut|flip)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+(on|off)\\s+(?:in|on)\\s+(?:the\\s+|my\\s+)?([a-z'\\-]+(?:\\s+[a-z'\\-]+)?)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "power_after",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:turn|switch|shut|flip)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+(on|off)(?:\\s+(?:please|for me|now|right now))*$"
+  ],
+  [
+   "power_after",
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?((?:[a-z'\\-]+\\s+){0,3}(?:light|lights|lamp|lamps|bulb|bulbs))\\s+(on|off)(?:\\s+(?:please|for me|now|right now))*$"
+  ]
+ ],
+ "not_home": [
+  "a/c",
+  "ac",
+  "air conditioning",
+  "airplane mode",
+  "alarm",
+  "alarm clock",
+  "alarms",
+  "always on",
+  "always on display",
+  "always-on",
+  "always-on display",
+  "amika",
+  "autocorrect",
+  "bluetooth",
+  "camera",
+  "captions",
+  "car",
+  "cellular",
+  "computer",
+  "dark mode",
+  "data",
+  "do not disturb",
+  "everything",
+  "flashlight",
+  "focus",
+  "heat",
+  "heating",
+  "hotspot",
+  "it",
+  "laptop",
+  "lights out",
+  "listening",
+  "location",
+  "location services",
+  "low power mode",
+  "mac",
+  "me",
+  "mic",
+  "microphone",
+  "mobile data",
+  "music",
+  "my alarm",
+  "my brain",
+  "my car",
+  "my computer",
+  "my laptop",
+  "my mac",
+  "my mind",
+  "my phone",
+  "my watch",
+  "notifications",
+  "oven",
+  "phone",
+  "podcast",
+  "radio",
+  "reminder",
+  "reminders",
+  "ringer",
+  "screen",
+  "silent mode",
+  "song",
+  "sound",
+  "stove",
+  "subtitles",
+  "that",
+  "the ac",
+  "the air conditioning",
+  "the alarm",
+  "the camera",
+  "the car",
+  "the computer",
+  "the faucet",
+  "the focus",
+  "the game",
+  "the heat",
+  "the heating",
+  "the mac",
+  "the news",
+  "the oven",
+  "the phone",
+  "the screen",
+  "the shower",
+  "the song",
+  "the sound",
+  "the stove",
+  "the tap",
+  "the thermostat",
+  "the water",
+  "the world",
+  "them",
+  "thermostat",
+  "this",
+  "timer",
+  "timers",
+  "torch",
+  "voice",
+  "volume",
+  "watch",
+  "water",
+  "wi-fi",
+  "wifi",
+  "you",
+  "your voice",
+  "yourself"
+ ],
+ "all_locks": [
+  "all",
+  "all doors",
+  "all locks",
+  "all the doors",
+  "all the locks",
+  "doors",
+  "everything",
+  "everything up",
+  "home",
+  "house",
+  "locks",
+  "the doors",
+  "the house",
+  "the locks",
+  "the place",
+  "up"
+ ],
+ "thermo_words": [
+  "a/c",
+  "ac",
+  "air",
+  "air conditioning",
+  "heat",
+  "heating",
+  "hvac",
+  "it",
+  "temperature",
+  "the ac",
+  "the air",
+  "the air conditioning",
+  "the heat",
+  "the heating",
+  "the house",
+  "the hvac",
+  "the temperature",
+  "the thermostat",
+  "thermostat"
+ ],
+ "security": [
+  "lock",
+  "unlock",
+  "open",
+  "close",
+  "arm",
+  "disarm"
+ ],
+ "unsecures": [
+  "unlock",
+  "open",
+  "disarm"
+ ],
+ "reads": [
+  "read_locks",
+  "read_door",
+  "read_temperature",
+  "read_lights",
+  "read_power"
+ ],
+ "cases": [
+  {
+   "text": "is the front door locked?",
+   "ask": {
+    "kind": "read_locks",
+    "target": "front door",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "Are the doors locked",
+   "ask": {
+    "kind": "read_locks",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "is everything locked",
+   "ask": {
+    "kind": "read_locks",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "did I lock the back door",
+   "ask": {
+    "kind": "read_locks",
+    "target": "back door",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "is the side gate locked",
+   "ask": {
+    "kind": "read_locks",
+    "target": "side gate",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "is the garage door open",
+   "ask": {
+    "kind": "read_door",
+    "target": "garage door",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "is the garage closed?",
+   "ask": {
+    "kind": "read_door",
+    "target": "garage",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "what’s the temperature inside?",
+   "ask": {
+    "kind": "read_temperature",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "how warm is it in the house",
+   "ask": {
+    "kind": "read_temperature",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "what is the thermostat set to",
+   "ask": {
+    "kind": "read_temperature",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "what's the indoor temperature",
+   "ask": {
+    "kind": "read_temperature",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "what's the temperature in the bedroom",
+   "ask": {
+    "kind": "read_temperature",
+    "target": "bedroom",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "how cold is the nursery",
+   "ask": {
+    "kind": "read_temperature",
+    "target": "nursery",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "which lights are on?",
+   "ask": {
+    "kind": "read_lights",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "are any lights still on",
+   "ask": {
+    "kind": "read_lights",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "did I leave the lights on",
+   "ask": {
+    "kind": "read_lights",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "are the lights on",
+   "ask": {
+    "kind": "read_lights",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "is the kitchen light on",
+   "ask": {
+    "kind": "read_power",
+    "target": "kitchen light",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "is the coffee maker still on",
+   "ask": {
+    "kind": "read_power",
+    "target": "coffee maker",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "did I leave the hall lamp on",
+   "ask": {
+    "kind": "read_power",
+    "target": "hall lamp",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "turn off the kitchen light",
+   "ask": {
+    "kind": "power_off",
+    "target": "kitchen light",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "Turn the lights off in the kitchen",
+   "ask": {
+    "kind": "power_off",
+    "target": "kitchen lights",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "lights off",
+   "ask": {
+    "kind": "power_off",
+    "target": "lights",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "kitchen lights on",
+   "ask": {
+    "kind": "power_on",
+    "target": "kitchen lights",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "switch on the coffee maker",
+   "ask": {
+    "kind": "power_on",
+    "target": "coffee maker",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "turn the porch light on",
+   "ask": {
+    "kind": "power_on",
+    "target": "porch light",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "Hey Amika, can you turn on the porch light please",
+   "ask": {
+    "kind": "power_on",
+    "target": "porch light",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "switch the lamp on in the living room",
+   "ask": {
+    "kind": "power_on",
+    "target": "living room lamp",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "turn off all the lights",
+   "ask": {
+    "kind": "power_off",
+    "target": "lights",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "shut off the fan",
+   "ask": {
+    "kind": "power_off",
+    "target": "fan",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "dim the desk lamp to 30%",
+   "ask": {
+    "kind": "brightness",
+    "target": "desk lamp",
+    "value": 30,
+    "unit": "percent",
+    "mode": null
+   }
+  },
+  {
+   "text": "set the kitchen light to 40",
+   "ask": {
+    "kind": "brightness",
+    "target": "kitchen light",
+    "value": 40,
+    "unit": "percent",
+    "mode": null
+   }
+  },
+  {
+   "text": "brighten the reading lamp to 80 percent",
+   "ask": {
+    "kind": "brightness",
+    "target": "reading lamp",
+    "value": 80,
+    "unit": "percent",
+    "mode": null
+   }
+  },
+  {
+   "text": "set the bedroom to 68 degrees",
+   "ask": {
+    "kind": "thermostat",
+    "target": "bedroom",
+    "value": 68,
+    "unit": "degrees",
+    "mode": null
+   }
+  },
+  {
+   "text": "set it to 70",
+   "ask": {
+    "kind": "thermostat",
+    "target": null,
+    "value": 70,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "set the thermostat to 21 degrees c",
+   "ask": {
+    "kind": "thermostat",
+    "target": null,
+    "value": 21,
+    "unit": "c",
+    "mode": null
+   }
+  },
+  {
+   "text": "make it 72 degrees",
+   "ask": {
+    "kind": "thermostat",
+    "target": null,
+    "value": 72,
+    "unit": "degrees",
+    "mode": null
+   }
+  },
+  {
+   "text": "turn the heat up to 72",
+   "ask": {
+    "kind": "thermostat",
+    "target": null,
+    "value": 72,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "set the hallway thermostat to 70",
+   "ask": {
+    "kind": "thermostat",
+    "target": "hallway thermostat",
+    "value": 70,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "set the ac to 24 celsius",
+   "ask": {
+    "kind": "thermostat",
+    "target": null,
+    "value": 24,
+    "unit": "c",
+    "mode": null
+   }
+  },
+  {
+   "text": "set the fan to 3",
+   "ask": {
+    "kind": "level",
+    "target": "fan",
+    "value": 3,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "goodnight scene",
+   "ask": {
+    "kind": "scene",
+    "target": "goodnight",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "run the movie night scene",
+   "ask": {
+    "kind": "scene",
+    "target": "movie night",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "turn on the morning scene",
+   "ask": {
+    "kind": "scene",
+    "target": "morning",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "activate scene Wind Down",
+   "ask": {
+    "kind": "scene",
+    "target": "wind down",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "lock the front door",
+   "ask": {
+    "kind": "lock",
+    "target": "front door",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "lock up",
+   "ask": {
+    "kind": "lock",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "lock all the doors",
+   "ask": {
+    "kind": "lock",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "unlock the back door",
+   "ask": {
+    "kind": "unlock",
+    "target": "back door",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "unlock everything",
+   "ask": {
+    "kind": "unlock",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "please unlock the side gate",
+   "ask": {
+    "kind": "unlock",
+    "target": "side gate",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "open the garage",
+   "ask": {
+    "kind": "open",
+    "target": "garage",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "close the garage door",
+   "ask": {
+    "kind": "close",
+    "target": "garage door",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "shut the gate",
+   "ask": {
+    "kind": "close",
+    "target": "gate",
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "arm the security system",
+   "ask": {
+    "kind": "arm",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "arm the alarm in night mode",
+   "ask": {
+    "kind": "arm",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": "night"
+   }
+  },
+  {
+   "text": "arm the security system to away",
+   "ask": {
+    "kind": "arm",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": "away"
+   }
+  },
+  {
+   "text": "disarm the alarm",
+   "ask": {
+    "kind": "disarm",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "turn on the security system",
+   "ask": {
+    "kind": "arm",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "turn off the home security",
+   "ask": {
+    "kind": "disarm",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "mode": null
+   }
+  },
+  {
+   "text": "turn off the alarm",
+   "ask": null
+  },
+  {
+   "text": "set the alarm to 7",
+   "ask": null
+  },
+  {
+   "text": "set a timer for 10 minutes",
+   "ask": null
+  },
+  {
+   "text": "turn off the music",
+   "ask": null
+  },
+  {
+   "text": "lock my phone",
+   "ask": null
+  },
+  {
+   "text": "I wish I could turn off the lights",
+   "ask": null
+  },
+  {
+   "text": "don't unlock the door",
+   "ask": null
+  },
+  {
+   "text": "the lights are too bright",
+   "ask": null
+  },
+  {
+   "text": "is it on",
+   "ask": null
+  },
+  {
+   "text": "is the stove on",
+   "ask": null
+  },
+  {
+   "text": "turn on do not disturb",
+   "ask": null
+  },
+  {
+   "text": "turn off wifi",
+   "ask": null
+  },
+  {
+   "text": "turn on low power mode",
+   "ask": null
+  },
+  {
+   "text": "lock in",
+   "ask": null
+  },
+  {
+   "text": "lock the screen",
+   "ask": null
+  },
+  {
+   "text": "open the app",
+   "ask": null
+  },
+  {
+   "text": "set the volume to 20",
+   "ask": null
+  },
+  {
+   "text": "remind me to lock the door",
+   "ask": null
+  },
+  {
+   "text": "what's the temperature outside",
+   "ask": null
+  },
+  {
+   "text": "the front door is locked",
+   "ask": null
+  },
+  {
+   "text": "my alarm went off",
+   "ask": null
+  },
+  {
+   "text": "turn it off",
+   "ask": null
+  },
+  {
+   "text": "turn off the heat",
+   "ask": null
+  },
+  {
+   "text": "unlock my achievement",
+   "ask": null
+  },
+  {
+   "text": "how hot is it",
+   "ask": null
+  },
+  {
+   "text": "what's the weather",
+   "ask": null
+  },
+  {
+   "text": "is the door locked or not, I keep worrying",
+   "ask": null
+  },
+  {
+   "text": "",
+   "ask": null
+  },
+  {
+   "text": "turn on the always-on display",
+   "ask": null
+  },
+  {
+   "text": "dim the screen to 20",
+   "ask": null
+  }
+ ]
+}

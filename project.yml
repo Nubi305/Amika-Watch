@@ -71,6 +71,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaPhone.entitlements
+        # smart-home: YES only in a TestFlight build made with the workflow's `homekit` switch on, which also adds the
+        # HomeKit entitlement on the runner (.github/workflows/testflight.yml). NO: she never asks iOS for their home.
+        AMIKA_HOMEKIT: "NO"
   AmikaWatch:
     type: application
     platform: watchOS

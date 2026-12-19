@@ -294,6 +294,10 @@ struct SoulParityTests {
                     Issue.record("no reply for \(id)")
                     replies = []
                 }
+            case "home.read", "home.control":
+                // smart-home: off reads and changes nothing and asks iOS nothing (HomeAgentTests.offAsksIOSForNothing)
+                #expect(off.gate(id) == .refuse)
+                replies = []
             case "share.receive":
                 // hands-more step 5: nothing shared reaches her when off, and ask first works as off (ShareInboxTests)
                 #expect(!ShareInbox.allowed(off) && !ShareInbox.allowed(AgentPolicy(settings: [id: AgentPolicy.ask])))

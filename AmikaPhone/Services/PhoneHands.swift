@@ -43,6 +43,9 @@ final class PhoneHands {
     private var approvedRead = false
     /// Turns not spoken or typed by them here (an App Intent's): their "yes" never runs what is held for ask first.
     var notTheirs: Set<String> = []
+    /// smart-home: the turns said on the Watch (PhoneModel marks them before the hands): her home's locks and doors
+    /// are never changed from there. Read once by `line`, as `notTheirs` is.
+    var watchTurns: Set<String> = []
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -65,6 +68,11 @@ final class PhoneHands {
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
         let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
+        let fromWatch = turnId.map { watchTurns.remove($0) != nil } ?? false  // read once, never kept
+        // smart-home: what her home asked waits for their next turn only. A turn that ends before the home's turn (a
+        // held booking's answer, another hands ask) ends it too; the home's own turn ends it itself.
+        var homeRead = false
+        defer { if !homeRead { PhoneHome.shared.forgetPending() } }
         if agentHeld.waiting {
             // the lead's re-review of 8a57bc9: a held place or fact lookup is not run on a yes in a care episode
             let held = agentHeld.answer(text, now: Date(),
@@ -94,6 +102,22 @@ final class PhoneHands {
         // The re-review of c61a7a5: an App Intent's turn never answers what waits for their yes (a read-back, a confirm,
         // an undo, a "which one?"): what waited is gone, as after any turn that does not answer it.
         if notTheirsTurn { after.forget(); slot.forget() }
+        // smart-home (docs/briefs/smart-home.md): their Apple Home, on this iPhone, Mac or not, for a turn her other
+        // hands do not read. The turn's crisis verdict, made before the hands, comes first: a flagged turn reads and
+        // changes nothing (HomeHands answers nil and her brain answers). AmikaCore HomeHands decides the rest.
+        if Hands.intent(text) == nil {
+            let source: HomeTurnSource = notTheirsTurn ? .siri : fromWatch ? .watch : .phone
+            homeRead = true
+            if let home = await PhoneHome.shared.turn(text, flagged: HandsVet.care(bridge: nil, screened: screened) != nil,
+                                                      source: source,
+                                                      careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+                after.forget()
+                slot.forget()
+                outcomes.record(turnId, home.handsOutcome)
+                if let turnId { histories.answered(turnId, HandsReply(text: home.line)) }
+                return home.line
+            }
+        }
         let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
@@ -375,6 +399,7 @@ final class PhoneHands {
         histories = HandsHistory()
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
+        watchTurns = []
         outcomes = HandsOutcomes()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
