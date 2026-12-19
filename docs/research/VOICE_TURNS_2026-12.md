@@ -99,3 +99,10 @@ then stops her. A recovery stops nothing.
 - The user's own devices, and real human pauses. The pause set's pauses are made, and its halves are spoken as whole
   sentences.
 - Echo (item 3): the simulator test of Apple's voice processing was not run, and LocalVQE was not evaluated.
+
+## Against the take sheets (docs/research/TAKE_SHEETS_2026-12.md, merged after the build)
+
+- Take 1 (Smart Turn): the same window (last 8 s, zero-padded at the front), one call per pause, never while she speaks, a 2.0 s cap from the pause start. Two differences, both measured on Linux here. (1) The threshold is 0.982, not the take's 0.5. At 0.5 the pause set gives 42 cuts and 1 early start, because Kokoro reads each half of a mid-thought Talk as a whole sentence. (2) We ask at 0.2 s quiet rather than at the 0.5 s listen-ahead guess; the brief asks for 0.2 s. A NaN answer fails `p > doneAbove`, so the turn holds until the cap (the take's edge case 6).
+- The take names a Core ML conversion with the front end inside the graph (aufklarer/Smart-Turn-v3.2-CoreML: audio [1,128000] in, 16.8 MB, iOS 17+). REUSE.md asks for our own conversion, and coremltools needs a Mac, so the `smart_turn` manifest entry stays pending and the app keeps the 1.5 s end. The Swift mel front end (SmartTurnFeatures, matching NumPy) is there for a graph that takes [1,80,800]; a graph that takes raw audio would not need it. Neither is measured on an iPhone.
+- Take 2 (barge-in): BargeIn builds the real pause-then-resume the take recommends, since speech-core's recovery event cannot fire with its own defaults. The Watch has no pause or resume WC message yet, so only the interrupt reaches her voice today.
+- Echo (take on LocalVQE): not built. The take says to measure false barge-in stops first; that measurement needs a simulator or device run and is not done.
