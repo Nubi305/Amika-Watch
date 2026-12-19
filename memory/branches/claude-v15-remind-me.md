@@ -112,3 +112,19 @@ ProactiveGate (AmikaCore) checks every line she says first before it is booked; 
 Why: Lead's round-2 item 1; a leave nudge held by the daily 2 or a care hold would cost a missed appointment, as their own re
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3707 HandsBooking carries the reminder strength (new strength parameter in…
+Decision: `HandsBooking` carries the reminder strength (new `strength` parameter in AmikaCore/Sources/AmikaCore/Hands.swift). A gentle strength is stored as nil; the test asserts HandsBooking(... strength: .gentle).strength == nil (unverified).
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1990 agent","9c526a77:L2000 agent","9c526a77:L2007 agent"],"by":["claude-code"]} -->
+
+## F-build-3702 re.search(lower) on an NSRegularExpression in AmikaCore/Sources/AmikaCore/ReminderStrength.swift…
+Tried: `re.search(lower)` on an NSRegularExpression in AmikaCore/Sources/AmikaCore/ReminderStrength.swift (also a call to a nonexistent `SpeaksFirstGate.re(`). Error from `swift test --filter ReminderStrength`: `error: value of type 'NSRegularExpression' has no member 'search'`, then `error: fatalError`. Worked: `PyRe(` from AmikaCore/Sources/AmikaCore/BrainText.swift. Its search(_:from:) (unverified) returns PyMatch, with start(_:) (unverified) and end(_:) (unverified) in UTF-16 offsets, so the match range is `NSRange(location: m.start(), length: m.end() - m.start())`. Then 6 tests pass.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1969 tool","9c526a77:L1975 tool","9c526a77:L1976 tool","9c526a77:L1982 agent","9c526a77:L1983 tool"],"by":["claude-code"]} -->
+
+## F-build-3703 After HandsBooking gained a strength parameter, swift test --filter "ReminderStrength|Hands"…
+After `HandsBooking` gained a `strength` parameter, `swift test --filter "ReminderStrength|Hands"` failed at link time: `error: undefined reference to '$s9AmikaCore12HandsBookingV2id4kind6fireAt4text4name5lastsACSS_AC4KindOSdS2SSgSdSgtcfC'` at AmikaCore/Tests/AmikaPhoneTurnTests/HandsRound29Tests.swift:154 (and 155, 168, 186). It was a stale incremental build. Worked: `rm -rf .build/*/debug/AmikaPhoneTurnTests.build`, then the same filter ran: 360 tests in 69 suites passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2008 tool","9c526a77:L2018 agent","9c526a77:L2019 agent","9c526a77:L2020 tool"],"by":["claude-code"]} -->
