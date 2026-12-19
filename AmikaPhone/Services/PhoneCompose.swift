@@ -50,8 +50,9 @@ enum PhoneCompose {
         case .one(_, let number)?:
             sheet.recipients = [number]
             line = HandsCompose.messageReady
-        case .several?:
-            return .answered(HandsCompose.several(order.to))
+        case .several(let names)?:
+            // MUST 1 (hands-more review): the names are said so they can pick, never filed (her history reaches the Mac)
+            return .answered(HandsCompose.several(order.to, names), filed: HandsCompose.severalHistory(order.to))
         case .none?, nil:
             // No contact (or no access): the sheet opens with their words, and they choose who it goes to.
             line = HandsCompose.messagePickRecipient(order.to)
@@ -71,7 +72,7 @@ enum PhoneCompose {
         switch match {
         case .number(let n)?: number = n
         case .one(_, let n)?: number = n
-        case .several?: return .answered(HandsCompose.several(order.to))
+        case .several(let names)?: return .answered(HandsCompose.several(order.to, names), filed: HandsCompose.severalHistory(order.to))
         case .none?: return .failed(HandsCompose.notFound(order.to))
         case nil: return .failed(HandsCompose.contactsDenied)
         }

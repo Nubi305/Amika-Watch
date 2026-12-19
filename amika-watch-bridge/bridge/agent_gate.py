@@ -53,13 +53,18 @@ DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mai
             "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ASK, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON,
             # web-eyes (bridge/eyes/): on the same tool host (Hands.call), which gates them here
             "web.search": ON, "web.read": ON, "social.trending": ON, "social.feed": ON,
-            "social.search": ON, "social.post": ASK, "history.recent": ASK, "news.today": ON}
+            "social.search": ON, "social.post": ASK, "history.recent": ASK, "news.today": ON,
+            # docs/briefs/hands-more.md: the iPhone's new doors; contacts.read is also the Mac's lookup (bridge/hands/imessage)
+            "health.read": ASK, "contacts.read": ASK, "share.receive": ON}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
                 "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
-                "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today")
+                "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today",
+                "contacts.read")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
+# agent_policy.py ASK_AS_OFF["phone"]: no turn of theirs to ask in, so "ask first" is kept as off (parse).
+PHONE_ASK_AS_OFF = frozenset({"share.receive"})
 OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."
 YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes save it", "yes save", "do it", "ok", "okay",
                  "sure"})
@@ -80,7 +85,8 @@ def parse(text: str) -> dict[str, str]:
         key, _, value = line.partition(":")
         key, value = key.strip().lower(), " ".join(value.strip().lower().split())
         if key in DEFAULTS and value in GATE:
-            found[key] = value
+            # agent_policy.py `_kept`: "ask first" is refused for the phone's ask-as-off tools (share.receive) and kept as off
+            found[key] = "off" if value == ASK and key in PHONE_ASK_AS_OFF else value
     return found
 
 

@@ -234,7 +234,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // errands steps 5 and 7: music, a message or a call too (the Bridge's tools, while the Mac is there).
         if let intent = Hands.intent(text) {
             guard [.calendarAdd, .weather, .music, .compose].contains(intent) else { return nil }
-            if let policy, let tool = AgentHands.tool(intent), AgentHands.gate(tool: tool, policy: policy) != .run { return nil }
+            if let policy, !macRuns(text, intent: intent, policy: policy) { return nil }
         }
         if HandsSlot.bareOrder(text) != nil { return nil }
         // Who does the verb (the lead on fable-review-app round 8): a clause asks her when it orders her ("send…",
@@ -245,6 +245,17 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
             if let need = need(in: clause, afterMail: afterMail) { return need }
         }
         return nil
+    }
+
+    /// Whether every tool the order uses runs without asking (the review of hands-more 007cc07, MUST 2): the intent's
+    /// tool and, for a message or a call to a name, contacts.read (the Bridge looks the name up in the Mac's Contacts).
+    /// Any one off or ask first keeps the order on the iPhone, where AgentHands.gate holds or refuses it.
+    static func macRuns(_ text: String, intent: HandsIntent, policy: AgentPolicy) -> Bool {
+        var tools = AgentHands.tool(intent).map { [$0] } ?? []
+        if intent == .compose, HandsCompose.order(text).map({ HandsCompose.number($0.to) == nil }) ?? true {
+            tools.append("contacts.read")
+        }
+        return tools.allSatisfy { AgentHands.gate(tool: $0, policy: policy) == .run }
     }
 
     /// The thing a request clause asks for. `clause.verb` is the order or ask's first word, when it has one.

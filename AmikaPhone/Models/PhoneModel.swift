@@ -461,6 +461,60 @@ final class PhoneModel {
         }
     }
 
+    // MARK: - Share to Amika (hands-more step 5)
+
+    /// On each return to the front: what was shared to her from another app's share sheet (PhoneShare). Their side
+    /// shows what they shared (cleaned, one line); hers is a fixed line, or the Look's answer for a photo. A link or
+    /// text is never turn text: it reaches her only as UNTRUSTED data in her next turns' context (PhoneShare.notes).
+    func takeShared() async {
+        guard !watchDoor.refusesTurns else { return }  // Delete All under way: what waits goes with it
+        let (items, off) = PhoneShare.shared.take()
+        if off {
+            chat.append(ChatLine(fromAmika: true, text: ShareInbox.offLine, at: Date(), turnId: "share-off-" + UUID().uuidString))
+            return
+        }
+        for (item, photo) in items {
+            chat.append(ChatLine(fromAmika: false, text: ShareInbox.sharedLine(item), at: Date(), turnId: "share-" + item.id))
+            guard item.kind == .photo, let photo else {
+                chat.append(ChatLine(fromAmika: true, text: ShareInbox.herLine(item), at: Date(), turnId: "share-" + item.id))
+                if ShareInbox.readsAsCrisis(item) { sharedReadsAsCrisis(item) }
+                continue
+            }
+            let seen = await lookAtShared(photo)
+            guard !watchDoor.refusesTurns else { return }  // Delete All ran while she looked: nothing more shows
+            chat.append(ChatLine(fromAmika: true, text: seen, at: Date(), turnId: "share-" + item.id))
+        }
+    }
+
+    /// Shared words the phrase backstop flags (the review of hands-more 007cc07): her care follows as after a flagged
+    /// turn of theirs. A backup flag for her care (SpeaksFirstPhone.turnRead: the hold, the episode, its check-in), the
+    /// quiet hour for needs-you, and the card when it is on in Settings.
+    private func sharedReadsAsCrisis(_ item: SharedItem) {
+        SpeaksFirstPhone.turnRead(.flagged)
+        PhoneNeedsYou.shared.flagged("share-" + item.id)
+        guard let care = ShareInbox.care(item, cardEnabled: settings.crisisCard),
+              let card = CrisisCard.forReply(care, settings: settings) else { return }
+        AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+    }
+
+    /// A shared photo through her Look, as the Look button sends its own photo (to their paired Mac only); with Look
+    /// off or no Mac, deleted unseen and she says why (the bytes are already gone from the inbox; these go with this call).
+    private func lookAtShared(_ photo: Data) async -> String {
+        guard settings.manualLook else { return ShareInbox.photoLookOff }
+        guard PhoneWiring.uiTestBridge != nil || BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey) else {
+            return ShareInbox.photoNeedsMac
+        }
+        do {
+            let response = try await client().look(LookRequest(photoBase64: photo.base64EncodedString(), source: .phoneButton))
+            lastLook = (response.description, Date())
+            return response.description
+        } catch let error as BridgeError {
+            return error.userMessage
+        } catch {
+            return "I tried to look at your photo but couldn't see clearly"
+        }
+    }
+
     // MARK: - Watch relay (spec 22.3)
 
     private func handle(_ message: WCMessage) {
@@ -1244,6 +1298,7 @@ extension PhoneModel {
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
+        PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
@@ -1730,8 +1785,10 @@ extension PhoneModel {
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
+        // The re-review of c61a7a5: marked at entry, so every path to the hands (Lite's too) knows it is not theirs
+        if source == .intent { PhoneHands.shared.notTheirs.insert(id) }
         soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
-        defer { intentTurns[id] = nil }
+        defer { intentTurns[id] = nil; PhoneHands.shared.notTheirs.remove(id) }  // a turn the hands never read leaves no mark
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
         // shows below it, not above.
@@ -2049,6 +2106,18 @@ extension PhoneModel {
         let herEnding = HerTurnEnding()
         var repair: (@Sendable (String) -> (text: String, fired: Bool))? = PhoneHonesty.repair(for: mindHeard)
         var snapshots: AsyncThrowingStream<String, Error>
+        // Share to Amika: a link or text they shared lately, as UNTRUSTED data in her context (never turn text); on her
+        // own mind's paths only (the Mac's brain and Lite do not get it).
+        let sharedNotes = PhoneShare.shared.notes()
+        // MUST 2 (the lead's review of 050f522): at the turn's keep, only their own words are learned; her learn call
+        // never reads the exchange, now or after a relaunch. Marked before the turn runs (awaited), and the keep's own
+        // step runs in its callback, with no hop to a task (the re-review of c61a7a5).
+        let withhold: @Sendable (String) -> Void
+        if sharedNotes.isEmpty {
+            withhold = { _ in }
+        } else {
+            withhold = await PhoneHerMind.shared.withhold(id)
+        }
         if route.path == .macAwayWithHer, let awayLine, let herTurn = herTurnForAway, case .needsMac(let need) = choice.reason {
             repair = nil
             var here = context()
@@ -2056,8 +2125,8 @@ extension PhoneModel {
             let ending = herEnding
             snapshots = MacAway.withHer(awayLine, herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here),
                                                                     includeHealth: settings.healthContext,
-                                                                    extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),
-                                                                    turnId: id) { ending.kept = $0.turn.kept })
+                                                                    extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,
+                                                                    turnId: id) { ending.kept = $0.turn.kept; withhold(id) })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
         } else if route.path == .her, let herTurn = herMind.turn {
@@ -2074,7 +2143,7 @@ extension PhoneModel {
             let offered = turnVerdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
             snapshots = herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
-                                          extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
+                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; withhold(id) }
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
@@ -2193,7 +2262,10 @@ extension PhoneModel {
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))
             // Filed in her brain as her own turn (what he heard of it, after a Stop); queued while the Mac is away.
             // The hands' line as her history keeps it (HandsHistory: titles quoted), else what was said.
-            brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? line.text,
+            // Share to Amika (MUST 2): her reply on a turn that carried shared data may hold it; the Mac gets a line
+            // without it, so its brain cannot learn the shared content.
+            let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply
+            brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? filed,
                                  at: ISO8601.string(Date(), timeZone: .current)))
         }
         brain.remember(heard, sessionId: sessionId)

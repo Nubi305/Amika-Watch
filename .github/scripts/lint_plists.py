@@ -35,6 +35,7 @@ TARGETS = {  # target -> (bundle ID, Info.plist, entitlements)
     "AmikaComplication": (PHONE_ID + ".watchkitapp.faces", "AmikaComplication/Info.plist",
                           "Config/Entitlements/AmikaComplication.entitlements"),
     "AmikaWidgets": (PHONE_ID + ".widgets", "AmikaWidgets/Info.plist", "Config/Entitlements/AmikaWidgets.entitlements"),
+    "AmikaShare": (PHONE_ID + ".share", "AmikaShare/Info.plist", "Config/Entitlements/AmikaShare.entitlements"),
 }
 APP_GROUP = "group." + PHONE_ID
 HEALTH_READ_KEYS = ["NSHealthShareUsageDescription"]  # spec 16.15: the disclaimer goes in the Health permission prompt

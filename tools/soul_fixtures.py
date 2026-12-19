@@ -654,6 +654,7 @@ AGENT_TEXTS = [
     "reminders: off\nreminders: on",
     "mail.send on\nmail.send:off",
     "\r\nfacts: off\r\nmusic: ask first\r\n",
+    "share.receive: ask first\nshortcuts.run: ask first",
 ]
 GATE_IDS = [t for t, _, _ in agent_policy.TOOLS] + ["calendar", "Reminders", "unknown"]
 MAY_RUN = [["run", None], ["run", False], ["ask", None], ["ask", False], ["ask", True], ["refuse", True], ["refuse", None]]

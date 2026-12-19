@@ -12,7 +12,11 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 enum ErrandsSamples {
     /// One asked form per errand tool (SoulParityTests walks these too).
     static let text: [String: String] = [
-        "compose": "text Sam that I'm running late",
+        // a number said out loud: compose alone (a name is looked up in contacts too: contacts.read, HandsMoreTests)
+        "compose": "text 555 0100 that I'm running late",
+        "contacts.read": "text Sam that I'm running late",
+        "health.read": "how did I sleep last night?",
+        "shortcuts.run": "run my Morning shortcut",
         "facts": "what does Wikipedia say about octopuses?",
         "music": "play something calm",
         "places": "coffee near me",
@@ -20,7 +24,7 @@ enum ErrandsSamples {
     ]
 }
 
-private func gated(_ text: String, _ policy: AgentPolicy) -> (intent: HandsIntent, reply: HandsReply, now: HandsReply, held: HandsReply?)? {
+func gated(_ text: String, _ policy: AgentPolicy) -> (intent: HandsIntent, reply: HandsReply, now: HandsReply, held: HandsReply?)? {
     guard let intent = Hands.intent(text),
           let reply = Hands.reply(to: text, intent: intent, clock: clock, ledger: HandsLedger(), screen: PhraseBackstopScreen(), id: "e1")
     else { return nil }
@@ -29,12 +33,19 @@ private func gated(_ text: String, _ policy: AgentPolicy) -> (intent: HandsInten
 }
 
 /// One errand tool: off refuses, ask first holds for a closed yes in time, on passes; flagged and Delete All drop it.
-private func checkTool(_ tool: String, _ text: String) throws {
-    let off = try #require(gated(text, AgentPolicy(settings: [tool: AgentPolicy.off])), "\(text)")
-    #expect(!off.reply.actions.isEmpty && AgentHands.tools(off.reply, intent: nil) == [tool], "\(text)")
+/// `alsoOn`: other tools the same reply uses (a name to text uses compose and contacts.read), set on throughout.
+func checkTool(_ tool: String, _ text: String, alsoOn: [String] = []) throws {
+    func policy(_ value: String, _ more: [String: String] = [:]) -> AgentPolicy {
+        var s = Dictionary(uniqueKeysWithValues: ([tool] + alsoOn).map { ($0, AgentPolicy.on) })
+        s[tool] = value
+        for (k, v) in more { s[k] = v }
+        return AgentPolicy(settings: s)
+    }
+    let off = try #require(gated(text, policy(AgentPolicy.off)), "\(text)")
+    #expect(!off.reply.actions.isEmpty && Set(AgentHands.tools(off.reply, intent: nil)) == Set([tool] + alsoOn), "\(text)")
     #expect(off.now == HandsReply(text: AgentPolicy.offReply) && off.now.actions.isEmpty && off.held == nil, "\(text)")
-    let ask = try #require(gated(text, AgentPolicy(settings: [tool: AgentPolicy.ask])))
-    #expect(ask.now == HandsReply(text: AgentHands.askLine) && ask.held == ask.reply)
+    let ask = try #require(gated(text, policy(AgentPolicy.ask)))
+    #expect(ask.now == HandsReply(text: AgentHands.askLine(for: ask.reply)) && ask.held == ask.reply && ask.now.actions.isEmpty)
     var wait = AgentHeld()
     wait.hold(ask.reply, now: t0)
     #expect(wait.answer("yes", now: t0.addingTimeInterval(60)).reply == ask.reply)
@@ -49,13 +60,14 @@ private func checkTool(_ tool: String, _ text: String) throws {
     wait.hold(ask.reply, now: t0)
     wait.forget()  // PhoneHands.wipe()
     #expect(!wait.waiting)
-    let on = try #require(gated(text, AgentPolicy()))
+    let on = try #require(gated(text, policy(AgentPolicy.on)))
     #expect(on.now == on.reply && on.held == nil)
     // another errand's switch does not touch this one
-    for other in AgentPolicy.enforcedPhone where other != tool {
-        #expect(gated(text, AgentPolicy(settings: [other: AgentPolicy.off]))?.now == on.reply, "\(tool) under \(other)")
+    for other in AgentPolicy.enforcedPhone where other != tool && !alsoOn.contains(other) {
+        #expect(gated(text, policy(AgentPolicy.on, [other: AgentPolicy.off]))?.now == on.reply, "\(tool) under \(other)")
     }
-    #expect(AgentPolicy.enforcedPhone.contains(tool) && AgentHands.tool(on.intent) == tool)
+    #expect(AgentPolicy.enforcedPhone.contains(tool))
+    #expect(AgentHands.tool(on.intent) == tool || alsoOn.contains(AgentHands.tool(on.intent) ?? ""))
 }
 
 @Suite("Errands: each errand tool under AGENT.md")
@@ -77,6 +89,7 @@ struct ErrandsAgentTests {
     }
     @Test func composeIsGated() throws {
         try checkTool("compose", ErrandsSamples.text["compose"]!)
-        try checkTool("compose", "call Sam")
+        try checkTool("compose", "call 555 0100")
+        try checkTool("compose", "call Sam", alsoOn: ["contacts.read"])
     }
 }

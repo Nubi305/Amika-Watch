@@ -64,7 +64,7 @@ import Testing
     @Test func theAppPassesItOnBothOfHerPaths() throws {
         let model = try RouteMirrorTests.source("AmikaPhone/Models/PhoneModel.swift")
         let answer = try RouteMirrorTests.body(of: "answerOnIPhone", in: model)
-        #expect(answer.contains("extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false),"))
-        #expect(answer.contains("extra: NothingDone.extra(route.path, acted: false), turnId: id)"))
+        #expect(answer.contains("extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,"))
+        #expect(answer.contains("extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id)"))
     }
 }

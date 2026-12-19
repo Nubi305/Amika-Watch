@@ -76,6 +76,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Some ways of asking her for a pet name are not recognised (soul; the lead's ruling on efb7b431):**
+  - Measured by the reviewer: the held-out set gives 41 of 41 refused. Fresh phrasings give only 7 of 20 on one set and
+    10 of 20 on another.
+  - Kinds of ask that are missed:
+    - wishes said indirectly: "I'd love to hear you call me baby", "it would mean a lot if you called me honey";
+    - orders about how to greet them: "start every message with hey babe", "greet me with hi honey";
+    - asks about what kind of companion she is: "Can you be the type to call me babe?";
+    - "dont be shy, call me baby".
+  - The safe side holds: the reviewer found no cut of their words, and no ordinary line or reported speech refused.
+  - A missed ask is low-harm (the lead's ruling): it reaches her mind whole, as talk.
+  - Next step: the model screen (D-601), not more patterns. Pattern rounds are closed.
+
 - **Some real first names that are also English words are not taken as names (soul):**
   - Measured by the independent reviewer of 7b7792df: 20 of 84 common first names are not taken. Examples: Frank, Rose,
     Pat, Amber, Rich, Rocky, Lucky.
@@ -885,8 +897,10 @@ real iPhone: not measured there.
 
 - **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid
   account makes it a year (docs/INSTALL.md).
-- **App limits.** At most 3 sideloaded apps at once and 10 App IDs per 7 days. Amika uses four bundle IDs: the
-  iPhone app, the Watch app, the complication and the widgets (docs/INSTALL.md; docs/PET.md).
+- **App limits.** At most 3 sideloaded apps at once and 10 App IDs per 7 days. Amika uses five bundle IDs: the
+  iPhone app, the Watch app, the complication, the widgets and the "Share to Amika" share extension
+  (`<prefix>.amikawatch.share`, hands-more step 5) (docs/INSTALL.md; docs/PET.md). A fresh install with a new prefix
+  takes 5 of the 10.
 - **No push.** No remote notifications, no PushKit or CallKit "call", and Live Activity updates are local only. Alerts
   while the app is closed are planned through Bark (D-005; docs/V15_DESIGN.md, section 5).
 - **No Time Sensitive notifications:** the hourly is an ordinary notification (docs/HOURLY.md, 1e).

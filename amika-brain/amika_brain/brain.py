@@ -197,6 +197,11 @@ class AmikaBrain(Brain):
             if isinstance(data, dict) and str(data.get("my_partial") or "").strip() and not self._told:
                 self._interrupt(None, "", str(data["my_partial"]))
             self._told = False
+            if isinstance(data, dict) and data.get("turn_id") and isinstance(data.get("verdict_id"), str) \
+                    and data["verdict_id"].strip():
+                self._verdict_ids[str(data["turn_id"])] = data["verdict_id"].strip()[:64]
+                while len(self._verdict_ids) > 64:
+                    self._verdict_ids.pop(next(iter(self._verdict_ids)))
             self._bridge_sid = sid
             provisional = isinstance(data, dict) and data.get("provisional") is True and bool(data.get("turn_id"))
             if self.soul_talk is not None:  # a turn of theirs began: the Bridge's count, else counted here
@@ -210,11 +215,6 @@ class AmikaBrain(Brain):
                     self._counted(n)
                 elif not self._bridge_counts:
                     self._counted(None)
-            if isinstance(data, dict) and data.get("turn_id") and isinstance(data.get("verdict_id"), str) \
-                    and data["verdict_id"].strip():
-                self._verdict_ids[str(data["turn_id"])] = data["verdict_id"].strip()[:64]
-                while len(self._verdict_ids) > 64:
-                    self._verdict_ids.pop(next(iter(self._verdict_ids)))
             if provisional:
                 self._provisional.add(str(data["turn_id"]))
             if isinstance(data, dict) and data.get("turn_id") and (data.get("acted") or data.get("look_on")

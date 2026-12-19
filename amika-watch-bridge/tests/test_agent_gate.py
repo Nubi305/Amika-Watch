@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from bridge import agent_gate
+from bridge.hands import imessage
 from bridge.hands.catalog import MAC_TOOLS
 from conftest import NOW
 from test_approvals import TS, FakeBrain, brain, brain_status, make_app  # noqa: F401  (fixtures)
@@ -188,6 +189,7 @@ def test_ask_first_takes_no_look_and_serves_no_digest(client, auth):
 def test_the_bridges_enforced_tools_are_the_brains():
     assert list(agent_gate.ENFORCED_MAC) == AGENT["enforced"]["mac"]
     assert agent_gate.ASK_AS_OFF == set(AGENT["ask_as_off"]["mac"])  # Settings offers no "ask first" for these
+    assert agent_gate.PHONE_ASK_AS_OFF == set(AGENT["ask_as_off"]["phone"])  # kept as off by parse, as both brains do
     assert set(AGENT["enforced"]["mac"]) | set(AGENT["enforced"]["phone"]) <= set(agent_gate.DEFAULTS)
 
 
@@ -236,6 +238,12 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
     elif tool == "openamika.jobs":
         r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
         assert r.status_code == 403
+    elif tool == "contacts.read":  # the Mac's contact lookup (bridge/hands/imessage.find_person), off: no name read
+        agent(contacts__read="off", messages__send="on")  # the send itself on: only the lookup is stopped
+        got = client.post("/hands/call", json={"name": "messages_send", "session": "s1", "origin": "voice",
+                                                     "text": "text Robin hi", "arguments": {"to": "Robin", "text": "hi"}},
+                          headers=auth).json()
+        assert (got["status"], got["text"]) == ("error", imessage.CONTACTS_OFF)
     elif tool in {t.policy for t in MAC_TOOLS}:  # the Mac's hands (bridge/hands): every tool of that id, off
         for hand in (t for t in MAC_TOOLS if t.policy == tool and not t.stops):
             args = {k: ("x" if v.get("type") == "string" else 1) for k, v in hand.input_schema["properties"].items()
