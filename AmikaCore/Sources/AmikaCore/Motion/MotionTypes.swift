@@ -143,7 +143,7 @@ public struct MotionPose: Sendable, Equatable {
 
 /// The VRM 1.0 expression presets MotionDirector sets.
 public enum MotionExpression: Int, CaseIterable, Sendable {
-    case blink, aa, ih, ou, ee, oh, happy, sad, surprised, relaxed
+    case blink, aa, ih, ou, ee, oh, happy, sad, surprised, relaxed, angry
 
     /// The VRMC_vrm expression preset name.
     public var vrmPreset: String { String(describing: self) }
@@ -183,9 +183,10 @@ public struct MotionConditions: Sendable, Equatable {
 /// Her own voice this instant, while she talks: loudness 0...1, and pitch relative to her usual, -1 (low) ... 1 (high).
 public struct MotionVoice: Sendable, Equatable {
     public var loudness: Double
-    public var pitch: Double
+    /// Nil when only the loudness is known (the phone's players): her head then follows the loudness's peaks (take 6).
+    public var pitch: Double?
 
-    public init(loudness: Double, pitch: Double) {
+    public init(loudness: Double, pitch: Double? = nil) {
         self.loudness = loudness
         self.pitch = pitch
     }
@@ -214,6 +215,8 @@ public struct MotionTrace: Sendable, Equatable {
     public var gazePitch: Double
     /// How far her lids sit closed because her eyes look down (take 4), under any blink.
     public var lid: Double = 0
+    /// Her head's pitch from her voice's loudness peaks (take 6), radians, + down; 0 when not talking.
+    public var voiceHead: Double = 0
 }
 
 /// One frame for the 3D stage.

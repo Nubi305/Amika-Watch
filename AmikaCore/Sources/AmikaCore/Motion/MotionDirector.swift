@@ -33,9 +33,21 @@ public struct MotionDirector: Sendable, Equatable {
     private var reactions: [TimeInterval] = []
     private var voicePitch = 0.0
     private var voiceRoll = 0.0
+    /// Loudness only (take 6, TalkingHead's idea): a new loudness peak may kick her head up; it relaxes to a slight dip.
+    private var kick = VoiceKick()
     private var emotion = [Double](repeating: 0, count: MotionExpression.allCases.count)
     /// The upper lids' floor as the eyes look down, smoothed at the eyes' pace (take 4).
     private var lid = MotionSmoother(acceleration: MotionSmoother.eyeAcceleration)
+    /// Her reply's tone on her face (take 3), the last tone cue taken, and what showed last frame.
+    private var emote = EmoteLayer()
+    private var lastTone: MotionToneCue?
+    private var shown = [Double](repeating: 0, count: MotionExpression.allCases.count)
+    /// A blink the tone held shut-free: it stays at 0 to the end of its cycle, so no half-closed lid pops back.
+    private var blinkMuted = false
+    /// When she stopped talking and what her mouth showed then: the tone's mouth part eases back in from it.
+    private var wasTalking = false
+    private var mouthFrom: [Double]?
+    private var mouthSince: TimeInterval = 0
     private let rollNoise: MotionNoise
 
     public init(seed: UInt64, start: TimeInterval) {
@@ -131,11 +143,15 @@ public struct MotionDirector: Sendable, Equatable {
         // Her head follows her own voice's pitch and loudness (Munhall 2004).
         let voice = talking ? input.voice : nil
         let k = 1 - exp(-dt / 0.12)
-        voicePitch += ((voice.map { -3.0 * $0.pitch + 1.2 * $0.loudness } ?? 0) - voicePitch) * k
+        voicePitch += ((voice.flatMap { v in v.pitch.map { -3.0 * $0 + 1.2 * v.loudness } } ?? 0) - voicePitch) * k
+        let kicked = kick.step(loudness: voice?.pitch == nil ? voice?.loudness : nil, dt: dt, random: &random)
         voiceRoll += ((voice.map { 2.4 * rollNoise.value(t) * $0.loudness } ?? 0) - voiceRoll) * k
         if !calm {
             pose[.neck] = pose[.neck] + BoneAngles(pitch: 0.4 * voicePitch, roll: 0.4 * voiceRoll)
             pose[.head] = pose[.head] + BoneAngles(pitch: 0.6 * voicePitch, roll: 0.6 * voiceRoll)
+            let deg = kicked * 180 / .pi
+            pose[.neck] = pose[.neck] + BoneAngles(pitch: 0.4 * deg)
+            pose[.head] = pose[.head] + BoneAngles(pitch: 0.6 * deg)
         }
 
         // Gaze last: the eyes counter-turn against everything else the head did, so the gaze lands where planned.
@@ -147,6 +163,14 @@ public struct MotionDirector: Sendable, Equatable {
 
         // Expressions: her emotion easing in and out, then blink and mouth.
         var expressions = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        // A new tone cue starts its blend; in a care turn her face takes no happy or surprised.
+        if input.tone != lastTone {
+            lastTone = input.tone
+            if let cue = input.tone, !(care && (cue.tone == .happy || cue.tone == .surprised)) {
+                emote.set(cue.tone, intensity: cue.intensity, at: cue.at, shown: shown)
+            }
+        }
+        let toned = emote.update(at: t)
         var target = Self.emotion(for: input.state)
         // A face her mind tagged in this turn holds while she speaks.
         if talking, let face = speech.plan?.face { target = Self.emotion(face) }
@@ -160,23 +184,52 @@ public struct MotionDirector: Sendable, Equatable {
             if abs(target[i] - emotion[i]) < Self.snap { emotion[i] = target[i] } else { blending = true }
             expressions[i] = emotion[i]
         }
+        // A tone showing owns the face; the state's emotion follows it so it takes over smoothly when it lets go.
+        if let toned {
+            for e in EmoteLayer.owned where !MotionExpression.mouth.contains(e) {
+                expressions[e.rawValue] = toned[e.rawValue]
+                emotion[e.rawValue] = toned[e.rawValue]
+            }
+        }
         // Blinks wait while an expression blends (AIRI pauses them while one is held; a held emotion here can last
         // minutes, so only the blend, at most a second or two, holds them).
-        expressions[MotionExpression.blink.rawValue] = blinks.value(at: t, phase: phase, paused: blending)
+        // Blinks wait while a tone shows (AIRI); one already under way when it started stays open to its cycle's end.
+        let rawBlink = blinks.value(at: t, phase: phase, paused: blending || emote.faceActive)
+        if emote.faceActive, rawBlink > 0 { blinkMuted = true }
+        if rawBlink == 0 { blinkMuted = false }
+        expressions[MotionExpression.blink.rawValue] = blinkMuted || emote.faceActive ? 0 : rawBlink
         // Her upper lids follow her eyes down (MOTION_SPEC rule 3; TalkingHead lowers the lid by half the look-down).
         let floor = lid.step(toward: Self.lidFloor(eyePitch: pose[.leftEye].pitch), dt: dt)
         expressions[MotionExpression.blink.rawValue] = max(expressions[MotionExpression.blink.rawValue], floor)
         var mouth = speech.mouth(at: t)
-        // Her emotion nudges her mouth: happy opens it a little (aa), surprised rounds it (oh); MotionMouth caps it.
-        let nudge = Self.mouthNudge(emotion)
-        for k in mouth.indices { mouth[k] = min(MotionMouth.cap, max(mouth[k], nudge[k])) }
+        if talking {
+            // While she speaks the mouth is her speech's alone.
+            mouthFrom = nil
+        } else {
+            if wasTalking { mouthFrom = MotionExpression.mouth.map { shown[$0.rawValue] }; mouthSince = t }
+            // Her emotion's mouth part: a tone's (happy aa, sad and surprised oh, angry ee), else her state's nudge
+            // (happy opens it a little, surprised rounds it); after speech it eases in from where the mouth was.
+            var part = Self.mouthNudge(emotion)
+            if let toned { part = MotionExpression.mouth.map { min(MotionMouth.cap, toned[$0.rawValue]) } }
+            if let from = mouthFrom {
+                let p = (t - mouthSince) / emote.blendTime
+                if p >= 1 { mouthFrom = nil } else {
+                    let e = easeInOutCubic(p)
+                    part = zip(from, part).map { $0 + ($1 - $0) * e }
+                }
+            }
+            for k in mouth.indices { mouth[k] = min(MotionMouth.cap, max(mouth[k], part[k])) }
+        }
+        wasTalking = talking
         for (i, shape) in MotionExpression.mouth.enumerated() { expressions[shape.rawValue] = mouth[i] }
         if input.state == .sleeping { expressions[MotionExpression.blink.rawValue] = 1 }
+        shown = expressions
 
         return MotionFrame(pose: pose, expressions: expressions,
                            trace: MotionTrace(phase: phase, baseClip: calm ? MotionClip.rest.name : idle.baseName,
                                               variant: calm ? nil : variantName, gesture: gestureName,
-                                              gazeYaw: gazeYaw, gazePitch: gazePitch, lid: floor))
+                                              gazeYaw: gazeYaw, gazePitch: gazePitch, lid: floor,
+                                              voiceHead: kicked))
     }
 
     private mutating func resync(at t: TimeInterval) {
@@ -288,10 +341,56 @@ public struct MotionInput: Sendable, Equatable {
     /// Her voice this instant, while she talks.
     public var voice: MotionVoice?
     public var conditions: MotionConditions
+    /// The tone of what she is saying (take 3): set when a sentence starts; a new value starts a new blend.
+    public var tone: MotionToneCue?
 
-    public init(state: PetState, voice: MotionVoice? = nil, conditions: MotionConditions = MotionConditions()) {
+    public init(state: PetState, voice: MotionVoice? = nil, conditions: MotionConditions = MotionConditions(),
+                tone: MotionToneCue? = nil) {
         self.state = state
         self.voice = voice
         self.conditions = conditions
+        self.tone = tone
+    }
+}
+
+/// Her head with her voice when only its loudness is known (take sheet live-3d take 6; TalkingHead's idea, MIT, no
+/// code). A new loudness peak sets her rest a little down (0.05 rad) and, four times in ten, kicks her head up
+/// (−0.05 − U(0, 1/15) rad); otherwise the peak decays (0.92 a frame at 30 fps) and the kick relaxes to the rest (0.9
+/// a frame). Her head follows at most 0.15 rad/s. Sustained loudness makes no new peaks, so no jitter. Not talking:
+/// everything goes back to 0.
+struct VoiceKick: Sendable, Equatable {
+    static let rest = 0.05
+    static let kickChance = 0.4
+    static let speed = 0.15
+    /// TalkingHead's per-frame decays at 30 fps, per second.
+    static let peakDecay = pow(0.92, 30.0)
+    static let relax = pow(0.9, 30.0)
+
+    private(set) var offset = 0.0
+    private(set) var target = 0.0
+    private var base = 0.0
+    private var peak = 0.0
+
+    /// `loudness`: nil when she is not talking or her pitch is known.
+    mutating func step(loudness: Double?, dt: TimeInterval, random: inout AliveRandom) -> Double {
+        if let loudness {
+            if loudness > peak {
+                base = Self.rest
+                if random.unit() < Self.kickChance { target = -Self.rest - random.uniform(0...(1.0 / 15)) }
+                peak = loudness
+            } else {
+                // Down to the level she is at, never below it: a held level is no new peak (TalkingHead's decay alone
+                // would let a steady voice re-peak every few frames, a jitter).
+                peak = max(loudness, peak * pow(Self.peakDecay, dt))
+                target = base - (base - target) * pow(Self.relax, dt)
+            }
+        } else {
+            base = 0
+            peak = 0
+            target = 0
+        }
+        let diff = target - offset, most = Self.speed * dt
+        offset += max(-most, min(most, diff))
+        return offset
     }
 }

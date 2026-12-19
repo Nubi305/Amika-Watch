@@ -194,3 +194,159 @@ struct MirroredStanceTests {
         #expect(abs(mean - 15.5) <= 0.5, "mean \(mean)")
     }
 }
+
+@Suite("Take 3: her reply's tone on her face")
+struct ToneFaceTests {
+    /// Frames at 30 fps from 9 s, plus the exact times asked for, with a happy tone at 10.
+    func run(_ cue: MotionToneCue?, care: Bool = false, plan: SpeechPlan? = nil, until end: Double = 14.5,
+             extra: [Double] = []) -> [(t: Double, frame: MotionFrame)] {
+        var director = MotionDirector(seed: 5, start: 9)
+        let times = (Array(stride(from: 9.0, through: end, by: 1.0 / 30)) + extra).sorted()
+        var out: [(Double, MotionFrame)] = []
+        var spoke = false
+        for t in times {
+            if let plan, !spoke, t >= 9.5 { director.speak(plan, now: t); spoke = true }
+            var input = MotionInput(state: .idle, conditions: MotionConditions(care: care))
+            if let cue, t >= cue.at { input.tone = cue }
+            out.append((t, director.frame(at: t, input: input)))
+        }
+        return out
+    }
+
+    @Test func happyBlendsInHoldsThreeSecondsAndGoesBack() {
+        let frames = run(MotionToneCue(tone: .happy, at: 10), extra: [10.2, 10.4, 13.0, 13.6])
+        func at(_ t: Double) -> MotionFrame { frames.first { abs($0.t - t) < 1e-9 }!.frame }
+        #expect(abs(at(10.2)[.happy] - 0.35) < 1e-9, "\(at(10.2)[.happy])")
+        #expect(abs(at(10.4)[.happy] - 0.7) < 1e-9)
+        for (t, f) in frames where t >= 10.4 && t <= 13.0 { #expect(abs(f[.happy] - 0.7) < 1e-9, "t \(t)") }
+        #expect(at(13.6)[.happy] == 0)
+        for (t, f) in frames where t > 13.6 { #expect(f[.happy] == 0, "t \(t)") }
+    }
+
+    @Test func blinksWaitWhileATonesFaceShows() {
+        let frames = run(MotionToneCue(tone: .happy, at: 10))
+        for (t, f) in frames where f[.happy] > EmoteLayer.threshold {
+            #expect(f[.blink] == f.trace.lid, "a blink at \(t) under happy \(f[.happy])")
+        }
+        // No half-closed lid pops back after the tone: from 10 on, until the blink in progress ends, it shows 0.
+        var sawOpen = false
+        for (t, f) in frames where t >= 10 {
+            let b = f[.blink] - f.trace.lid
+            if b == 0 { sawOpen = true }
+            if !sawOpen { #expect(b == 0 || b >= 1, "a half-closed lid at \(t)") }
+        }
+    }
+
+    @Test func theMouthIsSpeechsWhileSheTalksThenTheTonesComesBack() {
+        // A plan with no mouth shapes: anything on aa while she talks would be the tone's.
+        let plan = SpeechPlan(start: 10, end: 12)
+        let frames = run(MotionToneCue(tone: .happy, at: 10), plan: plan, extra: [12.0, 12.2, 12.4])
+        for (t, f) in frames where t >= 10 && t < 12 { #expect(f[.aa] == 0, "aa \(f[.aa]) at \(t)") }
+        func at(_ t: Double) -> MotionFrame { frames.first { abs($0.t - t) < 1e-9 }!.frame }
+        // After speech, aa eases from the mouth's last value (0) to happy's 0.2 over happy's 0.4 s; the blend is
+        // measured from the first silent frame.
+        let first = frames.first { $0.t >= 12 }!
+        #expect(first.frame[.aa] < 0.01)
+        #expect(at(12.4)[.aa] > 0.15 && at(12.4)[.aa] <= 0.2 + 1e-9)
+        let later = frames.first { $0.t >= 12.5 }!
+        #expect(abs(later.frame[.aa] - 0.2) < 1e-9)
+    }
+
+    @Test func aCareTurnShowsNoHappyOrSurprised() {
+        for tone in [MotionTone.happy, .surprised] {
+            let frames = run(MotionToneCue(tone: tone, at: 10), care: true)
+            for (_, f) in frames { #expect(f[.happy] == 0 && f[.surprised] == 0) }
+        }
+        // Sad still shows.
+        #expect(run(MotionToneCue(tone: .sad, at: 10), care: true).contains { $0.frame[.sad] > 0.6 })
+    }
+
+    @Test func zeroIntensityChangesNothing() {
+        let none = run(nil), zero = run(MotionToneCue(tone: .happy, intensity: 0, at: 10))
+        #expect(none.map(\.frame) == zero.map(\.frame))
+    }
+
+    @Test func toneKeysMapToFaces() {
+        #expect(MotionTone.of("very_happy")! == (.happy, 1))
+        #expect(MotionTone.of("casual_neutral")?.tone == .neutral)
+        #expect(MotionTone.of("furious")?.tone == .angry)
+        #expect(MotionTone.of("whisper") == nil)
+        #expect(MotionTone.of("caring")?.tone == .relaxed)
+        // The angry face is a VRM 1.0 preset the stage sets by name.
+        #expect(MotionExpression.angry.vrmPreset == "angry")
+    }
+}
+
+@Suite("Take 6: the 3D stage's inputs; her head with her voice's loudness")
+struct StageFeedTests {
+    @Test func theInputCarriesVoiceCareAndTone() {
+        let tone = MotionToneCue(tone: .sad, at: 3)
+        let talking = MotionStageFeed.input(state: .idle, reduceMotion: false, talking: true, voiceLevel: 0.6, care: true,
+                                            tone: tone)
+        #expect(talking.state == .talking && talking.voice == MotionVoice(loudness: 0.6) && talking.voice?.pitch == nil)
+        #expect(talking.conditions.care && !talking.conditions.reduceMotion && talking.tone == tone)
+        let quiet = MotionStageFeed.input(state: .listening, reduceMotion: true, talking: false, voiceLevel: 0.6, care: false)
+        #expect(quiet.state == .listening && quiet.voice == nil && quiet.conditions.reduceMotion && !quiet.conditions.care)
+    }
+
+    @Test func theirPausesBringANodAndTheirStopAReaction() {
+        var feed = MotionStageFeed()
+        var cues: [(MotionCue, TimeInterval)] = []
+        // They speak for 1.5 s, pause 0.3 s, speak 1 s more, then stop. Readings every 50 ms.
+        var t = 0.0
+        while t < 4.5 {
+            let speaking = t < 1.5 || (t >= 1.8 && t < 2.8)
+            cues += feed.hear(level: speaking ? 0.5 : 0, at: t).map { ($0.cue, $0.at) }
+            t += 0.05
+        }
+        let nods = cues.filter { $0.0 == .lowPitchStretch }, done = cues.filter { $0.0 == .personFinished }
+        #expect(nods.count >= 1)
+        #expect(nods.first.map { abs($0.1 - 1.5) < 0.06 } == true, "\(nods)")
+        #expect(done.count == 2, "\(done)")  // after each stretch of speech: once at their pause, once at the end
+        #expect(done.last.map { abs($0.1 - 2.8) < 0.06 } == true)
+    }
+
+    @Test func herHeadFollowsLoudnessPeaksAndRestsWhenQuiet() {
+        var director = MotionDirector(seed: 5, start: 0)
+        director.speak(SpeechPlan(start: 0.1, end: 10), now: 0)
+        // TalkingHead's test shape at 30 fps: 0.2, a peak 0.6, steady 0.5, a new peak 0.8, steady 0.5.
+        let levels = [0.2, 0.6] + Array(repeating: 0.5, count: 60) + [0.8] + Array(repeating: 0.5, count: 120)
+        let peaks: Set<Int> = [0, 1, 62]
+        var heads: [Double] = []
+        _ = director.frame(at: 0.1 - 1.0 / 30, input: MotionInput(state: .talking, voice: MotionVoice(loudness: 0)))
+        var last = 0.0
+        for (i, level) in levels.enumerated() {
+            let t = 0.1 + Double(i) / 30
+            let input = MotionStageFeed.input(state: .idle, reduceMotion: false, talking: true, voiceLevel: level, care: false)
+            let head = director.frame(at: t, input: input).trace.voiceHead
+            // Never faster than 0.15 rad/s.
+            #expect(abs(head - last) <= 0.15 / 30 + 1e-9, "frame \(i): \(head - last)")
+            heads.append(head)
+            last = head
+        }
+        // Between peaks no new kick: once her head starts back down (+) it never turns up (−) again until a peak.
+        var goingDown = false
+        for i in 1..<heads.count {
+            if peaks.contains(i) { goingDown = false; continue }
+            let move = heads[i] - heads[i - 1]
+            if move > 1e-12 { goingDown = true }
+            if move < -1e-12 { #expect(!goingDown, "turned up without a new peak at frame \(i): \(heads[max(0, i - 3)...i])") }
+        }
+        // After long steady loudness she rests a little down.
+        #expect(abs(last - VoiceKick.rest) < 0.01, "rests at \(last)")
+        // Not talking: back to 0.
+        var after = 1.0
+        for i in 0..<60 { after = director.frame(at: 10.5 + Double(i) / 30, input: MotionInput(state: .idle)).trace.voiceHead }
+        #expect(after == 0)
+    }
+
+    @Test func aKnownPitchKeepsTheOldFollow() {
+        var director = MotionDirector(seed: 5, start: 0)
+        director.speak(SpeechPlan(start: 0.1, end: 3), now: 0)
+        for i in 0..<60 {
+            let f = director.frame(at: 0.1 + Double(i) / 30,
+                                   input: MotionInput(state: .talking, voice: MotionVoice(loudness: 0.7, pitch: 0.3)))
+            #expect(f.trace.voiceHead == 0)
+        }
+    }
+}
