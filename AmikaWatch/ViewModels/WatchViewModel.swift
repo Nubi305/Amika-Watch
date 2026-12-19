@@ -1306,7 +1306,8 @@ extension WatchViewModel {
         receiver.begin(talkId, at: now)
         holdTalk()  // her answer is heard (watch-real: off the main thread, let go at the turn's end)
         WatchPresence.shared.typedSent(text, settings: settings)  // presence: "Mm." / "Hmm." while she thinks
-        let request = TextRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
+        // ways-in take 1: in parts, as a Talk asks, so the iPhone's own brain answers it with no Mac (WatchTurnBrain).
+        let request = WatchTurnBrain.textRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
         connectivity.send(.textRequest(request)) { [weak self] _ in
             Task { @MainActor in
                 self?.event(.tapTalk(reachable: false, micAllowed: true))

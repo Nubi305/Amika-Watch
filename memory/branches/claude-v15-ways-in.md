@@ -77,3 +77,28 @@ DeleteAllTests' everyStoringCallInTheAppsIsAListedStore fails when a new file st
 `rm -f ways-in-screens/*` (after a cd) was denied: "Dangerous rm operation detected: 'ways-in-screens/*'". The check cannot follow the cd, and it says only a person can approve. Working fix: copy the files into a new folder (ways-in-screens-final) and leave the old one.
 
 <!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1609 tool","93275b4f:L1613 agent"],"by":["claude-code"]} -->
+
+## D-2429 A typed Watch turn (TextRequest) sets streams = true, as Talk chunks already do, so the iPhone's…
+Decision: a typed Watch turn (TextRequest) sets `streams = true`, as Talk chunks already do, so the iPhone's own brain is asked first (PhoneModel answerText). The Mac-away rule is WatchTurnBrain.macAway in AmikaCore. Why: take 1 in the lead's take sheets asks that a Watch turn with the Mac absent be answered by the iPhone brain; the grep at L1837 showed TextRequest was built without `streams`, so text turns skipped the iPhone brain. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1837 tool","93275b4f:L1843 agent","93275b4f:L1848 tool","93275b4f:L1933 agent","93275b4f:L1938 tool","93275b4f:L1982 tool"],"by":["claude-code"]} -->
+
+## D-2430 The Watch's link line says 'not reachable' only after the WCSession has been down for a 5 s grace…
+Decision: the Watch's link line says 'not reachable' only after the WCSession has been down for a 5 s grace (IPhoneLink, AmikaCore/Sources/AmikaCore/WatchLinkHonesty.swift); every haptic goes through HapticGate with a 0.6 s gap, and failure and alert always play. Committed locally at 927754c with [skip ci]; AmikaCore tests pass (153 tests in 15 suites). Why: the take 6 sheet (docs/research/TAKE_SHEETS_2026-12.md section 6, from chums, VivaDicta and gemini-watch, ideas only) asks for a link grace window and a haptic de-burst; the exact 5 s and 0.6 s values are the agent's choice, why not stated. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1740 agent","93275b4f:L1742 agent","93275b4f:L1752 agent","93275b4f:L1791 agent","93275b4f:L1792 agent","93275b4f:L1794 tool","93275b4f:L1784 tool"],"by":["claude-code"]} -->
+
+## F-build-2403 WatchLinkStatus is already a public type in AmikaCore; a new type with that name breaks the build
+`WatchLinkStatus` is already declared as `public struct WatchLinkStatus` in AmikaCore/Sources/AmikaCore/Resilience.swift:400. Declaring another `WatchLinkStatus` in AmikaCore/Sources/AmikaCore/WatchLinkHonesty.swift failed `swift build --build-tests` with `error: invalid redeclaration of 'WatchLinkStatus'` and `'WatchLinkStatus' is ambiguous for type lookup in this context`. Renamed the new type to `IPhoneLink` (also in WatchResilience.swift and the test). The build then completed (184 s) and 153 tests in 15 suites passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1769 tool","93275b4f:L1773 agent","93275b4f:L1774 agent","93275b4f:L1779 tool","93275b4f:L1783 agent","93275b4f:L1784 tool"],"by":["claude-code"]} -->
+
+## F-licence-2400 The lead's take sheets (docs/research/TAKESHEETS2026-12.md, from de61e0a47) flag that the…
+The lead's take sheets (docs/research/TAKE_SHEETS_2026-12.md, from de61e0a47) flag that the claude-watch repo has no LICENSE file, so its ideas can be used but no code. Chums is Apache-2.0; VivaDicta and gemini-watch are MIT (LICENSE files present).
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1638 agent","93275b4f:L1690 tool","93275b4f:L1650 agent"],"by":["claude-code"]} -->
+
+## F-tests-2406 AmikaCore/Tests/AmikaCoreTests/MacNeedTalkTests.swift:132 checks that…
+AmikaCore/Tests/AmikaCoreTests/MacNeedTalkTests.swift:132 checks that AmikaPhone/Models/PhoneModel.swift contains the literal `var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)` (and other lines). Replacing that line with a call to `WatchTurnBrain.macAway` failed the test with `recorded an issue at MacNeedTalkTests.swift:132:9: Expectation failed`. Worked: keep the PhoneModel line literal and put the same rule in AmikaCore's WatchTurnBrain.macAway, with the test reading the line.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1964 tool","93275b4f:L1969 agent","93275b4f:L1970 tool","93275b4f:L1976 agent","93275b4f:L1977 agent","93275b4f:L1982 tool"],"by":["claude-code"]} -->
