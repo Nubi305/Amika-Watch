@@ -234,6 +234,8 @@ final class LiteVoice {
             guard !speech.pcm16.isEmpty else { return nil }
             synthesisMs = Array((synthesisMs + [Date().timeIntervalSince(started) * 1000]).suffix(20))
             publishLab?(.timings(.kokoroSynthesisMs, synthesisMs, at: Date().timeIntervalSince1970))
+            // The 3D look plans its mouth from the same tokens when this audio plays on the iPhone (Live3DSpeech).
+            Live3DSpeech.shared.prepared(text: text, tokens: speech.tokens, durations: speech.durations, seconds: speech.seconds)
             return (speech.pcm16, LipSync(tokens: speech.tokens, durations: speech.durations, audioSeconds: speech.seconds))
         } catch {
             return nil

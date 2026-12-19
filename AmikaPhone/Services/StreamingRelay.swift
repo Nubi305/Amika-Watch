@@ -153,6 +153,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                     utterance.voice = voice
                     utterance.rate = self.speed.speechRate
                     self.speech.speak(utterance)
+                    Live3DSpeech.shared.systemVoiceStarted(text: text, rate: utterance.rate)
                     if self.paused { self.speech.pauseSpeaking(at: .immediate) }  // paused while it was looked up
                 }
                 return
@@ -171,6 +172,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     private func releaseWaiters() {
+        Live3DSpeech.shared.stopped()
         PhoneListening.shared.ownVoice(until: nil, source: .reply)  // nothing left to say (or stopped)
         let waiters = idleWaiters
         idleWaiters = []

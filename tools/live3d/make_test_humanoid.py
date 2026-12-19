@@ -460,7 +460,10 @@ def assemble(nodes, index, skin_joints, parts, face, chain_joints):
     springs = []
     for chain, names in chain_joints.items():
         hair = chain.startswith("hair")
-        joints = [{"node": index[n], "hitRadius": 0.02, "stiffness": 0.9 if hair else 1.4, "gravityPower": 0.4 if hair else 0.6,
+        # The back hair is the longest chain: stiffer, so its tip lags the head 100-250 ms like the others (MOTION_SPEC,
+        # measured with VRMKit's spring bones in tools/live3d/springcheck).
+        stiffness = (1.3 if chain == "hairBack" else 0.9) if hair else 1.0
+        joints = [{"node": index[n], "hitRadius": 0.02, "stiffness": stiffness, "gravityPower": 0.4 if hair else 0.6,
                    "gravityDir": [0.0, -1.0, 0.0], "dragForce": 0.4 if hair else 0.5} for n in names]
         springs.append({"name": chain, "joints": joints, "colliderGroups": [1] if hair else [0], "center": index["Root"]})
 

@@ -140,12 +140,20 @@ jobs:
           python3 .github/scripts/name_screens.py build/screens-probe || true
           # As ci.yml: base64 JPEGs between markers (decode with .github/scripts/screens_from_log.py), the shots
           # taken for an audit or a miss first, "fullres-" ones unscaled.
-          for f in $(find build/screens-probe -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
+          for f in $(find build/screens-probe -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" ! -name "clip-*" 2>/dev/null \
               | awk '{ print ($0 ~ /fullres-|audit-|dt-unreached/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -30); do
             case "$(basename "$f")" in
               fullres-*) sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
               *) sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
             esac
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
+          # A clip's frames ("clip-" attachments, e.g. Live3DUITests' idle-then-talking clip), in order, up to 80,
+          # 720 px: the lead joins them into a video.
+          for f in $(find build/screens-probe -name "clip-*.png" 2>/dev/null | sort | head -80); do
+            sips -Z 720 -s format jpeg -s formatOptions 80 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
             echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
             base64 -i /tmp/shot.jpg | fold -w 1000
             echo "SCREENSHOT-END"

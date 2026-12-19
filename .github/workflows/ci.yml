@@ -129,6 +129,11 @@ jobs:
         if: matrix.shard == 'rest'
         timeout-minutes: 15
         run: .github/scripts/swift_test_watch.sh
+      # Her live 3D look's spring bones and the VRoid sample's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
+      - name: live3d springcheck
+        if: matrix.shard == 'rest'
+        timeout-minutes: 15
+        run: cd tools/live3d/springcheck && swift test
       # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama, D-271): the release's ios-arm64 and macOS slices,
       # pinned by SHA-256, and a simulator slice built from the same pinned commit (tools/mind/fetch_llama_xcframework.sh).
       # Cached by the script's hash (the pin is in it); the lead branch's cache reaches every branch.

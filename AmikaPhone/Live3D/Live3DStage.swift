@@ -1,33 +1,48 @@
-// Her live 3D look (D-605, docs/briefs/live-3d.md step 1, the spike): a VRM model loaded and drawn by VRMKit (MIT,
-// a pinned Swift package, project.yml) in a RealityKit RealityView, framed full body in Home's square as the drawn
-// body is. Behind the person's switch (Look3DSwitch), off by default: the drawn look stays the default until the
-// person has seen and approved this one.
+// Her live 3D look (D-605, docs/briefs/live-3d.md): a VRM model loaded and drawn by VRMKit 0.12 (MIT, a pinned Swift
+// package, project.yml) in a RealityKit RealityView, framed full body in Home's square as the drawn body is. Behind
+// the person's switch (Settings, "Her look: Drawn / 3D (beta)", Look3DSwitch), off by default: the drawn look stays
+// the default until the person has seen and approved this one.
 //
-// The model is the placeholder (tools/live3d/TestHumanoid.vrm, tools/live3d/make_test_humanoid.py). Her own
-// model is private (D-009): it will be read at run time from the art pack the person imports, never bundled.
+// The model is a placeholder (tools/live3d/TestHumanoid.vrm, tools/live3d/make_test_humanoid.py; in Debug builds
+// also pixiv's VRoid sample, art/MODEL_SOURCES.md). Her own model is private (D-009): it will be read at run time from
+// the art pack the person imports, never bundled.
 //
-// MotionDirector (AmikaCore, step 2) moves her: each frame it gives a pose (angles for 22 humanoid bones and the hips'
-// offset) and expression weights (blink, the five mouth shapes, four emotions), which land here on VRMKit's humanoid
-// nodes and expression presets. Its idles, breath, sway, gaze and blinks follow MOTION_SPEC; its unit tests run on
-// Linux. Speech, cues and spring bones are wired in later steps.
+// MotionDirector (AmikaCore) moves her: each frame it gives a pose (angles for 22 humanoid bones and the hips' offset)
+// and expression weights (blink, the five mouth shapes, four emotions). They land on VRMKit's pose through
+// MotionRetarget (a model's bones need not rest at identity: VRoid models do not) before VRMKit's node constraints,
+// gaze and spring bones run (hair and skirt, with colliders on the legs and body: tools/live3d/springcheck measures
+// them). Her mouth follows her voice (Live3DSpeech: Kokoro's phoneme timings, or the spelling's estimate).
 import SwiftUI
 import RealityKit
 import VRMKit
 import VRMRealityKit
 import AmikaCore
 
-/// The person's switch for her 3D look ("Her look: Drawn / 3D (beta)", step 6). Off by default.
+/// The person's switch for her 3D look (Settings > Appearance, "Her look: Drawn / 3D (beta)"). Drawn by default: the
+/// person must approve the 3D look before it becomes the default.
 enum Look3DSwitch {
     static let key = "amika.look3D.enabled"
     static let defaultOn = false
+    static let title = "Her look"
+    static let drawn = "Drawn"
+    static let threeD = "3D (beta)"
+    static let footer = "The 3D look is in beta and shows a stand-in model for now, not her own."
 }
 
 enum Live3DModel {
     static let placeholderName = "TestHumanoid"
+    /// pixiv's VRM 1.0 sample (VRoid), Debug builds only: `-AmikaLive3DModel twist`.
+    static let vroidSampleName = "VRM1_Constraint_Twist_Sample"
 
-    /// The model to load: the bundled placeholder for now.
+    /// The model to load: the bundled placeholder, or in Debug builds the VRoid sample when asked.
     static func url(_ bundle: Bundle = .main) -> URL? {
-        bundle.url(forResource: placeholderName, withExtension: "vrm")
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let k = args.firstIndex(of: "-AmikaLive3DModel"), k + 1 < args.count, args[k + 1] == "twist" {
+            return bundle.url(forResource: vroidSampleName, withExtension: "vrm")
+        }
+        #endif
+        return bundle.url(forResource: placeholderName, withExtension: "vrm")
     }
 }
 
@@ -45,63 +60,79 @@ enum Live3DStatus: Equatable {
     }
 }
 
-/// The loaded model and what drives it each frame. MainActor: RealityKit's entities are, and the scene's update
-/// events arrive on the main thread.
+/// The loaded model and what drives it each frame. MainActor: RealityKit's entities are, and VRMKit runs the update
+/// handler on the main actor.
 @MainActor @Observable
 final class Live3DRuntime {
     var status: Live3DStatus = .loading
+    /// Talking now (her line is playing): the stage's state reads "talking" for VoiceOver and the UI test.
+    private(set) var talking = false
     @ObservationIgnored private var entity: VRMEntity?
-    @ObservationIgnored private var subscription: EventSubscription?
+    @ObservationIgnored private var loading = false
     @ObservationIgnored private var clock: TimeInterval = 0
     @ObservationIgnored private var director = MotionDirector(seed: UInt64.random(in: 1...UInt64.max), start: 0)
-    @ObservationIgnored private var bones: [(MotionBone, Entity, simd_quatf)] = []
-    @ObservationIgnored private var hips: (Entity, SIMD3<Float>)?
-    @ObservationIgnored private var side: Float = 1
+    /// Each driven bone: its node, its rest rotation in its parent, and its rest rotation in the model.
+    @ObservationIgnored private var bones: [(MotionBone, Int, MotionQuaternion, MotionQuaternion)] = []
+    @ObservationIgnored private var hips: (node: Int, rest: SIMD3<Float>, parent: MotionQuaternion)?
+    @ObservationIgnored private var side: Double = 1
+    @ObservationIgnored private var speechSerial = 0
+    @ObservationIgnored private var planEnd: TimeInterval = -1
+    @ObservationIgnored private var presets: [(MotionExpression, ExpressionKey)] = []
     /// What she is doing and whether the person asked for less motion; the stage keeps these current.
     @ObservationIgnored var input = MotionInput(state: .idle)
 
     /// Loads the model into `content`, frames her and starts the per-frame drive. A failure is kept, word for word,
-    /// in `status` (the spike's question is exactly what fails, if anything does).
-    func load(into content: inout RealityViewCameraContent) {
-        guard entity == nil else { return }
+    /// in `status`.
+    func load(into content: inout RealityViewCameraContent) async {
+        guard entity == nil, !loading else { return }
+        loading = true
+        defer { loading = false }
         guard let url = Live3DModel.url() else {
             status = .failed("no model in the app bundle (\(Live3DModel.placeholderName).vrm)")
             return
         }
         let vrm: VRMEntity
         do {
-            vrm = try VRMEntityLoader(withURL: url).loadEntity()
+            vrm = try await VRMEntityLoader(withURL: url).loadEntity()
         } catch {
             status = .failed("VRMEntityLoader: \(error)")
+            return
+        }
+        guard let instance = vrm.instance, let pose = vrm.pose else {
+            status = .failed("VRMEntity has no instance or pose")
             return
         }
         entity = vrm
         content.camera = .virtual
         content.add(vrm)
-        let side = Self.facing(vrm)
-        self.side = side
-        // Her rest pose as loaded (VRM 1.0: the T-pose, identity rotations); the director's angles turn from it.
+        // VRM 1.0 faces +Z, VRM 0.x -Z; MotionRetarget mirrors the turns for -Z.
+        side = vrm.frontDirection.z >= 0 ? 1 : -1
         for bone in MotionBone.allCases {
-            guard let name = Humanoid.Bones(rawValue: bone.vrmName),
-                  let node = vrm.humanoid.node(for: name) else { continue }
-            bones.append((bone, node, node.transform.rotation))
+            guard let name = HumanoidBone(rawValue: bone.vrmName), let node = instance.node(for: name) else { continue }
+            bones.append((bone, node, Self.quat(pose.localTransform(ofNode: node).rotation),
+                          Self.quat(pose.modelRotation(ofNode: node))))
         }
-        if let node = vrm.humanoid.node(for: .hips) { hips = (node, node.transform.translation) }
+        if let node = instance.node(for: .hips) {
+            let parent = pose.parent(ofNode: node).map { Self.quat(pose.modelRotation(ofNode: $0)) } ?? .identity
+            hips = (node, pose.localTransform(ofNode: node).translation, parent)
+        }
+        let available = Set(instance.availableExpressions.map(\.key))
+        for e in MotionExpression.allCases {
+            guard let preset = ExpressionPreset(rawValue: e.vrmPreset), available.contains(.preset(preset)) else { continue }
+            presets.append((e, .preset(preset)))
+        }
         // MToon has its own light: from in front of her, a little above and to her right.
-        vrm.setMToonLightDirection(simd_normalize(SIMD3<Float>(0.25, -0.45, -side)))
-        vrm.setMToonLightColor(SIMD3<Float>(1, 1, 1))
-        vrm.setMToonAmbientColor(SIMD3<Float>(0.35, 0.35, 0.38))
+        let s = Float(side)
+        vrm.setMToonLighting(direction: simd_normalize(SIMD3<Float>(0.25 * s, -0.45, -s)), color: SIMD3<Float>(1, 1, 1),
+                             ambient: SIMD3<Float>(0.35, 0.35, 0.38))
         let light = DirectionalLight()
         light.light.intensity = 2_000
-        light.look(at: .zero, from: SIMD3<Float>(0.5, 2.5, 2 * side), relativeTo: nil)
+        light.look(at: .zero, from: SIMD3<Float>(0.5, 2.5, 2 * s), relativeTo: nil)
         content.add(light)
-        // Framed with her arms down: the T-pose's arm span would widen the bounds.
+        content.add(Self.camera(framing: vrm.visualBounds(relativeTo: nil), facing: s))
         apply(director.frame(at: 0, input: input))
-        content.add(Self.camera(framing: vrm.visualBounds(relativeTo: nil), facing: side))
-        subscription = content.subscribe(to: SceneEvents.Update.self) { [weak self] event in
-            let dt = event.deltaTime
-            MainActor.assumeIsolated { self?.tick(dt) }
-        }
+        // Every frame, after animations and before VRMKit's constraints, gaze and spring bones read the pose.
+        vrm.setUpdateHandler({ [weak self] dt in self?.tick(dt) }, at: .afterAnimation)
         status = .ready
     }
 
@@ -110,53 +141,92 @@ final class Live3DRuntime {
         guard entity != nil else { return }
         clock += dt
         let started = Live3DFrameProbe.enabled ? CFAbsoluteTimeGetCurrent() : 0
-        apply(director.frame(at: clock, input: input))
+        Live3DSayProbe.tick(clock)
+        let speech = Live3DSpeech.shared
+        if speech.serial != speechSerial {
+            speechSerial = speech.serial
+            if let line = speech.line {
+                let plan = Live3DSpeech.plan(line, start: clock)
+                director.speak(plan, now: clock)
+                planEnd = plan.end
+            } else {
+                director.stopSpeaking()
+                planEnd = -1
+            }
+        }
+        // Her line, or audio VoiceMouth follows without one (a streamed sentence): she is talking.
+        let voiceOnly = planEnd < clock && VoiceMouth.shared.speaking
+        let nowTalking = planEnd >= clock || voiceOnly
+        if nowTalking != talking { talking = nowTalking }
+        var input = self.input
+        if nowTalking { input.state = .talking }
+        let frame = director.frame(at: clock, input: input)
+        apply(frame, mouth: voiceOnly ? Live3DSpeech.weights(VoiceMouth.shared.shape(at: Date())) : nil)
         if Live3DFrameProbe.enabled { Live3DFrameProbe.recordWork(CFAbsoluteTimeGetCurrent() - started) }
     }
 
-    /// One MotionDirector frame onto the model: each bone turned from its rest, the hips moved, the expressions set.
-    private func apply(_ frame: MotionFrame) {
-        guard let entity else { return }
-        for (bone, node, rest) in bones {
-            node.transform.rotation = rest * Self.rotation(frame.pose[bone], facing: side)
+    /// One MotionDirector frame onto the model's pose: each bone turned from its rest, the hips moved, the expressions
+    /// set (the five mouth weights from `mouth` when given: audio without a line).
+    private func apply(_ frame: MotionFrame, mouth: [Double]? = nil) {
+        guard let entity, let pose = entity.pose, let instance = entity.instance else { return }
+        for (bone, node, rest, model) in bones {
+            let q = MotionRetarget.local(rest: rest, restInModel: model, turn: frame.pose[bone], facing: side)
+            pose.setLocalRotation(simd_quatf(ix: Float(q.x), iy: Float(q.y), iz: Float(q.z), r: Float(q.w)), ofNode: node)
         }
         if let hips {
-            let (node, rest) = hips
-            let o = frame.pose.hipsOffset
-            node.transform.translation = rest + SIMD3<Float>(Float(o.x) * side, Float(o.y), Float(o.z) * side)
+            let o = MotionRetarget.offset(frame.pose.hipsOffset, parentInModel: hips.parent, facing: side)
+            pose.setLocalTranslation(hips.rest + SIMD3<Float>(Float(o.x), Float(o.y), Float(o.z)), ofNode: hips.node)
         }
-        var weights: [ExpressionKey: CGFloat] = [:]
-        for e in MotionExpression.allCases {
-            guard let preset = ExpressionPreset(rawValue: e.vrmPreset) else { continue }
-            weights[.preset(preset)] = CGFloat(frame[e])
+        var weights: [ExpressionKey: Float] = [:]
+        for (e, key) in presets {
+            if let mouth, let k = MotionExpression.mouth.firstIndex(of: e) {
+                weights[key] = Float(mouth[k])
+            } else {
+                weights[key] = Float(frame[e])
+            }
         }
-        entity.setExpressions(weights)
+        instance.setExpressions(weights)
     }
 
-    /// MotionDirector's angles (VRM 1.0 axes: she faces +Z, her left is +X) as a rotation; for a model facing -Z
-    /// (VRM 0.x) the X and Z axes flip, which turns the same motion the same way on her.
-    static func rotation(_ angles: BoneAngles, facing side: Float) -> simd_quatf {
-        let q = angles.quaternion
-        return simd_quatf(ix: Float(q.x) * side, iy: Float(q.y), iz: Float(q.z) * side, r: Float(q.w))
+    static func quat(_ q: simd_quatf) -> MotionQuaternion {
+        MotionQuaternion(x: Double(q.imag.x), y: Double(q.imag.y), z: Double(q.imag.z), w: Double(q.real))
     }
 
-    /// +1 when she faces +Z (VRM 1.0), -1 when she faces -Z (VRM 0.x): her left arm is on +X when she faces +Z.
-    static func facing(_ vrm: VRMEntity) -> Float {
-        guard let left = vrm.humanoid.node(for: .leftUpperArm)?.position(relativeTo: nil).x,
-              let right = vrm.humanoid.node(for: .rightUpperArm)?.position(relativeTo: nil).x else { return 1 }
-        return left >= right ? 1 : -1
-    }
-
-    /// A camera in front of her that fits her whole height, with a little room above and below.
+    /// A camera in front of her that fits her whole height in the top of her square, above where Home's words start
+    /// (PhoneHomeLayout.body3DCamera): the bubbles never cover her feet.
     static func camera(framing bounds: BoundingBox, facing: Float) -> PerspectiveCamera {
         let camera = PerspectiveCamera()
         let fov: Float = 30
         camera.camera.fieldOfViewInDegrees = fov
-        let height = max(bounds.extents.y, 0.5) * 1.12
-        let distance = (height / 2) / tan(fov / 2 * .pi / 180)
-        let target = bounds.center
+        let (visible, aim) = PhoneHomeLayout.body3DCamera(bodyHeight: Double(bounds.extents.y))
+        let distance = Float(visible / 2) / tan(fov / 2 * .pi / 180)
+        let target = bounds.center - SIMD3<Float>(0, Float(aim), 0)
         camera.look(at: target, from: target + SIMD3<Float>(0, 0, distance * facing), relativeTo: nil)
         return camera
+    }
+}
+
+/// UI tests only (DEBUG, `-AmikaLive3DSay <line> -AmikaLive3DSayAt <seconds>`): she says the line, silently, through
+/// the system voice's plan, that many seconds after her model is up. The frame-recording test uses it.
+@MainActor
+enum Live3DSayProbe {
+    #if DEBUG
+    static let line: (text: String, at: Double)? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let k = args.firstIndex(of: "-AmikaLive3DSay"), k + 1 < args.count else { return nil }
+        var at = 3.0
+        if let j = args.firstIndex(of: "-AmikaLive3DSayAt"), j + 1 < args.count, let v = Double(args[j + 1]) { at = v }
+        return (args[k + 1], at)
+    }()
+    #else
+    static let line: (text: String, at: Double)? = nil
+    #endif
+    private static var said = false
+
+    static func tick(_ clock: TimeInterval) {
+        guard let line, !said, clock >= line.at else { return }
+        said = true
+        Live3DSpeech.shared.systemVoiceStarted(text: line.text, rate: 0.5)
     }
 }
 
@@ -168,13 +238,13 @@ struct Live3DStage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack(alignment: .top) {
             RealityView { content in
-                runtime.load(into: &content)
+                await runtime.load(into: &content)
             }
             .frame(width: size, height: size)
             .accessibilityElement()
-            .accessibilityLabel(state.spokenLabel)
+            .accessibilityLabel(runtime.talking ? PetState.talking.spokenLabel : state.spokenLabel)
             .accessibilityValue(runtime.status.value)
             .accessibilityAddTraits(.isImage)
             .accessibilityIdentifier("amikaLive3D")

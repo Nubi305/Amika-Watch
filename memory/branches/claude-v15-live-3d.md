@@ -17,12 +17,16 @@ Why: the brief says her 3D model and textures are private and are never committe
 Decision: VRMKit 0.9.0 is added to `project.yml` as a package after MindLlama, and listed in `THIRD_PARTY_NOTICES.md` with its MIT notice. None of its code is copied into the repo.
 Why: its MIT license was read at the tag (L340), and R-017 says steal the idea and rebuild it, do not copy code. The transcript does not state a reason for choosing VRMKit over other loaders.
 
-<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L95 agent","a9a9b8c5:L340 tool","a9a9b8c5:L344 agent","a9a9b8c5:L349 tool"],"by":["claude-code"]} -->
+**Superseded 2026-12-19:** VRMKit pin moved from 0.9.0 to 0.12.0 by the lead's round; see the new VRMKit 0.12.0 decision.
+
+<!-- librarian {"since":"2026-12-18","updated":"2026-12-19","evidence":["a9a9b8c5:L95 agent","a9a9b8c5:L340 tool","a9a9b8c5:L344 agent","a9a9b8c5:L349 tool"],"by":["claude-code"]} -->
 
 ## F-build-3400 VRMKit does not compile on this Linux PC
-Tried: `swift build --target VRMKit` in a scratch clone of VRMKit 0.9.0. Error: `error: no such module 'UIKit'` (Sources/VRMKit/Extensions/PlatformTypes.swift:6). So VRMKit and the RealityKit stage are checked only by the macOS Compile job, not by check_all.sh on Linux.
+VRMKit does not compile on this Linux PC
+Tried at 0.9.0: `swift build --target VRMKit` in a scratch clone of VRMKit 0.9.0. Error: `error: no such module 'UIKit'` (Sources/VRMKit/Extensions/PlatformTypes.swift:6). So VRMKit and the RealityKit stage at 0.9.0 are checked only by the macOS Compile job, not by check_all.sh on Linux.
+At 0.12.0 (the pin since this round): `swift build --target VRMKitRuntime` builds on Linux (`Build of target: 'VRMKitRuntime' complete! (12.89s)`). The VRMKit and VRMRealityKit targets at 0.12.0 are not built here.
 
-<!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L120 agent","a9a9b8c5:L124 tool","a9a9b8c5:L128 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-18","updated":"2026-12-19","evidence":["a9a9b8c5:L120 agent","a9a9b8c5:L124 tool","a9a9b8c5:L128 agent","a9a9b8c5:L1392 tool","a9a9b8c5:L1387 agent"],"by":["claude-code"]} -->
 
 ## F-live3d-3400 MotionDirectorTests gaze test fails on five seeds
 `swift test` in the step 2 copy: `theHeadFollowsBigShiftsAndTheEyesKeepTheGaze(seed:)` fails at MotionDirectorTests.swift:206 and :207. The check that head yaw plus eye yaw equals the traced gaze is off by 0.28 to 6.5 (limit 0.01), on seeds 7 and others. Not fixed yet.
@@ -91,3 +95,59 @@ Why: R-024 says nothing a test asserts may depend on the real clock, and the wal
 Editing a file while `.github/scripts/check_all.sh` runs means the gate tests a tree that changed under it, so its result does not cover the final tree. Found in live-3d gate 2, where step-2 Live3DStage edits were moved out and the run was stopped. Gate 3 then ran on the final tree and passed (exit 0, 3603 Swift tests). Move edits out, or wait for the gate to finish.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L861 agent","a9a9b8c5:L1089 agent","a9a9b8c5:L1097 tool","a9a9b8c5:L1128 tool"],"by":["claude-code"]} -->
+
+## D-3405 VRMKit pinned to 0.12.0, not 0.9.0
+Decision: `project.yml` pins VRMKit `exactVersion: 0.12.0` (tag commit 34ef46a8c59b2c1de0cf97bb5b534f170bcae148) in place of 0.9.0.
+Why: the lead's round asked for it after the tags 0.10.0, 0.11.0 and 0.12.0 were found on the remote; 0.12.0's VRMKitRuntime builds on Linux (12.89 s).
+Rejected: keeping the 0.9.0 pin from the previous round.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1270 tool","a9a9b8c5:L1273 agent","a9a9b8c5:L1313 agent","a9a9b8c5:L1392 tool","a9a9b8c5:L1640 agent","a9a9b8c5:L1660 agent"],"by":["claude-code"]} -->
+
+## D-3406 VRoid sample added as a Debug-only second placeholder
+Decision: `VRM1_Constraint_Twist_Sample.vrm` (pixiv, VRM Public License 1.0) is added beside the generated placeholder, not in place of it. The generated model stays the default. Release builds exclude the sample (`EXCLUDED_SOURCE_FILE_NAMES` in project.yml).
+Why: the sample is 10.8 MB and the IPA limit is 200 MB (`.github/scripts/check_ipa.py`); its license is certain, so the generated model stays the default.
+Rejected: replacing the generated model with the sample.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1273 agent","a9a9b8c5:L1454 tool","a9a9b8c5:L1656 tool","a9a9b8c5:L1660 agent","a9a9b8c5:L1662 tool"],"by":["claude-code"]} -->
+
+## D-3407 Her look: Drawn default, 3D (beta) only after the person approves
+Decision: Settings gets a switch 'Her look: Drawn / 3D (beta)', default Drawn. The 3D look becomes the default only after the person approves it.
+Why: the lead's round: 'Her look: Drawn / 3D (beta)', default Drawn. The person must approve the 3D look before it becomes the default.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1305 tool","a9a9b8c5:L1313 agent"],"by":["claude-code"]} -->
+
+## F-art-3400 VRoid sample license: where to read it
+`VRM1_Constraint_Twist_Sample.vrm` (pixiv, from vrm-c/vrm-specification samples, 10,776,032 bytes, sha256 12c2b97e95e700783a6a550dc0eee2d7880aeedccef9ae67bc4c5a2f0f2631a2) has its own meta: allowRedistribution true, creditNotation unnecessary, commercialUsage corporation, modification allowModificationRedistribution, licenseUrl https://vrm.dev/licenses/1.0/, copyright (c) 2022 pixiv Inc. Its samples README says 'VRM Public License 1.0'. Fetching `LICENSE` at the repo root returned 404 at that raw path; the sample README is the readable source.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1454 tool","a9a9b8c5:L1459 agent","a9a9b8c5:L1460 tool","a9a9b8c5:L1465 agent"],"by":["claude-code"]} -->
+
+## F-build-3401 Linux harness: `import simd` fails; MotionDirector types need public initializers
+A Linux harness that did `import simd` failed: `error: no such module 'simd'`. Fix: `import SIMDCompat` with the swift-simd-compat 0.1.2 package. MotionFrame(...) (unverified) and MotionTrace(...) (unverified) failed with `'MotionFrame' initializer is inaccessible due to 'internal' protection level`; the harness used `MotionPose` instead.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1488 tool","a9a9b8c5:L1492 tool","a9a9b8c5:L1497 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-3403 VRMKit 0.12.0 API differs from 0.9.0
+VRMKit 0.12.0 has three products: VRMKit, VRMKitRuntime and VRMRealityKit; it depends on swift-simd-compat 0.1.2. VRMEntityLoader.loadEntity() (unverified) is async and throws. Bones are looked up with VRMInstance.node(for:) (unverified), which returns a node index. Spring bones are configured through `springBoneConfiguration`, with `resetSpringBones()` after a teleport. Expression values take Float. Stage code written against 0.9.0 must be re-checked against these.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1366 agent","a9a9b8c5:L1370 agent","a9a9b8c5:L1371 agent","a9a9b8c5:L1392 tool","a9a9b8c5:L1397 tool","a9a9b8c5:L1563 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-3404 VRMKit 0.12.0 spring bones: measured bands on two models (Linux)
+Measured with a harness on VRMKit 0.12.0's own spring bones (Linux x86_64; device not measured). Generated `tools/live3d/TestHumanoid.vrm` after tuning: hair lag median 167 ms (167-233), settle max 0.33 s; skirt lag 117-217 ms, settled within 0.17 s of the hips stopping; 10 simulated minutes bounded (finite, tip-to-chain ratio 1.000). Before tuning, hairBack lagged 283 ms and was stiffened to 1.3 (other hair 0.9, non-hair 1.0). On the VRoid sample `VRM1_Constraint_Twist_Sample` (22 springs, 79 joints): hair lag 50-567 ms, median 483 ms, settle max 0.85 s, outside the 100-250 ms bar; not fixed yet.
+
+<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L1508 tool","a9a9b8c5:L1528 tool","a9a9b8c5:L1552 tool","a9a9b8c5:L1603 tool","a9a9b8c5:L1614 tool","a9a9b8c5:L1620 agent"],"by":["claude-code"]} -->
+
+## D-3408 Spring bones: VRMKit 0.12.0's own springs, not our own F-art-24 implementation
+Step 3 uses VRMKit 0.12.0's built-in spring bones (run in VRMInstance.update after the afterAnimation handler). tools/live3d/springcheck (Swift Testing, Linux, pinned VRMKit 0.12.0 + swift-simd-compat 0.1.2) holds the bars: TestHumanoid hair lag 167-233 ms and skirt 117-217 ms (inside MOTION_SPEC 100-250), settle <= 0.33 s, fastest tip per minute ~0.94-1.10 m/s after minute 1 (no growth), stretch 1.000. The VRoid sample is bounded (minute 1 17 m/s is the snap out of the T-pose, then 1.2-1.4 m/s) and settles <= 0.85 s; its long hair lags 50-567 ms from its own stiffness (printed, not held to the bar). TestHumanoid's back hair is stiffer (1.3) to land in the bar. The app poses through MotionRetarget (local = rest * R^-1 * turn * R) so non-normalized VRoid rest rotations work.
+Why: Measured on Linux (tools/live3d/springcheck): bounded, no growth over 10 simulated minutes, settled well within 2 s on b
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3405 VRoid Twist sample: look expressions bind no morphs (bone lookAt); eye turns ~2.5 deg for (20,10)
+pixiv's VRM1_Constraint_Twist_Sample has all 18 VRM 1.0 presets, but lookUp/Down/Left/Right bind no morph target because its lookAt type is bone; the other 13 each move morph weights (springcheck test). lookAtTarget .angles(yaw 20, pitch 10) turns the left eye about 2.5 degrees after 10 updates (its range maps are small).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3406 Compile prints 'clip-' attachments in order, up to 80, 720 px JPEG
+compile.yml's Probe screenshots step now skips clip-* in the 30-shot loop and prints clip-*.png sorted, up to 80, scaled to 720 px JPEG q80, between SCREENSHOT-BEGIN/END markers (decode with .github/scripts/screens_from_log.py). Live3DUITests.testRecordsHerIdlingThenTalkingAsFrames names frames clip-live3d-NNN-tSS.SS (time since the first frame).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

@@ -27,11 +27,12 @@ packages:
   # tools/mind/fetch_llama_xcframework.sh (run it before xcodegen; CI caches it).
   MindLlama:
     path: AmikaCore/MindLlama
-  # Her live 3D look (D-605, docs/briefs/live-3d.md): VRMKit 0.9.0 (MIT, Tatsuya Tanaka) loads a VRM model and renders it
-  # in RealityKit with MToon materials and spring bones. Pinned; used as a package, none of its code copied (R-017).
+  # Her live 3D look (D-605, docs/briefs/live-3d.md): VRMKit 0.12.0 (MIT, Tatsuya Tanaka) loads a VRM model and renders
+  # it in RealityKit with MToon materials and spring bones. Pinned; used as a package, none of its code copied (R-017).
+  # It resolves swift-simd-compat 0.1.2 (MIT, THIRD_PARTY_NOTICES.md).
   VRMKit:
     url: https://github.com/tattn/VRMKit.git
-    exactVersion: 0.9.0
+    exactVersion: 0.12.0
 targets:
   AmikaPhone:
     type: application
@@ -58,6 +59,10 @@ targets:
       # comes from the art pack the person imports (D-009).
       - path: tools/live3d/TestHumanoid.vrm
         buildPhase: resources
+      # The second placeholder (pixiv's VRoid sample, art/MODEL_SOURCES.md): Debug builds only, for tests and for
+      # looking at MToon, springs and expressions on a real VRoid model. Release excludes it (settings below).
+      - path: tools/live3d/VRM1_Constraint_Twist_Sample.vrm
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaCore
@@ -82,6 +87,10 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaPhone.entitlements
+      configs:
+        Release:
+          # The VRoid sample (10.8 MB) is for Debug builds and tests only.
+          EXCLUDED_SOURCE_FILE_NAMES: VRM1_Constraint_Twist_Sample.vrm
   AmikaWatch:
     type: application
     platform: watchOS
