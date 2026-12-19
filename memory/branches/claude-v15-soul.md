@@ -364,7 +364,9 @@ In tests/test_soul_brain.py, a stub reply about the weather ('Sunny and mild tom
 Decision: a pet ask is read one clause at a time. Only asking words may come before it and only closing words after it. Restrictions and complaints ("I hate when you call me buddy", "don't you call me honey") are edits, never refusals. "give me a pet name" counts only when it is for them.
 Why: the independent review of 7b7792df, M1a to M1c.
 
-<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7770 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-19:** The lead's ruling on fb2f8a51 (N1) changes the restriction reading: complaints are talk, only imperatives aimed at her r
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-19","evidence":["7cf8833f:L7770 agent"],"by":["claude-code"]} -->
 
 ## D-75436 A refused pet ask in a longer message: her refusal line first, then her mind answers the rest
 Decision: the whole message is screened before any soul answer on the Mac brain, the iPhone and the Bridge. On a refused pet ask inside a longer message, her fixed refusal line is said first and her mind answers the rest (`Soul.petRest` on the iPhone, `mind_heard` in brain.py). The card and the late screen read the whole message. Her first sentence is held on such a turn. Related: D-75433.
@@ -376,3 +378,27 @@ Why: the independent review of 7b7792df, M1d: a pet-ask refusal must never hide 
 Sets A and B were tuned against before measuring and reached 100%. Fresh untuned set C, written and measured before any change, gave: adds refused 19 of 20 (missed "well, call me sugar then", because "then" was not a closing word); ordinary lines refused 0 of 15; restrictions kept as edits 4 of 4; fillers proposed 0 of 3. Fix: "then" added to the closing tail words. Sets A, B and C were then added to tools/soul_fixtures.py. Measure a fresh set before tuning.
 
 <!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7578 tool","7cf8833f:L7588 agent","7cf8833f:L7602 agent"],"by":["claude-code"]} -->
+
+## D-75437 Fix 11 (N1): only an imperative aimed at her restricts her; complaints and statements about what people call them are ta
+Decision: a restriction on pet names needs an imperative aimed at her ("don't call me kiddo" is an edit). A complaint or statement about what people call her ("I hate how you call me kiddo", "they call me a freak at school") is talk and reaches her mind whole. Python and Swift lists are mirrored from the same source.
+Why: the lead's ruling on fb2f8a51 (N1), overriding fix 10's M1b, which read complaints as restrictions.
+Rejected: fix 10's reading that a complaint counts as a restriction.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7910 agent","7cf8833f:L7955 agent","7cf8833f:L7923 tool","7cf8833f:L8028 agent"],"by":["claude-code"]} -->
+
+## D-75438 Fix 11 (N1b): a soul answer never takes words away from the turn; her mind gets the rest
+Decision: for any soul answer (refusal, edit or proposal), the rest of the message goes to her mind through `mind_text` (Python) and Soul.mindText (unverified) (Swift); nil when the soul answer covers the whole message. The order runs in `SoulTurnOrder.run` in AmikaCore, executed by tests, and PhoneModel calls it.
+Why: the lead's ruling on fb2f8a51 (N1b).
+Rejected: the earlier pet_rest path that only handled a refused pet ask (D-75436 generalised).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7938 agent","7cf8833f:L8044 agent","7cf8833f:L8060 agent","7cf8833f:L8076 agent"],"by":["claude-code"]} -->
+
+## F-soul-75406 Fresh untuned pet-ask set D missed adds before the fix 11 widening
+Made-up fresh set D measured once before the widening (L8106): adds 16 of 20 refused. Misses: 'would you mind if you called me sweetheart', 'pls call me baby girl', 'call me ur honey bunny', 'you can call me bae if you want'. Complaints 10 of 10 talk; ordinary 10 of 10 kept. The conditional asks, pet suffixes and 'if you want' tails were widened after this (L8112); re-measure before claiming a number.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8106 tool","7cf8833f:L8112 agent"],"by":["claude-code"]} -->
+
+## F-soul-75407 'kiddo' as a pet word: 'don't call me kiddo' failed the nickname test before it was removed
+Adding 'kiddo' to the Python soul word list made test_must_2_only_a_name_like_nickname_is_proposed[don't call me kiddo] fail: "1 failed, 1403 passed". 'call me kiddo' is refused and "don't call me kiddo" is an edit (asked_line), but the test expects a nickname proposal. The word was reverted from soul_text.py; kiddo is not a lead word.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7985 tool","7cf8833f:L7995 agent"],"by":["claude-code"]} -->
