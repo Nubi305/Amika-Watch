@@ -164,6 +164,35 @@ public actor BrainLearner {
     /// Turns taken back as the turn before a flagged one (round 11): their own end, if it comes later, learns nothing.
     private var pairedOut: [String] = []
 
+    /// Share to Amika (hands-more; the lead's review of 050f522, MUST 2): turns that carried shared data in her
+    /// context. Her reply may hold it, so her learn call reads only his own words (her reply left empty).
+    private var withheld: [String] = []
+
+    /// A turn that carried shared data: his own words are learned now, at its keep (owed no more, so a relaunch
+    /// before its end queues nothing: `learnOwedAtLaunch`), and at its end or a cut her learn call reads his words only.
+    /// A crisis verdict that comes later still takes back what his words taught her (the take-back record).
+    public func withholdExchange(_ turnId: String) {
+        withhold(turnId)
+        Self.withheldAtKeep(turnId, store: store, learnsHisWords: learnsHisWords)
+    }
+
+    /// The lead's re-review of c61a7a5, NIT: the exchange is marked withheld before the turn runs (awaited), so its end
+    /// and a cut queue only his words, whenever the keep's own step runs.
+    public func withhold(_ turnId: String) {
+        withheld = Array((withheld + [turnId]).suffix(16))
+        // already queued (marked late): her reply leaves it, his words stay
+        if queue.contains(where: { $0.turnId == turnId && !$0.reply.isEmpty }) {
+            queue = queue.map { $0.turnId == turnId ? Exchange(turnId: $0.turnId, user: $0.user, reply: "", cuts: $0.cuts) : $0 }
+        }
+    }
+
+    /// withholdExchange's store step, run synchronously in the keep's own callback (no hop to a task): the turn is owed
+    /// no more as soon as it is kept, so a relaunch after an app kill finds nothing owed to queue (`learnOwedAtLaunch`).
+    /// `learnsHisWords`: his words are learned now; else the mark is cleared (her keep already learned them).
+    public nonisolated static func withheldAtKeep(_ turnId: String, store: MemoryStore, learnsHisWords: Bool) {
+        if learnsHisWords { _ = try? store.learnOwed(turnId: turnId) } else { try? store.clearOwed(turnId: turnId) }
+    }
+
     /// Her turn ended and its reply went out: `kept` is the turn her session kept (nil when she said nothing), `verdict`
     /// the turn's one crisis verdict. A kept Talk that was not flagged is queued, and the learn call is asked after
     /// `idle` of quiet.
@@ -219,7 +248,9 @@ public actor BrainLearner {
         // What his words state, at the turn's own time (a crisis pair takes it back by that time), now that the
         // verdict is in. A failed write learns nothing more, as a failed keep.
         if learnsHisWords { _ = try? store.learnOwed(turnId: kept.turnId) }  // owed since its keep (round 8)
-        queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: kept.reply))
+        // shared data in her context: her learn call reads his words only, never her reply (the re-review of c61a7a5:
+        // "Remember that X" on a share turn is learned)
+        queue.append(Exchange(turnId: kept.turnId, user: kept.text, reply: withheld.contains(kept.turnId) ? "" : kept.reply))
         if queue.count > LearnQueueFile.cap {
             counts.droppedOverCap += queue.count - LearnQueueFile.cap
             queue.removeFirst(queue.count - LearnQueueFile.cap)
@@ -246,7 +277,7 @@ public actor BrainLearner {
     /// whole reply has its facts taken back and, while anything of hers stays, the cut exchange is asked again.
     public func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {
         if running != nil, queue.first?.turnId == turnId { await stopLearning(spendsRetry: false) }
-        let reply = kept.map(\.reply) ?? ""
+        let reply = withheld.contains(turnId) ? "" : kept.map(\.reply) ?? ""  // a share turn: his words only
         if let i = queue.firstIndex(where: { $0.turnId == turnId }) {
             if kept == nil {
                 queue.remove(at: i)

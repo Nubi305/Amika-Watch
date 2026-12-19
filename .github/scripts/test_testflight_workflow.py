@@ -190,7 +190,7 @@ def manifest_tree(tmp_path):
 def test_the_preflight_finds_each_way_a_privacy_manifest_can_be_missing(tmp_path):
     preflight = load_preflight()
     root = manifest_tree(tmp_path)
-    assert [preflight.manifest_problem(root, t) for t in preflight.SHIPPED] == [None] * 4
+    assert [preflight.manifest_problem(root, t) for t in preflight.SHIPPED] == [None] * 5
     widgets = root / "Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy"
     widgets.write_bytes(b"not a plist")
     assert "is not a property list" in preflight.manifest_problem(root, "AmikaWidgets")
@@ -315,6 +315,41 @@ def test_the_extensions_app_group_can_be_left_off_for_a_build_and_only_theirs():
     assert choice["default"] == "on" and choice["options"] == ["on", "off"]
     step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
     block = step[step.index('inputs.extension_app_group'):step.index("xcodegen generate")]
-    assert "AmikaWidgets.entitlements" in block and "AmikaComplication.entitlements" in block
-    assert "AmikaPhone.entitlements" not in block and "AmikaWatch.entitlements" not in block
+    # Every extension's entitlements file, found by glob (widgets, watch face, share sheet and any added later);
+    # the iPhone and Watch apps keep the group and are skipped by name.
+    assert "Config/Entitlements/*.entitlements" in block
+    skip = block[block.index("case "):block.index("esac")]
+    assert "AmikaPhone.entitlements" in skip and "AmikaWatch.entitlements" in skip and "continue" in skip
+    assert "AmikaShare" not in skip and "AmikaWidgets" not in skip and "AmikaComplication" not in skip
+
+
+def test_every_extension_with_the_app_group_is_stripped_when_off_and_the_apps_are_not():
+    """Runs the off block's loop (PlistBuddy stood in by a script) over the repo's entitlements files."""
+    import shutil, subprocess, tempfile, plistlib
+    flow = yaml.safe_load(WORKFLOW.read_text())
+    step = [s for j in flow["jobs"].values() for s in j.get("steps", []) if "Archive, sign in the cloud" in s.get("name", "")][0]["run"]
+    block = step[step.index("for f in Config/Entitlements"):step.index("done", step.index("for f in Config/Entitlements")) + 4]
+    root = Path(__file__).resolve().parents[2]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        shutil.copytree(root / "Config/Entitlements", tmp / "Config/Entitlements")
+        fake = tmp / "PlistBuddy"
+        fake.write_text("""#!/usr/bin/env python3
+import plistlib, sys
+cmd, path = sys.argv[2], sys.argv[3]
+with open(path, "rb") as f: d = plistlib.load(f)
+key = "com.apple.security.application-groups"
+if cmd.startswith("Print"): sys.exit(0 if key in d else 1)
+d.pop(key, None)
+with open(path, "wb") as f: plistlib.dump(d, f)
+""")
+        fake.chmod(0o755)
+        script = block.replace("/usr/libexec/PlistBuddy", str(fake)).replace('"$GITHUB_STEP_SUMMARY"', "/dev/null")
+        subprocess.run(["bash", "-c", script], cwd=tmp, check=True, capture_output=True)
+        has = {}
+        for f in sorted((tmp / "Config/Entitlements").glob("*.entitlements")):
+            with open(f, "rb") as fh:
+                has[f.stem] = "com.apple.security.application-groups" in plistlib.load(fh)
+    assert has["AmikaPhone"] and has["AmikaWatch"]
+    assert not has["AmikaShare"] and not has["AmikaWidgets"] and not has["AmikaComplication"]
     assert block.index("PlistBuddy") < len(block) and step.index("PlistBuddy") < step.index("xcodegen generate")

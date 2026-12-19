@@ -880,8 +880,10 @@ real iPhone: not measured there.
 
 - **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid
   account makes it a year (docs/INSTALL.md).
-- **App limits.** At most 3 sideloaded apps at once and 10 App IDs per 7 days. Amika uses four bundle IDs: the
-  iPhone app, the Watch app, the complication and the widgets (docs/INSTALL.md; docs/PET.md).
+- **App limits.** At most 3 sideloaded apps at once and 10 App IDs per 7 days. Amika uses five bundle IDs: the
+  iPhone app, the Watch app, the complication, the widgets and the "Share to Amika" share extension
+  (`<prefix>.amikawatch.share`, hands-more step 5) (docs/INSTALL.md; docs/PET.md). A fresh install with a new prefix
+  takes 5 of the 10.
 - **No push.** No remote notifications, no PushKit or CallKit "call", and Live Activity updates are local only. Alerts
   while the app is closed are planned through Bark (D-005; docs/V15_DESIGN.md, section 5).
 - **No Time Sensitive notifications:** the hourly is an ordinary notification (docs/HOURLY.md, 1e).

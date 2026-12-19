@@ -48,7 +48,8 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("messages.send", ASK, "Send a message from the Mac"),
     ("mail.read", ASK, "Read your mail in Mail on the Mac"),
     ("apps.open", ASK, "Open apps on the Mac"),
-    ("shortcuts.run", ASK, "Run your Shortcuts on the Mac"),
+    # Enforced on both the Mac and the iPhone: each device runs its own Shortcuts (the lead's ruling, batch47).
+    ("shortcuts.run", ASK, "Run your Shortcuts"),
     ("files.search", ON, "Find files on the Mac"),
     ("files.open", ON, "Open files on the Mac"),
     ("notes.read", ASK, "Read your Notes"),
@@ -66,6 +67,11 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("social.post", ASK, "Post or reply for you, with a preview"),
     ("history.recent", ASK, "What you've been looking for online"),
     ("news.today", ON, "News and today's trends"),
+    # docs/briefs/hands-more.md: each new door asks first until the person says otherwise.
+    ("health.read", ASK, "Read your sleep, steps and heart rate"),
+    ("contacts.read", ASK, "Find people in your contacts"),
+    # the lead's step 5: the share extension's items (AmikaCore ShareInbox), on by default
+    ("share.receive", ON, "Things you share to her from other apps"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
@@ -74,17 +80,25 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
             "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
-            "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today"),
-    "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"),
+            "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today", "contacts.read"),
+    "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
+              "shortcuts.run", "health.read", "contacts.read", "share.receive"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.
-ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ()}
+ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ("share.receive",)}
 LABELS = {tool: label for tool, _, label in TOOLS}
 # Settings warns before these can be set to "on" (sending a message as the person, running a Shortcut that can do
 # anything). On, each still asks for a yes per action (bridge/hands: messages.send always confirms; a Shortcut's
 # input is shown).
 WARN_ON = ("messages.send", "shortcuts.run")
+
+
+def _kept(key: str, value: str) -> str:
+    """The value a tool keeps. The lead's review of hands-more 5-6: "ask first" is refused for the phone's ASK_AS_OFF
+    tools (a share arrives from another app, with no turn of theirs to ask in): written or read, it is kept as off, so
+    the file, Settings and the gate say the same thing."""
+    return OFF if value == ASK and key in ASK_AS_OFF["phone"] else value
 
 HEADER = ("# What Amika may do\n"
           "# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.")
@@ -106,7 +120,7 @@ def parse(text: str) -> dict[str, str]:
         key = key.strip().lower()
         value = " ".join(value.strip().lower().split())
         if key in DEFAULTS and value in VALUES:
-            found[key] = value
+            found[key] = _kept(key, value)
     return found
 
 
@@ -128,7 +142,7 @@ def may_run(gate: str, approved: Optional[bool] = None) -> bool:
 class AgentPolicy:
     def __init__(self, settings: Optional[dict[str, str]] = None, path: Optional[Path] = None):
         self.settings = dict(DEFAULTS)
-        self.settings.update({k: v for k, v in (settings or {}).items() if k in DEFAULTS and v in VALUES})
+        self.settings.update({k: _kept(k, v) for k, v in (settings or {}).items() if k in DEFAULTS and v in VALUES})
         self.path = path
 
     @classmethod
@@ -164,7 +178,7 @@ class AgentPolicy:
         """One tool's setting, written to the file; False for an unknown tool or value."""
         if tool not in DEFAULTS or value not in VALUES:
             return False
-        self.settings[tool] = value
+        self.settings[tool] = _kept(tool, value)
         self.write()
         return True
 

@@ -622,8 +622,11 @@ def test_speech_done_is_sent_once_the_reply_has_gone_out(oa, log_dir):
 
 def test_a_reply_that_goes_out_after_the_timeout_is_not_archived_or_kept(oa, log_dir):
     seen: list = []
-    client, app = live_client(oa, log_dir, settings=live_settings(oa, log_dir, TALK_TIMEOUT_S="1"))
-    app.add_middleware(HoldTheLastByte, delay_s=1.2, brain=oa.brain, seen=seen)
+    # The talk timeout leaves an ordinary turn room on a busy machine: the crisis screen's model loads in the
+    # background when the Bridge starts and shares the CPU with the first turns (3 of 8 runs went past a 1 s timeout
+    # on the lead, 2026-12-19). Only the first reply is held past it.
+    client, app = live_client(oa, log_dir, settings=live_settings(oa, log_dir, TALK_TIMEOUT_S="4"))
+    app.add_middleware(HoldTheLastByte, delay_s=4.5, brain=oa.brain, seen=seen)
     with client:
         late = client.post("/talk", json=body("remember my dog is Max"), headers=AUTH)
         reply = client.post("/talk", json=body("what is my dog's name?"), headers=AUTH).json()

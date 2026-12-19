@@ -463,7 +463,7 @@ struct AppsWireRound10Tests {
         #expect(ended < cut && cut < replied)
         let mind = try Self.source("AmikaPhone/Services/PhoneHerMind.swift")
         #expect(mind.contains("learnsAtKeep: false"), "his words wait for the verdict")
-        #expect(mind.contains("learnsHisWords: true"))
+        #expect(mind.contains("learnsHisWords: Self.learnsHisWords)") && mind.contains("static let learnsHisWords = true"))
         #expect(mind.contains("await learner?.heardCut(turnId, kept: kept)"))
     }
 }

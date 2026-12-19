@@ -151,6 +151,12 @@ final class PhoneHands {
                                         flagged: HandsVet.care(bridge: nil, screened: screened) != nil || notTheirsTurn,
                                         careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))
             if held.episodeHeld { return HandsVet.heldLine }
+            // the care episode holds a held shortcut too: their yes runs nothing during it, by the episode as this turn
+            // began (the review of hands-more 007cc07, MUST 1: its own clear verdict never ends it for this turn)
+            if let reply = held.reply,
+               let careHeld = AgentHands.episodeHeld(reply, careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+                return finish((nil, nil), careHeld, intent: nil, turnId: turnId)
+            }
             if let reply = held.reply {
                 // the same Delete All guard and couldNot note as every booking below
                 triedLast = []
@@ -165,11 +171,15 @@ final class PhoneHands {
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
-        let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
+        // The re-review of c61a7a5: an App Intent's turn never answers what waits for their yes (a read-back, a confirm,
+        // an undo, a "which one?"): what waited is gone, as after any turn that does not answer it.
+        if notTheirsTurn { after.forget(); slot.forget() }
+        let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
         guard waited != nil || read != nil else { return nil }
-        guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }
+        // hands-more: their Shortcuts and their Health are this iPhone's alone, Mac or not (Hands.phoneOnly).
+        guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }
         var bridgeCare: StreamCare?
         if !macAway, let bridge {
             let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
@@ -183,6 +193,7 @@ final class PhoneHands {
             slot.forget()
             guard care == nil else { return nil }  // flagged: crisis care's turn, nothing waits
             if PhoneSoul.policy().gate("calendar.read") == .refuse { return AgentPolicy.offReply }
+            if notTheirsTurn { return AgentHands.askInAmikaLine }  // an App Intent's turn never leaves a hold
             agentHeld.holdRead(text, now: Date())
             return AgentHands.askLine
         }
@@ -207,9 +218,12 @@ final class PhoneHands {
         // A lookup held for the episode is not flagged again: that would cancel the episode's pending check-in and
         // could book it 8 h or more later (D-443). Nothing is looked up; the episode itself keeps the hold.
         // AGENT.md (AgentHands): off books and reads nothing; ask first holds the reply for their yes
-        let gated = AgentHands.gate(reply, intent: approvedRead ? nil : read?.0, policy: PhoneSoul.policy())
+        let gated = AgentHands.gate(reply, intent: approvedRead ? nil : read?.0, policy: PhoneSoul.policy(),
+                                    notTheirs: notTheirsTurn)  // an App Intent's turn never leaves a hold
         if let held = gated.held { agentHeld.hold(held, now: Date()) }
         reply = gated.now
+        // ...and never leaves anything waiting for their next turn (AgentHands.intentWaitsForNothing)
+        if notTheirsTurn, let nothing = AgentHands.intentWaitsForNothing(reply) { reply = nothing }
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
@@ -284,6 +298,12 @@ final class PhoneHands {
             case .compose(let order):
                 // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
                 errand = await PhoneCompose.result(order)
+            case .shortcut(let order):
+                // hands-more item 1: Shortcuts opened by name (PhoneShortcuts.swift); she says opened, never ran.
+                errand = await PhoneShortcuts.result(order)
+            case .health(let ask):
+                // hands-more item 2: a read of Health on this iPhone (PhoneHealth.swift); filed without the numbers.
+                errand = await PhoneHealth.result(ask)
             }
         }
         let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
