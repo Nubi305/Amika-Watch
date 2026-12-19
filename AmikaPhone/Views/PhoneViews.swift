@@ -111,6 +111,7 @@ struct HomeView: View {
             if demo {
                 answer = LookWithMe.demoAnswer
             } else {
+                model.soulTurnBegan()  // SOUL.md (the lead's review 4): the iPhone's Look is a turn of theirs
                 answer = await model.lookNow(camera: side).description
             }
             look.finish(answer: answer)
@@ -440,6 +441,7 @@ struct CameraView: View {
                     .background(colors.surface, in: .amikaCard())
                     AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true
+                        model.soulTurnBegan()  // SOUL.md: a Look is a turn of theirs
                         Task {
                             answer = await model.lookNow().description
                             looking = false

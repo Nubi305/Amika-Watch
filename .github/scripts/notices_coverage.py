@@ -9,7 +9,7 @@ What it looks for (each "where: name", the name searched for as written):
 - the Package.swift files of AmikaCore, AmikaVoiceKit and MindLlama: each `.package(url:..., exact: ...)`;
 - project.yml packages with a url: name and version;
 - llama.cpp at tools/mind/fetch_llama_xcframework.sh's TAG;
-- the names list (given_names.txt) and the Watch's Silero VAD licence file.
+- the names list (given_names.txt), the soul text tables (soul_text.json) and the Watch's Silero VAD licence file.
 """
 from __future__ import annotations
 
@@ -56,6 +56,8 @@ def wanted(root: Path) -> list[str]:
             out.append(f"tools/mind/fetch_llama_xcframework.sh: llama.cpp {tag.group(1)}")
     if (root / "AmikaCore/Sources/AmikaCore/Resources/given_names.txt").exists():
         out.append("AmikaCore/Sources/AmikaCore/Resources: given_names.txt")
+    if (root / "AmikaCore/Sources/AmikaCore/Resources/soul_text.json").exists():
+        out.append("AmikaCore/Sources/AmikaCore/Resources: soul_text.json")
     if (root / "AmikaWatch/Models/LICENSE-silero-vad.txt").exists():
         out.append("AmikaWatch/Models/LICENSE-silero-vad.txt: Silero")
     return out
