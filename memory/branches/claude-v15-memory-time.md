@@ -44,3 +44,8 @@ nightly() in both ports: closes follow-ups said 30 days ago as settled (no new s
 Why: A new thread state would break readers (_THREAD_STEP, the cap's order); a merged copy under its own key would survive 'f
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-memory-4100 memory-time S1+S2 pushed and merged with the lead's take sheets; parity 0 mismatches
+memory-time S1 and S2 pushed at a1bed42 and merged as 24ec074 with the lead's take sheets; Compile 50501295389 succeeded. S3 (promises), S4 (nightly pass and BGProcessingTask) and S5 (memory screen) are built in both the Python and Swift ports: parity 0 mismatches (brain 1617 calls, evals 2400); model-free evals identical to the baseline in both ports. S3-S5 are not pushed yet; the gate on 8adce9a was running.
+
+<!-- librarian {"since":"2026-12-19","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
