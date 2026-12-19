@@ -35,3 +35,50 @@ Why: the same pattern as place-remind's gen_place_remind_vectors.py (L172-L173) 
 Tried: `grep -n "^def straight" bridge/*.py` in amika-watch-bridge found nothing. `straight` lives in amika-brain/amika_brain/memory.py (line 92). Worked: place_remind.py copies its marks table as `_MARKS`, and home_ask.py does the same.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L246 agent","e43d8c98:L251 agent","e43d8c98:L253 tool"],"by":["claude-code"]} -->
+
+## D-4204 smart-home: the TestFlight `homekit` input adds the HomeKit entitlement when on, and leaves it absent when off
+Decision: the `homekit` input (on/off, default off) in `.github/workflows/testflight.yml` ADDS the HomeKit entitlement on the runner when it is on; with it off, the app has no entitlement, AmikaHomeKit is NO, and she says Apple Home isn't set up in this version yet.
+Why: leaves ipa.yml and free Apple ID installs unchanged (the agent's stated reason; the brief's removal approach was changed).
+Rejected: removing the entitlement when off (the brief's approach).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L651 agent","e43d8c98:L1011 agent"],"by":["claude-code"]} -->
+
+## D-4205 smart-home: the Watch origin is passed as a set of turn ids (watchTurns), not a new argument on PhoneHands.line(for:)
+Decision: PhoneHands keeps the `line(for:)` signature and records Watch turn ids in `PhoneHands.shared.watchTurns`, the same way `notTheirs` is passed.
+Why: five AmikaCore source-reading tests (HandsHistoryTests, AppReviewRound6FixTests, HandsRound30bTests, TurnDoorTests) failed with "Expectation failed" once the call sites changed, because they check the exact call-site text.
+Rejected: adding `fromWatch:` to `line(for:)`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L860 tool","e43d8c98:L874 agent","e43d8c98:L875 agent"],"by":["claude-code"]} -->
+
+## D-4206 smart-home: locks, doors and alarms need a yes on the next turn; never from the Watch, Siri or a reminder
+Decision: a lock, unlock, garage door or alarm change needs a yes on the next turn within 2 minutes; every rule is checked again at the yes; it is never done from the Watch, Siri or a reminder; the iPhone must be unlocked; nothing is unlocked, opened or disarmed during a care episode or on her own. The crisis screen runs first: a flagged turn reads and changes nothing.
+Why: not stated in the transcript beyond the brief (docs/briefs/smart-home.md, not in this transcript).
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1011 agent"],"by":["claude-code"]} -->
+
+## F-build-4200 The gate's app-files-parse step does not see untracked files
+The `app files parse` step in check_all.sh runs git diff --name-only origin/<lead> -- "*.swift" (unverified), so new untracked app files are not parsed. Parse them by hand with /opt/swift/usr/bin/swiftc -parse <file> (unverified). In smart-home, PhoneHome.swift and HomeViews.swift parsed ok this way after the gate passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L798 tool","e43d8c98:L802 agent","e43d8c98:L803 agent","e43d8c98:L807 tool"],"by":["claude-code"]} -->
+
+## F-build-4201 Full Swift suite under the gate: 3732 tests, about 194 s, one known issue
+`swift test` in AmikaCore under check_all.sh ran 3732 tests in 672 suites in about 177 to 194 s. The one known issue (`aCasualAskWithNoSubjectIsAKnownGap`, SpeaksFirstCheckInSpaceTests.swift:45) predates the smart-home branch.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L852 tool","e43d8c98:L891 tool","e43d8c98:L901 tool"],"by":["claude-code"]} -->
+
+## F-ci-4200 lint_isolation now checks HomeKit's framework callbacks
+`.github/scripts/lint_isolation.py` CALLS now includes `readValue`, `writeValue` and `executeActionSet`. A closure passed to them from @MainActor code must be { @Sendable error in ... } (unverified) or carry `// isolation: <reason>`. Checked by removing @Sendable: the lint reported PhoneHome.swift:219, :226 and :300.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L820 agent","e43d8c98:L825 tool"],"by":["claude-code"]} -->
+
+## F-tests-4200 AmikaCore source-reading tests fail when a call site's text changes
+Changing the PhoneHands/PhoneModel call sites failed five AmikaCore source-reading tests ("Expectation failed" at HandsHistoryTests.swift:49, AppReviewRound6FixTests.swift:266, HandsRound30bTests.swift:149, TurnDoorTests). Keep the exact call text or repoint the test; do not expect them to survive a call-site change.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L860 tool","e43d8c98:L864 agent","e43d8c98:L868 tool","e43d8c98:L874 agent"],"by":["claude-code"]} -->
+
+## F-tools-4200 A chained sleep can be refused by the Bash tool, but not every time
+Replaces F-tools-2504.
+
+Some chained sleeps are refused by the Bash tool, not all. Refused: sleep 240; tail -2 (unverified) ("Blocked: sleep 240 followed by: tail -2") and `sleep 400; tail -5 <task output file>` ("Blocked: sleep 400 followed by: tail -5 ..."). Ran normally in session e43d8c98: sleep 240; tail -5 <gate.log> (unverified) (L791), sleep 580; tail -6 <gate.log> (unverified) (L849), sleep 400; tail -3 <quick.log> (unverified) (L904). The cause is not known. Safe pattern: a background Bash call running an until-loop (until grep -q "ALL PASSED|FAILED:" <file>; do sleep 5; done, run_in_background: true), or Read on the output file.
+
+<!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L791 agent","e43d8c98:L849 agent","e43d8c98:L904 agent"],"by":["claude-code"]} -->
