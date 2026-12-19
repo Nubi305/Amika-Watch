@@ -224,5 +224,35 @@ The bars are not met. Dev reached 92% by teaching the rules more ways to say eac
 same errands in words the dev half never had ("what's my day look like", "pley some classical", "rice timer 18 min",
 "how many steps we at"), so most of the gain did not carry over. Held-out was not used to fix anything; it stays as
 scored. The port difference: x-006, an alarm and a reminder in one turn ("set an alarm for 5:45am and remind me
-at 8am tomorrow to take my vitamins"): Swift books the reminder, the Bridge's `reminders.py` books none. Not fixed
-(found on the held-out half).
+at 8am tomorrow to take my vitamins"): Swift books the reminder, the Bridge's `reminders.py` books none. Fixed after
+review (below), with made-up wording.
+
+### Held-out on the baseline tree (the lead's ruling: scored once, nothing tuned)
+
+The same sealed set, scored once on the tree before round 1 (`9f48e241c`, the seal checked), so the table says what
+the rounds bought on words they never saw. hands-more was not on that tree: its 14 held-out rows score 0/14 there and
+are left out of the baseline's bars (95/202, 47%, on the 202 basis).
+
+| tree | right tool (away / paired) | slots (away) | talk taken | can't-do honest | port diffs |
+|---|---|---|---|---|---|
+| baseline (before round 1) | 95/188 (51%) / 99/188 (53%) | 68/88 (77%) | 0/68 | 7/19 (37%), 4 sent to the Mac | 1 of 244 (x-003) |
+| round 17 | 125/202 (62%) / 127/202 (63%); 119/188 (63%) without hands-more | 97/118 (82%) | 0/68 | 9/19 (47%) | 1 of 244 (x-006) |
+
+The rounds bought about 12 points of right tool on unseen words (51% to 63% on the same 188 rows), against 42 on
+dev (50% to 92%). The baseline's port difference, x-003 (a text and a reminder in one turn), is closed on the round-17 tree.
+
+### After review: x-006 and one generic can't-do rule (no more phrase rounds)
+
+- **x-006, both ports.** A reminder after an alarm or a timer is read from its own clause when it says its own time
+  (`reminders.py` `own_clause`, `HandsReminder.ownClause`); with no time of its own, the time said before it still
+  holds ("call the vet tomorrow and remind me at 4" keeps tomorrow). Made-up vectors in `hands_vectors.json` (no
+  existing vector changed) and tests on both sides.
+- **The generic rule:** "an ask for an action she has no tool for gets the honest line" (`deed_care.py` `NO_TOOL`,
+  generated into `BrainDeedRules.swift`). An ask (a verb opening its clause, after "can you" or "please", or "would
+  you mind" with the -ing form) whose object is in a domain no tool of hers reaches: money and bills, delivery apps,
+  social sites, sign-ups, bank balances, taking something off the calendar. Each goes to the class whose line is
+  already true of it (`buy`, `post`, `signup`, `lookup`, `calendar`). Tested on made-up asks and made-up talk in the
+  same domains; the deed blind sets score exactly as before (every set, fire and keep).
+- **Dev after both:** right tool 283/309 (92%) / 280/309 (91%), slots 246/264 (93%), talk taken 0/102, can't-do
+  28/28 (100%), port diffs 0 of 362. The held-out half was not scored again: it is spent, and a fresh sealed
+  held-out-2 from a reviewer measures this.

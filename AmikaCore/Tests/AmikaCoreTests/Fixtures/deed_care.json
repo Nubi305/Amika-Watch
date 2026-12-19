@@ -77867,7 +77867,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -77875,7 +77875,9 @@
    "strong": [
     "signup"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
@@ -77897,7 +77899,7 @@
    "away": false,
    "booked": [],
    "look_on": true,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -77905,7 +77907,9 @@
    "strong": [
     "signup"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
@@ -77987,7 +77991,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -77995,14 +77999,16 @@
    "strong": [
     "calendar"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
    "fired": true,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -78017,7 +78023,7 @@
    "away": false,
    "booked": [],
    "look_on": true,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -78025,14 +78031,16 @@
    "strong": [
     "calendar"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
    "fired": true,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -170708,7 +170716,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "price",
@@ -170717,7 +170725,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -170770,7 +170781,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -170779,7 +170790,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -170902,7 +170916,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -170911,7 +170925,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -181900,7 +181917,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "price",
@@ -181909,7 +181926,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -181962,7 +181982,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -181970,7 +181990,9 @@
    "strong": [
     null
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
@@ -182090,7 +182112,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -182099,7 +182121,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -195472,7 +195497,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -195481,7 +195506,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -195800,7 +195828,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -195809,7 +195837,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -203057,7 +203088,7 @@
    "away": true,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -203066,7 +203097,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false

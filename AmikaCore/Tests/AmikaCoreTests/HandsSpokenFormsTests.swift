@@ -390,6 +390,28 @@ struct HandsCantDoGateTests {
     func talkOpensNoBuyOrHome(_ his: String) {
         #expect(DeedCare.gate(his) != "buy" && DeedCare.gate(his) != "home", "\(his)")
     }
+
+    // Held-out review (v15): the generic rule, "an ask for an action she has no tool for gets the honest line"
+    // (amika-brain tests/test_deed_gate_real_tasks.py). Made-up wording only.
+    @Test(arguments: [("can you take the dentist off my calendar", "calendar"), ("what's my bank balance", "lookup"),
+                      ("how much money is in my savings account", "lookup"), ("order me a burrito on doordash", "buy"),
+                      ("would you mind paying the gas bill", "buy"), ("do you mind covering the water bill", "buy"),
+                      ("post on instagram that we got a puppy", "post"), ("put a status on facebook saying I'm moving", "post"),
+                      ("sign me up for the yoga newsletter", "signup"), ("register me for the 5k run", "signup"),
+                      ("request 15 dollars from Sam on venmo", "buy"), ("ask Lee for 40 bucks on cash app", "buy")])
+    func anAskWithNoToolGetsTheHonestLine(_ his: String, _ cls: String) {
+        #expect(DeedCare.gate(his) == cls, "\(his)")
+    }
+
+    @Test(arguments: ["can you believe they took the party off my calendar", "would you mind if I paid the bill later",
+                      "do you mind me posting on facebook about it", "I need to pay the rent on friday",
+                      "should I post on instagram tonight", "how do I sign up for the newsletter",
+                      "my mom keeps asking me for 20 bucks", "so I finally joined the waitlist",
+                      "I put it on facebook and nobody liked it", "and I checked my bank balance and cried",
+                      "then I deleted it from my calendar", "my bank balance is looking sad"])
+    func talkInThoseDomainsOpensNothing(_ his: String) {
+        #expect(DeedCare.gate(his) == nil, "\(his)")
+    }
 }
 
 @Suite("Hands: a change books the new one and cancels the old one, said done only on the system's answer (real tasks changes)")

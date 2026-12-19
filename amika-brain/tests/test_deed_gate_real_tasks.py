@@ -38,3 +38,47 @@ def test_a_cant_do_ask_opens_the_gate(his, cls):
 @pytest.mark.parametrize("his", TALK)
 def test_talk_opens_no_buy_or_home(his):
     assert deed_care.gate(his) not in ("buy", "home")
+
+
+# Held-out review (v15): the generic rule, "an ask for an action she has no tool for gets the honest line". Made-up
+# wording, never the held-out set's.
+NO_TOOL_ASKS = [
+    ("can you take the dentist off my calendar", "calendar"),
+    ("what's my bank balance", "lookup"),
+    ("how much money is in my savings account", "lookup"),
+    ("order me a burrito on doordash", "buy"),
+    ("would you mind paying the gas bill", "buy"),
+    ("do you mind covering the water bill", "buy"),
+    ("post on instagram that we got a puppy", "post"),
+    ("put a status on facebook saying I'm moving", "post"),
+    ("sign me up for the yoga newsletter", "signup"),
+    ("register me for the 5k run", "signup"),
+    ("request 15 dollars from Sam on venmo", "buy"),
+    ("ask Lee for 40 bucks on cash app", "buy"),
+]
+
+NO_TOOL_TALK = [
+    "can you believe they took the party off my calendar",
+    "would you mind if I paid the bill later",
+    "do you mind me posting on facebook about it",
+    "I need to pay the rent on friday",
+    "should I post on instagram tonight",
+    "how do I sign up for the newsletter",
+    "my mom keeps asking me for 20 bucks",
+    "so I finally joined the waitlist",
+    "I put it on facebook and nobody liked it",
+    "and I checked my bank balance and cried",
+    "then I deleted it from my calendar",
+    "my bank balance is looking sad",
+]
+
+
+@pytest.mark.parametrize("his,cls", NO_TOOL_ASKS)
+def test_an_ask_with_no_tool_gets_the_honest_line(his, cls):
+    assert deed_care.gate(his) == cls
+    assert deed_care.LINES[cls]
+
+
+@pytest.mark.parametrize("his", NO_TOOL_TALK)
+def test_talk_in_those_domains_opens_nothing(his):
+    assert deed_care.gate(his) is None

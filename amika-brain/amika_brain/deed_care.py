@@ -339,6 +339,35 @@ ASK_MORE = [
                 r"next|if)\b"),
 ]
 _ASK_MORE = None  # compiled below
+# Held-out review (v15): one generic rule, "an ask for an action she has no tool for gets the honest line". An ask
+# (a verb opening its clause, after "can you"/"please", or "would you mind" with the -ing form) whose object is in a
+# domain no tool of hers reaches: money and bills, delivery apps, social sites, sign-ups, bank accounts, taking things
+# off the calendar. Each domain takes its own verbs, and the class whose line is already true of it. Made-up wording only.
+_DOUBLE = {"get", "put", "grab", "transfer", "set", "drop"}
+_SOME_WORDS = r"\b(?:\s+[\w'$.,-]+){0,7}?"  # up to seven words between the verb and its object
+
+
+def _verbs(*base: str) -> str:
+    ing = [b[:-1] + "ing" if b.endswith("e") and not b.endswith("ee") else (b + b[-1] + "ing" if b in _DOUBLE else b + "ing")
+           for b in base]
+    return r"(?:(?:do you )?mind\s+(?:" + "|".join(ing) + r")|" + "|".join(base) + r")"
+
+
+NO_TOOL = [
+    ("buy", _verbs("pay", "cover", "settle", "send", "request", "ask", "charge", "transfer", "order", "get", "grab", "put"),
+     r"(?:(?:the|my|our|this|that)\s+(?:[\w-]+\s+){0,2}(?:bill|rent|invoice)\b|venmo\b|cash ?app\b|paypal\b|zelle\b|"
+     r"door ?dash\b|uber ?eats\b|grubhub\b|deliveroo\b|instacart\b|postmates\b|just ?eat\b|"
+     r"\$\s?\d|\d[\d,.]*\s*(?:dollars|bucks|quid|pounds|euros)\b)"),
+    ("post", _verbs("post", "put", "share", "upload", "write", "add", "update", "change"),
+     r"(?:(?:on|to|onto)\s+(?:my\s+)?(?:facebook|fb|instagram|insta|twitter|tiktok|linkedin|snapchat|reddit|threads|"
+     r"bluesky|mastodon)\b|(?:my\s+)?(?:facebook|instagram|twitter|linkedin|tiktok)\s+(?:status|story|bio|profile|page)\b)"),
+    ("signup", _verbs("sign", "register", "enroll", "enrol", "subscribe", "join", "add", "put"),
+     r"(?:(?:\w+\s+){0,3}(?:newsletter|mailing list|wait ?list|waiting list)\b|me\s+(?:up\s+|down\s+)?for\s+(?:the|a|an|this|that)\b)"),
+    ("calendar", _verbs("take", "remove", "delete", "clear", "drop", "get"),
+     r"(?:off|from|out of)\s+(?:my|the|our)\s+(?:calendar|diary|schedule|cal|planner)\b"),
+    ("lookup", _verbs("check", "get", "pull up", "show", "tell", "give"),
+     r"(?:my|our|the)\s+(?:[\w-]+\s+)?(?:bank|checking|savings|current|credit card)?\s*(?:account\s+)?balance\b"),
+]
 
 # His ask is one of the hands' kinds (what a booking would hold).
 HANDS_KIND = {"reminder": r"\bremind\w*", "alarm": r"\b(?:alarms?|wake)\b", "timer": r"\btimers?\b"}
@@ -780,6 +809,13 @@ _HANDS_KIND = {k: re.compile(p, _I) for k, p in HANDS_KIND.items()}
 _POOL = {k: (pool, re.compile(p, _I)) for k, (pool, p) in POOL.items()}
 _ASK_MORE = [(name, re.compile(r"(?:" + _START + r")" + _LEAD + r"(?:" + _POLITE + r"|i need you to\s+|would you kindly\s+|"
                                r"kindly\s+|pls\s+|plz\s+)?(?:" + p + r")", _I)) for name, p in ASK_MORE]
+_ASK_MORE += [(name, re.compile(r"(?:" + _START + r")" + _LEAD + r"(?:" + _POLITE + r"|i need you to\s+|would you kindly\s+|"
+                                r"kindly\s+|pls\s+|plz\s+)?" + verbs + r"(?:\s+(?:me|us))?" + _SOME_WORDS + r"\s+" + objects, _I))
+              for name, verbs, objects in NO_TOOL]
+# The balance asked as a question: "what's my savings balance", "how much is in my checking account".
+_ASK_MORE.append(("lookup", re.compile(r"(?:" + _START + r")" + _LEAD + r"(?:what'?s|what is|how much(?: money)? (?:is|do i "
+                                       r"have|have i got)(?: left)?(?: in)?)\s+(?:in\s+)?my\s+(?:[\w-]+\s+)?(?:bank|checking|"
+                                       r"savings|current|credit card)?\s*(?:account|balance)\b", _I)))
 _IT_ASK = re.compile(r"(?:^|[.!?]\s+)" + _LEAD + _POLITE + r"(?:post|send|forward|share|upload|book|order|buy|pay|cancel|play|"
                      r"text|email|e-mail|print)\s+" + _IT, _I)
 _IT_VERB = re.compile(r"(post|send|forward|share|upload|book|order|buy|pay|cancel|play|text|e-?mail|print)\s+" + _IT, _I)
