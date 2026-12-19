@@ -30,7 +30,10 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   subject, a short snippet, never the body or attachments) and, only if you turn Health Context on, your latest heart
   rate, steps and workout.
 - **Not kept:** your voice audio and photos. They stay in memory for the moment they are used and are not written to
-  disk by Amika's code. Photos never go to your Photos library.
+  disk by Amika's code. Photos never go to your Photos library. One exception, off until you turn it on on the Watch
+  (Errand > Turn On Errands): an errand you record on the Watch is written to the Watch's cache so it can wait for your
+  iPhone, sent to the iPhone, held there in its cache only until it is read into memory (moments), and deleted on both
+  as soon as the iPhone has answered, or by Delete All. It is never backed up. <!-- AmikaWatch/Interaction/WristErrandWatch.swift; AmikaPhone/Services/PhoneWristErrands.swift -->
 - **Location:** read only when you ask her about the weather or places near you, or with a Mac paired and Weather on (off by default),
   and only once iOS allows it: one reduced-accuracy fix, rounded to about 1 km. When you ask, the iPhone sends that
   rounded location, and nothing else of yours, straight to Open-Meteo and keeps neither it nor the forecast. With

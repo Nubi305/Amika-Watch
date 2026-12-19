@@ -459,6 +459,8 @@ struct MemoryView: View {
             }
             // errands step 2: their lists (facts of kind `list`), apart from her memories of them.
             MemoryListsSection()
+            // ways-in step 1: her reminders, each with a screen Siri can see ("remind me about this").
+            MemoryRemindersSection()
             if !memory.loaded {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             } else if memory.unavailable || memory.entries.isEmpty {

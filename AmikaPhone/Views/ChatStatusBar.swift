@@ -98,6 +98,7 @@ struct ChatComposer: View {
             if let note = streaming.note {
                 Text(note).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
             }
+            QuickReplyChips(model: model)  // ways-in step 3: the choices in her question back, one tap each
             NeedsYouAskedAbove()  // needs-you's Tell her: their question above the field, until they send a turn
             // The field and its button stack at accessibility sizes, as Home's composer does (swiftui-pro round 1). One
             // AnyLayout, so the field keeps its identity (and focus) when the size changes.
@@ -141,5 +142,36 @@ struct ChatComposer: View {
             .buttonStyle(.bordered)
             .accessibilityLabel("Cancel: \(item.text)")
             .accessibilityIdentifier("queueCancel")
+    }
+}
+
+/// ways-in step 3 (docs/briefs/ways-in.md): quick-reply chips under her latest line when it is one of her hands' own
+/// questions back (ErrandChoices: "Which one should I cancel?" lists, a yes or no). A tap sends the chip's words as a
+/// typed turn, through the one door. Hidden while she is busy, and once anything was said after her question.
+struct QuickReplyChips: View {
+    let model: PhoneModel
+
+    var body: some View {
+        let last = model.chat.last
+        let choices = (last?.fromAmika == true && !model.streaming.isBusy) ? ErrandChoices.read(last?.text ?? "") : []
+        if !choices.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: AmikaSpacing.s) {
+                    ForEach(choices, id: \.self) { choice in
+                        Button(choice.label) {
+                            model.streaming.input = choice.reply
+                            model.sendTyped()
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .accessibilityLabel("Reply: \(choice.label)")
+                        .accessibilityIdentifier("quickReply")
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Quick replies")
+            .accessibilityIdentifier("quickReplies")
+        }
     }
 }

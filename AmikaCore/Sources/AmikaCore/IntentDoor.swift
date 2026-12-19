@@ -25,6 +25,12 @@ public enum AmikaIntentKind: String, Sendable, CaseIterable {
     case listAdd
     /// "Ask Amika what's next today": her calendar read for today, no words of theirs.
     case whatsNext
+    // ways-in step 1 (iOS 27 Siri tools): Siri may pick these and fill their values from what was said, so every value
+    // is a model's guess until `plan` reads it again with the hands' own grammar (perform() runs `plan` every time).
+    /// "Remind me <when> to <what>": one reminder, nothing else.
+    case reminder
+    /// "Set a timer for <n> minutes": one timer, nothing else.
+    case timer
 }
 
 /// What an intent asks of the app before any turn runs.
@@ -124,12 +130,33 @@ public enum IntentDoor {
     public static let maxRemember = 500
     public static let maxItem = 200
 
+    // ways-in step 1
+    /// Add reminder with nothing to be reminded of.
+    public static let reminderQuestion = "What should Amika remind you about?"
+    /// Add reminder with no time.
+    public static let reminderWhenQuestion = "When should Amika remind you?"
+    /// The reminder's words do not read back as one reminder of exactly that thing at that time: no turn.
+    public static let notAReminder = "That didn't make one reminder. Say what to be reminded of, and a time like 4pm or in 20 minutes."
+    /// Set timer with no length.
+    public static let timerQuestion = "How many minutes should the timer run?"
+    /// A length that is not 1 minute to 24 hours: no turn.
+    public static let notATimer = "A timer can run from 1 minute to 24 hours. How many minutes?"
+    /// What to be reminded of and its time are cut to these lengths.
+    public static let maxReminderWhat = 120
+    public static let maxReminderWhen = 40
+    /// The longest timer, in minutes (HandsTimer.maxTimer).
+    public static let maxTimerMinutes = Int(HandsTimer.maxTimer / 60)
+
     /// The plan for an intent's words. Talk ignores words: it opens the listening turn; What's next has its own.
     /// `list`: Add to list's list name (nil or empty: "my list").
-    public static func plan(_ kind: AmikaIntentKind, words: String?, list: String? = nil) -> IntentPlan {
+    /// `when`: Add reminder's time ("at 4pm", "tomorrow at 9am", "in 20 minutes"); Set timer's length is `words`, a whole
+    /// number of minutes.
+    public static func plan(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil) -> IntentPlan {
         switch kind {
         case .talk: return .openTalk
         case .whatsNext: return .turn(whatsNextWords)
+        case .reminder: return reminding(words, when: when)
+        case .timer: return timing(words)
         case .ask, .tell, .remember, .listAdd: break
         }
         let clean = (words ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -139,8 +166,51 @@ public enum IntentDoor {
         switch kind {
         case .remember: return remembering(clean)
         case .listAdd: return adding(clean, list: list)
-        case .ask, .tell, .talk, .whatsNext: return .turn(String(clean.prefix(maxCharacters)))
+        case .ask, .tell, .talk, .whatsNext, .reminder, .timer: return .turn(String(clean.prefix(maxCharacters)))
         }
+    }
+
+    /// The time words a reminder's `when` may hold, and nothing else: a filled value that carries an order of its own
+    /// ("at 4pm and text Sam") is not a time.
+    static let timeWords = HandsPattern(#"^(?:(?:at|in|on|by|for|this|next|tomorrow|tonight|today|noon|midnight|midday|morning|afternoon|evening|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a|an|half|and|quarter|past|to|hours?|hrs?|minutes?|mins?|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|fifty|\d{1,2}(?::\d{2})?(?:am|pm)?|\d{1,3})\s*)+$"#)
+
+    /// "Remind me <when> to <what>", only when the hands read it back as a reminder of exactly `what`: a `what` that
+    /// carries time words of its own, or a `when` that is not only a time, makes no turn. Whether the time can be set
+    /// (this week, not past) is the hands' own answer on the turn, in her words.
+    static func reminding(_ words: String?, when: String?) -> IntentPlan {
+        var what = String(oneLine(words ?? "").prefix(maxReminderWhat))
+        while let last = what.last, ".!?".contains(last) { what.removeLast() }
+        what += " "  // so a bare "remind me to" loses its opener too
+        for opener in ["remind me to ", "remind me ", "to "] where what.lowercased().hasPrefix(opener) {
+            what = String(what.dropFirst(opener.count))
+        }
+        what = what.trimmingCharacters(in: .whitespaces)
+        guard !what.isEmpty else { return .askBack(reminderQuestion) }
+        let time = oneLine(when ?? "").lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .,!?"))
+        guard !time.isEmpty else { return .askBack(reminderWhenQuestion) }
+        guard time.count <= maxReminderWhen, timeWords.matches(time) else { return .askBack(notAReminder) }
+        let text = "Remind me \(time) to \(what)"
+        guard Hands.intent(text) == .reminder, HandsReminder.askedFor(text).lowercased() == what.lowercased() else {
+            return .askBack(notAReminder)
+        }
+        return .turn(text)
+    }
+
+    /// "Set a timer for <length>", only for a whole number of minutes from 1 to `maxTimerMinutes`, read back by the hands as
+    /// exactly that long.
+    static func timing(_ words: String?) -> IntentPlan {
+        let said = (words ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !said.isEmpty else { return .askBack(timerQuestion) }
+        guard let minutes = Int(said), minutes >= 1, minutes <= maxTimerMinutes else { return .askBack(notATimer) }
+        // In the hands' own words for a length: "25 minutes", "1 hour and 30 minutes", "24 hours".
+        func unit(_ n: Int, _ name: String) -> String { "\(n) \(name)" + (n == 1 ? "" : "s") }
+        let (h, m) = (minutes / 60, minutes % 60)
+        let length = h == 0 ? unit(m, "minute") : m == 0 ? unit(h, "hour") : unit(h, "hour") + " and " + unit(m, "minute")
+        let text = "Set a timer for " + length
+        guard Hands.intent(text) == .timer, HandsTimer.seconds(in: text) == TimeInterval(minutes * 60) else {
+            return .askBack(notATimer)
+        }
+        return .turn(text)
     }
 
     /// One line, spaces made one.
@@ -193,7 +263,8 @@ public enum IntentDoor {
         }
         switch kind {
         case .tell where line.kept, .remember where line.kept: return IntentAnswer(spoken: tellReply, open: nil, flagged: false)
-        case .tell, .ask, .talk, .remember, .listAdd, .whatsNext: return IntentAnswer(spoken: line.text, open: nil, flagged: false)
+        case .tell, .ask, .talk, .remember, .listAdd, .whatsNext, .reminder, .timer:
+            return IntentAnswer(spoken: line.text, open: nil, flagged: false)
         }
     }
 
@@ -203,9 +274,9 @@ public enum IntentDoor {
     /// It runs on its caller's executor (nonisolated(nonsending)): the app calls it on the main actor with closures
     /// that hold its model there.
     nonisolated(nonsending)
-    public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, door: (String) async -> IntentTurnStart?,
-                           card: (CareNotice) -> CrisisCard?) async -> IntentAnswer {
-        switch plan(kind, words: words, list: list) {
+    public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil,
+                           door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?) async -> IntentAnswer {
+        switch plan(kind, words: words, list: list, when: when) {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
         case .askBack(let question): return IntentAnswer(spoken: question, open: nil, flagged: false)
         case .turn(let text):
@@ -304,6 +375,29 @@ public enum IntentProbe {
         guard let i = arguments.firstIndex(of: argument), i + 1 < arguments.count else { return nil }
         let words = arguments[i + 1]
         return words.hasPrefix("-") ? nil : words
+    }
+
+    /// ways-in step 1: every intent's own route, once, as `-AmikaUITestIntent "<kind>|<words>|<list or when>"` (one test
+    /// per intent, WaysInUITests). The kind is AmikaIntentKind's raw value; the third part is Add to list's list or Add
+    /// reminder's time.
+    public static let intentArgument = "-AmikaUITestIntent"
+
+    public struct Run: Sendable, Equatable {
+        public var kind: AmikaIntentKind
+        public var words: String?
+        public var list: String?
+        public var when: String?
+    }
+
+    /// The run `-AmikaUITestIntent` asks for, nil when absent or not a kind; `-AmikaUITestAsk <words>` is Ask's.
+    public static func run(in arguments: [String]) -> Run? {
+        if let words = words(in: arguments) { return Run(kind: .ask, words: words) }
+        guard let i = arguments.firstIndex(of: intentArgument), i + 1 < arguments.count else { return nil }
+        let parts = arguments[i + 1].components(separatedBy: "|")
+        guard let kind = AmikaIntentKind(rawValue: parts[0]) else { return nil }
+        let words = parts.count > 1 && !parts[1].isEmpty ? parts[1] : nil
+        let extra = parts.count > 2 && !parts[2].isEmpty ? parts[2] : nil
+        return Run(kind: kind, words: words, list: kind == .listAdd ? extra : nil, when: kind == .reminder ? extra : nil)
     }
 
     /// One line the UI test reads: "flagged=<yes|no> open=<link|none> spoken=<what Siri would say>".

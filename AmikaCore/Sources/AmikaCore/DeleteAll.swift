@@ -262,6 +262,11 @@ public enum DeleteAll {
         /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
         /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
         case shareInbox
+        /// Caches/errands on the Watch and the iPhone: a wrist errand's recording (ways-in step 2), kept only while it
+        /// waits for the iPhone (only after they turned errands on, on the Watch). The iPhone reads it into memory and
+        /// deletes it at once; the Watch deletes its copy when the result comes. Deleted by ErrandStore.shared.wipe() on
+        /// the Watch and PhoneWristErrands.shared.wipe() on the iPhone, in each Delete All.
+        case errandRecordings
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -308,6 +313,8 @@ public enum DeleteAll {
         "AmikaPhone/Services/PhonePrivateFiles.swift FileManager.default.urls(for:": .privateFiles,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:": .errandRecordings,
+        "AmikaWatch/Interaction/WristErrandWatch.swift FileManager.default.urls(for:": .errandRecordings,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

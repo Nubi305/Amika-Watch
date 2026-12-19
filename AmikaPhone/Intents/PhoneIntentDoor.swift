@@ -13,9 +13,9 @@ enum PhoneIntentDoor {
     /// Said when an intent runs before the app has made its model (not expected: init sets it first).
     static let notReady = "Amika is still starting. Open Amika, then ask again."
 
-    static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil) async -> IntentAnswer {
+    static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil) async -> IntentAnswer {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
-        return await IntentDoor.run(kind, words: words, list: list, door: { await model.intentTurn($0) },
+        return await IntentDoor.run(kind, words: words, list: list, when: when, door: { await model.intentTurn($0) },
                                     card: { CrisisCard.forReply($0, settings: model.settings) })
     }
 
@@ -50,7 +50,8 @@ enum PhoneIntentDoor {
 
 #if DEBUG && targetEnvironment(simulator)
 /// The Compile probe (AmikaCore IntentProbe; AmikaPhoneUITests WaysInUITests): `-AmikaUITestAsk <words>` runs Ask's
-/// route once through the one door, a few seconds after launch, and shows its summary. DEBUG simulator builds only.
+/// route, `-AmikaUITestIntent "<kind>|<words>|<extra>"` any intent's, once through the one door, a few seconds after
+/// launch, and shows its summary and its snippet card. DEBUG simulator builds only.
 @MainActor @Observable
 final class IntentProbeRun {
     static let shared = IntentProbeRun()
@@ -58,11 +59,12 @@ final class IntentProbeRun {
     private var started = false
 
     func startIfAsked() {
-        guard !started, let words = IntentProbe.words(in: ProcessInfo.processInfo.arguments) else { return }
+        guard !started, let run = IntentProbe.run(in: ProcessInfo.processInfo.arguments) else { return }
         started = true
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))  // the model and its door are set up at launch
-            let answer = await PhoneIntentDoor.run(.ask, words: words)
+            let answer = await PhoneIntentDoor.run(run.kind, words: run.words, list: run.list, when: run.when)
+            ReminderIndex.refresh()
             result = IntentProbe.summary(answer)
         }
     }
@@ -72,7 +74,12 @@ struct IntentProbeLine: View {
     let probe = IntentProbeRun.shared
     var body: some View {
         if let result = probe.result {
-            Text(result).font(.caption2).accessibilityIdentifier(IntentProbe.resultId)
+            VStack(spacing: 4) {
+                Text(result).font(.caption2).accessibilityIdentifier(IntentProbe.resultId)
+                // The snippet card Siri would show for it (SiriSnippetCard), for the screenshot.
+                SiriSnippetCard(title: "Siri", symbol: "sparkles", line: result.components(separatedBy: " spoken=").dropFirst().joined())
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            }
         }
     }
 }

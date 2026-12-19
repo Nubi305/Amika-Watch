@@ -161,5 +161,12 @@ struct AmikaPhoneShortcuts: AppShortcutsProvider {
         AppShortcut(intent: WhatsNextAmikaIntent(),
                     phrases: ["Ask \(.applicationName) what's next today", "What's next today in \(.applicationName)"],
                     shortTitle: "What's Next", systemImageName: "calendar")
+        // ways-in step 1 (SiriToolIntents): 8 of the 10 App Shortcuts an app may have.
+        AppShortcut(intent: AddReminderIntent(),
+                    phrases: ["Add a reminder in \(.applicationName)", "Ask \(.applicationName) to remind me"],
+                    shortTitle: "Add Reminder", systemImageName: "bell.fill")
+        AppShortcut(intent: SetTimerIntent(),
+                    phrases: ["Set a timer with \(.applicationName)", "Ask \(.applicationName) for a timer"],
+                    shortTitle: "Set Timer", systemImageName: "timer")
     }
 }

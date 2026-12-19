@@ -126,6 +126,7 @@ final class WatchViewModel {
             self?.iPhoneReachable = reachable
             self?.banner = reachable ? nil : "iPhone not connected"
             if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
+            if reachable { ErrandStore.shared.resendWaiting() }  // ways-in: errands recorded while the iPhone was away
             if reachable { self?.askForMissedParts() }  // watch-real: her reply's parts sent while it was away
             WatchResilience.shared.linkChanged()  // resilience: the spec's line for where the iPhone is (spec 17.5, 22.5)
         }
@@ -189,6 +190,11 @@ final class WatchViewModel {
     /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
     var crisisCard: CrisisCard? {
         CrisisCard.forReply(lastCare, settings: settings)
+    }
+
+    /// ways-in: the crisis card for a flagged errand (its own verdict), or nil.
+    var errandCrisisCard: CrisisCard? {
+        CrisisCard.forReply(ErrandStore.shared.careNotice, settings: settings)
     }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
@@ -763,6 +769,8 @@ final class WatchViewModel {
             talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
         case .reminderSet(let push):
             ReminderBooking.book(push)  // wrist part 4: her reminder, on the wrist at its time
+        case .errandResult(let push):
+            ErrandStore.shared.received(push)  // ways-in: where an errand from the wrist stands (WristErrandWatch.swift)
         case .calendarPush(let push):
             DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
         case .needsYou(let m):
@@ -838,6 +846,7 @@ final class WatchViewModel {
         ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)
         IdeaStore.shared.wipe()
+        ErrandStore.shared.wipe()  // ways-in: every errand recording waiting on this Watch, and its file
         Task { await HourlyScheduler.shared.wipe() }
         Task { await ReminderBooking.wipe() }
         wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go

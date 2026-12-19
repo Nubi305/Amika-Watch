@@ -70,6 +70,7 @@ struct AmikaPhoneApp: App {
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
+                        ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
                     }
             }

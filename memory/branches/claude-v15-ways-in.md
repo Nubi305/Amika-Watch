@@ -23,3 +23,15 @@ Why: the code comment says transferFile is queued by the system and delivered wh
 Tried: static let card: (CareNotice) -> CrisisCard? = { CrisisCard.forReply($0, settings: AmikaSettings(), region: "US") } (unverified) in AmikaCore/Tests/AmikaCoreTests/SiriToolsTests.swift. Error from `swift build --build-tests` on Linux: error: static property 'card' is not concurrency-safe because non-'Sendable' type '(CareNotice) -> CrisisCard?' may have shared mutable state [#MutableGlobalVariable] (unverified). Worked: static func card(_ care: CareNotice) -> CrisisCard? { ... } (unverified) (L377), and the build then completed (L638).
 
 <!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L371 tool","93275b4f:L377 agent","93275b4f:L638 tool"],"by":["claude-code"]} -->
+
+## D-2426 Wrist errands write audio to disk only behind an off-by-default Watch switch
+ways-in step 2: a wrist errand is recorded to a WAV in the Watch's Caches, sent with WCSession.transferFile, moved to the iPhone's Caches in the delegate, read into memory and deleted at once; the Watch deletes its copy when the result comes; Delete All wipes both folders. Errands are off until the person taps Turn On Errands on the Watch (line: 'Errands keep your recording on this Watch until your iPhone has it, then delete it.'). PRIVACY.md now states the exception. Rejected: streaming audio by sendMessageData only (no offline wait, which the brief asks for). Needs the person's yes (reported to the lead).
+Why: PRIVACY.md promised voice audio is never written to disk; transferFile needs a file, and offline waiting needs it kept
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-2427 Places are not an IndexedEntity yet: waits on place-remind
+ways-in step 1 made reminders an IndexedEntity (ReminderEntity, Spotlight, appEntityIdentifier on the detail screen) but not places. When place-remind lands saved places, a PlaceEntity can follow the ReminderEntity pattern in AmikaPhone/Intents/SiriToolIntents.swift.
+Why: No saved places exist; place-remind owns home and work, and storing found places would break its no-location-history pro
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

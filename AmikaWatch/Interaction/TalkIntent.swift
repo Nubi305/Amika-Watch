@@ -66,3 +66,22 @@ struct TalkToAmikaIntent: OpenIntent {
         return .result()
     }
 }
+
+// ways-in step 2: the Errand control (AmikaComplication/ErrandControl.swift) runs this, in the app and the extension.
+/// The Errand control's intent (compiled here so the complication extension has it too, as TalkToAmikaIntent): opens the app,
+/// which opens the Errand screen and starts listening when errands are on.
+struct StartErrandIntent: OpenIntent {
+    static var title: LocalizedStringResource { "Start an Errand with Amika" }
+    static var description: IntentDescription { IntentDescription("Opens Amika on the wrist and listens for one thing to do.") }
+
+    @Parameter(title: "Place", default: .talk)
+    var target: AmikaPlace
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        if let defaults = PetStore.shared { ErrandRequestMailbox(defaults: defaults).request() }
+        return .result()
+    }
+}

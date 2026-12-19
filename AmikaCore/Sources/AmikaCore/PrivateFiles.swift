@@ -145,6 +145,7 @@ public struct WatchReplyFence: Sendable, Equatable {
         switch message {
         case .talkReply(let chunk): chunk.id
         case .lookReply(let answer): answer.id
+        case .errandResult(let push): push.id  // ways-in: an errand's result, fenced as her replies are
         default: nil
         }
     }

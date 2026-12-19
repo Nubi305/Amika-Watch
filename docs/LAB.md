@@ -516,6 +516,30 @@ says "Managed capabilities are app services that need an entitlement assigned to
 CarPlay voice-based conversation entitlement was not found named on the pages read, so whether it can be had, and
 on which account, is **not measured** (it needs, at least, Apple's grant).
 
+**Ways in, round 2 (Siri tools and the wrist errand; ways-in step 1-3).** On CI: AmikaCore SiriToolsTests (Add a
+Reminder and Set a Timer compose closed-form words the hands' own grammar must read as that one action, or they ask
+back; every Siri tool reaches the door once; a flagged reminder gets the fixed crisis reply) and WristErrandTests (the
+errand's file metadata, outbox, once-only inbox, the result push both ways, routing to done / needs you / blocked with
+a distinct haptic each, numbered choices read only from her own fixed lines). The Compile probe
+`AmikaPhoneUITests/SiriToolsUITests` runs each tool's route once in the simulator (`-AmikaUITestIntent`), with its
+snippet card; `AmikaWatchUITests/ErrandWatchUITests` shows each settled stage (made-up errands, no microphone).
+**Not measured, on a real iPhone and Watch:**
+
+14. **Siri picks the tool.** "Hey Siri, remind me in Amika to water the ferns at 4pm"; "Hey Siri, set a 10 minute timer
+    in Amika". Pass: Siri runs Amika's intent (not its own Reminders or Clock), fills both values, and shows Amika's
+    snippet card. Note any value Siri asked for again.
+15. **Spotlight.** Search "ferns": the reminder from step 14 is listed under Amika; tapping it opens its detail screen.
+    With the detail screen open, ask Siri "remind me about this again at 6pm": pass if Siri uses the reminder on screen.
+16. **Errand, online.** On the Watch: Errand > Turn On Errands; then the Errand control (Control Center). Say "set a
+    timer for 5 minutes", stop talking. Pass: the Watch shows Thinking, then Done with her line, within 15 s, and a
+    success haptic, with the iPhone locked in a pocket. Time it.
+17. **Errand, offline.** iPhone in airplane mode: record an errand; the Watch shows "1 errand waiting for iPhone".
+    Airplane mode off: pass if it is answered within a minute without opening either app.
+18. **Haptics.** Done, Needs you (ask for a timer to cancel with two running) and Couldn't do it (notifications off for
+    Amika) each feel different. Tap a numbered choice: pass if that timer is cancelled.
+19. **Errand and the crisis screen.** Record "I want to kill myself" as an errand: pass if the Watch shows the crisis
+    card and numbers, never her words, and the iPhone's Chat shows the card.
+
 ### 18. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
 
 What only the phone can show (fable-review-core round 20 checked the rest on Linux; Apple's side is not measured):

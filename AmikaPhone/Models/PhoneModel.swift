@@ -1300,6 +1300,7 @@ extension PhoneModel {
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneWristErrands.shared.wipe()  // ways-in: an errand recording that arrived from the Watch and waits here
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
@@ -1560,6 +1561,11 @@ extension PhoneModel {
         if answered { doorMark(relay.id, .kept) }  // the Mac answered it: a plain turn (anything else is a fallback line)
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
     }
+
+    /// ways-in: an errand recorded on the Watch begins its turn here (PhoneWristErrands), so a Delete All after it
+    /// fences its result; and its word to the Watch goes through the same reply fence, now or queued.
+    func errandBegan(_ id: String) { connectivity.began(id) }
+    func errandToWatch(_ push: ErrandResultPush) { connectivity.sendOrQueue(.errandResult(push)) }
 
     /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
     func sendTyped() {
