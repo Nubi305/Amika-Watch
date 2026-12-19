@@ -49,8 +49,7 @@ struct ErrandsReviewShouldTests {
     }
 
     @Test func theMacTakesAnErrandOnlyWhileItsToolRunsWithoutAsking() {
-        let errands = ["play something calm": "music", "text Sam that I'm running late": "compose",
-                       "what's the weather tomorrow": "weather"]
+        let errands = ["play something calm": "music", "what's the weather tomorrow": "weather"]
         for (text, tool) in errands {
             let before = MacNeed.of(text)
             #expect(before != nil, "\(text) goes to the Mac while it is there")
@@ -60,6 +59,22 @@ struct ErrandsReviewShouldTests {
                 #expect(MacNeed.of(text, policy: AgentPolicy(settings: [tool: value])) == nil, "\(text) \(value)")
             }
         }
+        // The review of hands-more 007cc07, MUST 2: a message to a name also reads their contacts, so it goes to the
+        // Mac only while compose and contacts.read both run. contacts.read starts at ask first: the iPhone keeps it.
+        let text = "text Sam that I'm running late"
+        #expect(MacNeed.of(text) != nil, "no policy: the Mac's own gate decides")
+        #expect(MacNeed.of(text, policy: AgentPolicy()) == nil)
+        #expect(MacNeed.of(text, policy: AgentPolicy(settings: ["contacts.read": AgentPolicy.off])) == nil)
+        let bothOn = AgentPolicy(settings: ["contacts.read": AgentPolicy.on])
+        #expect(MacNeed.of(text, policy: bothOn) == MacNeed.of(text))
+        for value in [AgentPolicy.off, AgentPolicy.ask] {
+            let compose = AgentPolicy(settings: ["contacts.read": AgentPolicy.on, "compose": value])
+            #expect(MacNeed.of(text, policy: compose) == nil, "compose \(value)")
+        }
+        // a number said out loud needs no contacts: compose alone decides
+        let number = "text 555 0100 that I'm running late"
+        #expect(MacNeed.of(number) != nil)
+        #expect(MacNeed.of(number, policy: AgentPolicy(settings: ["contacts.read": AgentPolicy.off])) == MacNeed.of(number))
         // calendar.add's "ask first" is its read-back: the Mac keeps it, as before; off: the iPhone's hands say so
         let add = "add a dentist appointment tomorrow at 1pm to my calendar"
         #expect(MacNeed.of(add) != nil)

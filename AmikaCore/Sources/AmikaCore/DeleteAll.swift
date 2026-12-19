@@ -262,6 +262,10 @@ public enum DeleteAll {
         /// from Files (AmikaPhone/Live3D/Live3DImport.swift); never sent to the Watch or anywhere. Deleted by
         /// Her3DModel.shared.deleteAll() in Delete All, and by Settings > Appearance > Remove Her 3D Model.
         case her3DModel
+        /// The App Group's ShareInbox folder: what they shared to her from another app's share sheet, waiting for the
+        /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
+        /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
+        case shareInbox
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -312,6 +316,8 @@ public enum DeleteAll {
         // with her model.
         "AmikaPhone/Live3D/Live3DClip.swift FileManager.default.urls(for:": .her3DModel,
         "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
+        "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

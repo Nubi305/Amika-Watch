@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from appstore_check import doctype_notes  # noqa: E402
 
 APPS = {"AmikaPhone": "the iPhone app", "AmikaWatch": "the Watch app"}
-SHIPPED = ("AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication")
+SHIPPED = ("AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication", "AmikaShare")
 
 
 def png_size(path: Path) -> tuple[int, int, bool] | None:

@@ -81,7 +81,7 @@ struct AppGroupResolverTests {
     /// The guard: no target names the group outside PetStore.groupID (which resolves through AppGroupResolver).
     @Test func noTargetReadsTheGroupNameOutsideTheOneLookup() throws {
         let repo = DeleteAllTests.repo
-        let folders = ["AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication", "AmikaMac", "Shared"]
+        let folders = ["AmikaPhone", "AmikaWatch", "AmikaWidgets", "AmikaComplication", "AmikaShare", "AmikaMac", "Shared"]
         var offenders: [String] = []
         for folder in folders {
             guard let files = FileManager.default.enumerator(at: repo.appendingPathComponent(folder),

@@ -67,7 +67,7 @@ depend on your program membership"). Push notifications and Time Sensitive Notif
   watch app's own `UserDefaults.standard` (an extension cannot read another bundle's defaults).
 
 Free Apple ID cost: two more App IDs (complication, widgets) toward the 10-per-7-days limit (Apple's compare-memberships
-page).
+page). The "Share to Amika" extension (hands-more step 5, `<prefix>.amikawatch.share`) is a third.
 
 ## Where her state comes from (one source)
 

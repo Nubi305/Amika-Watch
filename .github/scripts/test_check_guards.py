@@ -7,7 +7,7 @@ import pytest
 import check_guards as g
 
 ROOT = Path(__file__).resolve().parents[2]
-COPY = ["AmikaWatch", "AmikaComplication", "Shared", "AmikaPhone", "AmikaWidgets", "AmikaCore/Sources",
+COPY = ["AmikaWatch", "AmikaComplication", "Shared", "AmikaPhone", "AmikaWidgets", "AmikaShare", "AmikaCore/Sources",
         "AmikaCore/Package.swift", "AmikaVoiceKit/Package.swift", "Config", "project.yml", "amika-watch-bridge/bridge", "amika-watch-bridge/main.py",
         "amika-watch-bridge/requirements.txt", "amika-watch-bridge/requirements-dev.txt"]
 

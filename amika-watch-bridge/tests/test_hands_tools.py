@@ -2,6 +2,7 @@
 chat.db and Contacts database, stubbed osascript / mdfind / shortcuts / screencapture / ffmpeg / ioreg."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -139,6 +140,34 @@ def test_messages_recent(messages_home):
     assert "1 unread" in got.text
 
 
+def test_recent_never_reads_a_number_or_address_aloud(home):
+    """The lead's review of abc6bcb1, SHOULD 2: someone not in their contacts is said as that, and counted."""
+    db = make_chat_db(home / "chat.db", [
+        {"handle": "+15555550100", "messages": [(T0 - timedelta(hours=1), False, "made-up hi", False, True)]},
+        {"handle": "+15555550142", "messages": [(T0 - timedelta(hours=2), False, "made-up hello", False, True)]},
+        {"handle": "+15555550177", "messages": [(T0 - timedelta(hours=3), False, "made-up hey", False, True)]},
+        {"handle": "stranger@example.com", "messages": [(T0 - timedelta(hours=4), False, "made-up note", False, True)]},
+    ])
+    contacts = make_contacts_db(home / "ab.abcddb", [("Sam", "Example", ["(555) 555-0100"], [])])
+    got = imessage.recent({"n": 5}, ctx_for(home, chat_db=db, contacts_dbs=[contacts]))
+    assert got.text == "Your latest conversations: Sam Example and three from people you haven't saved."
+    said = json.dumps(got.data) + got.text
+    assert "555" not in said and "stranger@" not in said
+    assert [c["with"] for c in got.data["chats"]] == ["Sam Example", "a number not in your contacts",
+                                                      "a number not in your contacts", "an address not in your contacts"]
+    one = make_chat_db(home / "one.db", [
+        {"handle": "+15555550100", "messages": [(T0 - timedelta(hours=1), False, "made-up hi", False, True)]},
+        {"handle": "+15555550142", "messages": [(T0 - timedelta(hours=2), False, "made-up hello", False, True)]}])
+    got = imessage.recent({}, ctx_for(home, chat_db=one, contacts_dbs=[contacts]))
+    assert got.text == "Your latest conversations: Sam Example and a number not in your contacts."
+    # contacts.read not on: no names, and still no numbers
+    ctx = ctx_for(home, chat_db=one, contacts_dbs=[contacts])
+    ctx.gate = lambda policy: "ask"
+    got = imessage.recent({}, ctx)
+    assert got.text == "Your latest conversations: two I can't name without your contacts."
+    assert "555" not in json.dumps(got.data)
+
+
 def test_messages_with_a_contact_reads_text_and_attributed_body(messages_home):
     home, db, contacts = messages_home
     ctx = ctx_for(home, chat_db=db, contacts_dbs=[contacts])
@@ -231,13 +260,121 @@ def test_read_messages_are_untrusted_and_start_nothing(messages_home, tmp_path):
     """A message that says 'send ...' is data: the read returns it marked untrusted, and a call made on a turn that
     came from it runs no action."""
     home, db, contacts = messages_home
-    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: on\n", encoding="utf-8")
     runner = FakeRunner().on("osascript", Ran(0, "sent"))
     hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
     read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
     assert read.status == "done" and read.untrusted
     out = hands.call("messages_send", {"to": "Sam Other", "text": "x"}, voice("x" * 10, origin="message"))
     assert out.status == "refused" and runner.calls == []
+
+
+# The review of hands-more 007cc07, MUST 2: the Mac's contact lookup is gated by contacts.read too.
+
+def test_contacts_off_looks_no_name_up(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: off\n", encoding="utf-8")
+    runner = FakeRunner().on("osascript", Ran(0, "sent"))
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "error" and read.text == imessage.CONTACTS_OFF
+    send = hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice())
+    assert send.status == "error" and send.text == imessage.CONTACTS_OFF and runner.calls == []
+    # a number said out loud needs no contacts: the send is asked about as before
+    held = hands.call("messages_send", {"to": "+1 555 0100 123", "text": "hi"}, voice())
+    assert held.status == "held" and runner.calls == []
+
+
+def test_contacts_ask_first_holds_a_read_by_name_and_asks(messages_home, tmp_path):
+    """The lead's review of abc6bcb1, SHOULD 1: messages.read on, contacts.read ask first. A read by a name is held and
+    asked about ("Want me to look Robin up in your contacts?"), not refused; their yes looks up and reads."""
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")  # contacts.read: ask first (default)
+    runner = FakeRunner().on("osascript", Ran(0, "sent"))
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "held" and read.text.startswith("Want me to look Robin up in your contacts and read")
+    got = hands.answer(voice("yes"), read.data["hold"])
+    assert got.status == "done" and got.data["with"] == "Robin Test"
+    # a send is always asked about: the ask names who she found, and nothing goes until their yes (a new host: the
+    # read above was untrusted content, after which this session's calls act on nothing)
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    out = hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice())
+    assert out.status == "held" and "Robin Test" in out.text and runner.calls == []
+    assert hands.answer(voice("yes"), out.data["hold"]).text == "Messages sent it to Robin Test."
+
+
+def _held_read(messages_home, tmp_path, agent_md="messages.read: on\n"):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text(agent_md, encoding="utf-8")
+    hands = build({"agent_home": tmp_path}, ctx_for(home, FakeRunner(), chat_db=db, contacts_dbs=[contacts]))
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "held"
+    return hands, read.data["hold"]
+
+
+def test_contacts_ask_first_no_or_no_answer_looks_nothing_up(messages_home, tmp_path, monkeypatch):
+    looked: list[int] = []
+    real = imessage.load_people
+    monkeypatch.setattr(imessage, "load_people", lambda ctx: looked.append(1) or real(ctx))
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("no"), hold).status == "dropped" and looked == []
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("tell me a joke"), hold) is None and looked == []  # anything else: dropped, silently
+    assert hands.answer(voice("yes"), hold) is None and looked == []  # the hold is gone
+
+
+def test_contacts_ask_first_follows_the_held_yes_rules(messages_home, tmp_path, monkeypatch):
+    looked: list[int] = []
+    real = imessage.load_people
+    monkeypatch.setattr(imessage, "load_people", lambda ctx: looked.append(1) or real(ctx))
+    # a flagged turn: nothing runs, and care starts
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("yes", flagged=True), hold).status == "refused" and looked == []
+    # another turn's words (a message) can't say yes; the hold stays for theirs
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("yes", origin="message"), hold) is None and looked == []
+    # a late yes
+    hands, hold = _held_read(messages_home, tmp_path)
+    late = Turn(session="phone", text="yes", origin="voice", at=T0 + agent_gate.ASK_TTL + timedelta(seconds=1))
+    assert hands.answer(late, hold) is None and looked == []
+    # Delete All
+    hands, hold = _held_read(messages_home, tmp_path)
+    hands.forget()
+    assert hands.answer(voice("yes"), hold) is None and looked == []
+    # contacts.read set to off while it waited: their yes looks nothing up
+    hands, hold = _held_read(messages_home, tmp_path)
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: off\n", encoding="utf-8")
+    agent_gate_stamp(tmp_path)
+    got = hands.answer(voice("yes"), hold)
+    assert got.text == imessage.CONTACTS_OFF and looked == []
+
+
+def agent_gate_stamp(home: Path) -> None:
+    import os
+    path = home / "AGENT.md"
+    stamp = path.stat().st_mtime + 1  # a new modification time: read again within the same second too
+    os.utime(path, (stamp, stamp))
+
+
+def test_contacts_on_reads_by_name_at_once_and_a_number_never_asks(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: on\n", encoding="utf-8")
+    hands = build({"agent_home": tmp_path}, ctx_for(home, FakeRunner(), chat_db=db, contacts_dbs=[contacts]))
+    assert hands.call("messages_with", {"contact": "Robin"}, voice()).status == "done"
+    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")
+    agent_gate_stamp(tmp_path)
+    got = hands.call("messages_with", {"contact": "robin@example.com"}, voice())
+    assert got.status == "done"  # an address needs no lookup: contacts.read is not asked
+
+
+def test_contacts_ask_first_read_held_for_yes_looks_up_after_it(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: ask first\n", encoding="utf-8")
+    hands = build({"agent_home": tmp_path}, ctx_for(home, FakeRunner(), chat_db=db, contacts_dbs=[contacts]))
+    out = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert out.status == "held" and out.text.startswith("Want me to look Robin up in your contacts and read")  # one question
+    assert hands.answer(voice("yes"), out.data["hold"]).status == "done"
 
 
 # ---- Mail ----

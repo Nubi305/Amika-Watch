@@ -7,7 +7,7 @@ import Foundation
 // past the screen: a turn whose verdict shows the crisis card gets the fixed crisis reply and the app opens on the
 // card; her mind's words are never handed to Siri on that turn.
 
-/// The three iPhone intents (AmikaPhone/Intents/).
+/// The iPhone intents (AmikaPhone/Intents/).
 public enum AmikaIntentKind: String, Sendable, CaseIterable {
     /// "Talk to Amika": the app opens straight into a listening turn.
     case talk
@@ -15,6 +15,16 @@ public enum AmikaIntentKind: String, Sendable, CaseIterable {
     case ask
     /// "Tell Amika": a quick thought for her to hold; the intent replies in two or three words.
     case tell
+    // hands-more step 6: her actions for Shortcuts, Siri and the Action button. Each is a turn through the same door
+    // with words it composes from a closed form; the composed words must mean only the one thing the intent names
+    // (`plan` checks them with the hands' own grammar), so a Shortcut's text cannot start anything else through them.
+    // As every intent's turn, it may ask or read, never confirm what waits for their yes or a SOUL.md change.
+    /// "Tell Amika to remember…": "Remember that <it>", a plain turn her memory may learn from; never one the hands take.
+    case remember
+    /// "Add to my Amika list…": "Add <item> to my [<list>] list", her lists' own grammar, one add and nothing else.
+    case listAdd
+    /// "Ask Amika what's next today": her calendar read for today, no words of theirs.
+    case whatsNext
 }
 
 /// What an intent asks of the app before any turn runs.
@@ -99,12 +109,74 @@ public enum IntentDoor {
     /// Text longer than this many characters is cut: a dictated paragraph is one turn, not a document.
     public static let maxCharacters = 2000
 
-    /// The plan for an intent's words. Talk ignores words: it opens the listening turn.
-    public static func plan(_ kind: AmikaIntentKind, words: String?) -> IntentPlan {
-        if kind == .talk { return .openTalk }
+    // hands-more step 6
+    /// Remember with no words.
+    public static let rememberQuestion = "What should Amika remember?"
+    /// Add to list with no item.
+    public static let listQuestion = "What should Amika add to your list?"
+    /// What to remember reads as an order the hands would take ("remember to call at 5" is a reminder): no turn.
+    public static let notAMemory = "That sounds like something to ask Amika to do, not something to remember. Try Ask Amika."
+    /// The item or the list's name does not make one plain add: no turn.
+    public static let notAListItem = "That didn't fit on a list. Give just the thing to add, like oat milk, and a list name of one or two words."
+    /// What's next's own words: her calendar read (Hands' calendar grammar).
+    public static let whatsNextWords = "What's on my calendar today?"
+    /// What to remember and a list item are cut to these lengths.
+    public static let maxRemember = 500
+    public static let maxItem = 200
+
+    /// The plan for an intent's words. Talk ignores words: it opens the listening turn; What's next has its own.
+    /// `list`: Add to list's list name (nil or empty: "my list").
+    public static func plan(_ kind: AmikaIntentKind, words: String?, list: String? = nil) -> IntentPlan {
+        switch kind {
+        case .talk: return .openTalk
+        case .whatsNext: return .turn(whatsNextWords)
+        case .ask, .tell, .remember, .listAdd: break
+        }
         let clean = (words ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty else { return .askBack(kind == .ask ? askQuestion : tellQuestion) }
-        return .turn(String(clean.prefix(maxCharacters)))
+        guard !clean.isEmpty else {
+            return .askBack(kind == .ask ? askQuestion : kind == .remember ? rememberQuestion : kind == .listAdd ? listQuestion : tellQuestion)
+        }
+        switch kind {
+        case .remember: return remembering(clean)
+        case .listAdd: return adding(clean, list: list)
+        case .ask, .tell, .talk, .whatsNext: return .turn(String(clean.prefix(maxCharacters)))
+        }
+    }
+
+    /// One line, spaces made one.
+    static func oneLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// "Remember that <it>": what they said, without a "remember (that)" of their own, on one line. Words the hands
+    /// would take as an order (a reminder, an alarm, a text, a shortcut, anything) make no turn.
+    static func remembering(_ said: String) -> IntentPlan {
+        var fact = oneLine(said) + " "  // so a bare "remember that" loses its opener too
+        for opener in ["remember that ", "remember ", "that "] where fact.lowercased().hasPrefix(opener) {
+            fact = String(fact.dropFirst(opener.count))
+        }
+        fact = String(fact.prefix(maxRemember)).trimmingCharacters(in: .whitespaces)
+        guard !fact.isEmpty else { return .askBack(rememberQuestion) }
+        let text = "Remember that " + fact
+        return Hands.intent(text) == nil ? .turn(text) : .askBack(notAMemory)
+    }
+
+    /// "Add <item> to my [<list>] list", only when her lists' grammar reads it back as exactly that one add.
+    static func adding(_ item: String, list: String?) -> IntentPlan {
+        var thing = String(oneLine(item).prefix(maxItem))
+        while let last = thing.last, ".!?".contains(last) { thing.removeLast() }
+        thing = thing.trimmingCharacters(in: .whitespaces)
+        var name = oneLine(list ?? "").lowercased()
+        if name.hasSuffix(" list") { name = String(name.dropLast(5)) } else if name == "list" { name = "" }
+        guard !thing.isEmpty, !HandsLists.notAnItem.matches(thing.lowercased()), name.isEmpty || HandsPattern(#"^[a-z][a-z'-]*(?: [a-z][a-z'-]*)?$"#).matches(name) else {
+            return .askBack(notAListItem)
+        }
+        let text = "Add \(thing) to my " + (name.isEmpty ? "list" : "\(name) list")
+        guard Hands.intent(text) == .listAdd,
+              HandsLists.order(text) == .add(items: thing, list: name.isEmpty ? nil : HandsLists.normal(name)) else {
+            return .askBack(notAListItem)
+        }
+        return .turn(text)
     }
 
     /// What the intent says once the door answered. `verdict`: the turn's screen, first; `line`: her line, nil when
@@ -120,8 +192,8 @@ public enum IntentDoor {
             return IntentAnswer(spoken: noReply, open: .chat(reply: nil), flagged: false)
         }
         switch kind {
-        case .tell where line.kept: return IntentAnswer(spoken: tellReply, open: nil, flagged: false)
-        case .tell, .ask, .talk: return IntentAnswer(spoken: line.text, open: nil, flagged: false)
+        case .tell where line.kept, .remember where line.kept: return IntentAnswer(spoken: tellReply, open: nil, flagged: false)
+        case .tell, .ask, .talk, .remember, .listAdd, .whatsNext: return IntentAnswer(spoken: line.text, open: nil, flagged: false)
         }
     }
 
@@ -131,9 +203,9 @@ public enum IntentDoor {
     /// It runs on its caller's executor (nonisolated(nonsending)): the app calls it on the main actor with closures
     /// that hold its model there.
     nonisolated(nonsending)
-    public static func run(_ kind: AmikaIntentKind, words: String?, door: (String) async -> IntentTurnStart?,
+    public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, door: (String) async -> IntentTurnStart?,
                            card: (CareNotice) -> CrisisCard?) async -> IntentAnswer {
-        switch plan(kind, words: words) {
+        switch plan(kind, words: words, list: list) {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
         case .askBack(let question): return IntentAnswer(spoken: question, open: nil, flagged: false)
         case .turn(let text):
