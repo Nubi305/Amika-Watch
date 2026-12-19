@@ -10,7 +10,11 @@ import UIKit
 // Asked of iOS only when needed: no HMHomeManager exists (so no permission prompt) while `home.read` and
 // `home.control` are both off, before their yes on "ask first", or in a build without the HomeKit entitlement
 // (Info.plist AmikaHomeKit is NO unless the TestFlight workflow's `homekit` switch was on: then HomeLoad.notBuilt and
-// her line says Apple Home isn't set up in this version yet).
+// her line says their Home isn't set up in this build).
+//
+// Review-54: every call to HomeKit has a deadline (AmikaCore HomeDeadline, HomeSettle.device). Delete All cancels a
+// home turn in flight, and a call or a load that answers after it is dropped (`generation`): it never refills the
+// home or the list. `managerRequests` counts each time she would make HMHomeManager (for the UI test on Her home).
 //
 // Kept: only their list (HomeBook, a private file out of backups). The home itself is held in memory for Settings
 // and never written. Delete All forgets the list and every cached name (`wipe`).
@@ -32,6 +36,12 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
     static let loadWait: TimeInterval = 10
 
     private var manager: HMHomeManager?
+    /// Each time she reached the point of making HMHomeManager (whether this build could): Her home's UI test reads
+    /// it (-AmikaUITest shows it) to see that opening the screen with no switch on asks iOS for nothing.
+    private(set) var managerRequests = 0
+    /// Delete All moves this on: a turn, a load or a call begun before it drops its answer.
+    private(set) var generation = 0
+    private var inFlight: Task<HomeTurnResult?, Never>?
     private var homesLoaded = false
     /// Their list: what she may change (by id), with names for Settings.
     private(set) var book: HomeBook
@@ -58,12 +68,29 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
         pending = nil  // their next turn only: any turn ends what waited
         let context = HomeTurnContext(policy: PhoneSoul.policy(), allowlist: book.allowlist, source: source,
                                       phoneUnlocked: UIApplication.shared.isProtectedDataAvailable,
-                                      careEpisode: careEpisode, flagged: flagged)
-        let result = await HomeHands.turn(text, context: context, pending: waited, now: Date(), home: PhoneHomeService(),
-                                          settle: .device)
+                                      careEpisode: careEpisode, flagged: flagged, known: known(), built: Self.built)
+        let started = generation
+        let service = PhoneHomeService(generation: started)
+        let task = Task { await HomeHands.turn(text, context: context, pending: waited, now: Date(), home: service, settle: .device) }
+        inFlight = task
+        let result = await task.value
+        if inFlight == task { inFlight = nil }
+        // Delete All came while she was asking: what she found is dropped, and nothing waits.
+        guard started == generation, !task.isCancelled else { return nil }
         pending = result?.pending
         if result != nil { AmikaLog.app.info("home turn") }
         return result
+    }
+
+    /// Names from their home as last read, and from their list, lower case: what makes "the espresso" a device.
+    private func known() -> Set<String> {
+        var names = Set(book.allowed.values.map { $0.lowercased() })
+        for device in snapshot?.devices ?? [] {
+            names.insert(device.name.lowercased())
+            if let room = device.room?.lowercased() { names.insert(room); names.insert("\(room) \(device.name.lowercased())") }
+        }
+        for scene in snapshot?.scenes ?? [] { names.insert(scene.name.lowercased()) }
+        return names
     }
 
     /// A turn that never reached `turn` ends what waited for their next turn (PhoneHands.line).
@@ -80,7 +107,9 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
     /// Settings: reads the home now (asks iOS; only when a switch is on, or they tapped to show it).
     @discardableResult
     func refresh() async -> HomeLoad {
+        let started = generation
         let load = await loadHome()
+        guard started == generation else { return .unavailable }
         if case .home(let found) = load {
             book.refresh(from: found)
             save()
@@ -90,6 +119,9 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
 
     /// Delete All: their list, every cached name and the home held in memory. HomeKit itself is untouched.
     func wipe() {
+        generation += 1
+        inFlight?.cancel()
+        inFlight = nil
         book = HomeBook()
         snapshot = nil
         lastLoad = nil
@@ -107,13 +139,16 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
     // MARK: HomeKit
 
     func loadHome() async -> HomeLoad {
-        let load = await readHomes()
+        let started = generation
+        let load = await readHomes(started)
+        guard started == generation else { return .unavailable }  // Delete All came first: nothing is kept
         lastLoad = load
         if case .home(let found) = load { snapshot = found } else { snapshot = nil }
         return load
     }
 
-    private func readHomes() async -> HomeLoad {
+    private func readHomes(_ started: Int) async -> HomeLoad {
+        managerRequests += 1
         guard Self.built else { return .notBuilt }
         let manager: HMHomeManager
         if let made = self.manager {
@@ -130,7 +165,7 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
         }
         let status = manager.authorizationStatus
         if status.contains(.restricted) || (status.contains(.determined) && !status.contains(.authorized)) { return .notAllowed }
-        guard homesLoaded else { return .unavailable }
+        guard homesLoaded, started == generation else { return .unavailable }
         // Their first home: HMHomeManager's primaryHome is no longer supported by iOS.
         guard let found = manager.homes.first else { return .noHome }
         return .home(snapshot(of: found))
@@ -303,9 +338,29 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
 }
 
 /// AmikaCore's HomeService on this iPhone: each call goes to PhoneHome on the main actor with plain values only.
+/// A turn's calls are tied to the Delete All generation it began in: after Delete All, each asks HomeKit for nothing.
 struct PhoneHomeService: HomeService {
-    func load() async -> HomeLoad { await PhoneHome.shared.loadHome() }
-    func read(_ device: HomeDevice) async -> HomeReading? { await PhoneHome.shared.read(device) }
-    func write(_ change: HomeChange, to device: HomeDevice) async -> Bool { await PhoneHome.shared.write(change, to: device) }
-    func run(_ scene: HomeScene) async -> Bool { await PhoneHome.shared.run(scene) }
+    let generation: Int
+
+    @MainActor private var current: Bool { PhoneHome.shared.generation == generation }
+
+    func load() async -> HomeLoad {
+        guard await current else { return .unavailable }
+        return await PhoneHome.shared.loadHome()
+    }
+
+    func read(_ device: HomeDevice) async -> HomeReading? {
+        guard await current else { return nil }
+        return await PhoneHome.shared.read(device)
+    }
+
+    func write(_ change: HomeChange, to device: HomeDevice) async -> Bool {
+        guard await current else { return false }
+        return await PhoneHome.shared.write(change, to: device)
+    }
+
+    func run(_ scene: HomeScene) async -> Bool {
+        guard await current else { return false }
+        return await PhoneHome.shared.run(scene)
+    }
 }

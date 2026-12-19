@@ -108,7 +108,14 @@ final class PhoneHands {
         if Hands.intent(text) == nil {
             let source: HomeTurnSource = notTheirsTurn ? .siri : fromWatch ? .watch : .phone
             homeRead = true
-            if let home = await PhoneHome.shared.turn(text, flagged: HandsVet.care(bridge: nil, screened: screened) != nil,
+            var flagged = HandsVet.care(bridge: nil, screened: screened) != nil
+            // Review-54: unlock, open, disarm and a scene (which may do any of them) also ask the Bridge's crisis
+            // screen when the Mac is there, like the other hands; within the same wait, and only its verdict counts.
+            if !flagged, !macAway, let bridge, let ask = HomeAskGrammar.read(text), ask.unsecures || ask.kind == .scene {
+                let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
+                flagged = HandsVet.care(bridge: screen?.screened == true ? screen?.care : nil, screened: screened) != nil
+            }
+            if let home = await PhoneHome.shared.turn(text, flagged: flagged,
                                                       source: source,
                                                       careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
                 after.forget()

@@ -3,13 +3,16 @@ import SwiftUI
 
 // smart-home (docs/briefs/smart-home.md): Settings > Her soul > Her home. Their two switches (AGENT.md home.read and
 // home.control), the home as iOS gave it, and their list of what she may change, chosen here only. Nothing asks iOS for
-// their home until a switch is not off (or they tap Show my home); with control off the list is hidden.
+// their home until a switch is on (review-54: "ask first" waits for their tap on Show my home too); with control off
+// the list is hidden.
 
 struct HomeSettingsScreen: View {
     @State private var policy = AgentPolicy()
     @State private var load: HomeLoad?
     @State private var loading = false
     @State private var book = HomeBook()
+    @State private var requests = 0
+    private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     private var reads: String { policy.settings[HomeHands.readTool] ?? AgentPolicy.ask }
     private var controls: String { policy.settings[HomeHands.controlTool] ?? AgentPolicy.off }
@@ -47,6 +50,10 @@ struct HomeSettingsScreen: View {
                     Button("Show my home") { Task { await refresh() } }.accessibilityIdentifier("home.show")
                 }
             }
+            if uiTest {
+                // The UI test's probe (HomeSettingsUITests): how many times she reached for HMHomeManager.
+                Section { Text("manager requests: \(requests)").accessibilityIdentifier("home.probe") }
+            }
             if controls != AgentPolicy.off, case .home(let home)? = load {
                 Section {
                     ForEach(home.devices) { device in
@@ -76,8 +83,12 @@ struct HomeSettingsScreen: View {
             policy = PhoneSoul.policy()
             book = PhoneHome.shared.book
             load = PhoneHome.shared.lastLoad
-            // A switch not off: they chose to let her use it, so iOS may ask now. Both off: nothing is asked.
-            if load == nil, PhoneHome.built, reads != AgentPolicy.off || controls != AgentPolicy.off { await refresh() }
+            // A switch on: they chose to let her use it, so iOS may ask now. Ask first or off: nothing is asked until
+            // they tap Show my home.
+            // (A build without HomeKit still goes through PhoneHome, which counts the request and says notBuilt: the
+            // UI test's probe sees the same decision a HomeKit build makes.)
+            if load == nil, reads == AgentPolicy.on || controls == AgentPolicy.on { await refresh() }
+            requests = PhoneHome.shared.managerRequests
         }
     }
 
@@ -85,6 +96,7 @@ struct HomeSettingsScreen: View {
         loading = true
         load = await PhoneHome.shared.refresh()
         book = PhoneHome.shared.book
+        requests = PhoneHome.shared.managerRequests
         loading = false
     }
 

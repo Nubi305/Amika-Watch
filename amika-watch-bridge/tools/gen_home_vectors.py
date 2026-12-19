@@ -34,7 +34,7 @@ ASKS = [
     "dim the desk lamp to 30%", "set the kitchen light to 40", "brighten the reading lamp to 80 percent",
     "set the bedroom to 68 degrees", "set it to 70", "set the thermostat to 21 degrees c", "make it 72 degrees",
     "turn the heat up to 72", "set the hallway thermostat to 70", "set the ac to 24 celsius", "set the fan to 3",
-    "goodnight scene", "run the movie night scene", "turn on the morning scene", "activate scene Wind Down",
+    "start the goodnight scene", "run the movie night scene", "turn on the morning scene", "activate scene Wind Down",
     "lock the front door", "lock up", "lock all the doors", "unlock the back door", "unlock everything",
     "please unlock the side gate", "open the garage", "close the garage door", "shut the gate",
     "arm the security system", "arm the alarm in night mode", "arm the security system to away", "disarm the alarm",
@@ -48,7 +48,39 @@ NOT = [
     "open the app", "set the volume to 20", "remind me to lock the door", "what's the temperature outside",
     "the front door is locked", "my alarm went off", "turn it off", "turn off the heat", "unlock my achievement",
     "how hot is it", "what's the weather", "is the door locked or not, I keep worrying", "",
-    "turn on the always-on display", "dim the screen to 20",
+    "turn on the always-on display", "dim the screen to 20", "goodnight scene",
+]
+# Review-54: talk with home words in it, written fresh for this file (made up, not the reviewer's set). None is a
+# home ask in either port.
+TALK = [
+    "the kitchen light keeps flickering", "i turned off the lights before bed", "my neighbour locks his door twice",
+    "is the concert still on", "is the wedding still on", "are we still on for lunch", "is the deal still on",
+    "is the fan club still on", "turn off your phone at dinner", "switch on your charm", "set the table to 6",
+    "she locked herself out again", "unlock your phone and look at this", "lock in your answer",
+    "open the door to new possibilities", "close the deal by friday", "open the window a bit", "turn on the charm",
+    "turn up the heat on the competition", "dim the mood a little", "is the garage sale on sunday",
+    "is my brother still on vacation", "are the kids still on their tablets", "is the light at the end of the tunnel on",
+    "the lights are too bright in here", "i love the lamp you picked", "my sister left the porch light on all night",
+    "did you see the thermostat ad", "lock eyes with someone today", "the front door squeaks",
+    "we painted the garage door blue", "run the numbers again", "start the movie scene from the top",
+    "that was a sad scene", "the crime scene was taped off", "play the scene again", "set the scene for tonight",
+    "flip the switch on that idea", "shut off your brain for a while", "the heater broke last winter",
+    "my lamp fell over", "turn the tv off when you're done", "is the coffee on", "i left the lights on at work",
+    "is the meeting still on", "is your camera on", "open the gates of heaven", "close the garage band tab",
+    "unlock the next level", "unlock a new achievement", "turn off the dark thoughts", "is the light still on in your heart",
+    "are the stars out tonight", "is the show still on tonight", "set the bar to 100", "turn the page on that chapter",
+    "is the offer still on", "lock the deal in", "is his door locked", "turn up the love to 11",
+]
+# The review's own examples, as quoted in review-54 (the reviewer's other lines were not sent here).
+REVIEW = [
+    "she made a scene", "is the party still on", "switch off your brain", "unlock my potential",
+    "dim the lights of my soul to 10", "set the mood to 50", "is the game still on",
+]
+# A name from their home makes a device of a target with no device word ("the espresso"); without it, talk.
+KNOWN = [
+    ("turn on the espresso", ["espresso", "porch light"]), ("turn on the espresso", []),
+    ("is the shed locked", ["shed"]), ("is the shed locked", []), ("unlock the shed", ["Shed"]),
+    ("is the aquarium on", ["aquarium"]), ("is the party still on", ["porch light"]),
 ]
 
 
@@ -61,7 +93,13 @@ def vectors() -> dict:
         "security": list(home_ask.SECURITY),
         "unsecures": list(home_ask.UNSECURES),
         "reads": list(home_ask.READS),
-        "cases": [{"text": t, "ask": (a.as_dict() if (a := home_ask.read(t)) else None)} for t in ASKS + NOT],
+        "device_words": home_ask.DEVICE_WORDS,
+        "room_words": home_ask.ROOM_WORDS,
+        "not_owned": home_ask.NOT_OWNED,
+        "lockish": home_ask.LOCKISH,
+        "cases": [{"text": t, "known": known, "ask": (a.as_dict() if a else None), "clear": bool(a) and home_ask.clear(a)}
+                  for t, known in [(t, []) for t in ASKS + NOT] + KNOWN for a in [home_ask.read(t, known)]],
+        "talk": TALK + REVIEW,
     }
 
 

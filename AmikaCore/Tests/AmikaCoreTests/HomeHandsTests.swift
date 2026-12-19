@@ -22,6 +22,11 @@ actor FakeHome: HomeService {
     var lag: [String: Int] = [:]
     var before: [String: HomeReading] = [:]
     var sceneRefused = false
+    /// write() and run() report an error, and Home made the change anyway (review-54: error but unlocked).
+    var errs: Set<String> = []
+    /// Calls that never answer ("load", "read l2", "write l2", "run sc5"). A write that hangs has made its change
+    /// unless the device ignores writes. The hang ends only when the deadline cancels it.
+    var hangs: Set<String> = []
     /// Every call iOS would see, in order.
     private(set) var calls: [String] = []
 
@@ -48,6 +53,8 @@ actor FakeHome: HomeService {
         HomeScene(id: "sc2", name: "Movie Night", changes: [HomeChange(deviceId: "k1", value: .brightness(20))]),
         HomeScene(id: "sc3", name: "Wind Down"),
         HomeScene(id: "sc4", name: "Welcome Home", changes: [HomeChange(deviceId: "l1", value: .locked(false))]),
+        HomeScene(id: "sc5", name: "Morning", changes: [HomeChange(deviceId: "p1", value: .power(false)),
+                                                       HomeChange(deviceId: "l2", value: .locked(false))]),
     ], fahrenheit: true)
 
     static let evening: [String: HomeReading] = [
@@ -69,16 +76,25 @@ actor FakeHome: HomeService {
     func silence(_ id: String) { silent.insert(id) }
     func slow(_ id: String, reads: Int) { lag[id] = reads }
     func refuseScenes() { sceneRefused = true }
+    func err(_ id: String) { errs.insert(id) }
+    func hang(_ call: String) { hangs.insert(call) }
+    /// Never answers: suspended until the deadline cancels it (no clock is waited on).
+    private func never(_ call: String) async {
+        guard hangs.contains(call) else { return }
+        while !Task.isCancelled { try? await Task.sleep(for: .seconds(600)) }
+    }
     func state(_ id: String) -> HomeReading? { states[id] }
     func writes() -> [String] { calls.filter { $0.hasPrefix("write") || $0.hasPrefix("run") } }
 
     func load() async -> HomeLoad {
         calls.append("load")
+        await never("load")
         return loadResult
     }
 
     func read(_ device: HomeDevice) async -> HomeReading? {
         calls.append("read \(device.id)")
+        await never("read \(device.id)")
         if silent.contains(device.id) { return nil }
         if let n = lag[device.id], n > 0 {
             lag[device.id] = n - 1
@@ -90,16 +106,17 @@ actor FakeHome: HomeService {
     func write(_ change: HomeChange, to device: HomeDevice) async -> Bool {
         calls.append("write \(device.id)")
         if refuses.contains(device.id) { return false }
-        if ignores.contains(device.id) { return true }
-        apply(change)
-        return true
+        if !ignores.contains(device.id) { apply(change) }
+        await never("write \(device.id)")
+        return !errs.contains(device.id)
     }
 
     func run(_ scene: HomeScene) async -> Bool {
         calls.append("run \(scene.id)")
         if sceneRefused { return false }
         for change in scene.changes where !ignores.contains(change.deviceId) { apply(change) }
-        return true
+        await never("run \(scene.id)")
+        return !errs.contains(scene.id)
     }
 
     private func apply(_ change: HomeChange) {
@@ -120,9 +137,10 @@ actor FakeHome: HomeService {
 private let everything: Set<String> = ["k1", "h1", "p1", "c1", "t1", "l1", "l2", "g1", "a1", "sc1", "sc2", "sc3", "sc4"]
 
 private func context(read: String = AgentPolicy.ask, control: String = AgentPolicy.on, list: Set<String> = everything,
-                     source: HomeTurnSource = .phone, unlocked: Bool = true, care: Bool = false, flagged: Bool = false) -> HomeTurnContext {
+                     source: HomeTurnSource = .phone, unlocked: Bool = true, care: Bool = false, flagged: Bool = false,
+                     known: Set<String> = [], built: Bool = true) -> HomeTurnContext {
     HomeTurnContext(policy: AgentPolicy(settings: ["home.read": read, "home.control": control]), allowlist: list,
-                    source: source, phoneUnlocked: unlocked, careEpisode: care, flagged: flagged)
+                    source: source, phoneUnlocked: unlocked, careEpisode: care, flagged: flagged, known: known, built: built)
 }
 
 /// One turn, with what waited from the turn before.
@@ -158,6 +176,10 @@ struct HomeAskTests {
         #expect(Set(try #require(v["not_home"] as? [String])) == HomeAskGrammar.notHome)
         #expect(Set(try #require(v["all_locks"] as? [String])) == HomeAskGrammar.allLocks)
         #expect(Set(try #require(v["thermo_words"] as? [String])) == HomeAskGrammar.thermoWords)
+        #expect(v["device_words"] as? String == HomeAskGrammar.deviceWords)
+        #expect(v["room_words"] as? String == HomeAskGrammar.roomWords)
+        #expect(v["not_owned"] as? String == HomeAskGrammar.notOwned)
+        #expect(v["lockish"] as? String == HomeAskGrammar.lockish)
         #expect(HomeAskGrammar.allPatternsCompile)
     }
 
@@ -166,7 +188,9 @@ struct HomeAskTests {
         #expect(cases.count > 80)
         for c in cases {
             let text = try #require(c["text"] as? String)
-            let got = HomeAskGrammar.read(text)
+            let known = Set(c["known"] as? [String] ?? [])
+            let got = HomeAskGrammar.read(text, known: known)
+            if let got { #expect(HomeAskGrammar.clear(got) == (c["clear"] as? Bool), "\(text): clear") }
             guard let want = c["ask"] as? [String: Any] else {
                 #expect(got == nil, "\(text): \(String(describing: got))")
                 continue
@@ -189,6 +213,14 @@ struct HomeAskTests {
             #expect(ask.unsecures == unsecures.contains(kind.rawValue), "\(kind)")
             #expect(ask.isRead == reads.contains(kind.rawValue), "\(kind)")
         }
+    }
+
+    /// Review-54: 60 fresh talk lines and the review's own examples are talk in both ports.
+    @Test func talkWithHomeWordsIsNeverAHomeAsk() throws {
+        let talk = try #require(try Self.vectors()["talk"] as? [String])
+        #expect(talk.count == 67)
+        let taken = talk.filter { HomeAskGrammar.read($0) != nil }
+        #expect(taken.isEmpty, "\(taken)")
     }
 
     /// The iPhone asks her other hands first (PhoneHands): no home ask may read as a reminder, a timer, the weather.
@@ -316,7 +348,8 @@ struct HomeControlTests {
         let home = FakeHome()
         let r = await turn("turn off the kitchen light", home)
         #expect(r?.line == "The Kitchen Light is off." && r?.outcome == .verified)
-        #expect(r?.reports == [HomeWriteReport(deviceId: "k1", value: .power(false), status: .verified)])
+        #expect(r?.reports == [HomeWriteReport(deviceId: "k1", value: .power(false), status: .verified,
+                                               reading: HomeReading(power: false, brightness: 80))])
         #expect(await home.state("k1")?.power == false)
         // the dry run's read comes before the write, the read back after it
         #expect(await home.calls == ["load", "read k1", "write k1", "read k1"])
@@ -333,7 +366,7 @@ struct HomeControlTests {
         let home = FakeHome()
         await home.refuse("k1")
         let r = await turn("turn off the kitchen light", home)
-        #expect(r?.line == "I couldn't turn off the Kitchen Light: Home didn't take it." && r?.outcome == .failed)
+        #expect(r?.line == "I couldn't turn off the Kitchen Light: Home reported an error. It reads on." && r?.outcome == .failed)
         #expect(r?.reports.first?.status == .writeFailed && r?.handsOutcome == .refused)
     }
 
@@ -342,7 +375,7 @@ struct HomeControlTests {
         await home.ignore("k1")
         let r = await turn("turn off the kitchen light", home)
         #expect(r?.outcome == .failed && r?.reports.first?.status == .writeUnconfirmed)
-        #expect(r?.line == "I asked Home to turn off the Kitchen Light, but it didn't confirm, so I can't say it's off.")
+        #expect(r?.line == "I asked Home to turn off the Kitchen Light, but it didn't read back as off, so I can't say it's done. It reads on.")
         #expect(r?.line.contains("is off") == false)
         let silent = FakeHome()
         await silent.silence("p1")
@@ -386,15 +419,17 @@ struct HomeControlTests {
 
     @Test func scenes() async {
         let home = FakeHome()
-        let movie = await turn("movie night scene", home)
+        let movie = await turn("run the movie night scene", home)
         #expect(movie?.line == "Done: Home ran Movie Night, and everything in it reads back as set." && movie?.outcome == .verified)
         let wind = await turn("run the wind down scene", home)
-        #expect(wind?.outcome == .failed && wind?.line == "I asked Home to run Wind Down, but I can't read what it changed, so I can't say it worked.")
-        #expect(await turn("party scene", home)?.line == HomeHands.Lines.noScene("party"))
+        #expect(wind?.outcome == .failed && wind?.line == "Home ran Wind Down. I can't read what it changed, so I can't say it worked.")
+        #expect(await turn("run the party scene", home)?.line == HomeHands.Lines.noScene("party"))
+        #expect(await turn("party scene", home) == nil)  // review-54: a scene needs a verb
         let refused = FakeHome()
         await refused.refuseScenes()
-        let r = await turn("movie night scene", refused)
-        #expect(r?.line == "I couldn't run Movie Night: Home didn't take it." && r?.outcome == .failed)
+        let r = await turn("run the movie night scene", refused)
+        #expect(r?.line == "Home reported an error running Movie Night. The Kitchen Light didn't read back as set, so I can't say it all worked."
+                && r?.outcome == .failed)
     }
 
     @Test func controlOnAskFirstWaitsForTheirYes() async {
@@ -492,7 +527,7 @@ struct HomeLockTests {
 
     @Test func neverUnlockedOpenedOrDisarmedInACareEpisode() async {
         let home = FakeHome(states: ["l2": HomeReading(lock: .locked), "g1": HomeReading(door: .closed), "a1": HomeReading(security: .away)])
-        for text in ["unlock the back door", "open the garage", "disarm the alarm", "Welcome Home scene"] {
+        for text in ["unlock the back door", "open the garage", "disarm the alarm", "run the Welcome Home scene"] {
             let r = await turn(text, home, context(care: true))
             #expect(r?.line == HomeHands.Lines.careHeld && r?.outcome == .refused, "\(text)")
         }
@@ -524,11 +559,11 @@ struct HomeLockTests {
         await home.ignore("l1")
         let (_, done) = await twoTurns("lock the front door", "yes", home)
         #expect(done?.outcome == .failed && done?.reports.first?.status == .writeUnconfirmed)
-        #expect(done?.line == "I asked Home to lock the Front Door, but it didn't confirm, so I can't say it's locked.")
+        #expect(done?.line == "I asked Home to lock the Front Door, but it didn't read back as locked, so I can't say it's done. It reads unlocked.")
         let jam = FakeHome()
         await jam.refuse("l1")
         let (_, refused) = await twoTurns("lock the front door", "yes", jam)
-        #expect(refused?.line == "I couldn't lock the Front Door: Home didn't take it.")
+        #expect(refused?.line == "I couldn't lock the Front Door: Home reported an error. It reads unlocked.")
     }
 
     @Test func theGarageDoorIsReadBackUntilClosed() async {
@@ -557,12 +592,13 @@ struct HomeLockTests {
 
     @Test func aSceneWithALockIsHeldToTheLockRules() async {
         let home = FakeHome()
-        let fromWatch = await turn("goodnight scene", home, context(source: .watch, unlocked: false))
+        let fromWatch = await turn("run the goodnight scene", home, context(source: .watch, unlocked: false))
         #expect(fromWatch?.line == HomeHands.Lines.needsUnlocked)
-        let (asked, done) = await twoTurns("goodnight scene", "yes", home)
-        #expect(asked?.line == "Run Goodnight? It changes the Kitchen Light and the Front Door. Say yes and I'll run it.")
+        let (asked, done) = await twoTurns("run the goodnight scene", "yes", home)
+        #expect(asked?.line == "Run Goodnight? It locks the Front Door. It also changes the Kitchen Light. Say yes and I'll run it.")
         #expect(done?.outcome == .verified)
-        #expect(await turn("goodnight scene", home, context(source: .siri))?.line == HomeHands.Lines.notFromSiri)
+        #expect(done?.line == "Done: Home ran Goodnight. It locked the Front Door. Everything in it reads back as set.")
+        #expect(await turn("run the goodnight scene", home, context(source: .siri))?.line == HomeHands.Lines.notFromSiri)
     }
 
     @Test func securitySystem() async {
@@ -570,6 +606,146 @@ struct HomeLockTests {
         let (asked, done) = await twoTurns("arm the alarm in night mode", "yes", home)
         #expect(asked?.line == "Arm the Security System? It's disarmed now. Say yes and I'll do it.")
         #expect(done?.line == "The Security System is armed for the night.")
+    }
+}
+
+// MARK: - review-54: deadlines, what a failed write shows, scenes and the list, talk
+
+private let allCalls: Set<HomeCall> = [.load, .read, .write, .run]
+
+@Suite("smart-home: review-54, every call has a deadline and a failed write is read back")
+struct HomeReview54Tests {
+    @Test func aHomeThatNeverAnswersEndsTheTurn() async {
+        // Every call hangs; the injected clock says each deadline has come. The turn ends, nothing is said done.
+        let home = FakeHome()
+        for call in ["load", "read k1", "write k1", "read l2", "write l2", "run sc2"] { await home.hang(call) }
+        let r = await turn("turn off the kitchen light", home, settle: .immediate(expired: allCalls))
+        #expect(r?.line == HomeHands.Lines.unavailable && r?.outcome == .refused)
+        #expect(await home.writes().isEmpty)
+    }
+
+    @Test func aWriteThatNeverAnswersIsUnconfirmedAndReadBack() async {
+        let home = FakeHome()
+        await home.ignore("k1")
+        await home.hang("write k1")
+        let r = await turn("turn off the kitchen light", home, settle: .immediate(expired: [.write]))
+        #expect(r?.outcome == .failed && r?.reports.first?.status == .writeUnconfirmed && r?.reports.first?.timedOut == true)
+        #expect(r?.line == "I couldn't turn off the Kitchen Light: Home didn't answer in time. It reads on.")
+        // and when it did make the change, she says what it reads, never "done"
+        let did = FakeHome()
+        await did.hang("write k1")
+        let d = await turn("turn off the kitchen light", did, settle: .immediate(expired: [.write]))
+        #expect(d?.reports.first?.status == .writeUnconfirmed && d?.outcome == .failed)
+        #expect(d?.line == "Home didn't answer in time, but the Kitchen Light now reads off.")
+    }
+
+    @Test func aReadBackThatNeverAnswersStopsWaiting() async {
+        let home = FakeHome()
+        await home.hang("read p1")
+        let r = await turn("turn off the porch light", home, settle: .immediate(expired: [.read]))
+        // the dry run's read ran out too: she still asks nothing of a device she can't read, and says nothing is done
+        #expect(r?.outcome != .verified)
+        #expect(r?.line.contains("is off") == false)
+    }
+
+    @Test func aSceneThatNeverAnswers() async {
+        let home = FakeHome()
+        await home.ignore("k1")
+        await home.hang("run sc2")
+        let r = await turn("run the movie night scene", home, settle: .immediate(expired: [.run]))
+        #expect(r?.outcome == .failed && r?.reports.first?.timedOut == true)
+        #expect(r?.line == "Home didn't answer in time when I ran Movie Night. The Kitchen Light didn't read back as set, so I can't say it all worked.")
+    }
+
+    @Test func theDeadlineOnTheClockIsBounded() {
+        for call in [HomeCall.load, .read, .write, .run] { #expect(HomeSettle.seconds(call) > 0 && HomeSettle.seconds(call) <= 15) }
+    }
+
+    @Test func errorButUnlockedSaysItPlainly() async {
+        // the reviewer's case: Home returned an error, and the door did unlock
+        let home = FakeHome()
+        await home.err("l2")
+        let (asked, done) = await twoTurns("unlock the back door", "yes", home)
+        #expect(asked?.outcome == .asked)
+        #expect(done?.line == "Home reported an error, but the Back Door now reads unlocked.")
+        #expect(done?.outcome == .failed && done?.reports.first?.status == .writeFailed && done?.reports.first?.reading?.lock == .unlocked)
+        #expect(done?.line.contains("couldn't") == false)
+        // an error and nothing changed: what it reads
+        let kept = FakeHome()
+        await kept.refuse("l2")
+        let (_, no) = await twoTurns("unlock the back door", "yes", kept)
+        #expect(no?.line == "I couldn't unlock the Back Door: Home reported an error. It reads locked.")
+        // an error and nothing could be read afterwards
+        let blind = FakeHome()
+        await blind.err("g1")
+        await blind.silence("g1")
+        let (_, b) = await twoTurns("close the garage door", "yes", blind)
+        #expect(b?.line == "I couldn't close the Garage Door: Home reported an error. I couldn't read it afterwards.")
+    }
+
+    @Test func aSceneCantMoveALockOffTheirList() async {
+        let home = FakeHome()
+        let r = await turn("run the morning scene", home, context(list: ["sc5", "p1"]))
+        #expect(r?.line == "Morning would unlock the Back Door, which isn't on your list, so I won't run it. You can add it in Settings, under Her home.")
+        #expect(r?.outcome == .refused)
+        #expect(await home.writes().isEmpty)
+        let backDoor = await home.state("l2")
+        #expect(backDoor?.lock == .locked)
+    }
+
+    @Test func aSceneNamesItsRiskyActionsInTheAskAndTheReport() async {
+        let home = FakeHome()
+        let (asked, done) = await twoTurns("run the morning scene", "yes", home, context(list: ["sc5", "p1", "l2"]))
+        #expect(asked?.line == "Run Morning? It unlocks the Back Door. It also changes the Porch Light. Say yes and I'll run it.")
+        #expect(done?.line == "Done: Home ran Morning. It unlocked the Back Door. Everything in it reads back as set.")
+        #expect(done?.line.hasSuffix("and everything in it reads back as set.") == false)
+        // a scene with an error that still unlocked: said plainly
+        let erring = FakeHome()
+        await erring.err("sc5")
+        let (_, e) = await twoTurns("run the morning scene", "yes", erring, context(list: ["sc5", "p1", "l2"]))
+        #expect(e?.line == "Home reported an error running Morning. The Back Door now reads unlocked.")
+        #expect(e?.outcome == .failed)
+    }
+
+    @Test func aSceneWithALockSheCantSeeIsRefused() async {
+        let snap = HomeSnapshot(name: "Larkspur Cottage", devices: FakeHome.cottage.devices,
+                                scenes: [HomeScene(id: "sc9", name: "Away", changes: [HomeChange(deviceId: "zz", value: .locked(false))])],
+                                fahrenheit: true)
+        let r = await turn("run the away scene", FakeHome(.home(snap)), context(list: ["sc9"]))
+        #expect(r?.line == "Away would unlock a lock I can't see, which isn't on your list, so I won't run it. You can add it in Settings, under Her home.")
+    }
+}
+
+@Suite("smart-home: review-54, talk goes to her mind")
+struct HomeTalkTurnTests {
+    @Test func notBuiltSaysSoOnlyForAClearAsk() async {
+        let home = FakeHome()
+        let off = context(built: false)
+        #expect(await turn("turn off the kitchen light", home, off)?.line == "Your Home isn't set up in this build of Amika, so I can't reach it.")
+        #expect(await turn("is the front door locked", home, off)?.line == HomeHands.Lines.notBuilt)
+        #expect(await turn("run the movie night scene", home, off)?.line == HomeHands.Lines.notBuilt)
+        for talk in ["is the party still on", "is the game still on", "switch off your brain", "unlock my potential",
+                     "dim the lights of my soul to 10", "set the mood to 50", "she made a scene", "turn on the espresso"] {
+            #expect(await turn(talk, home, off) == nil, "\(talk)")
+        }
+        #expect(await home.calls.isEmpty)
+    }
+
+    @Test func bothSwitchesOffLeaveAnUnclearAskToHerMind() async {
+        let home = FakeHome()
+        let off = context(read: AgentPolicy.off, control: AgentPolicy.off)
+        #expect(await turn("turn on the espresso", home, off) == nil)
+        #expect(await turn("turn off the kitchen light", home, off)?.line == HomeHands.Lines.controlOff)
+        #expect(await home.calls.isEmpty)
+    }
+
+    @Test func aNameFromTheirHomeMakesADevice() async {
+        let home = FakeHome()
+        #expect(await turn("turn off the coffee", home) == nil)
+        let r = await turn("turn on the coffee maker", home)
+        #expect(r?.line == "The Coffee Maker is on.")
+        let named = await turn("is the porch on", home, context(read: AgentPolicy.on, known: ["porch light", "porch"]))
+        #expect(named != nil)
     }
 }
 

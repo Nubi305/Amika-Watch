@@ -18,7 +18,7 @@ extension HomeHands {
         public static let needsUnlocked = "I only do locks and doors with your iPhone unlocked. Unlock it and ask me again."
         public static let cannotDim = "That light can't be dimmed, but I can turn it on or off."
         public static let brightnessRange = "Brightness goes from 1 to 100 percent."
-        public static let notBuilt = "Apple Home isn't set up in this version of Amika yet, so I can't reach your home."
+        public static let notBuilt = "Your Home isn't set up in this build of Amika, so I can't reach it."
         public static let notAllowed = "Amika isn't allowed to use your Home. You can allow it in the Settings app, under Privacy & Security, then Home."
         public static let noHome = "I don't see a home in the Home app yet."
         public static let unavailable = "I couldn't reach your Home just now."
@@ -42,6 +42,35 @@ extension HomeHands {
         public static func notOnList(_ name: String) -> String {
             "The \(name) isn't on the list of things I may change. You can add it in Settings, under Her home."
         }
+        /// Review-54, MUST 3: a scene that would move a lock, door, garage door or alarm off their list is refused, by name.
+        public static func sceneOffList(_ scene: HomeScene, _ changes: [HomeChange], snapshot: HomeSnapshot) -> String {
+            let f = snapshot.fahrenheit
+            let what = changes.map { change in
+                doing(change.value, snapshot.device(change.deviceId).map(the) ?? unseen(change.value), fahrenheit: f)
+            }
+            let which = changes.count == 1 ? "which isn't" : "which aren't"
+            return "\(scene.name) would \(list(what)), \(which) on your list, so I won't run it. You can add \(changes.count == 1 ? "it" : "them") in Settings, under Her home."
+        }
+
+        /// A device in a scene that she can't see in their home.
+        static func unseen(_ value: HomeValue) -> String {
+            switch value {
+            case .locked: return "a lock I can't see"
+            case .open: return "a door I can't see"
+            case .security: return "an alarm I can't see"
+            default: return "something I can't see"
+            }
+        }
+
+        /// What a scene does to locks, doors and alarms, said outright: "It unlocks the Back Door."
+        static func risky(_ scene: HomeScene, snapshot: HomeSnapshot, past: Bool = false) -> String {
+            let what = scene.changes.filter { $0.value.isSecurity }.compactMap { change -> String? in
+                guard let device = snapshot.device(change.deviceId) else { return nil }
+                return does(change.value, the(device), past: past)
+            }
+            return what.isEmpty ? "" : "It \(list(what))."
+        }
+
         public static func onOffOnly(_ device: HomeDevice) -> String { "I can only turn \(the(device)) on or off." }
         public static func which(_ devices: [HomeDevice]) -> String {
             "Which one: \(list(devices.map(the), or: true))? Say it again with its name."
@@ -151,8 +180,10 @@ extension HomeHands {
         /// Her question before a change that needs their yes, with what the dry run found it to be now.
         public static func confirm(_ plan: HomePlan, todo: [HomeChange], readings: [String: HomeReading?], snapshot: HomeSnapshot) -> String {
             if let scene = plan.scene {
-                let touched = todo.compactMap { snapshot.device($0.deviceId) }
-                let what = touched.isEmpty ? "" : " It changes \(list(touched.map(the)))."
+                let risky = risky(scene, snapshot: snapshot)
+                let touched = todo.filter { !$0.value.isSecurity }.compactMap { snapshot.device($0.deviceId) }
+                var what = risky.isEmpty ? "" : " " + risky
+                if !touched.isEmpty { what += risky.isEmpty ? " It changes \(list(touched.map(the)))." : " It also changes \(list(touched.map(the)))." }
                 return "Run \(scene.name)?\(what) Say yes and I'll run it."
             }
             let devices = todo.compactMap { snapshot.device($0.deviceId) }
@@ -170,33 +201,69 @@ extension HomeHands {
         }
 
         /// What happened, write by write: done only when read back, and said as not done or not confirmed otherwise.
+        /// A write that failed or ran out of time says what the device reads now (review-54, MUST 2).
         public static func reported(_ plan: HomePlan, _ reports: [HomeWriteReport], snapshot: HomeSnapshot) -> String {
             let f = snapshot.fahrenheit
-            if let scene = plan.scene {
-                if reports.allSatisfy({ $0.status == .verified }), !reports.isEmpty {
-                    return "Done: Home ran \(scene.name), and everything in it reads back as set."
-                }
-                if reports.contains(where: { $0.status == .writeFailed }) { return "I couldn't run \(scene.name): Home didn't take it." }
-                let unconfirmed = reports.filter { $0.status == .writeUnconfirmed }.compactMap { snapshot.device($0.deviceId) }
-                if unconfirmed.isEmpty {
-                    return "I asked Home to run \(scene.name), but I can't read what it changed, so I can't say it worked."
-                }
-                return "Home ran \(scene.name), but \(list(unconfirmed.map(the))) didn't read back as set, so I can't say it all worked."
-            }
+            if let scene = plan.scene { return sceneReported(scene, reports, snapshot: snapshot) }
             guard let value = reports.first?.value else { return "I couldn't do that: Home didn't take it." }
             var parts: [String] = []
             let done = devices(reports, .verified, snapshot)
-            let failed = devices(reports, .writeFailed, snapshot)
-            let unconfirmed = devices(reports, .writeUnconfirmed, snapshot)
             if !done.isEmpty {
                 parts.append("\(cap(list(done.map(the)))) \(done.count == 1 ? "is" : "are") \(state(value, fahrenheit: f)).")
             }
-            if !failed.isEmpty {
-                parts.append("I couldn't \(doing(value, list(failed.map(the)), fahrenheit: f)): Home didn't take it.")
+            for report in reports where report.status != .verified {
+                guard let device = snapshot.device(report.deviceId) else { continue }
+                parts.append(notDone(report, device, fahrenheit: f))
             }
-            if !unconfirmed.isEmpty {
-                let they = unconfirmed.count == 1 ? "it's" : "they're"
-                parts.append("I asked Home to \(doing(value, list(unconfirmed.map(the)), fahrenheit: f)), but it didn't confirm, so I can't say \(they) \(state(value, fahrenheit: f)).")
+            return parts.joined(separator: " ")
+        }
+
+        /// One write that was not read back as done, with what it reads now.
+        static func notDone(_ report: HomeWriteReport, _ device: HomeDevice, fahrenheit f: Bool) -> String {
+            let now = report.reading.flatMap { current(report.value, $0, fahrenheit: f) }
+            let doingIt = doing(report.value, the(device), fahrenheit: f)
+            if report.status == .writeFailed || report.timedOut {
+                let why = report.status == .writeFailed ? "Home reported an error" : "Home didn't answer in time"
+                if report.shows, let now { return "\(why), but \(the(device)) now reads \(now)." }
+                let after = now.map { " It reads \($0)." } ?? " I couldn't read it afterwards."
+                return "I couldn't \(doingIt): \(why).\(after)"
+            }
+            let after = now.map { " It reads \($0)." } ?? ""
+            return "I asked Home to \(doingIt), but it didn't read back as \(state(report.value, fahrenheit: f)), so I can't say it's done.\(after)"
+        }
+
+        /// A scene's report: never just "everything reads back as set" when it moved a lock, door or alarm.
+        static func sceneReported(_ scene: HomeScene, _ reports: [HomeWriteReport], snapshot: HomeSnapshot) -> String {
+            let f = snapshot.fahrenheit
+            let failed = reports.contains { $0.status == .writeFailed }
+            let late = reports.contains { $0.timedOut }
+            let seen = reports.compactMap { r in snapshot.device(r.deviceId).map { (r, $0) } }
+            if !failed, !late, !seen.isEmpty, reports.allSatisfy({ $0.status == .verified }) {
+                let risky = risky(scene, snapshot: snapshot, past: true)
+                if risky.isEmpty { return "Done: Home ran \(scene.name), and everything in it reads back as set." }
+                return "Done: Home ran \(scene.name). \(risky) Everything in it reads back as set."
+            }
+            var parts: [String]
+            if failed { parts = ["Home reported an error running \(scene.name)."] }
+            else if late { parts = ["Home didn't answer in time when I ran \(scene.name)."] }
+            else { parts = ["Home ran \(scene.name)."] }
+            if seen.isEmpty {
+                parts.append(failed ? "I can't read what it changes, so I can't say what it did." : "I can't read what it changed, so I can't say it worked.")
+                return parts.joined(separator: " ")
+            }
+            // Locks, doors and alarms first, each with what it reads now; then what didn't read back as set.
+            for (report, device) in seen where report.value.isSecurity {
+                if let now = report.reading.flatMap({ current(report.value, $0, fahrenheit: f) }) {
+                    parts.append("\(cap(the(device))) now reads \(now).")
+                } else {
+                    parts.append("I couldn't read \(the(device)) afterwards.")
+                }
+            }
+            let notSet = seen.filter { !$0.0.value.isSecurity && !$0.0.shows }.map { $0.1 }
+            if !notSet.isEmpty {
+                parts.append("\(cap(list(notSet.map(the)))) didn't read back as set, so I can't say it all worked.")
+            } else if !seen.contains(where: { $0.0.value.isSecurity }) {
+                parts.append("Everything in it reads back as set.")
             }
             return parts.joined(separator: " ")
         }
@@ -255,6 +322,20 @@ extension HomeHands {
             case .open(let open): return "\(open ? "open" : "close") \(what)"
             case .security(let s): return s == .disarmed ? "disarm \(what)" : "arm \(what)"
             }
+        }
+
+        /// What a scene does, said of it: "unlocks the Back Door" (or, once run, "unlocked the Back Door").
+        static func does(_ value: HomeValue, _ what: String, past: Bool) -> String {
+            let verb: String
+            switch value {
+            case .locked(let locked): verb = locked ? "lock" : "unlock"
+            case .open(let open): verb = open ? "open" : "close"
+            case .security(let s): verb = s == .disarmed ? "disarm" : "arm"
+            case .power(let on): return (past ? "turned " : "turns ") + (on ? "on " : "off ") + what
+            case .brightness(let n): return (past ? "set " : "sets ") + "\(what) to \(n)%"
+            case .targetC: return (past ? "set " : "sets ") + what
+            }
+            return (past ? (verb.hasSuffix("e") ? verb + "d " : verb + "ed ") : verb + "s ") + what
         }
 
         /// How the device is now, in the words of the change asked: nil when the read did not show it.

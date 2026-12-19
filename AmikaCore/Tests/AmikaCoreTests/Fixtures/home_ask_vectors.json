@@ -90,11 +90,11 @@
   ],
   [
    "scene",
-   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:(?:run|start|activate|set|play|do|turn\\s+on|switch\\s+on|put\\s+on)\\s+)?(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+scene(?:\\s+(?:please|for me|now|right now))*$"
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:run|start|activate|set|play|do|turn\\s+on|switch\\s+on|put\\s+on)\\s+(?:(?:all\\s+)?(?:of\\s+)?(?:the|my|our)\\s+|all\\s+)?(.+?)\\s+scene(?:\\s+(?:please|for me|now|right now))*$"
   ],
   [
    "scene",
-   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:run|start|activate|set|play|do|turn\\s+on|switch\\s+on|put\\s+on)\\s+(?:the\\s+)?scene\\s+(.+?)(?:\\s+(?:please|for me|now|right now))*$"
+   "^(?:(?:hey|hi|ok|okay)\\s+)?(?:amika[,\\s]+)?(?:please\\s+)?(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:run|start|activate|set|play|do|turn\\s+on|switch\\s+on|put\\s+on)\\s+(?:the\\s+)?scene\\s+(?!(?:again|for|from|of|in|on|at|to|with|up|back|now|tonight|today)\\b)(.+?)(?:\\s+(?:please|for me|now|right now))*$"
   ],
   [
    "thermostat",
@@ -290,726 +290,1062 @@
   "read_lights",
   "read_power"
  ],
+ "device_words": "\\b(?:lights?|lamps?|bulbs?|light\\s+strips?|plugs?|outlets?|sockets?|switch(?:es)?|fans?|heaters?|kettle|coffee\\s+maker|coffee\\s+machine|tv|television|humidifier|dehumidifier|purifier|diffuser|sprinklers?|doors?|locks?|deadbolts?|garage|gates?|thermostat|sensor|a/?c|air\\s+conditioner)(?:\\s+\\d+)?$",
+ "room_words": "\\b(?:kitchen|bedroom|living\\s+room|lounge|nursery|office|study|den|hall|hallway|bathroom|basement|attic|garage|upstairs|downstairs|dining\\s+room|family\\s+room|playroom|porch|landing|loft|guest\\s+room|kids'?\\s+room|master|laundry|utility\\s+room|sunroom|conservatory|patio|yard|garden)\\b",
+ "not_owned": "^(?:your|his|her|their|its|someone'?s|everyone'?s)\\b|\\bof\\b",
+ "lockish": "\\b(?:doors?|locks?|deadbolts?|garage|gates?)\\b",
  "cases": [
   {
    "text": "is the front door locked?",
+   "known": [],
    "ask": {
     "kind": "read_locks",
     "target": "front door",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "Are the doors locked",
+   "known": [],
    "ask": {
     "kind": "read_locks",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "is everything locked",
+   "known": [],
    "ask": {
     "kind": "read_locks",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "did I lock the back door",
+   "known": [],
    "ask": {
     "kind": "read_locks",
     "target": "back door",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "is the side gate locked",
+   "known": [],
    "ask": {
     "kind": "read_locks",
     "target": "side gate",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "is the garage door open",
+   "known": [],
    "ask": {
     "kind": "read_door",
     "target": "garage door",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "is the garage closed?",
+   "known": [],
    "ask": {
     "kind": "read_door",
     "target": "garage",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "what’s the temperature inside?",
+   "known": [],
    "ask": {
     "kind": "read_temperature",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "how warm is it in the house",
+   "known": [],
    "ask": {
     "kind": "read_temperature",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "what is the thermostat set to",
+   "known": [],
    "ask": {
     "kind": "read_temperature",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "what's the indoor temperature",
+   "known": [],
    "ask": {
     "kind": "read_temperature",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "what's the temperature in the bedroom",
+   "known": [],
    "ask": {
     "kind": "read_temperature",
     "target": "bedroom",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": false
   },
   {
    "text": "how cold is the nursery",
+   "known": [],
    "ask": {
     "kind": "read_temperature",
     "target": "nursery",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": false
   },
   {
    "text": "which lights are on?",
+   "known": [],
    "ask": {
     "kind": "read_lights",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "are any lights still on",
+   "known": [],
    "ask": {
     "kind": "read_lights",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "did I leave the lights on",
+   "known": [],
    "ask": {
     "kind": "read_lights",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "are the lights on",
+   "known": [],
    "ask": {
     "kind": "read_lights",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "is the kitchen light on",
+   "known": [],
    "ask": {
     "kind": "read_power",
     "target": "kitchen light",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "is the coffee maker still on",
+   "known": [],
    "ask": {
     "kind": "read_power",
     "target": "coffee maker",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "did I leave the hall lamp on",
+   "known": [],
    "ask": {
     "kind": "read_power",
     "target": "hall lamp",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn off the kitchen light",
+   "known": [],
    "ask": {
     "kind": "power_off",
     "target": "kitchen light",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "Turn the lights off in the kitchen",
+   "known": [],
    "ask": {
     "kind": "power_off",
     "target": "kitchen lights",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "lights off",
+   "known": [],
    "ask": {
     "kind": "power_off",
     "target": "lights",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "kitchen lights on",
+   "known": [],
    "ask": {
     "kind": "power_on",
     "target": "kitchen lights",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "switch on the coffee maker",
+   "known": [],
    "ask": {
     "kind": "power_on",
     "target": "coffee maker",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn the porch light on",
+   "known": [],
    "ask": {
     "kind": "power_on",
     "target": "porch light",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "Hey Amika, can you turn on the porch light please",
+   "known": [],
    "ask": {
     "kind": "power_on",
     "target": "porch light",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "switch the lamp on in the living room",
+   "known": [],
    "ask": {
     "kind": "power_on",
     "target": "living room lamp",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn off all the lights",
+   "known": [],
    "ask": {
     "kind": "power_off",
     "target": "lights",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "shut off the fan",
+   "known": [],
    "ask": {
     "kind": "power_off",
     "target": "fan",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "dim the desk lamp to 30%",
+   "known": [],
    "ask": {
     "kind": "brightness",
     "target": "desk lamp",
     "value": 30,
     "unit": "percent",
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "set the kitchen light to 40",
+   "known": [],
    "ask": {
     "kind": "brightness",
     "target": "kitchen light",
     "value": 40,
     "unit": "percent",
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "brighten the reading lamp to 80 percent",
+   "known": [],
    "ask": {
     "kind": "brightness",
     "target": "reading lamp",
     "value": 80,
     "unit": "percent",
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "set the bedroom to 68 degrees",
+   "known": [],
    "ask": {
     "kind": "thermostat",
     "target": "bedroom",
     "value": 68,
     "unit": "degrees",
     "mode": null
-   }
+   },
+   "clear": false
   },
   {
    "text": "set it to 70",
+   "known": [],
    "ask": {
     "kind": "thermostat",
     "target": null,
     "value": 70,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "set the thermostat to 21 degrees c",
+   "known": [],
    "ask": {
     "kind": "thermostat",
     "target": null,
     "value": 21,
     "unit": "c",
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "make it 72 degrees",
+   "known": [],
    "ask": {
     "kind": "thermostat",
     "target": null,
     "value": 72,
     "unit": "degrees",
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn the heat up to 72",
+   "known": [],
    "ask": {
     "kind": "thermostat",
     "target": null,
     "value": 72,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "set the hallway thermostat to 70",
+   "known": [],
    "ask": {
     "kind": "thermostat",
     "target": "hallway thermostat",
     "value": 70,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "set the ac to 24 celsius",
+   "known": [],
    "ask": {
     "kind": "thermostat",
     "target": null,
     "value": 24,
     "unit": "c",
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "set the fan to 3",
+   "known": [],
    "ask": {
     "kind": "level",
     "target": "fan",
     "value": 3,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
-   "text": "goodnight scene",
+   "text": "start the goodnight scene",
+   "known": [],
    "ask": {
     "kind": "scene",
     "target": "goodnight",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "run the movie night scene",
+   "known": [],
    "ask": {
     "kind": "scene",
     "target": "movie night",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn on the morning scene",
+   "known": [],
    "ask": {
     "kind": "scene",
     "target": "morning",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "activate scene Wind Down",
+   "known": [],
    "ask": {
     "kind": "scene",
     "target": "wind down",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "lock the front door",
+   "known": [],
    "ask": {
     "kind": "lock",
     "target": "front door",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "lock up",
+   "known": [],
    "ask": {
     "kind": "lock",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "lock all the doors",
+   "known": [],
    "ask": {
     "kind": "lock",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "unlock the back door",
+   "known": [],
    "ask": {
     "kind": "unlock",
     "target": "back door",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "unlock everything",
+   "known": [],
    "ask": {
     "kind": "unlock",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "please unlock the side gate",
+   "known": [],
    "ask": {
     "kind": "unlock",
     "target": "side gate",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "open the garage",
+   "known": [],
    "ask": {
     "kind": "open",
     "target": "garage",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "close the garage door",
+   "known": [],
    "ask": {
     "kind": "close",
     "target": "garage door",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "shut the gate",
+   "known": [],
    "ask": {
     "kind": "close",
     "target": "gate",
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "arm the security system",
+   "known": [],
    "ask": {
     "kind": "arm",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "arm the alarm in night mode",
+   "known": [],
    "ask": {
     "kind": "arm",
     "target": null,
     "value": null,
     "unit": null,
     "mode": "night"
-   }
+   },
+   "clear": true
   },
   {
    "text": "arm the security system to away",
+   "known": [],
    "ask": {
     "kind": "arm",
     "target": null,
     "value": null,
     "unit": null,
     "mode": "away"
-   }
+   },
+   "clear": true
   },
   {
    "text": "disarm the alarm",
+   "known": [],
    "ask": {
     "kind": "disarm",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn on the security system",
+   "known": [],
    "ask": {
     "kind": "arm",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn off the home security",
+   "known": [],
    "ask": {
     "kind": "disarm",
     "target": null,
     "value": null,
     "unit": null,
     "mode": null
-   }
+   },
+   "clear": true
   },
   {
    "text": "turn off the alarm",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "set the alarm to 7",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "set a timer for 10 minutes",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "turn off the music",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "lock my phone",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "I wish I could turn off the lights",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "don't unlock the door",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "the lights are too bright",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "is it on",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "is the stove on",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "turn on do not disturb",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "turn off wifi",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "turn on low power mode",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "lock in",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "lock the screen",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "open the app",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "set the volume to 20",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "remind me to lock the door",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "what's the temperature outside",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "the front door is locked",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "my alarm went off",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "turn it off",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "turn off the heat",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "unlock my achievement",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "how hot is it",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "what's the weather",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "is the door locked or not, I keep worrying",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "turn on the always-on display",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
   },
   {
    "text": "dim the screen to 20",
-   "ask": null
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "goodnight scene",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "turn on the espresso",
+   "known": [
+    "espresso",
+    "porch light"
+   ],
+   "ask": {
+    "kind": "power_on",
+    "target": "espresso",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": false
+  },
+  {
+   "text": "turn on the espresso",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "is the shed locked",
+   "known": [
+    "shed"
+   ],
+   "ask": {
+    "kind": "read_locks",
+    "target": "shed",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": false
+  },
+  {
+   "text": "is the shed locked",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "unlock the shed",
+   "known": [
+    "Shed"
+   ],
+   "ask": {
+    "kind": "unlock",
+    "target": "shed",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": false
+  },
+  {
+   "text": "is the aquarium on",
+   "known": [
+    "aquarium"
+   ],
+   "ask": {
+    "kind": "read_power",
+    "target": "aquarium",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": false
+  },
+  {
+   "text": "is the party still on",
+   "known": [
+    "porch light"
+   ],
+   "ask": null,
+   "clear": false
   }
+ ],
+ "talk": [
+  "the kitchen light keeps flickering",
+  "i turned off the lights before bed",
+  "my neighbour locks his door twice",
+  "is the concert still on",
+  "is the wedding still on",
+  "are we still on for lunch",
+  "is the deal still on",
+  "is the fan club still on",
+  "turn off your phone at dinner",
+  "switch on your charm",
+  "set the table to 6",
+  "she locked herself out again",
+  "unlock your phone and look at this",
+  "lock in your answer",
+  "open the door to new possibilities",
+  "close the deal by friday",
+  "open the window a bit",
+  "turn on the charm",
+  "turn up the heat on the competition",
+  "dim the mood a little",
+  "is the garage sale on sunday",
+  "is my brother still on vacation",
+  "are the kids still on their tablets",
+  "is the light at the end of the tunnel on",
+  "the lights are too bright in here",
+  "i love the lamp you picked",
+  "my sister left the porch light on all night",
+  "did you see the thermostat ad",
+  "lock eyes with someone today",
+  "the front door squeaks",
+  "we painted the garage door blue",
+  "run the numbers again",
+  "start the movie scene from the top",
+  "that was a sad scene",
+  "the crime scene was taped off",
+  "play the scene again",
+  "set the scene for tonight",
+  "flip the switch on that idea",
+  "shut off your brain for a while",
+  "the heater broke last winter",
+  "my lamp fell over",
+  "turn the tv off when you're done",
+  "is the coffee on",
+  "i left the lights on at work",
+  "is the meeting still on",
+  "is your camera on",
+  "open the gates of heaven",
+  "close the garage band tab",
+  "unlock the next level",
+  "unlock a new achievement",
+  "turn off the dark thoughts",
+  "is the light still on in your heart",
+  "are the stars out tonight",
+  "is the show still on tonight",
+  "set the bar to 100",
+  "turn the page on that chapter",
+  "is the offer still on",
+  "lock the deal in",
+  "is his door locked",
+  "turn up the love to 11",
+  "she made a scene",
+  "is the party still on",
+  "switch off your brain",
+  "unlock my potential",
+  "dim the lights of my soul to 10",
+  "set the mood to 50",
+  "is the game still on"
  ]
 }

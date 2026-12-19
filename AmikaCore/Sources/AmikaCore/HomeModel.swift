@@ -163,14 +163,38 @@ public protocol HomeService: Sendable {
     func run(_ scene: HomeScene) async -> Bool
 }
 
-/// How long a read back waits for a device to reach what was written: a lock or a garage door takes seconds.
+/// One call to their home, each with its own deadline (review-54, MUST 1: HomeKit may never answer).
+public enum HomeCall: String, Sendable, CaseIterable {
+    case load, read, write, run
+}
+
+/// How long a read back waits for a device to reach what was written (a lock or a garage door takes seconds), and how
+/// long any one call to their home may take. `deadline(call)` returns when that call's time is up: the injected clock.
 public struct HomeSettle: Sendable {
     public var tries: @Sendable (HomeDevice.Kind) -> Int
     public var pause: @Sendable (HomeDevice.Kind) async -> Void
+    public var deadline: @Sendable (HomeCall) async -> Void
 
-    public init(tries: @escaping @Sendable (HomeDevice.Kind) -> Int, pause: @escaping @Sendable (HomeDevice.Kind) async -> Void) {
+    public init(tries: @escaping @Sendable (HomeDevice.Kind) -> Int, pause: @escaping @Sendable (HomeDevice.Kind) async -> Void,
+                deadline: @escaping @Sendable (HomeCall) async -> Void = HomeSettle.onTheClock) {
         self.tries = tries
         self.pause = pause
+        self.deadline = deadline
+    }
+
+    /// The deadlines on the iPhone: a home's first read 12 s (PhoneHome waits 10 s for HomeKit's homes), a read 5 s, a
+    /// write 10 s, a scene 15 s. Not measured on a real home.
+    public static func seconds(_ call: HomeCall) -> Int {
+        switch call {
+        case .load: return 12
+        case .read: return 5
+        case .write: return 10
+        case .run: return 15
+        }
+    }
+
+    @Sendable public static func onTheClock(_ call: HomeCall) async {
+        try? await Task.sleep(for: .seconds(seconds(call)))
     }
 
     /// On the iPhone: a light reads back within about 3 s, a lock within about 15 s, a garage door within about 40 s.
@@ -185,8 +209,69 @@ public struct HomeSettle: Sendable {
         },
         pause: { kind in try? await Task.sleep(for: .milliseconds(kind == .light || kind == .plug || kind == .fan ? 750 : 1000)) })
 
-    /// Tests: each device gets `tries` reads, with no pause between them.
-    public static func immediate(_ tries: Int = 3) -> HomeSettle { HomeSettle(tries: { _ in tries }, pause: { _ in }) }
+    /// Tests: each device gets `tries` reads, with no pause between them. The calls in `expired` find their time up at
+    /// once; every other deadline is far off (600 s, cancelled as soon as the call answers), so no test waits on it.
+    public static func immediate(_ tries: Int = 3, expired: Set<HomeCall> = []) -> HomeSettle {
+        HomeSettle(tries: { _ in tries }, pause: { _ in }, deadline: { call in
+            guard !expired.contains(call) else { return }
+            try? await Task.sleep(for: .seconds(600))
+        })
+    }
+}
+
+/// The first of a call to their home and its deadline (review-54, MUST 1). nil: the deadline came first. A call that
+/// outlives its deadline is left to finish on its own; nothing waits for it.
+public enum HomeDeadline {
+    public static func value<T: Sendable>(_ call: HomeCall, _ settle: HomeSettle,
+                                          _ work: @escaping @Sendable () async -> T) async -> T? {
+        let once = HomeOnce<T?>()
+        // A turn cancelled (Delete All) stops waiting at once, as if the deadline came.
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (done: CheckedContinuation<T?, Never>) in
+                once.wait(done)
+                let doing = Task { once.give(await work()) }
+                let clock = Task { await settle.deadline(call); once.give(nil) }
+                once.hold(doing, clock)
+                if Task.isCancelled { once.give(nil) }
+            }
+        } onCancel: {
+            once.give(nil)
+        }
+    }
+}
+
+/// One answer, given once: the first of the work and the clock. The other's task is cancelled.
+final class HomeOnce<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done: CheckedContinuation<T, Never>?
+    private var given = false
+    private var tasks: [Task<Void, Never>] = []
+
+    func wait(_ continuation: CheckedContinuation<T, Never>) {
+        lock.lock()
+        done = continuation
+        lock.unlock()
+    }
+
+    func hold(_ tasks: Task<Void, Never>...) {
+        lock.lock()
+        let late = given
+        if !late { self.tasks = tasks }
+        lock.unlock()
+        if late { tasks.forEach { $0.cancel() } }
+    }
+
+    func give(_ value: T) {
+        lock.lock()
+        guard !given, let done else { lock.unlock(); return }
+        given = true
+        self.done = nil
+        let others = tasks
+        tasks = []
+        lock.unlock()
+        others.forEach { $0.cancel() }
+        done.resume(returning: value)
+    }
 }
 
 /// How a write ended, as the brief names it. write_unconfirmed counts as a failure: she never says a light is off
@@ -199,17 +284,27 @@ public enum HomeWriteStatus: String, Codable, Sendable, Equatable {
     public var failed: Bool { self != .verified }
 }
 
-/// One device's write and how it ended.
+/// One device's write and how it ended. Review-54, MUST 2: after any write that failed or did not answer, the device
+/// is read back, and `reading` is what it showed last (nil: it did not answer), so her line says what it reads now.
 public struct HomeWriteReport: Codable, Sendable, Equatable {
     public var deviceId: String
     public var value: HomeValue
     public var status: HomeWriteStatus
+    /// The last read back, after the write.
+    public var reading: HomeReading?
+    /// The write (or the scene) did not answer before its deadline: unconfirmed, never done.
+    public var timedOut: Bool
 
-    public init(deviceId: String, value: HomeValue, status: HomeWriteStatus) {
+    public init(deviceId: String, value: HomeValue, status: HomeWriteStatus, reading: HomeReading? = nil, timedOut: Bool = false) {
         self.deviceId = deviceId
         self.value = value
         self.status = status
+        self.reading = reading
+        self.timedOut = timedOut
     }
+
+    /// The read back shows what was asked, whatever the write said.
+    public var shows: Bool { reading?.shows(value) == true }
 }
 
 /// What she keeps about their home: only their list of what she may change, by id, with each name as it was when

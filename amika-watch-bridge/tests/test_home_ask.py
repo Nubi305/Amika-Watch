@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
     ("dim the desk lamp to 30%", "brightness", "desk lamp", 30, "percent"),
     ("set it to 70", "thermostat", None, 70, None),
     ("set the thermostat to 21 degrees c", "thermostat", None, 21, "c"),
-    ("goodnight scene", "scene", "goodnight", None, None),
+    ("start the goodnight scene", "scene", "goodnight", None, None),
     ("lock the front door", "lock", "front door", None, None),
     ("lock up", "lock", None, None, None),
     ("unlock the back door", "unlock", "back door", None, None),
@@ -44,6 +44,29 @@ def test_reads_the_ask(text, kind, target, value, unit):
 ])
 def test_talk_and_other_hands_are_not_home_asks(text):
     assert home_ask.read(text) is None
+
+
+def test_talk_with_home_words_is_never_a_home_ask():
+    """Review-54: 60 fresh talk lines and the review's own examples. Before the fix 22 of the 60 and all 7 were taken."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import gen_home_vectors as g
+    assert len(g.TALK) == len(set(g.TALK)) == 60
+    taken = [t for t in g.TALK + g.REVIEW if home_ask.read(t) is not None]
+    assert taken == []
+
+
+@pytest.mark.parametrize("text", ["goodnight scene", "she made a scene", "play the scene again", "set the scene for tonight"])
+def test_a_scene_needs_a_verb_and_a_name(text):
+    assert home_ask.read(text) is None
+
+
+def test_a_name_from_their_home_makes_a_device_and_clear_needs_a_device_word():
+    assert home_ask.read("turn on the espresso") is None
+    ask = home_ask.read("turn on the espresso", ["Espresso"])
+    assert ask is not None and ask.kind == "power_on" and not home_ask.clear(ask)
+    assert home_ask.clear(home_ask.read("turn on the porch light"))
+    assert home_ask.clear(home_ask.read("lock up")) and home_ask.clear(home_ask.read("start the goodnight scene"))
+    assert home_ask.read("unlock the shed") is None and home_ask.read("unlock the shed", ["shed"]).kind == "unlock"
 
 
 def test_locks_and_doors_are_security_and_opening_unsecures():

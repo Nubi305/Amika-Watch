@@ -11,7 +11,14 @@ you"). "I wish I could turn off the lights", "don't unlock the door", "the light
 anything naming what other hands own: the alarm clock, a timer, music, the phone's own settings. The crisis screen
 runs before any of it, on every turn.
 
-`read(text)` gives a HomeAsk (kind, target, value, unit, mode) or None. The kinds:
+Review-54 (talk is not a home ask): a scene needs a verb ("run the goodnight scene", never "she made a scene"); a
+device read or change needs a device word in its target ("the porch light", "the coffee maker", "the back door") or
+a name from their own home (`known`: the names the iPhone last read, lower case); a target that is someone's
+("your brain", "his car") or "of" something ("the lights of my soul") is talk; `NOT_HOME` is checked on the target as
+`target` leaves it (no article). `clear(ask)` says the ask names its device kind outright: with HomeKit not built or
+both switches off, only a clear ask gets her "isn't set up" line, and the rest go to her mind (HomeHands.swift).
+
+`read(text, known)` gives a HomeAsk (kind, target, value, unit, mode) or None. The kinds:
   reads:    read_locks, read_door, read_temperature, read_lights, read_power
   controls: power_on, power_off, brightness, level, thermostat, scene, lock, unlock, open, close, arm, disarm
 A target of None means "all of that kind" ("are the doors locked", "lock up").
@@ -75,6 +82,20 @@ THERMO_WORDS = {"thermostat", "the thermostat", "heat", "the heat", "heating", "
 SECURITY_WORDS = r"(?:security(?:\s+system)?|alarm\s+system|home\s+alarm|house\s+alarm|security\s+alarm|home\s+security|the\s+alarm|alarm)"
 LIGHT_WORD = r"(?:light|lights|lamp|lamps|bulb|bulbs)"
 DOORISH = r"(?:door|doors|garage|garage\s+door|gate|gates)"
+# Review-54: words that name a device kind, as the target's last word ("the porch light", never "the fan club"). A
+# target ends in one of these, or is a name from their home (`known`).
+DEVICE_WORDS = (r"\b(?:lights?|lamps?|bulbs?|light\s+strips?|plugs?|outlets?|sockets?|switch(?:es)?|fans?|heaters?|"
+                r"kettle|coffee\s+maker|coffee\s+machine|tv|television|humidifier|dehumidifier|purifier|diffuser|"
+                r"sprinklers?|doors?|locks?|deadbolts?|garage|gates?|thermostat|sensor|a/?c|air\s+conditioner)(?:\s+\d+)?$")
+# Rooms: a temperature read may name one ("what's the temperature in the nursery"), and so may "dim the kitchen".
+ROOM_WORDS = (r"\b(?:kitchen|bedroom|living\s+room|lounge|nursery|office|study|den|hall|hallway|bathroom|basement|"
+              r"attic|garage|upstairs|downstairs|dining\s+room|family\s+room|playroom|porch|landing|loft|guest\s+room|"
+              r"kids'?\s+room|master|laundry|utility\s+room|sunroom|conservatory|patio|yard|garden)\b")
+# Someone's, or "of" something: talk ("switch off your brain", "dim the lights of my soul").
+NOT_OWNED = r"^(?:your|his|her|their|its|someone'?s|everyone'?s)\b|\bof\b"
+LOCKISH = r"\b(?:doors?|locks?|deadbolts?|garage|gates?)\b"
+
+_DEVICE, _ROOM, _NOT_OWNED, _LOCKISH = (re.compile(p, re.I) for p in (DEVICE_WORDS, ROOM_WORDS, NOT_OWNED, LOCKISH))
 
 _PATTERNS: list[tuple[str, re.Pattern]] = [(name, re.compile(LEAD + body + TAIL, re.I)) for name, body in [
     # -- reads
@@ -111,8 +132,9 @@ _PATTERNS: list[tuple[str, re.Pattern]] = [(name, re.compile(LEAD + body + TAIL,
     # "open the garage", "close the garage door", "shut the gate"
     ("door_word", r"(open|close|shut)\s+" + ART + r"(.+?" + DOORISH + r")"),
     # "goodnight scene", "run the movie night scene", "set the relax scene", "turn on the morning scene"
-    ("scene", r"(?:(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+)?" + ART + r"(.+?)\s+scene"),
-    ("scene", r"(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+(?:the\s+)?scene\s+(.+?)"),
+    ("scene", r"(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+" + ART + r"(.+?)\s+scene"),
+    ("scene", r"(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+(?:the\s+)?scene\s+"
+              r"(?!(?:again|for|from|of|in|on|at|to|with|up|back|now|tonight|today)\b)(.+?)"),
     # thermostat: "set it to 70", "set the thermostat to 21 degrees", "turn the heat up to 72", "make it 68 degrees"
     ("thermostat", r"(?:set|turn|put|change)\s+(?:the\s+|my\s+)?(thermostat|heat|heating|temperature|ac|a/c|air\s+conditioning|air|it|hvac)"
                    r"(?:\s+(?:up|down))?\s+to\s+(\d{1,3})(?:\s*(?:degrees|deg|\u00b0))?(?:\s*(f|c|fahrenheit|celsius))?"),
@@ -153,11 +175,32 @@ def target(raw: str | None) -> str | None:
     return t or None
 
 
+# NOT_HOME as `target` leaves a target (no article): "the game" is read as "game" (review-54).
+_NOT_HOME_T = frozenset(x for x in (target(n) for n in NOT_HOME) if x)
+
+
 def _home_target(t: str | None) -> bool:
-    return t is not None and t not in NOT_HOME and not t.endswith(" mode") and not t.startswith(("the ", "my "))
+    return (t is not None and t not in NOT_HOME and t not in _NOT_HOME_T and not t.endswith(" mode")
+            and not t.startswith(("the ", "my ")) and not _NOT_OWNED.search(t))
 
 
-def read(text: str) -> HomeAsk | None:
+def _known(t: str, known) -> bool:
+    return t in known
+
+
+def _device(t: str | None, known=(), room: bool = False) -> bool:
+    """The target names a device: a device word, a name from their home, or (`room`) a room."""
+    return t is not None and (bool(_DEVICE.search(t)) or _known(t, known) or (room and bool(_ROOM.search(t))))
+
+
+def clear(ask: HomeAsk) -> bool:
+    """The ask names its kind outright: no target (every light, every lock, the thermostat), a scene by that word,
+    or a device word in the target. A target only their home's names make a device is not clear."""
+    return ask.target is None or ask.kind == "scene" or bool(_DEVICE.search(ask.target))
+
+
+def read(text: str, known=()) -> HomeAsk | None:
+    known = frozenset(k.lower() for k in known)
     s = said(text)
     if not s:
         return None
@@ -172,7 +215,7 @@ def read(text: str) -> HomeAsk | None:
                 return HomeAsk("read_locks")
             if not _home_target(t) or re.search(r"\b(?:phone|screen|car|account|computer|mac|laptop|watch|out)\b", t):
                 return None
-            return HomeAsk("read_locks", t)
+            return HomeAsk("read_locks", t) if (_LOCKISH.search(t) or _known(t, known)) else None
         if name == "read_door":
             t = target(g[0])
             return HomeAsk("read_door", t) if _home_target(t) else None
@@ -182,14 +225,14 @@ def read(text: str) -> HomeAsk | None:
                 return HomeAsk("read_temperature")
             if not _home_target(t) or re.search(r"\b(?:outside|out|today|tomorrow|tonight|weather|city|town)\b", t):
                 return None
-            return HomeAsk("read_temperature", t)
+            return HomeAsk("read_temperature", t) if _device(t, known, room=True) else None
         if name == "read_lights":
             return HomeAsk("read_lights")
         if name == "read_power":
             t = target(g[0])
             if t in ("lights", "light", "any lights", "any light"):
                 return HomeAsk("read_lights")
-            return HomeAsk("read_power", t) if _home_target(t) else None
+            return HomeAsk("read_power", t) if _home_target(t) and _device(t, known) else None
         if name in ("arm", "disarm"):
             mode = g[0] if g else None
             return HomeAsk(name, mode={"home": "stay"}.get(mode, mode) if name == "arm" else None)
@@ -199,7 +242,7 @@ def read(text: str) -> HomeAsk | None:
                 return HomeAsk(verb)
             if not _home_target(t) or re.search(r"\b(?:phone|screen|car|account|computer|mac|laptop|watch|in|me|you|it|away|out|achievement|level)\b", t):
                 return None
-            return HomeAsk(verb, t)
+            return HomeAsk(verb, t) if (_LOCKISH.search(t) or _known(t, known)) else None
         if name == "door_word":
             verb, t = g[0], target(g[1])
             if not _home_target(t):
@@ -221,8 +264,8 @@ def read(text: str) -> HomeAsk | None:
             if t in THERMO_WORDS:
                 return HomeAsk("thermostat", None, int(n), u)
             if u in ("degrees", "f", "c") or re.search(r"\b(?:thermostat|heater|heating|ac|a/c)$", t or ""):
-                return HomeAsk("thermostat", t, int(n), u) if _home_target(t) else None
-            if not _home_target(t):
+                return HomeAsk("thermostat", t, int(n), u) if _home_target(t) and _device(t, known, room=True) else None
+            if not _home_target(t) or not _device(t, known, room=verb in ("dim", "brighten")):
                 return None
             if u == "percent" or verb in ("dim", "brighten") or re.search(r"\b" + LIGHT_WORD + r"$", t):
                 return HomeAsk("brightness", t, int(n), "percent")
@@ -233,7 +276,7 @@ def read(text: str) -> HomeAsk | None:
             t, state = target(f"{g[0]} in {g[2]}"), g[1]
         else:
             t, state = target(g[0]), g[1]
-        if not _home_target(t):
+        if not _home_target(t) or not _device(t, known):
             return None
         return HomeAsk("power_on" if state == "on" else "power_off", t)
     return None

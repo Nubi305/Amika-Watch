@@ -12,6 +12,11 @@ import Foundation
 //   turn, always; never from Siri or a reminder; from the Watch only with the iPhone unlocked. Unlocking, opening and
 //   disarming are never done by her on her own (a reminder's turn changes nothing) and never in a care episode.
 // - The crisis screen runs first on every turn: a flagged turn reads and changes nothing, and drops what waited.
+// - Review-54: every call to their home has a deadline (HomeDeadline): past it a write is unconfirmed, never done.
+//   After a write that failed or ran out, the device is read back and her line says what it reads. A scene that
+//   would move a lock, door, garage door or alarm not on their list is refused, naming it; one that moves only
+//   allowed ones names each in her question and her report. With HomeKit not built, or both switches off, only a
+//   clear ask (HomeAskGrammar.clear) is hers: the rest go to her mind.
 // Every line here is fixed, never her model's.
 
 /// Where the turn came from.
@@ -38,15 +43,22 @@ public struct HomeTurnContext: Sendable, Equatable {
     public var careEpisode: Bool
     /// This turn's crisis screen flagged it.
     public var flagged: Bool
+    /// Names from their home as last read (devices, rooms, lower case): a target with no device word is a device only
+    /// when it is one of these (HomeAskGrammar.read).
+    public var known: Set<String>
+    /// This build has the HomeKit entitlement (PhoneHome.built).
+    public var built: Bool
 
     public init(policy: AgentPolicy, allowlist: Set<String>, source: HomeTurnSource, phoneUnlocked: Bool,
-                careEpisode: Bool = false, flagged: Bool = false) {
+                careEpisode: Bool = false, flagged: Bool = false, known: Set<String> = [], built: Bool = true) {
         self.policy = policy
         self.allowlist = allowlist
         self.source = source
         self.phoneUnlocked = phoneUnlocked
         self.careEpisode = careEpisode
         self.flagged = flagged
+        self.known = known
+        self.built = built
     }
 }
 
@@ -63,6 +75,16 @@ public struct HomePlan: Sendable, Equatable {
     public var isSecurity: Bool { devices.contains { $0.isSecurity } }
     public var unsecures: Bool {
         (scene?.changes ?? steps).contains { $0.value.unsecures }
+    }
+}
+
+extension HomeValue {
+    /// A lock's, a door's or an alarm's state: what a scene may move only on their list, and names when it does.
+    public var isSecurity: Bool {
+        switch self {
+        case .locked, .open, .security: return true
+        default: return false
+        }
     }
 }
 
@@ -148,7 +170,14 @@ public enum HomeHands {
             }
             if Soul.no.contains(Soul.normalise(text)) { return HomeTurnResult(line: Lines.dropped, outcome: .nothing) }
         }
-        guard let ask = HomeAskGrammar.read(text) else { return nil }
+        guard let ask = HomeAskGrammar.read(text, known: context.known) else { return nil }
+        // Review-54: with HomeKit not built, or both switches off, only an ask that names its kind outright is hers
+        // ("Your Home isn't set up in this build", "Reading your Home is switched off"); the rest go to her mind.
+        let bothOff = context.policy.gate(readTool) == .refuse && context.policy.gate(controlTool) == .refuse
+        if !context.built || bothOff {
+            guard HomeAskGrammar.clear(ask) else { return nil }
+            if !context.built { return HomeTurnResult(line: Lines.notBuilt, outcome: .refused) }
+        }
         return await answer(ask, context: context, now: now, home: home, settle: settle, approved: false)
     }
 
@@ -182,13 +211,15 @@ public enum HomeHands {
 
     static func answer(_ ask: HomeAsk, context: HomeTurnContext, now: Date, home: any HomeService, settle: HomeSettle,
                        approved: Bool) async -> HomeTurnResult {
-        if ask.isRead { return await read(ask, context: context, now: now, home: home, approved: approved) }
+        if !context.built { return HomeTurnResult(line: Lines.notBuilt, outcome: .refused) }
+        if ask.isRead { return await read(ask, context: context, now: now, home: home, settle: settle, approved: approved) }
         return await control(ask, context: context, now: now, home: home, settle: settle, approved: approved)
     }
 
     // MARK: reads
 
-    static func read(_ ask: HomeAsk, context: HomeTurnContext, now: Date, home: any HomeService, approved: Bool) async -> HomeTurnResult {
+    static func read(_ ask: HomeAsk, context: HomeTurnContext, now: Date, home: any HomeService, settle: HomeSettle,
+                     approved: Bool) async -> HomeTurnResult {
         switch context.policy.gate(readTool) {
         case .refuse:
             return HomeTurnResult(line: Lines.readOff, outcome: .refused)
@@ -202,7 +233,7 @@ public enum HomeHands {
             break
         }
         let snapshot: HomeSnapshot
-        switch await home.load() {
+        switch await load(home, settle) {
         case .home(let found): snapshot = found
         case let other: return HomeTurnResult(line: Lines.load(other), outcome: .refused)
         }
@@ -220,7 +251,7 @@ public enum HomeHands {
             return HomeTurnResult(line: Lines.noneOf(ask.kind), outcome: .nothing)
         }
         var readings: [(HomeDevice, HomeReading?)] = []
-        for device in found { readings.append((device, await home.read(device))) }
+        for device in found { readings.append((device, await read(device, home, settle))) }
         return HomeTurnResult(line: Lines.said(ask.kind, readings, fahrenheit: snapshot.fahrenheit), outcome: .read)
     }
 
@@ -240,7 +271,7 @@ public enum HomeHands {
         if ask.isSecurity, let refused = securityRefusal(context) { return refused }
         guard !context.allowlist.isEmpty else { return HomeTurnResult(line: Lines.emptyList, outcome: .refused) }
         let snapshot: HomeSnapshot
-        switch await home.load() {
+        switch await load(home, settle) {
         case .home(let found): snapshot = found
         case let other: return HomeTurnResult(line: Lines.load(other), outcome: .refused)
         }
@@ -259,7 +290,7 @@ public enum HomeHands {
         // The dry run: each device read fresh; only what would change is written.
         var readings: [String: HomeReading?] = [:]
         for device in plan.devices where readings.index(forKey: device.id) == nil {
-            readings.updateValue(await home.read(device), forKey: device.id)  // a device that did not answer is kept as nil
+            readings.updateValue(await read(device, home, settle), forKey: device.id)  // a device that did not answer is kept as nil
         }
         let changes = plan.scene?.changes ?? plan.steps
         let todo = changes.filter { change in (readings[change.deviceId] ?? nil)?.shows(change.value) != true }
@@ -284,46 +315,77 @@ public enum HomeHands {
         return nil
     }
 
+    /// Their home, read within its deadline: past it, HomeKit did not answer in time.
+    static func load(_ home: any HomeService, _ settle: HomeSettle) async -> HomeLoad {
+        await HomeDeadline.value(.load, settle) { await home.load() } ?? .unavailable
+    }
+
+    /// A device read fresh within its deadline: nil when it did not answer, or not in time.
+    static func read(_ device: HomeDevice, _ home: any HomeService, _ settle: HomeSettle) async -> HomeReading? {
+        await HomeDeadline.value(.read, settle) { await home.read(device) } ?? nil
+    }
+
     /// Writes what the dry run found to change, then reads each back until it shows the value or `settle` runs out.
+    /// A write (or a scene) that failed or ran out of time is read back too, and its report keeps what it showed: Home
+    /// can report an error and still have unlocked the door (review-54, MUST 2).
     static func write(_ plan: HomePlan, todo: [HomeChange], snapshot: HomeSnapshot, home: any HomeService,
                       settle: HomeSettle) async -> [HomeWriteReport] {
         var reports: [HomeWriteReport] = []
         if let scene = plan.scene {
-            guard await home.run(scene) else {
-                return scene.changes.isEmpty ? [HomeWriteReport(deviceId: "", value: .power(true), status: .writeFailed)]
-                    : scene.changes.map { HomeWriteReport(deviceId: $0.deviceId, value: $0.value, status: .writeFailed) }
-            }
+            let ran = await HomeDeadline.value(.run, settle) { await home.run(scene) }
             // A scene whose changes she can't read is never said to have worked.
-            guard !scene.changes.isEmpty else { return [HomeWriteReport(deviceId: "", value: .power(true), status: .writeUnconfirmed)] }
+            guard !scene.changes.isEmpty else {
+                return [HomeWriteReport(deviceId: "", value: .power(true), status: ran == false ? .writeFailed : .writeUnconfirmed,
+                                        timedOut: ran == nil)]
+            }
             for change in scene.changes {
                 guard let device = snapshot.device(change.deviceId) else {
-                    reports.append(HomeWriteReport(deviceId: change.deviceId, value: change.value, status: .writeUnconfirmed))
+                    reports.append(HomeWriteReport(deviceId: change.deviceId, value: change.value,
+                                                   status: ran == false ? .writeFailed : .writeUnconfirmed, timedOut: ran == nil))
                     continue
                 }
+                let back = await readBack(change, device, home: home, settle: settle)
                 reports.append(HomeWriteReport(deviceId: change.deviceId, value: change.value,
-                                               status: await readBack(change, device, home: home, settle: settle) ? .verified : .writeUnconfirmed))
+                                               status: status(took: ran, shows: back.shows), reading: back.reading,
+                                               timedOut: ran == nil))
             }
             return reports
         }
         for change in todo {
             guard let device = snapshot.device(change.deviceId) else { continue }
-            guard await home.write(change, to: device) else {
-                reports.append(HomeWriteReport(deviceId: change.deviceId, value: change.value, status: .writeFailed))
-                continue
-            }
+            let took = await HomeDeadline.value(.write, settle) { await home.write(change, to: device) }
+            let back = await readBack(change, device, home: home, settle: settle)
             reports.append(HomeWriteReport(deviceId: change.deviceId, value: change.value,
-                                           status: await readBack(change, device, home: home, settle: settle) ? .verified : .writeUnconfirmed))
+                                           status: status(took: took, shows: back.shows), reading: back.reading,
+                                           timedOut: took == nil))
         }
         return reports
     }
 
-    static func readBack(_ change: HomeChange, _ device: HomeDevice, home: any HomeService, settle: HomeSettle) async -> Bool {
+    /// verified only when iOS took it and it read back as set; an error is write_failed and no answer in time is
+    /// write_unconfirmed, whatever the read back shows (her line says what it shows).
+    static func status(took: Bool?, shows: Bool) -> HomeWriteStatus {
+        switch took {
+        case true?: return shows ? .verified : .writeUnconfirmed
+        case false?: return .writeFailed
+        case nil: return .writeUnconfirmed
+        }
+    }
+
+    /// Reads the device until it shows the change or `settle` runs out; a read past its deadline ends the wait. The
+    /// last reading it gave is kept.
+    static func readBack(_ change: HomeChange, _ device: HomeDevice, home: any HomeService,
+                         settle: HomeSettle) async -> (shows: Bool, reading: HomeReading?) {
         let tries = max(1, settle.tries(device.kind))
+        var last: HomeReading?
         for attempt in 0..<tries {
             if attempt > 0 { await settle.pause(device.kind) }
-            if await home.read(device)?.shows(change.value) == true { return true }
+            guard let answered = await HomeDeadline.value(.read, settle, { await home.read(device) }) else { break }
+            guard let reading = answered else { continue }
+            last = reading
+            if reading.shows(change.value) == true { return (true, reading) }
         }
-        return false
+        return (false, last)
     }
 
     // MARK: finding devices
@@ -389,6 +451,15 @@ enum HomePlanner {
                 return .failure(Refusal(line: HomeHands.Lines.noScene(ask.target ?? ""), outcome: .nothing))
             }
             guard allowlist.contains(scene.id) else { return .failure(Refusal(line: HomeHands.Lines.notOnList(scene.name))) }
+            // Review-54, MUST 3: a scene never moves a lock, door, garage door or alarm that isn't on their list (one
+            // she can't see counts as not on it).
+            let offList = scene.changes.filter { change in
+                guard let device = snapshot.device(change.deviceId) else { return change.value.isSecurity }
+                return device.isSecurity && !allowlist.contains(device.id)
+            }
+            if !offList.isEmpty {
+                return .failure(Refusal(line: HomeHands.Lines.sceneOffList(scene, offList, snapshot: snapshot)))
+            }
             let devices = scene.changes.compactMap { snapshot.device($0.deviceId) }
             return .success(HomePlan(ask: ask, steps: [], scene: scene, devices: devices, skipped: []))
         }

@@ -8,6 +8,10 @@ import Foundation
 // you"). "I wish I could turn off the lights", "don't unlock the door", "the lights are too bright" are talk, and so is
 // anything naming what other hands own (the alarm clock, a timer, music) or the phone's own settings. The crisis screen
 // runs before any of it, on every turn (HomeHands.decide).
+//
+// Review-54 (talk is not a home ask), as in home_ask.py: a scene needs a verb; a device read or change needs a device
+// word as the target's last word or a name from their home (`known`); a target that is someone's or "of" something is
+// talk; `notHome` is checked on the target as `target` leaves it. `clear` is an ask that names its kind outright.
 
 /// One ask of their home. A nil target means "all of that kind" ("are the doors locked", "lock up").
 public struct HomeAsk: Codable, Sendable, Equatable {
@@ -52,6 +56,19 @@ public enum HomeAskGrammar {
     static let securityWords = #"(?:security(?:\s+system)?|alarm\s+system|home\s+alarm|house\s+alarm|security\s+alarm|home\s+security|the\s+alarm|alarm)"#
     static let lightWord = #"(?:light|lights|lamp|lamps|bulb|bulbs)"#
     static let doorish = #"(?:door|doors|garage|garage\s+door|gate|gates)"#
+    /// home_ask.py `DEVICE_WORDS`, `ROOM_WORDS`, `NOT_OWNED`, `LOCKISH` (review-54).
+    public static let deviceWords = #"\b(?:lights?|lamps?|bulbs?|light\s+strips?|plugs?|outlets?|sockets?|switch(?:es)?|fans?|heaters?|"#
+        + #"kettle|coffee\s+maker|coffee\s+machine|tv|television|humidifier|dehumidifier|purifier|diffuser|"#
+        + #"sprinklers?|doors?|locks?|deadbolts?|garage|gates?|thermostat|sensor|a/?c|air\s+conditioner)(?:\s+\d+)?$"#
+    public static let roomWords = #"\b(?:kitchen|bedroom|living\s+room|lounge|nursery|office|study|den|hall|hallway|bathroom|basement|"#
+        + #"attic|garage|upstairs|downstairs|dining\s+room|family\s+room|playroom|porch|landing|loft|guest\s+room|"#
+        + #"kids'?\s+room|master|laundry|utility\s+room|sunroom|conservatory|patio|yard|garden)\b"#
+    public static let notOwned = #"^(?:your|his|her|their|its|someone'?s|everyone'?s)\b|\bof\b"#
+    public static let lockish = #"\b(?:doors?|locks?|deadbolts?|garage|gates?)\b"#
+    static let devicePattern = HandsPattern(deviceWords)
+    static let roomPattern = HandsPattern(roomWords)
+    static let notOwnedPattern = HandsPattern(notOwned)
+    static let lockishPattern = HandsPattern(lockish)
 
     /// home_ask.py `NOT_HOME`: other hands' things and the phone's own, never a device in their home.
     public static let notHome: Set<String> = [
@@ -107,8 +124,9 @@ public enum HomeAskGrammar {
         ("lock_word", #"(lock|unlock)\s+"# + art + #"(.+?)"#),
         ("lock_word", #"(lock)\s+(up|everything|everything\s+up)"#),
         ("door_word", #"(open|close|shut)\s+"# + art + #"(.+?"# + doorish + #")"#),
-        ("scene", #"(?:(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+)?"# + art + #"(.+?)\s+scene"#),
-        ("scene", #"(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+(?:the\s+)?scene\s+(.+?)"#),
+        ("scene", #"(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+"# + art + #"(.+?)\s+scene"#),
+        ("scene", #"(?:run|start|activate|set|play|do|turn\s+on|switch\s+on|put\s+on)\s+(?:the\s+)?scene\s+"#
+            + #"(?!(?:again|for|from|of|in|on|at|to|with|up|back|now|tonight|today)\b)(.+?)"#),
         ("thermostat", #"(?:set|turn|put|change)\s+(?:the\s+|my\s+)?(thermostat|heat|heating|temperature|ac|a/c|air\s+conditioning|air|it|hvac)"#
             + #"(?:\s+(?:up|down))?\s+to\s+(\d{1,3})(?:\s*(?:degrees|deg|\u00b0))?(?:\s*(f|c|fahrenheit|celsius))?"#),
         ("thermostat", #"make\s+it\s+(\d{1,3})\s*(?:degrees|deg|\u00b0)(?:\s*(f|c|fahrenheit|celsius))?(?:\s+(?:in\s+here|inside|in\s+the\s+house))?"#),
@@ -152,13 +170,31 @@ public enum HomeAskGrammar {
         return t.isEmpty ? nil : t
     }
 
+    /// home_ask.py `_NOT_HOME_T`: `notHome` as `target` leaves a target ("the game" is read as "game").
+    static let notHomeTargets: Set<String> = Set(notHome.compactMap { target($0) })
+
     static func homeTarget(_ t: String?) -> Bool {
         guard let t else { return false }
-        return !notHome.contains(t) && !t.pyEndsWith(" mode") && !t.pyStartsWith("the ") && !t.pyStartsWith("my ")
+        return !notHome.contains(t) && !notHomeTargets.contains(t) && !t.pyEndsWith(" mode") && !t.pyStartsWith("the ")
+            && !t.pyStartsWith("my ") && notOwnedPattern.search(t) == nil
     }
 
-    /// home_ask.py `read`.
-    public static func read(_ text: String) -> HomeAsk? {
+    /// home_ask.py `_device`: a device word last, a name from their home, or (`room`) a room.
+    static func device(_ t: String?, _ known: Set<String>, room: Bool = false) -> Bool {
+        guard let t else { return false }
+        return devicePattern.search(t) != nil || known.contains(t) || (room && roomPattern.search(t) != nil)
+    }
+
+    /// home_ask.py `clear`: no target, a scene, or a device word last in the target. A target only their home's names
+    /// make a device is not clear.
+    public static func clear(_ ask: HomeAsk) -> Bool {
+        guard let t = ask.target else { return true }
+        return ask.kind == .scene || devicePattern.search(t) != nil
+    }
+
+    /// home_ask.py `read`. `known`: names from their home (devices, rooms), any case.
+    public static func read(_ text: String, known: Set<String> = []) -> HomeAsk? {
+        let known = Set(known.map { $0.pyLower })
         let s = said(text)
         guard !s.isEmpty else { return nil }
         for (name, pattern) in compiled {
@@ -170,7 +206,7 @@ public enum HomeAskGrammar {
                 let t = target(at(0))
                 guard let t, !allLocks.contains(t) else { return HomeAsk(kind: .readLocks) }
                 guard homeTarget(t), notALockTarget.search(t) == nil else { return nil }
-                return HomeAsk(kind: .readLocks, target: t)
+                return lockishPattern.search(t) != nil || known.contains(t) ? HomeAsk(kind: .readLocks, target: t) : nil
             case "read_door":
                 let t = target(at(0))
                 return homeTarget(t) ? HomeAsk(kind: .readDoor, target: t) : nil
@@ -178,13 +214,13 @@ public enum HomeAskGrammar {
                 let t = target(at(0))
                 guard let t, !["house", "home", "here", "inside", "the house"].contains(t) else { return HomeAsk(kind: .readTemperature) }
                 guard homeTarget(t), notARoom.search(t) == nil else { return nil }
-                return HomeAsk(kind: .readTemperature, target: t)
+                return device(t, known, room: true) ? HomeAsk(kind: .readTemperature, target: t) : nil
             case "read_lights":
                 return HomeAsk(kind: .readLights)
             case "read_power":
                 let t = target(at(0))
                 if let t, ["lights", "light", "any lights", "any light"].contains(t) { return HomeAsk(kind: .readLights) }
-                return homeTarget(t) ? HomeAsk(kind: .readPower, target: t) : nil
+                return homeTarget(t) && device(t, known) ? HomeAsk(kind: .readPower, target: t) : nil
             case "arm":
                 let mode = at(0)
                 return HomeAsk(kind: .arm, mode: mode == "home" ? "stay" : mode)
@@ -195,7 +231,7 @@ public enum HomeAskGrammar {
                 let t = target(at(1))
                 guard let t, !allLocks.contains(t) else { return HomeAsk(kind: kind) }
                 guard homeTarget(t), notALockOrder.search(t) == nil else { return nil }
-                return HomeAsk(kind: kind, target: t)
+                return lockishPattern.search(t) != nil || known.contains(t) ? HomeAsk(kind: kind, target: t) : nil
             case "door_word":
                 let t = target(at(1))
                 guard homeTarget(t) else { return nil }
@@ -215,9 +251,9 @@ public enum HomeAskGrammar {
                 let u = at(4).flatMap { units[$0] } ?? at(3).flatMap { units[$0] }
                 if let t, thermoWords.contains(t) { return HomeAsk(kind: .thermostat, value: n, unit: u) }
                 if ["degrees", "f", "c"].contains(u ?? "") || thermoEnd.search(t ?? "") != nil {
-                    return homeTarget(t) ? HomeAsk(kind: .thermostat, target: t, value: n, unit: u) : nil
+                    return homeTarget(t) && device(t, known, room: true) ? HomeAsk(kind: .thermostat, target: t, value: n, unit: u) : nil
                 }
-                guard let t, homeTarget(t) else { return nil }
+                guard let t, homeTarget(t), device(t, known, room: verb == "dim" || verb == "brighten") else { return nil }
                 if u == "percent" || verb == "dim" || verb == "brighten" || lightEnd.search(t) != nil {
                     return HomeAsk(kind: .brightness, target: t, value: n, unit: "percent")
                 }
@@ -229,12 +265,12 @@ public enum HomeAskGrammar {
                 case "power_room": (state, t) = (at(1), target("\(at(0) ?? "") in \(at(2) ?? "")"))
                 default: (state, t) = (at(1), target(at(0)))
                 }
-                guard homeTarget(t) else { return nil }
+                guard homeTarget(t), device(t, known) else { return nil }
                 return HomeAsk(kind: state == "on" ? .powerOn : .powerOff, target: t)
             }
         }
         return nil
     }
 
-    public static func asks(_ text: String) -> Bool { read(text) != nil }
+    public static func asks(_ text: String, known: Set<String> = []) -> Bool { read(text, known: known) != nil }
 }
