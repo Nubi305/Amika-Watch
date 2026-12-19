@@ -180,6 +180,19 @@ def test_a_clip_plays_once_fading_in_and_out():
     assert bodyrig.play_clip(clip, 14.5 / 24) is None and bodyrig.play_clip(clip, -0.1) is None
 
 
+def test_a_video_clip_plays_a_frame_per_neck_point_crossfading_three():
+    # Step 7b: `video` in place of `frames`, one video frame per neck_track point, a 3-frame crossfade by default.
+    clip = {"name": "wave", "video": "clip_wave.mov", "canvas": {"width": 600, "height": 1000},
+            "neck_track": [{"x": 300, "y": 200 + i, "angle": 0} for i in range(8)]}
+    frames = bodyrig.clip_frames(clip)
+    assert [(f["file"], f["video_frame"], f["hold"]) for f in frames] == [("clip_wave.mov", i, 1) for i in range(8)]
+    shown = [bodyrig.play_clip(clip, (k + 0.5) / 24) for k in range(8)]
+    assert [s[0] for s in shown] == list(range(8))
+    assert shown[0][1] == pytest.approx(1 / 3) and shown[3][1] == 1 and shown[7][1] == pytest.approx(1 / 3)
+    assert bodyrig.play_clip({**clip, "fade_in": 2}, 0.5 / 24)[1] == pytest.approx(0.5)
+    assert bodyrig.play_clip(clip, 8.5 / 24) is None
+
+
 def test_a_feathered_head_fades_at_its_bottom_edge():
     square = Image.new("RGBA", (20, 20), (0, 200, 0, 255))
     draws = [{"file": "h.png", "x": 0, "y": 0, "width": 20, "height": 20, "transform": list(bodyrig.IDENTITY),

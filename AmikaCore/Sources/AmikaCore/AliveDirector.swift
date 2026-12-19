@@ -139,81 +139,134 @@ public struct AliveRandom: Sendable, Equatable {
     }
 }
 
-/// When she blinks. Intervals 2...6 s (people blink roughly every 2-6 s at rest), skewed short; about 1 in 6 blinks is
-/// a double blink. One blink: 60 ms closing, 50 ms closed, 90 ms opening (200 ms, the natural range is 100-400 ms).
+/// When she blinks (MOTION_SPEC "Eyes and head"): about 17 a minute at rest and 26 while she talks (Bentivoglio 1997),
+/// never periodic: each wait is a floor plus a gamma(2) draw, so the gaps vary (coefficient of variation about 0.6).
+/// About 1 in 8 blinks is a double blink. Each blink lasts 150-320 ms (the natural range is 100-400 ms): 30 % closing,
+/// 20 % closed, 50 % opening. A big gaze shift brings a blink with it (`blink(at:)`, Evinger 1994).
 public struct BlinkSchedule: Sendable, Equatable {
-    public static let interval: ClosedRange<Double> = 2...6
-    public static let doubleChance = 1.0 / 6
+    public static let perMinuteIdle = 17.0
+    public static let perMinuteTalking = 26.0
+    /// The shortest wait between one blink (or double blink) and the next, start to start.
+    public static let minimumGap: TimeInterval = 0.45
+    public static let doubleChance = 1.0 / 8
     public static let doubleGap: TimeInterval = 0.12
-    public static let closing: TimeInterval = 0.06
-    public static let closed: TimeInterval = 0.05
-    public static let opening: TimeInterval = 0.09
-    public static var duration: TimeInterval { closing + closed + opening }
+    public static let length: ClosedRange<Double> = 0.15...0.32
+    /// The longest blink (tests and the forced-blink spacing).
+    public static var duration: TimeInterval { length.upperBound }
+
+    public struct Blink: Sendable, Equatable {
+        public let start: TimeInterval
+        public let length: TimeInterval
+    }
 
     private var random: AliveRandom
-    /// Start times of planned blinks, ascending; the oldest are dropped as time passes.
-    public private(set) var starts: [TimeInterval] = []
-    private var horizon: TimeInterval
+    /// Planned and recent blinks, ascending; the oldest are dropped as time passes.
+    public private(set) var planned: [Blink] = []
+    /// When the next blink (or double blink) starts; planned only once time reaches it, at the rate of that moment.
+    private var next: TimeInterval
 
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed)
-        horizon = start
-        plan(until: start + 1)
+        next = start + random.uniform(0.5...2.5)
     }
 
-    private mutating func plan(until t: TimeInterval) {
-        while horizon <= t + Self.interval.upperBound {
-            // Skewed toward the short end: the square of a uniform, mapped onto 2...6 s.
-            let u = random.unit()
-            let gap = Self.interval.lowerBound + (u * u * 0.6 + u * 0.4) * (Self.interval.upperBound - Self.interval.lowerBound)
-            horizon += gap
-            starts.append(horizon)
+    /// Start times of the planned and recent blinks.
+    public var starts: [TimeInterval] { planned.map(\.start) }
+
+    /// The wait until the next blink event at this rate: a floor plus a gamma(2) draw; the mean counts double blinks,
+    /// so blinks a minute come out at `perMinute`.
+    private mutating func gap(talking: Bool) -> TimeInterval {
+        let perMinute = talking ? Self.perMinuteTalking : Self.perMinuteIdle
+        let mean = 60 * (1 + Self.doubleChance) / perMinute
+        let theta = (mean - Self.minimumGap) / 2
+        let draw = -theta * (log(max(1e-12, random.unit())) + log(max(1e-12, random.unit())))
+        return Self.minimumGap + min(draw, 6 * mean)
+    }
+
+    private mutating func plan(until t: TimeInterval, talking: Bool) {
+        while next <= t {
+            let first = Blink(start: next, length: random.uniform(Self.length))
+            planned.append(first)
+            var end = first.start + first.length
             if random.unit() < Self.doubleChance {
-                let second = horizon + Self.duration + Self.doubleGap
-                starts.append(second)
-                horizon = second
+                let second = Blink(start: end + Self.doubleGap, length: random.uniform(Self.length.lowerBound...0.22))
+                planned.append(second)
+                end = second.start + second.length
             }
+            next = max(first.start + gap(talking: talking), end + 0.2)
         }
     }
 
     /// Beyond this many seconds past the plan, the schedule jumps forward instead of planning every missed blink.
     public static let catchUp: TimeInterval = 30
 
+    /// A blink now, with a big gaze shift; skipped when one has just happened or is about to. The next planned blink
+    /// is then drawn from here, so the rate stays near the spec's.
+    public mutating func blink(at t: TimeInterval, talking: Bool = false) {
+        plan(until: t, talking: talking)
+        if let last = planned.last, t - last.start < 0.6 { return }
+        if next - t < 0.3 { return }
+        planned.append(Blink(start: t, length: random.uniform(Self.length)))
+        next = t + gap(talking: talking)
+    }
+
     /// Eye openness 0...1 from blinking alone at time `t` (1 = not blinking). Time only moves forward here: an earlier
-    /// `t` than the last call is not replanned, and blinks planned up to 10 s before the latest call still count.
-    public mutating func openness(at t: TimeInterval) -> Double {
-        if t - horizon > Self.catchUp {
+    /// `t` than the last call is not replanned, and blinks up to 10 s before the latest call still count.
+    public mutating func openness(at t: TimeInterval, talking: Bool = false) -> Double {
+        if t - next > Self.catchUp {
             // Long unseen (an app suspended for hours): no one saw the missed blinks, so plan from now.
-            starts.removeAll()
-            horizon = t
+            planned.removeAll()
+            next = t + gap(talking: talking)
         }
-        plan(until: t)
-        if let keep = starts.firstIndex(where: { $0 + Self.duration >= t - 10 }), keep > 0 {
-            starts.removeFirst(keep)
+        plan(until: t, talking: talking)
+        if let keep = planned.firstIndex(where: { $0.start + $0.length >= t - 10 }), keep > 0 {
+            planned.removeFirst(keep)
         }
-        for start in starts where t >= start && t < start + Self.duration {
-            let d = t - start
-            if d < Self.closing { return 1 - d / Self.closing }
-            if d < Self.closing + Self.closed { return 0 }
-            return (d - Self.closing - Self.closed) / Self.opening
+        for b in planned where t >= b.start && t < b.start + b.length {
+            let d = (t - b.start) / b.length
+            if d < 0.3 { return 1 - d / 0.3 }
+            if d < 0.5 { return 0 }
+            return (d - 0.5) / 0.5
         }
         return 1
     }
 
-    /// The planned blink start times in [from, to): for tests and the Lab.
-    public mutating func blinks(from: TimeInterval, to: TimeInterval) -> [TimeInterval] {
-        plan(until: to)
-        return starts.filter { $0 >= from && $0 < to }
+    /// The blinks that start in [from, to), planned at one rate: for tests and the Lab.
+    public mutating func blinks(from: TimeInterval, to: TimeInterval, talking: Bool = false) -> [Blink] {
+        plan(until: to, talking: talking)
+        return planned.filter { $0.start >= from && $0.start < to }
     }
 }
 
-/// Small, slow glances while idle (saccades every 1.5-4 s to a nearby point, then back toward you).
+/// Where her eyes go (MOTION_SPEC "Eyes and head", "Conversation"). Eyes jump and hold, never glide: a saccade takes
+/// 25 ms + 2.4 ms a degree (Lee, Badler & Badler 2002), then the eyes hold still. Idle: a new point every 2-5 s, half
+/// the time back at you. Listening: on the person 70-80 % of the time (Argyle 1975), each hold 2.5-5 s (never a stare
+/// past 5 s), glancing away for 0.6-1.6 s.
 public struct GazeSchedule: Sendable, Equatable {
+    /// Gaze units (-1...1 across the eye's range) to degrees, for the saccade's length and the blink rule.
+    public static let degreesPerUnit = 30.0
+    /// A gaze shift this large or larger brings a blink (Evinger 1994: over about 15-17 degrees).
+    public static let blinkDegrees = 15.0
+    public static let idleEvery: ClosedRange<Double> = 2...5
+    public static let listenHold: ClosedRange<Double> = 2.5...5
+    public static let listenAway: ClosedRange<Double> = 0.6...1.6
+
+    public static func saccade(degrees: Double) -> TimeInterval { 0.025 + 0.0024 * degrees }
+
+    /// A signed draw away from the middle: -range or +range.
+    static func side(_ random: inout AliveRandom, _ range: ClosedRange<Double>) -> Double {
+        (random.unit() < 0.5 ? -1 : 1) * random.uniform(range)
+    }
+
     private var random: AliveRandom
     private var nextAt: TimeInterval
     private var target: (x: Double, y: Double) = (0, 0)
     private var previous: (x: Double, y: Double) = (0, 0)
     private var movedAt: TimeInterval
+    private var moveTime: TimeInterval = 0.05
+    private var listening = false
+    /// The latest jump: when it started and how many degrees (the director blinks with big ones).
+    public private(set) var lastJump: (at: TimeInterval, degrees: Double) = (-.infinity, 0)
 
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed ^ 0xA11CE)
@@ -223,39 +276,229 @@ public struct GazeSchedule: Sendable, Equatable {
 
     public static func == (a: GazeSchedule, b: GazeSchedule) -> Bool {
         a.random == b.random && a.nextAt == b.nextAt && a.target == b.target && a.movedAt == b.movedAt
+            && a.listening == b.listening
     }
 
-    /// Idle gaze at `t`. A saccade takes 80 ms; between them the eyes hold still.
+    private mutating func jump(to point: (x: Double, y: Double), at t: TimeInterval) {
+        previous = target
+        target = point
+        movedAt = t
+        let degrees = Self.degreesPerUnit * ((point.x - previous.x) * (point.x - previous.x)
+                                             + (point.y - previous.y) * (point.y - previous.y)).squareRoot()
+        moveTime = Self.saccade(degrees: degrees)
+        lastJump = (t, degrees)
+    }
+
+    private func at(_ t: TimeInterval) -> (x: Double, y: Double) {
+        let k = min(1, max(0, (t - movedAt) / moveTime))
+        let e = k * k * (3 - 2 * k)
+        return (previous.x + (target.x - previous.x) * e, previous.y + (target.y - previous.y) * e)
+    }
+
+    /// Idle gaze at `t`.
     public mutating func idle(at t: TimeInterval) -> (x: Double, y: Double) {
+        if listening { listening = false; nextAt = t }
         if t - nextAt > BlinkSchedule.catchUp { nextAt = t }  // long unseen: glance from now, not every missed one
         while t >= nextAt {
-            previous = target
-            // Mostly at you; every other glance a little to the side.
-            target = random.unit() < 0.5 ? (0, 0) : (random.uniform(-0.45...0.45), random.uniform(-0.2...0.25))
-            movedAt = nextAt
-            nextAt += random.uniform(1.5...4)
+            // About half the time at you: from you always a little to the side, from the side back to you or elsewhere.
+            let atYou = target.x == 0 && target.y == 0
+            let back = !atYou && random.unit() < 0.6
+            let x = atYou ? Self.side(&random, 0.12...0.45) : -(target.x < 0 ? -1 : 1) * random.uniform(0.12...0.45)
+            let point = back ? (x: 0.0, y: 0.0) : (x: x, y: random.uniform(-0.2...0.25))
+            jump(to: point, at: nextAt)
+            nextAt += random.uniform(Self.idleEvery)
         }
-        let k = min(1, max(0, (t - movedAt) / 0.08))
-        return (previous.x + (target.x - previous.x) * k, previous.y + (target.y - previous.y) * k)
+        return at(t)
     }
+
+    /// While the person speaks: mostly on them, glancing away now and then.
+    public mutating func listen(at t: TimeInterval) -> (x: Double, y: Double) {
+        if !listening {
+            listening = true
+            if target.x != 0 || target.y != 0 { jump(to: (0, 0), at: t) }
+            nextAt = t + random.uniform(Self.listenHold)
+        }
+        if t - nextAt > BlinkSchedule.catchUp { nextAt = t }
+        while t >= nextAt {
+            if target.x == 0, target.y == 0 {
+                let side = random.unit() < 0.5 ? -1.0 : 1.0
+                jump(to: (side * random.uniform(0.25...0.55), random.uniform(-0.25...0.12)), at: nextAt)
+                nextAt += random.uniform(Self.listenAway)
+            } else {
+                jump(to: (0, 0), at: nextAt)
+                nextAt += random.uniform(Self.listenHold)
+            }
+        }
+        return at(t)
+    }
+
+    /// She readies to answer (the person stopped): a glance away (up and to the side, as people do before they speak),
+    /// or from a glance already away, to the other side; held until `listen` or `idle` moves on.
+    public mutating func glanceAway(at t: TimeInterval) {
+        let side: Double = target.x == 0 ? (random.unit() < 0.5 ? -1 : 1) : (target.x < 0 ? 1 : -1)
+        jump(to: (side * 0.4, -0.2), at: t)
+        nextAt = max(nextAt, t + 0.8)
+    }
+}
+
+/// Her breath (MOTION_SPEC "Body at rest"): 12-20 breaths a minute, each a little different in length (3.2-4.8 s, up
+/// to 5 s when she is sleepy), the inhale shorter than the exhale (40 / 60), eased.
+public struct BreathCycle: Sendable, Equatable {
+    public static let length: ClosedRange<Double> = 3.2...4.8
+    public static let longest: TimeInterval = 5
+    public static let inhale = 0.4
+
+    private var random: AliveRandom
+    private var start: TimeInterval
+    private var cycle: TimeInterval
+
+    public init(seed: UInt64, start: TimeInterval) {
+        random = AliveRandom(seed: seed ^ 0xB4EA7)
+        cycle = random.uniform(Self.length)
+        self.start = start - random.uniform(0...cycle)
+    }
+
+    /// The length of the next breath at this energy (DayEnergy: lower is sleepier, slower).
+    private mutating func draw(energy: Double) -> TimeInterval {
+        min(Self.longest, random.uniform(Self.length) / max(0.3, energy).squareRoot())
+    }
+
+    /// Breath 0...1 at `t` (0: breathed out, 1: full).
+    public mutating func value(at t: TimeInterval, energy: Double = 1) -> Double {
+        if t - start > BlinkSchedule.catchUp { start = t }
+        if t < start { start = t }
+        while t >= start + cycle {
+            start += cycle
+            cycle = draw(energy: energy)
+        }
+        let p = (t - start) / cycle
+        if p < Self.inhale { return (1 - cos(.pi * p / Self.inhale)) / 2 }
+        return (1 + cos(.pi * (p - Self.inhale) / (1 - Self.inhale))) / 2
+    }
+
+    /// A breath in, now (she readies to answer): a new breath starts at `t`, unless she is already breathing in.
+    public mutating func catchBreath(at t: TimeInterval) {
+        guard t >= start, (t - start) / cycle >= Self.inhale else { return }
+        start = t
+        cycle = random.uniform(Self.length)
+    }
+
+    /// Breath starts in [from, to): for tests.
+    public mutating func starts(from: TimeInterval, to: TimeInterval, step: TimeInterval = 0.05, energy: Double = 1) -> [TimeInterval] {
+        var out: [TimeInterval] = []
+        var last = start
+        var t = from
+        while t < to {
+            _ = value(at: t, energy: energy)
+            if start != last { out.append(start); last = start }
+            t += step
+        }
+        return out
+    }
+}
+
+/// What she reads from the person's voice while listening (MOTION_SPEC "Conversation"). The listen path gives a
+/// loudness level only (VoiceActivity's meter, the peak of each buffer), no pitch, so a drop in loudness stands in for
+/// the spec's low-pitch stretch: quiet for 110 ms or more after at least 0.6 s of speech brings a nod 700 ms after the
+/// quiet began (Ward & Tsukahara 2000), at most one every 4 s. Quiet for 120 ms after speech, she readies to answer
+/// (a glance away and a breath in) within the spec's 250 ms of them stopping.
+public struct ListenCues: Sendable, Equatable {
+    /// VoiceActivity's level at its speech threshold (voicePeak / fullScalePeak).
+    public static let voiced = Double(VoiceActivity.voicePeak) / Double(VoiceActivity.fullScalePeak)
+    public static let pause: TimeInterval = 0.11
+    public static let nodDelay: TimeInterval = 0.7
+    public static let nodGap: TimeInterval = 4
+    public static let speechBefore: TimeInterval = 0.6
+    public static let readyAfter: TimeInterval = 0.12
+
+    private var spoken: TimeInterval = 0
+    private var spokenSinceNod: TimeInterval = 0
+    private var quietSince: TimeInterval?
+    private var last: TimeInterval?
+    private var nodAt: TimeInterval?
+    private var lastNod: TimeInterval = -.infinity
+    private var readyAt: TimeInterval?
+
+    public init() {}
+
+    /// One reading of their loudness (0...1) at `t`.
+    public mutating func hear(level: Double, at t: TimeInterval) {
+        let dt = last.map { min(0.25, max(0, t - $0)) } ?? 0
+        last = t
+        if level >= Self.voiced {
+            spoken += dt
+            spokenSinceNod += dt
+            quietSince = nil
+            readyAt = nil
+            return
+        }
+        let since = quietSince ?? t
+        quietSince = since
+        if t - since > 3 { spoken = 0 }   // a long silence: what comes next is a new stretch of speech
+        if spoken >= Self.speechBefore, readyAt == nil, t - since >= Self.readyAfter { readyAt = since + Self.readyAfter }
+        if spokenSinceNod >= Self.speechBefore, t - since >= Self.pause, nodAt == nil,
+           since + Self.nodDelay - lastNod >= Self.nodGap {
+            nodAt = since + Self.nodDelay
+            spokenSinceNod = 0
+        }
+    }
+
+    /// A nod due by `t` (once).
+    public mutating func takeNod(at t: TimeInterval) -> TimeInterval? {
+        guard let at = nodAt, t >= at else { return nil }
+        nodAt = nil
+        lastNod = at
+        return at
+    }
+
+    /// When she began readying to answer (they have gone quiet after speaking), else nil.
+    public var readying: TimeInterval? { readyAt }
+
+    /// They spoke again, or the turn is over: forget the pause.
+    public mutating func reset() { self = ListenCues() }
 }
 
 /// Drives one Amika on one screen. Hold one per visible face (the players keep it in a reference box).
 public struct AliveDirector: Sendable, Equatable {
     /// Emotion cross-fade length.
     public static let transitionTime: TimeInterval = 0.25
-    /// Breathing: 1.0 -> 1.03 over 2 s, eased, and back (spec 19.1: "over 2s, easeInOut, repeat"): a 4 s breath.
+    /// Breathing: 1.0 -> 1.03 and back, one breath every 3.2-4.8 s (BreathCycle; MOTION_SPEC: 12-20 a minute).
     public static let breathPeriod: TimeInterval = 4
     public static let breathAmplitude = 0.03
-    /// Idle sway, degrees; a slow pair of sines so it never looks like a metronome.
+    /// Idle sway, degrees: noise, never a sine (`swayNoise`).
     public static let swayAmplitude = 1.2
+
+    /// Sway noise in -1...1 (MOTION_SPEC: 0.05-0.5 Hz, never a sine): three channels of gradient noise, which has no
+    /// power at rest (unlike value noise), on lattices of 0.2, 0.35 and 0.6 a second; measured, about 94 % of its
+    /// power falls in 0.05-0.5 Hz (AliveMotionSpecTests).
+    public static func swayNoise(_ t: TimeInterval, seed: UInt64) -> Double {
+        let n = 0.55 * gradientNoise(t * 0.2, seed: seed) + 0.3 * gradientNoise(t * 0.35, seed: seed ^ 0x51)
+            + 0.15 * gradientNoise(t * 0.6, seed: seed ^ 0x1F3)
+        return min(1, max(-1, 1.6 * n))
+    }
+
+    /// 1-D gradient (Perlin) noise in about -1...1: 0 at every integer, a seeded slope there, eased between.
+    static func gradientNoise(_ u: Double, seed: UInt64) -> Double {
+        let i = floor(u)
+        let f = u - i
+        func slope(_ k: Double) -> Double {
+            var r = AliveRandom(seed: seed &+ UInt64(bitPattern: Int64(k)) &* 0x9E37_79B9_7F4A_7C15)
+            return r.unit() * 2 - 1
+        }
+        let e = f * f * f * (f * (f * 6 - 15) + 10)
+        return 2 * ((1 - e) * slope(i) * f + e * slope(i + 1) * (f - 1))
+    }
 
     private var blinks: BlinkSchedule
     private var gaze: GazeSchedule
     private var current: PetState?
     private var previous: PetState?
     private var changedAt: TimeInterval = -.infinity
-    private let swayPhase: Double
+    private let swaySeed: UInt64
+    private var breath: BreathCycle
+    private var listen = ListenCues()
+    private var readySeen: TimeInterval = -.infinity
+    private var jumpSeen: TimeInterval = -.infinity
     private var head: HeadMotion
     private var mouthBlend = MouthBlend()
     private var body: BodyLife
@@ -271,8 +514,14 @@ public struct AliveDirector: Sendable, Equatable {
         gaze = GazeSchedule(seed: seed, start: start)
         head = HeadMotion(seed: seed)
         body = BodyLife(seed: seed, start: start)
-        var r = AliveRandom(seed: seed ^ 0x5A5A)
-        swayPhase = r.uniform(0...(2 * .pi))
+        breath = BreathCycle(seed: seed, start: start)
+        swaySeed = seed ^ 0x5A5A
+    }
+
+    /// One reading of the person's loudness while she listens (VoiceActivity's level, 0...1): she nods after their
+    /// pauses and readies to answer when they stop (ListenCues). Ignored outside listening and as a calm still.
+    public mutating func hear(level: Double, at t: TimeInterval) {
+        listen.hear(level: level, at: t)
     }
 
     /// Eyes an emotion holds closed (a blink would make no sense there).
@@ -357,9 +606,9 @@ public struct AliveDirector: Sendable, Equatable {
         return 0.72
     }
 
-    /// The breath's length: 4 s, slower when she is sleepy.
+    /// The mean breath's length: 4 s, slower when she is sleepy, never past BreathCycle.longest (12 a minute).
     public static func breathLength(hour: Double?) -> TimeInterval {
-        breathPeriod / DayEnergy.of(hour: hour).squareRoot()
+        min(BreathCycle.longest, breathPeriod / DayEnergy.of(hour: hour).squareRoot())
     }
 
     /// The frame at time `t` (seconds, any monotonic clock). `speech` is LipSync's mouth for her voice right now, nil
@@ -371,7 +620,10 @@ public struct AliveDirector: Sendable, Equatable {
             current = state
             changedAt = t
         }
-        // V15_DESIGN 8: asleep in quiet hours she does not move; Reduce Motion / Always On / Low Power: calm stills.
+        let listeningNow = state == .listening || state == .listeningForWakeWord
+        if !listeningNow { listen.reset() }
+        // V15_DESIGN 8: asleep in quiet hours she does not move; Always On / Low Power: calm stills. Reduce Motion
+        // keeps only her breath and blinks (MOTION_SPEC): no sway, no glances, no head or body motion.
         if conditions.calm || state == .sleeping {
             head.rest()
             body.rest(state)
@@ -379,11 +631,20 @@ public struct AliveDirector: Sendable, Equatable {
             var still = Self.still(state)
             if let speech, state == .talking, !conditions.luminanceReduced {
                 // Low Power and Reduce Motion keep her mouth following her voice (it is what tells you she is
-                // speaking; docs/briefs/mouth-everywhere.md) but nothing else: no nod, no sway, no breath.
+                // speaking; docs/briefs/mouth-everywhere.md) but nothing else: no nod, no sway.
                 still.mouth = speech.mouth
                 still.mouthOpen = speech.open
                 still.jaw = Self.jaw(speech.mouth, open: speech.open)
                 still.still = false
+            }
+            if conditions.reduceMotion, !conditions.luminanceReduced, !conditions.lowPower, state != .sleeping {
+                let b = breath.value(at: t, energy: DayEnergy.of(hour: conditions.hour))
+                still.scale = 1 + Self.breathAmplitude * b
+                still.body.breath = b
+                if !Self.eyesClosedFor(state) {
+                    still.eyeOpenness = blinks.openness(at: t, talking: state == .talking)
+                    if still.eyeOpenness <= 0.05 { still.eyes = .closed } else if still.eyeOpenness < 0.7 { still.eyes = .half }
+                }
             }
             return still
         }
@@ -394,21 +655,39 @@ public struct AliveDirector: Sendable, Equatable {
         frame.fromState = progress < 1 ? previous : nil
         frame.transition = progress
 
-        // Breath: eased rise and fall, 4 s (slower late at night).
-        let breath = (1 - cos(2 * .pi * t / Self.breathLength(hour: conditions.hour))) / 2
-        frame.scale = 1 + Self.breathAmplitude * breath
-        frame.bobY = -0.6 * breath
+        // Listening: a nod after their pauses, and readying to answer once they stop (ListenCues).
+        if listeningNow {
+            if let at = listen.takeNod(at: t) { head.nod(at: at, depth: 0.7) }
+            if let ready = listen.readying, !conditions.care {
+                if ready > readySeen {
+                    readySeen = ready
+                    gaze.glanceAway(at: t)
+                    breath.catchBreath(at: t)
+                }
+            }
+        }
+
+        // Breath: 12-20 a minute, each a little different, slower when she is sleepy.
+        let breathNow = breath.value(at: t, energy: DayEnergy.of(hour: conditions.hour))
+        frame.scale = 1 + Self.breathAmplitude * breathNow
+        frame.bobY = -0.6 * breathNow
         if state == .waitingForYou || state == .happy {
             frame.bobY += -abs(sin(t * .pi * (state == .happy ? 2 : 1))) * 4
         }
-        frame.swayDegrees = Self.swayAmplitude * (0.7 * sin(2 * .pi * t / 7.3 + swayPhase) + 0.3 * sin(2 * .pi * t / 3.1))
+        // Sway: three noise channels at about 0.07, 0.19 and 0.43 Hz, never a sine (Duarte & Zatsiorsky 1999).
+        frame.swayDegrees = Self.swayAmplitude * Self.swayNoise(t, seed: swaySeed)
 
-        // Gaze: up while thinking (with a slow drift), at you while listening or talking, glances while idle.
+        // Gaze: up while thinking (with a slow drift), on the person most of the time while listening, at you while
+        // talking, glances while idle.
         switch state {
         case .thinking:
             frame.gazeX = 0.35 * sin(2 * .pi * t / 5)
             frame.gazeY = -0.7
-        case .listening, .listeningForWakeWord, .talking, .waitingForYou:
+        case .listening, .listeningForWakeWord:
+            let g = conditions.care ? (x: 0.0, y: 0.0) : gaze.listen(at: t)
+            frame.gazeX = g.x
+            frame.gazeY = g.y
+        case .talking, .waitingForYou:
             frame.gazeX = 0
             frame.gazeY = 0
         default:
@@ -425,9 +704,15 @@ public struct AliveDirector: Sendable, Equatable {
             frame.gazeX = touch.x
             frame.gazeY = touch.y
         }
+        // A big gaze jump brings a blink with it.
+        let jump = gaze.lastJump
+        if jump.at > jumpSeen {
+            jumpSeen = jump.at
+            if jump.degrees >= GazeSchedule.blinkDegrees { blinks.blink(at: jump.at, talking: state == .talking) }
+        }
 
         // Blinks, never while an emotion holds the eyes closed, and not in the first half of an emotion change.
-        let blink = blinks.openness(at: t)
+        let blink = blinks.openness(at: t, talking: state == .talking)
         if !Self.eyesClosedFor(state), progress >= 0.5 {
             frame.eyeOpenness = blink
             if blink <= 0.05 {
@@ -463,7 +748,7 @@ public struct AliveDirector: Sendable, Equatable {
         if DayEnergy.isLate(hour: conditions.hour), BodyLife.fidgets(in: state) {   // a sleepy droop
             frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
         }
-        frame.body = body.pose(at: t, state: state, breath: breath, headX: frame.headX, headRoll: frame.headRoll,
+        frame.body = body.pose(at: t, state: state, breath: breathNow, headX: frame.headX, headRoll: frame.headRoll,
                                hour: conditions.hour, care: conditions.care)
         return frame
     }
@@ -471,7 +756,9 @@ public struct AliveDirector: Sendable, Equatable {
     /// How often the player should redraw. Paused when still; 30 fps when lip-syncing or blinking matters, else 20.
     public static func frameInterval(state: PetState, speaking: Bool, conditions: AliveConditions) -> TimeInterval? {
         if conditions.luminanceReduced { return nil }
-        if conditions.reduceMotion || conditions.lowPower { return speaking ? 1.0 / 15 : nil }
+        if conditions.lowPower { return speaking ? 1.0 / 15 : nil }
+        // Reduce Motion: her breath and blinks only, at 15 fps (a blink spans at least two frames).
+        if conditions.reduceMotion { return state == .sleeping && !speaking ? nil : 1.0 / 15 }
         if state == .sleeping { return nil }
         return speaking || state == .talking ? 1.0 / 30 : 1.0 / 20
     }
@@ -677,7 +964,7 @@ public struct HeadMotion: Sendable, Equatable {
         }
         tR += calmness * 2.2 * drift(t, 1) + 1.6 * slowVoice * drift(t, 4)
         tX += calmness * 0.7 * drift(t, 2) + 1.1 * gazeX
-        tY += calmness * 0.45 * drift(t, 3) + 0.35 * gazeY + 0.6 * slowVoice + 2.2 * emphasis
+        tY += calmness * 0.45 * drift(t, 3) + 0.35 * gazeY + 1.0 * slowVoice + 2.2 * emphasis   // MOTION_SPEC: her head follows her voice
 
         if fromRest {
             fromRest = false   // from rest: the springs start at zero and ease toward the target from the next frame

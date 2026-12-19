@@ -181,3 +181,29 @@ VRoid Studio (free, Mac, GUI only, no scripting) builds body, hair groups with s
 Why: Research agent 2026-12-19, docs/research/MODEL_3D.md; bpy round trip measured on the build box
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-art-2707 ArtPackIndex.knownTargets left out phone-full
+AmikaCore/Sources/AmikaCore/ArtPack.swift:60 built knownTargets from [AliveManifest.phoneTarget] plus the Watch targets only, so the pack store and BridgeClient could not hold the phone-full target (her whole body) even though AliveManifest.phoneFullTarget exists. Found while planning Import Her Art; the import path keeps phone-full through ArtPackIndex.keptTargets (D-2715).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4102 agent","f14b39fe:L4104 tool","f14b39fe:L4353 agent"],"by":["claude-code"]} -->
+
+## F-art-2708 Pack zips from real tools import (zip -r and Python zipfile)
+A pack zip made by zip -r -X (unverified) and by Python's zipfile (ZIP_DEFLATED) from art/proofpack.py output imports with ArtPackImport. Checked by ArtPackImportRealZipTests, which reads paths from AMIKA_IMPORT_ZIPS (colon-separated) and runs only when that is set; it is not run in the gate.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4268 agent","f14b39fe:L4279 agent","f14b39fe:L4286 agent","f14b39fe:L4287 tool"],"by":["claude-code"]} -->
+
+## F-art-2709 Sway noise must be gradient noise on a 0.2/0.35/0.6 Hz lattice, not value noise
+Tried: value noise (smoothstep between random lattice values) at lattice rates 0.07, 0.19 and 0.43 Hz put only 31% of its power in the 0.03-0.5 Hz band (MOTION_SPEC wants 0.05-0.5 Hz). Value noise at 0.15/0.3/0.6 Hz gave 60%. Worked: 1-D gradient (Perlin) noise at lattice rates 0.2, 0.35 and 0.6 Hz with weights 0.55, 0.3, 0.15 puts 94% of its power in 0.05-0.5 Hz; this is AliveDirector.swayNoise. Measured on Linux only.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5333 tool","f14b39fe:L5345 tool","f14b39fe:L5351 tool","f14b39fe:L5355 agent"],"by":["claude-code"]} -->
+
+## F-art-2710 Hair and skirt lag behind the motion that drives them by 175-225 ms on Linux
+Cross-correlation over seeds 1-3 in AmikaCore (Linux): hair lags its head 175-183 ms and skirt lags its hips 217-225 ms. Both sit inside the 100-250 ms bar now in AliveMotionSpecTests. Not measured on a device.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6822 tool","f14b39fe:L6827 agent","f14b39fe:L6859 tool"],"by":["claude-code"]} -->
+
+## F-art-65700 live-3d round 3 clip: body nearly static over 8 s (A-pose arms, no visible breath or weight shift); open mouth a flat re
+On the pixiv placeholder, rendering, gaze and mouth opening work, but across 8 s the arms stay near the bind pose, no breathing or weight shift shows at full-body scale, and at 7.97 s the open mouth is a flat red shape. Round 4 asks for measured motion (upper-arm angle off bind >= 15 deg, chest pitch range >= 1.5 deg, hip travel >= 1 cm, a wrist moving >= 5 cm while talking), a viseme weight cap of 0.8, and a fix for the recorder blanking Home's 3D stage.
+Why: Lead's look at 8 of 240 frames from Compile 50460761050
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

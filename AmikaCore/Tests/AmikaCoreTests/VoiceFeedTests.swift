@@ -28,22 +28,23 @@ struct VoiceFeedTests {
             // The middle of the syllable: open (with a vowel shape).
             for p in stride(from: 0.3, through: 0.7, by: 0.1) {
                 loudLooks += 1
-                let s = feed.shape(at: 0, played: start + p * Self.on)!
+                let s = feed.shape(at: 0, played: start + p * Self.on - VoiceFeed.mouthLead)!
                 if s.open > 0.15, s.mouth != .closed { openInLoud += 1 }
             }
             // The middle of the gap after it (the release has had time): closed.
             quietLooks += 1
-            let gap = feed.shape(at: 0, played: start + Self.on + Self.off * 0.75)!
+            let gap = feed.shape(at: 0, played: start + Self.on + Self.off * 0.75 - VoiceFeed.mouthLead)!
             if gap.open > 0.05 { openInQuiet += 1 }
         }
         #expect(openInLoud == loudLooks, "open in \(openInLoud) of \(loudLooks) loud looks")
         #expect(openInQuiet == 0, "open in \(openInQuiet) of \(quietLooks) quiet looks")
         // Before the first syllable and after the clip: closed.
-        #expect(feed.shape(at: 0, played: 0.02)! == .closed)
+        #expect(feed.shape(at: 0, played: 0.02 - VoiceFeed.mouthLead)! == .closed)
         #expect(feed.shape(at: 0, played: feed.pcmDuration + 0.5)! == .closed)
         // The output latency delays the mouth: at the syllable's start + latency the mouth is where it was at the start.
         let first = Self.lead + 0.5 * Self.on
-        #expect(feed.shape(at: 0, played: first + 0.1, latency: 0.1) == feed.shape(at: 0, played: first))
+        let late = feed.shape(at: 0, played: first + 0.1, latency: 0.1)!, now = feed.shape(at: 0, played: first)!
+        #expect(late.mouth == now.mouth && abs(late.open - now.open) < 1e-6)   // the track interpolates: float rounding
     }
 
     @Test func aPlayerWithoutAPositionUsesTheTimeSinceItStarted() {
@@ -310,9 +311,29 @@ struct VoiceFeedUITestClipTests {
         #expect(Double(open) / Double(looks.count) > 0.5, "open in \(open) of \(looks.count)")
         for k in 0..<MadeUpSpeech.uiTestSyllables {
             let gap = 0.1 + Double(k) * 0.55 + 0.35 + 0.17
-            #expect(feed.shape(at: 0, played: gap)!.open < 0.1, "gap \(k)")
+            #expect(feed.shape(at: 0, played: gap - VoiceFeed.mouthLead)!.open < 0.1, "gap \(k)")
         }
         #expect(feed.shape(at: 0, played: seconds + 0.2) == .closed)
+    }
+
+    /// MOTION_SPEC: the mouth moves 100-300 ms before the voice (Chandrasekaran 2009). A syllable that starts at audio
+    /// time T opens her mouth while the speaker is still at T - mouthLead.
+    @Test func theMouthLeadsHerVoiceByOneHundredToThreeHundredMilliseconds() {
+        #expect(VoiceFeed.mouthLead >= 0.1 && VoiceFeed.mouthLead <= 0.3)
+        let pcm = MadeUpSpeech.uiTestClip(syllables: 3)
+        var feed = VoiceFeed()
+        feed.beginPCM(at: 0)
+        feed.append(pcm16: pcm)
+        feed.finishPCM()
+        var track = MouthTrack()
+        track.append(pcm16: pcm)
+        track.finish()
+        // Where the sound first opens the mouth, by the track alone (audio time), and where the face opens it.
+        let step = 0.005
+        let audioOpen = stride(from: 0.0, to: 1, by: step).first { track.shape(at: $0).open > 0.15 }!
+        let faceOpen = stride(from: -0.5, to: 1, by: step).first { feed.shape(at: 0, played: $0)!.open > 0.15 }!
+        let lead = audioOpen - faceOpen
+        #expect(lead >= 0.1 - 1e-9 && lead <= 0.3 + 1e-9, "the mouth opens \(lead) s before the sound")
     }
 }
 

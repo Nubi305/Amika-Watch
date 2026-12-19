@@ -67,6 +67,54 @@ public enum PhoneHomeLayout {
         return (visible, (0.5 - middle) * visible)
     }
 
+    /// Her whole figure on Home (the full body; the lead's round of 2026-12-19): head to shoes in the space between the
+    /// greeting and the message bar, with a margin, and her words never over her. They go beside her when the screen
+    /// has room for a readable column, else above her (over her shoulder line, never on her), at most `aboveShare` of
+    /// the space: longer words scroll in that band, and she is drawn smaller in what is left.
+    public struct FullBodyPlan: Equatable, Sendable {
+        /// Her figure's box, points.
+        public let figureWidth: Double
+        public let figureHeight: Double
+        /// True: her words are a column beside her, `besideWidth` wide. False: above her, at most `aboveHeight` tall.
+        public let beside: Bool
+        public let besideWidth: Double
+        public let aboveHeight: Double
+    }
+
+    /// The margin between her and what is around her, points.
+    public static let fullBodyMargin = 8.0
+    /// The narrowest column of words beside her.
+    public static let besideMinWidth = 150.0
+    /// The most of the space her words may take above her.
+    public static let aboveShare = 0.3
+
+    /// `width` x `height`: the space between the greeting and the message bar. `aspect`: her figure's width over its
+    /// height (the pack's canvas, or the drawn body's framing).
+    public static func fullBodyPlan(width: Double, height: Double, aspect: Double,
+                                    padding: Double = AmikaSpacing.phonePadding,
+                                    spacing: Double = AmikaSpacing.s) -> FullBodyPlan {
+        let room = max(1, width - 2 * padding)
+        func fit(_ h: Double) -> (w: Double, h: Double) { fullBodyFit(width: width, height: h, aspect: aspect, padding: padding) }
+        let whole = fit(height)
+        let besideWidth = room - whole.w - spacing
+        if besideWidth >= besideMinWidth {
+            return FullBodyPlan(figureWidth: whole.w, figureHeight: whole.h, beside: true, besideWidth: besideWidth,
+                                aboveHeight: 0)
+        }
+        let above = (height * aboveShare).rounded(.down)
+        let rest = fit(height - above)
+        return FullBodyPlan(figureWidth: rest.w, figureHeight: rest.h, beside: false, besideWidth: 0, aboveHeight: above)
+    }
+
+    /// Her figure's box in `width` x `height` (her words placed elsewhere): as tall as the space less the margin above
+    /// and below, narrower than the screen less its padding.
+    public static func fullBodyFit(width: Double, height: Double, aspect: Double,
+                                   padding: Double = AmikaSpacing.phonePadding) -> (w: Double, h: Double) {
+        let aspect = max(aspect, 0.05), room = max(1, width - 2 * padding)
+        let h = max(1, height - 2 * fullBodyMargin)
+        return h * aspect > room ? (room, room / aspect) : (h * aspect, h)
+    }
+
     /// The part of her square's width that is on screen (1 when she fits).
     public static func visibleWidthShare(face: Double, windowWidth: Double) -> Double {
         guard face > 0 else { return 1 }
