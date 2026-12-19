@@ -151,3 +151,8 @@ pixiv's VRM1_Constraint_Twist_Sample has all 18 VRM 1.0 presets, but lookUp/Down
 compile.yml's Probe screenshots step now skips clip-* in the 30-shot loop and prints clip-*.png sorted, up to 80, scaled to 720 px JPEG q80, between SCREENSHOT-BEGIN/END markers (decode with .github/scripts/screens_from_log.py). Live3DUITests.testRecordsHerIdlingThenTalkingAsFrames names frames clip-live3d-NNN-tSS.SS (time since the first frame).
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3407 Compile 50438564092: Live3DUITests green on VRMKit 0.12; the simulator's element screenshots give only ~0.8 fps
+Run 50438564092 (6f30406), both Live3DUITests passed (load 55.7 s, clip 26.8 s). Simulator probe (read off the screenshot): frames p50 16.68 ms p95 83.79 ms; motion p50 0.225 ms p95 0.558 ms (device: not measured). Her feet now end above Home's bubble. The clip test got only 6 frames in 7.5 s (t 0, 1.40, 2.75, 4.00, 5.09, 6.28 s): XCUIElement.screenshot takes ~1.2 s each, too slow for a clip; frames need recording inside the app. A '.' in an attachment name is split by the xcresult export (clip-live3d-004-t05_0_UUID.09).
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
