@@ -45,6 +45,8 @@ struct MomentsSettingsSection: View {
     @AppStorage(LockScreenWords.keepOffKey) private var keepWordsOff = false
     /// remind-me: "Her reminders on the Lock Screen: show / hide the words" ("show", "hide"; unset: iOS's Show Previews).
     @AppStorage(HerReminder.wordsKey) private var reminderWords: String?
+    /// remind-me item 4: "She asks how your errands went" (on by default; off takes back an ask already booked).
+    @AppStorage(HowItWent.switchKey) private var asksHowItWent = HowItWent.enabledDefault
     /// iOS's Show Previews is "Never" (read when the section shows): the switch's default.
     @State private var iosHidesPreviews = false
 
@@ -63,6 +65,8 @@ struct MomentsSettingsSection: View {
             Toggle(HerReminder.switchTitle, isOn: showsReminderWords)
                 .disabled(keepWordsOff)  // the switch above keeps every word of hers off; this one then has no say
                 .accessibilityIdentifier("herReminderWordsToggle")
+            Toggle(HowItWent.switchTitle, isOn: $asksHowItWent)
+                .accessibilityIdentifier("asksHowItWentToggle")
             Toggle("Heart check-in", isOn: $model.settings.momentStress)
                 .accessibilityIdentifier("momentStressToggle")
             Toggle("Bedtime wind-down", isOn: $model.settings.momentBedtime)
@@ -79,6 +83,11 @@ struct MomentsSettingsSection: View {
             iosHidesPreviews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting == .never
         }
         .onChange(of: keepWordsOff) { Task { await PhoneHands.shared.rewritePending() } }
+        .onChange(of: asksHowItWent) { _, on in
+            guard !on else { return }
+            let book = SpeaksFirstPhone.book, now = Date()
+            book.cancel(HowItWent.stale(ledger: book.ledger, now: now, closed: { _ in false }, on: false), now: now)
+        }
     }
 }
 
@@ -273,11 +282,12 @@ enum SpeaksFirstPhone {
         // remind-me item 4: one "Did you …?" about a reminder they set and never closed (HowItWent); an ask booked for
         // one they have closed since goes first.
         let needsYou = PhoneNeedsYou.shared
-        book.cancel(HowItWent.stale(ledger: book.ledger, now: now, closed: needsYou.closedReminder), now: now)
+        let asksOn = HowItWent.enabled(UserDefaults.standard.object(forKey: HowItWent.switchKey) as? Bool)
+        book.cancel(HowItWent.stale(ledger: book.ledger, now: now, closed: needsYou.closedReminder, on: asksOn), now: now)
         let hideWords = await PhoneHands.shared.herStyle(now: now).hideWords
         let howItWent = HowItWent.slot(fired: PhoneHands.shared.firedReminders(now: now), closed: needsYou.closedReminder,
                                        ledger: book.ledger, now: now, calendar: .current, settings: model.settings,
-                                       hideWords: hideWords)
+                                       hideWords: hideWords, on: asksOn)
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
                                                                                                       asked: book.ledger.askedKeys) },

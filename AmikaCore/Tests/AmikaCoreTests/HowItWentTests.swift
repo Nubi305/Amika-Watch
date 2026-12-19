@@ -107,6 +107,27 @@ struct HowItWentTests {
         #expect(next?.fireDate == at(2027, 2, 4, 18, 10, cal))
     }
 
+    // MARK: its own switch
+
+    @Test func theSwitchIsOnByDefaultAndOffSchedulesNoAsk() {
+        #expect(HowItWent.enabled(nil))
+        #expect(!HowItWent.enabled(false))
+        #expect(HowItWent.switchTitle == "She asks how your errands went")
+        let now = at(2027, 2, 3, 12, 0, cal)
+        let fired = [reminder("b1", "buy milk", rang: at(2027, 2, 3, 10, 0, cal))]
+        let off = HowItWent.slot(fired: fired, closed: { _ in false }, ledger: SpeaksFirstLedger(), now: now, calendar: cal,
+                                 settings: settings, on: false)
+        #expect(off == nil)
+        // nothing reaches the plan, so nothing is booked
+        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: SpeaksFirstLedger(), thread: nil,
+                                       macCounts: false, howItWent: off)
+        #expect(d.slots.isEmpty)
+        // turned off with an ask already booked: it goes before it rings
+        let ledger = booked("b1", at: at(2027, 2, 3, 18, 10, cal), now: now)
+        #expect(HowItWent.stale(ledger: ledger, now: now, closed: { _ in false }, on: false) == [HowItWent.identifier("b1")])
+        #expect(HowItWent.stale(ledger: ledger, now: now, closed: { _ in false }, on: true).isEmpty)
+    }
+
     // MARK: the plan books it, within the cap
 
     @Test func thePlanBooksItWhereTheDayHasRoom() throws {

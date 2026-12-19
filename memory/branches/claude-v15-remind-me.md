@@ -94,3 +94,9 @@ Bash calls with no timeout are moved to the background after 120 s: "Command did
 `node .context-librarian/cli.mjs save --kind decision` with the title for remind-me item 4 printed `Saved D-3703` in memory/branches/claude-v15-remind-me.md. D-3703 already holds D-3703 with the same title. Check the store for a duplicate or a number collision before citing D-3703 again. Unverified which entry is correct.
 
 <!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L1197 agent","9c526a77:L1198 tool"],"by":["claude-code"]} -->
+
+## D-3704 Lead's ruling on D-3703: how-it-went asks on by default with their own switch
+Item 4 ('Did you get milk?') is on by default with its own Settings > Moments switch 'She asks how your errands went' (HowItWent.switchKey amika.remindMe.asksHowItWent), not the follow-up switch (SpeaksFirstAskBacks.enabledDefault) that waits on a blind read. Off: no ask is planned and a booked one is cancelled. Also from the lead: one Compile for items 2-4 was fine this time (busy runners); morning list items stay unbuilt; the Watch's Mac-path reminders go in KNOWN_ISSUES.
+Why: Lead, 2026-12-19: a fixed line, once a day within the cap, never in care or after space, the reminding they asked for (R
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

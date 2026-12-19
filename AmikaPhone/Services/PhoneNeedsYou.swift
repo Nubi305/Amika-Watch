@@ -147,8 +147,9 @@ final class PhoneNeedsYou {
         let effect = list.answer(id, answer, now: now, timeZone: .current)
         save(now: now)
         // remind-me item 4: a reminder closed now is never asked about; an ask already booked for it goes.
-        SpeaksFirstPhone.book.cancel(HowItWent.stale(ledger: SpeaksFirstPhone.book.ledger, now: now, closed: list.closedReminder),
-                                     now: now)
+        let asksOn = HowItWent.enabled(UserDefaults.standard.object(forKey: HowItWent.switchKey) as? Bool)
+        SpeaksFirstPhone.book.cancel(HowItWent.stale(ledger: SpeaksFirstPhone.book.ledger, now: now, closed: list.closedReminder,
+                                                     on: asksOn), now: now)
         switch effect {
         case .none:
             break

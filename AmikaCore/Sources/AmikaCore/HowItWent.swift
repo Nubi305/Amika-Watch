@@ -10,6 +10,14 @@ import Foundation
 // reminder closes (`answered`).
 
 public enum HowItWent {
+    /// Its own switch in Settings > Moments (the lead's ruling on D-3703): on by default, apart from the follow-up
+    /// switch that waits on a blind read. Stored as a Bool under `switchKey`; unset reads as `enabledDefault`.
+    public static let switchKey = "amika.remindMe.asksHowItWent"
+    public static let switchTitle = "She asks how your errands went"
+    public static let enabledDefault = true
+    /// The switch as stored (nil: never set).
+    public static func enabled(_ stored: Bool?) -> Bool { stored ?? enabledDefault }
+
     /// The ledger's thread key for a reminder's ask ("remind:<booking id>").
     public static let keyPrefix = "remind:"
     /// The ask's id inside its booking identifier (SpeaksFirstPlan.identifierPrefix + "asked-" + this + booking id).
@@ -58,7 +66,9 @@ public enum HowItWent {
     /// `closed`: whether the reminder booked as an id was closed (Done, a snooze, a move); a reminder they cancelled
     /// never rang, so it is never here.
     public static func slot(fired: [HandsBooking], closed: (String) -> Bool, ledger: SpeaksFirstLedger, now: Date,
-                            calendar: Calendar, settings: AmikaSettings, hideWords: Bool = false) -> SpeaksFirstSlot? {
+                            calendar: Calendar, settings: AmikaSettings, hideWords: Bool = false,
+                            on: Bool = enabledDefault) -> SpeaksFirstSlot? {
+        if !on { return nil }
         if ledger.careHold || ledger.careEpisode(at: now) || ledger.spaceAskedAt != nil { return nil }
         let asked = ledger.askedKeys
         let t = now.timeIntervalSince1970
@@ -79,8 +89,10 @@ public enum HowItWent {
 
     /// Pending asks whose reminder has since been closed (Done, a snooze, a move from the list or the notification):
     /// they go before they ring.
-    public static func stale(ledger: SpeaksFirstLedger, now: Date, closed: (String) -> Bool) -> [String] {
-        ledger.pending(at: now).filter { isOurs($0.identifier) }.compactMap { b in
+    /// With the switch off (`on` false), every pending ask goes.
+    public static func stale(ledger: SpeaksFirstLedger, now: Date, closed: (String) -> Bool, on: Bool = enabledDefault) -> [String] {
+        if !on { return ledger.pending(at: now).filter { isOurs($0.identifier) }.map(\.identifier) }
+        return ledger.pending(at: now).filter { isOurs($0.identifier) }.compactMap { b in
             guard let key = b.threadKey, key.hasPrefix(keyPrefix), closed(String(key.dropFirst(keyPrefix.count))) else { return nil }
             return b.identifier
         }

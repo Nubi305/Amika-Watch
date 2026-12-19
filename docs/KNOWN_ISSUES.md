@@ -76,6 +76,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
+  Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
+  and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone
+  are in her words with those buttons (docs/briefs/remind-me.md, item 1).
+
 - **A lone opening quote holds the Lite draft until the answer is whole (AmikaCore `LiteDraft`):** a single or
   double quote with no close yet, such as a clipped word like "'cause", stops the streamed draft at the sentence
   where the quote opens, because the honesty rule could still pair it with a later quote. On 1,200 made-up ordinary

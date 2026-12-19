@@ -36,7 +36,8 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   2 hours after it rang: "Did you get milk?". A fixed line, no model. At most one a day, within the day's cap of 2 and
   never displacing a line. Never in a care episode or after they asked for space, never about anything they closed
   (Done, a snooze, a move) or cancelled. A close before it rings takes it back; their next turn after it rang answers
-  it and closes the reminder.
+  it and closes the reminder. Its own switch in Settings > Moments, "She asks how your errands went", on by default;
+  turning it off takes back an ask already booked.
 
 ### Her weight and gestures (docs/briefs/alive-body.md, step 5)
 - She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight
