@@ -219,3 +219,9 @@ Tried: a made-up VRM test file written as one large `root` dictionary literal, a
 Measured: the release `springcheck` measure of a model takes about 0.57 s; `springcheck --tune` on the Twist sample takes 11.6 s in release. The debug swift test --filter SpringTuner (unverified) run takes about 268 s, mostly the tune itself. The release product build took 227 s on a cold build.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2763 tool","a9a9b8c5:L2777 agent","a9a9b8c5:L2779 tool","a9a9b8c5:L2855 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3411 Compile 50460761050: round 3 green; offscreen clip 240 frames, mouth visibly moves
+Run 50460761050 on 278c6a1 (fix 09d1ef7): apple and core-mac success. Live3DUITests: load test passed 40.8 s, clip test passed 41.8 s. The recorder reported 'done 240 frames; talking 120; mouth open 98; written 240'; compile.yml printed LIVE3D-CLIP-FILES 240 as live3dclip/clip3d-fNNN-tNNNNNms. The VRoid sample's mouth visibly opens in the face pane (clearest at 5.0 s); mean face-pane frame-to-frame change 0.82 idle vs 1.34 talking (grey levels). Seen, not fixed: with -AmikaLive3DClip, Home's own 3D stage drew nothing in the final screenshot (it draws in the load test); cause not investigated. Earlier run 50456804705 failed on one build error in Live3DImport.swift (check(fileAt:) returns data and summary).
+Why: Read from the run's log and printed frames in this session
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
