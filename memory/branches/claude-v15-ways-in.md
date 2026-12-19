@@ -102,3 +102,34 @@ The lead's take sheets (docs/research/TAKE_SHEETS_2026-12.md, from de61e0a47) fl
 AmikaCore/Tests/AmikaCoreTests/MacNeedTalkTests.swift:132 checks that AmikaPhone/Models/PhoneModel.swift contains the literal `var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)` (and other lines). Replacing that line with a call to `WatchTurnBrain.macAway` failed the test with `recorded an issue at MacNeedTalkTests.swift:132:9: Expectation failed`. Worked: keep the PhoneModel line literal and put the same rule in AmikaCore's WatchTurnBrain.macAway, with the test reading the line.
 
 <!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L1964 tool","93275b4f:L1969 agent","93275b4f:L1970 tool","93275b4f:L1976 agent","93275b4f:L1977 agent","93275b4f:L1982 tool"],"by":["claude-code"]} -->
+
+## D-2431 Ways in take 4: each Siri tool's perform() logic lives in AmikaCore (SiriToolRun), so plain Core tests cover it
+Decision: each App Intent's perform() is a one-line call that hands its parameters to PhoneIntentDoor.perform, which runs AmikaCore SiriToolRun.perform (plan, the one door once, the answer shown, the front only when asked, the spoken line true about opening). SiriToolRunTests run in about a second with no simulator.
+Why: the agent's stated aim was plain Core tests covering every tool's value checks; before this, the only check was the simulator UI test SiriToolsUITests run in Compile.
+Rejected: keeping the logic in the app-side intents and testing it only through the Compile probe.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2086 agent","93275b4f:L2111 agent","93275b4f:L2183 tool","93275b4f:L2261 agent"],"by":["claude-code"]} -->
+
+## D-2432 Ways in take 1: typed and dictated Watch turns are answered by the iPhone's own mind when no Mac is away
+Decision: a typed or dictated Watch turn now gets its answer on the iPhone (her mind, no Mac). Quick Ideas still wait on the Mac.
+Why: Talk and errands already ended on the iPhone with the Mac away, but typed and dictated Watch turns never asked the iPhone for its own answer, so it never answered them.
+Rejected: not stated. The Mac-never-paired rule is unchanged: before her mind is downloaded, a Mac that was never paired still does not count as away, and the turn falls back to Lite on the iPhone.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2035 agent","93275b4f:L2329 agent"],"by":["claude-code"]} -->
+
+## D-2433 Ways in take 6: Watch link status with a 5 s grace before 'not reachable' and a 0.6 s haptic burst gap
+Decision: the Watch shows 'iPhone reachable', 'Waiting for iPhone' or 'iPhone not reachable' from the real connection state; 'not reachable' only after 5 s of the session being down; results in a burst play one haptic with a 0.6 s minimum gap; failure and alert haptics always play.
+Why: Not stated; the agent chose these values. Neither value is measured on a real Watch (LAB steps 20 and 21 are the check).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2329 agent"],"by":["claude-code"]} -->
+
+## F-build-2404 A Swift switch returning Result with a bare enum case needs an explicit return
+Tried: in AmikaCore/Sources/AmikaCore/SiriToolRun.swift, cases written as bare `.door` values failed to build with `error: reference to member 'door' cannot be resolved without a contextual type` and `error: 'nil' requires a contextual type` (SiriToolRun.swift:75 and :76). Fix: write `return .door` in each case. After the fix, `swift build --build-tests` (177.95 s) and the new suite passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2157 tool","93275b4f:L2162 agent","93275b4f:L2163 tool"],"by":["claude-code"]} -->
+
+## F-intent-2402 The card-off crisis case is decided by the card closure (AmikaSettings.crisisCard), not by the screen
+A test that ran a flagged ask with the card off expected the screen to run once (`run.screen.fronts == 0`) and the spoken line to contain no '988'. It failed: flagged was false and the spoken line contained the mind's marked words. The card-off branch is decided by the card closure, which reads settings (Crisis.swift showsCard with settings.crisisCard), so the test was changed to assert that path. Passed on rerun (118 tests in 16 suites).
+
+<!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2163 tool","93275b4f:L2171 agent","93275b4f:L2181 agent","93275b4f:L2182 agent","93275b4f:L2183 tool"],"by":["claude-code"]} -->
