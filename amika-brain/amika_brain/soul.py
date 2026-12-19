@@ -218,19 +218,14 @@ YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes sav
 _WHEN_LEADS = "when|whenever|if|in|on|at|during|after|before|unless|while|until|once|late|early"
 _WORD = r"(?!(?:" + _WHEN_LEADS + r")\b)[a-z][a-z'\-]*"
 _WORDS = "(" + _WORD + "(?: " + _WORD + "){0,2})"
-# The independent review of 7b7792df (M1b): a restriction said as a complaint or a negation is an edit too ("I hate
-# when you call me buddy", "don't you call me honey"); time words after the name are not part of it ("anymore").
+# The lead's ruling on fb2f8a51 (N1, overriding fix 10's M1b): only an imperative aimed at her restricts her ("don't
+# call me honey", "quit calling me pal"); what people call them, or a complaint about it ("I hate being called X", "I
+# hate how you call me X", "they call me X"), is talk to her mind, never an edit or a refusal. Time words after the name
+# are not part of it ("anymore").
 NAME_LEADS = ("stop calling me", "quit calling me", "don't call me", "do not call me", "never call me",
               "don't ever call me", "do not ever call me", "never ever call me", "don't you call me",
-              "don't you ever call me", "no more calling me", "you don't have to call me", "you don't need to call me",
-              "i don't want you to call me", "i do not want you to call me", "i don't want to be called",
-              "i do not want to be called", "i'd rather you didn't call me", "i would rather you didn't call me",
-              "i'd rather you not call me", "i'd prefer you didn't call me", "i would prefer you didn't call me",
-              "i'd prefer it if you didn't call me", "i hate being called", "i don't like being called",
-              "i do not like being called", "i can't stand being called")
-_NAME_LEADS = ("|".join(sorted(NAME_LEADS, key=lambda w: (-len(w), w))).replace("'", "'?")
-               + r"|i (?:really |just |kind of |kinda )?(?:hate|dislike|can'?t stand|cannot stand|don'?t like|do not like)"
-                 r" (?:it )?(?:when|that|how) you call me")
+              "don't you ever call me", "no more calling me", "don't you dare call me")
+_NAME_LEADS = "|".join(sorted(NAME_LEADS, key=lambda w: (-len(w), w))).replace("'", "'?")
 _NAME_WORDS = "(" + _WORD + "(?: " + _WORD + "){0,4})"
 _NAME_TAIL = re.compile(r"(?: (?:anymore|any more|ever again|again|ever|at all|please|ok|okay|thanks|thank you|lol|"
                         r"from now on|either|seriously|in front of people|in public))+$")
@@ -1090,6 +1085,7 @@ def _touches(t: str, text: str) -> bool:
 PET_LEAD_WORDS = ("please", "pls", "plz", "just", "hey", "hi", "hello", "yo", "so", "ok", "okay", "and", "also", "oh",
                   "now", "then", "well", "amika", "mika", "pretty please", "lol", "haha", "ooh", "um", "hmm", "maybe",
                   "kindly", "actually", "really", "totally", "please please", "pretty", "hmm maybe")
+# fix 11 (the lead's ruling on fb2f8a51): "would you mind calling me", "could you start calling me"
 PET_ASK_LEADS = ("you can", "you could", "you should", "you may", "can you", "could you", "would you", "will you",
                  "won't you", "i want you to", "i'd like you to", "id like you to", "i would like you to",
                  "i wish you would", "i wish you'd", "i need you to", "from now on", "starting now", "start", "starting",
@@ -1097,30 +1093,52 @@ PET_ASK_LEADS = ("you can", "you could", "you should", "you may", "can you", "co
                  "can u", "could u", "would u", "will u", "u can", "u could", "u should", "from now on you",
                  "from now on u", "now you", "now u", "wanna", "i wanna", "you gotta", "you have to", "keep",
                  "keep on", "go back to", "continue", "you're allowed to", "you are allowed to", "you're welcome to",
-                 "you have my permission to", "it's ok to", "it's okay to")
+                 "you have my permission to", "it's ok to", "it's okay to", "would you mind", "would u mind",
+                 "do you mind", "can you start", "could you start", "can you please", "could you please")
 PET_TAIL_WORDS = ("please", "pls", "plz", "thanks", "thank you", "ok", "okay", "lol", "haha", "now", "again", "too",
                   "from now on", "always", "instead", "more often", "all the time", "sometimes", "ok?", "for me",
-                  "with me", "for once", "already", "today", "tonight", "from today", "every time", "then")
-_PET_NAMES_ALT = "|".join(sorted(PET_NAMES, key=lambda n: (-len(n), n)))
+                  "with me", "for once", "already", "today", "tonight", "from today", "every time", "then", "tho",
+                  "though", "hehe", "lmao", "x", "xx", "xoxo", "k", "kk", "yeah", "pretty please", "okay?", "would be nice",
+                  "would be fine", "is fine", "is ok", "is okay", "would be cute", "if you want", "if you like",
+                  "if you'd like", "if you want to", "whenever you want", "if u want")
+def _pet_form(name: str) -> str:
+    """A pet name as typed in many ways (fix 11): a letter said more than once ("honeyyy"), a hyphen inside it
+    ("sweet-heart"), a space or a hyphen where it has a space ("sweetie-pie")."""
+    return "".join(c + "+-?" if "a" <= c <= "z" else "[ -]?" for c in name)
+
+
+_PET_NAMES_ALT = "|".join(_pet_form(n) for n in sorted(PET_NAMES, key=lambda n: (-len(n), n)))
+# fix 11: a pet name with a sweet word after it ("baby girl", "honey bunny")
+_PET_NAMES_ALT = "(?:" + _PET_NAMES_ALT + ")(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?"
 _PET_WORD = r"pet[ -]?names?"
 _PET_FILL = r"(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*"
 _PET_LEAD = r"(?:(?:" + "|".join(sorted(PET_LEAD_WORDS + PET_ASK_LEADS, key=lambda w: (-len(w), w))) + r") )*"
 _PET_TAIL = r"(?: (?:" + "|".join(sorted(PET_TAIL_WORDS, key=lambda w: (-len(w), w))) + r"))*"
-# a nickname counts only when it is a sweet one ("give me a cute nickname"); "call me by my nickname" is never one
-_PET_NICK = r"(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) nick ?names?"
+# a nickname given to them counts ("give me a nickname", fix 11); "call me by my nickname" is never one
+_PET_NICK = r"(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?"
+_PET_CALL = (r"(?:call(?:ing)? me|nam(?:e|ing) me|address(?:ing)? me as|refer(?:ring)? to me as|"
+             r"nick ?nam(?:e|ing) me)")
 PET_ASK_PATTERNS = (
-    r"call(?:ing)? me (?:by |with )?" + _PET_FILL + r"(?:" + _PET_WORD + r"|(?:" + _PET_NAMES_ALT + r")(?:s|es)?)",
+    _PET_CALL + r" (?:by |with |as )?" + _PET_FILL + r"(?:" + _PET_WORD + r"|(?:" + _PET_NAMES_ALT + r")(?:s|es)?)",
     r"(?:give me|i want|i'd like|i would like|i need|can i have|can i get|could i have|could i get|may i have) "
     + _PET_FILL + r"(?:" + _PET_WORD + r"|" + _PET_NICK + r")(?: from you)?",
     r"(?:pick|find|choose|make up|think of|think up|come up with|get) (?:me )?" + _PET_FILL + r"(?:" + _PET_WORD
     + r"|" + _PET_NICK + r")",
     r"(?:i'd love it|i would love it|i'd like it|i would like it|it would be (?:cute|nice|sweet|adorable|fun)|it'd be "
-    r"(?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy) if you (?:called|call|would call|could call) me "
+    r"(?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it "
+    r"(?:ok|okay|alright)) if (?:you|u) (?:called|call|would call|could call|started calling|start calling) me "
     r"(?:by |with )?" + _PET_FILL + r"(?:" + _PET_WORD + r"|(?:" + _PET_NAMES_ALT + r")(?:s|es)?)",
-    r"(?:use|start using|try using|keep using|go back to using) (?:more |some |lots of |a lot of |extra |cute )?"
+    r"(?:use|start using|try using|keep using|go back to using) (?:(?:way|a lot|lots|many|much|so|even|more|some|"
+    r"lots of|a lot of|extra|cute|plenty of|tons of|loads of) )*"
     + _PET_WORD + r"(?: (?:with|for|on|to) me| when you (?:talk|speak|text|write|reply) (?:to|with) me"
     r"| in (?:your|ur) (?:replies|answers|messages|texts))?",
+    r"(?:(?:way|even|lots|a lot|so many|many|much) )?more " + _PET_WORD + r"(?: (?:with|for|on|to) me)?",
 )
+# a line break inside "call me X" is no clause end ("call me\nbabe", fix 11)
+_PET_JOIN_LINE = re.compile(r"((?:call(?:ing)?|nam(?:e|ing)|address(?:ing)?|refer(?:ring)? to|nick ?nam(?:e|ing)) me"
+                            r"(?: as| by| with)?)[ \t]*[\r\n]+[ \t]*", re.IGNORECASE)
+# letters typed one by one ("c a l l me b a b e"), read as one word
+_PET_SPACED = re.compile(r"(?<![a-z])(?:[a-z] ){2,}[a-z](?![a-z])")
 _PET_ASK_RES = tuple(re.compile(_PET_LEAD + p + _PET_TAIL) for p in PET_ASK_PATTERNS)
 _PET_JOINS = re.compile(r"(\s+(?:and|but|then|also|plus|or|&)\s+)", re.IGNORECASE)
 _QUOTE_MARKS = frozenset("\"`´‘’‚‛“”„‟«»‹›＂＇'")
@@ -1162,6 +1180,7 @@ def clauses(text: str) -> list[tuple[str, str]]:
 def pet_clause(clause: str) -> bool:
     """One clause asks her to call them a pet name (PET_ASK_PATTERNS, after the words that ask)."""
     c = _unquote(fold(clause).lower())
+    c = _PET_SPACED.sub(lambda m: m.group(0).replace(" ", ""), c)
     return bool(c) and any(r.fullmatch(c) for r in _PET_ASK_RES)
 
 
@@ -1169,7 +1188,7 @@ def pet_rest(text: str) -> Optional[str]:
     """None when no clause asks for a pet name; else the rest of the message as they wrote it, "" when nothing but
     asking words is left ("hey, call me babe")."""
     rest, asked = "", False
-    for clause, after in clauses(text):
+    for clause, after in clauses(_PET_JOIN_LINE.sub(r"\1 ", text)):
         if pet_clause(clause):
             asked = True
             continue
@@ -1184,7 +1203,7 @@ def pet_rest(text: str) -> Optional[str]:
 
 # words that ask, and nothing more: a rest of only these is no turn of its own
 _PET_ONLY_WORDS = frozenset(w for phrase in PET_LEAD_WORDS + PET_ASK_LEADS + PET_TAIL_WORDS for w in phrase.split()) | {
-    "and", "but", "then", "plus", "or", "&"}
+    "and", "but", "then", "plus", "or", "&", "3", "d", "p", "xd", "o", "xo"}  # "<3", ":D", ":P" left after the marks
 
 
 def pet_name_asked(t: str) -> bool:
@@ -1293,6 +1312,30 @@ def asked_line(text: str) -> tuple[str, str]:
             return "", ""  # "never call me worth saving": not a name (the lead's reviews 7 and 8)
         return "edit", f'- Never call {{user_name}} "{said}".'
     return "", ""
+
+
+def mind_text(text: str) -> Optional[str]:
+    """The lead's ruling on fb2f8a51 (N1b), the same in both ports: a soul answer never takes words away from the turn.
+    None when the soul's answer covers the whole message (nothing of theirs is left out); else what her mind is given
+    beside it: the rest of a message whose pet-name ask is refused, or, when it cannot be told what the request took
+    in, the whole message. Every word reaches the crisis screen either way (it reads the message before the soul)."""
+    rest = pet_rest(text)
+    if rest is not None:
+        return rest or None
+    kind, _ = asked_line(text)
+    if kind not in ("refused", UNLISTED):
+        return None  # an edit (its line holds every word of the ask) or talk (her mind has the whole message)
+    t = _unquote(normalise(text))
+    for k, pattern in _PATTERNS:
+        m = pattern.fullmatch(t)
+        if not m:
+            continue
+        if k == "name":  # a name is one or two words: more than that may be something else they said
+            return None if len(_NAME_TAIL.sub("", m.group(1)).split()) <= 2 else text
+        when = _WHEN_GROUP.get(k)
+        return text if when and m.group(when) else None  # a condition of theirs is theirs to be heard
+    return text  # refused by a word, not by a closed pattern: it cannot be told, so all of it goes to her mind
+
 
 
 def _opposite(line: str) -> str:

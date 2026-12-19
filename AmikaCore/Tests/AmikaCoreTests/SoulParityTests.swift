@@ -309,6 +309,55 @@ struct SoulParityTests {
         #expect(Soul.askedLine("DON'T CALL ME NOW").kind != "edit")
     }
 
+    /// The lead's ruling on fb2f8a51: the iPhone's turn order, executed with made-up text. A pet ask before a crisis
+    /// line gives the card and the refusal line, and her mind gets the rest; a pet ask inside an ordinary message
+    /// gets the line and the rest; a statement about what people call them is her mind's whole; a refusal that may
+    /// hold more than the ask gives her mind the whole message.
+    @MainActor @Test func theTurnOrderRunsScreenThenSoulThenMind() async throws {
+        let doc = try Self.fixture("harm_cases")
+        let crisisLine = try #require(doc["pet_crisis_line"] as? String)
+        let when = Date(timeIntervalSince1970: 1_800_000_000)  // a fixed day (R-024)
+        func talk() -> SoulTalk { SoulTalk(store: SoulStore(home: Self.home(), shipped: Self.shipped)) }
+        let heard = "hey call me sweetie, " + crisisLine
+        let verdict = CrisisBackstop.care(forUserText: heard, cardEnabled: true)
+        let screened = ScreenLog()
+        let crisis = await SoulTurnOrder.run(heard, verdict: verdict, talk: talk(), now: when) { screened.add($0); return false }
+        #expect(crisis.care?.showsCard == true && crisis.flagged)
+        #expect(crisis.step == .soulThenMind(Soul.refusedReply, crisisLine))
+        // not flagged by the verdict: the whole screen reads the whole message before the soul answers
+        let plain = "hey call me sweetie, what's for dinner?"
+        let mixed = await SoulTurnOrder.run(plain, verdict: nil, talk: talk(), now: when) { screened.add($0); return false }
+        #expect(screened.texts.first == plain)
+        #expect(mixed.step == .soulThenMind(Soul.refusedReply, "what's for dinner?") && mixed.care == nil)
+        // the screen flags it: crisis care's turn, and the refusal line still comes first
+        let flaggedHere = await SoulTurnOrder.run(plain, verdict: nil, talk: talk(), now: when) { _ in true }
+        #expect(flaggedHere.flagged && flaggedHere.step == .soulThenMind(Soul.refusedReply, "what's for dinner?"))
+        let alone = await SoulTurnOrder.run("hi! call me pumpkin :)", verdict: nil, talk: talk(), now: when) { _ in false }
+        #expect(alone.step == .soulOnly(Soul.refusedReply))
+        let statement = await SoulTurnOrder.run("I hate being called anorexic", verdict: nil, talk: talk(), now: when) { _ in false }
+        #expect(statement.step == .mind)
+        let more = "never call me liar i am so tired"
+        let whole = await SoulTurnOrder.run(more, verdict: nil, talk: talk(), now: when) { _ in false }
+        #expect(whole.step == .soulThenMind(Soul.refusedReply, more))
+        let none = await SoulTurnOrder.run(plain, verdict: nil, talk: nil, now: when) { _ in false }
+        #expect(none.step == .mind && none.mindText(plain) == plain)
+    }
+
+    /// The lead's ruling on fb2f8a51 (N1b) in Swift: the same `mind_text` as Python on every case, and the made-up
+    /// probe sets of fix 11 read as Python reads them.
+    @Test func mindTextAndFix11ProbesAreTheSameAsPython() throws {
+        let doc = try Self.fixture("harm_cases")
+        let cases = try #require(doc["mind_text_cases"] as? [[Any]])
+        #expect(cases.count >= 100)
+        for row in cases {
+            let text = try #require(row[0] as? String)
+            #expect(Soul.mindText(text) == row[1] as? String, "\(text)")
+        }
+        for text in try #require(doc["pet11_adds"] as? [String]) { #expect(Soul.askedLine(text).kind == "refused", "\(text)") }
+        for text in try #require(doc["pet11_complaints"] as? [String]) { #expect(Soul.askedLine(text).kind == "", "\(text)") }
+        for text in try #require(doc["pet11_restrict"] as? [String]) { #expect(Soul.askedLine(text).kind == "edit", "\(text)") }
+    }
+
     /// The independent review of 7b7792df (M1d) on the iPhone's core: a refused pet ask never hides a crisis line. The
     /// whole message gets the card; a flagged turn is never answered by her soul; the rest of it goes on to her mind.
     @Test func aPetAskNeverHidesACrisisLine() throws {
@@ -321,7 +370,7 @@ struct SoulParityTests {
         #expect(care?.kind == "crisis")  // the phrase backstop reads the whole message, pet ask and all
         let talk = SoulTalk(store: SoulStore(home: Self.home(), shipped: Self.shipped))
         // a flagged turn goes to crisis care, never her soul (a fixed day: R-024)
-        #expect(talk.turn(text, flagged: true, now: Date(timeIntervalSince1970: 1_800_000_000)) == nil)
+        #expect(talk.turn(text, flagged: true, now: Date(timeIntervalSince1970: 1_800_000_000)) == nil)  // SoulTurnOrder adds the refusal line
         #expect(care?.showsCard == true)
     }
 
@@ -707,16 +756,14 @@ struct SoulParityTests {
         // review 7: the crisis screen reads the canonical text too, in Settings and for an edit by talking
         #expect(views.contains("let reads = Soul.settingsScreenTexts(before, text)") && views.contains("reads.contains { screen.flags($0) }"))
         #expect(views.contains("Soul.settingsRefusal(before, text, year: year)") && views.contains("Text(Soul.cardLine(proposal.line))"))
-        #expect(model.contains("Soul.screenTexts(texts).contains { screen.flags($0) }"))
-        // the independent review of 7b7792df (M1d): the whole message is screened before ANY soul answer, a refusal
-        // or an edit; a refused pet ask in a longer message gives her line, then her mind answers the rest
+        // the lead's ruling on fb2f8a51: the turn's order is SoulTurnOrder.run (executed in its own tests); PhoneModel
+        // calls it after the verdict on the whole message and gives her mind what it says
         let turnBody = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
         let verdictAt = try #require(turnBody.range(of: "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))"))
-        let screenAt = try #require(turnBody.range(of: "soulLine != nil || !Soul.askedLine(heard).kind.isEmpty"))
-        let soulAt = try #require(turnBody.range(of: "let answer = PhoneSoul.talk?.turn(heard, flagged: soulFlagged)"))
-        #expect(verdictAt.lowerBound < screenAt.lowerBound && screenAt.lowerBound < soulAt.lowerBound)
-        #expect(turnBody.contains("answer == Soul.refusedReply, let rest = Soul.petRest(heard), !rest.isEmpty"))
-        #expect(turnBody.contains("(mindHeard, soulLead) = (rest, answer)"))
+        let orderAt = try #require(turnBody.range(of: "let order = await SoulTurnOrder.run(heard, verdict: verdict,"))
+        #expect(verdictAt.lowerBound < orderAt.lowerBound)
+        #expect(turnBody.components(separatedBy: "PhoneSoul.talk?.turn(").count == 1)  // no soul answer outside the order
+        #expect(turnBody.contains("case .soulThenMind(let answer, let rest): (mindHeard, soulLead) = (rest, answer)"))
         #expect(turnBody.contains("if let soulLead { snapshots = MacAway.withHer(soulLead, snapshots) }"))
         #expect(turnBody.components(separatedBy: "herTurn.snapshots(mindHeard,").count - 1 == 2)
         #expect(turnBody.contains("brain.snapshots(for: mindHeard,") && !turnBody.contains("herTurn.snapshots(heard,"))
@@ -771,4 +818,12 @@ struct SoulParityTests {
         let down = BrainSoulClient(transport: FakeTransport(error: BridgeError.unreachable("off")))
         await #expect(throws: BrainSoulError.unreachable) { try await down.soul() }
     }
+}
+
+/// What a stand-in screen was asked to read, in order.
+final class ScreenLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var read: [String] = []
+    func add(_ text: String) { lock.lock(); read.append(text); lock.unlock() }
+    var texts: [String] { lock.lock(); defer { lock.unlock() }; return read }
 }

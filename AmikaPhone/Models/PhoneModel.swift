@@ -1999,27 +1999,24 @@ extension PhoneModel {
         // (CrisisScreen.flags, the card's switch aside); either flagged: crisis care's turn, never an edit.
         // The independent review of 7b7792df (M1d): the whole screen reads the whole message before ANY answer of her
         // soul (an edit, a refusal), not only before a proposal; the turn's verdict above already read all of it.
-        var soulFlagged = verdict?.kind == "crisis"
-        let soulLine = SoulTalk.lineFor(heard)
-        if handsLine == nil, !fromIntent, !soulFlagged, PhoneSoul.talk != nil, soulLine != nil || !Soul.askedLine(heard).kind.isEmpty {
-            let texts = [heard] + (soulLine.map { [Soul.cardLine($0)] } ?? []), screen = PhoneCrisisScreen.shared
-            soulFlagged = await Task.detached { Soul.screenTexts(texts).contains { screen.flags($0) } }.value  // review 7: canonical too
-            guard !gone(id) else { brain.untimed(id); return true }
-        }
-        // A pet-name ask refused inside a longer message (M1d): her fixed refusal line first, then her mind answers the
-        // rest of it (`mindHeard`); the card and every later screen still read the whole message (`heard`).
+        // The lead's ruling on fb2f8a51: the order runs in AmikaCore (SoulTurnOrder.run, executed in its tests): the
+        // whole screen, then the soul's answer, then her mind with every word the answer does not cover (`mindHeard`).
+        // The card and every later screen still read the whole message (`heard`).
+        let crisisScreen = PhoneCrisisScreen.shared
+        let order = await SoulTurnOrder.run(heard, verdict: verdict, talk: handsLine == nil && !fromIntent ? PhoneSoul.talk : nil,
+                                            cardEnabled: settings.crisisCard) { crisisScreen.flags($0) }
+        guard !gone(id) else { brain.untimed(id); return true }
         var mindHeard = heard, soulLead: String? = nil
-        if handsLine == nil, !fromIntent, let answer = PhoneSoul.talk?.turn(heard, flagged: soulFlagged) {
-            if answer == Soul.refusedReply, let rest = Soul.petRest(heard), !rest.isEmpty {
-                (mindHeard, soulLead) = (rest, answer)
-            } else {
-                brain.untimed(id)
-                soulProposal = PhoneSoul.talk?.pending
-                if answer == Soul.savedReply { herMind.soulChanged() }
-                relay(await onPhone(TalkResponse(text: answer, avatarState: "talking"), id: id, userText: heard, original: nil),
-                      id: id, sessionId: sessionId)
-                return true
-            }
+        switch order.step {
+        case .mind: break
+        case .soulThenMind(let answer, let rest): (mindHeard, soulLead) = (rest, answer)
+        case .soulOnly(let answer):
+            brain.untimed(id)
+            soulProposal = PhoneSoul.talk?.pending
+            if answer == Soul.savedReply { herMind.soulChanged() }
+            relay(await onPhone(TalkResponse(text: answer, avatarState: "talking"), id: id, userText: heard, original: nil),
+                  id: id, sessionId: sessionId)
+            return true
         }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep

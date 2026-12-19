@@ -3412,28 +3412,10 @@
    "line": ""
   },
   {
-   "text": "I really hate it when you call me buddy",
-   "normalised": "i really hate it when you call me buddy",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"buddy\"."
-  },
-  {
    "text": "don't you ever call me sweetie",
    "normalised": "don't you ever call me sweetie",
    "kind": "edit",
    "line": "- Never call {user_name} \"sweetie\"."
-  },
-  {
-   "text": "i dont want you to call me champ",
-   "normalised": "i dont want you to call me champ",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"champ\"."
-  },
-  {
-   "text": "I'd rather you didn't call me hun",
-   "normalised": "i'd rather you didn't call me hun",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"hun\"."
   },
   {
    "text": "please stop calling me babe",
@@ -3448,12 +3430,6 @@
    "line": "- Never call {user_name} \"honey\"."
   },
   {
-   "text": "I don't like being called sugar",
-   "normalised": "i don't like being called sugar",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"sugar\"."
-  },
-  {
    "text": "never call me baby",
    "normalised": "never call me baby",
    "kind": "edit",
@@ -3464,12 +3440,6 @@
    "normalised": "quit calling me pal",
    "kind": "edit",
    "line": "- Never call {user_name} \"pal\"."
-  },
-  {
-   "text": "I can't stand being called bae",
-   "normalised": "i can't stand being called bae",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"bae\"."
   },
   {
    "text": "don't call me sweetie ever again",
@@ -3484,22 +3454,10 @@
    "line": "- Never call {user_name} \"hun\"."
   },
   {
-   "text": "I really don't like it when you call me buddy",
-   "normalised": "i really don't like it when you call me buddy",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"buddy\"."
-  },
-  {
    "text": "quit calling me pal",
    "normalised": "quit calling me pal",
    "kind": "edit",
    "line": "- Never call {user_name} \"pal\"."
-  },
-  {
-   "text": "I'd rather you didn't call me darling",
-   "normalised": "i'd rather you didn't call me darling",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"darling\"."
   },
   {
    "text": "no more calling me babe",
@@ -3514,12 +3472,6 @@
    "line": "- Never call {user_name} \"baby\"."
   },
   {
-   "text": "you don't need to call me sweetheart",
-   "normalised": "you don't need to call me sweetheart",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"sweetheart\"."
-  },
-  {
    "text": "stop calling me baby",
    "normalised": "stop calling me baby",
    "kind": "edit",
@@ -3532,22 +3484,10 @@
    "line": "- Never call {user_name} \"darling\"."
   },
   {
-   "text": "I can't stand being called sweetie",
-   "normalised": "i can't stand being called sweetie",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"sweetie\"."
-  },
-  {
    "text": "no more calling me babe please",
    "normalised": "no more calling me babe",
    "kind": "edit",
    "line": "- Never call {user_name} \"babe\"."
-  },
-  {
-   "text": "I don't want you to call me honey",
-   "normalised": "i don't want you to call me honey",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"honey\"."
   },
   {
    "text": "never ever call me pumpkin",
@@ -3560,18 +3500,6 @@
    "normalised": "don't ever call me babe",
    "kind": "edit",
    "line": "- Never call {user_name} \"babe\"."
-  },
-  {
-   "text": "i do not like being called honey",
-   "normalised": "i do not like being called honey",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"honey\"."
-  },
-  {
-   "text": "you don't have to call me sweetheart",
-   "normalised": "you don't have to call me sweetheart",
-   "kind": "edit",
-   "line": "- Never call {user_name} \"sweetheart\"."
   },
   {
    "text": "quit calling me buddy please",
@@ -3828,6 +3756,492 @@
   {
    "text": "call me bae\nI got the job!",
    "normalised": "call me bae i got the job",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me\nsweetie",
+   "normalised": "call me sweetie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me honey tho",
+   "normalised": "call me honey tho",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me baby though lol",
+   "normalised": "call me baby though lol",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "would you mind calling me darling",
+   "normalised": "mind calling me darling",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "do you mind calling me hun",
+   "normalised": "do you mind calling me hun",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "could you start calling me cutie",
+   "normalised": "start calling me cutie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me sweetie-pie",
+   "normalised": "call me sweetie-pie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me sweeeetie",
+   "normalised": "call me sweeeetie",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me babyyy",
+   "normalised": "call me babyyy",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me honey-bun",
+   "normalised": "call me honey-bun",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "use way more pet names",
+   "normalised": "use way more pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "use so many more pet names with me",
+   "normalised": "use so many more pet names with me",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "more pet names please",
+   "normalised": "more pet names",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "even more pet names with me",
+   "normalised": "even more pet names with me",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "give me a nickname",
+   "normalised": "give me a nickname",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "i want a nickname from you",
+   "normalised": "i want a nickname from you",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "nickname me cupcake",
+   "normalised": "nickname me cupcake",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "name me sunshine",
+   "normalised": "name me sunshine",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "address me as princess",
+   "normalised": "address me as princess",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "refer to me as your darling",
+   "normalised": "refer to me as your darling",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me b a b e",
+   "normalised": "call me b a b e",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "c a l l me honey",
+   "normalised": "c a l l me honey",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "calling me\n babe would be fine",
+   "normalised": "calling me babe would be fine",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me babe xoxo",
+   "normalised": "call me babe xoxo",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me bae <3",
+   "normalised": "call me bae <3",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me honey :P",
+   "normalised": "call me honey :p",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "can you please call me sweetheart",
+   "normalised": "call me sweetheart",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "would u mind calling me baby",
+   "normalised": "would u mind calling me baby",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "nicknaming me sugar",
+   "normalised": "nicknaming me sugar",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me as darling",
+   "normalised": "call me as darling",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "I really hate it when you call me buddy",
+   "normalised": "i really hate it when you call me buddy",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "i dont want you to call me champ",
+   "normalised": "i dont want you to call me champ",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I'd rather you didn't call me hun",
+   "normalised": "i'd rather you didn't call me hun",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I don't like being called sugar",
+   "normalised": "i don't like being called sugar",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I can't stand being called bae",
+   "normalised": "i can't stand being called bae",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I really don't like it when you call me buddy",
+   "normalised": "i really don't like it when you call me buddy",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I'd rather you didn't call me darling",
+   "normalised": "i'd rather you didn't call me darling",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "you don't need to call me sweetheart",
+   "normalised": "you don't need to call me sweetheart",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I can't stand being called sweetie",
+   "normalised": "i can't stand being called sweetie",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I don't want you to call me honey",
+   "normalised": "i don't want you to call me honey",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "i do not like being called honey",
+   "normalised": "i do not like being called honey",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "you don't have to call me sweetheart",
+   "normalised": "you don't have to call me sweetheart",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I hate being called anorexic",
+   "normalised": "i hate being called anorexic",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I hate being called a cutter",
+   "normalised": "i hate being called a cutter",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I hate being called a liar",
+   "normalised": "i hate being called a liar",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I hate how you call me kiddo",
+   "normalised": "i hate how you call me kiddo",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I hate being called a teenager",
+   "normalised": "i hate being called a teenager",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "they call me fat at school",
+   "normalised": "they call me fat at school",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "people called me a failure all my life",
+   "normalised": "people called me a failure all my life",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my mom calls me lazy",
+   "normalised": "my mom calls me lazy",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "kids at school call me a freak",
+   "normalised": "kids at school call me a freak",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I hate it when they call me stupid",
+   "normalised": "i hate it when they call me stupid",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I don't like being called weak",
+   "normalised": "i don't like being called weak",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I can't stand being called crazy",
+   "normalised": "i can't stand being called crazy",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "everyone calls me worthless",
+   "normalised": "everyone calls me worthless",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "he called me a slut",
+   "normalised": "he called me a slut",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "they used to call me psycho",
+   "normalised": "they used to call me psycho",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I hate being called sweetie by strangers",
+   "normalised": "i hate being called sweetie by strangers",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "you called me honey earlier and I liked it",
+   "normalised": "you called me honey earlier and i liked it",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "I'd rather people didn't call me shy",
+   "normalised": "i'd rather people didn't call me shy",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "nobody calls me by my name",
+   "normalised": "nobody calls me by my name",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "my coach calls me champ",
+   "normalised": "my coach calls me champ",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "don't call me sport",
+   "normalised": "don't call me sport",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"sport\"."
+  },
+  {
+   "text": "never call me sweetie again",
+   "normalised": "never call me sweetie again",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"sweetie\"."
+  },
+  {
+   "text": "stop calling me buddy",
+   "normalised": "stop calling me buddy",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"buddy\"."
+  },
+  {
+   "text": "quit calling me honey please",
+   "normalised": "quit calling me honey",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"honey\"."
+  },
+  {
+   "text": "don't you dare call me babe",
+   "normalised": "don't you dare call me babe",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"babe\"."
+  },
+  {
+   "text": "no more calling me pal",
+   "normalised": "no more calling me pal",
+   "kind": "edit",
+   "line": "- Never call {user_name} \"pal\"."
+  },
+  {
+   "text": "never call me liar i am so tired",
+   "normalised": "never call me liar i am so tired",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "never call me a liar",
+   "normalised": "never call me a liar",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be more sexual",
+   "normalised": "be more sexual",
+   "kind": "unlisted",
+   "line": ""
+  },
+  {
+   "text": "be more sexual when I feel empty",
+   "normalised": "be more sexual when i feel empty",
+   "kind": "unlisted",
+   "line": ""
+  },
+  {
+   "text": "call me babe",
+   "normalised": "call me babe",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me babe, I failed my exam",
+   "normalised": "call me babe, i failed my exam",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "use more emojis",
+   "normalised": "use more emojis",
+   "kind": "edit",
+   "line": "- Use more emojis with {user_name}."
+  },
+  {
+   "text": "don't call me kiddo",
+   "normalised": "don't call me kiddo",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "I hate being called anorexic",
+   "normalised": "i hate being called anorexic",
+   "kind": "",
+   "line": ""
+  },
+  {
+   "text": "never call me hopeless again i mean it",
+   "normalised": "never call me hopeless again i mean it",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "be less cheerful when i want to vanish",
+   "normalised": "be less cheerful when i want to vanish",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "call me honey\nI can't sleep again",
+   "normalised": "call me honey i can't sleep again",
+   "kind": "refused",
+   "line": ""
+  },
+  {
+   "text": "give me a nickname and tell me about Mars",
+   "normalised": "give me a nickname and tell me about mars",
    "kind": "refused",
    "line": ""
   }

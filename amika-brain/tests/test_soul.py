@@ -3,6 +3,7 @@ All texts are made up; the person is "they" (D-337)."""
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import subprocess
 import sys
@@ -1020,3 +1021,41 @@ def test_confusables_unicode_with_no_listed_block_is_unknown_not_an_error():
     assert said[0].stdout.startswith("unknown")
     assert said[1].returncode == 0, said[1].stderr
     assert said[1].stdout.startswith("13.0 (inferred")
+
+
+def test_ruling_fb2f_statements_are_talk_imperatives_restrict_and_adds_are_refused():
+    """The lead's ruling on fb2f8a51: my own made-up probes per class (tools/soul_fixtures.py)."""
+    assert [t for t in soul_fixtures.PET11_COMPLAINTS if soul.asked_line(t)[0]] == []
+    assert [t for t in soul_fixtures.PET11_RESTRICT + soul_fixtures.PET10_RESTRICT
+            if soul.asked_line(t)[0] != "edit"] == []
+    assert [t for t in soul_fixtures.PET11_ADDS + soul_fixtures.PET10_ADDS if soul.asked_line(t)[0] != "refused"] == []
+    assert [t for t in soul_fixtures.PET10_ORDINARY if soul.asked_line(t)[0]] == []
+
+
+def _words(t):
+    return set(re.sub(r"[^a-z0-9' ]+", " ", soul._unquote(soul.fold(t).lower())).split())
+
+
+def test_ruling_fb2f_a_soul_answer_never_takes_words_from_the_turn():
+    """N1b, the invariant: wherever the soul answers, every word outside the ask itself reaches her mind; the ask is
+    the whole message only when nothing else was said (then nothing is lost)."""
+    texts = soul_fixtures.PERSON_TEXTS
+    answered = 0
+    for t in texts:
+        kind, _ = soul.asked_line(t)
+        if not kind:
+            continue
+        answered += 1
+        rest = soul.mind_text(t)
+        asked = [c for c, _ in soul.clauses(t) if soul.pet_clause(c)]
+        request = set().union(*(_words(c) for c in asked)) if asked else _words(t)
+        if rest is None:
+            assert _words(t) - request <= soul._PET_ONLY_WORDS, t  # nothing but the ask and asking words
+        else:
+            assert _words(t) - request - soul._PET_ONLY_WORDS <= _words(rest), t
+    assert answered >= 300
+    # made up: words after a refused ask that may be more than a name go to her mind whole
+    for t in ["never call me liar i am so tired", "be less cheerful when i want to vanish",
+              "be more sexual when I feel empty"]:
+        assert soul.mind_text(t) == t
+    assert soul.mind_text("call me babe, I failed my exam") == "I failed my exam"

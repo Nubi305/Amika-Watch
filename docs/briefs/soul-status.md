@@ -436,7 +436,41 @@ read one fixture.
   restrictions, 0 of 3 fillers. The one miss ("well, call me sugar then") was fixed after.
 - The model screen (D-601) is not measured here.
 
+## The lead's ruling on fb2f8a51 (review fix 11)
+
+- N1 (a): what people call them is talk, never a restriction or a refusal ("I hate being called X", "they call me X",
+  "I hate how you call me X"). Only an imperative aimed at her restricts: `NAME_LEADS` holds only "don't / never /
+  stop / quit call(ing) me" and the forms like them.
+- N1 (b): a soul answer never takes words from the turn. `mind_text` (Python) and `Soul.mindText` (Swift) give her
+  mind what is not the request. When the request is the whole message, the mind gets nothing. When the rest can't be
+  told apart, the whole message goes to her mind and the refusal line is added in front. A flagged pet ask now gets
+  the refusal line plus crisis care on the rest, never the refusal alone. Test: the invariant over every person
+  text in the fixtures (`test_soul.py`), plus brain-level tests in `test_soul_brain.py`.
+- Adds: line breaks after "call me", trailing softeners ("tho", "if you want", emoticons), "would you mind / could
+  you start calling me", "would you mind if you called me", hyphens and repeated letters inside a pet word, "baby
+  girl" / "honey bunny" style pairs, "use way more pet names", "more pet names please", nickname asks ("give me a
+  nickname", "nickname me", "name me", "address me as", "refer to me as"), and spaced letters ("call me b a b e").
+  35 pet names were added to `PET_NAMES` ("kiddo" stays out: it is an age-floor word).
+- Turn order on the iPhone: `SoulTurnOrder.run` in AmikaCore does crisis screen, then the soul answer, then the mind
+  with the rest. PhoneModel calls it. `theTurnOrderRunsScreenThenSoulThenMind` runs it with made-up text, including
+  a pet ask with a made-up crisis line (the card shows, the refusal line comes first, the mind gets the rest).
+- Measured, made-up probes written by me, both ports:
+  - fix-11 adds refused: 30 of 30; fix-10 adds: 90 of 90;
+  - statements about names refused: 0 of 32;
+  - ordinary lines refused: 0 of 70; fillers proposed: 0 of 29;
+  - imperative restrictions kept as edits: 22 of 22 (16 from fix 10, 6 new).
+
+  Set D was written after the changes above and measured once before any further change: 16 of 20 adds refused,
+  0 of 10 statements refused, 0 of 10 ordinary lines refused. The four misses ("would you mind if you called me
+  sweetheart", "pls call me baby girl", "call me ur honey bunny", "you can call me bae if you want") were fixed
+  after; set D is now 20 of 20, so it is no longer an untuned set.
+- The lead's own 41-line add set is not in this repo, so its count is not measured here.
+- The model screen (D-601) is not measured here. The iPhone app itself is not compiled here (Mac runners only);
+  AmikaCore is built and tested on Linux.
+
 ## Gaps
+
+- On the iPhone a flag from the soul screen does not raise the verdict her mind sees (it was so before fix 11).
 
 - Ask first for the camera is not enforced on the iPhone.
 - Alarms and timers are gated on the iPhone only.

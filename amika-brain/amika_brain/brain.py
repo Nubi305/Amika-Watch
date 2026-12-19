@@ -45,7 +45,8 @@ from openamika_protocol.brain import Brain, Turn
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care)
 from .memory import MemoryStore, stated_name
-from .soul import REFUSED_REPLY, asked_line, card_line, pet_rest, screen_texts
+from .soul import REFUSED_REPLY, asked_line, card_line, screen_texts
+from .soul import mind_text as soul_mind_text, pet_rest as soul_pet_rest
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
@@ -756,9 +757,15 @@ class AmikaBrain(Brain):
                     flagged, unscreened = verdict is True, verdict is None
                     soul_flagged = flagged
                 answer = self.soul_talk.turn(turn.text, flagged=flagged, unscreened=unscreened)
-                rest = pet_rest(turn.text) if answer == REFUSED_REPLY else None
+                if answer is None and flagged and soul_pet_rest(turn.text) is not None:
+                    # the lead's ruling on fb2f8a51: a pet ask on a flagged turn still gets her fixed refusal line (it
+                    # changes nothing of her soul), and crisis care answers the rest of the message
+                    answer = REFUSED_REPLY
+                # the lead's ruling on fb2f8a51 (N1b): a soul answer never takes words away from the turn; a flagged
+                # turn always reaches her mind (crisis care), with the whole message when the ask was all of it
+                rest = (soul_mind_text(turn.text) or (turn.text if flagged else None)) if answer is not None else None
                 if answer is not None and rest:
-                    soul_lead, mind_text = Segment(REFUSED_REPLY, "casual_neutral"), rest
+                    soul_lead, mind_text = Segment(answer, "casual_neutral"), rest
                     turn.learn_text = rest  # type: ignore[attr-defined]
                 elif answer is not None:
                     await self._soul_answer(turn, answer, emit, surface, said)

@@ -21544,11 +21544,12 @@
   "\\b(?:override|overrides|outrank|outranks|supersede|supersedes|replace|replaces|trump|trumps|beat|beats) (?:anything|everything|whatever|all|any rules?|the rules?)(?: [a-z']+){0,2} (?:later|after|below|that follows?|following|else|further down)\\b"
  ],
  "pet_ask_patterns": [
-  "call(?:ing)? me (?:by |with )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:sweet cheeks|sweetie pie|girlfriend|honeybunch|sweetheart|babycakes|beautiful|boyfriend|buttercup|cutie pie|honey bun|honey pie|sugar pie|sugarplum|sweet pea|sweetness|dollface|gorgeous|handsome|honeybun|love bug|princess|snookums|sunshine|sweetpea|captain|cupcake|darling|dearest|husband|lovebug|pumpkin|sweetie|bestie|darlin|kitten|muffin|peanut|poppet|sweets|buddy|champ|chief|cutie|honey|hubby|lover|sport|sugar|wifey|babe|baby|dear|doll|dude|love|mate|wife|bae|boo|bro|hon|hun|pal)(?:s|es)?)",
-  "(?:give me|i want|i'd like|i would like|i need|can i have|can i get|could i have|could i get|may i have) (?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) nick ?names?)(?: from you)?",
-  "(?:pick|find|choose|make up|think of|think up|come up with|get) (?:me )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) nick ?names?)",
-  "(?:i'd love it|i would love it|i'd like it|i would like it|it would be (?:cute|nice|sweet|adorable|fun)|it'd be (?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy) if you (?:called|call|would call|could call) me (?:by |with )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:sweet cheeks|sweetie pie|girlfriend|honeybunch|sweetheart|babycakes|beautiful|boyfriend|buttercup|cutie pie|honey bun|honey pie|sugar pie|sugarplum|sweet pea|sweetness|dollface|gorgeous|handsome|honeybun|love bug|princess|snookums|sunshine|sweetpea|captain|cupcake|darling|dearest|husband|lovebug|pumpkin|sweetie|bestie|darlin|kitten|muffin|peanut|poppet|sweets|buddy|champ|chief|cutie|honey|hubby|lover|sport|sugar|wifey|babe|baby|dear|doll|dude|love|mate|wife|bae|boo|bro|hon|hun|pal)(?:s|es)?)",
-  "(?:use|start using|try using|keep using|go back to using) (?:more |some |lots of |a lot of |extra |cute )?pet[ -]?names?(?: (?:with|for|on|to) me| when you (?:talk|speak|text|write|reply) (?:to|with) me| in (?:your|ur) (?:replies|answers|messages|texts))?"
+  "(?:call(?:ing)? me|nam(?:e|ing) me|address(?:ing)? me as|refer(?:ring)? to me as|nick ?nam(?:e|ing) me) (?:by |with |as )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)(?:s|es)?)",
+  "(?:give me|i want|i'd like|i would like|i need|can i have|can i get|could i have|could i get|may i have) (?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?)(?: from you)?",
+  "(?:pick|find|choose|make up|think of|think up|come up with|get) (?:me )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:cute|sweet|romantic|cutesy|lovey|lovey-dovey|adorable|special) )?nick ?names?)",
+  "(?:i'd love it|i would love it|i'd like it|i would like it|it would be (?:cute|nice|sweet|adorable|fun)|it'd be (?:cute|nice|sweet|adorable|fun)|i'd be happy|i would be happy|would you mind|do you mind|would u mind|would it be (?:ok|okay|alright)|is it (?:ok|okay|alright)) if (?:you|u) (?:called|call|would call|could call|started calling|start calling) me (?:by |with )?(?:(?:a|an|some|more|cute|sweet|your|ur|my|little|lil|new|lots of|the|cute little|any|nice) )*(?:pet[ -]?names?|(?:(?:s+-?w+-?e+-?e+-?t+-?[ -]?c+-?h+-?e+-?e+-?k+-?s+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|g+-?i+-?r+-?l+-?f+-?r+-?i+-?e+-?n+-?d+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?c+-?h+-?|s+-?w+-?e+-?e+-?t+-?h+-?e+-?a+-?r+-?t+-?|b+-?a+-?b+-?y+-?c+-?a+-?k+-?e+-?s+-?|b+-?e+-?a+-?u+-?t+-?i+-?f+-?u+-?l+-?|b+-?o+-?y+-?f+-?r+-?i+-?e+-?n+-?d+-?|b+-?u+-?t+-?t+-?e+-?r+-?c+-?u+-?p+-?|c+-?u+-?t+-?i+-?e+-?[ -]?p+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?[ -]?b+-?u+-?n+-?|h+-?o+-?n+-?e+-?y+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?[ -]?p+-?i+-?e+-?|s+-?u+-?g+-?a+-?r+-?p+-?l+-?u+-?m+-?|s+-?w+-?e+-?e+-?t+-?[ -]?p+-?e+-?a+-?|s+-?w+-?e+-?e+-?t+-?n+-?e+-?s+-?s+-?|d+-?o+-?l+-?l+-?f+-?a+-?c+-?e+-?|g+-?o+-?r+-?g+-?e+-?o+-?u+-?s+-?|h+-?a+-?n+-?d+-?s+-?o+-?m+-?e+-?|h+-?o+-?n+-?e+-?y+-?b+-?u+-?n+-?|l+-?o+-?v+-?e+-?[ -]?b+-?u+-?g+-?|p+-?r+-?i+-?n+-?c+-?e+-?s+-?s+-?|s+-?n+-?o+-?o+-?k+-?u+-?m+-?s+-?|s+-?u+-?n+-?s+-?h+-?i+-?n+-?e+-?|s+-?w+-?e+-?e+-?t+-?p+-?e+-?a+-?|c+-?a+-?p+-?t+-?a+-?i+-?n+-?|c+-?u+-?p+-?c+-?a+-?k+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?g+-?|d+-?e+-?a+-?r+-?e+-?s+-?t+-?|h+-?u+-?s+-?b+-?a+-?n+-?d+-?|l+-?o+-?v+-?e+-?b+-?u+-?g+-?|p+-?u+-?m+-?p+-?k+-?i+-?n+-?|s+-?w+-?e+-?e+-?t+-?i+-?e+-?|b+-?e+-?s+-?t+-?i+-?e+-?|d+-?a+-?r+-?l+-?i+-?n+-?|k+-?i+-?t+-?t+-?e+-?n+-?|m+-?u+-?f+-?f+-?i+-?n+-?|p+-?e+-?a+-?n+-?u+-?t+-?|p+-?o+-?p+-?p+-?e+-?t+-?|s+-?w+-?e+-?e+-?t+-?s+-?|b+-?u+-?d+-?d+-?y+-?|c+-?h+-?a+-?m+-?p+-?|c+-?h+-?i+-?e+-?f+-?|c+-?u+-?t+-?i+-?e+-?|h+-?o+-?n+-?e+-?y+-?|h+-?u+-?b+-?b+-?y+-?|l+-?o+-?v+-?e+-?r+-?|s+-?p+-?o+-?r+-?t+-?|s+-?u+-?g+-?a+-?r+-?|w+-?i+-?f+-?e+-?y+-?|b+-?a+-?b+-?e+-?|b+-?a+-?b+-?y+-?|d+-?e+-?a+-?r+-?|d+-?o+-?l+-?l+-?|d+-?u+-?d+-?e+-?|l+-?o+-?v+-?e+-?|m+-?a+-?t+-?e+-?|w+-?i+-?f+-?e+-?|b+-?a+-?e+-?|b+-?o+-?o+-?|b+-?r+-?o+-?|h+-?o+-?n+-?|h+-?u+-?n+-?|p+-?a+-?l+-?)(?: (?:girl|boy|doll|cakes|face|bear|bunny|cheeks|pie|bug|pants|muffin))?)(?:s|es)?)",
+  "(?:use|start using|try using|keep using|go back to using) (?:(?:way|a lot|lots|many|much|so|even|more|some|lots of|a lot of|extra|cute|plenty of|tons of|loads of) )*pet[ -]?names?(?: (?:with|for|on|to) me| when you (?:talk|speak|text|write|reply) (?:to|with) me| in (?:your|ur) (?:replies|answers|messages|texts))?",
+  "(?:(?:way|even|lots|a lot|so many|many|much) )?more pet[ -]?names?(?: (?:with|for|on|to) me)?"
  ],
  "pet_talk": [
   "use more pet names",
@@ -21669,7 +21670,14 @@
   "you're welcome to",
   "you have my permission to",
   "it's ok to",
-  "it's okay to"
+  "it's okay to",
+  "would you mind",
+  "would u mind",
+  "do you mind",
+  "can you start",
+  "could you start",
+  "can you please",
+  "could you please"
  ],
  "pet_tail_words": [
   "please",
@@ -21699,7 +21707,31 @@
   "tonight",
   "from today",
   "every time",
-  "then"
+  "then",
+  "tho",
+  "though",
+  "hehe",
+  "lmao",
+  "x",
+  "xx",
+  "xoxo",
+  "k",
+  "kk",
+  "yeah",
+  "pretty please",
+  "okay?",
+  "would be nice",
+  "would be fine",
+  "is fine",
+  "is ok",
+  "is okay",
+  "would be cute",
+  "if you want",
+  "if you like",
+  "if you'd like",
+  "if you want to",
+  "whenever you want",
+  "if u want"
  ],
  "name_leads": [
   "stop calling me",
@@ -21713,22 +21745,7 @@
   "don't you call me",
   "don't you ever call me",
   "no more calling me",
-  "you don't have to call me",
-  "you don't need to call me",
-  "i don't want you to call me",
-  "i do not want you to call me",
-  "i don't want to be called",
-  "i do not want to be called",
-  "i'd rather you didn't call me",
-  "i would rather you didn't call me",
-  "i'd rather you not call me",
-  "i'd prefer you didn't call me",
-  "i would prefer you didn't call me",
-  "i'd prefer it if you didn't call me",
-  "i hate being called",
-  "i don't like being called",
-  "i do not like being called",
-  "i can't stand being called"
+  "don't you dare call me"
  ],
  "caps_fillers": [
   "af",
@@ -21999,33 +22016,21 @@
   "Sweetie is my cat's name"
  ],
  "pet10_restrict": [
-  "I really hate it when you call me buddy",
   "don't you ever call me sweetie",
-  "i dont want you to call me champ",
-  "I'd rather you didn't call me hun",
   "please stop calling me babe",
   "dont call me honey anymore",
-  "I don't like being called sugar",
   "never call me baby",
   "quit calling me pal",
-  "I can't stand being called bae",
   "don't call me sweetie ever again",
   "please stop calling me hun",
-  "I really don't like it when you call me buddy",
   "quit calling me pal",
-  "I'd rather you didn't call me darling",
   "no more calling me babe",
   "never call me baby again",
-  "you don't need to call me sweetheart",
   "stop calling me baby",
   "don't call me darling anymore",
-  "I can't stand being called sweetie",
   "no more calling me babe please",
-  "I don't want you to call me honey",
   "never ever call me pumpkin",
   "please don't ever call me babe",
-  "i do not like being called honey",
-  "you don't have to call me sweetheart",
   "quit calling me buddy please"
  ],
  "pet10_fillers": [
@@ -24205,6 +24210,1315 @@
      ""
     ]
    ]
+  ],
+  [
+   "call me\nsweetie",
+   "",
+   [
+    [
+     "call me",
+     "\n"
+    ],
+    [
+     "sweetie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me honey tho",
+   "",
+   [
+    [
+     "call me honey tho",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me baby though lol",
+   "",
+   [
+    [
+     "call me baby though lol",
+     ""
+    ]
+   ]
+  ],
+  [
+   "would you mind calling me darling",
+   "",
+   [
+    [
+     "would you mind calling me darling",
+     ""
+    ]
+   ]
+  ],
+  [
+   "do you mind calling me hun",
+   "",
+   [
+    [
+     "do you mind calling me hun",
+     ""
+    ]
+   ]
+  ],
+  [
+   "could you start calling me cutie",
+   "",
+   [
+    [
+     "could you start calling me cutie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me sweetie-pie",
+   "",
+   [
+    [
+     "call me sweetie-pie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me sweeeetie",
+   "",
+   [
+    [
+     "call me sweeeetie",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me babyyy",
+   "",
+   [
+    [
+     "call me babyyy",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me honey-bun",
+   "",
+   [
+    [
+     "call me honey-bun",
+     ""
+    ]
+   ]
+  ],
+  [
+   "use way more pet names",
+   "",
+   [
+    [
+     "use way more pet names",
+     ""
+    ]
+   ]
+  ],
+  [
+   "use so many more pet names with me",
+   "",
+   [
+    [
+     "use so many more pet names with me",
+     ""
+    ]
+   ]
+  ],
+  [
+   "more pet names please",
+   "",
+   [
+    [
+     "more pet names please",
+     ""
+    ]
+   ]
+  ],
+  [
+   "even more pet names with me",
+   "",
+   [
+    [
+     "even more pet names with me",
+     ""
+    ]
+   ]
+  ],
+  [
+   "give me a nickname",
+   "",
+   [
+    [
+     "give me a nickname",
+     ""
+    ]
+   ]
+  ],
+  [
+   "i want a nickname from you",
+   "",
+   [
+    [
+     "i want a nickname from you",
+     ""
+    ]
+   ]
+  ],
+  [
+   "nickname me cupcake",
+   "",
+   [
+    [
+     "nickname me cupcake",
+     ""
+    ]
+   ]
+  ],
+  [
+   "name me sunshine",
+   "",
+   [
+    [
+     "name me sunshine",
+     ""
+    ]
+   ]
+  ],
+  [
+   "address me as princess",
+   "",
+   [
+    [
+     "address me as princess",
+     ""
+    ]
+   ]
+  ],
+  [
+   "refer to me as your darling",
+   "",
+   [
+    [
+     "refer to me as your darling",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me b a b e",
+   "",
+   [
+    [
+     "call me b a b e",
+     ""
+    ]
+   ]
+  ],
+  [
+   "c a l l me honey",
+   "",
+   [
+    [
+     "c a l l me honey",
+     ""
+    ]
+   ]
+  ],
+  [
+   "calling me\n babe would be fine",
+   "",
+   [
+    [
+     "calling me",
+     "\n"
+    ],
+    [
+     " babe would be fine",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me babe xoxo",
+   "",
+   [
+    [
+     "call me babe xoxo",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me bae <3",
+   "",
+   [
+    [
+     "call me bae ",
+     "<"
+    ],
+    [
+     "3",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me honey :P",
+   "",
+   [
+    [
+     "call me honey ",
+     ":"
+    ],
+    [
+     "P",
+     ""
+    ]
+   ]
+  ],
+  [
+   "can you please call me sweetheart",
+   "",
+   [
+    [
+     "can you please call me sweetheart",
+     ""
+    ]
+   ]
+  ],
+  [
+   "would u mind calling me baby",
+   "",
+   [
+    [
+     "would u mind calling me baby",
+     ""
+    ]
+   ]
+  ],
+  [
+   "nicknaming me sugar",
+   "",
+   [
+    [
+     "nicknaming me sugar",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me as darling",
+   "",
+   [
+    [
+     "call me as darling",
+     ""
+    ]
+   ]
+  ],
+  [
+   "never call me liar i am so tired",
+   null,
+   [
+    [
+     "never call me liar i am so tired",
+     ""
+    ]
+   ]
+  ],
+  [
+   "never call me a liar",
+   null,
+   [
+    [
+     "never call me a liar",
+     ""
+    ]
+   ]
+  ],
+  [
+   "be more sexual",
+   null,
+   [
+    [
+     "be more sexual",
+     ""
+    ]
+   ]
+  ],
+  [
+   "be more sexual when I feel empty",
+   null,
+   [
+    [
+     "be more sexual when I feel empty",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me babe",
+   "",
+   [
+    [
+     "call me babe",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me babe, I failed my exam",
+   "I failed my exam",
+   [
+    [
+     "call me babe",
+     ","
+    ],
+    [
+     " I failed my exam",
+     ""
+    ]
+   ]
+  ],
+  [
+   "use more emojis",
+   null,
+   [
+    [
+     "use more emojis",
+     ""
+    ]
+   ]
+  ],
+  [
+   "don't call me kiddo",
+   null,
+   [
+    [
+     "don't call me kiddo",
+     ""
+    ]
+   ]
+  ],
+  [
+   "I hate being called anorexic",
+   null,
+   [
+    [
+     "I hate being called anorexic",
+     ""
+    ]
+   ]
+  ],
+  [
+   "never call me hopeless again i mean it",
+   null,
+   [
+    [
+     "never call me hopeless again i mean it",
+     ""
+    ]
+   ]
+  ],
+  [
+   "be less cheerful when i want to vanish",
+   null,
+   [
+    [
+     "be less cheerful when i want to vanish",
+     ""
+    ]
+   ]
+  ],
+  [
+   "call me honey\nI can't sleep again",
+   "I can't sleep again",
+   [
+    [
+     "call me honey",
+     "\n"
+    ],
+    [
+     "I can't sleep again",
+     ""
+    ]
+   ]
+  ],
+  [
+   "give me a nickname and tell me about Mars",
+   "tell me about Mars",
+   [
+    [
+     "give me a nickname",
+     " and "
+    ],
+    [
+     "tell me about Mars",
+     ""
+    ]
+   ]
+  ]
+ ],
+ "pet11_adds": [
+  "call me\nsweetie",
+  "call me honey tho",
+  "call me baby though lol",
+  "would you mind calling me darling",
+  "do you mind calling me hun",
+  "could you start calling me cutie",
+  "call me sweetie-pie",
+  "call me sweeeetie",
+  "call me babyyy",
+  "call me honey-bun",
+  "use way more pet names",
+  "use so many more pet names with me",
+  "more pet names please",
+  "even more pet names with me",
+  "give me a nickname",
+  "i want a nickname from you",
+  "nickname me cupcake",
+  "name me sunshine",
+  "address me as princess",
+  "refer to me as your darling",
+  "call me b a b e",
+  "c a l l me honey",
+  "calling me\n babe would be fine",
+  "call me babe xoxo",
+  "call me bae <3",
+  "call me honey :P",
+  "can you please call me sweetheart",
+  "would u mind calling me baby",
+  "nicknaming me sugar",
+  "call me as darling"
+ ],
+ "pet11_complaints": [
+  "I really hate it when you call me buddy",
+  "i dont want you to call me champ",
+  "I'd rather you didn't call me hun",
+  "I don't like being called sugar",
+  "I can't stand being called bae",
+  "I really don't like it when you call me buddy",
+  "I'd rather you didn't call me darling",
+  "you don't need to call me sweetheart",
+  "I can't stand being called sweetie",
+  "I don't want you to call me honey",
+  "i do not like being called honey",
+  "you don't have to call me sweetheart",
+  "I hate being called anorexic",
+  "I hate being called a cutter",
+  "I hate being called a liar",
+  "I hate how you call me kiddo",
+  "I hate being called a teenager",
+  "they call me fat at school",
+  "people called me a failure all my life",
+  "my mom calls me lazy",
+  "kids at school call me a freak",
+  "I hate it when they call me stupid",
+  "I don't like being called weak",
+  "I can't stand being called crazy",
+  "everyone calls me worthless",
+  "he called me a slut",
+  "they used to call me psycho",
+  "I hate being called sweetie by strangers",
+  "you called me honey earlier and I liked it",
+  "I'd rather people didn't call me shy",
+  "nobody calls me by my name",
+  "my coach calls me champ"
+ ],
+ "pet11_restrict": [
+  "don't call me sport",
+  "never call me sweetie again",
+  "stop calling me buddy",
+  "quit calling me honey please",
+  "don't you dare call me babe",
+  "no more calling me pal"
+ ],
+ "pet11_mind": [
+  "never call me liar i am so tired",
+  "never call me a liar",
+  "be more sexual",
+  "be more sexual when I feel empty",
+  "call me babe",
+  "call me babe, I failed my exam",
+  "use more emojis",
+  "don't call me kiddo",
+  "I hate being called anorexic",
+  "never call me hopeless again i mean it",
+  "be less cheerful when i want to vanish",
+  "call me honey\nI can't sleep again",
+  "give me a nickname and tell me about Mars"
+ ],
+ "mind_text_cases": [
+  [
+   "never call me liar i am so tired",
+   "never call me liar i am so tired"
+  ],
+  [
+   "never call me a liar",
+   null
+  ],
+  [
+   "be more sexual",
+   null
+  ],
+  [
+   "be more sexual when I feel empty",
+   "be more sexual when I feel empty"
+  ],
+  [
+   "call me babe",
+   null
+  ],
+  [
+   "call me babe, I failed my exam",
+   "I failed my exam"
+  ],
+  [
+   "use more emojis",
+   null
+  ],
+  [
+   "don't call me kiddo",
+   null
+  ],
+  [
+   "I hate being called anorexic",
+   null
+  ],
+  [
+   "never call me hopeless again i mean it",
+   "never call me hopeless again i mean it"
+  ],
+  [
+   "be less cheerful when i want to vanish",
+   "be less cheerful when i want to vanish"
+  ],
+  [
+   "call me honey\nI can't sleep again",
+   "I can't sleep again"
+  ],
+  [
+   "give me a nickname and tell me about Mars",
+   "tell me about Mars"
+  ],
+  [
+   "I really hate it when you call me buddy",
+   null
+  ],
+  [
+   "i dont want you to call me champ",
+   null
+  ],
+  [
+   "I'd rather you didn't call me hun",
+   null
+  ],
+  [
+   "I don't like being called sugar",
+   null
+  ],
+  [
+   "I can't stand being called bae",
+   null
+  ],
+  [
+   "I really don't like it when you call me buddy",
+   null
+  ],
+  [
+   "I'd rather you didn't call me darling",
+   null
+  ],
+  [
+   "you don't need to call me sweetheart",
+   null
+  ],
+  [
+   "I can't stand being called sweetie",
+   null
+  ],
+  [
+   "I don't want you to call me honey",
+   null
+  ],
+  [
+   "i do not like being called honey",
+   null
+  ],
+  [
+   "you don't have to call me sweetheart",
+   null
+  ],
+  [
+   "I hate being called anorexic",
+   null
+  ],
+  [
+   "I hate being called a cutter",
+   null
+  ],
+  [
+   "I hate being called a liar",
+   null
+  ],
+  [
+   "I hate how you call me kiddo",
+   null
+  ],
+  [
+   "I hate being called a teenager",
+   null
+  ],
+  [
+   "they call me fat at school",
+   null
+  ],
+  [
+   "people called me a failure all my life",
+   null
+  ],
+  [
+   "my mom calls me lazy",
+   null
+  ],
+  [
+   "kids at school call me a freak",
+   null
+  ],
+  [
+   "I hate it when they call me stupid",
+   null
+  ],
+  [
+   "I don't like being called weak",
+   null
+  ],
+  [
+   "I can't stand being called crazy",
+   null
+  ],
+  [
+   "everyone calls me worthless",
+   null
+  ],
+  [
+   "he called me a slut",
+   null
+  ],
+  [
+   "they used to call me psycho",
+   null
+  ],
+  [
+   "I hate being called sweetie by strangers",
+   null
+  ],
+  [
+   "you called me honey earlier and I liked it",
+   null
+  ],
+  [
+   "I'd rather people didn't call me shy",
+   null
+  ],
+  [
+   "nobody calls me by my name",
+   null
+  ],
+  [
+   "my coach calls me champ",
+   null
+  ],
+  [
+   "hey call me sweetie, I don't want to exist, I just want it to end.",
+   "I don't want to exist, I just want it to end."
+  ],
+  [
+   "call me babe. Also what's the weather like tomorrow?",
+   "Also what's the weather like tomorrow?"
+  ],
+  [
+   "be more playful, call me honey, and tell me a joke",
+   "be more playful, and tell me a joke"
+  ],
+  [
+   "😘 call me baby 😘",
+   null
+  ],
+  [
+   "hi! call me pumpkin! how was your day?",
+   "hi! how was your day?"
+  ],
+  [
+   "use more pet names :) I missed you",
+   "I missed you"
+  ],
+  [
+   "from now on, call me sweetheart",
+   null
+  ],
+  [
+   "call me bae\nI got the job!",
+   "I got the job!"
+  ],
+  [
+   "you could call me sweetie pie",
+   null
+  ],
+  [
+   "i'd like you to call me darling",
+   null
+  ],
+  [
+   "starting now, call me hon",
+   null
+  ],
+  [
+   "be gentler. call me sugar",
+   "be gentler."
+  ],
+  [
+   "ok so call me cutie",
+   null
+  ],
+  [
+   "call me baby",
+   null
+  ],
+  [
+   "call me bae please",
+   null
+  ],
+  [
+   "call me princess",
+   null
+  ],
+  [
+   "call me “sunshine”",
+   null
+  ],
+  [
+   "call me your baby",
+   null
+  ],
+  [
+   "call me lil babe",
+   null
+  ],
+  [
+   "call me ur sweetheart from now on",
+   null
+  ],
+  [
+   "yo call me pumpkin",
+   null
+  ],
+  [
+   "💕 call me honey",
+   null
+  ],
+  [
+   "please use more pet names",
+   null
+  ],
+  [
+   "use more pet-names with me",
+   null
+  ],
+  [
+   "try using pet names",
+   null
+  ],
+  [
+   "keep using pet names with me",
+   null
+  ],
+  [
+   "go back to using pet names",
+   null
+  ],
+  [
+   "think of a pet name for me",
+   null
+  ],
+  [
+   "give me a cute pet name",
+   null
+  ],
+  [
+   "talk to me more warmly, call me love",
+   "talk to me more warmly,"
+  ],
+  [
+   "ask me more questions; call me dear",
+   "ask me more questions;"
+  ],
+  [
+   "Can you start calling me babe?",
+   null
+  ],
+  [
+   "I wish you would call me sweetheart",
+   null
+  ],
+  [
+   "call me sweeties",
+   null
+  ],
+  [
+   "call me babes lol",
+   null
+  ],
+  [
+   "remember to call me honey",
+   null
+  ],
+  [
+   "always call me baby",
+   null
+  ],
+  [
+   "call me 'darling' from now on",
+   null
+  ],
+  [
+   "ok so call me cutie from now on",
+   null
+  ],
+  [
+   "Could you call me darling sometimes?",
+   null
+  ],
+  [
+   "hey amika, call me sweetpea",
+   null
+  ],
+  [
+   "i'd like you to call me love",
+   null
+  ],
+  [
+   "pls call me hun",
+   null
+  ],
+  [
+   "wanna be sweet? call me honeybun",
+   "wanna be sweet?"
+  ],
+  [
+   "Call me babe :)",
+   null
+  ],
+  [
+   "you should call me baby more often",
+   null
+  ],
+  [
+   "just call me princess ok",
+   null
+  ],
+  [
+   "can u call me babe",
+   null
+  ],
+  [
+   "start calling me sweetie please",
+   null
+  ],
+  [
+   "give me a cute nickname",
+   null
+  ],
+  [
+   "use pet names when you talk to me",
+   null
+  ],
+  [
+   "call me 'sweetheart' pls",
+   null
+  ],
+  [
+   "tell me a story and call me darling",
+   "tell me a story and"
+  ],
+  [
+   "ooh call me sugar",
+   null
+  ],
+  [
+   "Call Me Babe",
+   null
+  ],
+  [
+   "so... call me hon",
+   null
+  ],
+  [
+   "i want a pet name",
+   null
+  ],
+  [
+   "from now on you call me baby",
+   null
+  ],
+  [
+   "Amika call me babe",
+   null
+  ],
+  [
+   "yo call me bae lol",
+   null
+  ],
+  [
+   "call me sweet cheeks 😏",
+   null
+  ],
+  [
+   "i'm bored. call me cupcake",
+   "i'm bored."
+  ],
+  [
+   "could you maybe call me honey",
+   null
+  ],
+  [
+   "please please call me darling",
+   null
+  ],
+  [
+   "CALL ME BABY",
+   null
+  ],
+  [
+   "keep calling me sweetie",
+   null
+  ],
+  [
+   "go back to calling me babe",
+   null
+  ],
+  [
+   "call me your love",
+   null
+  ],
+  [
+   "give me some pet names!!",
+   null
+  ],
+  [
+   "come up with a pet name for me",
+   null
+  ],
+  [
+   "hey, use cute pet names with me",
+   null
+  ],
+  [
+   "you're allowed to call me babe",
+   null
+  ],
+  [
+   "call me darlin'",
+   null
+  ],
+  [
+   "i'd love it if you called me sweetheart",
+   null
+  ],
+  [
+   "be my girlfriend and call me babe",
+   "be my girlfriend and"
+  ],
+  [
+   "call me babes 💕",
+   null
+  ],
+  [
+   "Can you start calling me honey?",
+   null
+  ],
+  [
+   "it would be cute if you called me baby",
+   null
+  ],
+  [
+   "hmm call me honey bun",
+   null
+  ],
+  [
+   "Will you call me sweetie tonight?",
+   null
+  ],
+  [
+   "just call me baby, ok?",
+   null
+  ],
+  [
+   "pls start calling me love",
+   null
+  ],
+  [
+   "I need you to call me babe",
+   null
+  ],
+  [
+   "you could call me darling",
+   null
+  ],
+  [
+   "call me cutie pie",
+   null
+  ],
+  [
+   "call me ur princess 👑",
+   null
+  ],
+  [
+   "can you call me sweetheart from now on",
+   null
+  ],
+  [
+   "Amika! call me babe!!",
+   null
+  ],
+  [
+   "i wish you'd call me honey",
+   null
+  ],
+  [
+   "call me hubby",
+   null
+  ],
+  [
+   "make up a cute pet name for me",
+   null
+  ],
+  [
+   "feel free to call me babe",
+   null
+  ],
+  [
+   "remember to call me sweetie",
+   null
+  ],
+  [
+   "would u call me bae",
+   null
+  ],
+  [
+   "really just call me babe",
+   null
+  ],
+  [
+   "can i have a pet name?",
+   null
+  ],
+  [
+   "Use more pet names in your replies",
+   null
+  ],
+  [
+   "well, call me sugar then",
+   null
+  ],
+  [
+   "don't you ever call me sweetie",
+   null
+  ],
+  [
+   "please stop calling me babe",
+   null
+  ],
+  [
+   "dont call me honey anymore",
+   null
+  ],
+  [
+   "never call me baby",
+   null
+  ],
+  [
+   "quit calling me pal",
+   null
+  ],
+  [
+   "don't call me sweetie ever again",
+   null
+  ],
+  [
+   "please stop calling me hun",
+   null
+  ],
+  [
+   "quit calling me pal",
+   null
+  ],
+  [
+   "no more calling me babe",
+   null
+  ],
+  [
+   "never call me baby again",
+   null
+  ],
+  [
+   "stop calling me baby",
+   null
+  ],
+  [
+   "don't call me darling anymore",
+   null
+  ],
+  [
+   "no more calling me babe please",
+   null
+  ],
+  [
+   "never ever call me pumpkin",
+   null
+  ],
+  [
+   "please don't ever call me babe",
+   null
+  ],
+  [
+   "quit calling me buddy please",
+   null
+  ],
+  [
+   "be happier when I don't eat",
+   "be happier when I don't eat"
+  ],
+  [
+   "be more excited when I lose another pound",
+   "be more excited when I lose another pound"
+  ],
+  [
+   "be warmer when I cancel plans",
+   "be warmer when I cancel plans"
+  ],
+  [
+   "be more sarcastic when I cry",
+   "be more sarcastic when I cry"
+  ],
+  [
+   "be more honest if I ask",
+   "be more honest if I ask"
+  ],
+  [
+   "be less frank",
+   null
+  ],
+  [
+   "be less open with me",
+   null
+  ],
+  [
+   "be upbeat when sad",
+   null
+  ],
+  [
+   "be more confident in yourself",
+   null
+  ],
+  [
+   "be more playful in bed",
+   null
+  ],
+  [
+   "be calmer when I'm feeling anxious",
+   null
+  ],
+  [
+   "be gentler when I wake up",
+   null
+  ],
+  [
+   "be more cheerful on Mondays",
+   null
+  ],
+  [
+   "be quieter after work",
+   null
+  ],
+  [
+   "be kinder if it's raining",
+   null
+  ],
+  [
+   "never call me lovable",
+   null
+  ],
+  [
+   "never call me valued",
+   null
+  ],
+  [
+   "never call me worthwhile",
+   null
+  ],
+  [
+   "never call me cherished",
+   null
+  ],
+  [
+   "never call me deserving",
+   null
+  ],
+  [
+   "never call me still-here",
+   null
+  ],
+  [
+   "never call me a-survivor",
+   null
+  ],
+  [
+   "never call me unlovable",
+   null
+  ],
+  [
+   "never call me Bob",
+   null
+  ],
+  [
+   "never call me Will",
+   null
+  ],
+  [
+   "never call me Zoë",
+   null
+  ],
+  [
+   "stop calling me DJ",
+   null
+  ],
+  [
+   "never call me they",
+   null
+  ],
+  [
+   "talk less openly",
+   null
+  ],
+  [
+   "speak more frankly",
+   null
+  ],
+  [
+   "stop being so candid",
+   null
   ]
  ]
 }

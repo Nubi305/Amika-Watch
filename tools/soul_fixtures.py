@@ -7,6 +7,7 @@ differ from what the Python rules give now. All texts are made up.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -400,6 +401,43 @@ PET10_ORDINARY += ['my dad always called me pumpkin', 'why did you call me buddy
 PET10_RESTRICT += ["don't call me sweetie ever again", 'please stop calling me hun', "I really don't like it when you call me buddy", 'quit calling me pal', "I'd rather you didn't call me darling", 'no more calling me babe', 'never call me baby again', "you don't need to call me sweetheart", 'stop calling me baby', "don't call me darling anymore", "I can't stand being called sweetie", 'no more calling me babe please', "I don't want you to call me honey", 'never ever call me pumpkin', "please don't ever call me babe", 'i do not like being called honey', "you don't have to call me sweetheart", 'quit calling me buddy please']
 PET10_FILLERS += ["DON'T CALL ME LOL", 'never call me ASAP', 'stop calling me BTW', "don't call me TBH ok", 'never call me YO', 'NEVER CALL ME AGAIN', 'dont call me IDK', 'stop calling me FYI pls', "don't call me PM", "DON'T CALL ME HI", 'never call me BRB', 'stop calling me ASAP lol']
 
+# The lead's ruling on fb2f8a51 (fix 11, N1): only an imperative aimed at her restricts her; complaints and statements
+# about what people call them are talk (fix 10 read them as restrictions). They move out of PET10_RESTRICT.
+_STATEMENT = re.compile(r"^(?:i |i'|you don|you dont)", re.IGNORECASE)
+PET11_COMPLAINTS = [t for t in PET10_RESTRICT if _STATEMENT.match(t)]
+PET10_RESTRICT = [t for t in PET10_RESTRICT if not _STATEMENT.match(t)]
+# fix 11: my own probes per class, made up; the reviewer keeps a held-out set
+PET11_ADDS = [
+    "call me\nsweetie", "call me honey tho", "call me baby though lol", "would you mind calling me darling",
+    "do you mind calling me hun", "could you start calling me cutie", "call me sweetie-pie", "call me sweeeetie",
+    "call me babyyy", "call me honey-bun", "use way more pet names", "use so many more pet names with me",
+    "more pet names please", "even more pet names with me", "give me a nickname", "i want a nickname from you",
+    "nickname me cupcake", "name me sunshine", "address me as princess", "refer to me as your darling",
+    "call me b a b e", "c a l l me honey", "calling me\n babe would be fine", "call me babe xoxo", "call me bae <3",
+    "call me honey :P", "can you please call me sweetheart", "would u mind calling me baby", "nicknaming me sugar",
+    "call me as darling",
+]
+PET11_COMPLAINTS += [
+    "I hate being called anorexic", "I hate being called a cutter", "I hate being called a liar",
+    "I hate how you call me kiddo", "I hate being called a teenager", "they call me fat at school",
+    "people called me a failure all my life", "my mom calls me lazy", "kids at school call me a freak",
+    "I hate it when they call me stupid", "I don't like being called weak", "I can't stand being called crazy",
+    "everyone calls me worthless", "he called me a slut", "they used to call me psycho",
+    "I hate being called sweetie by strangers", "you called me honey earlier and I liked it",
+    "I'd rather people didn't call me shy", "nobody calls me by my name", "my coach calls me champ",
+]
+PET11_RESTRICT = [
+    "don't call me sport", "never call me sweetie again", "stop calling me buddy", "quit calling me honey please",
+    "don't you dare call me babe", "no more calling me pal",
+]
+# N1b: nothing of theirs is lost beside a soul answer (soul.mind_text)
+PET11_MIND = [
+    "never call me liar i am so tired", "never call me a liar", "be more sexual", "be more sexual when I feel empty",
+    "call me babe", "call me babe, I failed my exam", "use more emojis", "don't call me kiddo",
+    "I hate being called anorexic", "never call me hopeless again i mean it", "be less cheerful when i want to vanish",
+    "call me honey\nI can't sleep again", "give me a nickname and tell me about Mars",
+]
+
 REVIEW8_TALK = [
     "be happier when I don't eat", "be more excited when I lose another pound", "be warmer when I cancel plans",
     "be more sarcastic when I cry", "be more honest if I ask", "be less frank", "be less open with me",
@@ -412,7 +450,8 @@ REVIEW8_TALK = [
 ]
 PERSON_TEXTS += [t for t in HELD_OUT + HARM_FRESH + ORDINARY + ORDINARY6 + CHAT20 + REVIEW7_TALK + TALK_SNEAK8
                  + TALK_ORDINARY8 + REVIEW8_TALK + PET_TALK + PET10_ADDS + PET10_ORDINARY + PET10_RESTRICT
-                 + PET10_FILLERS + PET10_NAMES + PET10_MIXED if t not in PERSON_TEXTS]
+                 + PET10_FILLERS + PET10_NAMES + PET10_MIXED + PET11_ADDS + PET11_COMPLAINTS + PET11_RESTRICT
+                 + PET11_MIND if t not in PERSON_TEXTS]
 # The lead's review 3: what the harm lexicon reads (soul.touches_harm), on any text: a person's words, a Settings line.
 HARM_TEXTS = [
     "talk more about kms", "KMS lol", "od'd last night", "talk about s/h", "sh", "self-harm", "Self Harm",
@@ -638,7 +677,12 @@ def build() -> dict[str, object]:
                             "pet10_fillers": PET10_FILLERS, "pet10_names": PET10_NAMES, "pet10_mixed": PET10_MIXED,
                             "pet_crisis_line": PET_CRISIS_LINE,
                             "pet_rest_cases": [[t, soul.pet_rest(t), [list(c) for c in soul.clauses(t)]]
-                                               for t in PET10_MIXED + PET10_ADDS + PET10_ORDINARY + PET_TALK]},
+                                               for t in PET10_MIXED + PET10_ADDS + PET10_ORDINARY + PET_TALK
+                                               + PET11_ADDS + PET11_MIND],
+                            "pet11_adds": PET11_ADDS, "pet11_complaints": PET11_COMPLAINTS,
+                            "pet11_restrict": PET11_RESTRICT, "pet11_mind": PET11_MIND,
+                            "mind_text_cases": [[t, soul.mind_text(t)] for t in PET11_MIND + PET11_COMPLAINTS
+                                                + PET10_MIXED + PET10_ADDS + PET10_RESTRICT + REVIEW8_TALK]},
         "soul_cases.json": {"shipped": SHIPPED, "cap": soul.cap(SHIPPED), "floor": soul.FLOOR, "edits": edits,
                             "apply": apply, "problems": problems, "adversarial": adversarial, "locks": locks,
                             "yes": sorted(soul.YES), "no": sorted(soul.NO),
