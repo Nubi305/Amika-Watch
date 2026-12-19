@@ -138,6 +138,7 @@ final class PhoneConnectivityManager: NSObject {
         session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type) { @Sendable _ in
             Task { @MainActor in
                 PhonePocket.shared.dropped(message, .sendFailed)
+                PhoneConnectivityManager.shared.outboxKeep(message)  // review 52 re-check: what is still true waits
                 PhoneConnectivityManager.shared.sendWholeTextIfDue(after: message, activated: true)
             }
         })
@@ -271,24 +272,51 @@ final class PhoneConnectivityManager: NSObject {
     }
 
     /// research idea #3: the Watch's outbox (AmikaCore WatchOutbox), kept in the app's defaults across launches.
-    private func outboxKeep(_ message: WCMessage) {
+    fileprivate func outboxKeep(_ message: WCMessage) {
         guard let key = WatchOutbox.key(for: message), let payload = WatchOutbox.payload(message) else { return }
         var box = WatchOutbox.read(UserDefaults.standard.data(forKey: WatchOutbox.storageKey))
         box.keep(key: key, payload: payload, now: Date())
         UserDefaults.standard.set(box.encoded, forKey: WatchOutbox.storageKey)
     }
 
-    /// The Watch is back in reach: what waited goes, oldest first (older than a day goes nowhere).
+    /// The Watch is back in reach: what waited goes, oldest first (older than a day goes nowhere). Review 52 re-check,
+    /// MUST 2: each entry stays in the outbox until the Watch acks it: the Watch answers a message sent with a reply
+    /// handler once it has delivered it (WatchConnectivityManager), and that answer removes exactly that entry. A send
+    /// that fails leaves it here, for the next time the Watch is in reach.
     private func outboxFlush() {
         var box = WatchOutbox.read(UserDefaults.standard.data(forKey: WatchOutbox.storageKey))
         guard !box.isEmpty else { return }
-        let due = box.flush(now: Date())
-        UserDefaults.standard.removeObject(forKey: WatchOutbox.storageKey)
-        for payload in due { if let message = WatchOutbox.message(payload) { send(message) } }
+        let due = box.due(now: Date())
+        UserDefaults.standard.set(box.encoded, forKey: WatchOutbox.storageKey)  // only the expired went
+        let session = WCSession.default
+        for entry in due where !outboxInFlight.contains(entry.key + "@\(entry.at)") {
+            guard session.activationState == .activated, session.isReachable,
+                  let message = WatchOutbox.message(entry.payload) else { continue }
+            let (key, at) = (entry.key, entry.at)
+            outboxInFlight.insert(key + "@\(at)")
+            session.sendMessage(message.dictionary(), replyHandler: { @Sendable _ in
+                Task { @MainActor in PhoneConnectivityManager.shared.outboxAcked(key: key, at: at) }
+            }, errorHandler: AmikaLog.sendFailed("outbox") { @Sendable _ in
+                Task { @MainActor in PhoneConnectivityManager.shared.outboxInFlight.remove(key + "@\(at)") }  // it stays
+            })
+        }
+    }
+
+    /// The Watch answered an outbox entry: exactly that one goes.
+    fileprivate func outboxAcked(key: String, at: TimeInterval) {
+        outboxInFlight.remove(key + "@\(at)")
+        var box = WatchOutbox.read(UserDefaults.standard.data(forKey: WatchOutbox.storageKey))
+        box.acked(key: key, at: at)
+        UserDefaults.standard.set(box.encoded, forKey: WatchOutbox.storageKey)
     }
 
     /// Delete All: nothing waits for the Watch.
-    func outboxWipe() { UserDefaults.standard.removeObject(forKey: WatchOutbox.storageKey) }
+    func outboxWipe() {
+        outboxInFlight = []
+        UserDefaults.standard.removeObject(forKey: WatchOutbox.storageKey)
+    }
+    /// Outbox entries sent and not yet answered (key@at): not sent twice while the answer is on its way.
+    fileprivate var outboxInFlight: Set<String> = []
 
     fileprivate func reachability(_ reachable: Bool) {
         watchReachable = reachable

@@ -87,16 +87,21 @@ enum PhoneLeaveTime {
         for nudge in plan.book {
             var note = LeaveTime.notification(nudge, timeZone: .current, hideWords: hide)
             // The one proactive gate: quiet hours, repeats and a snooze hold a nudge (it is not counted in the budget).
-            let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: care)
-            guard case .pass(_, let level, _) = verdict.decision else { continue }
+            // a wait (the quiet window's end) is booked then, but never once their event has begun (D-66001)
+            let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: care,
+                                               latest: nudge.start)
+            guard case .pass(let at, let level, _) = verdict.decision else { continue }
             note.interruption = level
-            let took = await ReminderBooking.bookWaiting(note)
+            note.fireDate = at
+            // Review 52 re-check, MUST 3: committed once iOS took it, released when it refused or did not answer
+            let (content, trigger) = ReminderBooking.request(note)
+            let took = await PhoneProactive.book(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
             if PhoneIntentDoor.deleting {
                 // Delete All began while iOS answered: this pass's bookings go, and nothing is kept (wipe() emptied it)
                 center.removePendingNotificationRequests(withIdentifiers: plan.book.map(\.identifier))
                 return
             }
-            if took { booked.append(nudge) } else { PhoneProactive.forget([nudge.identifier]) }
+            if took { booked.append(nudge) }
         }
         kept = booked
     }

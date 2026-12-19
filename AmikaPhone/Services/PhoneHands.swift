@@ -83,19 +83,29 @@ final class PhoneHands {
     /// refusal, the reminder they set stays pending as it was, as the ledger says.
     func rewritePending() async {
         let now = Date()
-        for booking in ledger.items where booking.kind == .reminder && !booking.rings && booking.fireAt > now.timeIntervalSince1970 {
+        let style = await herStyle(now: now)
+        // Review 52 re-check, MUST 1: a persistent reminder's follow-ups ("Still waiting: …") are written again too,
+        // also after it first rang (they go on until Done): none keeps her playful words or theirs in a care episode
+        // or once the Lock Screen switch hides them. Each by the same confirm-then-remove.
+        let reminders = ledger.items.filter { b in
+            b.kind == .reminder && !b.rings && (b.fireAt > now.timeIntervalSince1970 || !b.followUpIds.isEmpty)
+        }
+        for booking in reminders {
             guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races
-            guard let drafted = await draft(booking) else { continue }
-            guard !PhoneIntentDoor.deleting else { return }
-            let (note, picture) = drafted
-            let center = PhoneRewriteCenter(tag: NeedsYouNotification.tag(booking), picture: picture)
-            let outcome = await ReminderRewrite.run(booking, note: note, center: center)
+            let notes = ReminderRewrite.notes(booking, style: style, timeZone: .current)
+            guard let main = notes.first else { continue }
+            let tag = NeedsYouNotification.tag(booking)
+            var outcomes: [ReminderRewrite.Outcome] = []
+            outcomes += await ReminderRewrite.runAll([main], center: PhoneRewriteCenter(tag: tag, picture: PhoneHerPicture.copyForNotification()))
+            outcomes += await ReminderRewrite.runAll(Array(notes.dropFirst()), center: PhoneRewriteCenter(tag: tag, picture: nil))
             if PhoneIntentDoor.deleting {
                 // Delete All began while iOS answered: whatever this pass booked goes with the rest
                 UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.allNotificationIds)
                 return
             }
-            if case .kept = outcome { AmikaLog.app.info("reminder rewrite not confirmed; the one set stays") }
+            if outcomes.contains(where: { if case .kept = $0 { true } else { false } }) {
+                AmikaLog.app.info("reminder rewrite not confirmed; the one set stays")
+            }
         }
     }
 
@@ -463,7 +473,7 @@ final class PhoneHands {
     /// research idea #3: a persistent reminder they closed (Done, a snooze, a move, their answer to her ask) stops coming
     /// back: its follow-ups go, pending and delivered. The close is saved first (NeedsYouList); this only takes back.
     func stopFollowUps(closed: (String) -> Bool, now: Date = Date()) {
-        let ids = ledger.fired(now: now).filter { !$0.followUpIds.isEmpty && closed($0.id) }.flatMap(\.followUpIds)
+        let ids = ledger.fired(now: now).filter { !$0.followUpIds.isEmpty && closed($0.id) }.flatMap(\.followUpIdsEither)
         guard !ids.isEmpty else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
@@ -497,7 +507,7 @@ final class PhoneHands {
                 guard case .replaced = await ReminderRewrite.run(booking, note: note, center: center) else { break }
                 ledger.add(later, now: now)
                 save()
-                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.followUpIds)
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.followUpIdsEither)
                 for again in later.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: center.tag, picture: nil) }
                 if later.strength == .firm { PhoneReminderCountdown.start(later, now: now) }
             }

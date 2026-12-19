@@ -40,12 +40,15 @@ enum PhoneRecap {
                                                careEpisode: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now))
             guard case .pass(_, let level, _) = verdict.decision else {
                 center.removePendingNotificationRequests(withIdentifiers: [item.id])
+                PhoneProactive.forget([item.id])
                 continue
             }
             var note = ReminderNotification(identifier: item.id, fireDate: ring, title: "Amika", body: recap.text)
             note.interruption = level
             note.body = LockScreenWords.body(recap.text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
-            ReminderBooking.book(note)
+            // Review 52 re-check, MUST 3: committed once iOS took it, released when it did not
+            let (content, trigger) = ReminderBooking.request(note)
+            _ = await PhoneProactive.book(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
             if !recap.failed.isEmpty {
                 AmikaLog.app.info("recap: \(recap.failed.count, privacy: .public) source(s) left out")  // no words
             }
@@ -104,11 +107,12 @@ enum PhoneMorningTrigger {
               let trigger = request.trigger as? UNCalendarNotificationTrigger, let fixed = trigger.nextTriggerDate(),
               let ring = MorningTrigger.moved(fixed: fixed, by: event, now: now, calendar: cal) else { return }
         let item = ProactiveItem(id: id, kind: .morning, topic: "morning", text: request.content.body, at: ring, need: .normal)
+        // never later than its fixed time (it only moves earlier); a release puts the fixed one back in the count
         let verdict = PhoneProactive.admit(item, settings: settings,
-                                           careEpisode: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now))
-        guard verdict.passes else { return }  // held: it stays at its fixed time, where the gate let it through before
-        let moved = UNTimeIntervalNotificationTrigger(timeInterval: max(1, ring.timeIntervalSince(now)), repeats: false)
-        try? await center.add(UNNotificationRequest(identifier: id, content: request.content, trigger: moved))
+                                           careEpisode: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now), latest: fixed)
+        guard case .pass(let at, _, _) = verdict.decision else { return }  // held: it stays at its fixed time
+        let moved = UNTimeIntervalNotificationTrigger(timeInterval: max(1, at.timeIntervalSince(now)), repeats: false)
+        guard await PhoneProactive.book(UNNotificationRequest(identifier: id, content: request.content, trigger: moved)) else { return }
         AmikaLog.app.info("morning moved to their waking")
     }
 

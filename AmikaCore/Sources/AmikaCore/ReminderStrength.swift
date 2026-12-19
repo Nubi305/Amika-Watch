@@ -92,10 +92,13 @@ public extension HandsBooking {
         kind == .reminder && strength == .persistent ? ReminderStrength.followUpIds(notificationId) : []
     }
 
-    /// Every notification id the booking may have pending or delivered: its own (under either id a rewrite may have
-    /// left it, ReminderRewrite) and its follow-ups.
+    /// Its follow-ups under either id a rewrite may have left each (ReminderRewrite): what a Done or a cancel removes.
+    var followUpIdsEither: [String] { followUpIds.flatMap { [$0, ReminderRewrite.other($0)] } }
+
+    /// Every notification id the booking may have pending or delivered: its own and its follow-ups, each under either
+    /// id a rewrite may have left it (ReminderRewrite).
     var allNotificationIds: [String] {
-        (kind == .reminder ? [notificationId, rewriteNotificationId] : [notificationId]) + followUpIds
+        (kind == .reminder ? [notificationId, rewriteNotificationId] : [notificationId]) + followUpIdsEither
     }
 
     /// A persistent reminder's follow-ups: the same notification again at each follow-up time, each under its own id,

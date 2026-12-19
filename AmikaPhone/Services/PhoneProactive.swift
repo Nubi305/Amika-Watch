@@ -27,13 +27,18 @@ enum PhoneProactive {
         return ProactivePresence(onCall: onCall, carPlay: car)
     }
 
-    /// The gate's answer. A pass is recorded (it counts from its ring time) and the unread lines it replaces lose their
-    /// notifications; a hold is counted by its reason.
-    static func admit(_ item: ProactiveItem, settings: AmikaSettings, careEpisode: Bool, now: Date = Date()) -> ProactiveVerdict {
+    /// The gate's answer, its waits followed to when it may ring, no later than `latest` (ruling D-66001: a wait is booked
+    /// at its time; the pass's `at` is when to book it). A pass is RESERVED (review 52 re-check, MUST 3): it counts at
+    /// once, and the booking path commits it once iOS has taken it (`book`) or releases it. The unread lines it replaces
+    /// lose their notifications; a hold is counted by its reason.
+    static func admit(_ item: ProactiveItem, settings: AmikaSettings, careEpisode: Bool, latest: Date? = nil,
+                      now: Date = Date()) -> ProactiveVerdict {
         var book = ledger
-        let verdict = gate(settings).check(item, ledger: book, now: now, careEpisode: careEpisode, presence: presence)
-        if verdict.passes {
-            book.record(item, now: now)
+        let verdict = gate(settings).settle(item, ledger: book, now: now, careEpisode: careEpisode, presence: presence, latest: latest)
+        if case .pass(let at, _, _) = verdict.decision {
+            var reserved = item
+            reserved.at = at
+            book.reserve(reserved, now: now)
             for id in verdict.replaces { book.forget(id) }
             if !verdict.replaces.isEmpty {
                 UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: verdict.replaces)
@@ -43,6 +48,42 @@ enum PhoneProactive {
         }
         ledger = book
         return verdict
+    }
+
+    /// Books a request for a line `admit` passed, awaiting iOS's answer (`PhoneHands.bookWait` at most): committed when
+    /// iOS took it, released when it refused or did not answer in time (and one it takes after that is withdrawn, by
+    /// its own id). True when booked.
+    static func book(_ request: UNNotificationRequest) async -> Bool {
+        let wait = HandsWait()
+        let id = request.identifier
+        let answer = await Deadline.value(within: PhoneHands.bookWait) { () async -> Bool? in
+            let center = UNUserNotificationCenter.current()
+            let took = (try? await center.add(request)) != nil
+            if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
+            return took
+        }
+        if answer == nil { wait.giveUp() }
+        if answer == true { commit(id) } else { release(id) }
+        return answer == true
+    }
+
+    /// iOS took it: it counts for good.
+    static func commit(_ id: String) {
+        var book = ledger
+        book.commit(id)
+        ledger = book
+    }
+
+    /// iOS refused it or did not answer: it does not use up one of the day's lines.
+    static func release(_ id: String) {
+        var book = ledger
+        book.release(id)
+        ledger = book
+    }
+
+    /// Ruling D-66001: the one budget's count for the local day of `date` (SpeaksFirstPlan plans against it).
+    static func spent(on date: Date, now: Date = Date()) -> Int {
+        ledger.spent(on: date, calendar: .current, now: now)
     }
 
     /// A line taken back before it rang no longer counts.

@@ -114,7 +114,7 @@ struct ReminderStrengthRingsTests {
         #expect(again.first?.fireDate == Date(timeIntervalSince1970: fire + 1200))
         #expect(again.last?.fireDate == Date(timeIntervalSince1970: fire + 1200 * Double(ReminderStrength.maxFollowUps)))
         #expect(again.map(\.identifier) == b.followUpIds)
-        #expect(Set(b.allNotificationIds).count == 2 + ReminderStrength.maxFollowUps)
+        #expect(Set(b.allNotificationIds).count == 2 + 2 * ReminderStrength.maxFollowUps)  // each under either id
         #expect(again.allSatisfy { $0.body.hasPrefix("Still waiting: ") })
     }
 

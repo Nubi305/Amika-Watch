@@ -334,7 +334,8 @@ enum SpeaksFirstPhone {
                                               spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false,
                                               // round 4: each dated thing of theirs within 7 days books its own mornings
                                               eventDays: store.map { SpeaksFirstWriter.eventDays($0, now: now, calendar: .current) } ?? [],
-                                              howItWent: howItWent)
+                                              howItWent: howItWent,
+                                              spent: { PhoneProactive.spent(on: $0, now: now) })  // D-66001: the gate's one budget
         if decision.cancelPending {
             PhoneProactive.forget(book.ledger.pending(at: now).filter { $0.kind != .checkIn }.map(\.identifier))
             book.cancelPending(now: now, keepingCheckIn: true)
@@ -377,12 +378,16 @@ enum SpeaksFirstPhone {
             }
             // The one proactive gate (research idea #4): the window, the local day's budget, repeats, a snooze, a care
             // episode; the check-in always passes (R-2200). A held line is not booked; the plan offers it again later.
+            // Ruling D-66001: a wait is booked at its time, within the slot's own day (the next day books its own).
+            let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: written.slot.fireDate))
             let verdict = PhoneProactive.admit(ProactiveItem.speaksFirst(written.slot, text: text), settings: model.settings,
-                                               careEpisode: book.careEpisode(turn: nil, at: Date()))
-            guard case .pass(_, let level, _) = verdict.decision else { continue }
-            schedule(written.slot, text: text, raw: written.raw, hers: written.hers, now: now,
-                     about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn, level: level,
-                     greeting: greeting, factsAt: factsAt)
+                                               careEpisode: book.careEpisode(turn: nil, at: Date()), latest: dayEnd)
+            guard case .pass(let at, let level, _) = verdict.decision else { continue }
+            var slot = written.slot
+            slot.fireDate = at
+            await schedule(slot, text: text, raw: written.raw, hers: written.hers, now: now,
+                           about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn, level: level,
+                           greeting: greeting, factsAt: factsAt)
         }
         if !gaveWay { lastWrite = now }
         #endif
@@ -416,9 +421,11 @@ enum SpeaksFirstPhone {
         }
     }
 
+    /// Review 52 re-check, MUST 3: booked through PhoneProactive.book: committed in the gate once iOS took it, released
+    /// when it refused or did not answer (it uses none of the day's lines), and in her ledger only once booked.
     private static func schedule(_ slot: SpeaksFirstSlot, text: String, raw: String, hers: Bool, now: Date,
                                  about: String? = nil, aboutOn: String? = nil, level: NotificationInterruption = .active,
-                                 greeting: String? = nil, factsAt: Date? = nil) {
+                                 greeting: String? = nil, factsAt: Date? = nil) async {
         let content = UNMutableNotificationContent()
         content.title = "Amika"
         content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
@@ -433,10 +440,14 @@ enum SpeaksFirstPhone {
         content.userInfo = ["kind": slot.kind.rawValue]
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: slot.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        guard await PhoneProactive.book(UNNotificationRequest(identifier: slot.identifier, content: content, trigger: trigger)) else { return }
+        if PhoneIntentDoor.deleting {  // Delete All began while iOS answered: it goes with the rest
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [slot.identifier])
+            return
+        }
         book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: hers,
                                      threadKey: slot.thread?.key, text: text, raw: raw, about: about, aboutOn: aboutOn,
                                      greeting: greeting, factsAt: factsAt), now: now)
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: slot.identifier, content: content, trigger: trigger)) { @Sendable _ in }
     }
 
     /// Her line for today that has rung, for the Morning view (nil: none yet today).

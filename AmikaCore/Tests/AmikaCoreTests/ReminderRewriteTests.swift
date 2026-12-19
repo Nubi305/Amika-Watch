@@ -8,17 +8,20 @@ actor FakeRewriteCenter: ReminderRewriteCenter {
     var pending: Set<String>
     var answer: Answer
     var booked: [ReminderNotification] = []
+    /// An answer for one id (its new one), else `answer`.
+    var answers: [String: Answer] = [:]
 
-    init(pending: Set<String>, answer: Answer) {
+    init(pending: Set<String>, answer: Answer, answers: [String: Answer] = [:]) {
         self.pending = pending
         self.answer = answer
+        self.answers = answers
     }
 
     func pendingIds() async -> Set<String> { pending }
 
     func book(_ note: ReminderNotification) async -> Bool? {
         booked.append(note)
-        switch answer {
+        switch answers[note.identifier] ?? answer {
         case .takes: pending.insert(note.identifier); return true
         case .refuses: return false
         case .noAnswer: return nil
@@ -82,5 +85,55 @@ struct ReminderRewriteTests {
     @Test func cancellingTakesEitherId() {
         #expect(booking.allNotificationIds.contains(booking.notificationId))
         #expect(booking.allNotificationIds.contains(booking.rewriteNotificationId))
+    }
+
+    // MARK: review 52 re-check, MUST 1: the persistent follow-ups are written again too
+
+    var nagging: HandsBooking {
+        HandsBooking(id: "p1", kind: .reminder, fireAt: 1_806_003_600, text: "call the made-up plumber", strength: .persistent)
+    }
+    let utc = TimeZone(identifier: "UTC")!
+
+    /// After it first rang (and its first follow-up), the rest of the follow-ups are pending under their first ids.
+    var stillNagging: Set<String> { Set(nagging.followUpIds.dropFirst()) }
+
+    @Test(arguments: [HerReminder.Style(plain: true), HerReminder.Style(hideWords: true)])
+    func bothTriggersRewriteTheFollowUpsThatArePending(style: HerReminder.Style) async throws {
+        // a care episode (plain) or the Lock Screen switch / "Keep her words off" (hideWords)
+        let notes = ReminderRewrite.notes(nagging, style: style, timeZone: utc)
+        #expect(notes.count == 1 + ReminderStrength.maxFollowUps)
+        #expect(notes.dropFirst().allSatisfy { $0.body.hasPrefix("Still waiting: ") })
+        let center = FakeRewriteCenter(pending: stillNagging, answer: .takes)
+        let outcomes = await ReminderRewrite.runAll(notes, center: center)
+        #expect(outcomes.first == .notPending)  // it rang already: not booked again
+        let pending = await center.pending
+        #expect(pending == Set(nagging.followUpIds.dropFirst().map(ReminderRewrite.other)))
+        let bodies = await center.booked.map(\.body)
+        #expect(bodies.count == stillNagging.count)
+        if style.hideWords {
+            #expect(bodies.allSatisfy { !$0.contains("plumber") })  // their words are off every one
+        } else {
+            #expect(bodies.allSatisfy { $0.contains("You wanted to call the made-up plumber.") })  // the plain line
+        }
+        // a Done after it takes back every follow-up under either id
+        #expect(Set(nagging.allNotificationIds).isSuperset(of: pending))
+    }
+
+    @Test func aFollowUpWhoseRewriteTimesOutKeepsItsOldOne() async {
+        let notes = ReminderRewrite.notes(nagging, style: HerReminder.Style(hideWords: true), timeZone: utc)
+        let stuck = ReminderStrength.followUpId(nagging.notificationId, 3)
+        let center = FakeRewriteCenter(pending: stillNagging, answer: .takes,
+                                       answers: [ReminderRewrite.other(stuck): .noAnswerThenTakesLate])
+        let outcomes = await ReminderRewrite.runAll(notes, center: center)
+        #expect(outcomes.contains(.kept(stuck)))
+        let pending = await center.pending
+        #expect(pending.contains(stuck) && !pending.contains(ReminderRewrite.other(stuck)))
+        #expect(pending.count == stillNagging.count)  // none lost, none doubled
+    }
+
+    @Test func anAlarmStrengthReminderHasNothingToRewrite() {
+        let urgent = HandsBooking(id: "u1", kind: .reminder, fireAt: 1_806_003_600, text: "x", strength: .urgent)
+        #expect(ReminderRewrite.notes(urgent, style: HerReminder.Style(), timeZone: utc).isEmpty)
+        #expect(ReminderRewrite.notes(booking, style: HerReminder.Style(), timeZone: utc).count == 1)  // gentle: no follow-ups
     }
 }

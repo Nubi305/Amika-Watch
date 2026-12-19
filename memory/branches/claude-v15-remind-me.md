@@ -191,3 +191,9 @@ Rejected: not stated.
 `swift build --build-tests 2>&1 | grep -B3 "error: cannot use mutating"` printed nothing. `/opt/swift/usr/bin/swift build --build-tests 2>&1 | tail -15` showed the failing line as `AmikaCore/Tests/AmikaCoreTests/HowItWentTests.swift:196:73`. Use the tail to find the line.
 
 <!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L3478 agent","9c526a77:L3479 tool","9c526a77:L3485 tool","9c526a77:L3502 tool"],"by":["claude-code"]} -->
+
+## D-3715 Review 52 re-check MUSTs: follow-ups rewritten, outbox acked, reserve/commit/release
+MUST 1: ReminderRewrite.notes(booking, style:) drafts the reminder and its follow-ups (also after it rang); runAll rewrites each pending one under its other id (id + '-b'), confirm-then-remove; followUpIdsEither is what Done/cancel removes. MUST 2: WatchOutbox.due keeps entries; acked(key:at:) removes exactly the entry sent; PhoneServices sends each with a reply handler (the Watch answers after delivering) and keeps it on error; a failed live send of an outbox kind is kept. MUST 3 + D-66001: ProactiveLedger reserve/commit/release (a reservation counts, stale after 5 min; release restores a committed entry it stood over); counted false for leave, recap, birthday; ProactiveGate.settle follows a wait to its time within latest; PhoneProactive.admit reserves, PhoneProactive.book commits or releases (bookWait); speaks-first, recap, leave and the morning move all book through it; SpeaksFirstPlan.dailyCap reads the gate and decide takes spent from it.
+Why: Lead's review-52 re-check of 13fa726
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

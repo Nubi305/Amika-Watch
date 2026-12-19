@@ -18,7 +18,7 @@ public protocol ReminderRewriteCenter: Sendable {
 
 public extension HandsBooking {
     /// The other id a reminder's notification may be pending under after a rewrite.
-    var rewriteNotificationId: String { notificationId + "-b" }
+    var rewriteNotificationId: String { ReminderRewrite.other(notificationId) }
 }
 
 public enum ReminderRewrite {
@@ -31,9 +31,37 @@ public enum ReminderRewrite {
         case notPending
     }
 
+    /// The other id a notification (a reminder's own, or one of its follow-ups) may be pending under after a rewrite.
+    public static func other(_ id: String) -> String { id + "-b" }
+
     /// Writes `booking`'s pending notification again as `note` (its words, its time).
     public static func run(_ booking: HandsBooking, note: ReminderNotification, center: some ReminderRewriteCenter) async -> Outcome {
-        let ids = [booking.notificationId, booking.rewriteNotificationId]
+        var note = note
+        note.identifier = booking.notificationId
+        return await one(note, center: center)
+    }
+
+    /// Review 52 re-check, MUST 1: a reminder's own notification and each of its persistent follow-ups ("Still
+    /// waiting: …"), written in today's style (`style`: plain in a care episode, without their words when the Lock
+    /// Screen switch or "Keep her words off" says so). Used after it first rang too: its follow-ups go on until Done.
+    public static func notes(_ booking: HandsBooking, style: HerReminder.Style, timeZone: TimeZone) -> [ReminderNotification] {
+        guard booking.kind == .reminder, !booking.rings,
+              let main = ReminderPlan.hers(booking, now: Date(timeIntervalSince1970: booking.fireAt - 1), timeZone: timeZone,
+                                           style: style) else { return [] }
+        return [main] + booking.followUps(of: main)
+    }
+
+    /// Every one of `notes` still pending is written again, each by the same confirm-then-remove as the reminder's
+    /// own (`one`): one that was not confirmed stays as it was; one that rang already is left alone.
+    public static func runAll(_ notes: [ReminderNotification], center: some ReminderRewriteCenter) async -> [Outcome] {
+        var out: [Outcome] = []
+        for note in notes { out.append(await one(note, center: center)) }
+        return out
+    }
+
+    /// `note` (under its first id) written again under whichever of its two ids is not pending now.
+    static func one(_ note: ReminderNotification, center: some ReminderRewriteCenter) async -> Outcome {
+        let ids = [note.identifier, other(note.identifier)]
         let pending = await center.pendingIds()
         guard let old = ids.first(where: pending.contains) else { return .notPending }
         let new = old == ids[0] ? ids[1] : ids[0]

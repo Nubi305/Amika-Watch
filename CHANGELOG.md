@@ -58,6 +58,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   only when it rings within 24 hours; a line booked further ahead says only her greeting, gets the day's facts
   when the app is next open within 24 hours (and again when they are 6 hours old), and, if nothing rewrote it,
   speaks the day as read when it is opened.
+- Review 52 re-check: a persistent reminder's "Still waiting" follow-ups are written again with the reminder when a
+  care episode begins or the Lock Screen switch changes (also after it first rang), each the same safe way: the new one
+  first, the old one only once iOS takes it. The Watch's outbox keeps each entry until the Watch answers it; a send that
+  fails leaves it for next time. One budget for what she says unasked: 2 a day, counted by the gate; a line iOS refuses
+  or never confirms gives its place back. The recaps and dates they switched on are not counted but still keep quiet
+  hours, care and "Keep her words off". A line held until later (the quiet window's end) is booked then, within its
+  day, instead of being dropped.
 - Not built: the snooze presets have no button yet; the Watch's own first words do not pass this gate.
 
 ### Her reminders, in her words (docs/briefs/remind-me.md, item 1)

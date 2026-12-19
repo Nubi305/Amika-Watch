@@ -38,12 +38,18 @@ public struct WatchOutbox: Codable, Sendable, Equatable {
         if entries.count > Self.maxKept { entries.removeFirst(entries.count - Self.maxKept) }
     }
 
-    /// The Watch is back in reach: what is to be sent, oldest first, within `maxAge`; the outbox is then empty.
-    public mutating func flush(now: Date) -> [Data] {
+    /// The Watch is back in reach: what is to be sent, oldest first, within `maxAge` (older ones go now). Review 52
+    /// re-check, MUST 2: they stay in the outbox until the Watch acks each (`acked`); a send that fails leaves it here.
+    public mutating func due(now: Date) -> [Entry] {
         let t = now.timeIntervalSince1970
-        let due = entries.filter { t - $0.at <= Self.maxAge }.map(\.payload)
-        entries = []
-        return due
+        entries.removeAll { t - $0.at > Self.maxAge }
+        return entries
+    }
+
+    /// The Watch answered the entry made at `at` under `key`: exactly that one goes. A newer one kept under the same
+    /// key since (a newer needs-you snapshot) stays, to be sent in its turn.
+    public mutating func acked(key: String, at: TimeInterval) {
+        entries.removeAll { $0.key == key && $0.at == at }
     }
 
     public var isEmpty: Bool { entries.isEmpty }
