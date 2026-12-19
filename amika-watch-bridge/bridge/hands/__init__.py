@@ -257,6 +257,11 @@ class Tool:
     permission: Optional[str] = None
     title: Optional[str] = None
     stops: bool = False  # ends something running (a recording): runs whatever the gate, the origin or a flag
+    # Another AGENT.md door this call also goes through, by its arguments (messages_with by a name: contacts.read),
+    # or None. Its "ask first" holds the call for their yes as the tool's own would, with `also_ask_line` as the ask;
+    # its "off" is refused where the tool uses it (imessage.find_person).
+    also_uses: Optional[Callable[[Mapping[str, Any]], Optional[str]]] = None
+    also_ask_line: Optional[Callable[[Mapping[str, Any]], str]] = None
 
     def __post_init__(self):
         if not NAME.match(self.name):
@@ -497,7 +502,9 @@ class Hands:
             return Outcome("refused", NOT_FROM_THEM, name)
         if not tool.read_only and self.in_care(now):
             return Outcome("care", CRISIS, name)
-        if g == "ask" or tool.confirm:
+        also = tool.also_uses(args) if tool.also_uses is not None else None
+        also_asks = also is not None and self.gate(also) == "ask" and trusted  # not theirs: nothing held (it refuses)
+        if g == "ask" or tool.confirm or also_asks:
             if self._held.pop(turn.session, None) is not None:
                 return Outcome("dropped", TWO_AT_ONCE, name)
             if tool.prepare is not None:
@@ -515,7 +522,9 @@ class Hands:
                     self.ctx.turn, self.ctx.asked = None, False
             held = _Held(secrets.token_urlsafe(12), digest(name, args), tool, args, now)
             self._held[turn.session] = held
-            return Outcome("held", tool.asks(args), name, data={"hold": held.id, "digest": held.digest})
+            # one question for both doors: the other door's ask names what it does and the read it leads to
+            asked = tool.also_ask_line(args) if also_asks and not tool.confirm and tool.also_ask_line else tool.asks(args)
+            return Outcome("held", asked, name, data={"hold": held.id, "digest": held.digest})
         return self._run(tool, args, turn, now)
 
     def holding(self, session: str) -> Optional[str]:

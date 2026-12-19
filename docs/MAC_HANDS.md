@@ -31,8 +31,8 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
 
 | Tool | AGENT.md id | Default | What it does |
 | --- | --- | --- | --- |
-| `messages_recent` | messages.read | ask first | latest conversations: who, when, unread count |
-| `messages_with` | messages.read | ask first | the last N messages with a named contact (a name is looked up under contacts.read too: off, never; ask first, only in a call held for their yes) |
+| `messages_recent` | messages.read | ask first | latest conversations: who, when, unread count; never a number or address: someone not in their contacts is said as that and counted ("three from people you haven't saved"), and with contacts.read not on, nobody is named |
+| `messages_with` | messages.read | ask first | the last N messages with a named contact (a name is looked up under contacts.read too: off, never; ask first, the call is held and asked about, "Want me to look Sam up in your contacts and read your messages with them?", and looks up only on their yes) |
 | `messages_send` | messages.send | ask first, always confirmed | one message through Messages (AppleScript); the ask names the resolved contact and address (looked up under contacts.read, as above); "on" still asks per message (`WARN_ON`: Settings warns) |
 | `mail_unread`, `mail_latest`, `mail_today` | mail.read | ask first | Mail.app: unread count, latest from a sender / with a subject, today's summary |
 | `mail_draft` | mail.send | on | a reply drafted and opened in Mail; nothing is sent |
