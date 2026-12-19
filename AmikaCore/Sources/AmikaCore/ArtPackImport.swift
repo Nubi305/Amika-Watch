@@ -5,14 +5,17 @@ import Foundation
 // targets phone, phone-full and watch-40..49.
 //
 // Order, so that a bad zip changes nothing:
-// 1. Every entry the zip lists is checked before anything is written: only layers/, layers/<target>/ and
-//    layers/<target>/<plain name> (manifest.json or a lower-case PNG name), no "..", no absolute path, no link, no
-//    hidden file, no encryption; at most 2,000 files and 150 MB unzipped (by the sizes it declares, and again as
-//    each entry is inflated: never more than its declared size is made).
+// 1. Every entry the zip lists is checked before anything is written: Finder's __MACOSX/ and .DS_Store entries are
+//    skipped and one top-level folder around layers/ is taken off; then only layers/, layers/<target>/ and
+//    layers/<target>/<plain name> (manifest.json or a lower-case PNG or .mov name), no "..", no absolute path, no link,
+//    no hidden file, no encryption; at most 2,000 files and 150 MB unzipped (by the sizes it declares, and again as
+//    each entry is inflated: never more than its declared size is made), no entry compressed past 16 MB and a little,
+//    and a Watch target at most 24 MB in all.
 // 2. Each target's manifest is read and checked by the runtime's own loader (AliveManifest.decode: schema, patches,
 //    body rig, every clip's problem()), and every file it draws must be in the zip: a clip with a missing frame is
 //    refused, not dropped.
-// 3. Each file is inflated, checked against its CRC-32 and, for a PNG, its signature, hashed, and staged in the
+// 3. Each file is inflated, checked against its CRC-32 and, for a PNG, its signature and its size in pixels (IHDR:
+//    1024 a side for a Watch, else 4096 or its canvas if smaller), hashed, and staged in the
 //    store's staging folder (ArtPackStore.stage: name and SHA-256 again).
 // 4. The store switches to exactly these targets at once (ArtPackStore.commit). Any problem before that discards
 //    what was staged and leaves the kept pack as it was.
@@ -52,6 +55,61 @@ public enum ArtPackImport {
         case fileTooBig
         /// A clip's video is not one she can play (ClipVideo: HEVC, at most 6 s and 8 MB, a frame per neck point).
         case video
+        /// A PNG wider or taller than the target allows (`maxPixels`): it would take too much memory to draw.
+        case imageTooBig
+        /// A Watch target's files add up past `maxWatchTargetBytes`.
+        case watchTooBig
+    }
+
+    /// The most pixels on a side a PNG may have (review-49 M2: a one-colour 20000x20000 PNG of a few MB decodes to
+    /// about 1.6 GB): 1024 for a Watch target, else 4096 or the target's canvas if that is smaller (the larger of the
+    /// manifest's canvas and its clips' canvases, on each side).
+    public static let maxPhonePixels = 4096
+    public static let maxWatchPixels = 1024
+    /// A Watch target's files, all together (review-49 S1): what the iPhone sends the Watch over WatchConnectivity.
+    public static let maxWatchTargetBytes = 24 * 1024 * 1024
+    /// How much bigger than the largest file a compressed entry may be (a deflate stream of stored blocks adds 5 bytes
+    /// per 64 KB); past it the entry is refused before any byte is copied (review-49 S4).
+    public static let compressedMargin = 64 * 1024
+
+    static func isWatchTarget(_ target: String) -> Bool { target.hasPrefix("watch-") }
+
+    /// The largest width and height a PNG of `target` may have, from its manifest.
+    public static func maxPixels(target: String, manifest m: AliveManifest) -> (width: Int, height: Int) {
+        if isWatchTarget(target) { return (maxWatchPixels, maxWatchPixels) }
+        let canvases = [m.canvas] + (m.clips ?? []).map(\.canvas)
+        func side(_ v: Double) -> Int { v.isFinite && v > 0 ? Int(min(v.rounded(.up), Double(maxPhonePixels))) : 0 }
+        return (canvases.map { side($0.width) }.max() ?? 0, canvases.map { side($0.height) }.max() ?? 0)
+    }
+
+    /// A PNG's width and height from its IHDR chunk (the first after the signature), or nil when it has none.
+    public static func pngSize(_ data: Data) -> (width: Int, height: Int)? {
+        let b = [UInt8](data.prefix(24))
+        guard b.count == 24, b.starts(with: pngSignature), Array(b[12..<16]) == Array("IHDR".utf8) else { return nil }
+        func u32(_ at: Int) -> Int { b[at..<(at + 4)].reduce(0) { $0 << 8 | Int($1) } }
+        return (u32(16), u32(20))
+    }
+
+    /// Finder's Compress adds these; they are skipped, never written (review-49 S2).
+    static func isFinderJunk(_ name: String) -> Bool {
+        name.hasPrefix("__MACOSX/") || name == "__MACOSX/" || name == ".DS_Store" || name.hasSuffix("/.DS_Store")
+    }
+
+    /// The entries as layers/... names: Finder's junk dropped, and one top-level folder around layers/ (a zip of the
+    /// pack's folder) taken off. Any other layout is left as it is for `plan` to judge.
+    public static func unwrapped(_ entries: [ZipEntry]) -> [ZipEntry] {
+        let kept = entries.filter { !isFinderJunk($0.name) }
+        guard !kept.contains(where: { $0.name == folder + "/" || $0.name.hasPrefix(folder + "/") }),
+              let first = kept.first?.name.split(separator: "/", omittingEmptySubsequences: false).first.map(String.init),
+              !first.isEmpty, first != "..", first != ".", !first.hasPrefix("."), !first.contains("\\"), !first.contains(":")
+        else { return kept }
+        let prefix = first + "/"
+        guard kept.allSatisfy({ $0.name.hasPrefix(prefix) }) else { return kept }
+        return kept.compactMap { entry in
+            var e = entry
+            e.name = String(entry.name.dropFirst(prefix.count))
+            return e.name.isEmpty ? nil : e
+        }
     }
 
     /// One plain sentence for Settings: what went wrong and that nothing changed.
@@ -75,13 +133,16 @@ public enum ArtPackImport {
             case .tooManyFiles: "has over 256 files"
             case .fileTooBig: "has a file over 16 MB"
             case .video: "has a clip video Amika can't play (HEVC, up to 6 seconds and 8 MB)"
+            case .imageTooBig: "has an image too large to draw (over 4096 pixels on a side, or bigger than its canvas; 1024 for a Watch)"
+            case .watchTooBig: "is over 24 MB, more than Amika sends to a Watch"
             }
             return "The \(name) art in that zip \(what). \(kept)"
         }
     }
 
     /// Step 1: the files of each target, manifest first, from the zip's listing alone. Nothing is read or written.
-    public static func plan(_ entries: [ZipEntry]) throws -> [String: [ZipEntry]] {
+    public static func plan(_ listed: [ZipEntry]) throws -> [String: [ZipEntry]] {
+        let entries = unwrapped(listed)
         var byTarget: [String: [ZipEntry]] = [:]
         var names = Set<String>()
         var files = 0, bytes = 0
@@ -99,6 +160,10 @@ public enum ArtPackImport {
             guard parts.count == 3, parts[0] == folder, targets.contains(parts[1]),
                   ArtPackIndex.isSafeName(parts[2]) else { throw Problem.unsafeEntry }
             guard entry.method == 0 || entry.method == 8 else { throw Problem.unreadable }
+            // No entry can hold more than the largest file, so a bigger compressed one is refused unread.
+            guard entry.compressedSize >= 0, entry.compressedSize <= ArtPackIndex.maxFileBytes + compressedMargin else {
+                throw Problem.target(parts[1], .fileTooBig)
+            }
             files += 1
             guard files <= maxFiles else { throw Problem.tooManyFiles }
             // Compared before adding, so the total never overflows a 32-bit Int.
@@ -115,6 +180,10 @@ public enum ArtPackImport {
             guard list.allSatisfy({ $0.size <= ArtPackIndex.maxFileBytes }) else { throw Problem.target(target, .fileTooBig) }
             guard list.allSatisfy({ !name($0).hasSuffix(".mov") || $0.size <= ClipVideo.maxBytes }) else {
                 throw Problem.target(target, .video)
+            }
+            if isWatchTarget(target) {
+                // Each size is at most 16 MB and there are at most 256, so the sum fits a 32-bit Int.
+                guard list.reduce(0, { $0 + $1.size }) <= maxWatchTargetBytes else { throw Problem.target(target, .watchTooBig) }
             }
             out[target] = [manifest] + list.filter { name($0) != ArtPackIndex.manifestFile }
                 .sorted { $0.name < $1.name }
@@ -145,11 +214,13 @@ public enum ArtPackImport {
     static let pngSignature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
     /// Imports the zip at `url` into `store`, replacing the kept pack whole; returns what is kept now. On any problem
-    /// it throws a `Problem` and the kept pack is as it was. Reads the zip memory-mapped; call it off the main thread.
+    /// it throws a `Problem` and the kept pack is as it was. Reads the zip memory-mapped where that is safe; call it off the main thread.
     public static func run(zip url: URL, into store: ArtPackStore) throws -> ArtPackInstalled {
         let data: Data
         do {
-            data = try Data(contentsOf: url, options: .alwaysMapped)
+            // Mapped only where that is safe (a local volume): a file Files evicts while it is mapped would crash the
+            // read (SIGBUS), so elsewhere it is read into memory (review-49 S3).
+            data = try Data(contentsOf: url, options: .mappedIfSafe)
         } catch {
             throw Problem.notAZip
         }
@@ -178,13 +249,16 @@ public enum ArtPackImport {
         }
         // Step 2: every manifest before any file is staged.
         var videoClips: [String: [String: AliveManifest.BodyClip]] = [:]   // target: video file: its clip
+        var pixels: [String: (width: Int, height: Int)] = [:]
         for (target, list) in plan.sorted(by: { $0.key < $1.key }) {
             let has = Set(list.map { String($0.name.split(separator: "/").last ?? "") })
             let data = try read(list[0], target)
             if let why = manifestProblem(data, target: target, has: has) {
                 throw Problem.target(target, why)
             }
-            for clip in (try? AliveManifest.decode(data))?.clips ?? [] { if let v = clip.video { videoClips[target, default: [:]][v] = clip } }
+            guard let m = try? AliveManifest.decode(data) else { throw Problem.target(target, .manifest) }
+            for clip in m.clips ?? [] { if let v = clip.video { videoClips[target, default: [:]][v] = clip } }
+            pixels[target] = maxPixels(target: target, manifest: m)
         }
         // Step 3: each file read, checked and staged at once (one file in memory at a time), under a version made
         // from the zip's listing (each file's name, size and CRC-32).
@@ -199,7 +273,13 @@ public enum ArtPackImport {
                 for entry in list {
                     let name = String(entry.name.split(separator: "/").last ?? "")
                     let bytes = try read(entry, target)
-                    if name.hasSuffix(".png"), !bytes.starts(with: pngSignature) { throw Problem.target(target, .notPNG) }
+                    if name.hasSuffix(".png") {
+                        guard let size = pngSize(bytes) else { throw Problem.target(target, .notPNG) }
+                        let limit = pixels[target] ?? (0, 0)
+                        guard size.width <= limit.width, size.height <= limit.height else {
+                            throw Problem.target(target, .imageTooBig)
+                        }
+                    }
                     // A video no clip plays is refused too: nothing would draw it.
                     if name.hasSuffix(".mov") {
                         guard let clip = videoClips[target]?[name], ClipVideo.problem(bytes, clip: clip) == nil else {

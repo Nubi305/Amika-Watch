@@ -218,7 +218,9 @@ final class ArtPackSync {
         guard relay.maySendArt, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
               let store = ArtPackFiles.store, let installed = store.installed(), watchVersion != installed.version,
               let target = watchTargets.first(where: { installed.targets[$0] != nil }),
-              let files = installed.targets[target]?.files else { return }
+              let all = installed.targets[target]?.files else { return }
+        // Clip videos stay on the iPhone: the Watch plays PNG clips only.
+        let files = ArtPackWire.watchFiles(all)
         let pending = session.outstandingFileTransfers.contains { transfer in
             guard case .file(let version, _, _, _)? = ArtPackWire(dictionary: transfer.file.metadata ?? [:]) else { return false }
             return version == installed.version

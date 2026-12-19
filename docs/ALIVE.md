@@ -342,17 +342,22 @@ Settings > Amika's art > **Import Her Art** opens Files for a pack zip (`ArtPack
 `ArtPackImport`). The zip is laid out as `layers/<target>/manifest.json` plus that manifest's PNGs, for the targets
 `phone`, `phone-full` and `watch-40`..`watch-49` (art/MANIFEST.md "A pack zip").
 
-- Checked before anything is written, from the zip's own listing: only `layers/`, `layers/<target>/` and
-  `layers/<target>/<plain name>` (`manifest.json` or a lower-case PNG name); no `..`, absolute path, backslash,
-  link, hidden file (so no `.DS_Store` or `__MACOSX/`), encryption or zip64; at most 2,000 files and 150 MB
-  unzipped. Each entry is inflated to at most its declared size and checked against its CRC-32.
+- Checked before anything is written, from the zip's own listing. Finder's `__MACOSX/` and `.DS_Store` entries are
+  skipped (never written) and one top-level folder around `layers/` is taken off; then only `layers/`,
+  `layers/<target>/` and `layers/<target>/<plain name>` (`manifest.json`, a lower-case PNG or `.mov` name); no `..`,
+  absolute path, backslash, link, other hidden file, encryption or zip64; at most 2,000 files and 150 MB unzipped;
+  no entry compressed past 16 MB and 64 KB (refused before a byte is copied); a Watch target at most 24 MB in all.
+  Each entry is inflated to at most its declared size and checked against its CRC-32.
 - Each target's manifest is checked by the runtime's own loader (`AliveManifest.decode`: schema, patches, body rig,
   every clip's `problem()`), and every file it draws must be in the zip. A clip with a missing frame is refused, not
-  dropped. A PNG must start with the PNG signature.
+  dropped. A PNG must start with the PNG signature and its IHDR, whose width and height must be at most 4096 and
+  its target's canvas (the manifest's or a clip's, whichever is larger) for the iPhone targets, 1024 for a Watch
+  target: a small PNG can decode to gigabytes. A clip video must be its clip's canvas size, at most 4096 a side.
 - Then each file is staged (name and SHA-256 again) and the store switches to exactly the zip's targets at once
   (`ArtPackStore.commit`): the imported pack replaces the kept one whole. Any problem changes nothing and Settings
   says in one sentence which target failed and why. The work runs off the main thread; the zip is read memory-mapped
-  and one file at a time is held in memory.
+  where that is safe (`.mappedIfSafe`: a file Files evicts while mapped would crash the read), else into memory, and
+  one file at a time is held in memory. The Watch is never sent clip videos (`ArtPackWire.watchFiles`).
 - The pack is kept where the downloaded one is (Application Support, excluded from backup, readable after first
   unlock). The Watch gets its target from the iPhone over WatchConnectivity as below, never from the zip.
 - A pack from a file stays until it is removed: the Mac's sync neither replaces it nor removes it when the Mac has

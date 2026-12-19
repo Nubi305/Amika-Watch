@@ -374,3 +374,9 @@ Why: the lead's review-49 MUST M1 flagged an out-of-bounds read (an empty `mdhd`
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6483 agent","f14b39fe:L6489 agent","f14b39fe:L6490 tool"],"by":["claude-code"]} -->
+
+## D-2726 Review 49: import hardening limits and motion-spec tests
+ClipVideo reads every field only inside its own box (fixes the trap on an empty mdhd at the end of the file; a fuzz test cuts and mutates fixtures). Import Her Art: PNG IHDR size at most min(4096, target canvas incl. clip canvases) for phone targets and 1024 for Watch targets (imageTooBig); a clip video must equal its clip canvas, at most 4096 a side; a Watch target at most 24 MB (watchTooBig); entries compressed past 16 MB + 64 KB refused from the listing; Finder __MACOSX/.DS_Store skipped and one wrapping folder around layers/ unwrapped; zip read .mappedIfSafe; the Watch is not sent .mov (ArtPackWire.watchFiles). Motion tests: talking blinks above idle per seed; weight-shift gaps 15-60 s (measured 20.2-60.0); hair/skirt lag 100-250 ms by cross-correlation (hair 175-183 ms, skirt 217-225 ms, Linux).
+Why: The lead's review-49 MUST/SHOULD items
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

@@ -23,42 +23,56 @@ public enum ClipVideo {
     public static let maxSeconds = 6.0
     public static let maxBytes = 8 * 1024 * 1024
     public static let hevcCodes: Set<String> = ["hvc1", "hev1"]
+    /// No clip video is wider or taller than this, whatever its clip's canvas says (review-49 M2: a decoded frame is
+    /// width x height x 4 bytes, so the size is what bounds the memory a video takes).
+    public static let maxSide = 4096
 
     /// The video track's facts, or nil when the file is not a QuickTime / MP4 file with one video track this reads.
+    /// Every read is checked against its own box's end, not only the file's (review-49 M1: an empty `mdhd` at the
+    /// file's end was read past it), so no file, cut short or made up, can trap here.
     public static func info(_ data: Data) -> ClipVideoInfo? {
         let bytes = [UInt8](data)
         guard let moov = box("moov", in: bytes, 0..<bytes.count) else { return nil }
         for trak in boxes("trak", in: bytes, moov) {
             guard let mdia = box("mdia", in: bytes, trak), let hdlr = box("hdlr", in: bytes, mdia),
-                  hdlr.count >= 12, fourCC(bytes, hdlr.lowerBound + 8) == "vide",
+                  fourCC(bytes, hdlr.lowerBound + 8, in: hdlr) == "vide",
                   let mdhd = box("mdhd", in: bytes, mdia), let minf = box("minf", in: bytes, mdia),
                   let stbl = box("stbl", in: bytes, minf), let stsd = box("stsd", in: bytes, stbl),
                   let stsz = box("stsz", in: bytes, stbl) else { continue }
             // mdhd: version 0 has 32-bit times, version 1 64-bit; the time scale sits after the two dates.
-            let version = bytes[mdhd.lowerBound]
+            guard let version = u8(bytes, mdhd.lowerBound, in: mdhd) else { return nil }
             let scaleAt = mdhd.lowerBound + (version == 1 ? 20 : 12)
-            guard scaleAt + (version == 1 ? 12 : 8) <= mdhd.upperBound else { return nil }
-            let scale = Double(u32(bytes, scaleAt))
-            let duration = version == 1 ? Double(u64(bytes, scaleAt + 4)) : Double(u32(bytes, scaleAt + 4))
-            guard scale > 0 else { return nil }
+            guard let rawScale = u32(bytes, scaleAt, in: mdhd),
+                  let duration = version == 1 ? u64(bytes, scaleAt + 4, in: mdhd).map(Double.init)
+                                              : u32(bytes, scaleAt + 4, in: mdhd).map(Double.init),
+                  rawScale > 0 else { return nil }
             // stsz: version and flags, the one size for all (or 0), then the count.
-            guard stsz.count >= 12, let count = Int(exactly: u32(bytes, stsz.lowerBound + 8)) else { return nil }
+            guard let rawCount = u32(bytes, stsz.lowerBound + 8, in: stsz), let count = Int(exactly: rawCount) else {
+                return nil
+            }
             // stsd: version and flags, the entry count, then the first entry: its size, its code, 6 reserved bytes,
             // the data reference index (2), 16 bytes, then width and height (2 each).
             let entry = stsd.lowerBound + 8
-            guard stsd.count >= 8 + 36 else { return nil }
-            return ClipVideoInfo(codec: fourCC(bytes, entry + 4) ?? "", width: Int(u16(bytes, entry + 32)),
-                                 height: Int(u16(bytes, entry + 34)), frames: count, seconds: duration / scale)
+            guard let code = fourCC(bytes, entry + 4, in: stsd), let width = u16(bytes, entry + 32, in: stsd),
+                  let height = u16(bytes, entry + 34, in: stsd) else { return nil }
+            return ClipVideoInfo(codec: code, width: Int(width), height: Int(height), frames: count,
+                                 seconds: duration / Double(rawScale))
         }
         return nil
     }
 
-    /// Why `data` cannot be `clip`'s video, in a few words; nil when it can: HEVC, at most 6 s and 8 MB, one frame per
-    /// neck_track point, played at 24 fps (its length within a frame of the count at 24 fps).
+    /// Why `data` cannot be `clip`'s video, in a few words; nil when it can: HEVC, at most 6 s and 8 MB, exactly its
+    /// clip's canvas in size (and at most 4096 pixels on a side), one frame per neck_track point, played at 24 fps (its length within a frame of the count at 24 fps).
     public static func problem(_ data: Data, clip: AliveManifest.BodyClip) -> String? {
         guard data.count <= maxBytes else { return "clip \(clip.name): video over 8 MB" }
         guard let info = info(data) else { return "clip \(clip.name): not a video file" }
         guard hevcCodes.contains(info.codec) else { return "clip \(clip.name): video is \(info.codec), not HEVC" }
+        guard info.width <= maxSide, info.height <= maxSide else {
+            return "clip \(clip.name): video over \(maxSide) pixels on a side"
+        }
+        guard Double(info.width) == clip.canvas.width, Double(info.height) == clip.canvas.height else {
+            return "clip \(clip.name): video is \(info.width)x\(info.height), its canvas \(Int(clip.canvas.width))x\(Int(clip.canvas.height))"
+        }
         guard info.seconds <= maxSeconds + 1e-6 else { return "clip \(clip.name): video over 6 s" }
         guard info.frames == clip.neckTrack.count else {
             return "clip \(clip.name): \(info.frames) video frames, \(clip.neckTrack.count) neck_track points"
@@ -78,18 +92,18 @@ public enum ClipVideo {
         var out: [Range<Int>] = []
         var at = range.lowerBound
         while at + 8 <= range.upperBound {
-            let small = u32(b, at)
+            guard let small = u32(b, at, in: range) else { break }
             var header = 8
             var size: UInt64 = UInt64(small)
             if small == 1 {
-                guard at + 16 <= range.upperBound else { break }
-                size = u64(b, at + 8)
+                guard let big = u64(b, at + 8, in: range) else { break }
+                size = big
                 header = 16
             } else if small == 0 {
                 size = UInt64(range.upperBound - at)
             }
             guard size >= UInt64(header), size <= UInt64(range.upperBound - at), let length = Int(exactly: size) else { break }
-            if fourCC(b, at + 4) == type { out.append((at + header)..<(at + length)) }
+            if fourCC(b, at + 4, in: range) == type { out.append((at + header)..<(at + length)) }
             at += length
         }
         return out
@@ -99,23 +113,27 @@ public enum ClipVideo {
         boxes(type, in: b, range).first
     }
 
-    static func fourCC(_ b: [UInt8], _ at: Int) -> String? {
-        guard at >= 0, at + 4 <= b.count else { return nil }
-        return String(bytes: b[at..<(at + 4)], encoding: .ascii)
+    /// The bytes at `at`, only when all of them lie inside `range` (a box's payload) and the file.
+    static func read(_ b: [UInt8], _ at: Int, _ n: Int, in range: Range<Int>) -> ArraySlice<UInt8>? {
+        guard at >= range.lowerBound, at >= 0, n >= 0, at <= range.upperBound - n, at + n <= b.count else { return nil }
+        return b[at..<(at + n)]
     }
 
-    static func u16(_ b: [UInt8], _ at: Int) -> UInt16 {
-        guard at >= 0, at + 2 <= b.count else { return 0 }
-        return UInt16(b[at]) << 8 | UInt16(b[at + 1])
+    static func fourCC(_ b: [UInt8], _ at: Int, in range: Range<Int>) -> String? {
+        read(b, at, 4, in: range).flatMap { String(bytes: $0, encoding: .ascii) }
     }
 
-    static func u32(_ b: [UInt8], _ at: Int) -> UInt32 {
-        guard at >= 0, at + 4 <= b.count else { return 0 }
-        return (0..<4).reduce(UInt32(0)) { $0 << 8 | UInt32(b[at + $1]) }
+    static func u8(_ b: [UInt8], _ at: Int, in range: Range<Int>) -> UInt8? { read(b, at, 1, in: range)?.first }
+
+    static func u16(_ b: [UInt8], _ at: Int, in range: Range<Int>) -> UInt16? {
+        read(b, at, 2, in: range).map { $0.reduce(UInt16(0)) { $0 << 8 | UInt16($1) } }
     }
 
-    static func u64(_ b: [UInt8], _ at: Int) -> UInt64 {
-        guard at >= 0, at + 8 <= b.count else { return 0 }
-        return (0..<8).reduce(UInt64(0)) { $0 << 8 | UInt64(b[at + $1]) }
+    static func u32(_ b: [UInt8], _ at: Int, in range: Range<Int>) -> UInt32? {
+        read(b, at, 4, in: range).map { $0.reduce(UInt32(0)) { $0 << 8 | UInt32($1) } }
+    }
+
+    static func u64(_ b: [UInt8], _ at: Int, in range: Range<Int>) -> UInt64? {
+        read(b, at, 8, in: range).map { $0.reduce(UInt64(0)) { $0 << 8 | UInt64($1) } }
     }
 }

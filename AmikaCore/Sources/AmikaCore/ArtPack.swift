@@ -419,6 +419,12 @@ public enum ArtPackWire: Sendable, Equatable {
     case file(version: String, target: String, file: ArtPackIndex.File, files: [ArtPackIndex.File])
     case delete
 
+    /// The files of a target that go to the Watch: all but clip videos (.mov), which the Watch drops (it keeps PNG
+    /// clips only, AliveManifest.withoutVideoClips). Review-49 S1: sending them only filled the transfer queue.
+    public static func watchFiles(_ files: [ArtPackIndex.File]) -> [ArtPackIndex.File] {
+        files.filter { !$0.name.lowercased().hasSuffix(".mov") }
+    }
+
     public init?(dictionary d: [String: Any]) {
         switch d["type"] as? String {
         case "art_pack_hello":

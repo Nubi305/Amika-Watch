@@ -6,6 +6,11 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Safer Import Her Art (review 49)
+- A crafted clip video can no longer crash the import; a PNG or video too large to draw is refused with a plain
+  sentence; zips made with Finder's Compress (with `__MACOSX/`, `.DS_Store` or a folder around `layers/`) import;
+  the Watch is not sent clip videos and a Watch target is at most 24 MB. Tested on Linux with made-up files.
+
 ### Her whole figure on Home (the lead's round of 2026-12-19)
 - With her full body on, iPhone Home fits her whole figure, head to shoes, between the greeting and the message bar
   with a small margin; the speech bubble goes beside her when there is room, else above her, and scrolls in its band

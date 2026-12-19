@@ -30,7 +30,13 @@ final class ArtPackImportPhoneTests: XCTestCase {
                  "a": {"file": "mouth_a.png", "x": 15, "y": 30, "width": 10, "height": 6}}}}}
     """#
 
-    static func png(_ tag: String) -> Data { Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + Data(tag.utf8) }
+    /// A made-up 1x1 PNG header (signature and IHDR: the importer reads the size from it) and a tag. Never decoded.
+    static func png(_ tag: String) -> Data {
+        var bytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13]
+        bytes += Array("IHDR".utf8)
+        bytes += [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]
+        return Data(bytes) + Data(tag.utf8)
+    }
 
     /// A stored (uncompressed) zip of `files`, in order.
     static func zip(_ files: [(String, Data)]) -> Data {

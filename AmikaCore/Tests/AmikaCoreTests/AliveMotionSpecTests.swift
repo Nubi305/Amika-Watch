@@ -71,6 +71,8 @@ struct AliveMotionSpecTests {
                 #expect(list.allSatisfy { $0.length >= 0.1 - 1.0 / 60 && $0.length <= 0.4 + 1.0 / 60 },
                         "seed \(seed) \(name): \(list.map(\.length).min()!)...\(list.map(\.length).max()!)")
             }
+            // Review-49: talking, she blinks more often than idle, for every seed (not only within each range).
+            #expect(talkBlinks.count > idleBlinks.count, "seed \(seed): talking \(talkBlinks.count), idle \(idleBlinks.count)")
         }
     }
 
@@ -171,6 +173,58 @@ struct AliveMotionSpecTests {
         for i in 1..<centered.count where (centered[i - 1] < 0) != (centered[i] < 0) { crossings.append(Double(i) / rate) }
         let halfPeriods = zip(crossings, crossings.dropFirst()).map { $1 - $0 }
         #expect(halfPeriods.count > 10 && Self.cv(halfPeriods) > 0.3, "half-period CV \(Self.cv(halfPeriods))")
+    }
+
+    /// Review-49: the gaps between weight shifts (lastWeightShift) fall within the spec's 15-60 s, for each seed.
+    @Test func weightShiftsComeEveryFifteenToSixtySeconds() {
+        for seed: UInt64 in [1, 2, 3] {
+            var life = BodyLife(seed: seed, start: 0)
+            var shifts: [Double] = []
+            for i in 0..<(1_800 * 10) {
+                _ = life.pose(at: Double(i) / 10, state: .working, breath: 0, headX: 0, headRoll: 0, hour: nil)
+                if life.lastWeightShift > (shifts.last ?? 0) { shifts.append(life.lastWeightShift) }
+            }
+            let gaps = zip(shifts, shifts.dropFirst()).map { $1 - $0 }
+            print(String(format: "MOTION-SPEC weight shifts seed %d: %d in 30 min, gaps %.1f-%.1f s", Int(seed), shifts.count,
+                         gaps.min() ?? 0, gaps.max() ?? 0))
+            #expect(gaps.count >= 25, "seed \(seed): \(gaps.count) gaps")
+            #expect(gaps.allSatisfy { $0 >= 15 && $0 <= 60 + 0.1 }, "seed \(seed): \(gaps.min() ?? 0)...\(gaps.max() ?? 0)")
+        }
+    }
+
+    /// Review-49: her hair and skirt trail what moves them by 100-250 ms. The lag is where the cross-correlation between
+    /// the anchor's push (minus its speed: head and hips for the hair, hips for the skirt) and the swing peaks, over two
+    /// minutes of a made-up head motion at 120 fps.
+    @Test func hairAndSkirtTrailTheirAnchorByOneHundredToTwoHundredFiftyMilliseconds() {
+        let fps = 120.0
+        func lag(_ anchor: [Double], _ swing: [Double]) -> Double {
+            let push = zip(anchor, anchor.dropFirst()).map { -($1 - $0) * fps }
+            let s = Array(swing.dropFirst())
+            var best = (k: 0, c: -Double.infinity)
+            for k in 0..<Int(0.6 * fps) {
+                var c = 0.0
+                for i in 0..<(push.count - k) { c += push[i] * s[i + k] }
+                if c > best.c { best = (k, c) }
+            }
+            return Double(best.k) / fps
+        }
+        for seed: UInt64 in [1, 2, 3] {
+            var life = BodyLife(seed: seed, start: 0)
+            var hair: [Double] = [], skirt: [Double] = [], head: [Double] = [], hips: [Double] = []
+            for i in 0..<Int(120 * fps) {
+                let t = Double(i) / fps
+                let headX = 6 * AliveDirector.swayNoise(t * 3, seed: seed &+ 99)
+                let pose = life.pose(at: t, state: .working, breath: 0, headX: headX, headRoll: 0, hour: nil)
+                hair.append(pose.hairSwing)
+                skirt.append(pose.skirtSwing)
+                hips.append(pose.hipX)
+                head.append(headX + 0.7 * pose.hipX)   // the hair's anchor, as BodyLife pushes it
+            }
+            let hairLag = lag(head, hair), skirtLag = lag(hips, skirt)
+            print(String(format: "MOTION-SPEC lag seed %d: hair %.0f ms, skirt %.0f ms", Int(seed), 1000 * hairLag, 1000 * skirtLag))
+            #expect((0.1...0.25).contains(hairLag), "seed \(seed): hair \(hairLag) s")
+            #expect((0.1...0.25).contains(skirtLag), "seed \(seed): skirt \(skirtLag) s")
+        }
     }
 
     @Test func weightShiftsAnticipateTheyFirstPressOntoTheLegTheyLeave() {

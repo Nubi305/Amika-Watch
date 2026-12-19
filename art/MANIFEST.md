@@ -43,9 +43,12 @@ layers/phone-full/clip_wave_000.png
 layers/watch-45/manifest.json
 ```
 
-`cd <pack> && zip -r pack.zip layers` makes one. Nothing else may be in the zip (no `__MACOSX/`, no `.DS_Store`: zip
-from a terminal, not Finder's Compress, or remove them); at most 2,000 files and 150 MB unzipped; names are lower case
-PNGs or `manifest.json`. The import replaces the kept pack with exactly the zip's targets.
+`cd <pack> && zip -r pack.zip layers` makes one; so does Finder's Compress on the `layers` folder or on the pack's
+folder around it: the import skips Finder's `__MACOSX/` and `.DS_Store` entries and takes off one top-level folder
+around `layers/`. Nothing else may be in the zip; at most 2,000 files and 150 MB unzipped; names are lower case PNGs,
+`.mov` clip videos or `manifest.json`. A PNG may be at most 4096 pixels on a side and no larger than its target's
+canvas (the manifest's or a clip's, whichever is larger); a Watch target's PNGs at most 1024 on a side and the whole
+target at most 24 MB. The import replaces the kept pack with exactly the zip's targets.
 
 ## How the runtime draws a frame
 
@@ -323,7 +326,8 @@ an app with the "Show her full body" switch on draws the vector body (`BodyFigur
   one `neck_track` point per video frame, so the track's length is the frame count. It must start and end on her
   rest pose: it crossfades with the idle body over `fade_in` / `fade_out` frames, 2–4 (default 3). At most 6 s and
   8 MB. Her live head is drawn on top at each frame's neck point, as with PNG frames. No `front` (draw a hand over
-  her head in a PNG clip). Import Her Art checks the file's boxes (HEVC, frame count, length, size) and refuses the
+  her head in a PNG clip). Its size in pixels is its clip's `canvas`, at most 4096 on a side. Import Her Art checks
+  the file's boxes (HEVC, frame count, length, size) and refuses the
   zip if one fails or a `.mov` belongs to no clip. The Watch keeps PNG clips and skips video clips; the Bridge's art
   sync carries PNGs only, so a video clip comes in by Import Her Art.
 

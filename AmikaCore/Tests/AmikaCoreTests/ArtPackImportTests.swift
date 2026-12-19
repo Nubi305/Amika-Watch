@@ -90,8 +90,18 @@ struct ZipReadingTests {
 
 @Suite("Import her art")
 struct ArtPackImportTests {
-    /// A made-up PNG: the signature and a few bytes. Stand-in art only.
-    static func png(_ tag: String) -> Data { Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + Data(tag.utf8) }
+    /// A made-up PNG: the signature, an IHDR chunk header that gives its size (1x1 unless asked), and a few bytes.
+    /// Nothing decodes it; stand-in art only.
+    static func png(_ tag: String, width: Int = 1, height: Int = 1) -> Data {
+        func be32(_ v: Int) -> [UInt8] { [UInt8(v >> 24 & 0xFF), UInt8(v >> 16 & 0xFF), UInt8(v >> 8 & 0xFF), UInt8(v & 0xFF)] }
+        var bytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+        bytes += be32(13)
+        bytes += Array("IHDR".utf8)
+        bytes += be32(width)
+        bytes += be32(height)
+        bytes += [8, 6, 0, 0, 0]
+        return Data(bytes) + Data(tag.utf8)
+    }
 
     /// The phone bust (ArtPackTests' tiny manifest) and her full body with its rig and clips (BodyRigFramesTests'
     /// fixture), each file a made-up PNG; `leaving` drops files from the zip.
@@ -170,7 +180,7 @@ struct ArtPackImportTests {
         let store = store()
         let before = try keptBefore(store)
         for name in ["layers/phone/../../evil.png", "../evil.png", "/etc/evil.png", "layers/phone/.hidden.png",
-                     "layers/phone/.DS_Store", "__MACOSX/layers/phone/._base.png", "layers/phone/sub/base.png",
+                     "layers/phone/._base.png", "layers/phone/sub/base.png", "pack/layers/phone/base.png",
                      "layers/other/manifest.json", "layers/phone\\..\\evil.png", "evil.png", "layers/phone/Base.PNG",
                      "layers/phone/readme.txt", "layers/evil/"] {
             let zip = try Self.pack(extra: [.init(name: name, data: Self.png("x"))]).data()
@@ -255,9 +265,117 @@ struct ArtPackImportTests {
         #expect(refused(empty.data(), store, before) == .noTargets)
     }
 
+    /// Review-49 S2: a zip made with Finder's Compress has __MACOSX/ and .DS_Store entries, and a zip of the pack's
+    /// folder has that folder around layers/. Both import; the junk is never written.
+    @Test func finderJunkIsSkippedAndOneWrappingFolderIsTakenOff() throws {
+        let store = store()
+        var finder = try Self.pack()
+        finder.entries += [.init(name: "__MACOSX/", data: Data()),
+                           .init(name: "__MACOSX/layers/phone/._base.png", data: Data("resource fork".utf8)),
+                           .init(name: ".DS_Store", data: Data("ds".utf8)),
+                           .init(name: "layers/phone/.DS_Store", data: Data("ds".utf8))]
+        let plain = try ArtPackImport.run(zip: try Self.pack().data(), into: store)
+        let kept = try ArtPackImport.run(zip: finder.data(), into: store)
+        #expect(kept.version == plain.version)
+        #expect(kept.targets["phone"]?.files.map(\.name) == plain.targets["phone"]?.files.map(\.name))
+        #expect(store.fileURL(target: "phone", name: ".DS_Store") == nil)
+
+        // The pack's folder zipped whole: "My Pack/layers/...", Finder's junk beside it too.
+        var wrapped = TestZip()
+        wrapped.add("My Pack/", Data())
+        for e in finder.entries {
+            wrapped.entries.append(.init(name: e.name.hasPrefix("__MACOSX/") ? e.name : "My Pack/" + e.name, data: e.data))
+        }
+        #expect(try ArtPackImport.run(zip: wrapped.data(), into: store).version == plain.version)
+
+        // Two folders, or a folder that is not plain: still refused.
+        let before = try #require(store.installed())
+        var two = wrapped
+        two.add("Other/layers/phone/base.png", Self.png("x"))
+        #expect(refused(two.data(), store, before) == .unsafeEntry)
+        for bad in ["..", ".hidden"] {
+            var odd = TestZip()
+            for e in try Self.pack().entries { odd.entries.append(.init(name: "\(bad)/" + e.name, data: e.data)) }
+            #expect(refused(odd.data(), store, before) == .unsafeEntry, "\(bad)")
+        }
+    }
+
+    /// Review-49 M2: a PNG's size in pixels is read from its IHDR before anything is staged. Made-up headers only.
+    @Test func aPNGTooLargeToDrawIsRefused() throws {
+        let store = store()
+        let before = try keptBefore(store)
+        #expect(ArtPackImport.pngSize(Self.png("x", width: 20000, height: 7))! == (20000, 7))
+        #expect(ArtPackImport.pngSize(Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + Data("short".utf8)) == nil)
+        func with(_ target: String, _ name: String, _ png: Data) throws -> Data {
+            var zip = try Self.pack()
+            let i = try #require(zip.entries.firstIndex { $0.name == "layers/\(target)/\(name)" })
+            zip.entries[i].data = png
+            return zip.data()
+        }
+        // The phone bust's canvas is 64x64: 64 fits, 65 is past it either way.
+        // A size that fits imports (into a store of its own, so `before` still holds for the refusals).
+        #expect(throws: Never.self) { try ArtPackImport.run(zip: try with("phone", "base.png", Self.png("b", width: 64, height: 64)), into: self.store()) }
+        for (w, h) in [(65, 64), (64, 65), (20000, 20000)] {
+            #expect(refused(try with("phone", "base.png", Self.png("b", width: w, height: h)), store, before)
+                    == .target("phone", .imageTooBig), "\(w)x\(h)")
+        }
+        // A PNG with no IHDR is not a PNG.
+        #expect(refused(try with("phone", "base.png", Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])), store, before)
+                == .target("phone", .notPNG))
+        // A canvas past 4096 still caps at 4096; a Watch target at 1024 whatever its canvas.
+        var full = try BodyRigFramesTests.manifest()
+        full.canvas = .init(width: 9000, height: 9000)
+        full.clips = []
+        #expect(ArtPackImport.maxPixels(target: "phone-full", manifest: full) == (4096, 4096))
+        #expect(ArtPackImport.maxPixels(target: "watch-45", manifest: full) == (1024, 1024))
+        // A clip's own canvas counts: a clip frame may be its clip's size.
+        full.canvas = .init(width: 300, height: 750)
+        var clip = try ClipVideoTests.clip(width: 600, height: 1000)
+        clip.video = nil
+        full.clips = [clip]
+        #expect(ArtPackImport.maxPixels(target: "phone-full", manifest: full) == (600, 1000))
+
+        var watch = TestZip()
+        watch.add("layers/watch-45/manifest.json", Data(ArtPackTests.manifestJSON.replacingOccurrences(of: "watch-41", with: "watch-45")
+            .replacingOccurrences(of: #""width": 64, "height": 64"#, with: #""width": 2000, "height": 2000"#).utf8))
+        watch.add("layers/watch-45/eyes_closed.png", Self.png("e"))
+        watch.add("layers/watch-45/mouth_a.png", Self.png("m"))
+        var big = watch
+        big.add("layers/watch-45/base.png", Self.png("b", width: 1025, height: 10))
+        #expect(refused(big.data(), store, before) == .target("watch-45", .imageTooBig))
+        watch.add("layers/watch-45/base.png", Self.png("b", width: 1024, height: 1024))
+        #expect(throws: Never.self) { try ArtPackImport.run(zip: watch.data(), into: self.store()) }
+    }
+
+    /// Review-49 S1 and S4: a Watch target over 24 MB in all, and an entry whose compressed size is past the largest
+    /// file, are refused from the listing alone.
+    @Test func aWatchTargetOver24MBAndAnOversizeCompressedEntryAreRefused() throws {
+        func entry(_ name: String, size: Int, compressed: Int? = nil) -> ZipEntry {
+            ZipEntry(name: name, method: 0, crc32: 0, compressedSize: compressed ?? size, size: size, unixMode: nil,
+                     encrypted: false, localHeaderOffset: 0)
+        }
+        let manifest = entry("layers/watch-45/manifest.json", size: 100)
+        let parts = (0..<3).map { entry("layers/watch-45/p\($0).png", size: 8 * 1024 * 1024) }
+        #expect(throws: ArtPackImport.Problem.target("watch-45", .watchTooBig)) { try ArtPackImport.plan([manifest] + parts) }
+        #expect(try ArtPackImport.plan([manifest] + parts.dropLast()).count == 1)
+        // The same files on the phone are fine.
+        let phone = [entry("layers/phone/manifest.json", size: 100)] + (0..<3).map { entry("layers/phone/p\($0).png", size: 8 * 1024 * 1024) }
+        #expect(try ArtPackImport.plan(phone).count == 1)
+        let packed = entry("layers/phone/p.png", size: 10, compressed: ArtPackIndex.maxFileBytes + ArtPackImport.compressedMargin + 1)
+        #expect(throws: ArtPackImport.Problem.target("phone", .fileTooBig)) { try ArtPackImport.plan(phone + [packed]) }
+    }
+
+    @Test func theWatchIsNotSentClipVideos() {
+        let files = ["manifest.json", "base.png", "clip_wave.mov", "CLIP.MOV"].map {
+            ArtPackIndex.File(name: $0, sha256: String(repeating: "a", count: 64), bytes: 1)
+        }
+        #expect(ArtPackWire.watchFiles(files).map(\.name) == ["manifest.json", "base.png"])
+    }
+
     @Test func everyProblemIsOnePlainSentence() {
         let problems: [ArtPackImport.Problem] = [.notAZip, .unreadable, .unsafeEntry, .tooBig, .tooManyFiles, .noTargets,
-                                                 .target("phone-full", .missingClipFrame), .target("watch-45", .manifest)]
+                                                 .target("phone-full", .missingClipFrame), .target("watch-45", .manifest),
+                                                 .target("phone", .imageTooBig), .target("watch-45", .watchTooBig)]
         for p in problems {
             let s = ArtPackImport.sentence(p)
             #expect(s.hasSuffix("She keeps the art she had.") && !s.contains("\n"))

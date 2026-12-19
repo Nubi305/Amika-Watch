@@ -267,3 +267,20 @@ Compile 50453097779 (8231c10f, dispatched with no Compile running): green, apple
 HomeFullBodyUITests at the simulator's size (bubble above her) and at the SE size (bubble beside her), and
 AliveBodyUITests' audit with her full body. The two screenshots are in the job log (fullres-home-full-body-*); the
 HOME-FULL-BODY prints are not (the probe's log filter drops them).
+
+## Review 49 (the lead, 2026-12-19): import hardening and motion-spec tests
+
+- M1: `ClipVideo.info` reads every field only inside its own box (`read(_:_:_:in:)`), not only inside the file. The
+  lead's made-up 140-byte file (an empty `mdhd` as the last box) is built in ClipVideoTests: it trapped before the fix
+  (checked: "Index out of range") and is refused now. A fuzz-style test cuts the 8-frame fixture and that file at
+  every byte and changes each byte to 0, 1 and 255: no trap.
+- M2: Import Her Art reads each PNG's IHDR and refuses one past 4096 pixels a side or past its target's canvas (the
+  manifest's or a clip's, the larger) for the iPhone targets, 1024 for a Watch target (`imageTooBig`). A clip video
+  must be exactly its clip's canvas, at most 4096 a side. Tested with made-up headers (20000x20000 among them).
+- S1: the iPhone sends the Watch no `.mov` (`ArtPackWire.watchFiles`); a Watch target over 24 MB is refused at
+  import (`watchTooBig`). S2: Finder's `__MACOSX/` and `.DS_Store` are skipped, one folder around `layers/` is taken
+  off (two folders, `..` or a hidden one still refused). S3: the zip is read `.mappedIfSafe`. S4: an entry compressed
+  past 16 MB + 64 KB is refused from the listing.
+- Motion tests added: talking blinks above idle for each seed (23.7–24.3 vs 16.3–17.7 a minute); weight-shift gaps
+  within 15–60 s for each seed (measured 20.2–60.0 s over 30 min); hair and skirt trail their anchor by 100–250 ms
+  (cross-correlation peak, measured hair 175–183 ms, skirt 217–225 ms, on Linux; on a device not measured).
