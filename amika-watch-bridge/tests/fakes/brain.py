@@ -46,6 +46,7 @@ class BrainTurn:
 @dataclass
 class FakeBrain:
     events: list = field(default_factory=list)  # (event, data) in the order the brain received them
+    counts: list = field(default_factory=list)  # the person_turn payloads (SOUL.md), in order
     history: list = field(default_factory=list)  # BrainTurn, like CONVERSATION_HISTORY
     memory: list = field(default_factory=list)  # archived facts (her long-term memory)
     connects: int = 0
@@ -101,6 +102,12 @@ class FakeBrain:
         async def interrupt(sid, data=None):
             # amika-brain's barge-in event (amika_brain/barge.py): recorded only; OpenAmika has no such event
             self.events.append(("interrupt", dict(data or {})))
+            return {"ok": True}
+
+        @sio.on("person_turn")
+        async def person_turn(sid, data=None):
+            # amika-brain's count of their turns (SOUL.md): kept apart from `events`, which tests compare whole
+            self.counts.append(dict(data or {}))
             return {"ok": True}
 
         @sio.on("protect")
