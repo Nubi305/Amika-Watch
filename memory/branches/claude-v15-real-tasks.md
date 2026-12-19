@@ -209,3 +209,8 @@ Compile 50505447884 (apple): the app's dark-scheme contrast audit failed on the 
 `timeout 590 bash .github/scripts/check_all.sh quick` returned rc=124 (the timeout hit) while still running; running it in the background (run_in_background) and reading its output file finished with rc=0 and 'ALL PASSED'.
 
 <!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4436 agent","47c2c803:L4437 tool","47c2c803:L4441 agent","47c2c803:L4458 tool"],"by":["claude-code"]} -->
+
+## F-real-tasks-3606 Real-task held-out baseline on 9f48e241c and the port difference x-003
+Held-out set `evals/real_tasks/cases_heldout.jsonl` (sha256 `ea99f890611ad8d0c6a888b398dd8d8a408b99e590f00898eae172b298398248`), scored once on the pre-round-1 tree 9f48e241c: right tool 95/188 (51%) Mac away, 99/188 (53%) paired; right slots given the right tool 68/88 (77%) Mac away, 64/80 (80%) paired; talk taken 0/68; can't-do answered honestly 7/19 (37%); a wrong action 0; sent to the Mac's tools 4/4. Port differences 1 of 244: x-003 'text Jo that I'm running late and remind me in 20 minutes to leave' books a reminder in Python (True) but not Swift (False). The own-clause split lives in amika-watch-bridge/bridge/reminders.py own_clause and AmikaCore/Sources/AmikaCore/HandsReminder.swift ownClause, and the two ports differ on it.
+
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4541 agent","47c2c803:L4542 tool","47c2c803:L4548 agent","47c2c803:L4552 tool","47c2c803:L4557 tool","47c2c803:L4561 tool"],"by":["claude-code"]} -->
