@@ -18,6 +18,7 @@ final class PhoneTurnJudge: @unchecked Sendable {
 
     private let lock = NSLock()
     private var model: MLModel?
+    private var speechModel: CoreMLSileroVAD?
     private var tried = false
 
     /// The manifest's entry is filled in and its model loads: turns are judged by meaning.
@@ -34,7 +35,28 @@ final class PhoneTurnJudge: @unchecked Sendable {
             configuration.computeUnits = .cpuAndNeuralEngine
             model = try? MLModel(contentsOf: url, configuration: configuration)
             if model == nil { Self.log.error("smart turn: the model did not load") }
+            // Silero (the Watch's own Core ML conversion, bundled here too) hears the voice of a judged turn: loaded
+            // with the judge, so neither loads on the main actor. Nil: the peak rule, as before.
+            if model != nil { speechModel = try? CoreMLSileroVAD() }
             return model
+        }
+    }
+
+    /// Silero for a judged turn's voice, or nil (no judge, or it did not load).
+    var speech: CoreMLSileroVAD? {
+        guard loaded() != nil else { return nil }
+        return lock.withLock { speechModel }
+    }
+
+    /// review-53: at launch, off the main actor, both models are read and the judge answers once (1 s of quiet), so
+    /// the first turn neither loads them on main nor pays Core ML's first prediction. Logs only. Not measured: the time
+    /// it saves on a phone.
+    static func warmUp() {
+        Task.detached(priority: .utility) {
+            guard shared.loaded() != nil else { return }
+            let p = await shared.probability(pcm16: Data(count: SmartTurnFeatures.sampleRate * 2),
+                                             sampleRate: SmartTurnFeatures.sampleRate)
+            log.info("smart turn: warm, \(p == nil ? "no answer" : "answered", privacy: .public)")
         }
     }
 

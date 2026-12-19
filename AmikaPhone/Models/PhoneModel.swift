@@ -85,9 +85,6 @@ final class PhoneModel {
     private var turnStops: [String: () -> Void] = [:]
     /// Per talk id: the iPhone hears the end of speech and tells the Watch (speech_ended), which may miss it on its own.
     @ObservationIgnored private var speechEnds: [String: PhoneSpeechEnd] = [:]
-    /// voice-turns take 3: Silero (the Watch's own 32 ms Core ML conversion, bundled here too) for the iPhone's end of
-    /// a judged turn; loaded the first time a judged turn comes in. Nil when it does not load: the peak rule, as before.
-    @ObservationIgnored private lazy var turnSpeech: CoreMLSileroVAD? = try? CoreMLSileroVAD()
 
     // The turn door (TurnDoor): stored here, for an extension may not hold stored properties (the Mac compile).
     /// The one hook for every person's turn (all six TurnDoor.Source: the door's callers, the iPhone's own turns and
@@ -543,8 +540,14 @@ final class PhoneModel {
                     // voice-turns: with Smart Turn on this phone the end is judged by meaning (TurnEnd), with voice
                     // heard by Silero and two thresholds (SpeechHysteresis); else 1.5 s of quiet by the peak rule
                     let judged = PhoneTurnJudge.shared.isReady
-                    let speech = judged ? turnSpeech : nil
-                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd.forTurn(judged: judged, hearsSpeech: speech != nil)
+                    let speech = judged ? PhoneTurnJudge.shared.speech : nil  // loaded off main (warmUp)
+                    // review-53 MUST 1: the Watch keeps its 1.5 s end unless told, once per turn, that this phone judges
+                    if judged, speechEnds[chunk.id] == nil {
+                        connectivity.send(.turnJudged(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                    }
+                    // review-53 option (c): unjudged, the words at each pause decide 1.5 s or 2.0 s (ThoughtEnd)
+                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd.forTurn(judged: judged, hearsSpeech: speech != nil,
+                                                                             hearsWords: !judged)
                     let steps = end.steps(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate,
                                           speech: speech)
                     speechEnds[chunk.id] = end
@@ -692,6 +695,20 @@ final class PhoneModel {
                         let next = end.verdict(pause: pause, probability: p)
                         self.speechEnds[id] = end
                         self.speechEndSteps(next, chunk: chunk)
+                    }
+                }
+            case .hear(let pause, let pcm, let rate):
+                // review-53 option (c): the words so far, on this iPhone (SpeechAnalyzer only: no prompt, nothing
+                // counted), within 1 s; mid-thought words hold this pause here and on the Watch (`pause_held`). Late
+                // or none: the pause keeps 1.5 s, as before.
+                let id = chunk.id
+                Task { [weak self] in
+                    let words = try? await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: rate, timeout: ThoughtEnd.hearWithin)
+                    await MainActor.run {
+                        guard let self, var end = self.speechEnds[id] else { return }
+                        let held = end.words(pause: pause, heard: words?.first)
+                        self.speechEnds[id] = end
+                        if held { self.connectivity.send(.pauseHeld(id: id, timestamp: Date().timeIntervalSince1970)) }
                     }
                 }
             }

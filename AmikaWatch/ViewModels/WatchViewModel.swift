@@ -761,6 +761,13 @@ final class WatchViewModel {
             UserDefaults.standard.set(timestamp, forKey: DeleteAll.handledAtKey)
         case .speechEnded(let id, _) where id == talkId:
             talkInput(.silenceDetected)  // the iPhone heard the end of speech; Hold-to-Talk ignores it (the finger decides)
+        case .turnJudged(let id, _) where id == talkId:
+            // voice-turns (review-53 MUST 1): the iPhone judges this turn's end by meaning, so the Watch's own end for
+            // it is only the 2 s cap; without this message the Watch keeps 1.5 s.
+            if let run = micRun { (micOnFile ? fileRecorder.pipeline : recorder.pipeline).iPhoneJudges(run: run) }
+        case .pauseHeld(let id, _) where id == talkId:
+            // review-53 option (c): the iPhone heard this pause's words stop mid-thought: hold it to 2.0 s
+            if let run = micRun { (micOnFile ? fileRecorder.pipeline : recorder.pipeline).holdThisPause(run: run) }
         case .reminderSet(let push):
             ReminderBooking.book(push)  // wrist part 4: her reminder, on the wrist at its time
         case .calendarPush(let push):

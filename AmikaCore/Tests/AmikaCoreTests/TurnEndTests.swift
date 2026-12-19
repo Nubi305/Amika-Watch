@@ -159,6 +159,7 @@ struct TurnEndTests {
                 switch step {
                 case .ask(let pause, _, _): _ = end.verdict(pause: pause, probability: 0.2)
                 case .announce(let byMeaning): #expect(!byMeaning); announcedAt = i
+                case .hear: Issue.record("a judged turn never hears words")
                 }
             }
         }
@@ -178,11 +179,54 @@ struct TurnEndTests {
         #expect(turn.turnEnded().isEmpty)  // finished
     }
 
-    @Test func theWatchsOwnEndWaitsForTheCap() {
-        var watch = VoiceActivity(startedAt: 0, endAfter: TurnEnd.silenceCap)
-        _ = watch.feed(peak: 9_000, at: 0.5)
-        #expect(!watch.feed(peak: 0, at: 2.0).speechEnded)  // 1.5 s: today's end, no longer the Watch's
-        #expect(watch.feed(peak: 0, at: 2.5).speechEnded)
+    /// review-53 MUST 1: the Watch keeps 1.5 s unless the iPhone says, for that turn, that it judges.
+    @Test func theWatchsOwnEndWaitsForTheCapOnlyWhenTheiPhoneJudges() {
+        var told = VoiceActivity(startedAt: 0)
+        told.iPhoneJudges()
+        _ = told.feed(peak: 9_000, at: 0.5)
+        #expect(!told.feed(peak: 0, at: 2.0).speechEnded)  // 1.5 s: the iPhone decides this turn
+        #expect(told.feed(peak: 0, at: 2.5).speechEnded)
+        var untold = VoiceActivity(startedAt: 0)
+        _ = untold.feed(peak: 9_000, at: 0.5)
+        #expect(untold.endAfter == VoiceActivity.silenceToEnd)
+        #expect(untold.feed(peak: 0, at: 2.0).speechEnded)  // no word from the iPhone: 1.5 s, as before
+        var late = VoiceActivity(startedAt: 0, endAfter: 3)
+        late.iPhoneJudges()
+        #expect(late.endAfter == 3)  // never shorter
+    }
+
+    @Test func turnJudgedGoesBothWays() throws {
+        let m = WCMessage.turnJudged(id: "t1", timestamp: 5)
+        let back = try #require(WCMessage(dictionary: m.dictionary()))
+        #expect(back == m)
+        #expect(WCMessage(dictionary: ["type": "turn_judged", "timestamp": 5.0]) == nil)  // no id: dropped
+    }
+
+    @Test func theAppsSendAndHonourIt() throws {
+        let watch = try WatchRealSourceTests.source("AmikaWatch/Services/AudioManager.swift")
+        #expect(watch.contains("activity = VoiceActivity(startedAt: Date().timeIntervalSince1970)\n"))
+        #expect(!watch.contains("endAfter: TurnEnd.silenceCap"))
+        #expect(watch.contains("activity.iPhoneJudges()"))
+        let vm = try WatchRealSourceTests.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(vm.contains("case .turnJudged(let id, _) where id == talkId:"))
+        let phone = try WatchRealSourceTests.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(phone.contains("if judged, speechEnds[chunk.id] == nil {\n                        connectivity.send(.turnJudged(id: chunk.id,"))
+    }
+
+    /// review-53 SHOULDs: the judge and its Silero are read off main at launch (none loads lazily on the main actor),
+    /// and the app says plainly that pause and resume and the 0.3 s guard are not used on a device.
+    @Test func theModelsWarmOffMainAndTheUnusedPartsAreSaid() throws {
+        let app = try WatchRealSourceTests.source("AmikaPhone/AmikaPhoneApp.swift")
+        #expect(app.contains("PhoneTurnJudge.warmUp()"))
+        let judge = try WatchRealSourceTests.source("AmikaPhone/Services/PhoneTurnJudge.swift")
+        #expect(judge.contains("Task.detached(priority: .utility)"))
+        #expect(judge.contains("speechModel = try? CoreMLSileroVAD()"))
+        let phone = try WatchRealSourceTests.source("AmikaPhone/Models/PhoneModel.swift")
+        #expect(!phone.contains("lazy var turnSpeech"))
+        #expect(phone.contains("PhoneTurnJudge.shared.speech"))
+        let lite = try WatchRealSourceTests.source("AmikaPhone/Services/LiteVoice.swift")
+        #expect(lite.contains("BargeIn's pauseHer and resumeHer do nothing here"))
+        #expect(lite.contains("BargeIn's 0.3 s guard after her voice is unused in the app"))
     }
 }
 

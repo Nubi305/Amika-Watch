@@ -75,6 +75,40 @@ MID = (
     ("Maybe", "I'll take the early bus."), ("The problem is,", "the printer only prints in pink."),
 )
 
+# review-53: a held-out set, written fresh after the main set's choices were made, in eight stock voices the main set
+# does not use (and never hers, af_heart). Pauses 0.3 to 1.6 s. Some first halves read as finished sentences, so a
+# rule that trusts the words is tested too. Each line in two voices: 48 finished and 48 mid-thought Talks.
+HELD_VOICES = ("am_puck", "bf_isabella", "am_eric", "af_kore", "bm_lewis", "bf_alice", "am_liam", "bm_daniel")
+HELD_PAUSES = (0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.6)
+HELD_FINISHED = (
+    "Could you put the kettle on a timer for ten minutes?", "The swifts came back to the barn this week.",
+    "What did the forecast say about the wind tonight?", "I'd like a quiet evening with a book.",
+    "Remind me to post the birthday card for Ilse on Monday.", "How do I get candle wax out of a tablecloth?",
+    "The bus driver waved at me again today.", "Play the album with the cello on the cover.",
+    "Is there anything on my calendar after lunch?", "I burnt the toast, but the eggs were perfect.",
+    "Tell me a fact about octopuses.", "My knee feels much better since the weekend.",
+    "Which day is the recycling collected?", "We should plant the bulbs before the frost.",
+    "Send a note to Corwin saying I'm running late.", "That was the longest queue I've ever stood in.",
+    "How far is the moon, roughly?", "I've decided to learn the accordion.",
+    "Can you read me tomorrow's first appointment?", "The cat has claimed the new laundry basket.",
+    "Set an alarm for half past six.", "I think the shop on the corner is closing down.",
+    "Why do onions make you cry?", "Thanks, that helped a lot.",
+)
+HELD_MID = (
+    ("I went to the market.", "and then I bumped into Ferris by the fish stall."), ("So, um,", "the boiler is making that noise again."),
+    ("The thing about Tuesdays is", "nobody ever answers the phone."), ("Can you find me a", "recipe that doesn't need an oven?"),
+    ("I was going to ring Mags,", "but then it got too late."), ("Uh,", "what's the name of that river in the film?"),
+    ("My brother and", "his kids are coming for lunch."), ("We could", "walk up to the old mill if it's dry."),
+    ("If the parcel comes,", "just leave it by the shed."), ("It's funny,", "I dreamt about that exact bridge."),
+    ("Before I forget,", "the plumber said Thursday morning."), ("What I really want is", "a week somewhere with no phone signal."),
+    ("I finished the scarf.", "Well, almost, it still needs a fringe."), ("The thing is, the", "garden gate won't close properly."),
+    ("Er,", "how many grams are in a cup of flour?"), ("Last night", "the fox was back in the garden."),
+    ("So I told her", "we'd sort it out at the weekend."), ("Honestly, I", "don't mind which film we watch."),
+    ("Could you check whether", "the pharmacy is open late?"), ("The best thing about autumn", "is the smell of the leaves."),
+    ("I need to buy", "batteries, string and a lot of tea."), ("Okay.", "Let's try that again from the start."),
+    ("When the snow comes,", "the whole valley goes quiet."), ("Because the car's in the garage,", "I'm taking the train."),
+)
+
 
 # ------------------------------------------------------------------------------------------------ make
 def _stock_voice():
@@ -134,8 +168,28 @@ def build(halves: list[np.ndarray], pause_s: float, noise_peak: int, seed: int) 
     return pcm, ends[-1], ends
 
 
-def talks() -> list[dict[str, Any]]:
+def held_out_talks() -> list[dict[str, Any]]:
+    """review-53's held-out set (no audio): each line in two of HELD_VOICES; 48 finished, 48 mid-thought."""
+    out = []
+    n = len(HELD_VOICES)
+    for i, line in enumerate(HELD_FINISHED):
+        for j in range(2):
+            voice = HELD_VOICES[(2 * i + j) % n]
+            out.append({"name": f"hfin-{i:02d}-{voice}", "kind": "finished", "halves": [line], "voice": voice, "pause_s": 0.0,
+                        "noise_peak": NOISE_PEAKS[(i + j) % len(NOISE_PEAKS)]})
+    for i, (a, b) in enumerate(HELD_MID):
+        for j in range(2):
+            voice = HELD_VOICES[(2 * i + j + 1) % n]
+            out.append({"name": f"hmid-{i:02d}-{voice}", "kind": "mid", "halves": [a, b], "voice": voice,
+                        "pause_s": HELD_PAUSES[(2 * i + j) % len(HELD_PAUSES)],
+                        "noise_peak": NOISE_PEAKS[(i + 2 * j + 1) % len(NOISE_PEAKS)]})
+    return out
+
+
+def talks(held_out: bool = False) -> list[dict[str, Any]]:
     """Every Talk of the set (no audio): name, kind, words, voice, pause, noise."""
+    if held_out:
+        return held_out_talks()
     out = []
     for i, line in enumerate(FINISHED):
         for j, voice in enumerate(VOICES):
@@ -148,11 +202,11 @@ def talks() -> list[dict[str, Any]]:
     return out
 
 
-def make(folder: Path, speak=None) -> dict[str, Any]:
+def make(folder: Path, speak=None, held_out: bool = False) -> dict[str, Any]:
     speak = speak or _stock_voice()
     folder.mkdir(parents=True, exist_ok=True)
     rows = []
-    for seed, talk in enumerate(talks()):
+    for seed, talk in enumerate(talks(held_out)):
         halves = [to_16k(speak(text, talk["voice"])) for text in talk["halves"]]
         pcm, end, ends = build(halves, talk["pause_s"], talk["noise_peak"], seed)
         (folder / f"{talk['name']}.pcm").write_bytes(pcm.tobytes())
@@ -293,6 +347,46 @@ def listen(folder: Path, vad=None, model=None, ask_after: float = LISTEN_ASK_AFT
 
 
 # ------------------------------------------------------------------------------------------------ judge
+# ------------------------------------------------------------------------------------------------ heard (option c)
+GUESS_S = 0.5  # VoiceActivity.pauseToGuess: listen-ahead hears the clip so far at this much quiet
+
+
+def guesses(pcm: np.ndarray) -> list[float]:
+    """The times the Watch's VoiceActivity guesses a pause (0.05 s slices, voice above VOICE_PEAK, 0.5 s of quiet),
+    each once per pause, as AmikaCore does (audio time, rounded to the ms)."""
+    out, heard, last, guessed, t = [], False, 0.0, False, 0.0
+    step = int(SLICE_S * RATE)
+    for i in range(0, len(pcm), step):
+        piece = pcm[i:i + step]
+        t += len(piece) / RATE
+        if int(np.max(np.abs(piece.astype(np.int32)))) > VOICE_PEAK:
+            heard, last, guessed = True, t, False
+        elif heard and not guessed and t - last >= GUESS_S - 1e-9:
+            guessed = True
+            out.append(round(t, 3))
+    return out
+
+
+def heard(folder: Path, ear, out: str = "heard.json") -> dict[str, Any]:
+    """review-53 option (c): her ears on the clip so far at each pause guess (what listen-ahead hears there), for the
+    Swift replay of ThoughtEnd (PauseSetReplayTests, PAUSE_SET_HEARD). Writes DIR/heard.json."""
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    got: dict[str, Any] = {"ear": getattr(ear, "name", ""), "talks": {}}
+    times = []
+    for talk in manifest["talks"]:
+        pcm = np.frombuffer((folder / f"{talk['name']}.pcm").read_bytes(), dtype="<i2")
+        rows = []
+        for at in guesses(pcm):
+            began = time.perf_counter()
+            text = ear.transcribe(wav(pcm[: int(round(at * RATE))].tobytes()))
+            times.append(time.perf_counter() - began)
+            rows.append({"at_ms": int(round(at * 1000)), "heard": text})
+        got["talks"][talk["name"]] = rows
+    got["ears_median_s"] = _med(times)
+    (folder / out).write_text(json.dumps(got, indent=1), encoding="utf-8")
+    return got
+
+
 def wav(pcm: bytes) -> bytes:
     out = io.BytesIO()
     with wave.open(out, "wb") as w:
@@ -429,6 +523,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     sub = parser.add_subparsers(dest="what", required=True)
     m = sub.add_parser("make")
     m.add_argument("folder")
+    m.add_argument("--held-out", action="store_true", help="review-53's held-out set (HELD_*), not the main set")
     j = sub.add_parser("judge")
     j.add_argument("folder")
     j.add_argument("--ear", default="", help="her ears (faster-whisper model); empty: the timing only")
@@ -441,6 +536,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     j.add_argument("--cut-bar", type=int, default=None)
     t = sub.add_parser("turns")
     t.add_argument("folder")
+    he = sub.add_parser("heard", help="her ears on the clip so far at each pause guess (option c)")
+    he.add_argument("folder")
+    he.add_argument("--ear", default="base.en")
     li = sub.add_parser("listen", help="Silero's probabilities and Smart Turn at the two-threshold pauses")
     li.add_argument("folder")
     li.add_argument("--ask-after", type=float, default=LISTEN_ASK_AFTER_S)
@@ -448,12 +546,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
     folder = Path(args.folder)
     if args.what == "make":
-        got = make(folder)
+        got = make(folder, held_out=args.held_out)
         print(f"{len(got['talks'])} Talks in {folder}")
         return 0
     if args.what == "turns":
         got = turns(folder)
         print(f"Smart Turn asked {got['calls']} times; model median {got['model_median_s']} s, p90 {got['model_p90_s']} s")
+        return 0
+    if args.what == "heard":
+        from amika_brain.ears import Ear
+
+        got = heard(folder, Ear(args.ear))
+        print(f"heard {sum(len(v) for v in got['talks'].values())} pauses; ears median {got['ears_median_s']} s")
         return 0
     if args.what == "listen":
         got = listen(folder, ask_after=args.ask_after, out=args.out)

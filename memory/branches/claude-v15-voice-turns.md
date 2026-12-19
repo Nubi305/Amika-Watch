@@ -114,3 +114,9 @@ On the main set, P(done) above 0.95 cuts 4 finished Talks (all bm_george). On th
 python tools/pause_set.py make DIR --held-out (unverified) builds the 96-Talk held-out set (eight stock voices the main set never uses; pauses 0.3 to 1.6 s). heard DIR (unverified) transcribes each pause at the 0.5 s guess (heard.json). `listen` and `turns` run Silero and Smart Turn. Main set: 336 pauses heard, ears median 1.06 s on a loaded CPU; held-out: 144 pauses, ears median 0.536 s.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2467 agent","e1102fb4:L2478 agent","e1102fb4:L2511 agent","e1102fb4:L2518 agent","e1102fb4:L2555 agent","e1102fb4:L2556 tool"],"by":["claude-code"]} -->
+
+## D-4007 Turn end on devices: 1.5 s, or 2.0 s when the words end mid-thought (review-53 option c); Smart Turn stays off
+Compared on the main pause set (224) and a fresh held-out set (96 Talks, 8 voices not in the main set): (a) 1.5 s fixed 25/14 cuts; (b) 2.0 s fixed 0/1 cuts but voice +0.5 s; (c) ThoughtEnd words-aware 11/6 cuts, 0 finished cut, voice 1.836/1.832 s; (d) Smart Turn fails at every threshold (finished Talk cut when fast, the 2 s cap when not). Chosen: (c), via AnalyzerSpeech within 0.8 s on the iPhone and the pause_held WC message. The Watch keeps 1.5 s unless the iPhone sends turn_judged. Smart Turn isReady stays false until recalibrated on its Core ML build and passes the held-out check. Details: docs/research/VOICE_TURNS_2026-12.md section Review 53.
+Why: Lead's review-53 rule: fewest held-out cuts with no finished Talk cut and voice within +0.2 s of 1.836 s; only (c) passe
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->

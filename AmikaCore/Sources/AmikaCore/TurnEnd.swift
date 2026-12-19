@@ -27,6 +27,9 @@ public struct TurnEnd: Sendable, Equatable {
         case ask(pause: Int, upTo: TimeInterval)
         /// The turn is over: `byMeaning` when the judge said so, false at the cap (or the old rule's 1.5 s).
         case ended(byMeaning: Bool)
+        /// review-53 option (c), unjudged turns that hear words: transcribe the turn's audio up to `upTo` (the 0.5 s
+        /// guess) and answer with `words(pause:heard:)`; words that stop mid-thought hold this pause to 2.0 s.
+        case hear(pause: Int, upTo: TimeInterval)
     }
 
     public let judged: Bool
@@ -40,15 +43,26 @@ public struct TurnEnd: Sendable, Equatable {
     public private(set) var asks = 0
     private var lastVoiceAt: TimeInterval = 0
     private var askedThisPause = false
+    /// review-53 option (c): unjudged, the words heard at each pause guess set that pause's end (ThoughtEnd).
+    public let hearsWords: Bool
+    /// The pause whose words are awaited (voice since makes it stale).
+    public private(set) var hearing: Int?
+    public private(set) var hears = 0
+    private var heardThisPause = false
+    /// This pause's end, when its words stopped mid-thought (voice since clears it).
+    public private(set) var pauseCap: TimeInterval?
 
-    public init(judged: Bool, doneAbove: Double = TurnEnd.doneAbove, asksAfter: TimeInterval = TurnEnd.askAfter) {
+    public init(judged: Bool, doneAbove: Double = TurnEnd.doneAbove, asksAfter: TimeInterval = TurnEnd.askAfter,
+                hearsWords: Bool = false) {
         self.judged = judged
         self.doneAbove = doneAbove
         self.asksAfter = asksAfter
+        self.hearsWords = hearsWords && !judged
     }
 
-    /// The silence that ends a turn with no answer from the judge.
-    public var cap: TimeInterval { judged ? Self.silenceCap : VoiceActivity.silenceToEnd }
+    /// The silence that ends a turn with no answer from the judge: the cap when judged; else 1.5 s, or this pause's
+    /// end when its words stopped mid-thought.
+    public var cap: TimeInterval { judged ? Self.silenceCap : (pauseCap ?? VoiceActivity.silenceToEnd) }
 
     /// One slice of audio ending at `time`: voice or not. Returns what to do now.
     public mutating func feed(voiced: Bool, at time: TimeInterval, herVoicePlaying: Bool = false) -> [Action] {
@@ -58,6 +72,9 @@ public struct TurnEnd: Sendable, Equatable {
             lastVoiceAt = time
             askedThisPause = false
             pending = nil  // they went on: an answer about the pause before is about a turn that is not over
+            heardThisPause = false
+            hearing = nil
+            pauseCap = nil
             return []
         }
         guard heardVoice else { return [] }
@@ -69,9 +86,16 @@ public struct TurnEnd: Sendable, Equatable {
             pending = asks
             actions.append(.ask(pause: asks, upTo: time))
         }
+        if hearsWords, !heardThisPause, !herVoicePlaying, quiet >= VoiceActivity.pauseToGuess - 1e-9 {
+            heardThisPause = true
+            hears += 1
+            hearing = hears
+            actions.append(.hear(pause: hears, upTo: time))
+        }
         if quiet >= cap - 1e-9 {
             ended = true
             pending = nil
+            hearing = nil
             actions.append(.ended(byMeaning: false))
         }
         return actions
@@ -85,6 +109,18 @@ public struct TurnEnd: Sendable, Equatable {
         guard probability > doneAbove else { return [] }
         ended = true
         return [.ended(byMeaning: true)]
+    }
+
+    /// review-53 option (c): the words heard up to pause `pause`. True when they stopped mid-thought and this pause now
+    /// ends at ThoughtEnd.midThoughtAfter. A stale answer (voice since, the turn over) does nothing.
+    @discardableResult
+    public mutating func words(pause: Int, heard: String?) -> Bool {
+        guard !ended, hearing == pause else { return false }
+        hearing = nil
+        let after = ThoughtEnd.endAfter(heard: heard)
+        guard after > VoiceActivity.silenceToEnd else { return false }
+        pauseCap = after
+        return true
     }
 
     /// The judge could not answer (no model, an error): the pause waits for the cap, as if it said "not done".

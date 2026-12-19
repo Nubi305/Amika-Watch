@@ -260,9 +260,11 @@ enum LiteVoiceError: Error {
 
 /// The iPhone mic at 16 kHz, 4096-sample chunks into Silero VAD, gated by AmikaCore BargeInGate (which reply, until
 /// when) and decided by AmikaCore BargeIn (voice-turns: 1.0 s of continuous speech confirms, they stop within 0.4 s
-/// and nothing is stopped, the 0.3 s guard after her voice). Her voice plays on the Watch, which has no pause and
-/// resume over WatchConnectivity yet, so here a confirmed barge-in waits the 0.4 s and then stops her for good; a
-/// recovery stops nothing. Voice processing is on (Apple's echo cancellation for the iPhone's own output; the Watch's
+/// and nothing is stopped). Her voice plays on the Watch, which has no pause and resume over WatchConnectivity yet, so
+/// BargeIn's pauseHer and resumeHer do nothing here: a confirmed barge-in waits the 0.4 s and then stops her for good;
+/// a recovery stops nothing (review-53). BargeIn's 0.3 s guard after her voice is unused in the app: this listener
+/// runs only while her reply plays and stops when it ends, so herVoiceStopped is never called, and no caller passes
+/// herVoicePlaying to TurnEnd or PhoneSpeechEnd. Voice processing is on (Apple's echo cancellation for the iPhone's own output; the Watch's
 /// speaker is not cancelled: not measured). Time: `now`, an injected clock (the wall clock in the app).
 @MainActor
 final class BargeInListener {

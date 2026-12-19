@@ -30,10 +30,14 @@ public struct VoiceActivity: Sendable, Equatable {
     public let startedAt: TimeInterval
     /// The provisional end's silence; `pauseToGuess` unless a measurement sets another.
     public let guessAfter: TimeInterval
-    /// The quiet that ends speech here; `silenceToEnd` unless another decides first. The Watch's recorder uses
-    /// TurnEnd.silenceCap (voice-turns): the iPhone judges the end by meaning and tells it (`speech_ended`).
-    public let endAfter: TimeInterval
+    /// The quiet that ends speech here; `silenceToEnd` unless another decides first. The Watch's recorder starts
+    /// every turn at `silenceToEnd` and waits TurnEnd.silenceCap only once the iPhone says, for that turn, that it
+    /// judges the end by meaning (`turn_judged`, `iPhoneJudges()`; review-53 MUST 1): a phone without Smart Turn never
+    /// makes the Watch slower.
+    public private(set) var endAfter: TimeInterval
     public private(set) var heardVoice = false
+    /// The end each pause starts from (endAfter returns to it with voice).
+    private var baseEnd: TimeInterval
     private var lastVoiceAt: TimeInterval
     private var guessedThisPause = false
 
@@ -42,7 +46,27 @@ public struct VoiceActivity: Sendable, Equatable {
         self.startedAt = startedAt
         self.guessAfter = guessAfter
         self.endAfter = endAfter
+        baseEnd = endAfter
         lastVoiceAt = startedAt
+    }
+
+    /// The iPhone judges this turn's end by meaning (`turn_judged`): the Watch's own end becomes only the cap, so it
+    /// never cuts a pause the iPhone kept open. Never shorter than the end already set.
+    public mutating func iPhoneJudges() {
+        baseEnd = max(baseEnd, TurnEnd.silenceCap)
+        endAfter = max(endAfter, baseEnd)
+    }
+
+    /// review-53 option (c): the iPhone heard this pause's words stop mid-thought (`pause_held`). Holds the pause now
+    /// under way to ThoughtEnd.midThoughtAfter; nothing when no pause is under way (voice since: it is over).
+    public mutating func holdThisPause(at time: TimeInterval) {
+        guard heardVoice, time - lastVoiceAt >= Self.pauseToGuess - 1e-9 else { return }
+        endAfter = max(endAfter, ThoughtEnd.midThoughtAfter)
+    }
+
+    /// review-53 option (c) (ThoughtEnd): the quiet that ends the pause now under way, from the words heard up to it.
+    public mutating func endThisPause(after seconds: TimeInterval) {
+        endAfter = seconds
     }
 
     public struct Reading: Sendable, Equatable {
@@ -69,6 +93,7 @@ public struct VoiceActivity: Sendable, Equatable {
         if peak > Self.voicePeak {
             heardVoice = true
             lastVoiceAt = time
+            endAfter = baseEnd  // a held pause is over
             guessedThisPause = false
             return Reading(level: level, speechEnded: false, voiced: true)
         }
@@ -118,7 +143,13 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
         case ask(pause: Int, pcm: Data, sampleRate: Int)
         /// Tell the Watch now (`speech_ended`); once per turn.
         case announce(byMeaning: Bool)
+        /// review-53 option (c): transcribe this audio (the turn so far, its last `wordsWindow`), then call
+        /// `words(pause:heard:)`; a true answer means tell the Watch to hold this pause (`pause_held`).
+        case hear(pause: Int, pcm: Data, sampleRate: Int)
     }
+
+    /// The words are heard from at most this much of the turn, its end.
+    public static let wordsWindow: TimeInterval = 30
 
     private var turnEnd: TurnEnd
     private var nextIndex = 0
@@ -150,14 +181,15 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
     /// The iPhone's end of one Watch turn: by meaning when it has the end-of-turn model; with Silero too, voice by
     /// its probability and the thresholds chosen for it. Silero without the judge would end turns about 60 ms later
     /// than the peak rule, so it is used only with the judge.
-    public static func forTurn(judged: Bool, hearsSpeech: Bool) -> PhoneSpeechEnd {
-        guard judged, hearsSpeech else { return PhoneSpeechEnd(judged: judged) }
+    /// `hearsWords` (unjudged only): option (c), the words at each pause set its end (ThoughtEnd).
+    public static func forTurn(judged: Bool, hearsSpeech: Bool, hearsWords: Bool = false) -> PhoneSpeechEnd {
+        guard judged, hearsSpeech else { return PhoneSpeechEnd(judged: judged, hearsWords: hearsWords) }
         return PhoneSpeechEnd(judged: true, doneAbove: listeningDoneAbove, listens: listening, asksAfter: listeningAsksAfter)
     }
 
     public init(judged: Bool = false, doneAbove: Double = TurnEnd.doneAbove, listens: SpeechHysteresis.Config? = nil,
-                asksAfter: TimeInterval = TurnEnd.askAfter) {
-        turnEnd = TurnEnd(judged: judged, doneAbove: doneAbove, asksAfter: asksAfter)
+                asksAfter: TimeInterval = TurnEnd.askAfter, hearsWords: Bool = false) {
+        turnEnd = TurnEnd(judged: judged, doneAbove: doneAbove, asksAfter: asksAfter, hearsWords: hearsWords)
         hysteresis = listens.map { SpeechHysteresis(config: $0) }
     }
 
@@ -239,8 +271,8 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
     private mutating func feed(_ piece: Data, voiced: Bool, sampleRate: Int, herVoicePlaying: Bool,
                                into out: inout [Step]) -> Bool {
         audioTime += Double(piece.count / 2) / Double(sampleRate)
-        if turnEnd.judged {
-            let keep = Int(Double(sampleRate) * Self.judgeWindow) * 2
+        if turnEnd.judged || turnEnd.hearsWords {
+            let keep = Int(Double(sampleRate) * (turnEnd.judged ? Self.judgeWindow : Self.wordsWindow)) * 2
             heard.append(piece)
             if heard.count > keep { heard = Data(heard.suffix(keep)) }
         }
@@ -248,6 +280,8 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
             switch action {
             case .ask(let pause, _):
                 out.append(.ask(pause: pause, pcm: heard, sampleRate: sampleRate))
+            case .hear(let pause, _):
+                out.append(.hear(pause: pause, pcm: heard, sampleRate: sampleRate))
             case .ended(let byMeaning):
                 announced = true
                 out.append(.announce(byMeaning: byMeaning))
@@ -267,6 +301,13 @@ public struct PhoneSpeechEnd: Sendable, Equatable {
 
     /// The model could not answer: the pause waits for the cap.
     public mutating func noVerdict(pause: Int) { turnEnd.noVerdict(pause: pause) }
+
+    /// review-53 option (c): the words heard up to `pause` (nil: none could be heard). True: they stopped mid-thought,
+    /// this pause now ends at 2.0 s here, and the Watch is to hold it too (`pause_held`).
+    public mutating func words(pause: Int, heard: String?) -> Bool {
+        guard !announced else { return false }
+        return turnEnd.words(pause: pause, heard: heard)
+    }
 }
 
 /// The iPhone's speculative end of one Watch turn (docs/briefs/listen-ahead.md): from the Watch's chunks, in index order

@@ -17,6 +17,7 @@ struct AmikaPhoneApp: App {
         PhoneForget.model = model  // memory-see: a Forget reaches Chat (PhoneForget.swift)
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
         PhoneCrisisScreen.warmUp()  // the crisis screen's model read off main; without it the phrases screen alone
+        PhoneTurnJudge.warmUp()  // voice-turns: Smart Turn and its Silero read off main, one answer (review-53)
         // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)

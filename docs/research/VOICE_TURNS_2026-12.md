@@ -5,6 +5,16 @@ x86_64 CPU), with the listen-ahead pause set (`amika-brain/tools/pause_set.py`):
 with a pause mid-thought (0.4 to 1.4 s), spoken by four of Kokoro's stock voices with room noise. Every line is made
 up. No real voice was used.
 
+**Restated after review-53 (read this first).** The "cuts 25 → 4" below came from the 2 s cap, not from Smart Turn:
+the cap alone (`PAUSE_SET_DONE_ABOVE=1.01`, the judge never says yes) gives 0 cuts on the main set, with the same ears
+and her voice about 0.5 s later. Smart Turn's 0.982 sits within 0.008 of the most the model ever answered (P 0.9897
+over 428 calls, the reviewer's count), so small changes move it: ONNX Runtime 1.32 against 1.23 alone moves the cuts
+from 4 to 2 (the reviewer's run; this container has 1.23.2). Step 3's "3 cuts" at 0.98 included a finished Talk cut
+mid-sentence (fin-08-bm_george). Smart Turn is not on any device (`isReady` is false) and stays off until it is
+recalibrated on its exact Core ML build and passes the held-out check. What ships for turns now is option (c) below:
+1.5 s, or 2.0 s when the words heard so far end mid-thought. The Watch keeps 1.5 s unless the iPhone says, for that
+turn, that it judges.
+
 ## How it is judged
 
 ```
@@ -16,7 +26,8 @@ python tools/pause_set.py judge DIR --replay swift-turns.json --ahead-bar 0.744 
 ```
 
 In the replay by meaning:
-- The Watch's own end is the 2 s cap (`TurnEnd.silenceCap`).
+- The Watch's own end is the 2 s cap (`TurnEnd.silenceCap`). Since review-53 the app does this only after the iPhone
+  sends `turn_judged` for that turn; otherwise the Watch keeps 1.5 s.
 - The iPhone reads each 0.2 s chunk once it is whole. At each pause of 0.2 s it asks Smart Turn once, and gets the
   answer after the model's measured time on Linux for that call.
 - On a yes, the iPhone tells the Watch to stop, and the Watch stops after its 0.3 s tail. Her ears start at the yes
@@ -28,13 +39,13 @@ In the replay by meaning:
 | Measure | Bar | Before (1.5 s of quiet) | After (P(done) > 0.982, cap 2 s) |
 |---|---|---|---|
 | Cuts inside a pause | 5 or fewer | 25 | **4** |
-| His last word to her ears, finished Talks, median | 0.744 s or less | 0.544 s | **0.477 s** |
+| Their last word to her ears, finished Talks, median | 0.744 s or less | 0.544 s | **0.477 s** |
 | ... worst | | 0.687 s | 0.687 s |
-| Her voice early or over him | 0 | 0 | **0** |
-| His last word to the confirmed end (when her voice may start), median | none | 1.836 s | 2.272 s |
+| Her voice early or over them | 0 | 0 | **0** |
+| Their last word to the confirmed end (when her voice may start), median | none | 1.836 s | 2.272 s |
 | Finished Talks confirmed from a provisional start | | 112 of 112 | 111 of 112 |
 | Provisional starts per 100 Talks | | 138.8 | 148.7 |
-| Dropped (he went on) per 100 Talks | | 49.1 | 49.1 |
+| Dropped (they went on) per 100 Talks | | 49.1 | 49.1 |
 | Her ears on dropped clips, seconds per 100 Talks (base.en) | | 44.01 | 29.43 |
 | Same words from the provisional clip as the whole clip | | 195 of 201 | 217 of 223 |
 
@@ -244,3 +255,65 @@ so it stays out of every crisis path.
 Not measured: a real room, a real Watch speaker, the real WatchConnectivity delay, Apple's voice processing on a
 device, FluidAudio's 256 ms Silero model (Silero 6.3's 32 ms windows plus hysteresis stand in for it), and LocalVQE on
 an iPhone.
+
+## Review 53: the four ends compared, on the main set and a held-out set
+
+Held-out set: `python tools/pause_set.py make DIR --held-out`. 96 Talks written fresh for this (24 finished lines and
+24 mid-thought pairs, each in 2 voices): 48 finished and 48 with a pause mid-thought of 0.3 to 1.6 s. The voices are
+8 Kokoro voices that are not in the main set: am_puck, bf_isabella, am_eric, af_kore, bm_lewis, bf_alice, am_liam,
+bm_daniel. Every line is made up. The words at each pause, for (c): `python tools/pause_set.py heard DIR --ear base.en`
+(faster-whisper base.en on the clip up to the pause's 0.5 s guess). Replays: `PAUSE_SET_END=1.5|2.0|words swift test
+--filter PauseSetReplay` for (a) to (c), and `PAUSE_SET_DONE_ABOVE=p` on the judged replay for (d).
+
+"Voice" is the median from the last word to when her voice may start, over finished Talks. Today it is 1.836 s (main)
+and 1.831 s (held-out). The rule (the lead's): fewest cuts on held-out, no finished Talk cut mid-sentence, and voice no
+more than 0.2 s over today's.
+
+| End | Main: cuts / finished cut / voice | Held-out: cuts / finished cut / voice | Rule |
+|---|---|---|---|
+| (a) 1.5 s fixed (today) | 25 / 0 / 1.836 s | 14 / 0 / 1.831 s | holds, most cuts |
+| (b) 2.0 s fixed | 0 / 0 / 2.335 s | 1 / 0 / 2.330 s | fails: +0.50 s |
+| **(c) 1.5 s, or 2.0 s when the words end mid-thought** | **11 / 0 / 1.836 s** | **6 / 0 / 1.832 s** | **holds** |
+| (d) Smart Turn, P > 0.95 | 12 / 4 / 0.669 s | 8 / 1 / 0.675 s | fails: finished cut |
+| (d) P > 0.97 | 9 / 1 / 0.685 s | 5 / 1 / 0.710 s | fails: finished cut |
+| (d) P > 0.98 | 2 / 1 / 0.737 s | 4 / 1 / 0.714 s | fails: finished cut |
+| (d) P > 0.985 | 1 / 0 / 2.311 s | 2 / 1 / 2.256 s | fails: finished cut, +0.43 s |
+| (d) P > 0.99 | 0 / 0 / 2.335 s | 1 / 0 / 2.329 s | fails: +0.50 s |
+
+(d) fails at every threshold. Where it is fast it cuts a finished Talk; where it cuts none it is the 2 s cap. So (c)
+is chosen. The (d) runs use Smart Turn through ONNX Runtime 1.23.2 on Linux, not its Core ML build.
+
+(c) says a pause is mid-thought when the words so far end in a comma, dash or "...", end in a word that cannot end a
+thought (and, so, but, um, the, a, to, of, ...), or have no verb yet (`AmikaCore ThoughtEnd`). Its 6 held-out cuts
+and 11 main cuts are all pauses of 1.2 to 1.6 s after words that read as finished, such as "I went to the shop." then
+"And then I saw her." No finished Talk reads as mid-thought, so (c) never makes a finished Talk wait longer, and the
+voice median does not move.
+
+How (c) runs in the apps:
+- The iPhone (no Smart Turn: today on every device) keeps the Watch's audio for the turn. At each pause of 0.5 s it
+  transcribes it on the device (`AnalyzerSpeech`, iOS 26), with a limit of 0.8 s (`ThoughtEnd.hearWithin`).
+- If the words end mid-thought, the iPhone sends `pause_held`, and the Watch waits 2.0 s for that pause only. Voice
+  again ends the hold.
+- An answer that comes late, or after the pause is over, holds nothing, and the end stays at 1.5 s.
+- The Watch's own default is 1.5 s. It waits 2.0 s on every pause only after the iPhone sends `turn_judged` for that
+  turn, which happens only when Smart Turn is ready.
+
+On Linux, base.en took a median of 1.061 s to transcribe up to the pause on the main set (CPU shared with other runs)
+and 0.536 s on held-out. In the replay the words are taken as known at the guess, so the measured cuts assume the
+iPhone answers within the 1.5 s end.
+
+Not measured:
+- AnalyzerSpeech's time and words on an iPhone for these pauses;
+- the WatchConnectivity hop for `pause_held`; a hold that lands after 1.5 s of quiet does nothing;
+- real voices and the Watch's mic;
+- Smart Turn's Core ML build. It must be recalibrated on that build (its features match NumPy only to 2e-3) and pass
+  this held-out check before `isReady` may be true.
+
+Also from review-53:
+- BargeIn's pauseHer and resumeHer do nothing on a device. There is no pause message over WatchConnectivity, so a
+  confirmed barge-in waits 0.4 s and then stops her for good.
+- BargeIn's 0.3 s guard after her voice is unused in the app. The iPhone listens for a barge-in only while her reply
+  plays and stops when it ends, so `herVoiceStopped` is never called, and no caller passes `herVoicePlaying`.
+- At launch, off the main actor, the iPhone now reads Smart Turn and its Silero and asks once (`PhoneTurnJudge.warmUp`),
+  so a first judged turn does not load them on main. This does nothing until Smart Turn is ready, and the time it
+  saves is not measured.

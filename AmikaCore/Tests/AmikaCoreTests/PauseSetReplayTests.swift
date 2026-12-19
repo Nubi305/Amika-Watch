@@ -16,9 +16,12 @@ struct PauseSetReplayTests {
     }
 
     /// One Talk: when the Watch's turn ends (its final chunk) and what SpeculativeTurn did, chunk by chunk.
-    static func replay(pcm: Data, rate: Int, chunkSeconds: Double) -> (finalSeconds: Double, actions: [[String: Any]]) {
+    /// `endAfter`: the Watch's quiet to end (review-53 options a and b); `heard`: her ears' words at each pause guess,
+    /// by audio ms (`pause_set.py heard`), which set that pause's end by ThoughtEnd (option c).
+    static func replay(pcm: Data, rate: Int, chunkSeconds: Double, endAfter: TimeInterval = VoiceActivity.silenceToEnd,
+                       heard: [Int: String]? = nil) -> (finalSeconds: Double, actions: [[String: Any]]) {
         let bytesPerSlice = Int(Double(rate) * PhoneSpeechEnd.slice) * 2
-        var watch = VoiceActivity(startedAt: 0)
+        var watch = VoiceActivity(startedAt: 0, endAfter: endAfter)
         var ended: Double?
         var offset = 0
         var time = 0.0
@@ -26,7 +29,11 @@ struct PauseSetReplayTests {
             let piece = pcm.subdata(in: offset..<min(pcm.count, offset + bytesPerSlice))
             offset += bytesPerSlice
             time += Double(piece.count / 2) / Double(rate)
-            if watch.feed(peak: VoiceActivity.peak(ofPCM16: piece), at: time).speechEnded { ended = time }
+            let reading = watch.feed(peak: VoiceActivity.peak(ofPCM16: piece), at: time)
+            if reading.speechEnded { ended = time }
+            if reading.pauseGuessed, let heard {
+                watch.endThisPause(after: ThoughtEnd.endAfter(heard: heard[Int((time * 1000).rounded())]))
+            }
         }
         let total = Double(pcm.count / 2) / Double(rate)
         let finalSeconds = min(total, (ended ?? total) + MicStop.tail)
@@ -173,6 +180,34 @@ struct PauseSetReplayTests {
         }
         let out = try JSONSerialization.data(withJSONObject: ["talks": talks], options: [.prettyPrinted, .sortedKeys])
         try out.write(to: folder.appendingPathComponent("swift.json"))
+        #expect(talks.count == manifest.talks.count)
+    }
+
+    struct Heard: Decodable {
+        struct Row: Decodable { let at_ms: Int; let heard: String }
+        let talks: [String: [Row]]
+    }
+
+    /// review-53: (a) PAUSE_SET_END=1.5, (b) 2.0, (c) words (ThoughtEnd on DIR/heard.json). Writes PAUSE_SET_END_OUT.
+    @Test func theSetReplaysWithAFixedOrWordAwareEnd() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["PAUSE_SET_DIR"], !dir.isEmpty, let end = env["PAUSE_SET_END"] else { return }
+        let folder = URL(fileURLWithPath: dir)
+        let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: folder.appendingPathComponent("manifest.json")))
+        var heard: Heard?
+        if end == "words" {
+            heard = try JSONDecoder().decode(Heard.self, from: Data(contentsOf: folder.appendingPathComponent("heard.json")))
+        }
+        var talks: [[String: Any]] = []
+        for talk in manifest.talks {
+            let pcm = try Data(contentsOf: folder.appendingPathComponent("\(talk.name).pcm"))
+            let map = heard.map { h in Dictionary((h.talks[talk.name] ?? []).map { ($0.at_ms, $0.heard) }, uniquingKeysWith: { a, _ in a }) }
+            let (final, actions) = Self.replay(pcm: pcm, rate: manifest.rate, chunkSeconds: manifest.chunk_s,
+                                               endAfter: Double(end) ?? VoiceActivity.silenceToEnd, heard: map)
+            talks.append(["name": talk.name, "final_s": final, "actions": actions])
+        }
+        let out = try JSONSerialization.data(withJSONObject: ["talks": talks], options: [.prettyPrinted, .sortedKeys])
+        try out.write(to: folder.appendingPathComponent(env["PAUSE_SET_END_OUT"] ?? "swift-end-\(end).json"))
         #expect(talks.count == manifest.talks.count)
     }
 

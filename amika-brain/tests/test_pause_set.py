@@ -44,7 +44,7 @@ def test_a_talk_is_noise_speech_pause_speech_noise_and_its_truth_is_where_he_sto
 def test_make_writes_every_clip_and_the_manifest(tmp_path, monkeypatch):
     every = pause_set.talks()
     few = every[:2] + [t for t in every if t["kind"] == "mid"][:2]
-    monkeypatch.setattr(pause_set, "talks", lambda: few)
+    monkeypatch.setattr(pause_set, "talks", lambda held_out=False: few)
     got = pause_set.make(tmp_path, speak=tone)
     manifest = json.loads((tmp_path / "manifest.json").read_text())
     assert manifest == got and len(manifest["talks"]) == 4 and manifest["rate"] == 16_000
@@ -206,3 +206,44 @@ def test_listen_writes_silero_and_smart_turn_answers_keyed_by_end_sample(tmp_pat
     assert out["talks"]["t"] == [{"end": 37 * 512, "p": 0.99, "model_s": 0.04}]
     assert model.lengths == [37 * 512] and out["ask_after_s"] == 0.15
     assert json.loads((tmp_path / "smart_turn_listen.json").read_text())["calls"] == 1
+
+
+def test_the_held_out_set_is_fresh_lines_in_voices_the_main_set_never_uses():
+    held = pause_set.held_out_talks()
+    assert len(held) >= 80
+    assert sum(t["kind"] == "finished" for t in held) == 48 and sum(t["kind"] == "mid" for t in held) == 48
+    voices = {t["voice"] for t in held}
+    assert voices == set(pause_set.HELD_VOICES) and not voices & set(pause_set.VOICES) and "af_heart" not in voices
+    main_words = {" ".join(t["halves"]) for t in pause_set.talks()}
+    assert not {" ".join(t["halves"]) for t in held} & main_words
+    assert {t["pause_s"] for t in held if t["kind"] == "mid"} == set(pause_set.HELD_PAUSES)
+    assert min(pause_set.HELD_PAUSES) == 0.3 and max(pause_set.HELD_PAUSES) == 1.6
+
+
+def test_guesses_mirror_the_watchs_half_second_pause():
+    rate = pause_set.RATE
+    voice = np.full(int(0.4 * rate), 9_000, dtype="<i2")
+    quiet = np.zeros(int(1.0 * rate), dtype="<i2")
+    pcm = np.concatenate([voice, quiet, voice, quiet])
+    # voice ends at 0.4 s and 1.8 s; each pause is guessed once, 0.5 s later
+    assert pause_set.guesses(pcm) == [0.9, 2.3]
+    assert pause_set.guesses(np.zeros(rate, dtype="<i2")) == []
+
+
+def test_heard_writes_the_words_at_each_guess(tmp_path):
+    rate = pause_set.RATE
+    pcm = np.concatenate([np.full(int(0.4 * rate), 9_000, dtype="<i2"), np.zeros(rate, dtype="<i2")])
+    (tmp_path / "a.pcm").write_bytes(pcm.tobytes())
+    (tmp_path / "manifest.json").write_text(json.dumps({"talks": [{"name": "a"}]}), encoding="utf-8")
+
+    class Ear:
+        name = "fake"
+        seen: list[int] = []
+
+        def transcribe(self, wav: bytes) -> str:
+            self.seen.append(len(wav))
+            return "I was going to"
+
+    got = pause_set.heard(tmp_path, Ear())
+    assert got["talks"]["a"] == [{"at_ms": 900, "heard": "I was going to"}]
+    assert json.loads((tmp_path / "heard.json").read_text())["talks"]["a"][0]["at_ms"] == 900
