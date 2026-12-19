@@ -149,10 +149,13 @@ public enum SpeechPlanner {
         var visemes: [VisemeSpan] = []
         var stresses: [TimeInterval] = []
         var wordTimes: [TimeInterval] = []
+        /// Where phrases end (a comma or a sentence's end): a gesture holds to the end of its phrase.
+        var phraseEnds: [TimeInterval] = []
         var pendingStress = false
         var inWord = false
         for u in units {
             let c = u.symbol.first
+            if let c, ".,!?;:—…".contains(c) { phraseEnds.append(u.start) }
             if c == "ˈ" { pendingStress = true; continue }
             if c == "ˌ" { continue }
             // From Kokoro, h, the glottal stop and punctuation hold the shape before them.
@@ -195,7 +198,9 @@ public enum SpeechPlanner {
         if let gesture = tags.gestures.first?.gesture ?? intent.gesture, !wordTimes.isEmpty {
             // The token stream and the text can split words differently (numbers, contractions): map by position.
             let k = word.map { words.count > 1 ? Int((Double($0) / Double(words.count - 1) * Double(wordTimes.count - 1)).rounded()) : 0 } ?? 0
-            gestures.append(GestureCue(gesture: gesture, wordTime: wordTimes[min(max(0, k), wordTimes.count - 1)]))
+            let word = wordTimes[min(max(0, k), wordTimes.count - 1)]
+            gestures.append(GestureCue(gesture: gesture, wordTime: word,
+                                       holdUntil: phraseEnds.first { $0 > word } ?? max(end, start)))
         }
         return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures,
                           face: tags.face ?? nil)
@@ -212,6 +217,7 @@ extension SpeechPlan {
         func at(_ t: TimeInterval) -> TimeInterval { start + (t - start) * k }
         return SpeechPlan(start: start, end: start + seconds, stresses: stresses.map(at),
                           visemes: visemes.map { VisemeSpan(start: at($0.start), end: at($0.end), shape: $0.shape, weight: $0.weight) },
-                          gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: at($0.wordTime)) }, face: face)
+                          gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: at($0.wordTime),
+                                                              holdUntil: $0.holdUntil.map(at)) }, face: face)
     }
 }

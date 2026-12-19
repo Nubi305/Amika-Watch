@@ -34,6 +34,8 @@ public struct MotionDirector: Sendable, Equatable {
     private var voicePitch = 0.0
     private var voiceRoll = 0.0
     private var emotion = [Double](repeating: 0, count: MotionExpression.allCases.count)
+    /// The upper lids' floor as the eyes look down, smoothed at the eyes' pace (take 4).
+    private var lid = MotionSmoother(acceleration: MotionSmoother.eyeAcceleration)
     private let rollNoise: MotionNoise
 
     public init(seed: UInt64, start: TimeInterval) {
@@ -104,9 +106,11 @@ public struct MotionDirector: Sendable, Equatable {
             variantName = clip.name
         }
         var gestureName: String?
-        if !calm, !care, let g = speech.gesture(at: t) {
-            pose = motionOverlay(pose, clip: g.clip, at: g.at, weight: g.weight)
-            gestureName = g.clip.name
+        if !calm, !care {
+            for g in speech.gestureLayers(at: t) {
+                pose = motionOverlay(pose, clip: g.clip, at: g.at, weight: g.weight)
+                gestureName = g.clip.name
+            }
         }
 
         // Breath always; the rest only when she may move.
@@ -157,6 +161,9 @@ public struct MotionDirector: Sendable, Equatable {
         // Blinks wait while an expression blends (AIRI pauses them while one is held; a held emotion here can last
         // minutes, so only the blend, at most a second or two, holds them).
         expressions[MotionExpression.blink.rawValue] = blinks.value(at: t, phase: phase, paused: blending)
+        // Her upper lids follow her eyes down (MOTION_SPEC rule 3; TalkingHead lowers the lid by half the look-down).
+        let floor = lid.step(toward: Self.lidFloor(eyePitch: pose[.leftEye].pitch), dt: dt)
+        expressions[MotionExpression.blink.rawValue] = max(expressions[MotionExpression.blink.rawValue], floor)
         var mouth = speech.mouth(at: t)
         // Her emotion nudges her mouth: happy opens it a little (aa), surprised rounds it (oh); MotionMouth caps it.
         let nudge = Self.mouthNudge(emotion)
@@ -167,7 +174,7 @@ public struct MotionDirector: Sendable, Equatable {
         return MotionFrame(pose: pose, expressions: expressions,
                            trace: MotionTrace(phase: phase, baseClip: calm ? MotionClip.rest.name : idle.baseName,
                                               variant: calm ? nil : variantName, gesture: gestureName,
-                                              gazeYaw: gazeYaw, gazePitch: gazePitch))
+                                              gazeYaw: gazeYaw, gazePitch: gazePitch, lid: floor))
     }
 
     private mutating func resync(at t: TimeInterval) {
@@ -219,6 +226,12 @@ public struct MotionDirector: Sendable, Equatable {
             p[.rightShoulder] = BoneAngles(roll: -1.5 * a)
         }
         return p
+    }
+
+    /// How far the lids close for the eyes' pitch (degrees, + down): half closed at the eyes' 24° limit, none looking
+    /// level or up.
+    public static func lidFloor(eyePitch: Double) -> Double {
+        0.5 * min(1, max(0, eyePitch / GazeLayer.eyePitchLimit))
     }
 
     static let emotions: [MotionExpression] = [.happy, .sad, .surprised, .relaxed]

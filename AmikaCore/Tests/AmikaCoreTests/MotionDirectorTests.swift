@@ -42,12 +42,13 @@ private func simulate(seed: UInt64, seconds: Double, hz: Double, state: PetState
     return out
 }
 
-/// Blinks seen in the output: (start, length) where the blink weight is above 0.1.
+/// Blinks seen in the output: (start, length) where the blink weight is 0.1 above the lids' floor (take 4: they sit
+/// lower while she looks down).
 private func blinks(_ samples: [Sample]) -> [(start: Double, length: Double)] {
     var out: [(Double, Double)] = []
     var start: Double?
     for s in samples {
-        let closed = s.frame[.blink] > 0.1
+        let closed = s.frame[.blink] - s.frame.trace.lid > 0.1
         if closed, start == nil { start = s.t }
         if !closed, let b = start {
             out.append((b, s.t - b))
@@ -107,7 +108,8 @@ struct MotionSpecTests {
         let gaps = zip(b.dropFirst(), b).map { $0.start - $1.start }
         let cv = sd(gaps) / mean(gaps)
         #expect(cv > 0.5, "gap coefficient of variation \(cv)")
-        for blink in b { #expect((0.1...0.4).contains(blink.length), "a blink of \(blink.length) s") }
+        // Measured 0.1 above the lids' floor, a blink while she looks down reads a sample (5 ms) shorter.
+        for blink in b { #expect((0.095...0.4).contains(blink.length), "a blink of \(blink.length) s") }
     }
 
     @Test(arguments: seeds)

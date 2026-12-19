@@ -117,14 +117,18 @@ public struct VisemeSpan: Sendable, Equatable {
     }
 }
 
-/// A gesture tied to a word: the stroke lands on `wordTime`.
+/// A gesture tied to a word: the stroke lands on `wordTime`, and the hands hold it to `holdUntil` (the end of its
+/// phrase) before they drop (take sheet live-3d take 7; TalkingHead's stretched hold, MIT, idea only).
 public struct GestureCue: Sendable, Equatable {
     public var gesture: MotionGesture
     public var wordTime: TimeInterval
+    /// Nil: the clip's own length after the stroke.
+    public var holdUntil: TimeInterval?
 
-    public init(gesture: MotionGesture, wordTime: TimeInterval) {
+    public init(gesture: MotionGesture, wordTime: TimeInterval, holdUntil: TimeInterval? = nil) {
         self.gesture = gesture
         self.wordTime = wordTime
+        self.holdUntil = holdUntil
     }
 }
 
@@ -160,11 +164,22 @@ struct SpeechLayer: Sendable, Equatable {
     /// A beat rises over this long to its peak on the stressed syllable, then falls.
     static let beatRise: TimeInterval = 0.2
     static let beatFall: TimeInterval = 0.32
+    /// A gesture's hands drop over this long.
+    static let gestureRelease: TimeInterval = 0.55
+    /// The longest a gesture's stroke is held to its phrase's end.
+    static let longestHold: TimeInterval = 3
 
     struct Playing: Sendable, Equatable {
         var clip: MotionClip
         var start: TimeInterval
         var word: TimeInterval
+        /// After the stroke: how long until the hands are down (the clip's own rest of it, or stretched to the
+        /// phrase's end plus the release).
+        var after: TimeInterval
+        var lead: TimeInterval { word - start }
+        var end: TimeInterval { word + after }
+        /// The weight rises over this long: a newer gesture fades the one before out over the same time.
+        var attack: TimeInterval { lead * 0.8 }
     }
 
     private var random: AliveRandom
@@ -189,7 +204,12 @@ struct SpeechLayer: Sendable, Equatable {
                 word = later
             }
             let start = max(now, word - lead)
-            return Playing(clip: cue.gesture.clip, start: start, word: word)
+            let own = cue.gesture.clip.length - cue.gesture.clip.stroke
+            // A phrase's end before the word (the stroke moved to a later stress) keeps the clip's own length; a hold
+            // stretches at most `longestHold` past the word, so a long sentence doesn't freeze her hands.
+            let after = cue.holdUntil.flatMap { $0 > word ? min($0, word + Self.longestHold) : nil }
+                .map { $0 + Self.gestureRelease - word } ?? own
+            return Playing(clip: cue.gesture.clip, start: start, word: word, after: after)
         }
         beatSizes = plan.stresses.map { _ in random.uniform(0.6...1) }
     }
@@ -239,16 +259,38 @@ struct SpeechLayer: Sendable, Equatable {
         return p
     }
 
-    /// The gesture playing at `t`: its clip, the clip's own time (the run-up stretched or squeezed so the stroke meets
-    /// the word), and its envelope.
+    /// The gesture in front at `t`: the newest one showing.
     func gesture(at t: TimeInterval) -> (clip: MotionClip, at: TimeInterval, weight: Double)? {
-        for g in gestures.reversed() where t >= g.start {
-            let lead = g.word - g.start
-            let into = t < g.word ? (t - g.start) * g.clip.stroke / lead : g.clip.stroke + (t - g.word)
-            let total = lead + (g.clip.length - g.clip.stroke)
-            let w = motionEnvelope(t - g.start, length: total, attack: lead * 0.8, release: 0.55)
-            if w > 0 { return (g.clip, into, w) }
+        gestureLayers(at: t).last
+    }
+
+    /// The gestures showing at `t`, oldest first: each clip, its own time (the run-up stretched or squeezed so the
+    /// stroke meets the word; after it, the clip's hold stretched to the phrase's end, or the whole rest squeezed
+    /// evenly when the phrase is shorter than the clip), and its weight. A newer gesture fades the one before it out
+    /// over its own rise, so the newest wins.
+    func gestureLayers(at t: TimeInterval) -> [(clip: MotionClip, at: TimeInterval, weight: Double)] {
+        var out: [(clip: MotionClip, at: TimeInterval, weight: Double)] = []
+        for (i, g) in gestures.enumerated() where t >= g.start && t < g.end {
+            let own = g.clip.length - g.clip.stroke
+            var into: TimeInterval
+            if t < g.word {
+                into = (t - g.start) * g.clip.stroke / g.lead
+            } else if g.after >= own {
+                // Longer than the clip: the extra goes into the hold, before the release.
+                let holdEnd = g.end - Self.gestureRelease, clipHoldEnd = g.clip.length - Self.gestureRelease
+                into = t < holdEnd
+                    ? g.clip.stroke + (t - g.word) * max(0, clipHoldEnd - g.clip.stroke) / max(1e-9, holdEnd - g.word)
+                    : clipHoldEnd + (t - holdEnd)
+            } else {
+                into = g.clip.stroke + (t - g.word) * own / g.after
+            }
+            var w = motionEnvelope(t - g.start, length: g.lead + g.after, attack: g.attack, release: Self.gestureRelease)
+            // Faded out by every newer gesture that has started.
+            for newer in gestures[(i + 1)...] where t >= newer.start {
+                w *= 1 - motionEase(min(1, (t - newer.start) / max(1e-9, newer.attack)))
+            }
+            if w > 0 { out.append((g.clip, min(into, g.clip.length), w)) }
         }
-        return nil
+        return out
     }
 }

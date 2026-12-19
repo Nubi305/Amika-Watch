@@ -191,6 +191,8 @@ public struct MotionTrace: Sendable, Equatable {
     /// Where she looks, relative to her body's forward (eyes plus head), degrees: yaw + left, pitch + down.
     public var gazeYaw: Double
     public var gazePitch: Double
+    /// How far her lids sit closed because her eyes look down (take 4), under any blink.
+    public var lid: Double = 0
 }
 
 /// One frame for the 3D stage.
@@ -225,4 +227,42 @@ public struct MotionFrame: Sendable, Equatable {
 @inline(__always) func motionEnvelope(_ t: Double, length: Double, attack: Double, release: Double) -> Double {
     guard t > 0, t < length else { return 0 }
     return min(motionEase(t / attack), motionEase((length - t) / release))
+}
+
+/// Velocity-ramped smoothing for a face channel (take sheet live-3d take 4; TalkingHead's idea, MIT, no code): the
+/// speed of approach ramps up by `acceleration` each millisecond to at most `maxSpeed`, and each step covers
+/// diff · (1 − e^(−speed·dt)). So a change starts gently (the first 30 fps step is about 1% of the way, where a plain
+/// exponential with τ 0.15 s jumps 20%), and never overshoots. Within `snap` it lands and stops. A target that turns
+/// round starts the ramp again, so the channel never jumps the other way.
+public struct MotionSmoother: Sendable, Equatable {
+    /// Per ms², TalkingHead's 0.01/1000; eyes and lids 0.1/1000.
+    public static let standardAcceleration = 0.01 / 1000
+    public static let eyeAcceleration = 0.1 / 1000
+    /// Per ms: TalkingHead's 5/1000.
+    public static let standardMaxSpeed = 5.0 / 1000
+    public static let snap = 0.005
+
+    public let acceleration: Double
+    public let maxSpeed: Double
+    public private(set) var value: Double
+    public private(set) var speed = 0.0
+    private var heading = 0.0
+
+    public init(value: Double = 0, acceleration: Double = standardAcceleration, maxSpeed: Double = standardMaxSpeed) {
+        self.value = value
+        self.acceleration = acceleration
+        self.maxSpeed = maxSpeed
+    }
+
+    /// One step of `dt` seconds toward `target`; the new value.
+    public mutating func step(toward target: Double, dt: TimeInterval) -> Double {
+        let diff = target - value
+        if abs(diff) < Self.snap { value = target; speed = 0; heading = 0; return value }
+        let ms = max(0, dt) * 1000
+        let way: Double = diff > 0 ? 1 : -1
+        if way != heading { speed = 0; heading = way }
+        speed = min(maxSpeed, speed + acceleration * ms)
+        value += diff * (1 - exp(-speed * ms))
+        return value
+    }
 }
