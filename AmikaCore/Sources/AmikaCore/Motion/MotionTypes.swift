@@ -1,0 +1,228 @@
+import Foundation
+
+// Her live 3D look's motion (docs/briefs/live-3d.md step 2): MotionDirector turns her state into bone rotations and
+// expression weights each frame, to docs/research/MOTION_SPEC.md. These are its plain values: no RealityKit here, so
+// everything is tested on Linux; the iPhone's 3D stage only applies a MotionFrame to the model.
+//
+// Angles are degrees, in the VRM 1.0 humanoid's normalized space: rest is the T-pose with every bone's local rotation
+// the identity, she faces +Z, her left is +X, up is +Y. Each bone's rotation is local (in its parent's frame), built
+// as yaw (about Y), then pitch (about X), then roll (about Z): q = qYaw * qPitch * qRoll.
+//   pitch +: the front of the bone turns down (a nod, a bow);
+//   yaw   +: it turns towards her left (+X);
+//   roll  +: its top turns towards her right (-X). Her left upper arm hangs at roll -72, her right at +72.
+
+/// The humanoid bones MotionDirector drives, by their VRM 1.0 names.
+public enum MotionBone: Int, CaseIterable, Sendable {
+    case hips, spine, chest, upperChest, neck, head, leftEye, rightEye
+    case leftShoulder, leftUpperArm, leftLowerArm, leftHand
+    case rightShoulder, rightUpperArm, rightLowerArm, rightHand
+    case leftUpperLeg, leftLowerLeg, leftFoot, rightUpperLeg, rightLowerLeg, rightFoot
+
+    /// The VRM humanoid bone name (VRMC_vrm humanBones).
+    public var vrmName: String { String(describing: self) }
+}
+
+/// One bone's local rotation: degrees, applied yaw, then pitch, then roll.
+public struct BoneAngles: Sendable, Equatable {
+    public var pitch: Double
+    public var yaw: Double
+    public var roll: Double
+
+    public init(pitch: Double = 0, yaw: Double = 0, roll: Double = 0) {
+        self.pitch = pitch
+        self.yaw = yaw
+        self.roll = roll
+    }
+
+    public static let zero = BoneAngles()
+
+    public static func + (a: BoneAngles, b: BoneAngles) -> BoneAngles {
+        BoneAngles(pitch: a.pitch + b.pitch, yaw: a.yaw + b.yaw, roll: a.roll + b.roll)
+    }
+
+    public static func * (a: BoneAngles, k: Double) -> BoneAngles {
+        BoneAngles(pitch: a.pitch * k, yaw: a.yaw * k, roll: a.roll * k)
+    }
+
+    /// `a` at w = 0, `b` at w = 1.
+    public static func mix(_ a: BoneAngles, _ b: BoneAngles, _ w: Double) -> BoneAngles {
+        a + (b + a * -1) * w
+    }
+
+    /// The rotation as a unit quaternion (x, y, z, w), built as yaw * pitch * roll.
+    public var quaternion: (x: Double, y: Double, z: Double, w: Double) {
+        let toRad = Double.pi / 360  // half angle, in radians
+        let (sy, cy) = (sin(yaw * toRad), cos(yaw * toRad))
+        let (sp, cp) = (sin(pitch * toRad), cos(pitch * toRad))
+        let (sr, cr) = (sin(roll * toRad), cos(roll * toRad))
+        // qYaw = (0, sy, 0, cy), qPitch = (sp, 0, 0, cp), qRoll = (0, 0, sr, cr)
+        // qYaw * qPitch = (cy*sp, sy*cp, -sy*sp, cy*cp)
+        let (ax, ay, az, aw) = (cy * sp, sy * cp, -sy * sp, cy * cp)
+        // (a) * qRoll
+        return (x: ax * cr + ay * sr, y: ay * cr - ax * sr, z: az * cr + aw * sr, w: aw * cr - az * sr)
+    }
+}
+
+/// A place, in metres (the hips' offset from rest).
+public struct MotionOffset: Sendable, Equatable {
+    public var x: Double
+    public var y: Double
+    public var z: Double
+
+    public init(x: Double = 0, y: Double = 0, z: Double = 0) {
+        self.x = x
+        self.y = y
+        self.z = z
+    }
+
+    public static let zero = MotionOffset()
+
+    public static func + (a: MotionOffset, b: MotionOffset) -> MotionOffset {
+        MotionOffset(x: a.x + b.x, y: a.y + b.y, z: a.z + b.z)
+    }
+
+    public static func * (a: MotionOffset, k: Double) -> MotionOffset {
+        MotionOffset(x: a.x * k, y: a.y * k, z: a.z * k)
+    }
+}
+
+/// Every driven bone's rotation, and the hips' offset.
+public struct MotionPose: Sendable, Equatable {
+    public var angles: [BoneAngles]
+    public var hipsOffset: MotionOffset
+
+    public init(angles: [BoneAngles] = Array(repeating: .zero, count: MotionBone.allCases.count),
+                hipsOffset: MotionOffset = .zero) {
+        self.angles = angles
+        self.hipsOffset = hipsOffset
+    }
+
+    public static let zero = MotionPose()
+
+    public subscript(bone: MotionBone) -> BoneAngles {
+        get { angles[bone.rawValue] }
+        set { angles[bone.rawValue] = newValue }
+    }
+
+    /// Adds `other` times `weight`, bone by bone (the additive layers).
+    public mutating func add(_ other: MotionPose, weight: Double = 1) {
+        guard weight != 0 else { return }
+        for i in angles.indices { angles[i] = angles[i] + other.angles[i] * weight }
+        hipsOffset = hipsOffset + other.hipsOffset * weight
+    }
+
+    /// `a` at w = 0, `b` at w = 1, bone by bone (the crossfades).
+    public static func mix(_ a: MotionPose, _ b: MotionPose, _ w: Double) -> MotionPose {
+        var out = a
+        for i in out.angles.indices { out.angles[i] = BoneAngles.mix(a.angles[i], b.angles[i], w) }
+        out.hipsOffset = a.hipsOffset + (b.hipsOffset + a.hipsOffset * -1) * w
+        return out
+    }
+}
+
+/// The VRM 1.0 expression presets MotionDirector sets.
+public enum MotionExpression: Int, CaseIterable, Sendable {
+    case blink, aa, ih, ou, ee, oh, happy, sad, surprised, relaxed
+
+    /// The VRMC_vrm expression preset name.
+    public var vrmPreset: String { String(describing: self) }
+
+    /// The five mouth shapes (visemes), in VRM's order.
+    public static let mouth: [MotionExpression] = [.aa, .ih, .ou, .ee, .oh]
+}
+
+/// Which of her ways of being drives the layers this instant.
+public enum MotionPhase: String, Sendable, CaseIterable {
+    case idle, listening, thinking, talking
+
+    /// From her state (Pet.swift). Waiting for her name, she is idle; working, she is thinking.
+    public init(_ state: PetState) {
+        switch state {
+        case .listening: self = .listening
+        case .thinking, .working: self = .thinking
+        case .talking: self = .talking
+        case .idle, .waitingForYou, .happy, .sad, .sleeping, .listeningForWakeWord: self = .idle
+        }
+    }
+}
+
+/// When she must move less (Settings and the system): with Reduce Motion only breath and blinks run (step 6); in a
+/// care turn (her crisis screen flagged the person's words) she is still and soft, with no fidget, no variant, no
+/// weight shift and no gesture. Low Power changes the frame rate only, which is the player's.
+public struct MotionConditions: Sendable, Equatable {
+    public var reduceMotion: Bool
+    public var care: Bool
+
+    public init(reduceMotion: Bool = false, care: Bool = false) {
+        self.reduceMotion = reduceMotion
+        self.care = care
+    }
+}
+
+/// Her own voice this instant, while she talks: loudness 0...1, and pitch relative to her usual, -1 (low) ... 1 (high).
+public struct MotionVoice: Sendable, Equatable {
+    public var loudness: Double
+    public var pitch: Double
+
+    public init(loudness: Double, pitch: Double) {
+        self.loudness = loudness
+        self.pitch = pitch
+    }
+}
+
+/// What the person's voice did (from the listening pipeline), at the time given with it.
+public enum MotionCue: Sendable, Equatable {
+    /// A stretch of low pitch (at least 110 ms) in their speech: a backchannel cue, answered by a nod about 700 ms
+    /// later (Ward & Tsukahara 2000).
+    case lowPitchStretch
+    /// They stopped speaking: within 250 ms she shows she is about to answer.
+    case personFinished
+}
+
+/// What a frame was built from, for the stage, the Lab and the tests.
+public struct MotionTrace: Sendable, Equatable {
+    public var phase: MotionPhase
+    /// The base idle clip she stands in (or is crossfading into).
+    public var baseClip: String
+    /// The rare variant playing now, if any.
+    public var variant: String?
+    /// The gesture playing now, if any.
+    public var gesture: String?
+    /// Where she looks, relative to her body's forward (eyes plus head), degrees: yaw + left, pitch + down.
+    public var gazeYaw: Double
+    public var gazePitch: Double
+}
+
+/// One frame for the 3D stage.
+public struct MotionFrame: Sendable, Equatable {
+    public var pose: MotionPose
+    /// Weights 0...1, indexed by MotionExpression.rawValue.
+    public var expressions: [Double]
+    public var trace: MotionTrace
+
+    public subscript(expression: MotionExpression) -> Double { expressions[expression.rawValue] }
+}
+
+/// Easing: smoothstep (3u² - 2u³), u clamped to 0...1.
+@inline(__always) func motionEase(_ u: Double) -> Double {
+    let x = min(1, max(0, u))
+    return x * x * (3 - 2 * x)
+}
+
+/// Easing: smootherstep (6u⁵ - 15u⁴ + 10u³), u clamped to 0...1.
+@inline(__always) func motionEase2(_ u: Double) -> Double {
+    let x = min(1, max(0, u))
+    return x * x * x * (x * (x * 6 - 15) + 10)
+}
+
+/// Out and back: 0 at u = 0 and 1, 1 at u = 0.5, eased both ways.
+@inline(__always) func motionBump(_ u: Double) -> Double {
+    guard u > 0, u < 1 else { return 0 }
+    return 0.5 - 0.5 * cos(2 * Double.pi * u)
+}
+
+/// A rising and falling envelope over [0, length]: eases in over `attack`, holds at 1, eases out over `release`.
+@inline(__always) func motionEnvelope(_ t: Double, length: Double, attack: Double, release: Double) -> Double {
+    guard t > 0, t < length else { return 0 }
+    return min(motionEase(t / attack), motionEase((length - t) / release))
+}

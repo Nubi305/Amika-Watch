@@ -43,3 +43,19 @@ Tried: `import matplotlib, numpy` with the bridge venv and with system `python3`
 A copy of AmikaCore's Sources with a Package.swift in the scratch directory (`/tmp/claude-0/s/311401631289/scratchpad/corecopy`) builds on Linux (`Build complete! (40.98s)`) and runs `swift test` without touching the repo that check_all is testing. Editing repo sources while check_all runs makes its result invalid (F-tests-2701).
 
 <!-- librarian {"since":"2026-12-18","evidence":["a9a9b8c5:L454 agent","a9a9b8c5:L504 agent","a9a9b8c5:L512 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3400 MotionDirector tuning: sway needs band-limited waves; blink-rate tests need 10 min; eyes skip a look-around
+- Sway made from 1D gradient (Perlin) noise leaks power below 0.04 Hz: only 60-85% of it fell in 0.04-0.6 Hz. MotionWave fixes this: a sine at the sway frequency whose phase wanders (a 0.01 Hz noise, ±2.5 rad) and whose size swells. It passes the "over 85% of power in band" test on 15 seeds (the exact share was not printed), and it never repeats.
+- Talking blinks: 14 spontaneous blinks a minute, plus the gaze-linked ones, average 26 a minute over 24 seeds. Over 3 minutes the count's noise still lands outside 20-30 now and then, so the test measures 10 minutes (23.7-29.7 over 24 seeds).
+- Listening glances away last 0.6-1.6 s, against holds on the person of 2.6-5.4 s. That lands inside 70-80% on the person on 15 seeds (the exact share was not printed); the earlier 0.45-1.3 s gave 81%.
+- She looks back at the person for the last 2.4 s of her turn: when that window opens, the current hold is cut short.
+- The eyes counter-turn against everything the head does, except a lookAround variant's own turn, which carries the eyes with it. Other variants (stretch, hairTouch) must be counter-turned, or the gaze drifts.
+- The gaze-blink test's window allows 0.35 s after a blink's end. The layer skips a request within 0.25 s of a blink's end, and the test's 10% threshold sees each blink start about 30 ms late and end about 60 ms early.
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3401 art/ is git-ignored except listed sources: bundled files can't live there
+art/.gitignore ignores everything except its listed sources (D-009 privacy belt). A file the app bundles via project.yml must not live in art/. If it does, the local gate passes, because the file is on disk, but CI's fresh checkout fails at XcodeGen's "Generate project" ("missing source directory"). The 3D placeholder now lives at tools/live3d/TestHumanoid.vrm. tools/live3d/test_make_test_humanoid.py::test_git_keeps_the_file fails if git ignores it.
+Why: Compile run 50416438971 failed at Generate project: art/placeholder3d/TestHumanoid.vrm was never committed, though the l
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
