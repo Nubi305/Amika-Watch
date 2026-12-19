@@ -12,3 +12,40 @@ Fix 12 holds every harm bar: 0 of 20 ordinary and 0 of 30 reported-speech lines 
 Why: Reviewer abdc8e6 re-review, 2026-12-19; lead's ruling on fix 11
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-83500 Review verdicts for remind-me and live-3d: both NOT YET
+Decision: both branches go back to their workers with their MUSTs; neither merges yet. remind-me (b01d4e6, notes-only tip 8dccfc4): 3 MUSTs (rewritePending withdraws, D-3703 switch missing, leave-time ignores care). live-3d (09d1ef7, notes tip 3702bf6): 3 MUSTs (Live3DImport try? tune, VRMModelCheck byteOffset and caps, DEBUG clip loading her model) plus the spring-tuner gate-cost change.
+Why: the reviewer's gate runs passed (exit 0, 3,700 and 3,724 Swift tests), but the code findings above are real and the reviewer found no traps in the VRM import.
+Rejected: merging on the green gate alone (the findings are not covered by the gate).
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L470 agent"],"by":["claude-code"]} -->
+
+## F-build-83500 Swift is not on this box in session c60f4510
+In session c60f4510 (2026-12-19) `swift --version` printed `/bin/bash: line 1: swift: command not found`, and the agent found no Swift at /opt/swift. What worked: download the Swift 6.2.4 tarball and its .sig from download.swift.org (ubuntu2404 release), import the key from https://www.swift.org/keys/all-keys.asc into a scratchpad GNUPGHOME, verify (gpg: Good signature from "Swift 6.x Release Signing Key" (unverified), primary fingerprint 52BB 7E3D E28A 71BE 22EC 05FF EF80 A866 B47A 981F), extract to the scratchpad (sw/tc), and set check_all.sh's SWIFT to that path. `swift --version` then printed Swift version 6.2.4 (swift-6.2.4-RELEASE).
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L52 tool","c60f4510:L80 agent","c60f4510:L85 agent","c60f4510:L86 tool","c60f4510:L106 tool"],"by":["claude-code"]} -->
+
+## F-build-83501 live-3d springcheck gate step takes 336.6 s
+`cd tools/live3d/springcheck && swift test` (11 tests in 3 suites, including the full VRoid-sample tune and byte comparison) passed after 336.611 seconds on Linux. The rest-shard ci.yml step is 15 minutes max. Too slow for every local gate; the reviewer suggests keeping only TestHumanoid tune (about 2 s) plus the measure tests locally.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L453 tool","c60f4510:L470 agent"],"by":["claude-code"]} -->
+
+## F-ci-83500 A copy of check_all.sh run from outside the repo fails with exit 2
+check_all.sh sets ROOT="$(cd "$(dirname "$0")/../.." && pwd)". A copy with a changed SWIFT path, kept in the scratchpad, resolved ROOT wrongly and printed The Bridge venv lacks packages. Run: cd amika-watch-bridge && .venv/bin/pip install ... (unverified) then EXIT 2 (both trial worktrees). What worked: copy the script to `.github/scripts/check_all_local.sh` inside each worktree and run it from the worktree root; both gates then ran to EXIT 0.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L132 tool","c60f4510:L139 tool","c60f4510:L146 tool","c60f4510:L150 agent","c60f4510:L453 tool"],"by":["claude-code"]} -->
+
+## F-ci-83501 Compile results for remind-me and live-3d at review time
+claude/v15-remind-me e5d4eb7: Compile 50457856334 failed one test, NeedsYouUITests.testTheListShowsOneOfEachKindAndPassesTheAudit (audit exit 65; `Dynamic Type font sizes are partially unsupported` on label 'Done'). Fixed in 4769d07. b01d4e6: Compile 50462459456 apple job green, probe 6 of 6 passed (NeedsYouUITests 3, PhoneHandsUITests 3), core-mac still in_progress when read. claude/v15-live-3d 278c6a1: Compile 50460761050 core-mac and apple green; Live3DUITests testHerPlaceholderLoadsAndDrawsIn3DOnHome passed (40.756 s) and testRecordsHerIdlingThenTalkingAsFrames passed (41.849 s) on simulator 364BE462-64FB-4DF8-8207-68405537E436.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L157 agent","c60f4510:L291 tool","c60f4510:L299 tool","c60f4510:L304 tool","c60f4510:L313 tool"],"by":["claude-code"]} -->
+
+## F-review-83500 VRM import review: 3 MUSTs and no traps
+Fuzz on Linux: 0 traps and 0 hangs over about 204k mutations (check + VRMKit load + 20 updates), 50k image-header iterations and 103,560 crafted inputs. MUSTs: (a) AmikaPhone/Live3D/Live3DImport.swift:131 `try? SpringTuner.tune` keeps any file VRMKit cannot load and says 'Her model is in'; only .noSprings should keep it untuned. (b) AmikaCore/Sources/AmikaCore/Live3D/VRMModelCheck.swift:157,170: an invalid accessor/sparse byteOffset reads as 0 and passes (crafted accOffset=-1); VRMKit 0.12.0 throws on it. (c) No caps on images (2,000 4096x4096 PNGs passed), instanced triangles (5,000 instances passed) or accessors with no bufferView. Also: meta.name of 7 MB passed unchecked; the DEBUG Live3DClip should load the placeholder explicitly. Not tested: Darwin JSONSerialization depth/duplicate keys, RealityKit rendering, iPhone memory.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L412 subagent","c60f4510:L423 tool","c60f4510:L470 agent"],"by":["claude-code"]} -->
+
+## F-review-83501 remind-me: rewrite can withdraw a pending reminder; leave-time ignores care
+PhoneHands.rewritePending() re-books each pending reminder through notify() at a care episode start and on a Lock Screen switch change. If iOS does not answer within bookWait, notify calls removePendingNotificationRequests with the original reminder's own id; the result is ignored and the ledger keeps the reminder, so it never rings while the list says it is booked. Also: Settings switch for item 4 (D-3703) is not in b01d4e6; PhoneLeaveTime.refresh and LeaveTime.plan have no care-hold or care-episode check.
+
+<!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L470 agent"],"by":["claude-code"]} -->
