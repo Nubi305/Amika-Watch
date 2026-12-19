@@ -129,7 +129,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if "ITSAppUsesNonExemptEncryption" not in phone:
         notes.append("AmikaPhone/Info.plist has no ITSAppUsesNonExemptEncryption: each build waits for the export "
                      "compliance answer in App Store Connect, which the account holder gives "
-                     "(docs/TESTFLIGHT_DAY.md, step 9): not set here on purpose")
+                     "(docs/TESTFLIGHT_DAY.md, step 9; D-64800 set it to NO)")
+    elif phone["ITSAppUsesNonExemptEncryption"] is not False:
+        notes.append("AmikaPhone/Info.plist declares non-exempt encryption: App Store Connect then asks for export "
+                     "documents; D-64800 declared Apple's own encryption only (NO)")
     phone["CFBundleIdentifier"] = "$(AMIKA_BUNDLE_PREFIX).amikawatch"  # project.yml's PRODUCT_BUNDLE_IDENTIFIER
     notes += doctype_notes(phone, "AmikaPhone/Info.plist")
     return blockers, notes
