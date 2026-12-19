@@ -44,3 +44,31 @@ Tried: Swift tests in HandsPlaceRemindTests.swift with `await` inside #expect(..
 HandsRound4Tests, HandsRound6Tests, HandsMeansCareTests and RouteMirrorTests (theAppTakesTheSameStepsInTheSameOrder) read AmikaPhone/Services/PhoneHands.swift and expect exact lines: turnBegins(), the onFlagged hook, the end of the Hands.reply call in line(). place-remind step 2 changed all three and the gate's swift test failed on them (5 issues); the pins were updated to the new lines. HandsPlaceRemindTests.theAppIsWiredToTheEngine pins the place wiring the same way. The RouteMirror (AmikaPhoneTurnKit) does not model the place wait (PlaceRemindWait).
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-3903 Place reminders: places.remind is ask first by default; only watched places are kept, no location history
+Decision: places.remind is an AGENT.md tool, default ask first. Home and work are read back for a yes; a named place is always read back and looked up. Off looks nothing up and asks iOS for nothing. Only the places she watches (home, work and named ones) are kept, in a private file out of backups. "Always" location is asked only when the first place reminder is set.
+Why: the code comment cites D-009 (no location history). The rest of the reason is not stated in the transcript beyond the brief docs/briefs/place-remind.md.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L663 tool","28e86897:L672 tool","28e86897:L681 tool","28e86897:L1272 agent"],"by":["claude-code"]} -->
+
+## D-3904 place_remind.py: plain assert replaced by an early return (bandit B101)
+Decision: _ask in bridge/place_remind.py returns None when a named place has no name, instead of `assert name is not None`.
+Why: the bandit step failed with "Issue: [B101:assert_used] Use of assert detected" at bridge/place_remind.py:129:8 (Severity Low), which fails the gate. After the change bandit, the place tests and the vectors check passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L833 tool","28e86897:L847 tool","28e86897:L850 agent","28e86897:L852 tool"],"by":["claude-code"]} -->
+
+## D-3905 Place-remind steps 1 and 2 pushed together, with one Compile
+Decision: steps 1 and 2 were pushed together and one Compile (50502609450 on 3448c2b) was dispatched once at most one other Compile was active.
+Why: step 1 adds action types that the app handles only in step 2, so step 1 pushed alone could not compile the app (the worker's report).
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1187 agent","28e86897:L1202 tool","28e86897:L1206 agent","28e86897:L1223 tool","28e86897:L1272 agent"],"by":["claude-code"]} -->
+
+## F-ci-3900 bandit fails the gate on any plain assert in the Bridge
+The bandit step of check_all.sh fails on an assert in bridge code: "Issue: [B101:assert_used] Use of assert detected" at bridge/place_remind.py:129:8. Use an if-check that returns, as the fix did.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L818 tool","28e86897:L833 tool","28e86897:L850 agent"],"by":["claude-code"]} -->
+
+## F-tools-3900 checkpoint takes a summary and --next; --now is refused
+node .context-librarian/cli.mjs checkpoint --now ... (unverified) fails with "unknown flag --now for checkpoint; see node .context-librarian/cli.mjs checkpoint --help". Usage is checkpoint [--next STEP]... [--session ID] [--file FILE] [--json] <summary...|->: the summary is the positional words and --next adds a next step.
+
+<!-- librarian {"since":"2026-12-19","evidence":["28e86897:L1244 tool","28e86897:L1250 tool","28e86897:L1253 agent"],"by":["claude-code"]} -->
