@@ -284,3 +284,8 @@ HOME-FULL-BODY prints are not (the probe's log filter drops them).
 - Motion tests added: talking blinks above idle for each seed (23.7–24.3 vs 16.3–17.7 a minute); weight-shift gaps
   within 15–60 s for each seed (measured 20.2–60.0 s over 30 min); hair and skirt trail their anchor by 100–250 ms
   (cross-correlation peak, measured hair 175–183 ms, skirt 217–225 ms, on Linux; on a device not measured).
+- Compile 50459150236 (593b7360, dispatched with one other branch's Compile running): green, apple and core-mac.
+  core-mac ran AmikaCore's 3,500 tests on macOS, the new ones included. The apple job built the app and its tests,
+  so ArtPackSync's `.mov` skip and the 1x1 header in ArtPackImportPhoneTests compile. Its probe re-ran the Home
+  tests (HomeFullBodyUITests at both sizes, the full-body audit: passed). ArtPackImportPhoneTests did not run on the
+  simulator in this run: not measured.
