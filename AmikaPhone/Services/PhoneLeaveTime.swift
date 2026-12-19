@@ -69,8 +69,11 @@ enum PhoneLeaveTime {
             if let fix = await finder.fix() { here = CLLocation(latitude: fix.0, longitude: fix.1) }
             if here != nil { events = calendar.events(from: now, to: now.addingTimeInterval(LeaveTime.window + 60)) }
         }
-        let plan = await LeaveTime.plan(events: events, booked: kept, now: now,
-                                        eta: MapKitLeaveETA(here: here ?? CLLocation(latitude: 0, longitude: 0)))
+        // Review 52, MUST 2 (ruling D-65701): in a care episode (or its hold) the nudges are extras: none is booked,
+        // and those booked are withdrawn (careEpisode includes the hold)
+        let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
+        let plan = await LeaveTime.plan(events: care ? [] : events, booked: kept, now: now,
+                                        eta: MapKitLeaveETA(here: here ?? CLLocation(latitude: 0, longitude: 0)), care: care)
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: plan.cancel)
         let hide = HerReminder.hidesWords(setting: UserDefaults.standard.string(forKey: HerReminder.wordsKey),
@@ -81,12 +84,21 @@ enum PhoneLeaveTime {
         for nudge in plan.book {
             var note = LeaveTime.notification(nudge, timeZone: .current, hideWords: hide)
             // The one proactive gate: quiet hours, repeats and a snooze hold a nudge (it is not counted in the budget).
-            let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: false)
+            let verdict = PhoneProactive.admit(ProactiveItem.leave(nudge, text: note.body), settings: settings, careEpisode: care)
             guard case .pass(_, let level, _) = verdict.decision else { continue }
             note.interruption = level
             if await ReminderBooking.bookWaiting(note) { booked.append(nudge) } else { PhoneProactive.forget([nudge.identifier]) }
         }
         kept = booked
+    }
+
+    /// Review 52, MUST 2: a care episode began (a flagged turn, SpeaksFirstBook.onFlagged): the nudges booked and not
+    /// yet rung are withdrawn at once. The reminders the person set still ring (PhoneHands).
+    static func careBegan(now: Date = Date()) {
+        let plan = LeaveTime.inCare(booked: kept, now: now)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: plan.cancel)
+        PhoneProactive.forget(plan.cancel)
+        kept = plan.kept
     }
 
     /// Delete All: what is kept here (the notifications go with ReminderBooking.wipe).

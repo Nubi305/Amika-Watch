@@ -107,6 +107,8 @@ struct ProactiveGateTests {
                 == .pass(at: at(2027, 3, 1, 14, 50, ny), interruption: .timeSensitive, voice: true))
         let night = item("l2", .leave, at: at(2027, 3, 1, 23, 40, ny), need: .timely)
         #expect(g.check(night, ledger: ledger, now: at(2027, 3, 1, 12, 0, ny), careEpisode: false).reason == .quietHours)
+        // Review 52, MUST 2: in a care episode a leave nudge is held (an extra, D-65701); outside it, it passes (above)
+        #expect(g.check(leave, ledger: ledger, now: at(2027, 3, 1, 12, 0, ny), careEpisode: true).reason == .careEpisode)
     }
 
     // MARK: repeats

@@ -57,6 +57,7 @@ final class PhoneHands {
             Task { @MainActor in
                 self?.agentHeld.forget()
                 self?.remindContext.forget()
+                PhoneLeaveTime.careBegan()  // review 52, MUST 2: the leave nudges (extras) go; their reminders still ring
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
@@ -77,10 +78,18 @@ final class PhoneHands {
 
     /// Her pending reminders, written again with today's style (a care episode began, or the Lock Screen switch
     /// changed): the same id replaces each, at the same time. What they booked still rings.
+    /// Review 52, MUST 1: its own path (AmikaCore ReminderRewrite), never `notify`: the new line goes under the
+    /// reminder's other id and the old one is removed only once iOS confirms the new; with no answer in time, or a
+    /// refusal, the reminder they set stays pending as it was, as the ledger says.
     func rewritePending() async {
         let now = Date()
-        for booking in ledger.items where booking.kind == .reminder && booking.fireAt > now.timeIntervalSince1970 {
-            _ = await notify(booking)
+        for booking in ledger.items where booking.kind == .reminder && !booking.rings && booking.fireAt > now.timeIntervalSince1970 {
+            guard let drafted = await draft(booking) else { continue }
+            let (note, picture) = drafted
+            let center = PhoneRewriteCenter(tag: NeedsYouNotification.tag(booking), picture: picture)
+            if case .kept = await ReminderRewrite.run(booking, note: note, center: center) {
+                AmikaLog.app.info("reminder rewrite not confirmed; the one set stays")
+            }
         }
     }
 
@@ -355,22 +364,25 @@ final class PhoneHands {
         return .booked
     }
 
-    private func notify(_ booking: HandsBooking) async -> Booked {
-        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return .notAllowed }
+    /// The notification for `booking` as it is written now, and her picture; nil when its time has passed.
+    private func draft(_ booking: HandsBooking) async -> (ReminderNotification, URL?)? {
         let push = ReminderPush(id: booking.id, fireAt: booking.fireAt, text: booking.text, timestamp: Date().timeIntervalSince1970)
-        guard var draft = ReminderPlan.notification(for: push, now: Date()) else { return .refused }
+        guard var draft = ReminderPlan.notification(for: push, now: Date()) else { return nil }
         draft.identifier = booking.notificationId
         if booking.kind != .reminder { draft.body = booking.lockScreenText }  // an alarm's label is his words: "Alarm"
         // remind-me item 1: a reminder's notification is hers: her name, her line written now, time-sensitive, and
         // her picture from the imported art pack when there is one
-        var picture: URL?
         let style = await herStyle(now: Date())
         if booking.kind == .reminder, let hers = ReminderPlan.hers(booking, now: Date(), timeZone: .current, style: style) {
-            draft = hers
-            picture = PhoneHerPicture.copyForNotification()
+            return (hers, PhoneHerPicture.copyForNotification())
         }
-        let note = draft  // a constant: the closure below runs concurrently and may not capture a var
-        let attach = picture
+        return (draft, nil)
+    }
+
+    private func notify(_ booking: HandsBooking) async -> Booked {
+        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return .notAllowed }
+        guard let drafted = await draft(booking) else { return .refused }
+        let (note, attach) = drafted
         // Round 28: iOS's own answer to the booking, awaited (bookWait at most). With no answer in time it is withdrawn,
         // and an answer that comes after withdraws what it booked: what rings is what is in her list.
         let wait = HandsWait()
@@ -383,6 +395,10 @@ final class PhoneHands {
         }
         switch answer {
         case true?:
+            // a rewrite of an earlier booking under the same id may still be pending under the other id (ReminderRewrite)
+            if booking.kind == .reminder {
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [booking.rewriteNotificationId])
+            }
             // research idea #3: a persistent reminder comes back until it is marked done (capped); Done takes them back
             for again in booking.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: tag, picture: nil) }
             if booking.strength == .firm { PhoneReminderCountdown.start(booking, now: Date()) }
@@ -465,12 +481,19 @@ final class PhoneHands {
             case .done:
                 _ = await cancel([booking])
             case .snooze:
+                // Review 52, MUST 1: moved through the rewrite path, never `book` (which withdraws the original on no
+                // answer): the reminder they set stays as it was unless iOS confirms the later one.
                 var later = booking
                 later.fireAt = booking.fireAt + 10 * 60
+                guard let drafted = await draft(later) else { break }
+                let (note, picture) = drafted
+                let center = PhoneRewriteCenter(tag: NeedsYouNotification.tag(later), picture: picture)
+                guard case .replaced = await ReminderRewrite.run(booking, note: note, center: center) else { break }
+                ledger.add(later, now: now)
+                save()
                 UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.followUpIds)
-                if await book(later) != .booked, !booking.followUpIds.isEmpty {
-                    _ = await book(booking)  // its follow-ups back as they were
-                }
+                for again in later.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: center.tag, picture: nil) }
+                if later.strength == .firm { PhoneReminderCountdown.start(later, now: now) }
             }
         }
     }
@@ -512,5 +535,32 @@ final class PhoneHands {
         guard !kept.isEmpty else { return nil }
         save()
         return HandsLine.notWiped(kept, clock: HandsClock(now: Date(), timeZone: .current))
+    }
+}
+
+/// Review 52, MUST 1: the center a rewrite books through (AmikaCore ReminderRewriteCenter). iOS's answer is awaited
+/// `PhoneHands.bookWait` at most; one that comes after withdraws what it booked, by the new id only.
+private struct PhoneRewriteCenter: ReminderRewriteCenter {
+    let tag: (category: String, userInfo: [String: String])?
+    let picture: URL?
+
+    func pendingIds() async -> Set<String> {
+        Set(await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier))
+    }
+
+    func book(_ note: ReminderNotification) async -> Bool? {
+        let wait = HandsWait()
+        let id = note.identifier, tag = tag, picture = picture
+        let answer = await Deadline.value(within: PhoneHands.bookWait) { () async -> Bool? in
+            let took = await ReminderBooking.bookWaiting(note, tag: tag, picture: picture)
+            if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
+            return took
+        }
+        if answer == nil { wait.giveUp() }
+        return answer
+    }
+
+    func remove(_ ids: [String]) async {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
     }
 }

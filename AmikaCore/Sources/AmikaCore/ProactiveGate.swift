@@ -23,7 +23,9 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     public var counted: Bool { self != .leave }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
     /// rings plain, as their own reminders do.
-    public var heldInCare: Bool { self != .checkIn && self != .leave }
+    /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
+    /// set never pass this gate and still ring.
+    public var heldInCare: Bool { self != .checkIn }
 }
 
 /// How much a line needs them now (the iOS interruption level follows).

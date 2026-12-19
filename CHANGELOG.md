@@ -44,8 +44,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   line but the fixed check-in, which the gate never holds (R-2200). On a call or in the car the card stays and her
   voice waits. A new line replaces an unread one of its kind. The iOS level comes from need: passive, active or
   time-sensitive, never critical. Every hold has a reason code, counted with no words; Delete All clears the ledger.
-- Leave-time nudges are not counted in the budget (their time is the point) and ring plain in a care episode, as
-  the person's own reminders do. The person's own reminders, timers and alarms never pass the gate.
+- Leave-time nudges are not counted in the budget (their time is the point). In a care episode they are extras
+  (ruling D-65701): none is booked, and those already booked are withdrawn when it begins. The person's own
+  reminders, timers and alarms never pass the gate and still ring.
+- Review 52: rewriting a pending reminder (a care episode began, the Lock Screen switch changed) can no longer delete
+  it. The new line goes under the reminder's other id and the old one is removed only once iOS confirms the new; a
+  refusal or no answer in time leaves the one they set pending, as her list says. A Lock Screen Snooze before the
+  time goes the same way.
 - Not built: the snooze presets have no button yet; the Watch's own first words do not pass this gate.
 
 ### Her reminders, in her words (docs/briefs/remind-me.md, item 1)

@@ -38,6 +38,23 @@ struct LeaveTimeTests {
         #expect(note.body == "Leave in 10 to be at the dentist by 3." && note.identifier == n.identifier)
     }
 
+    // Review 52, MUST 2 (ruling D-65701): both sides of a care episode.
+    @Test func inACareEpisodeNoNudgeIsBookedAndThoseBookedAreWithdrawn() async throws {
+        let eta = FakeETA(["1 Made-up St": 25])
+        let before = await LeaveTime.plan(events: [dentist()], booked: [], now: now, eta: eta, care: false)
+        let n = try #require(before.book.first)  // outside care: booked as ever
+        let care = await LeaveTime.plan(events: [dentist()], booked: before.kept, now: now, eta: eta, care: true)
+        #expect(care.book.isEmpty && care.kept.isEmpty)
+        #expect(care.cancel == [n.identifier])
+        #expect(eta.asked == ["1 Made-up St"])  // Maps was asked nothing in care
+        // the episode over: it is planned again from nothing kept
+        let after = await LeaveTime.plan(events: [dentist()], booked: care.kept, now: now, eta: eta, care: false)
+        #expect(after.book.map(\.identifier) == [n.identifier])
+        // one that already rang is not "withdrawn"
+        let rang = LeaveNudge(key: n.key, title: n.title, address: n.address, start: n.start, fireAt: now.addingTimeInterval(-60), rechecked: false)
+        #expect(LeaveTime.inCare(booked: [rang], now: now).cancel.isEmpty)
+    }
+
     @Test func onlyTimedEventsWithAnAddressWithinThreeHours() async {
         let eta = FakeETA(["1 Made-up St": 10, "Hall": 10])
         let events = [dentist(address: nil), dentist(address: "  "),

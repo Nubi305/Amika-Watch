@@ -114,7 +114,7 @@ struct ReminderStrengthRingsTests {
         #expect(again.first?.fireDate == Date(timeIntervalSince1970: fire + 1200))
         #expect(again.last?.fireDate == Date(timeIntervalSince1970: fire + 1200 * Double(ReminderStrength.maxFollowUps)))
         #expect(again.map(\.identifier) == b.followUpIds)
-        #expect(Set(b.allNotificationIds).count == 1 + ReminderStrength.maxFollowUps)
+        #expect(Set(b.allNotificationIds).count == 2 + ReminderStrength.maxFollowUps)
         #expect(again.allSatisfy { $0.body.hasPrefix("Still waiting: ") })
     }
 
@@ -122,7 +122,7 @@ struct ReminderStrengthRingsTests {
         for s in [ReminderStrength.gentle, .firm, .urgent] {
             let b = HandsBooking(id: "g", kind: .reminder, fireAt: fire, text: "x", strength: s)
             #expect(b.followUps(of: note(b)).isEmpty)
-            #expect(b.allNotificationIds == [b.notificationId])
+            #expect(b.allNotificationIds == [b.notificationId, b.rewriteNotificationId])
         }
     }
 }

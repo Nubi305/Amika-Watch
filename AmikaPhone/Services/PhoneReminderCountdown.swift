@@ -52,8 +52,8 @@ enum PhoneReminderCountdown {
     /// The taps saved in the App Group (ReminderTapStore), answered in order through the hands' own paths.
     static func answerTaps(now: Date = Date()) async {
         for tap in ReminderTapStore.drain(now: now) {
+            end(tap.bookingId)  // first: a snooze of a firm reminder starts its countdown again, at the new time
             await PhoneHands.shared.tapped(tap, now: now)
-            end(tap.bookingId)
         }
     }
 

@@ -93,6 +93,21 @@ public enum LeaveTime {
     /// The plan at `now`: a nudge for each candidate not yet booked, and the one re-check of those booked whose time is
     /// near (a new ETA moves it, or withdraws it when it is now too late). Off (places, location or the calendar):
     /// call it with no events, and everything booked is withdrawn.
+    /// Review 52, MUST 2 (ruling D-65701): in a care episode (or its hold) the nudges are extras: none is booked, and
+    /// those booked that have not rung are withdrawn; Maps is asked nothing. They come back with the next plan after it.
+    public static func plan(events: [CalendarEvent], booked: [LeaveNudge], now: Date, eta: any LeaveTimeETA,
+                            care: Bool) async -> Plan {
+        guard care else { return await plan(events: events, booked: booked, now: now, eta: eta) }
+        return inCare(booked: booked, now: now)
+    }
+
+    /// What a care episode does to the nudges booked: those still to ring are withdrawn, nothing is kept.
+    public static func inCare(booked: [LeaveNudge], now: Date) -> Plan {
+        var plan = Plan()
+        plan.cancel = booked.filter { $0.fireAt > now }.map(\.identifier)
+        return plan
+    }
+
     public static func plan(events: [CalendarEvent], booked: [LeaveNudge], now: Date, eta: any LeaveTimeETA) async -> Plan {
         var plan = Plan()
         let live = candidates(events, now: now)
