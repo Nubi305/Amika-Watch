@@ -54,8 +54,12 @@ final class SiriToolsUITests: XCTestCase {
         for _ in 0..<8 where !open.exists || !open.isHittable { app.swipeUp() }
         XCTAssertTrue(open.waitForExistence(timeout: 600), "no What she remembers button on Home")
         open.tap()
-        let row = app.descendants(matching: .any)["memoryReminder-ui-test-reminder"].firstMatch
+        let row = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR (elementType == %d AND label CONTAINS %@)", "memoryReminder-ui-test-reminder",
+            XCUIElement.ElementType.button.rawValue, "water the ferns")).firstMatch
         for _ in 0..<8 where !row.exists || !row.isHittable { app.swipeUp() }
+        let header = app.staticTexts["Your reminders"].firstMatch.exists
+        print("MEASURE ways-in siri-reminder-row found=\(row.exists) header=\(header) id=\(row.exists ? row.identifier : "-")")
         XCTAssertTrue(row.waitForExistence(timeout: 600), "no reminder in the memory screen")
         shot(app, "ways-in-siri-reminders-in-memory")
         row.tap()
