@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-art-27 Her 3D model: VRoid Studio on the Mac by hand, then one headless Blender script; image-to-3D can't run here (finding, art, 2026-12-19)
+- D-606 TestFlight goes without the extensions' App Group until the portal has it (decision, 2026-12-19)
 - F-web-eyes-3001 On /talk/stream the learn verdict ran before web-eyes answered (finding, web-eyes, 2026-12-18)
 - F-tools-3001 Background Bash tasks are stopped after 30 minutes (finding, tools, 2026-12-18)
 - F-tools-3000 Cloud session cannot send messages to the lead's session (finding, tools, 2026-12-18)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-art-24 Real hair and skirt motion needs separate layers, a node chain that hangs from its root, and a warp; follower chains flu (finding, art, 2026-12-18)
 - F-art-23 A guided arm can fork at the elbow: two forearms from one upper arm (finding, art, 2026-12-18)
 - F-art-22 Wave in-betweens drawn from the key pose; all seven gesture clips built (finding, art, 2026-12-18)
-- F-art-21 Two-arm gestures: one guided arm per Klein edit; fill the erased arm from the key drawing (finding, art, 2026-12-18)
 
 ## Every entry
 
@@ -57,7 +57,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
   - R-28900 Worker pushes: commit subject names the step and the gate exit code
-- `decisions.md`: 1255 decisions
+- `decisions.md`: 1256 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1313,6 +1313,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-3005 A turn web-eyes answers gets no learn verdict
   - D-604 batch47 (mac-hands + web-eyes) on the lead at f0512acdd
   - D-605 Two tracks for real-person motion: video clips from her drawings now, and a live 3D version of her
+  - D-606 TestFlight goes without the extensions' App Group until the portal has it
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

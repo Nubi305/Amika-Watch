@@ -8722,3 +8722,9 @@ Asked: build a live 3D version of her (free VRoid-style VRM model of her look, r
 Why: The person, 2026-12-18, asked whether to build the live 3D version alongside the clips: 'yes lets go'
 
 <!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-606 TestFlight goes without the extensions' App Group until the portal has it
+testflight.yml takes extension_app_group (on/off, default on). Off removes com.apple.security.application-groups from AmikaWidgets and AmikaComplication entitlements on the runner only; those two then show their defaults (Shared/PetStore.swift), never wrong data. Dispatched run 50416736434 on the lead 4a69437dc with off. Once the person ticks App Groups on <prefix>.amikawatch.widgets and <prefix>.amikawatch.watchkitapp.faces, builds go back to on. Test: test_the_extensions_app_group_can_be_left_off_for_a_build_and_only_theirs.
+Why: Run 49943287475 failed only on the App Group for the widgets and watch face identifiers; the API key can't add it; the p
+
+<!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
