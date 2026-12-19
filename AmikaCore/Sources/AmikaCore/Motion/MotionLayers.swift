@@ -149,43 +149,118 @@ struct SwayLayer: Sendable, Equatable {
     }
 }
 
-/// A full weight shift every 20-60 s: anticipation first (a small move the other way, unweighting the foot she moves
-/// onto), then an eased move; the hips lead and the shoulders counter.
+/// Slow idle drift of the head and body (the Live2D framework's idea, numbers only; docs/research/REPO_SWEEP_2026-12.md
+/// section 3): sines whose periods never line up (6.5345, 3.5345, 5.5345 and 15.5345 s) on the head's turn, nod and
+/// tilt and the body's turn, each at half weight. Live2D's ±15/±8/±10/±4 are 2D parameter units; scaled to a 3D head
+/// they become about ±1.5°, ±0.8°, ±1.0° and ±0.4°. Each sine wanders in phase (MotionWave), so the sum never loops.
+/// Breath has its own layer (BreathLayer), so Live2D's breath sine is not used here.
+struct IdleSineLayer: Sendable, Equatable {
+    /// Period, seconds, and amplitude, degrees, after the half weight and the 3D scale.
+    static let headYaw = (period: 6.5345, degrees: 1.5)
+    static let headPitch = (period: 3.5345, degrees: 0.8)
+    static let headRoll = (period: 5.5345, degrees: 1.0)
+    static let bodyYaw = (period: 15.5345, degrees: 0.4)
+    let yaw: MotionWave
+    let pitch: MotionWave
+    let roll: MotionWave
+    let body: MotionWave
+
+    init(seed: UInt64) {
+        var r = motionStream(seed, 10)
+        yaw = MotionWave(seed: r.next(), frequency: 1 / Self.headYaw.period)
+        pitch = MotionWave(seed: r.next(), frequency: 1 / Self.headPitch.period)
+        roll = MotionWave(seed: r.next(), frequency: 1 / Self.headRoll.period)
+        body = MotionWave(seed: r.next(), frequency: 1 / Self.bodyYaw.period)
+    }
+
+    /// The head's share goes 40/60 to neck and head; the body's 40/60 to spine and chest.
+    func pose(at t: TimeInterval) -> MotionPose {
+        let y = Self.headYaw.degrees * yaw.value(t), x = Self.headPitch.degrees * pitch.value(t)
+        let z = Self.headRoll.degrees * roll.value(t), b = Self.bodyYaw.degrees * body.value(t)
+        var p = MotionPose()
+        p[.spine] = BoneAngles(yaw: 0.4 * b)
+        p[.chest] = BoneAngles(yaw: 0.6 * b)
+        p[.neck] = BoneAngles(pitch: 0.4 * x, yaw: 0.4 * y, roll: 0.4 * z)
+        p[.head] = BoneAngles(pitch: 0.6 * x, yaw: 0.6 * y, roll: 0.6 * z)
+        return p
+    }
+}
+
+/// A draw from `range` skewed towards its low end (more short waits than long, a long tail): the skewed timers of
+/// TalkingHead (idea only).
+func motionSkewed(_ random: inout AliveRandom, _ range: ClosedRange<Double>, power: Double = 2) -> Double {
+    range.lowerBound + pow(random.unit(), power) * (range.upperBound - range.lowerBound)
+}
+
+/// Her stance changes (TalkingHead's idea, rebuilt to MOTION_SPEC): every 17.5-29.5 s on a skewed timer (more short
+/// waits than long; TalkingHead's 5 s floor is raised so that, measured where the hips cross the middle, changes stay
+/// past the spec's 15 s, and two in a row stay inside its minute), she moves between three stances: side (her weight
+/// on one foot), hip (on one foot with the hip pushed out and the free knee bent more) and straight (weight nearly
+/// even, still a little on the same foot). Side and hip mirror to the other foot each time; straight never comes twice
+/// running. Each change starts with anticipation (a small move the other way, unweighting the foot she moves onto),
+/// then eases over 2 s; the hips lead and the shoulders counter.
 struct WeightShiftLayer: Sendable, Equatable {
-    static let interval: ClosedRange<Double> = 20...60
+    static let interval: ClosedRange<Double> = 17.5...29.5
     static let first: ClosedRange<Double> = 2...6
     static let anticipation: TimeInterval = 0.4
-    static let move: TimeInterval = 1.5
+    static let move: TimeInterval = 2.0
     /// How far the hips travel from the middle, metres, at full weight on one foot.
     static let reach = 0.024
+
+    enum Stance: Sendable, Equatable { case straight, side, hip }
+
     private var random: AliveRandom
     private var from: Double = 0.4
     private var to: Double = 0.4
+    private var popFrom = 0.0
+    private var popTo = 0.0
+    private(set) var stance: Stance = .side
     private(set) var start: TimeInterval
     private(set) var next: TimeInterval
 
     init(seed: UInt64, start: TimeInterval) {
         random = motionStream(seed, 3)
         self.start = start - 10
-        // The first shift comes early (2-6 s after she appears, done by 8 s): standing still is what reads as a statue.
+        // The first shift comes early (2-6 s after she appears, done by 8.4 s): standing still reads as a statue.
         next = start + random.uniform(Self.first)
         if random.unit() < 0.5 { from = -from; to = -to }
     }
 
     mutating func resync(at t: TimeInterval) {
         from = to
+        popFrom = popTo
         start = t - 10
-        next = t + random.uniform(Self.interval)
+        next = t + motionSkewed(&random, Self.interval, power: 1.5)
     }
 
     /// Where her weight is, -1 (right foot) ... 1 (left foot). A shift due while `allowed` is false waits.
     mutating func value(at t: TimeInterval, allowed: Bool) -> Double {
+        stance(at: t, allowed: allowed).weight
+    }
+
+    /// Her weight, and how far her hip is pushed out (0 ... 1, the hip stance).
+    mutating func stance(at t: TimeInterval, allowed: Bool) -> (weight: Double, pop: Double) {
         if t >= next {
             if allowed {
-                from = current(at: next)
-                to = (from > 0 ? -1 : 1) * random.uniform(0.55...1)
+                let (now, pop) = current(at: next)
+                from = now
+                popFrom = pop
+                let side: Double = from > 0 ? 1 : -1
+                let roll = random.unit()
+                stance = stance == .straight || roll >= 0.25 ? (roll < 0.625 ? .side : .hip) : .straight
+                switch stance {
+                case .straight:
+                    to = side * random.uniform(0.2...0.35)
+                    popTo = 0
+                case .side:
+                    to = -side * random.uniform(0.55...1)
+                    popTo = 0
+                case .hip:
+                    to = -side * random.uniform(0.75...1)
+                    popTo = random.uniform(0.6...1)
+                }
                 start = next
-                next = start + random.uniform(Self.interval)
+                next = start + motionSkewed(&random, Self.interval, power: 1.5)
             } else {
                 next = t + random.uniform(4...12)
             }
@@ -193,28 +268,32 @@ struct WeightShiftLayer: Sendable, Equatable {
         return current(at: t)
     }
 
-    private func current(at t: TimeInterval) -> Double {
+    private func current(at t: TimeInterval) -> (Double, Double) {
         let d = t - start
-        if d < 0 { return from }
+        if d < 0 { return (from, popFrom) }
         if d < Self.anticipation {
-            return from - (to - from) * 0.12 * motionBump(d / Self.anticipation)
+            return (from - (to - from) * 0.12 * motionBump(d / Self.anticipation), popFrom)
         }
-        return from + (to - from) * motionEase2((d - Self.anticipation) / Self.move)
+        let u = motionEase2((d - Self.anticipation) / Self.move)
+        return (from + (to - from) * u, popFrom + (popTo - popFrom) * u)
     }
 
-    static func pose(_ s: Double) -> MotionPose {
+    static func pose(_ s: Double, pop: Double = 0) -> MotionPose {
         var p = MotionPose()
-        p.hipsOffset = MotionOffset(x: reach * s, y: -0.006 * abs(s))
-        p[.hips] = BoneAngles(roll: 2.6 * s)
-        p[.spine] = BoneAngles(roll: -1.4 * s)
-        p[.chest] = BoneAngles(roll: -1.0 * s)
+        let side: Double = s >= 0 ? 1 : -1
+        p.hipsOffset = MotionOffset(x: reach * s + 0.008 * pop * side, y: -0.006 * abs(s))
+        p[.hips] = BoneAngles(roll: 2.6 * s + 2.2 * pop * side)
+        p[.spine] = BoneAngles(roll: -1.4 * s - 1.2 * pop * side)
+        p[.chest] = BoneAngles(roll: -1.0 * s - 0.6 * pop * side)
         p[.neck] = BoneAngles(roll: -0.3 * s)
-        // The leg she stands on is straight; the other one's knee bends a little.
-        let leftEasy = max(0, -s), rightEasy = max(0, s)
-        p[.leftUpperLeg] = BoneAngles(pitch: -3 * leftEasy, roll: -2.6 * s)
+        // The leg she stands on is straight; the other one's knee bends a little, more with her hip out.
+        let leftEasy = max(0, -s) + 0.6 * pop * max(0, -side), rightEasy = max(0, s) + 0.6 * pop * max(0, side)
+        // Both legs counter the pelvis's roll, so the feet stay under her.
+        let legRoll = -2.6 * s - 2.2 * pop * side
+        p[.leftUpperLeg] = BoneAngles(pitch: -3 * leftEasy, roll: legRoll)
         p[.leftLowerLeg] = BoneAngles(pitch: 7 * leftEasy)
         p[.leftFoot] = BoneAngles(pitch: -4 * leftEasy)
-        p[.rightUpperLeg] = BoneAngles(pitch: -3 * rightEasy, roll: -2.6 * s)
+        p[.rightUpperLeg] = BoneAngles(pitch: -3 * rightEasy, roll: legRoll)
         p[.rightLowerLeg] = BoneAngles(pitch: 7 * rightEasy)
         p[.rightFoot] = BoneAngles(pitch: -4 * rightEasy)
         return p
@@ -282,6 +361,37 @@ struct GazeLayer: Sendable, Equatable {
     static let atPerson = 3.0
     static let eyeYawLimit = 32.0
     static let eyePitchLimit = 24.0
+    /// The chance that a gaze decision lands on the person (TalkingHead: 0.2 idle, 0.5 speaking). Listening and
+    /// thinking keep MOTION_SPEC's own rules (Argyle 1975, Glenberg 1998).
+    static func eyeContact(_ phase: MotionPhase) -> Double {
+        switch phase {
+        case .idle: 0.2
+        case .talking: 0.5
+        case .listening, .thinking: 0
+        }
+    }
+    /// How far an away target moves either way, as a share of itself (AIRI's ±0.25).
+    static let targetOffset = 0.25
+    /// Idle waits between eye jumps: ten 0.4 s bands from 0.8 to 4.8 s, and how often each comes. Our own weights,
+    /// skewed to 1.6-3.2 s with a long tail (AIRI's idea; its table sums to 1.715 and is not used); they sum to 1.
+    static let idleGapBands: [Double] = [0.04, 0.08, 0.14, 0.18, 0.16, 0.13, 0.10, 0.07, 0.06, 0.04]
+    static let idleGapStart = 0.8
+    static let idleGapWidth = 0.4
+
+    static func idleGap(_ random: inout AliveRandom) -> TimeInterval {
+        let total = idleGapBands.reduce(0, +)
+        var u = random.unit() * total
+        for (i, w) in idleGapBands.enumerated() {
+            if u < w || i == idleGapBands.count - 1 {
+                return idleGapStart + idleGapWidth * (Double(i) + random.unit())
+            }
+            u -= w
+        }
+        return idleGapStart
+    }
+    /// The part of a head turn the body takes (Live2D spreads one gaze target over body 10, head 30, eyes 1: the
+    /// body a quarter of what body and head turn together).
+    static let bodyShare = 0.25
 
     struct Shift: Sendable, Equatable {
         var start: TimeInterval
@@ -379,8 +489,12 @@ struct GazeLayer: Sendable, Equatable {
         let at = lookingAtPerson
         switch phase {
         case .idle:
-            if !at && random.unit() < 0.5 { return (person.0, person.1, random.uniform(2.0...4.6)) }
-            return (side * random.uniform(4...24), random.uniform(-9...7), random.uniform(2.0...4.6))
+            // Eye contact one time in five (TalkingHead's idle chance); the wait from the band table; an away
+            // target moved up to a quarter of its size either way (AIRI's offset), so no two land the same.
+            let hold = Self.idleGap(&random)
+            if random.unit() < Self.eyeContact(.idle) { return (person.0, person.1, hold) }
+            let jitter = 1 + random.uniform(-Self.targetOffset...Self.targetOffset)
+            return (side * random.uniform(4...24) * jitter, random.uniform(-9...7) * jitter, hold)
         case .listening:
             // On the person 70-80% of the time (Argyle 1975): long holds on them, short glances away.
             if !at { return (person.0, person.1, random.uniform(2.6...5.4)) }
@@ -394,8 +508,10 @@ struct GazeLayer: Sendable, Equatable {
             if let end = speechEnd, s >= end - 2.4 {
                 return at ? (toYaw, toPitch, max(0.5, end - s)) : (person.0, person.1, max(0.5, end - s))
             }
-            if !at { return (person.0, person.1, random.uniform(1.4...3.2)) }
-            return (side * random.uniform(6...22), random.uniform(-8...6), random.uniform(0.7...1.8))
+            // Speaking, an even chance of looking at the person at each decision (TalkingHead's 0.5); long looks
+            // at them, short ones away.
+            if random.unit() < Self.eyeContact(.talking) { return (person.0, person.1, motionSkewed(&random, 1.4...3.2, power: 1.5)) }
+            return (side * random.uniform(6...22), random.uniform(-8...6), motionSkewed(&random, 0.7...1.8, power: 1.5))
         }
     }
 
@@ -417,8 +533,13 @@ struct GazeLayer: Sendable, Equatable {
         let eyeYaw = max(-Self.eyeYawLimit, min(Self.eyeYawLimit, gy - hy - extraHeadYaw))
         let eyePitch = max(-Self.eyePitchLimit, min(Self.eyePitchLimit, gp - hp - extraHeadPitch))
         var p = MotionPose()
-        p[.neck] = BoneAngles(pitch: 0.4 * hp, yaw: 0.4 * hy)
-        p[.head] = BoneAngles(pitch: 0.6 * hp, yaw: 0.6 * hy)
+        // The turn spread down the chain, so body, head and eyes go together: the body a quarter of the yaw, the
+        // neck and head the rest, 40/60. The sum is the same, so the eyes' counter-turn above still lands the gaze.
+        let body = Self.bodyShare * hy, upper = hy - body
+        p[.spine] = BoneAngles(yaw: 0.4 * body)
+        p[.chest] = BoneAngles(yaw: 0.6 * body)
+        p[.neck] = BoneAngles(pitch: 0.4 * hp, yaw: 0.4 * upper)
+        p[.head] = BoneAngles(pitch: 0.6 * hp, yaw: 0.6 * upper)
         p[.leftEye] = BoneAngles(pitch: eyePitch, yaw: eyeYaw)
         p[.rightEye] = BoneAngles(pitch: eyePitch, yaw: eyeYaw)
         return p
@@ -438,6 +559,9 @@ struct BlinkLayer: Sendable, Equatable {
     }
     static let gazeBlinkOver = 15.0
     static let longBlink: TimeInterval = 0.45
+    /// An uneven blink (Live2D's 0.10 s closing, 0.05 s shut, 0.15 s opening): shares of its length.
+    static let closing = 1.0 / 3
+    static let shut = 1.0 / 6
 
     struct Blink: Sendable, Equatable {
         var start: TimeInterval
@@ -476,11 +600,13 @@ struct BlinkLayer: Sendable, Equatable {
     }
 
     /// 0 (open) ... 1 (closed).
-    mutating func value(at t: TimeInterval, phase newPhase: MotionPhase) -> Double {
+    mutating func value(at t: TimeInterval, phase newPhase: MotionPhase, paused: Bool = false) -> Double {
         if newPhase != phase {
             phase = newPhase
             next = min(next, t + gap())
         }
+        // While paused (her expression blending), a spontaneous blink that falls due waits a little.
+        if paused, t >= next { next = t + 0.1 }
         while t >= next {
             let due = next
             let planned = blinks.count
@@ -490,9 +616,9 @@ struct BlinkLayer: Sendable, Equatable {
         if let keep = blinks.firstIndex(where: { $0.start + $0.length >= t - 1 }), keep > 0 { blinks.removeFirst(keep) }
         for b in blinks where t >= b.start && t < b.start + b.length {
             let u = (t - b.start) / b.length
-            if u < 0.3 { let x = u / 0.3; return x * x }                     // closing, accelerating
-            if u < 0.42 { return 1 }                                           // shut
-            let x = (u - 0.42) / 0.58
+            if u < Self.closing { let x = u / Self.closing; return x * x }     // closing, accelerating
+            if u < Self.closing + Self.shut { return 1 }                       // shut
+            let x = (u - Self.closing - Self.shut) / (1 - Self.closing - Self.shut)
             return 1 - x * (2 - x)                                             // opening, slowing
         }
         return 0

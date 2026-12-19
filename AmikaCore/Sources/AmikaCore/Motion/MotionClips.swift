@@ -15,7 +15,7 @@ public struct MotionClip: Sendable, Equatable {
 
     enum Kind: Sendable, Equatable {
         case rest, handsFront, handOnHip, lookAround, hairTouch, stretch, handRub, shoulderRoll
-        case wave, shrug, openPalms, nod
+        case wave, shrug, openPalms, nod, handUp, index, side
     }
 
     /// The pose `t` seconds into the clip (bones the clip leaves alone stay zero).
@@ -31,7 +31,7 @@ public struct MotionClip: Sendable, Equatable {
         case .hairTouch: [.rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
         case .stretch, .handRub, .shrug, .openPalms:
             [.leftShoulder, .leftUpperArm, .leftLowerArm, .leftHand, .rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
-        case .wave: [.rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
+        case .wave, .handUp, .index, .side: [.rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
         }
     }
 }
@@ -56,6 +56,10 @@ extension MotionClip {
     public static let shrug = MotionClip(name: "shrug", length: 1.9, stroke: 0.75, kind: .shrug)
     public static let openPalms = MotionClip(name: "openPalms", length: 2.2, stroke: 0.75, kind: .openPalms)
     public static let nod = MotionClip(name: "nod", length: 1.4, stroke: 0.75, kind: .nod)
+    // From her mind's tags (GestureTags).
+    public static let handUp = MotionClip(name: "handUp", length: 2.2, stroke: 0.75, kind: .handUp)
+    public static let index = MotionClip(name: "index", length: 2.0, stroke: 0.75, kind: .index)
+    public static let side = MotionClip(name: "side", length: 2.2, stroke: 0.75, kind: .side)
 
     static let armBones: Set<MotionBone> = [.leftShoulder, .leftUpperArm, .leftLowerArm, .leftHand,
                                             .rightShoulder, .rightUpperArm, .rightLowerArm, .rightHand]
@@ -154,6 +158,27 @@ extension MotionClip {
             p[.rightLowerArm] = BoneAngles(yaw: 58)
             p[.leftHand] = BoneAngles(pitch: 25, roll: -35)
             p[.rightHand] = BoneAngles(pitch: 25, roll: 35)
+        case .handUp:
+            // Her right hand raised high beside her head, the elbow bent, the palm forward.
+            p[.rightShoulder] = BoneAngles(roll: -8)
+            p[.rightUpperArm] = BoneAngles(pitch: -10, yaw: 12, roll: -55)
+            p[.rightLowerArm] = BoneAngles(roll: -35)
+            p[.rightHand] = BoneAngles(pitch: -10)
+            p[.head] = BoneAngles(roll: -2 * motionBump(t / 2.2))
+        case .index:
+            // Her right forearm points forward and a little up, the upper arm forward from her side (no fingers yet:
+            // the whole hand points).
+            p[.rightShoulder] = BoneAngles(roll: -2)
+            p[.rightUpperArm] = BoneAngles(pitch: 0, yaw: 58, roll: 48)
+            p[.rightLowerArm] = BoneAngles(yaw: 30, roll: -14)
+            p[.rightHand] = BoneAngles(roll: 4)
+        case .side:
+            // Her right arm sweeps out to the side, open, as if showing something over there; the head turns with it.
+            p[.rightShoulder] = BoneAngles(roll: -3)
+            p[.rightUpperArm] = BoneAngles(pitch: -12, yaw: 22, roll: 38)
+            p[.rightLowerArm] = BoneAngles(yaw: 18)
+            p[.rightHand] = BoneAngles(pitch: 20, roll: 18)
+            p[.head] = BoneAngles(yaw: -5 * motionBump(t / 2.2))
         case .nod:
             // Two dips of the head, the first and deeper on the word.
             p = MotionPose()

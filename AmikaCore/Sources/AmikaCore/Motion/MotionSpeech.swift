@@ -6,9 +6,14 @@ import Foundation
 /// The gestures her replies can carry.
 public enum MotionGesture: String, Sendable, CaseIterable {
     case wave, shrug, openPalms, nod, hairTouch
+    /// From her mind's tags (GestureTags): a hand raised high, a point forward, a sweep out to the side.
+    case handUp, index, side
 
     public var clip: MotionClip {
         switch self {
+        case .handUp: .handUp
+        case .index: .index
+        case .side: .side
         case .wave: .wave
         case .shrug: .shrug
         case .openPalms: .openPalms
@@ -131,11 +136,14 @@ public struct SpeechPlan: Sendable, Equatable {
     public var stresses: [TimeInterval]
     public var visemes: [VisemeSpan]
     public var gestures: [GestureCue]
+    /// The face her mind asked for with a tag (GestureTags), held while she speaks; nil: her state's own.
+    public var face: MotionExpression?
 
     public init(start: TimeInterval, end: TimeInterval, stresses: [TimeInterval] = [], visemes: [VisemeSpan] = [],
-                gestures: [GestureCue] = []) {
+                gestures: [GestureCue] = [], face: MotionExpression? = nil) {
         self.start = start
         self.end = end
+        self.face = face
         self.stresses = stresses.sorted()
         self.visemes = visemes.sorted { $0.start < $1.start }
         self.gestures = gestures

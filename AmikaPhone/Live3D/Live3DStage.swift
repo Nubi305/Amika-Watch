@@ -122,6 +122,8 @@ final class Live3DRuntime {
         // VRM 1.0 faces +Z, VRM 0.x -Z; MotionRetarget mirrors the turns for -Z.
         side = vrm.frontDirection.z >= 0 ? 1 : -1
         driver = Live3DPoseDriver(instance, facing: side)
+        // Her hair swings with her chest and her clothes with her hips, so a weight shift does not whip them.
+        if let glb = try? Data(contentsOf: url) { _ = try? Live3DSpringCenter.apply(glb: glb, to: instance) }
         // MToon has its own light: from in front of her, a little above and to her right.
         let s = Float(side)
         vrm.setMToonLighting(direction: simd_normalize(SIMD3<Float>(0.25 * s, -0.45, -s)), color: SIMD3<Float>(1, 1, 1),

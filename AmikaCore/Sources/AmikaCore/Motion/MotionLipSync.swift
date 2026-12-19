@@ -14,6 +14,12 @@ import Foundation
 //   i       ih          0.7         L       aa          0.45
 //   O       oh          0.9         etc     ih          0.3
 //   FV      ih          0.15        MBP, rest: closed (no shape)
+//
+// On top, HeadTTS's timing rules (MIT; ideas and numbers only, docs/research/REPO_SWEEP_2026-12.md section 3): lip
+// shapes (ou, oh) peak at 0.9 and the rest at 0.6, so aa, ih and ee are scaled by 0.6/0.9 against the table; from
+// Kokoro, stress marks take no time of their own, ː stretches the shape before it, h, the glottal stop and
+// punctuation hold the shape before them, every shape starts 10 ms early and ends 10 ms late so neighbours overlap,
+// and none lasts more than 200 ms. MotionMouth then mixes and caps the weights (never above 0.72).
 
 public enum SpeechPlanner {
     /// Kokoro's frame: 600 samples at 24 kHz.
@@ -26,6 +32,25 @@ public enum SpeechPlanner {
 
     /// The mouth shape and how far it opens for one phoneme symbol (Kokoro/misaki IPA), or nil for closed.
     public static func shape(of phoneme: String) -> (shape: MotionExpression, weight: Double)? {
+        guard let (shape, weight) = blairShape(of: phoneme) else { return nil }
+        return (shape, weight * peak(shape) / lipPeak)
+    }
+
+    /// The highest a lip shape (ou, oh) opens, and the highest the rest do (HeadTTS: 0.9 and 0.6).
+    public static let lipPeak = 0.9
+    public static let otherPeak = 0.6
+    static func peak(_ shape: MotionExpression) -> Double { shape == .ou || shape == .oh ? lipPeak : otherPeak }
+    /// Kokoro's shapes overlap their neighbours by this much on each side.
+    public static let overlap: TimeInterval = 0.01
+    /// No one shape lasts longer than this (before the overlap).
+    public static let longestShape: TimeInterval = 0.2
+    /// Symbols that hold the shape before them: h, the glottal stop, punctuation.
+    static func holds(_ symbol: String) -> Bool {
+        guard let c = symbol.first else { return false }
+        return symbol == "h" || symbol == "ʔ" || ".,!?;:—…-\"'".contains(c)
+    }
+
+    static func blairShape(of phoneme: String) -> (shape: MotionExpression, weight: Double)? {
         switch Viseme.of(phoneme) {
         case .ai: (.aa, 1)
         case .e: (.ee, 0.8)
@@ -49,13 +74,25 @@ public enum SpeechPlanner {
         if let audioSeconds, audioSeconds > 0, total > 0 { scale = audioSeconds / Double(total) }
         var units: [Unit] = []
         var t = start
+        var carried = 0.0
         for (i, count) in durations.enumerated() {
             let length = Double(max(0, count)) * scale
-            units.append(Unit(symbol: i < tokens.count ? tokens[i] : "", start: t, end: t + length))
+            let symbol = i < tokens.count ? tokens[i] : ""
+            if symbol == "ˈ" || symbol == "ˌ" {
+                // A stress mark's own time goes to the sound after it, which starts where the mark did.
+                units.append(Unit(symbol: symbol, start: t, end: t))
+                carried += length
+            } else if symbol == "ː", let k = units.lastIndex(where: { $0.end > $0.start }) {
+                // Length: the sound before it lasts longer.
+                units[k].end = t + length
+            } else {
+                units.append(Unit(symbol: symbol, start: t - carried, end: t + length))
+                carried = 0
+            }
             t += length
         }
         let end = audioSeconds.map { start + $0 } ?? t
-        return plan(text: text, units: units, start: start, end: end)
+        return plan(text: text, units: units, start: start, end: end, kokoro: true)
     }
 
     /// A reply's plan for the system voice (Kokoro absent): letters at `lettersPerSecond`, pauses at punctuation, the
@@ -108,7 +145,7 @@ public enum SpeechPlanner {
 
     /// Spans of one shape merged; stresses on the vowel after each stress mark (ˈ), or marked units; the gesture on
     /// its word (words are runs of letters between spaces or punctuation).
-    static func plan(text: String, units: [Unit], start: TimeInterval, end: TimeInterval) -> SpeechPlan {
+    static func plan(text: String, units: [Unit], start: TimeInterval, end: TimeInterval, kokoro: Bool = false) -> SpeechPlan {
         var visemes: [VisemeSpan] = []
         var stresses: [TimeInterval] = []
         var wordTimes: [TimeInterval] = []
@@ -117,6 +154,17 @@ public enum SpeechPlanner {
         for u in units {
             let c = u.symbol.first
             if c == "ˈ" { pendingStress = true; continue }
+            if c == "ˌ" { continue }
+            // From Kokoro, h, the glottal stop and punctuation hold the shape before them.
+            if kokoro, holds(u.symbol) {
+                if u.end > u.start, let last = visemes.last, abs(last.end - u.start) < 1e-9 { visemes[visemes.count - 1].end = u.end }
+                if c?.isLetter == true {
+                    if !inWord { wordTimes.append(u.start); inWord = true }
+                } else {
+                    inWord = false
+                }
+                continue
+            }
             guard let c, c.isLetter else { inWord = false; continue }
             if !inWord { wordTimes.append(u.start); inWord = true }
             if u.end <= u.start { continue }
@@ -131,15 +179,26 @@ public enum SpeechPlanner {
                 visemes.append(VisemeSpan(start: u.start, end: u.end, shape: shape, weight: weight))
             }
         }
+        if kokoro {
+            // At most 200 ms each, then 10 ms early and late so neighbours overlap, inside the audio.
+            let last = max(end, start)
+            visemes = visemes.map { v in
+                VisemeSpan(start: max(start, v.start - overlap), end: min(last, min(v.end, v.start + longestShape) + overlap),
+                           shape: v.shape, weight: v.weight)
+            }
+        }
         var gestures: [GestureCue] = []
-        let words = GestureRules.words(text)
-        let (intent, word) = GestureRules.intent(of: words)
-        if let gesture = intent.gesture, !wordTimes.isEmpty {
+        // Her mind's tags pick the gesture when it gave one (the first that plays); else the intent rules do.
+        let tags = GestureTags.parse(text)
+        let words = GestureRules.words(tags.spoken)
+        let (intent, word) = tags.gestures.first.map { (ReplyIntent.plain, Optional($0.word)) } ?? GestureRules.intent(of: words)
+        if let gesture = tags.gestures.first?.gesture ?? intent.gesture, !wordTimes.isEmpty {
             // The token stream and the text can split words differently (numbers, contractions): map by position.
             let k = word.map { words.count > 1 ? Int((Double($0) / Double(words.count - 1) * Double(wordTimes.count - 1)).rounded()) : 0 } ?? 0
             gestures.append(GestureCue(gesture: gesture, wordTime: wordTimes[min(max(0, k), wordTimes.count - 1)]))
         }
-        return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures)
+        return SpeechPlan(start: start, end: max(end, start), stresses: stresses, visemes: visemes, gestures: gestures,
+                          face: tags.face ?? nil)
     }
 }
 
@@ -153,6 +212,6 @@ extension SpeechPlan {
         func at(_ t: TimeInterval) -> TimeInterval { start + (t - start) * k }
         return SpeechPlan(start: start, end: start + seconds, stresses: stresses.map(at),
                           visemes: visemes.map { VisemeSpan(start: at($0.start), end: at($0.end), shape: $0.shape, weight: $0.weight) },
-                          gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: at($0.wordTime)) })
+                          gestures: gestures.map { GestureCue(gesture: $0.gesture, wordTime: at($0.wordTime)) }, face: face)
     }
 }

@@ -20,6 +20,7 @@ public struct MotionDirector: Sendable, Equatable {
 
     private var breath: BreathLayer
     private let sway: SwayLayer
+    private let drift: IdleSineLayer
     private var weight: WeightShiftLayer
     private var fidget: FidgetLayer
     private var gaze: GazeLayer
@@ -38,6 +39,7 @@ public struct MotionDirector: Sendable, Equatable {
     public init(seed: UInt64, start: TimeInterval) {
         breath = BreathLayer(seed: seed, start: start)
         sway = SwayLayer(seed: seed)
+        drift = IdleSineLayer(seed: seed)
         weight = WeightShiftLayer(seed: seed, start: start)
         fidget = FidgetLayer(seed: seed, start: start)
         gaze = GazeLayer(seed: seed, start: start)
@@ -109,10 +111,11 @@ public struct MotionDirector: Sendable, Equatable {
 
         // Breath always; the rest only when she may move.
         pose.add(BreathLayer.pose(breath.value(at: t)))
-        let s = weight.value(at: t, allowed: !calm && !care)
+        let (s, pop) = weight.stance(at: t, allowed: !calm && !care)
         if !calm {
             pose.add(sway.pose(at: t), weight: care ? 0.5 : 1)
-            pose.add(WeightShiftLayer.pose(s))
+            pose.add(drift.pose(at: t), weight: care ? 0.5 : 1)
+            pose.add(WeightShiftLayer.pose(s, pop: pop))
             pose.add(fidget.pose(at: t, allowed: !care && phase != .talking))
             pose.add(speech.beats(at: t))
             pose.add(nodPose(at: t))
@@ -136,17 +139,29 @@ public struct MotionDirector: Sendable, Equatable {
         pose.add(gaze.pose(at: t, extraHeadYaw: turn.yaw - lookTurn.yaw, extraHeadPitch: turn.pitch - lookTurn.pitch))
         let (gazeYaw, gazePitch) = gaze.world(at: t)
 
-        // Expressions: blink, mouth, and her emotion easing in and out.
+        // Expressions: her emotion easing in and out, then blink and mouth.
         var expressions = [Double](repeating: 0, count: MotionExpression.allCases.count)
-        expressions[MotionExpression.blink.rawValue] = blinks.value(at: t, phase: phase)
-        let mouth = speech.mouth(at: t)
-        for (i, shape) in MotionExpression.mouth.enumerated() { expressions[shape.rawValue] = mouth[i] }
-        let target = Self.emotion(for: input.state)
-        let ke = 1 - exp(-dt / 0.15)
-        for e in [MotionExpression.happy, .sad, .surprised, .relaxed] {
-            emotion[e.rawValue] += (target[e.rawValue] - emotion[e.rawValue]) * ke
-            expressions[e.rawValue] = emotion[e.rawValue]
+        var target = Self.emotion(for: input.state)
+        // A face her mind tagged in this turn holds while she speaks.
+        if talking, let face = speech.plan?.face { target = Self.emotion(face) }
+        var blending = false
+        for e in Self.emotions {
+            let i = e.rawValue, diff = target[i] - emotion[i]
+            // AIRI's blend times (ideas only): towards an emotion at its own pace, back to neutral at neutral's.
+            let blend = diff > 0 ? Self.blendTime(e) : Self.blendTime(nil)
+            // TalkingHead's smoothing: v + diff * (1 - exp(-dt / tau)), snapped once within 0.005.
+            emotion[i] += diff * (1 - exp(-dt / (blend / 3)))
+            if abs(target[i] - emotion[i]) < Self.snap { emotion[i] = target[i] } else { blending = true }
+            expressions[i] = emotion[i]
         }
+        // Blinks wait while an expression blends (AIRI pauses them while one is held; a held emotion here can last
+        // minutes, so only the blend, at most a second or two, holds them).
+        expressions[MotionExpression.blink.rawValue] = blinks.value(at: t, phase: phase, paused: blending)
+        var mouth = speech.mouth(at: t)
+        // Her emotion nudges her mouth: happy opens it a little (aa), surprised rounds it (oh); MotionMouth caps it.
+        let nudge = Self.mouthNudge(emotion)
+        for k in mouth.indices { mouth[k] = min(MotionMouth.cap, max(mouth[k], nudge[k])) }
+        for (i, shape) in MotionExpression.mouth.enumerated() { expressions[shape.rawValue] = mouth[i] }
         if input.state == .sleeping { expressions[MotionExpression.blink.rawValue] = 1 }
 
         return MotionFrame(pose: pose, expressions: expressions,
@@ -204,6 +219,37 @@ public struct MotionDirector: Sendable, Equatable {
             p[.rightShoulder] = BoneAngles(roll: -1.5 * a)
         }
         return p
+    }
+
+    static let emotions: [MotionExpression] = [.happy, .sad, .surprised, .relaxed]
+    /// No emotion weight goes above this (AIRI caps its strengths at 0.7-0.8).
+    static let emotionCap = 0.8
+    /// Within this of its target an emotion weight snaps to it.
+    static let snap = 0.005
+
+    /// How long a blend towards `emotion` takes, seconds; nil: back to neutral. AIRI's surprised 0.15, happy 0.4,
+    /// neutral 0.6 (its angry 0.3: VRM's angry is not driven here); sad and relaxed ours, between them.
+    static func blendTime(_ emotion: MotionExpression?) -> TimeInterval {
+        switch emotion {
+        case .surprised: 0.15
+        case .happy: 0.4
+        case .sad, .relaxed: 0.5
+        default: 0.6
+        }
+    }
+
+    /// The mouth weights (aa ih ou ee oh) her emotion asks for on its own: AIRI's happy 0.7 with aa 0.2, surprised 0.8
+    /// with oh 0.4, scaled by how strong the emotion is now.
+    static func mouthNudge(_ emotion: [Double]) -> [Double] {
+        let happy = emotion[MotionExpression.happy.rawValue], surprised = emotion[MotionExpression.surprised.rawValue]
+        return [0.2 / 0.7 * happy, 0, 0, 0, 0.4 / 0.8 * surprised].map { min(MotionMouth.cap, $0) }
+    }
+
+    /// One face at the strength her tagged faces show (GestureTags), under the cap.
+    static func emotion(_ face: MotionExpression) -> [Double] {
+        var w = [Double](repeating: 0, count: MotionExpression.allCases.count)
+        if emotions.contains(face) { w[face.rawValue] = min(emotionCap, 0.7) }
+        return w
     }
 
     /// Her emotion's expression weights by state (AliveDirector's states; step 4 refines them).

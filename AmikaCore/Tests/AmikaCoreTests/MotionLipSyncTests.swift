@@ -52,19 +52,25 @@ struct MotionLipSyncTests {
         let frame = SpeechPlanner.kokoroFrame
         #expect(plan.start == 2)
         #expect(abs(plan.end - (2 + Double(helloFrames.reduce(0, +)) * frame)) < 1e-9)
-        // "O" (oʊ) starts after 2 + 3 + 3 + 3 frames, lasts 8.
+        // "O" (oʊ) starts after 2 + 3 + 3 + 3 frames, lasts 8 (200 ms, the longest a shape lasts), and overlaps its
+        // neighbours by 10 ms each side.
         let oh = plan.visemes.first { $0.shape == .oh }
         #expect(oh != nil)
-        #expect(abs(oh!.start - (2 + 11 * frame)) < 1e-9)
-        #expect(abs(oh!.end - (2 + 19 * frame)) < 1e-9)
+        #expect(abs(oh!.start - (2 + 11 * frame - SpeechPlanner.overlap)) < 1e-9)
+        #expect(abs(oh!.end - (2 + 19 * frame + SpeechPlanner.overlap)) < 1e-9)
         // Every span lies inside the audio; none starts on padding or punctuation.
         for v in plan.visemes { #expect(v.start >= plan.start && v.end <= plan.end && v.end > v.start) }
         // The stress marks fall on the vowels after them: O and ɜ.
         #expect(plan.stresses.count == 2)
         #expect(abs(plan.stresses[0] - (2 + 11 * frame)) < 1e-9)
         #expect(abs(plan.stresses[1] - (2 + 24 * frame)) < 1e-9)
-        // Shapes in the order spoken: h (ih, barely) ə (aa) l (aa, narrower) O (oh) w (ou) ɜ (aa) ɹ (ih) l (aa) d (ih).
-        #expect(plan.visemes.map(\.shape) == [.ih, .aa, .aa, .oh, .ou, .aa, .ih, .aa, .ih])
+        // Shapes in the order spoken: ə (aa) l (aa, narrower) O (oh) w (ou) ɜ (aa) ɹ (ih) l (aa) d (ih); h has no
+        // shape of its own (it holds the one before it, and here there is none), and "." holds d's.
+        #expect(plan.visemes.map(\.shape) == [.aa, .aa, .oh, .ou, .aa, .ih, .aa, .ih])
+        let d = plan.visemes.last!
+        // d (3 frames) and the held "." (6) would last 225 ms: cut at 200, then the overlap.
+        #expect(abs(d.start - (2 + 37 * frame - SpeechPlanner.overlap)) < 1e-9)
+        #expect(abs(d.end - (2 + 37 * frame + SpeechPlanner.longestShape + SpeechPlanner.overlap)) < 1e-9)
     }
 
     @Test func theTimelineStretchesToTheRealAudio() {
@@ -73,7 +79,7 @@ struct MotionLipSyncTests {
                                         audioSeconds: predicted * 1.2, start: 0)
         #expect(abs(plan.end - predicted * 1.2) < 1e-9)
         let oh = plan.visemes.first { $0.shape == .oh }!
-        #expect(abs(oh.start - 11 * SpeechPlanner.kokoroFrame * 1.2) < 1e-9)
+        #expect(abs(oh.start - (11 * SpeechPlanner.kokoroFrame * 1.2 - SpeechPlanner.overlap)) < 1e-9)
     }
 
     @Test func aGreetingCarriesItsGestureOnItsWord() {
