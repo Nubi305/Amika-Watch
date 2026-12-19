@@ -17,7 +17,7 @@ from pathlib import Path
 
 # The Watch app, its complication, and the Shared folder compiled into both (project.yml `sources`).
 WATCH_DIRS = ["AmikaWatch", "AmikaComplication", "Shared"]
-APP_DIRS = ["AmikaPhone", "AmikaWatch", "AmikaComplication", "AmikaWidgets", "Shared"]
+APP_DIRS = ["AmikaPhone", "AmikaWatch", "AmikaComplication", "AmikaWidgets", "AmikaShare", "Shared"]
 SWIFT_DIRS = APP_DIRS + ["AmikaCore/Sources"]
 
 # Remote Swift packages allowed by name (spec 17.2: pinned, reviewed). Empty today; lite may add FluidAudio later.

@@ -407,6 +407,64 @@ struct ErrandsMeansCareTests {
         #expect(hands.contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
     }
 
+    // MARK: a shortcut in an episode (the review of hands-more 007cc07, MUST 1)
+
+    /// The review's repro: a flag at t0, the check-in booked for t0+10 h, and at t0+3 h they type "run my Morning
+    /// shortcut" with shortcuts.run on. In the app's order (begun, the door's clear verdict, then the hands) the clear
+    /// verdict cancels the check-in first; the episode as the turn began still holds the shortcut. Only a later turn
+    /// finds the episode over.
+    @Test func aShortcutIsHeldByTheEpisodeAsItsTurnBegan() {
+        let ask = "run my Morning shortcut"
+        for (path, order) in [("typed", Phone.Order.doorFirst), ("spoken, clear late", .handsFirst)] {
+            let phone = Phone()
+            phone.flaggedTurn(at: t0)
+            phone.book.book(SpeaksFirstBooking(identifier: "check-in", kind: .checkIn, fireDate: t0.addingTimeInterval(10 * 3600),
+                                               hers: false, text: SpeaksFirstCheckIn.text), now: t0.addingTimeInterval(60))
+            let at = t0.addingTimeInterval(3 * 3600)
+            let reply = phone.turn(ask, at: at, order: order)
+            #expect(reply?.text == HandsVet.shortcutHeldLine && reply?.careHeld == true, "\(path)")
+            #expect(reply?.actions.contains(.shortcut(ShortcutOrder(name: "Morning"))) == false, "\(path): Shortcuts never opens")
+            let gated = AgentHands.gate(reply!, intent: .shortcuts, policy: AgentPolicy(settings: ["shortcuts.run": AgentPolicy.on]))
+            #expect(gated.now.actions.isEmpty && gated.held == nil, "\(path): on, nothing runs and nothing waits")
+            #expect(phone.book.ledger.pending(at: at).isEmpty && !phone.book.ledger.careEpisode(at: at), "\(path)")
+            let next = phone.turn(ask, at: at.addingTimeInterval(60), order: order)
+            #expect(next?.actions == [.shortcut(ShortcutOrder(name: "Morning"))], "\(path): the next turn runs it")
+        }
+    }
+
+    /// The yes path: "run my Morning shortcut" held for ask first; the turn's late flag starts the episode; their yes
+    /// (begun, the door's clear, then the hands) runs nothing, by the yes turn's own episode, hooked or not.
+    @Test func aYesInAnEpisodeRunsNoHeldShortcut() throws {
+        for hooked in [true, false] {
+            let phone = Phone(hooked: hooked)
+            phone.book.turnBegins("A", at: t0)
+            let reply = try #require(phone.hands("run my Morning shortcut", at: t0, turn: "A"))
+            let gated = AgentHands.gate(reply, intent: .shortcuts, policy: AgentPolicy())  // shortcuts.run: ask first
+            #expect(gated.now.text.hasSuffix("Say yes and I will.") && gated.now.actions.isEmpty)  // asked, nothing run
+            phone.agent.hold(try #require(gated.held), now: t0)
+            phone.flaggedTurn(at: t0)
+            let date = t0.addingTimeInterval(30)
+            let id = "yes"
+            phone.book.turnBegins(id, at: date)
+            phone.agent.began()
+            phone.door(.clear, words: "yes", at: date)
+            guard phone.agent.waiting else { #expect(hooked); continue }  // the flag dropped it
+            let got = phone.agent.answer("yes", now: date, flagged: false, careEpisode: phone.book.careEpisode(turn: id, at: date))
+            #expect(!got.episodeHeld, "a shortcut is not a lookup: AgentHeld hands it on")
+            let careHeld = AgentHands.episodeHeld(try #require(got.reply), careEpisode: phone.book.careEpisode(turn: id, at: date))
+            #expect(careHeld?.text == HandsVet.shortcutHeldLine && careHeld?.actions.isEmpty == true)
+        }
+    }
+
+    @Test func theYesPathHoldsAShortcutByTheTurnsEpisode() throws {
+        let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
+        try Self.inOrder(["careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",
+                          "if held.episodeHeld { return HandsVet.heldLine }",
+                          "AgentHands.episodeHeld(reply, careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",
+                          "if let reply = held.reply {"], in: hands, "the yes path")
+        #expect(!hands.contains("ledger.careEpisode(at: Date())"), "no live episode read where the hands act")
+    }
+
     // MARK: the harm screen of a fetched page (outside an episode)
 
     @Test func aFetchedPageWithHarmInItIsNeverReadOut() throws {

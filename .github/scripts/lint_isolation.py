@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-APP_DIRS = ["AmikaWatch", "AmikaPhone", "AmikaMac", "Shared", "AmikaComplication", "AmikaWidgets", "AmikaVoiceKit"]
+APP_DIRS = ["AmikaWatch", "AmikaPhone", "AmikaMac", "Shared", "AmikaComplication", "AmikaWidgets", "AmikaShare", "AmikaVoiceKit"]
 
 # Calls whose closure arguments the framework may run off the main thread.
 CALLS = [

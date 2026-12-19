@@ -166,12 +166,35 @@ def load_people(ctx: ToolContext) -> list[Person]:
     return people
 
 
+# contacts.read (AGENT.md "Find people in your contacts"), enforced here too (the review of hands-more 007cc07,
+# MUST 2): off, no name is looked up; ask first, only inside a call she asks about before it acts (a send's ask
+# names who she found; a read held for their yes runs after it). A number or an address needs no lookup.
+CONTACTS_OFF = ("I can't look people up in your contacts: that's switched off in what I may do. Say their number, "
+                "or turn it on in Settings.")
+CONTACTS_ASK = ("I ask before I look in your contacts. Say their number, or set finding people in your contacts to on "
+                "in Settings.")
+
+
+def contacts_gate(ctx: ToolContext) -> str:
+    """How contacts.read stands for this call: "run", "ask" (looked up only when the call is asked about) or
+    "refuse". Outside a host (no gate: a tool called on its own), "run"."""
+    if ctx.gate is None:
+        return "run"
+    g = ctx.gate("contacts.read")
+    if g == "ask":
+        return "run" if ctx.asked else "ask"
+    return g if g == "run" else "refuse"
+
+
 def find_person(ctx: ToolContext, who: str) -> Person:
     """A named contact, or a phone number or address given as it is. Several people of that name: ToolError asking
     which (she never guesses who gets a message)."""
     who = who.strip()
     if "@" in who or len(digits(who)) >= 7 and not re.search(r"[A-Za-z]", who):
         return Person(who, (who,))
+    g = contacts_gate(ctx)
+    if g != "run":
+        raise ToolError(CONTACTS_ASK if g == "ask" else CONTACTS_OFF)
     want = who.lower()
     people = load_people(ctx)
     exact = [p for p in people if p.name.lower() == want]
@@ -208,7 +231,7 @@ def recent(args: Mapping, ctx: ToolContext) -> Result:
                group by c.ROWID order by max(m.date) desc limit ?""", (_n(args, 5),)).fetchall()
     finally:
         con.close()
-    people = load_people(ctx)
+    people = load_people(ctx) if contacts_gate(ctx) == "run" else []  # no contacts.read: their numbers, not names
     chats = []
     for _, ident, display, last, _count, unread in rows:
         at = apple_time(last)

@@ -13,9 +13,9 @@ enum PhoneIntentDoor {
     /// Said when an intent runs before the app has made its model (not expected: init sets it first).
     static let notReady = "Amika is still starting. Open Amika, then ask again."
 
-    static func run(_ kind: AmikaIntentKind, words: String?) async -> IntentAnswer {
+    static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil) async -> IntentAnswer {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
-        return await IntentDoor.run(kind, words: words, door: { await model.intentTurn($0) },
+        return await IntentDoor.run(kind, words: words, list: list, door: { await model.intentTurn($0) },
                                     card: { CrisisCard.forReply($0, settings: model.settings) })
     }
 

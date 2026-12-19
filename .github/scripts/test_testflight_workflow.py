@@ -190,7 +190,7 @@ def manifest_tree(tmp_path):
 def test_the_preflight_finds_each_way_a_privacy_manifest_can_be_missing(tmp_path):
     preflight = load_preflight()
     root = manifest_tree(tmp_path)
-    assert [preflight.manifest_problem(root, t) for t in preflight.SHIPPED] == [None] * 4
+    assert [preflight.manifest_problem(root, t) for t in preflight.SHIPPED] == [None] * 5
     widgets = root / "Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy"
     widgets.write_bytes(b"not a plist")
     assert "is not a property list" in preflight.manifest_problem(root, "AmikaWidgets")

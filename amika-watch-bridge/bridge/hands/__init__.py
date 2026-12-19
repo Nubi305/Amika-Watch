@@ -200,6 +200,12 @@ class ToolContext:
     home: Path = field(default_factory=Path.home)
     state: dict = field(default_factory=dict)
     turn: Optional["Turn"] = None  # the turn the running call came from (set by Hands for each run)
+    # AGENT.md as Hands reads it (`gate(policy) -> "run" | "ask" | "refuse"`), for a tool that also uses another
+    # tool's door (imessage's contact lookup: contacts.read). Set by Hands; None outside a host (a tool called alone).
+    gate: Optional[Callable[[str], str]] = None
+    # The running call is one the person is asked about before it acts: its prepare (the ask names what it found)
+    # or its run after their yes. Set by Hands for each prepare and run.
+    asked: bool = False
 
     @property
     def trusted_turn(self) -> bool:
@@ -396,6 +402,8 @@ class Hands:
         self.registry = registry
         self.gate = gate
         self.ctx = ctx or ToolContext()
+        if self.ctx.gate is None:
+            self.ctx.gate = gate
         self.ttl = ttl
         self.screen = screen if screen is not None else _backstop
         self._held: dict[str, _Held] = {}
@@ -494,7 +502,7 @@ class Hands:
                 return Outcome("dropped", TWO_AT_ONCE, name)
             if tool.prepare is not None:
                 try:
-                    self.ctx.turn = turn
+                    self.ctx.turn, self.ctx.asked = turn, True
                     args = clean(tool.prepare(dict(args), self.ctx))
                 except PermissionMissing as missing:
                     return Outcome("needs_permission", permission_line(missing.permission, missing.app), name,
@@ -504,7 +512,7 @@ class Hands:
                 except Exception:  # noqa: BLE001 - a tool's failure never takes the host down
                     return Outcome("error", FAILED, name)
                 finally:
-                    self.ctx.turn = None
+                    self.ctx.turn, self.ctx.asked = None, False
             held = _Held(secrets.token_urlsafe(12), digest(name, args), tool, args, now)
             self._held[turn.session] = held
             return Outcome("held", tool.asks(args), name, data={"hold": held.id, "digest": held.digest})
@@ -547,7 +555,7 @@ class Hands:
             return Outcome("off", OFF_REPLY, held.tool.name)
         if digest(held.tool.name, held.args) != held.digest:
             return Outcome("error", FAILED, held.tool.name)
-        return self._run(held.tool, held.args, turn, now)
+        return self._run(held.tool, held.args, turn, now, asked=True)
 
     def forget(self) -> None:
         """Delete All: no call held for a yes outlives it, a care episode ends, and whatever is running stops
@@ -563,8 +571,8 @@ class Hands:
                 failed.append(type(e).__name__)
         self.ctx.state["forget_failed"] = failed  # what didn't finish (kinds only, no content), for diagnostics
 
-    def _run(self, tool: Tool, args: dict, turn: Turn, now: datetime) -> Outcome:
-        self.ctx.turn = turn
+    def _run(self, tool: Tool, args: dict, turn: Turn, now: datetime, asked: bool = False) -> Outcome:
+        self.ctx.turn, self.ctx.asked = turn, asked
         try:
             got = tool.run(args, self.ctx)
         except PermissionMissing as missing:
@@ -575,7 +583,7 @@ class Hands:
         except Exception:  # noqa: BLE001 - a tool's failure never takes the host down, and says nothing it read
             return Outcome("error", FAILED, tool.name)
         finally:
-            self.ctx.turn = None
+            self.ctx.turn, self.ctx.asked = None, False
         if got.untrusted and turn.trusted:
             self._taint(turn, now)
         return Outcome("done", got.text, tool.name, got.data, got.untrusted)
