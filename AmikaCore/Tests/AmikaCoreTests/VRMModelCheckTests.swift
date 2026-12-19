@@ -317,3 +317,31 @@ struct VRMModelCheckTests {
         }
     }
 }
+
+@Suite("Import Her 3D Model: her model stays on this iPhone")
+struct Her3DModelStaysTests {
+    static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    @Test func theImporterNeverSendsLogsOrBacksItUp() throws {
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Live3D/Live3DImport.swift"), encoding: .utf8)
+        let code = source.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        // Never to the Watch, a Mac or the network; nothing about the file logged (D-009).
+        for word in ["WatchConnectivity", "WCSession", "transferFile", "sendMessage", "URLSession", "URLRequest", "Logger",
+                     "print(", "NSLog", "os_log", "BridgeClient", "ubiquity"] {
+            #expect(!code.contains(word), "\(word)")
+        }
+        // Kept out of backups, unreadable while locked, read mapped only if safe.
+        #expect(code.contains("isExcludedFromBackup = true"))
+        #expect(code.contains(".completeFileProtection") && code.contains("FileProtectionType.complete]"))
+        #expect(code.contains(".mappedIfSafe") && !code.contains(".alwaysMapped"))
+        // Checked, then tuned, off the main thread.
+        #expect(code.contains("Task.detached") && code.contains("VRMModelCheck.check(") && code.contains("SpringTuner.tune("))
+    }
+
+    @Test func privacySaysSo() throws {
+        let privacy = try String(contentsOf: Self.repo.appendingPathComponent("PRIVACY.md"), encoding: .utf8)
+        #expect(privacy.contains("Her 3D model, if you import one"))
+        #expect(privacy.contains("Never sent to the Watch"))
+    }
+}

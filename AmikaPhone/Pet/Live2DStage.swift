@@ -64,6 +64,8 @@ struct HomeAvatar: View {
         } else if look3D {
             // Her whole body in her square, as the drawn full body is: Home's layout is unchanged.
             Live3DStage(state: state, size: size)
+                // Her own model imported or removed (Live3DImport.swift): a fresh stage loads it.
+                .id(Her3DModel.shared.revision)
         } else if fullBody {
             // Her square, as the bust's: the body is as tall as it and centred, so Home's layout is unchanged and her
             // words, which start below the bust's chin, start far below hers. Her own painted body when the pack has

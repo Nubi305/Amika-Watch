@@ -258,6 +258,10 @@ public enum DeleteAll {
         /// hands booked, his cached core facts and what waits on them (needs-you.json) (AmikaCore PrivateFiles; AmikaPhone/Services/PhonePrivateFiles.swift).
         /// Deleted by PhonePrivateFiles.deleteAll() in Delete All (each owner also removes its own file when it wipes).
         case privateFiles
+        /// iPhone Application Support/Her3DModel, out of backups, complete file protection: her own 3D model, imported
+        /// from Files (AmikaPhone/Live3D/Live3DImport.swift); never sent to the Watch or anywhere. Deleted by
+        /// Her3DModel.shared.deleteAll() in Delete All, and by Settings > Appearance > Remove Her 3D Model.
+        case her3DModel
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -302,6 +306,8 @@ public enum DeleteAll {
         // read and deleted as an opened one is; the Inbox goes at Delete All (PhoneMemoryFiles.deleteAll).
         "AmikaPhone/Services/Notifications.swift .write(to:": .memory,
         "AmikaPhone/Services/PhonePrivateFiles.swift FileManager.default.urls(for:": .privateFiles,
+        "AmikaPhone/Live3D/Live3DImport.swift FileManager.default.urls(for:": .her3DModel,
+        "AmikaPhone/Live3D/Live3DImport.swift .write(to:": .her3DModel,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

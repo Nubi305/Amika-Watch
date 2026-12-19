@@ -26,7 +26,8 @@ enum Look3DSwitch {
     static let title = "Her look"
     static let drawn = "Drawn"
     static let threeD = "3D (beta)"
-    static let footer = "The 3D look is in beta and shows a stand-in model for now, not her own."
+    static let footer = "The 3D look is in beta and shows a stand-in model until you import hers."
+    static let footerHers = "The 3D look is in beta and shows the model you imported."
 }
 
 enum Live3DModel {
@@ -35,8 +36,10 @@ enum Live3DModel {
     /// `-AmikaLive3DModel twist`.
     static let vroidSampleName = "VRM1_Constraint_Twist_Sample_tuned"
 
-    /// The model to load: the bundled placeholder, or in Debug builds the VRoid sample when asked.
+    /// The model to load: hers when the person imported one (Live3DImport.swift), else the bundled placeholder, or in
+    /// Debug builds the VRoid sample when asked.
     static func url(_ bundle: Bundle = .main) -> URL? {
+        if let hers = Her3DModelFiles.kept { return hers }
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if let k = args.firstIndex(of: "-AmikaLive3DModel"), k + 1 < args.count, args[k + 1] == "twist" {
