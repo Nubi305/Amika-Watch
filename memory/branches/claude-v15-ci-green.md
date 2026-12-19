@@ -111,3 +111,15 @@ Decision: ci.yml's apple-watch job timeout is 110 minutes and the Ultra design s
 Why: the Ultra step took 14 minutes in run 50428334251 and past 15 in run 50445764852; the main step took about 25 minutes once Needs-you was fixed. The Watch job had hit its 100-minute limit.
 
 <!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L1459 agent","ffbb743a:L1700 agent","ffbb743a:L1694 tool"],"by":["claude-code"]} -->
+
+## D-3506 Speed passes print this thread's CPU, faults and switches (Linux)
+Decision: the MemoryStoreTests speed test gets `threadUsage()`, which reads this thread's user and kernel CPU time in microseconds, its minor page faults and its involuntary context switches (getrusage, Linux only; zeros elsewhere). It is printed beside each speed pass to show the cause of a slow pass. The gate stays on CPU time; wall p95 is printed and fails past 60 ms.
+Why: F-ci-3504 shows recall's CPU p95 on CI is bimodal (about 7-9 or about 18 ms a pass); the code comment at L2148 gives the aim as 'the slow mode's cause, printed beside a speed pass'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2113 agent","ffbb743a:L2148 agent","ffbb743a:L2153 tool"],"by":["claude-code"]} -->
+
+## F-phone-memory-3500 RUSAGE_THREAD is not visible to Swift on Linux; __rusage_who_t(1) works
+Tried: `getrusage(RUSAGE_THREAD, &ru)` in a Swift probe compiled with /opt/swift/usr/bin/swiftc on Linux. Error: `cannot find 'RUSAGE_THREAD' in scope`. Worked instead: getrusage(__rusage_who_t(1), &ru) (unverified) (1 is RUSAGE_THREAD in glibc's resource.h); the probe printed `0 0 0 320 0`. Use this in MemoryStoreTests on Linux; the Darwin path is separate.
+
+<!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2132 tool","ffbb743a:L2137 agent","ffbb743a:L2138 tool","ffbb743a:L2141 agent","ffbb743a:L2143 tool"],"by":["claude-code"]} -->
