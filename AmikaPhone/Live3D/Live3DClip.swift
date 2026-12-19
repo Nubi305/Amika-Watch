@@ -1,0 +1,165 @@
+// NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). CI's xcodebuild is the check.
+//
+// UI tests only (DEBUG, `-AmikaLive3DClip`; docs/briefs/live-3d.md round 3, item 3): the app records its own 3D look
+// offscreen, 30 frames a second for 8 s, so the lead can watch her move: idle for 4 s, then she says a line (silently,
+// through the system voice's plan, as Live3DSayProbe does). It runs its own copy of the 3D look on a fixed clock
+// (1/30 s a frame, VRMKit's automatic update off), so the clip is not bound by how fast the simulator draws or how
+// fast a UI test can take screenshots. Each frame is one PNG: her whole body on the left, her face on the right at 2x
+// the pixels (a 0.3 m close-up), so the mouth can be seen moving. Files go to Documents/live3d-clip, named with no "."
+// but the extension ("clip3d-f000-t00000ms.png"); Compile prints them (compile.yml). They are renders of the
+// placeholder or the VRoid sample, never her imported model: the UI test runs with none imported. Delete All removes
+// the folder with her model's (DeleteAll.Store.her3DModel).
+#if DEBUG
+import CoreGraphics
+import Foundation
+import ImageIO
+import Metal
+import RealityKit
+import SwiftUI
+import UniformTypeIdentifiers
+import VRMKit
+import VRMRealityKit
+
+@MainActor
+@Observable
+final class Live3DClip {
+    static let shared = Live3DClip()
+    static let requested = ProcessInfo.processInfo.arguments.contains("-AmikaLive3DClip")
+    static let fps = 30.0
+    static let seconds = 8.0
+    static let talkAt = 4.0
+    static let line = "Hi! I'm right here, and I'm listening to you. Tell me about your day."
+    /// Pixels: the body pane, and the face pane at 2x.
+    static let bodyWidth = 360, height = 720, faceSide = 720
+
+    /// For the UI test: "recording 12", then "done 240 frames; talking 98; mouth open 61; written 240", or "failed: …".
+    private(set) var status = "idle"
+
+    static func folder() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("live3d-clip", isDirectory: true)
+    }
+
+    static func removeAll() { try? FileManager.default.removeItem(at: folder()) }
+
+    func record() async {
+        guard status == "idle" else { return }
+        status = "recording 0"
+        do {
+            status = try await run()
+        } catch {
+            status = "failed: \(error)"
+        }
+    }
+
+    private enum Failure: Error { case noMetal, noScene, noImage, timedOut }
+
+    private func run() async throws -> String {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw Failure.noMetal }
+        let runtime = Live3DRuntime()
+        runtime.reseed(7)
+        guard let scene = await runtime.prepare(), let vrm = runtime.model,
+              let bodyCamera = scene.first(where: { $0 is PerspectiveCamera }) else { throw Failure.noScene }
+        vrm.isAutomaticUpdateEnabled = false
+        let renderer = try RealityRenderer()
+        for item in scene { renderer.entities.append(item) }
+        let faceCamera = PerspectiveCamera()
+        faceCamera.camera.fieldOfViewInDegrees = 30
+        renderer.entities.append(faceCamera)
+        renderer.cameraSettings.colorBackground = .color(CGColor(red: 0.98, green: 0.93, blue: 0.95, alpha: 1))
+        let body = try Self.target(device, Self.bodyWidth, Self.height)
+        let face = try Self.target(device, Self.faceSide, Self.faceSide)
+
+        Self.removeAll()
+        try FileManager.default.createDirectory(at: Self.folder(), withIntermediateDirectories: true)
+        let dt = 1 / Self.fps
+        let frames = Int(Self.seconds * Self.fps)
+        var talking = 0, open = 0, written = 0
+        var said = false
+        for k in 0..<frames {
+            let t = Double(k) * dt
+            if !said, t >= Self.talkAt {
+                said = true
+                Live3DSpeech.shared.systemVoiceStarted(text: Self.line, rate: 0.5)
+            }
+            // One fixed step: her drive (the update handler), constraints, gaze, springs, skinning.
+            vrm.update(deltaTime: dt)
+            if runtime.talking { talking += 1 }
+            if runtime.mouthOpen > 0.15 { open += 1 }
+            // The face: 0.3 m tall around a point a little above the head bone, straight on.
+            if let head = vrm.entity(for: .head) {
+                let s: Float = vrm.frontDirection.z >= 0 ? 1 : -1
+                let center = head.position(relativeTo: nil) + SIMD3<Float>(0, 0.06, 0)
+                let distance = Float(0.15) / tan(15 * .pi / 180)
+                faceCamera.look(at: center, from: center + SIMD3<Float>(0, 0, distance * s), relativeTo: nil)
+            }
+            try await Self.render(renderer, camera: bodyCamera, into: body)
+            try await Self.render(renderer, camera: faceCamera, into: face)
+            let name = String(format: "clip3d-f%03d-t%05dms.png", k, Int((t * 1000).rounded()))
+            if Self.writePNG(body: body, face: face, to: Self.folder().appendingPathComponent(name)) { written += 1 }
+            status = "recording \(k + 1)"
+        }
+        Live3DSpeech.shared.stopped()
+        return "done \(frames) frames; talking \(talking); mouth open \(open); written \(written)"
+    }
+
+    private static func target(_ device: MTLDevice, _ width: Int, _ height: Int) throws -> MTLTexture {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false)
+        d.usage = [.renderTarget, .shaderRead, .shaderWrite]
+        d.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: d) else { throw Failure.noMetal }
+        return texture
+    }
+
+    private static func render(_ renderer: RealityRenderer, camera: Entity, into texture: MTLTexture) async throws {
+        renderer.activeCamera = camera
+        let output = try RealityRenderer.CameraOutput(.singleProjection(colorTexture: texture))
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
+            do {
+                try renderer.updateAndRender(deltaTime: 1 / 240, cameraOutput: output, onComplete: { _ in done.resume() })
+            } catch {
+                done.resume(throwing: error)
+            }
+        }
+    }
+
+    private static func image(_ texture: MTLTexture) -> CGImage? {
+        let w = texture.width, h = texture.height
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        bytes.withUnsafeMutableBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            texture.getBytes(base, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
+        }
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+
+    /// Body on the left, face on the right, as one PNG.
+    private static func writePNG(body: MTLTexture, face: MTLTexture, to url: URL) -> Bool {
+        guard let b = image(body), let f = image(face),
+              let ctx = CGContext(data: nil, width: bodyWidth + faceSide, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+        ctx.draw(b, in: CGRect(x: 0, y: 0, width: bodyWidth, height: height))
+        ctx.draw(f, in: CGRect(x: bodyWidth, y: height - faceSide, width: faceSide, height: faceSide))
+        guard let joined = ctx.makeImage(),
+              let out = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return false }
+        CGImageDestinationAddImage(out, joined, nil)
+        return CGImageDestinationFinalize(out)
+    }
+}
+
+/// The recorder's state on screen, for the UI test: starts the recording when Home shows the 3D look.
+struct Live3DClipStatus: View {
+    private var clip: Live3DClip { Live3DClip.shared }
+
+    var body: some View {
+        Text(clip.status)
+            .font(.caption2)
+            .accessibilityIdentifier("live3DClip")
+            .task { await clip.record() }
+    }
+}
+#endif

@@ -84,31 +84,40 @@ final class Live3DRuntime {
     @ObservationIgnored private var presets: [(MotionExpression, ExpressionKey)] = []
     /// What she is doing and whether the person asked for less motion; the stage keeps these current.
     @ObservationIgnored var input = MotionInput(state: .idle)
+    /// The largest of the five mouth weights set in the last frame: the clip recorder reports it.
+    @ObservationIgnored private(set) var mouthOpen = 0.0
 
     /// Loads the model into `content`, frames her and starts the per-frame drive. A failure is kept, word for word,
     /// in `status`.
     func load(into content: inout RealityViewCameraContent) async {
-        guard entity == nil, !loading else { return }
+        guard let scene = await prepare() else { return }
+        content.camera = .virtual
+        for item in scene { content.add(item) }
+    }
+
+    /// Loads the model, poses it, and returns what the scene holds: her, her light, the camera that frames her. The
+    /// stage adds them to its RealityView; the clip recorder (Live3DClip.swift) renders them offscreen. Nil on a
+    /// failure, kept in `status`.
+    func prepare() async -> [Entity]? {
+        guard entity == nil, !loading else { return nil }
         loading = true
         defer { loading = false }
         guard let url = Live3DModel.url() else {
             status = .failed("no model in the app bundle (\(Live3DModel.placeholderName).vrm)")
-            return
+            return nil
         }
         let vrm: VRMEntity
         do {
             vrm = try await VRMEntityLoader(withURL: url).loadEntity()
         } catch {
             status = .failed("VRMEntityLoader: \(error)")
-            return
+            return nil
         }
         guard let instance = vrm.instance, let pose = vrm.pose else {
             status = .failed("VRMEntity has no instance or pose")
-            return
+            return nil
         }
         entity = vrm
-        content.camera = .virtual
-        content.add(vrm)
         // VRM 1.0 faces +Z, VRM 0.x -Z; MotionRetarget mirrors the turns for -Z.
         side = vrm.frontDirection.z >= 0 ? 1 : -1
         for bone in MotionBone.allCases {
@@ -132,13 +141,19 @@ final class Live3DRuntime {
         let light = DirectionalLight()
         light.light.intensity = 2_000
         light.look(at: .zero, from: SIMD3<Float>(0.5, 2.5, 2 * s), relativeTo: nil)
-        content.add(light)
-        content.add(Self.camera(framing: vrm.visualBounds(relativeTo: nil), facing: s))
+        let camera = Self.camera(framing: vrm.visualBounds(relativeTo: nil), facing: s)
         apply(director.frame(at: 0, input: input))
         // Every frame, after animations and before VRMKit's constraints, gaze and spring bones read the pose.
         vrm.setUpdateHandler({ [weak self] dt in self?.tick(dt) }, at: .afterAnimation)
         status = .ready
+        return [vrm, light, camera]
     }
+
+    /// The loaded model, for the clip recorder.
+    var model: VRMEntity? { entity }
+
+    /// A fixed seed for MotionDirector, so a recorded clip is the same each run.
+    func reseed(_ seed: UInt64) { director = MotionDirector(seed: seed, start: clock) }
 
     private func tick(_ dt: TimeInterval) {
         Live3DFrameProbe.record(dt)
@@ -182,14 +197,17 @@ final class Live3DRuntime {
             pose.setLocalTranslation(hips.rest + SIMD3<Float>(Float(o.x), Float(o.y), Float(o.z)), ofNode: hips.node)
         }
         var weights: [ExpressionKey: Float] = [:]
+        var open: Float = 0
         for (e, key) in presets {
             if let mouth, let k = MotionExpression.mouth.firstIndex(of: e) {
                 weights[key] = Float(mouth[k])
             } else {
                 weights[key] = Float(frame[e])
             }
+            if MotionExpression.mouth.contains(e) { open = max(open, weights[key] ?? 0) }
         }
         instance.setExpressions(weights)
+        mouthOpen = Double(open)
     }
 
     static func quat(_ q: simd_quatf) -> MotionQuaternion {
@@ -255,6 +273,9 @@ struct Live3DStage: View {
             .onAppear { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
             .onChange(of: state) { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
             .onChange(of: reduceMotion) { runtime.input = Self.input(state, reduceMotion: reduceMotion) }
+            #if DEBUG
+            if Live3DClip.requested { Live3DClipStatus() }
+            #endif
             if Live3DFrameProbe.enabled {
                 TimelineView(.periodic(from: .now, by: 0.5)) { _ in
                     Text(Live3DFrameProbe.summary).font(.caption2).accessibilityIdentifier("live3DFrameProbe")

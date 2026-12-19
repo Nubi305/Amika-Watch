@@ -308,6 +308,8 @@ public enum DeleteAll {
         "AmikaPhone/Services/PhonePrivateFiles.swift FileManager.default.urls(for:": .privateFiles,
         "AmikaPhone/Live3D/Live3DImport.swift FileManager.default.urls(for:": .her3DModel,
         "AmikaPhone/Live3D/Live3DImport.swift .write(to:": .her3DModel,
+        // DEBUG only (Live3DUITests): the offscreen clip's frames in Documents/live3d-clip, removed with her model.
+        "AmikaPhone/Live3D/Live3DClip.swift FileManager.default.urls(for:": .her3DModel,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

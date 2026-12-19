@@ -82,6 +82,9 @@ enum Her3DModelFiles {
     static func deleteAll() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.removeItem(at: base.appendingPathComponent("Her3DModel", isDirectory: true))
+        // Debug builds' recorded clip (Live3DClip.swift, UI tests only): frames of the stand-in, gone with her model.
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.removeItem(at: documents.appendingPathComponent("live3d-clip", isDirectory: true))
     }
 }
 

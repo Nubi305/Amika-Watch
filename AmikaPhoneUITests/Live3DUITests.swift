@@ -38,44 +38,46 @@ final class Live3DUITests: XCTestCase {
         XCTAssertEqual(status, "ready", "the 3D stage did not load")
     }
 
-    /// docs/briefs/live-3d.md, something for the person to see: 7.5 s of the 3D placeholder on Home, idling, then
-    /// saying a short line from 3.5 s (`-AmikaLive3DSay`: the mouth from the system voice's plan, silent), as numbered
-    /// frames of her square. Compile prints "clip-" attachments into its log in order (compile.yml); each name holds
-    /// the frame's time since the first, so the clip can be timed. The simulator's capture rate sets how many frames
-    /// there are (printed as LIVE3D-CLIP); device: not measured.
+    /// docs/briefs/live-3d.md round 3, item 3, something for the person to see: the app records its own 3D look
+    /// offscreen (Live3DClip, `-AmikaLive3DClip`), 30 frames a second for 8 s, on a fixed clock: the VRoid sample
+    /// (tuned springs) idling for 4 s, then saying a line (the mouth from the system voice's plan, silent). Each frame is
+    /// her body beside her face at 2x. The frames go to the app's Documents/live3d-clip; Compile prints them
+    /// (compile.yml). Prints LIVE3D-CLIP with the recorder's counts. Device: not measured.
     func testRecordsHerIdlingThenTalkingAsFrames() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.look3D.enabled", "YES",
-                               "-AmikaHour", "14", "-AmikaLive3DSay", "Hi! I'm right here, and I'm listening to you.",
-                               "-AmikaLive3DSayAt", "3.5"]
+                               "-AmikaHour", "14", "-AmikaLive3DModel", "twist", "-AmikaLive3DClip"]
         app.launch()
-        let stage = app.descendants(matching: .any)["amikaLive3D"].firstMatch
-        XCTAssertTrue(stage.waitForExistence(timeout: 600), "no 3D stage on Home")
+        let clip = app.staticTexts["live3DClip"].firstMatch
+        XCTAssertTrue(clip.waitForExistence(timeout: 600), "no clip recorder on Home")
+        // Poll until it has finished or failed, bounded at 600 s (lint_test_waits).
         let started = Date()
-        var status = (stage.value as? String) ?? ""
-        while status == "loading" && Date().timeIntervalSince(started) < 600 {
-            Thread.sleep(forTimeInterval: 0.1)
-            status = (stage.value as? String) ?? ""
+        var status = clip.label
+        while !(status.hasPrefix("done") || status.hasPrefix("failed")) && Date().timeIntervalSince(started) < 600 {
+            Thread.sleep(forTimeInterval: 0.5)
+            status = clip.label
         }
-        XCTAssertEqual(status, "ready", "the 3D stage did not load")
-        guard status == "ready" else { return }
-        let idleLabel = stage.label
-        var labels: [String] = []
-        let first = Date()
-        var k = 0
-        while Date().timeIntervalSince(first) < 7.5 && k < 80 {
-            let t = Date().timeIntervalSince(first)
-            let shot = XCTAttachment(screenshot: stage.screenshot())
-            shot.name = String(format: "clip-live3d-%03d-t%05.2f", k, t)
-            shot.lifetime = .keepAlways
-            add(shot)
-            labels.append(stage.label)
-            k += 1
+        print("LIVE3D-CLIP \(status) (recorded in \(String(format: "%.1f", Date().timeIntervalSince(started))) s on the simulator)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "fullres-live3d-clip-home"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(status.hasPrefix("done"), status)
+        let counts = Self.counts(status)
+        XCTAssertEqual(counts["written"], 240, "every frame written")
+        XCTAssertGreaterThan(counts["talking"] ?? 0, 0, "she never talked in the clip")
+        XCTAssertGreaterThan(counts["mouth open"] ?? 0, 0, "her mouth never opened in the clip")
+    }
+
+    /// "done 240 frames; talking 98; mouth open 61; written 240" as ["frames": 240, "talking": 98, …].
+    static func counts(_ status: String) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for part in status.replacingOccurrences(of: "done ", with: "").split(separator: ";") {
+            let words = part.split(separator: " ")
+            if let first = words.first, let n = Int(first) { out[words.dropFirst().joined(separator: " ")] = n }
+            else if let last = words.last, let n = Int(last) { out[words.dropLast().joined(separator: " ")] = n }
         }
-        let talked = labels.contains { $0 != idleLabel }
-        print("LIVE3D-CLIP \(k) frames over \(String(format: "%.2f", Date().timeIntervalSince(first))) s on the simulator; talked \(talked)")
-        XCTAssertGreaterThanOrEqual(k, 6, "too few frames for a clip")
-        XCTAssertTrue(talked, "she never read as talking: the line did not reach the 3D stage")
+        return out
     }
 
     static func frames(_ summary: String) -> Int {
