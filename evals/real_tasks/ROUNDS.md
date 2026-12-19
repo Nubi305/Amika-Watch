@@ -24,6 +24,7 @@ AmikaCore swift test.
 | 13 | lists: shorthand, "on the X list add Y", "is X already on", "oh and cheese too", a clear's "everything" | 261/309 (84%) / 259/309 (84%) | 229/249 (92%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 14 | calendar add: the turn after "what day and time?" completes the add | 262/309 (85%) / 260/309 (84%) | 233/250 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
 | 15 | wake-ups, alarm and timer asks with no time, two-part days, "lmk if it's gonna rain" | 271/309 (88%) / 269/309 (87%) | 241/259 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through round 15) |
+| 16 | the Mac's asks: "label", "screen", "what plant is this", "msg", "mark", "cpu", "ram", "disk space"; "I wonder if …" stays talk | 278/309 (90%) / 276/309 (89%) | 241/259 (93%) | 0/102 | 27/28 (96%) | 0 of 362 | 0 (one gate on the tree through step 4) |
 
 ## Round 1: reminders (27/42 to 41/42)
 
@@ -188,3 +189,10 @@ AmikaCore swift test.
 - A two-part ask's weather half takes the first half's day: "set an alarm for 7 tomorrow and tell me the weather".
 - Left (two-part): x-024 (two errands), x-005 and x-015 (a calendar half is not split), x-007 and x-020 (a calendar
   add proposes, so the turn is not split).
+
+## Round 16: the Mac's asks (Mac tools to 19/19)
+
+- `MacNeed.of` (Swift only; the Bridge has no word route for these): look words ("read this label", "what's on my
+  screen", "what plant is this"), "msg" and "msgs" for mail, "mark" as an order, and "cpu", "ram", "disk space" as
+  the Mac's own. A question that opens "I wonder if", "I was wondering whether" or with a person ("is he …", "are
+  they …") stays talk, so talk taken stays 0.

@@ -672,3 +672,17 @@ struct HandsWakeAndTwoPartTests {
         #expect(slot.asked != nil, "\(said)")
     }
 }
+
+@Suite("MacNeed: the Mac's own asks said the way people say them, with the Mac away too (real tasks)")
+struct MacNeedSaidTests {
+    @Test(arguments: [("I wonder if Ken ever emailed me back", MacNeed.mail), ("any msgs from rosa?", .mail),
+                      ("mark all my emails as read", .mail), ("what's using all my cpu", .tools),
+                      ("can you read this label for me", .look), ("whats on my screen right now", .look),
+                      ("wat kind of plant is this", .look)])
+    func theMacsAsk(_ said: String, _ need: MacNeed) { #expect(MacNeed.of(said) == need, "\(said)") }
+
+    @Test(arguments: ["I wonder if he still loves me", "mark my words", "I cracked my screen", "what kind of joke is this",
+                      "I wonder if I should text her", "I wonder if she ever wrote that book", "I was wondering if you missed me",
+                      "the label on my shirt itches"])
+    func talkIsNot(_ said: String) { #expect(MacNeed.of(said) == nil, "\(said)") }
+}
