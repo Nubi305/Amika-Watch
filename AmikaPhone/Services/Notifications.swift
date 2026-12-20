@@ -92,6 +92,18 @@ final class AmikaNotifications: NSObject {
         try? await center.add(UNNotificationRequest(identifier: spec.identifier, content: content, trigger: nil))
     }
 
+    /// crisis-late (the Fable audit, item 7): a late crisis flag on a turn Siri or Shortcuts took. The card is up in
+    /// the app (AppNavigator.showCrisis); this brings them to it, with the card's fixed words and Amika's fixed line.
+    func postLateCard() async {
+        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
+        let content = UNMutableNotificationContent()
+        content.title = CrisisCard.title
+        content.body = LateFlag.lineNothingUndone
+        content.sound = .default
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: LateFlag.notificationId,
+                                                                                content: content, trigger: nil))
+    }
+
     // MARK: - Look while the iPhone is locked (spec 4.7, 16.5)
 
     /// The Watch asked for a Look and this app is not in front: keep the request, post "Amika wants to look", and

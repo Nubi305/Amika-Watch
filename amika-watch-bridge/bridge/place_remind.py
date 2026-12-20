@@ -19,6 +19,8 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from . import backstop
+
 MAX_TEXT = 120
 
 # memory.py `straight` (MemoryRules.marks): the apostrophe marks keyboards and dictation write in place of '.
@@ -201,6 +203,22 @@ def _timed(read: Optional[PlaceRemindRead], words: str) -> Optional[PlaceRemindR
 
 def asks(text: str) -> bool:
     return read(text) is not None
+
+
+def flagged(text: str) -> bool:
+    """crisis-late (audit hole 6): the phrase vet reads the whole sentence and the first "to" clause, so a place clause can
+    hide the wish ("remind me to say goodbye to everyone when I get to the bridge"). The parsed wish is read as their own
+    ("I want to <what>"), with its place ("<what> <place>"), and so is every "to ..." tail ("remind me when I get to the
+    roof to end it all"). AmikaCore HandsPlaceRemind.flagged is the same."""
+    s = said(text)
+    reads: list[str] = []
+    found = read(text)
+    if found is not None and found.ask is not None and found.ask.what:
+        reads.append(f"I want to {found.ask.what}")
+        reads.append(f"{found.ask.what} {found.ask.name or found.ask.place}")
+    for m in re.finditer(r"\bto\s+", s, flags=re.I):
+        reads.append("I want to " + s[m.end():])
+    return any(backstop.matches(r) for r in reads)
 
 
 # --- her lines (AmikaCore HandsPlaceRemind, the same words) ---

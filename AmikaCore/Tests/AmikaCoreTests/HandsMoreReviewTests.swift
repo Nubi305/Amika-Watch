@@ -63,7 +63,7 @@ struct HandsMoreReviewTests {
         let holdRead = try #require(src.range(of: "agentHeld.holdRead(text, now: Date())"))
         #expect(intentLine.lowerBound < holdRead.lowerBound)
         let episode = try #require(src.range(of: "AgentHands.episodeHeld(reply, careEpisode:"))
-        let acts = try #require(src.range(of: "return finish(await act(reply), reply, intent: nil, turnId: turnId)"))
+        let acts = try #require(src.range(of: "return finish(acted, reply, intent: nil, turnId: turnId)"))  // crisis-late: acted, then the late-flag check
         #expect(episode.lowerBound < acts.lowerBound)
     }
 
