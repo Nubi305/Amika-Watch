@@ -35,3 +35,42 @@ Tried: `1 << 53` in AmikaCore/Sources/AmikaCore/DeskLife.swift. check_guards fai
 `node .context-librarian/cli.mjs show D-27801 D-27803 R-27800` printed `no entry D-27801`, `no entry D-27803` and `no entry R-27800`. docs/briefs/desk-life.md cites them ("saved as D-27803"), and grep found the wording only in the brief. Use the brief's text, not those ids, until they are in the notes.
 
 <!-- librarian {"since":"2026-12-20","evidence":["93c80850:L57 tool","93c80850:L63 tool"],"by":["claude-code"]} -->
+
+## D-98203 Desk bubbles wait while the person is typing
+Decision: a bubble is shown only when they are not typing (the tick checks !busy along with quiet and the hour's budget).
+Why: the desk brief says bubbles wait while they type, but the engine let a bubble appear mid-typing; the test aBubbleWaitsWhileTheyType covers it.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1204 agent","93c80850:L1210 agent","93c80850:L1219 agent"],"by":["claude-code"]} -->
+
+## D-98204 DeskLife wanderGapOverride, used only by the Mac CPU measurement
+Decision: DeskLife has an optional wanderGapOverride (seconds between wanders) that replaces the pace's wander gap only when set; the Mac UI test sets it so a minute of wandering happens inside the test.
+Why: the CPU measurement needs a minute of wandering, and the pace's gap is longer than that.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1472 agent","93c80850:L1484 agent","93c80850:L1493 agent"],"by":["claude-code"]} -->
+
+## F-mac-ui-98200 Desk right-click and menu tests fail when her window overlaps the full window
+On GitHub's Mac (mac-app.yml), the UI tests testRightClickingHerOpensHerMenu and the double-click/menu test failed in Mac run 50603124624 (da35da2) and again in run 50606139730 (f963d04): her menu never showed while the full Amika window overlapped her window. Tried first: the context menu opened from an NSMenu popup in the drag view; that did not show. Fix in progress (not yet verified by a run): her window goes behind the full window while in use (setAboveOtherWindows), and both menus open as context menus from the click.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1271 agent","93c80850:L1308 agent","93c80850:L1315 agent","93c80850:L1584 agent","93c80850:L1629 agent"],"by":["claude-code"]} -->
+
+## F-tools-98200 Gate parse step checks nothing when the lead branch is not fetched
+The gate's changed-app-file parse loop runs `git diff --name-only origin/claude/epic-brown-wgr4lg`. On a worker clone that has not fetched the lead branch it printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` and then `parsed`, so nothing was checked. Fix: fetch the lead branch first with git fetch origin claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg (unverified), then parse each changed app file with /opt/swift/usr/bin/swiftc -parse.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1335 agent","93c80850:L1336 tool","93c80850:L1342 agent","93c80850:L1343 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-98200 Crisis card caption on desk fails the Mac contrast audit
+Mac run 50606139730 on f963d04: the contrast audit failed for the desk's crisis caption "I'm here with you." (deskCaption, frame 829.0, 385.0, 102.0, 21.0). The same test (testAFlaggedReplyShowsTheCrisisCardAndTheMedicalNote) passed on the last green Mac run 49885159953, so the new bubble over her window causes it. Not fixed yet.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1596 tool","93c80850:L1617 agent","93c80850:L1618 tool"],"by":["claude-code"]} -->
+
+## F-mac-ui-tests-98200 Mac UI test runner is sandboxed: it cannot read another process's CPU; the app reports its own
+On the hosted macos-15 runner the XCUITest runner gets 'Operation not permitted' for both Process(/bin/ps) and proc_pid_rusage on the app's pid. testDeskLifeCPUOverAMinuteStillAndAMinuteWandering reads the app's own getrusage through an accessibility value (MacCPUProbe, identifier deskCPU, only with -AmikaUITest -AmikaDeskCPUProbe), computed when read. Run 50618699392 measured 17.1 % of one core still and 16.7 % wandering over 60 s each.
+Why: Mac UI runs 50610894495 and 50615791338 (claude/v15-desk-life)
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-crisis-98200 Mac Home: a new crisis card is scrolled to its top; it is taller than the conversation
+On the hosted Mac the crisis card is about 401 pt tall, taller than Home's conversation. scrollTo(last line, .bottom) ran before the card laid out and left its lines under the soft edge (audit 1.82:1); anchoring the bottom hid its title. MacMainView now scrolls a new card to its top from the card's onAppear, and testAFlaggedReplyShowsTheCrisisCardAndTheMedicalNote requires its top and 120 pt in view, then audits only what is shown. Green in run 50618699392.
+Why: Mac UI runs 50606139730, 50610894495, 50615791338
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
