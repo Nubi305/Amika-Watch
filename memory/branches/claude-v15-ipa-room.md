@@ -49,3 +49,8 @@ Replaces F-tools-26804.
 A foreground Bash command is moved to the background when it runs past its limit. With no timeout set, the limit was 120 s: sleep 150; tail -3 ... (unverified) (L500) and sleep 240; grep ... (unverified) (L554) each returned 'Command did not complete within its 120s timeout and was moved to the background (ID: ...)' and said to read the output file rather than start a second copy. A call that sets a timeout runs to that timeout (a 600000 ms timeout was the earlier notice; not re-checked here). Wait with a background until-loop (run_in_background: true) or Read the output file.
 
 <!-- librarian {"since":"2026-12-20","evidence":["7e56e26e:L500 tool","7e56e26e:L554 tool"],"by":["claude-code"]} -->
+
+## F-ipa-size-35000 ipa-room: .ipa is 124.9 MB once Kokoro downloads (IPA run 50669685619)
+IPA run 50669685619 on claude/v15-ipa-room eb53f31 (unsigned archive, check_ipa.py --models) measured .ipa size 124.9 MB, limit 200.0 MB, down from 205.2 MB (TestFlight run 50655562666). Kokoro (94.8 MB) is now delivery: downloaded. The iPhone app without the Watch app is 101.5 MB compressed: crisis screen 70.9 MB, VAD and meaning factors 3.3 MB, llama.framework 4.2 MB, the rest 23.1 MB. The Watch app is 23.3 MB. The largest remaining file is the crisis screen .bin (77.3 MB installed), which must stay bundled (R-022). Not measured: the signed TestFlight .ipa.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
