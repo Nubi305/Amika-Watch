@@ -146,14 +146,18 @@ struct ChatComposer: View {
 }
 
 /// ways-in step 3 (docs/briefs/ways-in.md): quick-reply chips under her latest line when it is one of her hands' own
-/// questions back (ErrandChoices: "Which one should I cancel?" lists, a yes or no). A tap sends the chip's words as a
+/// questions back (ErrandChoices.waiting: the bookings a "Which one should I cancel?" listed, a yes or no). A tap sends the chip's words as a
 /// typed turn, through the one door. Hidden while she is busy, and once anything was said after her question.
 struct QuickReplyChips: View {
     let model: PhoneModel
 
     var body: some View {
         let last = model.chat.last
-        let choices = (last?.fromAmika == true && !model.streaming.isBusy) ? ErrandChoices.read(last?.text ?? "") : []
+        // From what her hands wait for (review-53 MUST 4), never from the words of her line.
+        let hands = PhoneHands.shared
+        let asked = hands.slot.asked.flatMap { Date().timeIntervalSince($0.at) <= HandsAsked.lasts ? $0 : nil }
+        let waiting = ErrandChoices.waiting(listed: asked?.among, confirming: hands.after.confirm != nil || hands.after.proposal != nil)
+        let choices = (last?.fromAmika == true && !model.streaming.isBusy) ? waiting : []
         if !choices.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: AmikaSpacing.s) {

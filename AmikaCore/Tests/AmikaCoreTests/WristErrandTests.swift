@@ -51,13 +51,44 @@ struct WristErrandTests {
         #expect(box.pending.count == ErrandOutbox.capacity - 1)
     }
 
-    @Test func theIPhoneRunsARecordingOnce() {
+    /// review-53 MUST 2: an errand runs once; a resend while it runs is left to the run; a resend after it settled gets
+    /// the same result again (so the Watch deletes its copy); one that never ran runs when it comes again.
+    @Test func theIPhoneRunsARecordingOnceAndAnswersAResend() throws {
         var inbox = ErrandInbox()
-        let once = inbox.first("a"), twice = inbox.first("a")
-        #expect(once && !twice)
-        for i in 0..<ErrandInbox.kept { _ = inbox.first("n\(i)") }
-        let later = inbox.first("a")
-        #expect(later)  // long forgotten: a new delivery
+        let t = Self.t0.timeIntervalSince1970
+        #expect(inbox.arrive("a", now: t) == .new)
+        #expect(inbox.arrive("a", now: t + 1) == .running)
+        let done = ErrandResultPush(id: "a", stage: .done, outcome: .done, line: "Okay.", timestamp: t + 2)
+        inbox.settle(done)
+        #expect(inbox.arrive("a", now: t + 3) == .settled(done))
+        // Not ready to run (the app's model not made yet): forgotten, and it runs when it comes again.
+        #expect(inbox.arrive("b", now: t) == .new)
+        inbox.abandon("b")
+        #expect(inbox.arrive("b", now: t + 1) == .new)
+        // Saved and read back after a relaunch: the settled result stays, a run in progress does not.
+        let saved = try JSONDecoder().decode(ErrandInbox.self, from: JSONEncoder().encode(inbox))
+        var relaunched = saved
+        #expect(relaunched.arrive("a", now: t + 4) == .settled(done))
+        #expect(relaunched.arrive("b", now: t + 4) == .new)
+        // Kept for the Watch's longest wait, then forgotten; at most `kept` of them.
+        #expect(relaunched.arrive("a", now: t + 2 + ErrandOutbox.maxAge + 1) == .new)
+        for i in 0..<(ErrandInbox.kept + 1) {
+            inbox.settle(ErrandResultPush(id: "n\(i)", stage: .done, outcome: .done, line: "", timestamp: t))
+        }
+        #expect(inbox.arrive("n0", now: t) == .new && inbox.arrive("n1", now: t) != .new)
+    }
+
+    /// review-53 MUST 2: no recording waits on the Watch for good: past a day it is deleted unsent.
+    @Test func aRecordingWaitsADayAtMost() {
+        var box = ErrandOutbox()
+        box.add(ErrandCapture(id: "old", createdAt: Self.t0, seconds: 2, sampleRate: 16_000))
+        box.add(ErrandCapture(id: "new", createdAt: Self.t0.addingTimeInterval(3600), seconds: 2, sampleRate: 16_000))
+        #expect(box.expire(now: Self.t0.addingTimeInterval(ErrandOutbox.maxAge)).isEmpty)
+        let gone = box.expire(now: Self.t0.addingTimeInterval(ErrandOutbox.maxAge + 1))
+        #expect(gone.map(\.id) == ["old"] && box.pending.map(\.id) == ["new"])
+        // A clock set back a long way: dated far ahead, it goes too.
+        #expect(box.expire(now: Self.t0.addingTimeInterval(-ErrandOutbox.maxAge * 2)).map(\.id) == ["new"])
+        #expect(ErrandOutbox.expiredLine(1).hasPrefix("1 errand") && ErrandOutbox.expiredLine(2).hasPrefix("2 errands"))
     }
 
     @Test func theResultTravelsOverWatchConnectivity() {
@@ -121,40 +152,81 @@ struct WristErrandTests {
         #expect(r.line.count <= ErrandResultPush.maxLine && r.line.hasSuffix("…") && !r.line.contains("  "))
     }
 
+    /// review-53 MUST 3: a screen told `unknown` first, then flagged late, puts the card on the wrist, never "in Chat".
+    @Test func aLateFlagReachesTheWrist() {
+        let care = CareNotice(categories: [.selfHarm], sources: ["model"], kind: "crisis")
+        let late = ErrandRouting.screen(first: .unknown, late: .flagged(care))
+        let r = route(late, .init(line: "MIND-WORDS", kind: .kept, hands: nil))
+        #expect(r.care && r.stage == .needsYou && r.line.contains("988") && !r.line.contains("MIND-WORDS"))
+        // No late verdict in time: the words are in Chat, nothing of hers on the wrist.
+        #expect(route(ErrandRouting.screen(first: .unknown, late: nil), .init(line: "MIND-WORDS", kind: .kept, hands: nil)).line
+                == ErrandRouting.unscreened)
+        // A late clear lets her line; a first flag or clear is never changed by a late tell.
+        #expect(ErrandRouting.screen(first: .unknown, late: .clear) == .clear)
+        #expect(ErrandRouting.screen(first: .flagged(care), late: .clear) == .flagged(care))
+        #expect(ErrandRouting.screen(first: .clear, late: .flagged(care)) == .clear)
+    }
+
+    /// The app does as the tests above: the late tell reaches the errand, it is waited for, an errand is marked only
+    /// once it can run, and its result is kept before it goes; choices come from the hands' state.
+    @Test func theAppsErrandRunIsThis() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let run = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneWristErrands.swift"), encoding: .utf8)
+        let model = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let watch = try String(contentsOf: repo.appendingPathComponent("AmikaWatch/Interaction/WristErrandWatch.swift"), encoding: .utf8)
+        let chips = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Views/ChatStatusBar.swift"), encoding: .utf8)
+        #expect(run.contains("onLate: { first.late($0) }") && run.contains("await first.settled(within: TurnDoor.lateWait)"))
+        #expect(model.contains("if !told.first, let late = lateTells.removeValue(forKey: id) { late(told.result) }"))
+        let ready = try #require(run.range(of: "guard let model = PhoneIntentDoor.model else"))
+        let arrive = try #require(run.range(of: "switch inbox.arrive(capture.id"))
+        #expect(ready.lowerBound < arrive.lowerBound)
+        let kept = try #require(run.range(of: "inbox.settle(push)\n        model.errandToWatch(push)"))
+        #expect(!kept.isEmpty)
+        #expect(run.contains("ErrandChoices.waiting(listed: PhoneHands.shared.slot.asked?.among"))
+        #expect(chips.contains("ErrandChoices.waiting(listed: asked?.among"))
+        #expect(watch.contains("let old = outbox.expire(now: now)") && watch.contains("expireOld()\n        guard WCSession.isSupported()"))
+        #expect(watch.contains("Date().timeIntervalSince(choicesAt) <= ErrandChoices.freshFor"))
+    }
+
     // MARK: Choices
 
+    /// review-53 MUST 4: one button per booking the hands listed, by number only, never split from her line's words.
     @Test func herWhichOneQuestionBecomesNumberedChoices() {
         let n = Self.t0.timeIntervalSince1970
-        let timers = [10.0, 20, 30].enumerated().map { i, m in
-            HandsBooking(id: "t\(i)", kind: .timer, fireAt: n + m * 60, text: "", lasts: m * 60)
-        }
-        let reply = HandsTimer.askWhich(timers, kind: .timer, clock: Self.clock, lead: "You have 3 timers")
-        let choices = ErrandChoices.read(reply.text)
-        #expect(choices.count == 3, "\(reply.text)")
+        // Names that hold the list's own separator: "buy milk; eggs" read from the text made four choices.
+        let reminders = [HandsBooking(id: "r0", kind: .reminder, fireAt: n + 3600, text: "buy milk; eggs"),
+                         HandsBooking(id: "r1", kind: .reminder, fireAt: n + 7200, text: "call Sam"),
+                         HandsBooking(id: "r2", kind: .reminder, fireAt: n + 9000, text: "2. eggs; and 3 more")]
+        let reply = HandsTimer.askWhich(reminders, kind: .reminder, clock: Self.clock, lead: "You have 3 reminders")
+        #expect(reply.listed == ["r0", "r1", "r2"])
+        let choices = ErrandChoices.waiting(listed: reply.listed, confirming: false)
+        #expect(choices.map(\.label) == ["1.", "2.", "3."])
         #expect(choices.map(\.reply) == ["the first one", "the second one", "the third one"])
-        #expect(choices.first?.label.hasPrefix("1. ") == true)
-        // The reply a tap sends reads back as the same pick.
+        // Each tap picks exactly that booking, by the ids she listed.
         for (i, c) in choices.enumerated() {
-            let words = c.reply.split(separator: " ").map(String.init).filter { $0 != "the" }
-            #expect(HandsCancelParse.ordinalIndex(words, n: 3) == i)
+            let answer = HandsCancelParse.answer(c.reply, kind: .reminder, spoken: reply.listed, listed: reminders, clock: Self.clock)
+            guard case .pick(let picked) = answer else { Issue.record("\(c.reply) picked nothing"); continue }
+            #expect(picked.map(\.id) == [reminders[i].id], "\(c.reply)")
         }
-        let reminders = (0..<2).map { HandsBooking(id: "r\($0)", kind: .reminder, fireAt: n + Double($0 + 1) * 3600, text: "made-up \($0)") }
-        let two = HandsTimer.askWhich(reminders, kind: .reminder, clock: Self.clock, lead: "You have 2 reminders")
-        #expect(ErrandChoices.read(two.text).count == 2, "\(two.text)")
+        #expect(ErrandChoices.which(count: 9).count == ErrandChoices.most)
+        #expect(ErrandChoices.which(count: 1).isEmpty && ErrandChoices.waiting(listed: ["one"], confirming: false).isEmpty)
     }
 
     @Test func herYesOrNoQuestionBecomesTwoChoices() {
-        let n = Self.t0.timeIntervalSince1970
-        let timers = (1...2).map { HandsBooking(id: "t\($0)", kind: .timer, fireAt: n + Double($0) * 600, text: "", lasts: Double($0) * 600) }
-        let confirm = HandsTimer.confirm(timers, kind: .timer, clock: Self.clock)
-        #expect(ErrandChoices.read(confirm.text).map(\.reply) == ["yes", "no"], "\(confirm.text)")
-        let r = route(.clear, .init(line: confirm.text, kind: .hands, hands: .asked))
+        #expect(ErrandChoices.waiting(listed: nil, confirming: true).map(\.reply) == ["yes", "no"])
+        let r = ErrandRouting.result(id: "e1", heard: true, screen: .clear, turn: .init(line: "Cancel both? Say yes or no.", kind: .hands, hands: .asked),
+                                     card: nil, choices: ErrandChoices.yesNo, now: 9)
         #expect(r.outcome == .needsYou && r.choices.count == 2)
     }
 
+    /// Nothing the hands wait for, nothing to tap, whatever her line says.
     @Test func herOwnWordsNeverBecomeChoices() {
-        for line in ["Which one should I cancel?", "Do you want tea or coffee?", "Say yes if you like.", "", "Okay."] {
-            #expect(ErrandChoices.read(line).isEmpty, "\(line)")
+        #expect(ErrandChoices.waiting(listed: nil, confirming: false).isEmpty)
+        for line in ["Which one should I cancel?", "You have 2 timers: a; b. Which one should I cancel?",
+                     "Say yes to cancel both, or no to keep them."] {
+            let r = route(.clear, .init(line: line, kind: .hands, hands: .asked))
+            #expect(r.choices.isEmpty, "\(line)")
         }
     }
 

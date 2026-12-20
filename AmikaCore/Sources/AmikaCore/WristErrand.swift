@@ -136,6 +136,9 @@ public struct ErrandCapture: Codable, Sendable, Equatable, Identifiable {
 public struct ErrandOutbox: Codable, Sendable, Equatable {
     /// A few minutes of audio at most: past it the oldest goes, and the Watch says so.
     public static let capacity = 12
+    /// The longest a recording waits on the Watch for the iPhone (review-53 MUST 2): past it, it is deleted unsent and
+    /// the Watch says so. A day: an errand older than that is stale, and their voice is not kept for good.
+    public static let maxAge: TimeInterval = 24 * 60 * 60
 
     public private(set) var pending: [ErrandCapture] = []
 
@@ -156,6 +159,21 @@ public struct ErrandOutbox: Codable, Sendable, Equatable {
         return pending.remove(at: i)
     }
 
+    /// Every recording older than `maxAge` at `now` (by its own clock time), forgotten and returned so the Watch
+    /// deletes its file. A recording dated ahead of `now` by more than `maxAge` (a clock set back) goes too.
+    @discardableResult
+    public mutating func expire(now: Date) -> [ErrandCapture] {
+        let old = pending.filter { abs(now.timeIntervalSince($0.createdAt)) > Self.maxAge }
+        pending.removeAll { abs(now.timeIntervalSince($0.createdAt)) > Self.maxAge }
+        return old
+    }
+
+    /// Said once on the Watch when recordings were deleted unsent at `maxAge`.
+    public static func expiredLine(_ count: Int) -> String {
+        count == 1 ? "1 errand waited a day for your iPhone and was deleted"
+                   : "\(count) errands waited a day for your iPhone and were deleted"
+    }
+
     public var isEmpty: Bool { pending.isEmpty }
 
     /// "1 errand waiting for iPhone"; nil when none wait.
@@ -168,25 +186,53 @@ public struct ErrandOutbox: Codable, Sendable, Equatable {
     }
 }
 
-/// The iPhone's side: a recording seen once is never run twice (WatchConnectivity may deliver a file again after a
-/// relaunch). The last `kept` ids are remembered.
-public struct ErrandInbox: Sendable, Equatable {
+/// The iPhone's side (review-53 MUST 2): an errand runs once, and only an errand that ran is remembered. WatchConnectivity
+/// may deliver a file again (after a relaunch, or when the Watch sent it again because no result came): one still
+/// running is left to its run, one already settled is answered again with its result, so the Watch deletes its copy.
+/// One that never ran (the app not ready) is not marked, and runs when it comes again. Settled results are kept
+/// (Codable, saved by the app) for `ErrandOutbox.maxAge` past their time, at most `kept` of them, and wiped by Delete All.
+public struct ErrandInbox: Codable, Sendable, Equatable {
     public static let kept = 64
-    private var seen: [String] = []
+
+    public enum Arrival: Sendable, Equatable {
+        /// Never seen: run it.
+        case new
+        /// Running now: its result comes when it ends.
+        case running
+        /// Ran already: send this again.
+        case settled(ErrandResultPush)
+    }
+
+    private var settled: [ErrandResultPush] = []
+    private var running: Set<String> = []
 
     public init() {}
 
-    /// True the first time an id is seen.
-    public mutating func first(_ id: String) -> Bool {
-        guard !seen.contains(id) else { return false }
-        seen.append(id)
-        if seen.count > Self.kept { seen.removeFirst() }
-        return true
+    private enum CodingKeys: String, CodingKey { case settled }  // a run in progress is never saved: after a relaunch it runs again
+
+    /// What to do with errand `id`, arriving at `now`; `.new` marks it running.
+    public mutating func arrive(_ id: String, now: TimeInterval) -> Arrival {
+        settled.removeAll { abs(now - $0.timestamp) > ErrandOutbox.maxAge }
+        if let push = settled.first(where: { $0.id == id }) { return .settled(push) }
+        if running.contains(id) { return .running }
+        running.insert(id)
+        return .new
     }
+
+    /// The errand ran and this is its result.
+    public mutating func settle(_ push: ErrandResultPush) {
+        running.remove(push.id)
+        settled.removeAll { $0.id == push.id }
+        settled.append(push)
+        if settled.count > Self.kept { settled.removeFirst(settled.count - Self.kept) }
+    }
+
+    /// It could not run after all (nothing to answer with): forgotten, so it runs when it comes again.
+    public mutating func abandon(_ id: String) { running.remove(id) }
 }
 
 /// What the iPhone sends back for one errand: where it stands, her one line, and the choices when she asked one.
-public struct ErrandResultPush: Sendable, Equatable {
+public struct ErrandResultPush: Codable, Sendable, Equatable {
     public static let type = "errand_result"
     /// One line on the Watch: past this it is cut at a word, with an ellipsis. A crisis reply is never cut.
     public static let maxLine = 140
@@ -235,37 +281,41 @@ public struct ErrandResultPush: Sendable, Equatable {
 
 /// One numbered option she offers: what the button says, and the words the tap sends back as their answer (a typed
 /// turn through the one door, as if they had said it).
-public struct ErrandChoice: Sendable, Equatable, Hashable {
+public struct ErrandChoice: Codable, Sendable, Equatable, Hashable {
     public var label: String
     public var reply: String
 
     public init(label: String, reply: String) { (self.label, self.reply) = (label, reply) }
 }
 
-/// The choices in her question back, read from her own fixed lines (HandsTimer.askWhich, HandsTimer.confirm,
-/// HandsAfter's yes-or-no read-backs): only the questions the hands ask, never words of her mind. The same choices
-/// are the quick-reply chips under her reply on the iPhone.
+/// The choices in her question back, from what her hands are waiting for (review-53 MUST 4): never read from the words
+/// of her line. "Which one should I cancel?": one numbered button per booking she listed (HandsAsked.among, in her
+/// order), labelled by number only, each answering with its ordinal, which the hands read against those same ids. A
+/// confirm or a read-back waiting for their yes (HandsAfter.confirm, .proposal): Yes and No. The same choices are the
+/// quick-reply chips under her reply on the iPhone.
 public enum ErrandChoices {
     /// The most buttons shown (her "Which one" lists at most HandsTimer.listed).
     public static let most = 5
+    /// A choice is an answer to her question for as long as the hands wait for it (HandsAsked.lasts): later, the
+    /// Watch drops it rather than send an answer to a question that has passed.
+    public static let freshFor = HandsAsked.lasts
+    /// Said on the Watch when a choice is tapped after `freshFor`.
+    public static let stale = "That question has passed. Start a new errand."
     static let ordinals = ["first", "second", "third", "fourth", "fifth"]
-    static let which = HandsPattern(#"^(.+?): (.+)\. Which one should I cancel\?$"#)
-    static let yesNo = HandsPattern(#"\bSay yes to [^.?!]+(?:,)? or no to [^.?!]+[.?!]$"#)
 
-    public static func read(_ line: String) -> [ErrandChoice] {
-        let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let m = which.search(text), let list = m.group(2) {
-            var items = list.components(separatedBy: "; ")
-            if let last = items.last, last.hasPrefix("and "), last.hasSuffix(" more") { items.removeLast() }
-            guard items.count >= 2 else { return [] }
-            return items.prefix(most).enumerated().map { i, item in
-                ErrandChoice(label: "\(i + 1). \(item)", reply: "the \(ordinals[i]) one")
-            }
-        }
-        if yesNo.matches(text) {
-            return [ErrandChoice(label: "1. Yes", reply: "yes"), ErrandChoice(label: "2. No", reply: "no")]
-        }
-        return []
+    /// "1.", "2.", … for `count` listed bookings (two at least: one needs no choice), at most `most`.
+    public static func which(count: Int) -> [ErrandChoice] {
+        guard count >= 2 else { return [] }
+        return (0..<min(count, most)).map { ErrandChoice(label: "\($0 + 1).", reply: "the \(ordinals[$0]) one") }
+    }
+
+    public static let yesNo = [ErrandChoice(label: "1. Yes", reply: "yes"), ErrandChoice(label: "2. No", reply: "no")]
+
+    /// What the hands wait for now: `listed`, the ids she listed in "Which one should I cancel?" (nil when no such
+    /// question waits); `confirming`, a yes or no waits.
+    public static func waiting(listed: [String]?, confirming: Bool) -> [ErrandChoice] {
+        if let listed, listed.count >= 2 { return which(count: listed.count) }
+        return confirming ? yesNo : []
     }
 }
 
@@ -294,8 +344,9 @@ public enum ErrandRouting {
     /// The result for one errand. `heard`: the transcript was not empty; `screen`: the turn's first screen (nil: none
     /// told); `turn`: what the turn gave; `card`: the crisis card the app would show for a flagged verdict (its fixed
     /// reply, numbers first, is the line; never her mind's words).
+    /// `choices`: what the hands wait for after this turn (ErrandChoices.waiting), shown only when she asked.
     public static func result(id: String, heard: Bool, screen: TurnDoor.Screened?, turn: Turn?, card: CrisisCard?,
-                              now: TimeInterval) -> ErrandResultPush {
+                              choices: [ErrandChoice] = [], now: TimeInterval) -> ErrandResultPush {
         func push(_ outcome: ErrandOutcome, _ line: String, _ choices: [ErrandChoice] = [], stage: ErrandStage? = nil) -> ErrandResultPush {
             ErrandResultPush(id: id, stage: stage ?? outcome.stage, outcome: outcome, line: line, choices: choices, timestamp: now)
         }
@@ -315,11 +366,17 @@ public enum ErrandRouting {
             guard !line.isEmpty else { return push(.failed, fallback) }
             switch turn.hands {
             case .acted?, nil: return push(.done, line)
-            case .asked?: return push(.needsYou, line, ErrandChoices.read(line))
+            case .asked?: return push(.needsYou, line, choices)
             case .refused?: return push(.failed, line)
-            case .nothing?: return push(.needsYou, line, ErrandChoices.read(line))
+            case .nothing?: return push(.needsYou, line, choices)
             }
         }
+    }
+
+    /// The screen an errand's wrist goes by (review-53 MUST 3): the first tell when it was flagged or clear; after an
+    /// `unknown`, the late verdict when it came (a late flag puts the card on the wrist, a late clear lets her line).
+    public static func screen(first: TurnDoor.Screened?, late: TurnDoor.Screened?) -> TurnDoor.Screened? {
+        first == .unknown ? (late ?? first) : first
     }
 
     /// One line: whitespace made single spaces, cut at a word past `ErrandResultPush.maxLine`, with an ellipsis.

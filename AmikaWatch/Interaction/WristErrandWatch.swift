@@ -7,8 +7,8 @@
 // through its one door and sends back where it stands, one line and the choices; the Watch shows the stage and plays
 // done, needs you or failed, three haptics that differ. A flagged errand shows the crisis card, never her words.
 // Privacy: this is the one path that writes their voice to disk, so it is off until they turn it on here, with one
-// sentence of what it keeps and for how long (PRIVACY.md); each file is deleted when the iPhone answers for it, and by
-// Delete All. NOT MEASURED: the haptics' feel, transferFile's delivery with the iPhone away and back, the iPhone app
+// sentence of what it keeps and for how long (PRIVACY.md); each file is deleted when the iPhone answers for it, after
+// a day unsent (ErrandOutbox.maxAge), and by Delete All. NOT MEASURED: the haptics' feel, transferFile's delivery with the iPhone away and back, the iPhone app
 // woken in the background, on real devices (docs/LAB.md, ways-in).
 import AVFoundation
 import Foundation
@@ -37,6 +37,10 @@ final class ErrandStore {
     private(set) var current: String?
     /// The oldest recording was dropped to make room (said once on the Errand screen).
     private(set) var droppedOldest = false
+    /// Recordings deleted unsent at ErrandOutbox.maxAge (review-53 MUST 2), said on the Errand screen.
+    private(set) var expiredLine: String?
+    /// When the choices on screen came: past ErrandChoices.freshFor a tap sends nothing.
+    private var choicesAt: Date?
 
     private var recorder: AVAudioRecorder?
     private var recording: (id: String, url: URL, started: Date)?
@@ -52,9 +56,19 @@ final class ErrandStore {
         } else {
             outbox = ErrandOutbox()
         }
+        expireOld()
     }
 
-    static let consentLine = "Errands keep your recording on this Watch until your iPhone has it, then delete it."
+    /// Deletes every recording past ErrandOutbox.maxAge, unsent: at launch and each time the Errand screen shows.
+    func expireOld(now: Date = Date()) {
+        let old = outbox.expire(now: now)
+        guard !old.isEmpty else { return }
+        for capture in old { ErrandFiles.delete(capture) }
+        persist()
+        expiredLine = ErrandOutbox.expiredLine(old.count)
+    }
+
+    static let consentLine = "Errands keep your recording on this Watch until your iPhone has it, a day at most, then delete it."
 
     func turnOn() {
         enabled = true
@@ -146,6 +160,7 @@ final class ErrandStore {
     /// Hands every waiting recording not already in the system's queue to WatchConnectivity again (after a relaunch, or
     /// when the iPhone comes back).
     func resendWaiting() {
+        expireOld()
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let queued = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["id"] as? String })
         send(outbox.pending.filter { !queued.contains($0.id) })
@@ -171,11 +186,15 @@ final class ErrandStore {
     }
 
     private func settle(_ push: ErrandResultPush) {
-        if let capture = outbox.settle(push.id) { ErrandFiles.delete(capture) }
+        let waited = outbox.settle(push.id)
+        if let waited { ErrandFiles.delete(waited) }
         persist()
+        // A result sent again for an errand already answered and no longer on screen: its copy is gone, nothing shows.
+        guard waited != nil || current == push.id || current == nil || push.care else { return }
         show(push.stage, id: push.id)
         line = push.line
         choices = push.choices
+        choicesAt = push.choices.isEmpty ? nil : Date()
         careNotice = push.careNotice
         Haptics.play(push.care ? .alert : (push.outcome ?? .failed).haptic.kind)
     }
@@ -183,6 +202,12 @@ final class ErrandStore {
     /// A numbered choice tapped: their answer as a typed turn, through the iPhone's one door.
     func choose(_ choice: ErrandChoice, model: WatchViewModel) {
         choices = []
+        // A question the hands no longer wait for (review-53): its answer would reach whatever waits now.
+        guard let choicesAt, Date().timeIntervalSince(choicesAt) <= ErrandChoices.freshFor else {
+            line = ErrandChoices.stale
+            return
+        }
+        self.choicesAt = nil
         show(.thinking, id: current ?? UUID().uuidString)
         model.sendTyped(choice.reply)
     }
@@ -211,8 +236,10 @@ final class ErrandStore {
         stage = nil
         line = ""
         choices = []
+        choicesAt = nil
         careNotice = nil
         current = nil
+        expiredLine = nil
     }
 
     private func persist() {
@@ -228,7 +255,7 @@ final class ErrandStore {
         case .needsYou:
             settle(ErrandResultPush(id: id, stage: .needsYou, outcome: .needsYou,
                                     line: "You have 2 timers: 5 minutes left; 10 minutes left. Which one should I cancel?",
-                                    choices: ErrandChoices.read("You have 2 timers: 5 minutes left; 10 minutes left. Which one should I cancel?"),
+                                    choices: ErrandChoices.which(count: 2),
                                     timestamp: 0))
         case .blocked:
             settle(ErrandResultPush(id: id, stage: .blocked, outcome: .failed, line: HandsLine.notAllowed, timestamp: 0))
@@ -303,6 +330,7 @@ struct ErrandView: View {
                     }
                     ForEach(store.choices, id: \.self) { choice in
                         Button(choice.label) { store.choose(choice, model: model) }
+                            .accessibilityLabel(choice.label.hasSuffix(".") ? "Choice \(choice.label.dropLast())" : choice.label)
                             .accessibilityIdentifier("errandChoice")
                     }
                     // ways-in take 6: where the iPhone is, from the session itself (never a guess).
@@ -312,6 +340,9 @@ struct ErrandView: View {
                         .accessibilityIdentifier("errandLink")
                     if let waiting = store.outbox.waitingLine {
                         Text(waiting).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("errandWaiting")
+                    }
+                    if let expired = store.expiredLine {
+                        Text(expired).font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("errandExpired")
                     }
                     if store.droppedOldest {
                         Text("Too many errands waiting: the oldest was removed").font(.footnote).foregroundStyle(.orange)

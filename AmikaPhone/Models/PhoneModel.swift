@@ -115,6 +115,9 @@ final class PhoneModel {
     @ObservationIgnored private var door: DoorTurn?
     /// Door callers waiting, in the order they came (round 32-9): the first goes when nothing is busy.
     @ObservationIgnored private var doorWaiters: [String] = []
+    /// review-53 MUST 3: a door caller's ear for its turn's late verdict (the screen told `unknown` first, then ended),
+    /// by turn id; told once, then gone (and gone TurnDoor.lateWait after the turn ends, if none came).
+    @ObservationIgnored private var lateTells: [String: @MainActor (TurnDoor.Screened) -> Void] = [:]
     /// Watch turns under way (round 32-4), by id: the door waits for them as for the iPhone's own. Every exit of a
     /// Watch turn ends its hold (a `defer`); Delete All clears them; a hold past TurnDoor.Holds.limit is not waited on.
     @ObservationIgnored private var watchTurns = TurnDoor.Holds()
@@ -1301,6 +1304,7 @@ extension PhoneModel {
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhoneWristErrands.shared.wipe()  // ways-in: an errand recording that arrived from the Watch and waits here
+        await ReminderIndex.wipe()  // review-53 MUST 5: Spotlight's copy of her reminders
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
@@ -1652,10 +1656,20 @@ extension PhoneModel {
     /// begun, the turn runs to its end on its own task, whatever its caller does.
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
+    /// `onLate`: the verdict that ends a screen first told `unknown` (review-53 MUST 3: an errand's wrist must get a
+    /// late flag's card), told at most once, up to TurnDoor.lateWait after the turn.
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
-              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
+              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in },
+              onLate: (@MainActor (TurnDoor.Screened) -> Void)? = nil) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
         let id = UUID().uuidString
+        if let onLate {
+            lateTells[id] = onLate
+            Task { @MainActor [weak self] in  // never kept past the turn's longest late wait
+                try? await Task.sleep(for: .seconds(TurnDoor.queueWait + TurnDoor.lateWait + 60))
+                self?.lateTells[id] = nil
+            }
+        }
         connectivity.began(id)  // 39-1: fenced from its entry: a Delete All while it waits its place drops it
         // 38-1: crisis words are read before the queue, whatever the source: a flag gives the card now (the caller's
         // first tell; an intent says the fixed crisis reply), though a turn ahead keeps this one waiting past
@@ -1740,6 +1754,7 @@ extension PhoneModel {
     private func deliver(_ id: String, _ told: TurnDoor.Reports.Tell) {
         if case .flagged = told.result { PhoneNeedsYou.shared.flagged(id) }  // needs-you: the quiet hour after a flag
         if told.first, door?.id == id { door?.screened(told.result) }
+        if !told.first, let late = lateTells.removeValue(forKey: id) { late(told.result) }
         onScreened?(id, told.source, told.result)
     }
 

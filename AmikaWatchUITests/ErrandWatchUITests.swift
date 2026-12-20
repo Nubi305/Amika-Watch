@@ -41,7 +41,8 @@ final class ErrandWatchUITests: XCTestCase {
         print("MEASURE ways-in errand link=\(link.label)")
         XCTAssertNotEqual(link.label, "iPhone reachable")
         XCTAssertEqual(choices.count, 2)
-        XCTAssertTrue(choices.element(boundBy: 0).label.hasPrefix("1. "), choices.element(boundBy: 0).label)
+        // Numbered from the bookings the hands listed, never from her line's words (review-53 MUST 4).
+        XCTAssertEqual(choices.element(boundBy: 0).label, "Choice 1")
         screenshot(app, "errand-needs-you")
     }
 

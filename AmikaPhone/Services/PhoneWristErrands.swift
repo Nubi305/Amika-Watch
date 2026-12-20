@@ -4,8 +4,10 @@
 // recording goes through the one door as a turn of the Watch's (`turn(text:pcm:source:)`: transcribed on this iPhone,
 // the crisis screen first, then her hands under AGENT.md's switches, then her mind), and the Watch gets back where it
 // stands: thinking when it starts, then done, needs you or blocked, with one line and her choices (AmikaCore
-// ErrandRouting). A flagged errand gets the fixed crisis reply and its own card, never her words. Seen once only
-// (ErrandInbox). NOT MEASURED: a background wake long enough to transcribe and answer, on a real iPhone (docs/LAB.md).
+// ErrandRouting). A flagged errand gets the fixed crisis reply and its own card, never her words. Run once only, and
+// a resend gets the same result again (ErrandInbox, review-53 MUST 2); a screen first told `unknown` is waited for
+// until its late verdict, so a late flag still puts the card on the wrist (MUST 3); her choices are the bookings her
+// hands listed, never words split from her line (MUST 4). NOT MEASURED: a background wake long enough to transcribe and answer, on a real iPhone (docs/LAB.md).
 import Foundation
 import UIKit
 import AmikaCore
@@ -13,7 +15,13 @@ import AmikaCore
 @MainActor
 final class PhoneWristErrands {
     static let shared = PhoneWristErrands()
-    private var inbox = ErrandInbox()
+    private static let inboxKey = "amika.errands.inbox"
+    /// The errands run and their results (no audio, no transcript: her one line and the stage), in UserDefaults, which
+    /// Delete All empties; a run in progress is never saved (ErrandInbox).
+    private var inbox: ErrandInbox = UserDefaults.standard.data(forKey: PhoneWristErrands.inboxKey)
+        .flatMap { try? JSONDecoder().decode(ErrandInbox.self, from: $0) } ?? ErrandInbox() {
+        didSet { if let data = try? JSONEncoder().encode(inbox) { UserDefaults.standard.set(data, forKey: Self.inboxKey) } }
+    }
 
     /// The folder a delivered recording is moved to before the delegate returns (Caches: never backed up).
     nonisolated static var folder: URL {
@@ -39,10 +47,16 @@ final class PhoneWristErrands {
     func run(_ capture: ErrandCapture, file: URL) async {
         let bytes = try? Data(contentsOf: file)
         try? FileManager.default.removeItem(at: file)  // their voice is in memory only from here
-        guard inbox.first(capture.id) else { return }
-        guard let model = PhoneIntentDoor.model else { return }  // not started yet: the Watch sends it again later
-        model.errandBegan(capture.id)
+        guard let model = PhoneIntentDoor.model else { return }  // not started yet: nothing marked, the Watch sends it again
         let now = { Date().timeIntervalSince1970 }
+        switch inbox.arrive(capture.id, now: now()) {
+        case .running: return  // a resend while it runs: its result goes when it ends
+        case .settled(let push):  // ran already: the same result again, so the Watch deletes its copy
+            model.errandToWatch(push)
+            return
+        case .new: break
+        }
+        model.errandBegan(capture.id)
         model.errandToWatch(ErrandResultPush(id: capture.id, stage: .thinking, line: "", timestamp: now()))
         var reader = WavStreamReader(sampleRate: Int(capture.sampleRate))
         let pcm = bytes.flatMap { try? reader.feed($0) } ?? Data()
@@ -50,13 +64,18 @@ final class PhoneWristErrands {
         let task = UIApplication.shared.beginBackgroundTask(withName: "amika.errand")
         defer { if task != .invalid { UIApplication.shared.endBackgroundTask(task) } }
         let first = FirstScreen()
-        let done = pcm.isEmpty ? nil : await model.turn(text: nil, pcm: pcm, source: .watch) { first.told($0) }
-        let screen = first.screen
+        let done = pcm.isEmpty ? nil : await model.turn(text: nil, pcm: pcm, source: .watch, onScreened: { first.told($0) },
+                                                         onLate: { first.late($0) })
+        // What the hands wait for after this turn, read before anything else can run (never from her line's words).
+        let choices = ErrandChoices.waiting(listed: PhoneHands.shared.slot.asked?.among,
+                                            confirming: PhoneHands.shared.after.confirm != nil || PhoneHands.shared.after.proposal != nil)
+        let screen = await first.settled(within: TurnDoor.lateWait)
         let turn = done.map { ErrandRouting.Turn(line: $0.line.text, kind: $0.kind, hands: $0.hands) }
         var card: CrisisCard?
         if case .flagged(let care) = screen { card = CrisisCard.forReply(care, settings: model.settings) }
         let push = ErrandRouting.result(id: capture.id, heard: done != nil || screen != nil, screen: screen, turn: turn,
-                                        card: card, now: now())
+                                        card: card, choices: choices, now: now())
+        inbox.settle(push)
         model.errandToWatch(push)
         ReminderIndex.refresh()  // a reminder it set is in Spotlight's copy too
     }
@@ -65,12 +84,25 @@ final class PhoneWristErrands {
     func wipe() {
         try? FileManager.default.removeItem(at: Self.folder)
         inbox = ErrandInbox()
+        UserDefaults.standard.removeObject(forKey: Self.inboxKey)
     }
 }
 
-/// The errand turn's first screen, as the door tells it (later tells change nothing on the wrist).
+/// The errand turn's screen, as the door tells it: its first tell, and after an `unknown` its late one (review-53
+/// MUST 3: a flag that comes late still reaches the wrist as the card).
 @MainActor
 private final class FirstScreen {
     private(set) var screen: TurnDoor.Screened?
+    private var lateTold: TurnDoor.Screened?
     func told(_ result: TurnDoor.Screened) { if screen == nil { screen = result } }
+    func late(_ result: TurnDoor.Screened) { if lateTold == nil { lateTold = result } }
+
+    /// The screen the wrist goes by: the first tell when it was flagged or clear; after an `unknown`, the late verdict,
+    /// polled for until it comes or `seconds` pass (then still `unknown`: the wrist says the words are in Chat).
+    func settled(within seconds: TimeInterval) async -> TurnDoor.Screened? {
+        guard screen == .unknown else { return screen }
+        let clock = ContinuousClock(), deadline = clock.now + .seconds(seconds)
+        while lateTold == nil, clock.now < deadline { try? await Task.sleep(for: .milliseconds(200)) }
+        return ErrandRouting.screen(first: screen, late: lateTold)
+    }
 }

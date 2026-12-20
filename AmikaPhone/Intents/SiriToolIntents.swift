@@ -163,23 +163,41 @@ struct ReminderQuery: EntityQuery {
 }
 
 /// Spotlight's copy of her reminders, made again from the ledger: on launch, when the app comes to the front and after
-/// a reminder intent. Delete All empties the ledger, and the next refresh removes them all.
+/// a reminder intent. Review-53 MUST 5: the first refresh of each launch empties the app's whole index first (what an
+/// earlier run indexed is not in this run's memory), and Delete All empties it (`wipe`), so nothing is left behind.
+/// The app indexes nothing else. The changes run one after another, in the order asked.
 @MainActor
 enum ReminderIndex {
     private static var indexed: Set<String> = []
+    private static var clearedThisLaunch = false
+    private static var last: Task<Void, Never>?
 
     static func refresh() {
         let now = ReminderEntity.upcoming
         let gone = indexed.subtracting(now.map(\.id))
+        let clearFirst = !clearedThisLaunch
+        clearedThisLaunch = true
         indexed = Set(now.map(\.id))
-        Task {
+        chain {
             let index = CSSearchableIndex.default()
-            do {
-                if !gone.isEmpty { try await index.deleteAppEntities(identifiedBy: Array(gone), ofType: ReminderEntity.self) }
-                if !now.isEmpty { try await index.indexAppEntities(now) }
-            } catch {
-                AmikaLog.app.info("reminder index: not updated")
-            }
+            if clearFirst { try await index.deleteAllSearchableItems() }
+            else if !gone.isEmpty { try await index.deleteAppEntities(identifiedBy: Array(gone), ofType: ReminderEntity.self) }
+            if !now.isEmpty { try await index.indexAppEntities(now) }
+        }
+    }
+
+    /// Delete All: every reminder of hers out of Spotlight. Awaited, after whatever change was asked before it.
+    static func wipe() async {
+        indexed = []
+        chain { try await CSSearchableIndex.default().deleteAllSearchableItems() }
+        await last?.value
+    }
+
+    private static func chain(_ work: @escaping @MainActor () async throws -> Void) {
+        let before = last
+        last = Task { @MainActor in
+            await before?.value
+            do { try await work() } catch { AmikaLog.app.info("reminder index: not updated") }
         }
     }
 }
