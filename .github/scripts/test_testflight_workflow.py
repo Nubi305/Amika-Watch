@@ -70,7 +70,8 @@ def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
 def test_the_crash_reader_removes_the_key_and_uploads_nothing():
     job = load()["jobs"]["crashes"]
     text = yaml.safe_dump(job)
-    assert "upload-artifact" not in text and "asc_crashes.py" in text
+    assert "upload-artifact" not in text and "crash_watch.py" in text and "--issues dry-run" in text
+    assert job["permissions"] == {"contents": "read", "actions": "read", "issues": "read"}
     last = job["steps"][-1]
     assert last["if"] == "always()" and last["run"].strip() == 'rm -f "$RUNNER_TEMP/AuthKey.p8"'
     assert "crashes" in load()["on"]["workflow_dispatch"]["inputs"]["mode"]["options"]

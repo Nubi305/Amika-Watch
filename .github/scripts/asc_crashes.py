@@ -28,6 +28,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass, field
 
 import crash_reports
 
@@ -68,105 +69,162 @@ def _is_app_image(path: str, name: str, app: str) -> bool:
     return bool(path) and (".app/" in path) and not path.startswith(("/System/", "/usr/"))
 
 
-def _ips_lines(header: dict, body: dict, frames: int) -> list[str]:
-    images = body.get("usedImages") or []
+@dataclass
+class Frame:
+    index: int
+    image: str
+    symbol: str            # as the log has it: a name (+ offset, file:line) or "0x<load> + <offset>"
+    address: int | None    # the frame's address in the process, when the log gives it
+    own: bool = False      # in one of the app's own images
+
+
+@dataclass
+class Image:
+    name: str
+    uuid: str              # lower-case hex, no dashes ("" when unknown); used to match a dSYM, never printed
+    load: int | None
+    own: bool
+
+
+@dataclass
+class Crash:
+    exception: str = "?"
+    codes: str = "?"
+    signal: str = ""
+    subtype: str = ""
+    reasons: list[str] = field(default_factory=list)
+    info: list[str] = field(default_factory=list)
+    os_line: str = ""
+    label: str = "no crashed thread named"
+    frames: list[Frame] = field(default_factory=list)
+    images: dict[str, Image] = field(default_factory=dict)
+    form: str = "ips"
+
+
+def _uuid(value: str) -> str:
+    return re.sub(r"[^0-9a-f]", "", (value or "").lower())
+
+
+def _parse_ips(header: dict, body: dict) -> Crash:
+    used = body.get("usedImages") or []
     app = header.get("app_name") or body.get("procName") or ""
     exception = body.get("exception") or {}
     termination = body.get("termination") or {}
-    lines = [f"exception={exception.get('type', '?')} signal={exception.get('signal', '?')} "
-             f"codes={exception.get('codes', '?')}" + (f" subtype={exception['subtype']}" if exception.get("subtype") else "")]
+    crash = Crash(form="ips", exception=str(exception.get("type", "?")), codes=str(exception.get("codes", "?")),
+                  signal=str(exception.get("signal", "?")), subtype=str(exception.get("subtype") or ""))
+    crash.os_line = str(header.get("os_version") or (body.get("osVersion") or {}).get("train") or "")
     if termination:
         reasons = " | ".join(str(r) for r in termination.get("reasons") or [])
-        lines.append(f"termination namespace={termination.get('namespace', '?')} code={termination.get('code', '?')} "
-                     f"{termination.get('indicator', '')} {reasons}"[:400])
+        crash.reasons.append(f"termination namespace={termination.get('namespace', '?')} code={termination.get('code', '?')} "
+                             f"{termination.get('indicator', '')} {reasons}"[:400])
     info = body.get("asi")
     if isinstance(info, dict):
         for owner, words in info.items():
             for word in words if isinstance(words, list) else [words]:
-                lines.append(f"info {owner}: {str(word)[:300]}")
+                crash.info.append(f"info {owner}: {str(word)[:300]}")
+    images: list[Image] = []
+    for u in used:
+        name = str(u.get("name") or "?")
+        base = u.get("base")
+        images.append(Image(name, _uuid(str(u.get("uuid") or "")), base if isinstance(base, int) else None,
+                            _is_app_image(str(u.get("path", "")), name, app)))
+    crash.images = {i.name: i for i in images if i.name != "?"}
     threads = body.get("threads") or []
     faulting = body.get("faultingThread")
     backtrace = body.get("lastExceptionBacktrace")
     if isinstance(backtrace, list) and backtrace:
-        stack, label = backtrace, "exception backtrace"
+        stack, crash.label = backtrace, "exception backtrace"
     elif isinstance(faulting, int) and 0 <= faulting < len(threads):
-        stack, label = threads[faulting].get("frames") or [], f"thread {faulting} crashed"
+        stack, crash.label = threads[faulting].get("frames") or [], f"thread {faulting} crashed"
         if threads[faulting].get("queue"):
-            label += f" (queue {threads[faulting]['queue']})"
+            crash.label += f" (queue {threads[faulting]['queue']})"
     else:
-        stack, label = [], "no crashed thread named"
-    numbered = [(i, f) for i, f in enumerate(stack)]
-
-    def is_app(frame: dict) -> bool:
-        index = frame.get("imageIndex")
-        image = images[index] if isinstance(index, int) and 0 <= index < len(images) else {}
-        return _is_app_image(str(image.get("path", "")), str(image.get("name", "")), app)
-
-    own = [(i, f) for i, f in numbered if is_app(f)]
-    lines.append(f"app frames ({label}):" if own else f"app frames ({label}): none")
-    lines += [f"  {i} {crash_reports.frame_line(f, images)}" for i, f in own[:frames]]
-    lines.append(f"{label}:")
-    lines += [f"  {i} {crash_reports.frame_line(f, images)}" for i, f in numbered[:frames]]
-    return lines
+        stack = []
+    for i, f in enumerate(stack):
+        index = f.get("imageIndex")
+        image = images[index] if isinstance(index, int) and 0 <= index < len(images) else Image("?", "", None, False)
+        offset = f.get("imageOffset")
+        address = image.load + offset if image.load is not None and isinstance(offset, int) else None
+        symbol = f.get("symbol") or f"+{offset if offset is not None else '?'}"
+        crash.frames.append(Frame(i, image.name, symbol, address, image.own))
+    return crash
 
 
-_FRAME = re.compile(r"^(\d+)\s+(\S+)\s+0x[0-9a-fA-F]+\s+(.*)$")
+_FRAME = re.compile(r"^(\d+)\s+(\S+)\s+(0x[0-9a-fA-F]+)\s+(.*)$")
+_IMAGE = re.compile(r"^\s*(0x[0-9a-fA-F]+)\s*-\s*(0x[0-9a-fA-F]+)\s+\+?(\S+)\s+\S+\s+<([0-9a-fA-F-]+)>\s*(.*)$")
 
 
-def _text_lines(text: str, frames: int) -> list[str]:
+def _parse_text(text: str) -> Crash:
     """The older text form: 'Exception Type:' lines, 'Thread N Crashed:' and its frames, 'Binary Images:'."""
     fields: dict[str, str] = {}
     for line in text.splitlines():
         key, sep, value = line.partition(":")
         if sep and key.strip() in ("Process", "Exception Type", "Exception Codes", "Exception Subtype",
                                    "Termination Reason", "Termination Description", "Triggered by Thread",
-                                   "Crashed Thread", "Exception Reason", "Application Specific Information"):
+                                   "Crashed Thread", "Exception Reason", "OS Version"):
             fields.setdefault(key.strip(), value.strip())
     app = fields.get("Process", "").split("[")[0].strip()
-    app_images = {app} if app else set()
-    lines_all = text.splitlines()
-    if "Binary Images:" in text:
-        for line in lines_all[lines_all.index(next(l for l in lines_all if l.startswith("Binary Images:"))) + 1:]:
-            parts = line.split()
-            path = parts[-1] if parts else ""
-            name = parts[3].lstrip("+") if len(parts) > 3 else ""
-            if name and _is_app_image(path, name, app):
-                app_images.add(name)
-    lines = [f"exception={fields.get('Exception Type', '?')} codes={fields.get('Exception Codes', '?')}"
-             + (f" subtype={fields['Exception Subtype']}" if fields.get("Exception Subtype") else "")]
+    crash = Crash(form="text", exception=fields.get("Exception Type", "?"), codes=fields.get("Exception Codes", "?"),
+                  subtype=fields.get("Exception Subtype", ""), os_line=fields.get("OS Version", ""))
     for key in ("Termination Reason", "Termination Description", "Exception Reason"):
         if fields.get(key):
-            lines.append(f"{key.lower()}: {fields[key][:400]}")
-    stack: list[tuple[int, str, str]] = []
+            crash.reasons.append(f"{key.lower()}: {fields[key][:400]}")
+    lines_all = text.splitlines()
+    start = next((i for i, l in enumerate(lines_all) if l.startswith("Binary Images:")), None)
+    if start is not None:
+        for line in lines_all[start + 1:]:
+            match = _IMAGE.match(line)
+            if not match:
+                continue
+            name = match.group(3)
+            crash.images.setdefault(name, Image(name, _uuid(match.group(4)), int(match.group(1), 16),
+                                                _is_app_image(match.group(5), name, app)))
     crashed = next((i for i, l in enumerate(lines_all) if re.match(r"^(Thread \d+ Crashed|Last Exception Backtrace)", l)), None)
-    label = lines_all[crashed].rstrip(":") if crashed is not None else "no crashed thread named"
     if crashed is not None:
+        crash.label = lines_all[crashed].rstrip(":")
         for line in lines_all[crashed + 1:]:
             match = _FRAME.match(line.strip())
             if not match:
                 break
-            stack.append((int(match.group(1)), match.group(2), match.group(3)))
-    own = [s for s in stack if s[1] in app_images or _is_app_image("", s[1], app)]
-    lines.append(f"app frames ({label}):" if own else f"app frames ({label}): none")
-    lines += [f"  {i} {image} {symbol}" for i, image, symbol in own[:frames]]
-    lines.append(f"{label}:")
-    lines += [f"  {i} {image} {symbol}" for i, image, symbol in stack[:frames]]
-    return lines
+            name = match.group(2)
+            image = crash.images.get(name)
+            own = image.own if image else _is_app_image("", name, app)
+            crash.frames.append(Frame(int(match.group(1)), name, match.group(4), int(match.group(3), 16), own))
+    return crash
+
+
+def parse_crash(log_text: str) -> Crash | None:
+    """The crash log as data, or None when it is empty."""
+    if not log_text or not log_text.strip():
+        return None
+    header, body = crash_reports.parse_ips(log_text)
+    return _parse_ips(header, body) if body else _parse_text(log_text)
+
+
+def render(crash: Crash, frames: int = 25) -> list[str]:
+    """The lines to print for one crash, scrubbed; never the log's identifying fields."""
+    lines = []
+    if crash.form == "ips":
+        if crash.os_line:
+            lines.append(f"log os={crash.os_line}")
+        lines.append(f"exception={crash.exception} signal={crash.signal} codes={crash.codes}"
+                     + (f" subtype={crash.subtype}" if crash.subtype else ""))
+    else:
+        lines.append(f"exception={crash.exception} codes={crash.codes}" + (f" subtype={crash.subtype}" if crash.subtype else ""))
+    lines += crash.reasons + crash.info
+    own = [f for f in crash.frames if f.own]
+    lines.append(f"app frames ({crash.label}):" if own else f"app frames ({crash.label}): none")
+    lines += [f"  {f.index} {f.image} {f.symbol}" for f in own[:frames]]
+    lines.append(f"{crash.label}:")
+    lines += [f"  {f.index} {f.image} {f.symbol}" for f in crash.frames[:frames]]
+    return [scrub(line) for line in lines]
 
 
 def crash_lines(log_text: str, frames: int = 25) -> list[str]:
-    """The lines to print for one crash log, scrubbed; never the log's identifying fields."""
-    if not log_text or not log_text.strip():
+    crash = parse_crash(log_text)
+    if crash is None:
         return ["crash log empty (App Store Connect may still be symbolicating it)"]
-    header, body = crash_reports.parse_ips(log_text)
-    if body:
-        lines = _ips_lines(header, body, frames)
-        os_version = (header.get("os_version") or (body.get("osVersion") or {}).get("train") or "")
-        if os_version:
-            lines.insert(0, f"log os={os_version}")
-    else:
-        lines = _text_lines(log_text, frames)
-    return [scrub(line) for line in lines]
+    return render(crash, frames)
 
 
 # ---- the API ------------------------------------------------------------------------------------------------------

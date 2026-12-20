@@ -44,7 +44,7 @@ on:
         options: ["off", "on"]
         default: "off"
       mode:
-        description: "upload: archive and upload a build (the normal run). testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py). crashes: build nothing; print the newest crashes testers shared from TestFlight (asc_crashes.py, docs/TESTFLIGHT_CRASHES.md)"
+        description: "upload: archive and upload a build (the normal run). testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py). crashes: build nothing; print the newest crashes testers shared from TestFlight, symbolicated and grouped, and what crash-watch would write to issues (crash_watch.py --issues dry-run, docs/TESTFLIGHT_CRASHES.md)"
         required: false
         type: choice
         options: ["upload", "testers", "crashes"]
@@ -360,15 +360,20 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
 
-  # Mode "crashes": the crashes testers shared from TestFlight (docs/TESTFLIGHT_CRASHES.md). Linux, a minute; builds
-  # nothing. The log is public: asc_crashes.py prints the build, the time, the device model and OS version, the
-  # exception, the reason, the frames and the comment, never an e-mail address, a name, a device's name or an
-  # identifier, and the crash logs are never written to disk or uploaded.
+  # Mode "crashes": the crashes testers shared from TestFlight (docs/TESTFLIGHT_CRASHES.md), read, symbolicated and
+  # grouped as crash-watch.yml does, printing what crash-watch would write to the `crash` issues without writing
+  # (crash_watch.py --issues dry-run). Linux, a few minutes; builds nothing. The log is public: it prints the build, the
+  # time, the device family and OS version, the exception, the reason and the frames, and only whether the tester
+  # added a comment; never an e-mail address, a name, a device's name or an identifier. Nothing is uploaded.
   crashes:
     needs: gate
     if: needs.gate.outputs.ready == 'true' && inputs.mode == 'crashes'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      issues: read
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -388,15 +393,16 @@ jobs:
           fi
           openssl pkey -in "$RUNNER_TEMP/AuthKey.p8" -noout 2>/dev/null \
             || { echo "ASC_KEY_P8_BASE64 does not hold a private key: paste the whole .p8 file, from -----BEGIN to the end"; exit 1; }
-      - name: The crashes shared from TestFlight (TFCRASH- lines)
+      - name: The crashes shared from TestFlight (TFCRASH- lines; what crash-watch would write, nothing written)
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           NEWEST: ${{ inputs.crashes }}
         run: |
           set -o pipefail
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
           printf '%s' "$NEWEST" | grep -Eq '^[0-9]{1,3}$' || NEWEST=10
           cd .github/scripts
-          python3 asc_crashes.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" --newest "$NEWEST" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 crash_watch.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" --newest "$NEWEST" --issues dry-run | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remove the API key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
