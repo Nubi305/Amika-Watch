@@ -87,3 +87,9 @@ Five lanes: crash-hunt (F-crash-27800 fix, isolation lint, dSYM name clash, Rele
 Why: The user, 2026-12-20, after the TestFlight crash: 'make this an amazing anti crashing and if it crashes we need a way to
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27807 The second look is a buddy picker: all 11 original buddies
+Settings > Her look: Amika (default) or a buddy from a grid of 11 (cloud, seal, chick, axolotl, fox, jellyfish, dragon, snow, turtle, star bunny-cat, moon). Only her look changes; her name, voice, memory and personality stay. Buddies move procedurally (breath, bob, blink and talk pictures, moods from her state), calm in crisis and care. Art in ArtSource/buddies, shipped under 6 MB.
+Why: The user, 2026-12-20, shown 10 concepts: 'All of them all cute'.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
