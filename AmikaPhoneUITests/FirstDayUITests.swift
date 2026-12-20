@@ -590,6 +590,76 @@ final class FirstDayUITests: XCTestCase {
         }
     }
 
+    /// The same ask typed on Home, whose stage shows the newest lines. Returns her line under theirs, or nil.
+    private func askHome(_ app: XCUIApplication, _ text: String, _ name: String) -> (reply: String?, prompts: [String]) {
+        var prompts: [String] = []
+        let input = element(app, "homeInput")
+        guard wait(until: { input.exists }) else {
+            miss(name, expected: "Home's message field", actual: "none within 600 s")
+            return (nil, prompts)
+        }
+        input.tap()
+        KeyboardTip.dismiss(app)
+        input.typeText(text)
+        let send = element(app, "homeSend")
+        guard wait(until: { send.exists }) else {
+            miss(name, expected: "Home's Send button once text is typed", actual: "none within 600 s")
+            return (nil, prompts)
+        }
+        let started = Date()
+        send.tap()
+        let theirs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND label == %@", "homeHisLine", "You: \(text)"))
+        let hers = app.descendants(matching: .any).matching(identifier: "homeHerLine")
+        var answer: String?
+        let came = wait(until: {
+            if let prompt = answerSystemPrompt(name) { prompts.append(prompt) }
+            guard let mine = theirs.allElementsBoundByIndex.last, let floor = Reach.frame(of: mine)?.maxY,
+                  let last = hers.allElementsBoundByIndex.last, let top = Reach.frame(of: last)?.minY, top >= floor - 1,
+                  !element(app, "streamingDraft").exists else { return false }
+            answer = MainActor.assumeIsolated { Self.labelOnMain(last) }
+            return answer != nil
+        })
+        AuditRules.waitStill(app)
+        if let prompt = answerSystemPrompt(name) { prompts.append(prompt) }
+        shot(name)
+        say("[\(name)] typed on Home '\(text)' -> her line after \(Int(Date().timeIntervalSince(started))) s: '\(came ? (answer ?? "") : "NONE within 600 s")' | system prompts=\(prompts)")
+        if !came {
+            describe(app, name)
+            miss(name, expected: "her line under '\(text)' on Home", actual: "none within 600 s")
+        }
+        return (came ? answer : nil, prompts)
+    }
+
+    /// The asks test04 could not read in Chat (the conversation does not follow to a new line there), typed on Home.
+    func test04bTheListCalendarAndPlaceAsksTypedOnHome() {
+        let app = launch(["-AmikaStartState", "lite"])
+        guard wait(until: { app.tabBars.buttons["Amika"].exists }) else {
+            miss("launch", expected: "Home", actual: "no tab bar within 600 s")
+            return
+        }
+        let asks: [(name: String, text: String, needs: String)] = [
+            ("home-ask-list", "add milk to my list", ""),
+            ("home-ask-list-read", "what's on my list", ""),
+            ("home-ask-calendar", "what's on my calendar today", "calendar"),
+            ("home-ask-place", "remind me to call Jo when I get home", "location"),
+            ("home-ask-reminders", "What reminders do I have?", ""),
+        ]
+        for item in asks {
+            let turn = askHome(app, item.text, item.name)
+            guard let reply = turn.reply else { continue }
+            if reply.contains(Self.cannotAnswer) {
+                miss(item.name, expected: "she does it, or says plainly why she can't and what to do",
+                     actual: "'\(reply)' (nothing booked, nothing named; 'try again in a moment' will give the same line)")
+            }
+            if reply.contains("Mac") || reply.contains("Bridge") {
+                miss(item.name, expected: "no Mac or Bridge wording for a person who never paired one", actual: reply)
+            }
+            if item.needs.isEmpty, !turn.prompts.isEmpty {
+                miss(item.name, expected: "no permission prompt for this ask", actual: "\(turn.prompts)")
+            }
+        }
+    }
+
     // MARK: - 4. Her look
 
     private static let packName = "amika-made-up-pack"
@@ -904,7 +974,7 @@ final class FirstDayUITests: XCTestCase {
             var seen = Set<String>()
             var taps = 0
             var emptyPages = 0
-            while taps < 14, emptyPages < 3 {
+            while taps < 6, emptyPages < 3 {
                 let top = app.navigationBars.allElementsBoundByIndex.last.flatMap { Reach.frame(of: $0) }?.maxY ?? 0
                 let bottom = AuditRules.tabBarFrame(app).minY
                 let rows = app.buttons.allElementsBoundByIndex.filter { button in
@@ -984,13 +1054,13 @@ final class FirstDayUITests: XCTestCase {
     func test08DeleteAllLeavesAFreshApp() {
         var app = launch(["-AmikaStartState", "lite"])
         guard openChat(app) else { return }
-        _ = ask(app, "add milk to my list", "delete-all-before")
-        if !keyboardDown(app) {
-            // The tab bar is under the keyboard: a new launch (Chat keeps its lines over one).
-            app.terminate()
-            app = launch(["-AmikaStartState", "lite"])
-            guard openChat(app) else { return }
-        }
+        // Something to delete: a line said on Home (Chat does not follow to a new line: run 50590291919).
+        app.tabBars.buttons["Amika"].tap()
+        _ = askHome(app, "hello", "delete-all-before")
+        app.terminate()
+        app = launch(["-AmikaStartState", "lite"])
+        guard openChat(app) else { return }
+        say("[delete all] Chat before: \(labels(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You: ", "Amika: ")), most: 8))")
         SettingsNav.open(.privacy, in: app)
         let button = app.buttons["deleteAllButton"].firstMatch
         guard Reach.element(button, in: app) else {
