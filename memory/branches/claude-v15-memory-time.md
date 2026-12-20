@@ -108,3 +108,8 @@ Why: not stated.
 App Store Connect dropped TestFlight builds 15-21 because an App Intent description said 'iPhone' (ITMS-90626). The lint `.github/scripts/lint_intent_text.py` fails on Apple product names in App Intent text. Say 'phone' and 'watch' instead. It passes on `claude/v15-memory-time` at 3f61aef.
 
 <!-- librarian {"since":"2026-12-19","evidence":["f14121cb:L2308 tool","f14121cb:L2326 agent","f14121cb:L2327 tool"],"by":["claude-code"]} -->
+
+## F-memory-time-4102 F-memory-time-4100 fixed: MemoryUITests scrolls to the first fact; Compile 50568679767 green
+MemoryUITests.openFromSettings now swipes up (at most 6 times, 5 s wait each) until the first memoryFact exists. At 68152bd (gate exit 0), Compile 50568679767 succeeded with the probe AmikaPhoneUITests/MemoryUITests: all 11 tests passed, testMemoryAuditAtTheLargestTextSize included.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
