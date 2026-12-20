@@ -286,3 +286,14 @@ Dev set, Swift and Python ports, after the review-48 fix: right tool 283/309 (92
 Error from `swift test` on Linux: `main actor-isolated class property 'replyWait' can not be referenced from a nonisolated autoclosure`, on an #expect that read TurnVerdicts.replyWait. Fixed in AmikaCore/Tests/AmikaCoreTests/HandsFullScreenTests.swift in the L5530 edit (read the value outside the macro).
 
 <!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5524 tool","47c2c803:L5530 agent"],"by":["claude-code"]} -->
+
+## F-hands-3603 Review-48 on real-tasks: compose/cancel wait for the model's verdict; composed orders screened whole
+HandsFullScreen (AmikaCore) screens the composed order of a two-turn ask with the turn's full screen, and holds compose and cancel orders, unbounded, until the model's verdict on the turn and the composed order is in (PhoneHands.line, before AgentHands.gate); bookings do not wait. Local to holes 3 and 10: crisis-late's undo entry had not landed. Same round: reminder+alarm port parity (_CLOCK_AFTER_JOIN / clockAfterJoin) and clock words 'N minutes from now', 'ten to seven', 'alarm 6:20 tmrw' in both ports.
+Why: Crisis audit holes 3 and 10 (D-67001), lead message 2026-12-20
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-hands-3604 Review-48 clock-word tests fail on the pre-fix HandsReminder.swift and pass with the fix
+The new HandsClockWordsReview48 tests (in HandsSpokenFormsTests.swift, covering 'N minutes from now', 'ten to seven', 'alarm 6:20 tmrw' and reminder+alarm parity) were run against the pre-fix HandsReminder.swift from git HEAD: `swift test` returned rc=1 with itBooksTheTimeSaid failing 8 test cases with 8 issues (e.g. booked(reply(turn)) → [] for 'wake me up 20 minutes from now'). With the fix restored, the filtered run passed: 399 tests in 102 suites. Why: shows the new tests catch the clock bugs.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5667 tool","47c2c803:L5674 tool"],"by":["claude-code"]} -->
