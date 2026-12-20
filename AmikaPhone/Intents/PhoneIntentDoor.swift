@@ -10,6 +10,11 @@ enum PhoneIntentDoor {
     /// Set once at launch (AmikaPhoneApp.init): an intent run in the app's process uses the app's one model.
     static weak var model: PhoneModel?
 
+    /// Review 52 (Delete All races): Delete All is running, or one the app was killed in has not finished. A pass that
+    /// awaited (PhoneHands.rewritePending, PhoneLeaveTime.refresh) checks this after every await, books nothing more
+    /// and takes back what it booked meanwhile.
+    static var deleting: Bool { (model?.isWipingAll ?? false) || DeleteAll.Unfinished.pending(.standard) }
+
     /// Said when an intent runs before the app has made its model (not expected: init sets it first).
     static let notReady = "Amika is still starting. Open Amika, then ask again."
 

@@ -76,6 +76,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her morning line's facts can be read ahead of the day** (remind-me, review 52, 2026-12-19): the weather and the
+  day's events go into her morning line only when it rings within 24 hours, and are read again while the app is open
+  within that day or when she speaks it on opening (AmikaCore MorningFresh). Still read ahead: a line booked within 24 h
+  that the app never re-reads before it rings shows the facts of when it was written (up to 24 h old, 6 h once the app
+  is open), and one filed when they start a chat turn (not by opening it) keeps the words it rang with. No nightly
+  re-read yet: it comes with the dates' nightly pass (round 2 item 4, held).
+- **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
+  Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
+  and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone
+  are in her words with those buttons (docs/briefs/remind-me.md, item 1).
 - **Some ways of asking her for a pet name are not recognised (soul; the lead's ruling on efb7b431):**
   - Measured by the reviewer: the held-out set gives 41 of 41 refused. Fresh phrasings give only 7 of 20 on one set and
     10 of 20 on another.

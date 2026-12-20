@@ -72,6 +72,8 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("contacts.read", ASK, "Find people in your contacts"),
     # the lead's step 5: the share extension's items (AmikaCore ShareInbox), on by default
     ("share.receive", ON, "Things you share to her from other apps"),
+    # docs/briefs/place-remind.md: reminders that ring when they arrive or leave a place, watched on the iPhone only
+    ("places.remind", ASK, "Remind you when you arrive or leave a place"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
@@ -82,7 +84,7 @@ ENFORCED = {
             "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
             "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today", "contacts.read"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
-              "shortcuts.run", "health.read", "contacts.read", "share.receive"),
+              "shortcuts.run", "health.read", "contacts.read", "share.receive", "places.remind"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.

@@ -636,9 +636,10 @@ struct NeedsYouNotificationTests {
         #expect(NeedsYouNotification.tag(HandsBooking(id: "t", kind: .timer, fireAt: 1, text: "Timer")) == nil)
     }
 
-    @Test func theCategoryOffersDoneAndLaterOnly() throws {
+    @Test func theCategoryOffersDoneAndTheSnoozesOnly() throws {
+        // remind-me item 1: Done, In 10 minutes, Tonight, Tomorrow morning (it was Done and Later (1 hour))
         let c = try #require(NotificationCatalog.category(NeedsYouNotification.category))
-        #expect(c.actions.map(\.title) == ["Done", "Later (1 hour)"])
+        #expect(c.actions.map(\.title) == ["Done", "In 10 minutes", "Tonight", "Tomorrow morning"])
         #expect(c.actions.allSatisfy { !$0.opensApp && !$0.destructive && $0.textInputButton == nil })
     }
 
@@ -650,7 +651,10 @@ struct NeedsYouNotificationTests {
         #expect(NotificationRouter.route(category: cat, action: NeedsYouNotification.laterAction, userInfo: info)
                 == .needsYou(item: "reminder:b1:1800000000", .later(.inAnHour)))
         #expect(NotificationRouter.route(category: cat, action: SystemNotificationAction.dismiss, userInfo: info) == .ignore)
-        #expect(NotificationRouter.route(category: cat, action: SystemNotificationAction.tap, userInfo: info) == .open(deepLink: "amika://home"))
+        // remind-me: a tap opens her with the reminder in context
+        #expect(NotificationRouter.route(category: cat, action: SystemNotificationAction.tap, userInfo: info)
+                == .reminderOpened(item: "reminder:b1:1800000000"))
+        #expect(NotificationRouter.route(category: cat, action: SystemNotificationAction.tap, userInfo: [:]) == .open(deepLink: "amika://home"))
         // only a reminder's item: nothing else is answered from a notification
         #expect(NotificationRouter.route(category: cat, action: NeedsYouNotification.doneAction,
                                          userInfo: [NeedsYouNotification.itemKey: "approval:a1"]) == .ignore)
