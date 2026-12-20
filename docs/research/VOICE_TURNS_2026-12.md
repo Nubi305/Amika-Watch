@@ -327,5 +327,8 @@ Also from review-53:
   through `CrisisBackstop.screened(original:)`, which copies the Bridge's care from the original reply. A flagged
   Bridge fallback followed by empty words did reach the hole.
 - **Voice barge-in ships off by default**, behind the existing switch "Stop her when I talk". In review-53's trial,
-  false stops in a quiet room rose from 7 to 10 of 54. That set is not in this repository, so it was not rerun here.
+  with her voice cleaned by LocalVQE, false stops were 7 of 54 with the 0.4 s resume check and 10 of 54 without it;
+  the check catches 14 of 54 real cut-ins, against 41 of 54 without it. LocalVQE 200K gave 7 of 54 false stops on the
+  reviewer's fresh set (all at a 0.9 s delay), against 0 of 54 on step 5's set. That set is not in this repository,
+  so it was not rerun here.
   The numbers are in docs/KNOWN_ISSUES.md.
