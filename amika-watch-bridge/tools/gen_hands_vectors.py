@@ -203,6 +203,37 @@ SPOKEN = [
 REMINDERS += [
     "add milk and bread to the shopping list and remind me at five to pick up the kids",
     "find a pharmacy near me and then remind me in an hour to take my meds",
+    # Held-out review (made up): the reminder's own clause carries its own time, so the alarm's time stays the alarm's.
+    "set an alarm for 6:10am and remind me at 9am tomorrow to call the plumber",
+    "start a timer for 12 minutes and then remind me in two hours to feed the cat",
+    # Review-48 (made up): an alarm or timer order after the reminder is its own; the reminder keeps its clause.
+    "remind me at 5 to call mom and set an alarm at 6am",
+    "remind me at 5pm to stretch and set an alarm for 6am tomorrow",
+    "remind me at 4 to check the 20 minute timer and the oven",
+    # Review-48 (made up): minutes to or past the hour, "from now", and a bare clock time after the order.
+    "remind me at ten to seven to call Jo",
+    "remind me at twenty past six to stretch",
+    "remind me at 10 to 12 to eat",
+    "remind me at ten to call Jo",
+    "remind me 20 minutes from now to stir",
+    "remind me 6:20pm tmrw to call Jo",
+    "remind me 6:20 tmrw to call Jo",
+    # review-48 re-check: the split only before a real order; zero-padded hours; spans; compact clocks
+    "remind me at 5 to buy timers and alarms",
+    "remind me at 5 to buy batteries and an alarm clock",
+    "remind me at 5 to wash the car and a timer",
+    "remind me at 5 to call Sam and set an alarm for tomorrow",
+    "remind me at 5 to stretch and start a 10 minute timer",
+    "remind me at 5 to stretch and wake me at 6",
+    "remind me at 07:00 to stretch",
+    "remind me at 09:15 to call Jo",
+    "remind me at 0630 to run",
+    "remind me at 630am to run",
+    "remind me at 1230pm to eat",
+    "remind me in 1 hour 30 minutes to stir",
+    "remind me in an hour and 15 minutes to stir",
+    "remind me in 2 and a half hours to stir",
+    "remind me in 1h30 to stir",
     "call the vet tomorrow and remind me at 4 to buy dog food",
     "I'm so tired and remind me at 9 to rest",
 ]

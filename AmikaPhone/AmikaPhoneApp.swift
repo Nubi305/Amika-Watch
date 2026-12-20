@@ -13,14 +13,18 @@ struct AmikaPhoneApp: App {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
+        MemoryNightTask.register()  // memory-time: her nightly pass while charging, registered before launch ends
         let model = PhoneModel()
         PhoneForget.model = model  // memory-see: a Forget reaches Chat (PhoneForget.swift)
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
         PhoneCrisisScreen.warmUp()  // the crisis screen's model read off main; without it the phrases screen alone
+        PhoneTurnJudge.warmUp()  // voice-turns: Smart Turn and its Silero read off main, one answer (review-53)
         // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        // research idea #3: a Done or Snooze tapped on the Lock Screen countdown, answered here once it is saved
+        ReminderTapStore.answer = { await PhoneReminderCountdown.answerTaps() }
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
         model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
         AliveCareSource.reading = { SpeaksFirstPhone.careHolds }  // her face and body keep care while the hold is on
@@ -28,6 +32,7 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
         CrisisCardHook.listen(to: model)  // round 42-3: a flagged turn the door dropped still shows the card
@@ -81,6 +86,7 @@ struct AmikaPhoneApp: App {
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
                 BedtimePhone.plan()  // heart (D-62, review r7 B-N4): a night left out of the plan comes back on a later day
+                MemoryNightTask.schedule()  // memory-time: the next night's pass (re-booking replaces the request)
                 // v1.5 alerts: the Watch's pending Look (after its notification was tapped) and the queued alerts.
                 Task {
                     // Only a tap on "Amika wants to look" takes the photo, never opening the app by hand (review).
@@ -88,6 +94,15 @@ struct AmikaPhoneApp: App {
                     await AlertsFetcher.shared.fetch()
                 }
                 Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
+                Task { await PhoneLeaveTime.refresh(settings: model.settings) }  // remind-me item 3: leave-time nudges
+                Task {  // research idea #7: her recaps written for their next ring; last night's sleep moves the morning
+                    await PhoneMorningTrigger.checkSleep(settings: model.settings)
+                    await PhoneRecap.plan(settings: model.settings)
+                }
+                Task {  // research idea #3: Lock Screen taps answered, firm countdowns now within reach started
+                    await PhoneReminderCountdown.answerTaps()
+                    PhoneReminderCountdown.catchUp()
+                }
                 Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
                     await SpeaksFirstPhone.fileRung(model: model)
                     await SpeaksFirstPhone.writeAhead(model: model)
@@ -97,6 +112,9 @@ struct AmikaPhoneApp: App {
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()
             await AlertsFetcher.shared.fetch()  // v1.5 alerts: the hourly wake fetches queued alerts too
+            // research idea #7: the sleep data that arrived meanwhile moves the morning; the recaps are written again
+            await PhoneMorningTrigger.checkSleep(settings: model.settings)
+            await PhoneRecap.plan(settings: model.settings)
         }
         // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
         .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {

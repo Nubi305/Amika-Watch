@@ -166,6 +166,13 @@ public struct RouteMirror: Sendable, Equatable {
                             details.append(["kind": ask.kind.rawValue, "span": ask.span.rawValue])
                             // hands-more item 2: a read of Health; the mirror reads nothing.
                             actions.append("health")
+                        case .placeLookup:
+                            // place-remind: a map lookup read back for their yes; the mirror asks no maps.
+                            actions.append("place_lookup")
+                        case .placeRemind:
+                            // place-remind: the iPhone watches the place; the mirror watches nothing.
+                            acted = true
+                            actions.append("place_remind")
                         case .music(let order):
                             // errands step 5: the system player on the iPhone; the mirror plays nothing.
                             acted = true
@@ -208,6 +215,7 @@ public struct RouteMirror: Sendable, Equatable {
                     }
                     // "Which one should I cancel?": his next turn may answer it, inside what she listed (PhoneHands.line).
                     if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }
+                    if let kind = reply.asksTime { slot.askedTime(kind, day: reply.asksDay, now: now) }  // review-48 re-check
                     after.after(reply, booked: booked, cancelled: cancelled, now: now)
                     handsLine = reply.text
                 } else {

@@ -46,6 +46,9 @@ public protocol BrainMemory: AnyObject {
     /// What she remembers that fits `text` (memory.py `recall`): `note` for her own note, `mark` false for a turn
     /// the Bridge may still drop (no follow-up is marked asked).
     func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool) -> BrainRecalled
+    /// The same, `calm` false on a turn the crisis screen flagged: no check line, no follow-up, nothing counted
+    /// (memory.py `recall`, `calm`; the review of d80df2d). A memory with nothing to hold back need not implement it.
+    func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, calm: Bool) -> BrainRecalled
     /// The newest turns she kept, oldest first (memory.py `recent_turns`): her history after a restart.
     func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn]
     /// Keep a finished turn (brain.py `_archive`: `add_turn`, and for a Talk what his words tell). Returns the name
@@ -61,6 +64,10 @@ public protocol BrainMemory: AnyObject {
 }
 
 extension BrainMemory {
+    public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, calm: Bool) -> BrainRecalled {
+        recall(text, maxTurns: maxTurns, note: note, mark: mark)
+    }
+
     public func keep(_ turn: BrainKeptTurn, flagged: Bool) -> String {
         let name = keep(turn)
         return flagged ? "" : name
@@ -257,13 +264,14 @@ public final class BrainSession {
         let kind = proactive ? "note" : "talk"
         history = Array(history.suffix(4 * maxTurns))  // brain.py `_drop_unprotected`: only the newest matter
         emit(.begin(proactive: proactive))
-        let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional)
+        // the review of d80df2d: the crisis verdict comes first, so a flagged turn gets no check line and counts nothing
+        let crisis = !proactive && BrainCrisisCare.flagged(context)
+        let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, calm: !crisis)
         let cut = proactive ? "" : cutNote
         if !proactive { cutNote = "" }
         let fullContext = [BrainContextGuard.guarded(context).pyStrip(), cut, recall.block].filter { !$0.isEmpty }.joined(separator: "\n\n")
         let said0 = proactive ? BrainRules.noteLead + text : text
         let asked = !proactive && Honesty.asks(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
-        let crisis = !proactive && BrainCrisisCare.flagged(context)
         if crisis { flaggedTurns = Array((flaggedTurns + [turnId]).suffix(16)) }
         let given = historyFor()
         // Round 6 (D-436): one ground on every recall question, his words and what she was shown this turn. Held, each

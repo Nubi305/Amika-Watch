@@ -41,16 +41,16 @@ public enum HandsWeather {
     /// "light rain at 3pm" only when it is more likely than not (bridge/weather.py's RAIN_CHANCE).
     static let likely = 50
 
-    static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:tell me|check|give me|look up|get me)\s+|(?:tell me|check|give me|get me)\s+)?"#
+    static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?(?:tell me|check|give me|look up|get me)\s+(?:if\s+|whether\s+)?|(?:tell me|check|give me|gimme|get me|let me know|lmk)\s+(?:if\s+|whether\s+)?)?"#
     /// The tail: day words only.
-    static let tailWord = "today|tonight|tomorrow|this|next|on|for|in|the|morning|afternoon|evening|night|later|right|now|outside|out|there|here|like|looking|around|my|area|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    static let tailWord = "today|tonight|tomorrow|this|next|on|for|in|the|morning|afternoon|evening|night|later|right|now|outside|out|there|here|like|looking|lookin|around|my|area|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
     static let tail = #"((?:\s+(?:"# + tailWord + #"))*)\s*(?:please)?\s*$"#
 
     static let forms: [(WeatherAsk.Kind, String)] = [
-        (.general, #"(?:(?:what's|what is|whats|how's|how is|hows)\s+the\s+(?:weather|forecast)(?:\s+(?:going to|gonna)\s+be|\s+be)?|(?:the\s+)?(?:weather|forecast)(?:\s+report)?)"#),
-        (.rain, #"(?:(?:is it|will it|is it going to|is it gonna|it's going to|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:rain|raining|rainy|showers|storms?|thunderstorms?|a storm)|(?:any|what's the|what is the|is there a)\s+chance of\s+(?:rain|showers|storms?))"#),
-        (.snow, #"(?:(?:is it|will it|is it going to|is it gonna|it's going to|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:snow|snowing|snowy)|(?:any|what's the|what is the|is there a)\s+chance of\s+snow)"#),
-        (.umbrella, #"(?:(?:do|will|would)\s+i\s+need|should\s+i\s+(?:take|bring|grab|carry)|do\s+i\s+have\s+to\s+(?:take|bring))\s+(?:an|my|the)\s+umbrella"#),
+        (.general, #"(?:(?:what's|what is|whats|how's|how is|hows)\s+the\s+(?:weather|forecast)(?:\s+(?:going to|gonna)\s+be|\s+be)?|(?:the\s+)?(?:weather|forecast|whether)(?:\s+report)?)"#),
+        (.rain, #"(?:(?:is it|will it|it'll|it will|is it going to|is it gonna|it's going to|it's gonna|its gonna|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:rain|raining|rainy|showers|storms?|thunderstorms?|a storm)|(?:any|what's the|what is the|is there a)\s+chance of\s+(?:rain|showers|storms?))"#),
+        (.snow, #"(?:(?:is it|will it|it'll|it will|is it going to|is it gonna|it's going to|it's gonna|its gonna|are we going to get|will there be|is there going to be|is there any)\s+(?:be\s+)?(?:snow|snowing|snowy)|(?:any|what's the|what is the|is there a)\s+chance of\s+snow)"#),
+        (.umbrella, #"(?:(?:do|will|would)\s+i\s+need|should\s+i\s+(?:take|bring|grab|carry)|do\s+i\s+have\s+to\s+(?:take|bring))\s+(?:an?|my|the)\s+(?:umbrella|brolly)"#),
         (.temperature, #"(?:how\s+(?:hot|cold|warm|chilly)\s+(?:is it|will it be|is it going to be|is it gonna be|it is)|(?:what's|what is|whats)\s+the\s+(?:temperature|temp|high|low)|(?:do|will)\s+i\s+need\s+(?:a|my)\s+(?:coat|jacket|sweater)|should\s+i\s+(?:wear|take|bring)\s+(?:a|my)\s+(?:coat|jacket|sweater))"#),
     ]
     static let compiled: [(WeatherAsk.Kind, HandsPattern)] = forms.map { ($0.0, HandsPattern(lead + $0.1 + tail)) }
@@ -81,7 +81,9 @@ public enum HandsWeather {
         for (kind, pattern) in compiled {
             guard let m = pattern.search(s) else { continue }
             let words = (m.group(1) ?? "").split(separator: " ").map(String.init)
-            if kind == .general, bare(s), !(text.contains("?") && words.contains(where: dayWords.contains)) { return nil }
+            // Real tasks round 8: "weather for tomorrow", "forecast for monday": "for" and a day ask, even bare.
+            let forDay = words.first == "for" && words.contains(where: dayWords.contains)
+            if kind == .general, bare(s), !forDay, !(text.contains("?") && words.contains(where: dayWords.contains)) { return nil }
             // "is it raining", "is it snowing": the sky right now.
             let present = (kind == .rain || kind == .snow) && presentTense.matches(s)
             return when(kind, words, present: present, clock: clock)
@@ -96,13 +98,30 @@ public enum HandsWeather {
 
     static let dayWords: Set<String> = ["today", "tonight", "tomorrow", "monday", "tuesday", "wednesday", "thursday",
                                         "friday", "saturday", "sunday", "morning", "afternoon", "evening", "now"]
-    static let leadPattern = HandsPattern(#"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you|tell me|check|give me|get me)\b"#)
+    static let leadPattern = HandsPattern(#"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you|tell me|check|give me|gimme|get me)\b"#)
     static func hasLead(_ s: String) -> Bool { leadPattern.matches(s) }
     /// A bare "weather" or "forecast", with no question word and no lead: "the weather today" is talk unless asked
     /// with a question mark; "the weather in Jamaica" is talk.
     static func bare(_ s: String) -> Bool { !s.hasPrefix("what") && !s.hasPrefix("how") && !hasLead(s) }
     /// Case matters here: a place's name starts with a capital.
     nonisolated(unsafe) static let placeName = try? NSRegularExpression(pattern: #"\s(?:in|at|for)\s+(?!I\b)[A-Z]"#)
+
+    /// The kind of a weather ask, for a follow-up that moves only its day (HandsSlot).
+    static func kind(_ text: String, clock: HandsClock) -> WeatherAsk.Kind? {
+        if case .ask(let ask)? = read(text, clock: clock) { return ask.kind }
+        return nil
+    }
+
+    /// The same ask for another day, in the grammar's own words: nothing of theirs is kept.
+    static func asked(_ kind: WeatherAsk.Kind) -> String {
+        switch kind {
+        case .general: "what's the weather"
+        case .rain: "will it rain"
+        case .snow: "will it snow"
+        case .umbrella: "do i need an umbrella"
+        case .temperature: "what's the temperature"
+        }
+    }
 
     static let presentTense = HandsPattern(#"\bis it (?:raining|snowing)\b"#)
     static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]

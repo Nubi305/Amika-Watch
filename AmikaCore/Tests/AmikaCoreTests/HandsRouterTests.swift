@@ -170,6 +170,18 @@ import Testing
         #expect(memory.turns.isEmpty && memory.waiting == nil)
     }
 
+    /// The lead's place-remind merge: a place lookup and a place reminder are noted in RouteMirror's words.
+    @Test func aPlaceReminderIsNotedAsTheMirrorNotesIt() {
+        let now = Date(timeIntervalSince1970: 1_796_130_300)  // Tue 2026-12-01 13:05 UTC (R-024)
+        let ask = PlaceRemindAsk(trigger: .arrive, place: .home, what: "water the plants")
+        let order = PlaceRemindOrder(id: "p1", ask: ask, spot: PlaceSpot(name: "home", latitude: 40.1, longitude: -75.2))
+        let lookup = PlaceLookup(id: "p2", query: "Zephyr Market",
+                                 ask: PlaceRemindAsk(trigger: .arrive, place: .named, name: "Zephyr Market", what: "buy eggs"))
+        let utc = TimeZone(identifier: "UTC")!
+        #expect(HandsRouter.Memory.did([.placeRemind(order)], line: "Okay.", now: now, timeZone: utc) == "place remind")
+        #expect(HandsRouter.Memory.did([.placeLookup(lookup)], line: "x", now: now, timeZone: utc) == "place lookup")
+    }
+
     @Test func itIsOffByDefaultAndHiddenUntilItWaitsForTheCrisisVerdict() {
         let defaults = UserDefaults(suiteName: "HandsRouterTests-\(UUID().uuidString)")!
         #expect(defaults.bool(forKey: HandsRouter.defaultsKey) == false)

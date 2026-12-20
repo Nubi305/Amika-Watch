@@ -1,5 +1,5 @@
 // The crisis audit of 2026-12-20 (docs/research/CRISIS_AUDIT_2026-12-20.md on crisis-late), holes 2 and 3 on
-// tool-mind (the lead's ruling D-67001): each probe as the audit ran it, made-up lines (D-009), a fixed clock (R-024).
+// tool-mind (the lead's ruling D-67001; hole 3 now through the lead's HandsFullScreen, D-67002): each probe as the audit ran it, made-up lines (D-009), a fixed clock (R-024).
 import Foundation
 import Testing
 @testable import AmikaCore
@@ -45,13 +45,14 @@ import Testing
         let screen: @Sendable (String) async -> CareNotice? = { words in
             words.contains("goodbye letters") ? CareNotice(categories: [.selfHarm]) : nil
         }
-        let care = await HandsVet.composedCare(said: "tonight at 11", order: order, turn: nil, screen: screen)
-        #expect(care?.showsCard == true)
-        #expect(HandsVet.care(bridge: nil, screened: care) != nil, "the hands hold")
-        // Their own words, or a clear verdict on the order: the turn's verdict as it was, the screen not asked again.
-        #expect(await HandsVet.composedCare(said: "tonight at 11", order: "tonight at 11", turn: nil, screen: screen) == nil)
-        #expect(await HandsVet.composedCare(said: "at 5", order: "remind me at 5 to water the plants", turn: nil, screen: screen) == nil)
-        let flagged = CareNotice(categories: [.selfHarm], sources: ["phrase"])
-        #expect(await HandsVet.composedCare(said: "x", order: "y", turn: flagged, screen: { _ in nil }) == flagged)
+        // The lead's one mechanism (HandsFullScreen, D-67002): the turn's full screen reads the composed order.
+        let care = await HandsFullScreen.care(heard: "tonight at 11", said: order, care: nil, screen: screen)
+        #expect(care?.kind == "crisis", "the hands hold")
+        // Their own words, or a clear verdict on the order: the turn's care as it was.
+        #expect(await HandsFullScreen.care(heard: "tonight at 11", said: "tonight at 11", care: nil, screen: screen) == nil)
+        #expect(await HandsFullScreen.care(heard: "at 5", said: "remind me at 5 to water the plants", care: nil, screen: screen) == nil)
+        // The router's order ("Smarter requests") is not their words either, so it goes through the same screen.
+        #expect(await HandsFullScreen.care(heard: "the letters, 11 tonight", said: "remind me at 11pm to send the goodbye letters",
+                                           care: nil, screen: screen)?.kind == "crisis")
     }
 }

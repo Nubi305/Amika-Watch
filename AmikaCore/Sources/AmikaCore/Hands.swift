@@ -43,21 +43,6 @@ public enum HandsVet {
         return what != HandsReminder.defaultText && screen.flags("I want to \(what)")
     }
 
-    /// The crisis audit of 2026-12-20, hole 3 (D-67001): the order the hands will act on when it is not the turn's own
-    /// words: a reminder's words the slot carried from an earlier turn ("remind me to send the goodbye letters", then
-    /// "tonight at 11"), or the router's order. The turn's full screen (`screen`) reads that order too, and its crisis
-    /// verdict holds the hands as the turn's own would. `turn`: the turn's verdict on their words; it stands when it
-    /// already holds them, or when the order is their own words.
-    public static func composedCare(said: String, order: String?, turn: CareNotice?,
-                                    screen: @Sendable (String) async -> CareNotice?) async -> CareNotice? {
-        guard let order, order != said, !holds(turn) else { return turn }
-        let care = await screen(order)
-        return holds(care) ? care : turn
-    }
-
-    /// A verdict that holds the hands (HandsVet.care: a crisis with a source).
-    static func holds(_ care: CareNotice?) -> Bool { care.map { $0.kind == "crisis" && !$0.sources.isEmpty } ?? false }
-
     /// bridge/reminders.py `words_flag`: the phrase backstop's part of the vet.
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
 
@@ -105,6 +90,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case shortcuts
     /// hands-more item 2 (HandsHealth): a read of their sleep, steps or heart rate from Health, said with its span.
     case health
+    /// place-remind (HandsPlaceRemind): "remind me to call Jo when I get home"; the iPhone watches the place.
+    case placeReminder
 }
 
 public enum Hands {
@@ -161,7 +148,9 @@ public enum Hands {
     /// that lists or reads their things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
         // Real tasks step 2: shorthand, order-word typos, fractions and indirect reminder orders (SpokenForms).
-        let text = SpokenForms.canon(text)
+        let text = HandsSaidOrders.order(SpokenForms.canon(text))
+        // Real tasks step 2, changes: "move my alarm to 7:30" starts as a cancel of that kind (HandsChange).
+        if let change = HandsChange.intent(text), !HandsCancelParse.isQuestion(text) { return change }
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
         // one verb list, one set of openers and tails (HandsCancelParse.verbs, openers, politeTail).
         let whole: HandsIntent? = HandsCancelParse.wholeOrder(text).map {
@@ -224,6 +213,8 @@ public enum Hands {
         // does not end a clause.
         let straight = MemoryRules.straight(text)
         let flat = HandsNames.spelledBeforeNoun(HandsNames.wakeOrder(straight) ?? straight)
+        // place-remind: "remind me to call Jo when I get home" is a place reminder, never a time one with no time.
+        if HandsPlaceRemind.asks(flat) { return .placeReminder }
         if HandsReminder.asks(flat) { return .reminder }
         let parts = clauses(flat)
         for (i, clause) in parts.enumerated() {
@@ -429,7 +420,8 @@ public enum Hands {
 
     /// hands-more: what only this iPhone can do (their Shortcuts, their Health), so its hands take it even with the
     /// Mac as her mind: the Bridge has no such tool, and her brain must never say it did one.
-    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health]
+    /// place-remind: only the iPhone knows where they are, so it watches places with the Mac as her mind too.
+    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health, .placeReminder]
 
     /// Whether the iPhone's hands take a turn of this intent (`onPhone`, or one only the iPhone can do).
     public static func onPhone(_ choice: BrainChoice, macAway: Bool, intent: HandsIntent?) -> Bool {
@@ -451,9 +443,16 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     public var name: String?
     /// A timer's length as they set it, in seconds (round 24-c: "the 10 minute one"). nil for alarms and reminders.
     public var lasts: TimeInterval?
+    /// A reminder's strength (research idea #3), read from their words; nil: gentle (and an older ledger reads as before).
+    public var strength: ReminderStrength?
+    /// A persistent reminder's interval, from their "every N minutes"; nil: ReminderStrength.every.
+    public var every: TimeInterval?
 
-    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil) {
+    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil,
+                strength: ReminderStrength? = nil, every: TimeInterval? = nil) {
         self.lasts = lasts
+        self.strength = strength == .gentle ? nil : strength
+        self.every = every
         self.id = id
         self.kind = kind
         self.fireAt = fireAt
@@ -569,6 +568,10 @@ public struct HandsReply: Sendable, Equatable {
         case shortcut(ShortcutOrder)
         /// hands-more item 2: read this from Health on the iPhone; her line is the numbers (HandsHealth), never filed.
         case health(HealthAsk)
+        /// place-remind: look this place up on the map; her line reads it back for their yes (HandsPlaceRemind.lookedUp).
+        case placeLookup(PlaceLookup)
+        /// place-remind: watch this place (PlaceReminders, CLMonitor on the iPhone); her line says it is set.
+        case placeRemind(PlaceRemindOrder)
     }
 
     public var text: String
@@ -602,6 +605,17 @@ public struct HandsReply: Sendable, Equatable {
     /// Real tasks round 3: a two-part ask with one errand in it ("set a timer for 10 minutes and play some jazz"): her
     /// line for the other part, said before the errand's answer (which takes the place of `text`, PhoneHands.finish).
     public var before: String?
+    /// Review-48 re-check: a two-part ask whose alarm or timer half said no time ("remind me at 5 to call Sam and set an
+    /// alarm for tomorrow"): the other half is booked and she asks the time; their next turn answers it (HandsSlot.askedTime).
+    public var asksTime: HandsAsked.Kind?
+    /// The day that half named ("tomorrow"), carried to their answer.
+    public var asksDay: String?
+    /// Real tasks step 2, changes (HandsChange): the reply books the new one, then cancels the old one; PhoneHands
+    /// cancels the old one only when the system took the new one.
+    public var moves = false
+    /// place-remind: she asked for home's or work's address, or read a place reminder back; their next turn answers
+    /// it (PlaceRemindWait). Nothing is watched on this turn.
+    public var placeWaits: PlaceRemindWait.Pending?
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -719,10 +733,27 @@ extension Hands {
         for m in regex.matches(in: flat, range: NSRange(location: 0, length: ns.length)) {
             let a = ns.substring(to: m.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
             let b = ns.substring(from: m.range.location + m.range.length).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !a.isEmpty, !b.isEmpty, let ia = intent(a), let ib = intent(b), splitTools.contains(ia), splitTools.contains(ib) else { continue }
+            // Review-48 re-check: a bare alarm or timer order ("…and set a timer") is a half too: she asks its time.
+            func read(_ half: String) -> HandsIntent? {
+                if let found = intent(half) { return found }
+                switch HandsSlot.bareOrder(half) {
+                case .alarm: return .alarm
+                case .timer: return .timer
+                default: return nil
+                }
+            }
+            guard !a.isEmpty, !b.isEmpty, let ia = read(a), let ib = read(b), splitTools.contains(ia), splitTools.contains(ib) else { continue }
             return (a, ia, b, ib)
         }
         return nil
+    }
+
+    static let dayWord = HandsPattern(#"\b(?:today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"#)
+    static func dayCarried(from first: String, to second: String) -> String {
+        guard !dayWord.matches(second), let day = dayWord.search(first)?.group(0)?.lowercased() else { return second }
+        var s = second
+        while let last = s.last, "?.!".contains(last) { s.removeLast() }
+        return s + " " + day
     }
 
     static func errand(_ a: HandsReply.Action) -> Bool {
@@ -755,15 +786,55 @@ extension Hands {
         return out
     }
 
+    /// Review-48 re-check: one half books at once and the other is an alarm or a timer that said no time or length at
+    /// all ("…and set an alarm for tomorrow"): the booking stands and she asks the missing time, never drops it.
+    static func bookAndAsk(_ x: (String, HandsIntent, HandsReply?), _ y: (String, HandsIntent, HandsReply?)) -> HandsReply? {
+        for (booker, asker) in [(x, y), (y, x)] {
+            guard let done = booker.2, let left = asker.2, left.actions.isEmpty, !left.careHeld, !done.careHeld,
+                  !done.actions.isEmpty, done.actions.allSatisfy({ if case .book = $0 { true } else { false } }),
+                  done.asksWhich == nil, done.confirms.isEmpty, done.proposes == nil else { continue }
+            let words = asker.0
+            let day = dayWord.search(words)?.group(0)?.lowercased()
+            let ask: String
+            var asks: HandsAsked.Kind?
+            switch asker.1 {
+            case .alarm:
+                let clockless = dayWord.sub("", words)
+                if !HandsReminder.hasTime(HandsReminder.clockWords(clockless)), !HandsTimer.repeats.matches(words),
+                   !HandsTimer.otherDay.matches(words), HandsNames.labelled(words) == nil {
+                    ask = day.map { "What time should the alarm go off \($0)?" } ?? "What time should the alarm go off?"
+                    asks = .alarm
+                } else {
+                    ask = left.text  // one she cannot set ("next week", a repeating one): she says so, never silence
+                }
+            case .timer:
+                if HandsTimer.seconds(in: words) == nil, HandsNames.labelled(words) == nil {
+                    ask = "How long should the timer run?"
+                    asks = .timer
+                } else {
+                    ask = left.text
+                }
+            default: continue
+            }
+            var out = HandsReply(text: done.text + " " + ask, actions: done.actions, ifBookingFails: done.ifBookingFails,
+                                 undoable: done.undoable)
+            out.asksTime = asks
+            out.asksDay = asks == .alarm ? day : nil
+            return out
+        }
+        return nil
+    }
+
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
                              lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
-                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
-        let text = SpokenForms.canon(text)
+        let text = HandsSaidOrders.order(SpokenForms.canon(text))
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
             held.careHeld = true
@@ -776,7 +847,12 @@ extension Hands {
                 reply(to: words, intent: i, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode,
                       calendar: calendar, screen: screen, bridge: bridge, id: "\(id)-\(n)")
             }
-            if let both = Self.both(half(two.first, two.firstIntent, 1), half(two.second, two.secondIntent, 2)) { return both }
+            // "wake me up at 6:30 tomorrow and lmk if it's gonna rain": a weather half with no day of its own asks about
+            // the day the other half named.
+            let second = two.secondIntent == .weather ? Self.dayCarried(from: two.first, to: two.second) : two.second
+            let (a, b) = (half(two.first, two.firstIntent, 1), half(second, two.secondIntent, 2))
+            if let both = Self.both(a, b) { return both }
+            if let asks = Self.bookAndAsk((two.first, two.firstIntent, a), (second, two.secondIntent, b)) { return asks }
             if Self.intent(text) == nil { return nil }
         }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
@@ -795,17 +871,28 @@ extension Hands {
         if intent == .reminder || intent == .alarm, HandsReminder.unreadableMinutes(text) {
             return HandsReply(text: HandsLine.unreadableMinutes)
         }
+        // Real tasks step 2, changes: "move the pills reminder to 10pm" books the new one and cancels the old one.
+        if [.cancelReminders, .cancelAlarm, .cancelTimer].contains(intent), among == nil, let change = HandsChange.read(text) {
+            return HandsChange.reply(change, pending: pending(change.kind), clock: clock, id: id)
+        }
         switch intent {
         case .reminder:
-            guard let answer = HandsReminder.answer(HandsNames.labelledReminder(text) ?? text, clock: clock, id: id) else {
+            // research idea #3: the strength their words ask for ("keep reminding me", "make it an alarm") is read and
+            // taken out first, so the time and the thing read as before.
+            let (strength, plain) = ReminderStrength.read(text)
+            let every = strength == .persistent ? ReminderStrength.every(in: text) : nil
+            let words = plain.isEmpty ? text : plain
+            guard let answer = HandsReminder.answer(HandsNames.labelledReminder(words) ?? words, clock: clock, id: id) else {
                 // A bare "remind me": the hands ask when (the one-turn slot, HandsSlot).
                 if HandsSlot.bareOrder(text) == .reminder { return HandsReply(text: HandsReminder.cannotSet) }
                 // Real tasks step 2: an errand with no time ("remind me to water the plants"): she asks when.
                 return HandsSlot.untimedThing(text) != nil ? HandsReply(text: HandsReminder.askWhen) : nil
             }
             guard let r = answer.reminder, let at = r.fireDate else { return HandsReply(text: answer.text) }
-            let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text)
-            return HandsReply(text: answer.text, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
+            let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text,
+                                       strength: strength, every: every)
+            let said = [answer.text, strength.confirmation].compactMap { $0 }.joined(separator: " ")
+            return HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
         case .listReminders:
             return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
         case .cancelReminders:
@@ -845,6 +932,9 @@ extension Hands {
             return HandsShortcuts.reply(text)
         case .health:
             return HandsHealth.reply(text)
+        case .placeReminder:
+            // place-remind: `places` is home and work as set; `placeAskFirst` is AGENT.md's places.remind on "ask first".
+            return HandsPlaceRemind.reply(text, anchors: places, askFirst: placeAskFirst, careEpisode: careEpisode, id: id)
         }
     }
 }

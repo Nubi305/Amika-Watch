@@ -691,6 +691,23 @@ struct SoulParityTests {
                     Issue.record("no reply for \(id)")
                     replies = []
                 }
+            case "home.read", "home.control":
+                // smart-home: off reads and changes nothing and asks iOS nothing (HomeAgentTests.offAsksIOSForNothing)
+                #expect(off.gate(id) == .refuse)
+                replies = []
+            case "places.remind":
+                // place-remind: a named place's lookup, home set at once (on), her read-back for ask first, and the
+                // set on their yes (HandsPlaceRemindTests has the rest)
+                let ask = PlaceRemindAsk(trigger: .arrive, place: .home, what: "water the plants")
+                let order = PlaceRemindOrder(id: "p1", ask: ask, spot: PlaceSpot(name: "home", latitude: 40.1, longitude: -75.2))
+                let lookup = PlaceLookup(id: "p2", query: "Zephyr Market", ask: PlaceRemindAsk(trigger: .arrive, place: .named, name: "Zephyr Market", what: "buy eggs"))
+                var confirm = HandsReply(text: HandsPlaceRemind.confirmLine(ask))
+                confirm.placeWaits = .confirm(order)
+                replies = [(HandsReply(text: "Okay.", actions: [.placeRemind(order)]), nil),
+                           (HandsReply(text: "Okay.", actions: [.placeRemind(order)]), .placeReminder),
+                           (HandsReply(text: "x", actions: [.placeLookup(lookup)]), .placeReminder),
+                           (HandsReply(text: "x", actions: [.placeLookup(lookup)]), nil),
+                           (confirm, .placeReminder)]
             case "share.receive":
                 // hands-more step 5: nothing shared reaches her when off, and ask first works as off (ShareInboxTests)
                 #expect(!ShareInbox.allowed(off) && !ShareInbox.allowed(AgentPolicy(settings: [id: AgentPolicy.ask])))
@@ -707,7 +724,7 @@ struct SoulParityTests {
         }
         for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
             #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
-                      "shortcuts.run", "health.read", "contacts.read", "share.receive"].contains(tool.id))  // not shown on the phone
+                      "shortcuts.run", "health.read", "contacts.read", "share.receive", "places.remind"].contains(tool.id))  // not shown on the phone
         }
     }
 

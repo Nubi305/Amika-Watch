@@ -390,6 +390,25 @@
    "version": "ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e (gemma-3-4b-it-Q4_K_M, provisional: phone-bakeoff)"
   },
   {
+   "id": "smart_turn",
+   "name": "Smart Turn v3.2 (end of turn; Core ML build pending)",
+   "role": "turn",
+   "licence": "",
+   "licence_url": "",
+   "delivery": "downloaded",
+   "owner": "voice-turns",
+   "pending": true,
+   "files": [
+    {
+     "local": "turn/smart-turn-v3.2.mlmodelc.zip",
+     "url": "",
+     "sha256": "",
+     "size": 0
+    }
+   ],
+   "version": ""
+  },
+  {
    "id": "crisis_screen",
    "name": "Crisis screen (BAAI/bge-small-en-v1.5 with Amika's adapter merged, fp16)",
    "role": "screen",

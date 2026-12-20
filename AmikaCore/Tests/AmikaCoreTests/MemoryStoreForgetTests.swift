@@ -136,12 +136,13 @@ struct MemoryStoreForgetTests {
         let disk = try Self.onDisk(store, Self.needle)
         #expect(disk.isEmpty, "bytes found in \(disk)")
         #expect(try Self.onDisk(store, "lighthouse").isEmpty)
-        #expect(try store.recall("Where does Ottoline keep her cello? The lighthouse attic?").block().contains("lighthouse") == false)
-        // the -wal is emptied (folded into the file)
+        // the -wal is emptied (folded into the file) by the forget; a recall after it writes
+        // how often she used what is left, and that is new pages, not the forgotten words
         let wal = URL(fileURLWithPath: store.path.path + "-wal")
         if FileManager.default.fileExists(atPath: wal.path) {
             #expect(((try FileManager.default.attributesOfItem(atPath: wal.path)[.size] as? Int) ?? -1) == 0)
         }
+        #expect(try store.recall("Where does Ottoline keep her cello? The lighthouse attic?").block().contains("lighthouse") == false)
         // what else she knew stays
         #expect(try store.facts().contains { $0.text.contains("pears") })
         #expect(try store.counts().turns == 80)

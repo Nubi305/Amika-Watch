@@ -59,7 +59,7 @@ import Testing
         let here = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeThisPhone", in: model)
         #expect(here.contains("for talk in watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970) {\n            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)\n        }"))
         #expect(model.contains("DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping)"))
-        #expect(model.contains("let phoneSpeaks = !watchDoor.finished.contains(id) &&"))
+        #expect(model.contains("let phoneSpeaks = !heardNothing && !watchDoor.finished.contains(id) &&"))  // voice-turns step 4: EmptyWords
     }
 
     // MARK: - the door's rules, run

@@ -259,7 +259,7 @@ import Testing
                          "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
                          "lists: lists, careEpisode: careEpisode,",  // the lead's re-review of MUST 1: lookups held for the care episode
-                         "calendar: calendar, bridge: care, id: id, among: among)",
+                         "calendar: calendar, bridge: care, id: id, among: among,",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
                          // the lead's review, SHOULD 2: a refusal and an errand's answer are told apart (`finish`)
                          "let acted = await act(reply)",
@@ -270,7 +270,7 @@ import Testing
             let found = try #require(hands.range(of: step, range: at..<hands.endIndex), "PhoneHands.line: \(step)")
             at = found.upperBound
         }
-        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
+        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began(); agentHeld.began(); remindContext.began(); placeWait.began() }"))
         #expect(try Self.body(of: "act", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
             .contains("defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }"))
         // And the mirror's own, from the same functions.

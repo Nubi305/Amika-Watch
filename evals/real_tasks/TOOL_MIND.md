@@ -193,6 +193,12 @@ RSS 1.59 GB.
   turned off or with Delete All when Settings removes model files; the model on the CPU), `PhoneHands.line`, and
   Settings > Her Mind > "Smarter requests (experimental)", hidden for now (`HandsRouter.settingShown` is false, see
   step 5). Manifest id `router` (`phone_models.py`).
+- With the setting off, the app's route is the lead's own: `run_swift.sh cases_dev.jsonl,cases_heldout.jsonl` on this
+  branch's merge of the lead at 7c642c7a3 and on 7c642c7a3 itself gives the same verdict on all 728 cases (0 differ;
+  this branch adds only a `routed` field, false on every case). Before that merge (review-55), 86 of 728 differed,
+  from the older real-tasks this branch carried.
+- An order the router or the slot composes is read by the turn's full screen before the hands act, through the lead's
+  `HandsFullScreen` (D-67002, one mechanism); the router's own `composedCare` is gone.
 
 ## Not measured
 

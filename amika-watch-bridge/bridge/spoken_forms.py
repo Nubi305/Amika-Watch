@@ -80,6 +80,8 @@ _FRACTIONS = [
     (re.compile(r"\b(?:a|one) quarter of an hour\b|\bquarter of an hour\b", re.I), "15 minutes"),
     (re.compile(r"\bthree quarters of an hour\b", re.I), "45 minutes"),
 ]
+# Review-48 re-check: the same with digits ("2 and a half hours", "3 hours and a half"): SpokenForms.digitHalves.
+_DIGIT_HALVES = re.compile(r"\b(\d{1,2})\s+(?:hours?|hrs?)\s+and\s+a\s+half\b|\b(\d{1,2})\s+and\s+a\s+half\s+(?:hours?|hrs?)\b", re.I)
 
 # Fillers that may open an order ("hey", "ok so").
 _LEAD = r"^(\W*(?:(?:hey|hi|ok|okay|so|and|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*)"
@@ -116,6 +118,7 @@ def canon(text: str) -> str:
     s = _TOKEN.sub(lambda m: _word(m.group(0)), s)
     for pattern, repl in _FRACTIONS:
         s = pattern.sub(repl, s)
+    s = _DIGIT_HALVES.sub(lambda m: f"{int(m.group(1) or m.group(2)) * 60 + 30} minutes", s)
     m = _THEN_ASK.match(s)
     if m:
         s = f"{m.group(1)}remind me to {m.group(2)}"

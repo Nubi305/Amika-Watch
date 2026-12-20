@@ -311,7 +311,7 @@ class AmikaBrain(Brain):
         name), held or not."""
         words = getattr(turn, "learn_text", None) or turn.text
         try:
-            self.store.learn_from(words)
+            self.store.learn_from(words, turn_id=turn.turn_id)  # each fact links to the turn it came from
             self._take_name(stated_name(words))
         except Exception as exc:
             log.warning("memory write failed: %s", type(exc).__name__)
@@ -848,8 +848,10 @@ class AmikaBrain(Brain):
             mind_heard = turn.text if proactive else (mind_text or turn.text)
             # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
             provisional = turn.turn_id in self._provisional
+            # the review of d80df2d: a turn the crisis card shows for gets no check line and writes no check or use count
+            calm = proactive or not (crisis_care.flagged(context) or soul_flagged)
             recall = await asyncio.to_thread(lambda: self.store.recall(mind_heard, self.max_turns, note=proactive,
-                                                                        mark=not provisional))
+                                                                        mark=not provisional, calm=calm))
             turn.follow_up_due = bool(provisional and recall.follow_up)  # type: ignore[attr-defined]
             # trust-care: an outside field that gives orders is withheld here too, whatever the Bridge did with it
             cut_note, self._cut_note = ("", self._cut_note) if proactive else (self._cut_note, "")

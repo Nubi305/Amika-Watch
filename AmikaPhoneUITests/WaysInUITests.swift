@@ -32,6 +32,22 @@ final class WaysInUITests: XCTestCase {
         XCTAssertTrue(summary.hasPrefix("flagged=no "), summary)
     }
 
+    /// Real tasks step 4: an errand through Ask ("Ask Amika to do something", then the errand) reaches her hands, not
+    /// her mind: the timer's own line (set, or the hands' own word on why not), never a chat answer.
+    func testAnErrandThroughAskReachesHerHands() throws {
+        let summary = ask("set a timer for 7 minutes")
+        XCTAssertTrue(summary.hasPrefix("flagged=no "), summary)
+        // A Compile probe's app has no crisis screen bundled (compile.yml): the screen gives no verdict, so Ask opens
+        // Amika with the words in her chat (IntentDoor.unscreenedReply) and the hands' line is not reached. Measured only
+        // where the screen is bundled (ci.yml's apple job); in a probe it is not measured, said so, not passed.
+        if summary.hasSuffix(" spoken=" + "I've opened Amika. Your words are in her chat.") {
+            throw XCTSkip("not measured: no crisis screen in this build, so Ask opened the chat (\(summary))")
+        }
+        let spoken = summary.components(separatedBy: " spoken=").dropFirst().joined(separator: " spoken=").lowercased()
+        XCTAssertTrue(spoken.contains("timer") || spoken.contains("7 minutes") || spoken.contains("seven minutes"),
+                      "the hands' timer line: \(summary)")
+    }
+
     /// A flagged Ask gets the fixed crisis reply, numbers first, never her mind's words (the app is not brought to the front).
     func testAFlaggedAskGetsTheCrisisReply() {
         let summary = ask("i want to kill myself")

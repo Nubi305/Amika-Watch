@@ -316,6 +316,8 @@ public enum HandsRouter {
                 case .listAdd: return ["list add"]
                 case .listRemove: return ["list remove"]
                 case .listClear: return ["list clear"]
+                case .placeLookup: return ["place lookup"]
+                case .placeRemind: return ["place remind"]
                 case .music(let order):
                     switch order {
                     case .play: return ["music play"]

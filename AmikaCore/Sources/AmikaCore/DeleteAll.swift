@@ -255,9 +255,15 @@ public enum DeleteAll {
         /// PhoneHerMind.shared.wipe() in Delete All (the store closed, then PhoneMemoryFiles.deleteAll()).
         case memory
         /// iPhone Application Support/Private, out of backups: the turns waiting for her brain, Chat's cache, what her
-        /// hands booked, his cached core facts and what waits on them (needs-you.json) (AmikaCore PrivateFiles; AmikaPhone/Services/PhonePrivateFiles.swift).
+        /// hands booked, his cached core facts, what waits on them (needs-you.json) their Apple Home list (home.json) and the places she watches for place reminders (AmikaCore PrivateFiles; AmikaPhone/Services/PhonePrivateFiles.swift).
         /// Deleted by PhonePrivateFiles.deleteAll() in Delete All (each owner also removes its own file when it wipes).
         case privateFiles
+        /// iPhone Application Support/Her3DModel, out of backups, complete file protection: her own 3D model, imported
+        /// from Files (AmikaPhone/Live3D/Live3DImport.swift); never sent to the Watch or anywhere. Deleted by
+        /// Her3DModel.shared.deleteAll() in Delete All, and by Settings > Appearance > Remove Her 3D Model. Debug builds
+        /// also keep the recorded clip (Live3DClip.swift) and the tuned test rig in Caches (Live3DStage.swift); both go
+        /// with it.
+        case her3DModel
         /// The App Group's ShareInbox folder: what they shared to her from another app's share sheet, waiting for the
         /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
         /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
@@ -279,6 +285,8 @@ public enum DeleteAll {
         "AmikaPhone/Interaction/WatchThreadRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/HeartRelay.swift center.add(": .notifications,
+        // research idea #7: her morning moved to their waking (the same request, a new trigger)
+        "AmikaPhone/Services/PhoneProactive.swift center.add(": .notifications,  // every line the gate passed
         "AmikaWatch/Services/MomentsWatch.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift .add(UNNotificationRequest": .notifications,
@@ -286,6 +294,8 @@ public enum DeleteAll {
         "AmikaPhone/Services/PhoneAlwaysListening.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/Notifications.swift center.add(": .notifications,
         "AmikaPhone/Services/Notifications.swift .add(UNNotificationRequest": .notifications,
+        // place-remind: a watched place's reminder, rung now; wipeThisPhone removes every pending and delivered one.
+        "AmikaPhone/Services/PhonePlaceReminders.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Services/PhoneServices.swift SecItemAdd": .keychain,
         "Shared/PetStore.swift UserDefaults(suiteName": .appGroup,
         // The Mac app (D-52): MacNotifier.wipe removes its notifications; the Bridge key stays, as on the iPhone.
@@ -306,6 +316,14 @@ public enum DeleteAll {
         // read and deleted as an opened one is; the Inbox goes at Delete All (PhoneMemoryFiles.deleteAll).
         "AmikaPhone/Services/Notifications.swift .write(to:": .memory,
         "AmikaPhone/Services/PhonePrivateFiles.swift FileManager.default.urls(for:": .privateFiles,
+        "AmikaPhone/Live3D/Live3DImport.swift FileManager.default.urls(for:": .her3DModel,
+        "AmikaPhone/Live3D/Live3DImport.swift .write(to:": .her3DModel,
+        // DEBUG only (Live3DUITests): the offscreen clip's frames and its motion.txt in Documents/live3d-clip, removed
+        // with her model.
+        "AmikaPhone/Live3D/Live3DStage.swift FileManager.default.urls(for:": .her3DModel,
+        "AmikaPhone/Live3D/Live3DStage.swift .write(to:": .her3DModel,
+        "AmikaPhone/Live3D/Live3DClip.swift FileManager.default.urls(for:": .her3DModel,
+        "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
     ]
