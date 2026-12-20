@@ -124,7 +124,7 @@ struct BuddyFace: View {
         .onChange(of: state) { stateSince = Date() }
         .accessibilityElement()
         .accessibilityLabel(HerLook.buddy(buddy).spokenLabel(state))
-        .accessibilityValue(Self.testProbe ? "mood \(mood(at: Date(), care: conditions.care).rawValue)" : "")
+        .accessibilityValue(Self.testProbe ? "mood \(currentMood(at: Date(), care: conditions.care).rawValue)" : "")
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("amikaFace")
     }
@@ -132,13 +132,13 @@ struct BuddyFace: View {
     /// UI tests only (-AmikaUITest): the face's value names its mood, so a test can see the crisis rule hold on screen.
     private static let testProbe = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
-    private func mood(at date: Date, care: Bool) -> BuddyMood {
+    private func currentMood(at date: Date, care: Bool) -> BuddyMood {
         // AliveHour: the device's hour, or a UI test's fixed one (-AmikaHour, R-024).
         BuddyMoods.mood(for: state, care: care, hour: AliveHour.now(date), inState: date.timeIntervalSince(stateSince))
     }
 
     private func frame(at date: Date, conditions: BuddyConditions) -> BuddyFrame {
-        let mood = mood(at: date, care: conditions.care)
+        let mood = currentMood(at: date, care: conditions.care)
         return BuddyMotion.frame(at: date.timeIntervalSinceReferenceDate, mood: mood, voice: voice(at: date),
                                  conditions: conditions, seed: seed)
     }

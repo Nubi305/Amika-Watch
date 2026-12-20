@@ -9,19 +9,23 @@ import AmikaCore
 
 struct HerLookPicker: View {
     /// Called after the choice is stored (the iPhone sends it to the Watch).
-    var onChoose: @MainActor (HerLook) -> Void = { _ in }
+    var onChoose: @MainActor @Sendable (HerLook) -> Void = { _ in }
     var tile: CGFloat = 92
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// "A buddy" picked before any buddy is: the tiles show, her look stays hers until one is tapped.
     @State private var wantsBuddy = false
-    /// Each tile's bounces so far (a tap on a tile bounces it once).
-    @State private var bounces: [String: Int] = [:]
+    /// The tile bouncing now: it grows, then springs back past its size and settles (an underdamped spring).
+    @State private var bouncing: String?
 
     private var store: HerLookStore { HerLookStore.shared }
     private var showsBuddies: Bool { wantsBuddy || store.look != .amika }
 
     var body: some View {
+        content.task(id: bouncing) { await settle() }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Picker(HerLookText.title, selection: Binding(get: { showsBuddies }, set: { buddy in
                 wantsBuddy = buddy
@@ -48,7 +52,7 @@ struct HerLookPicker: View {
         let chosen = store.look.buddy == buddy
         Button {
             choose(.buddy(buddy))
-            if !reduceMotion { bounces[buddy.id, default: 0] += 1 }
+            if !reduceMotion { bouncing = buddy.id }
         } label: {
             VStack(spacing: 6) {
                 BuddyDrawing(buddy: buddy, frame: BuddyMotion.still(.happy), size: tile)
@@ -65,11 +69,8 @@ struct HerLookPicker: View {
                                 .padding(4)
                         }
                     }
-                    .phaseAnimator([1.0, 1.14, 0.96], trigger: bounces[buddy.id, default: 0]) { @Sendable content, scale in
-                        content.scaleEffect(scale)
-                    } animation: { @Sendable _ in
-                        .spring(response: 0.18, dampingFraction: 0.55)
-                    }
+                    .scaleEffect(bouncing == buddy.id ? 1.14 : 1)
+                    .animation(.spring(response: 0.22, dampingFraction: 0.45), value: bouncing)
                 Text(buddy.name)
                     .font(.system(.headline, design: .rounded))
                     .lineLimit(1)
@@ -83,6 +84,13 @@ struct HerLookPicker: View {
         .accessibilityLabel(buddy.spoken)
         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("buddy_\(buddy.id)")
+    }
+
+    /// Ends a bounce: the grown tile springs back (the spring's overshoot is the bounce). Main actor, as the view.
+    private func settle() async {
+        guard bouncing != nil else { return }
+        try? await Task.sleep(for: .milliseconds(170))
+        if !Task.isCancelled { bouncing = nil }
     }
 
     private func choose(_ look: HerLook) {
