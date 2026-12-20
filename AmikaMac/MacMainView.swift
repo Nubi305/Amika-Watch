@@ -162,6 +162,10 @@ struct MacHomeView: View {
                     .padding(AmikaSpacing.l)
                 }
                 .accessibilityLabel("Conversation")
+                .accessibilityIdentifier("conversation")
+                // The crisis card lays out after her line, so one scrollTo left it below the edge, read at 1.82:1
+                // under the soft edge (Mac UI run 50610894495). The bottom stays anchored while the content grows.
+                .defaultScrollAnchor(.bottom, for: .sizeChanges)
                 .onChange(of: model.chat.last?.id) { _, last in
                     if let last { proxy.scrollTo(last, anchor: .bottom) }
                 }

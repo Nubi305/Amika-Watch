@@ -1,5 +1,6 @@
 // Amika on the Mac, driven like a user would (docs/MAC_APP.md). The app runs with -AmikaUITest: a pretend Bridge
 // with made-up mail, no Keychain, no microphone, no hotkey, no notifications. Her face is the drawn one (D-009).
+import Darwin
 import AppKit
 import XCTest
 
@@ -220,21 +221,24 @@ final class AmikaMacUITests: XCTestCase {
                 continue
             }
             Thread.sleep(forTimeInterval: 5)  // settle: the launch's own work is not desk life's
-            guard let start = Self.cpuSeconds(pid) else {
-                print("DESK-CPU \(mode): not measured (ps did not answer)")
+            let first = Self.cpuSeconds(pid)
+            guard let start = first.seconds else {
+                print("DESK-CPU \(mode): not measured (\(first.why))")
                 app.terminate()
                 continue
             }
             let began = Date()
             Thread.sleep(forTimeInterval: 60)
             let elapsed = Date().timeIntervalSince(began)
-            guard let end = Self.cpuSeconds(pid) else {
-                print("DESK-CPU \(mode): not measured (ps did not answer)")
+            let second = Self.cpuSeconds(pid)
+            guard let end = second.seconds else {
+                print("DESK-CPU \(mode): not measured (\(second.why))")
                 app.terminate()
                 continue
             }
             let percent = (end - start) / elapsed * 100
-            print(String(format: "DESK-CPU %@: %.1f %% of one core over %.0f s (%.2f s of CPU)", mode, percent, elapsed, end - start))
+            print(String(format: "DESK-CPU %@: %.1f %% of one core over %.0f s (%.2f s of CPU, read with %@)",
+                         mode, percent, elapsed, end - start, second.why))
             XCTAssertLessThan(percent, 25, "desk life used \(percent) % of a core \(mode)")
             app.terminate()
         }
@@ -246,20 +250,37 @@ final class AmikaMacUITests: XCTestCase {
         NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier?.hasSuffix(".amikawatch.mac") == true }?.processIdentifier
     }
 
-    /// The process's CPU time so far, in seconds, from `ps -o time=` ("M:SS.hh", or "H:MM:SS").
-    private static func cpuSeconds(_ pid: pid_t) -> Double? {
+    /// The process's CPU time so far, in seconds (user and system), and why not when it cannot be read.
+    /// proc_pid_rusage first: run 50610894495's runner could not use `ps` ("ps did not answer"). Its times are in Mach
+    /// ticks on Apple silicon, so they go through the timebase; on Intel the timebase is 1/1.
+    private static func cpuSeconds(_ pid: pid_t) -> (seconds: Double?, why: String) {
+        var info = rusage_info_v2()
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V2, $0) }
+        }
+        if result == 0 {
+            var base = mach_timebase_info_data_t()
+            mach_timebase_info(&base)
+            let ticks = Double(info.ri_user_time + info.ri_system_time)
+            return (ticks * Double(base.numer) / Double(base.denom) / 1e9, "proc_pid_rusage")
+        }
+        let rusageWhy = "proc_pid_rusage gave \(result), errno \(errno)"
         let ps = Process()
         ps.executableURL = URL(fileURLWithPath: "/bin/ps")
         ps.arguments = ["-o", "time=", "-p", String(pid)]
-        let pipe = Pipe()
-        ps.standardOutput = pipe
-        do { try ps.run() } catch { return nil }
+        let out = Pipe(), err = Pipe()
+        ps.standardOutput = out
+        ps.standardError = err
+        do { try ps.run() } catch { return (nil, "\(rusageWhy); ps did not start: \(error)") }
         ps.waitUntilExit()
-        let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = text.split(separator: ":").map { Double($0) }
-        guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else { return nil }
-        return parts.compactMap { $0 }.reduce(0) { $0 * 60 + $1 }
+        guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else {
+            let said = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            return (nil, "\(rusageWhy); ps exit \(ps.terminationStatus), out '\(text.prefix(40))', err '\(said.prefix(120))'")
+        }
+        return (parts.compactMap { $0 }.reduce(0) { $0 * 60 + $1 }, "ps")
     }
 
     @MainActor
@@ -336,16 +357,23 @@ final class AmikaMacUITests: XCTestCase {
         // The card is judged here, as on the iPhone (CrisisUITests): an issue on an element inside the card fails the
         // test. Issues elsewhere on Home belong to the Home audit (testEverySection...) and are printed, not counted;
         // run 47030663261 found one "Parent/Child mismatch" on an element with no frame, which cannot be placed.
-        // The card settles (its scroll into view) before it is judged: its frame the same twice, half a second apart.
-        // Mac UI run 50606139730 measured its line at 1.82:1, text and white mixed as if caught mid-move.
+        // The whole card is in view before it is judged: Mac UI runs 50606139730 and 50610894495 found its last line
+        // below the conversation's edge (1.82:1 under the soft edge). Its frame inside the conversation, the same twice
+        // half a second apart.
+        let conversation = window.descendants(matching: .any)["conversation"].firstMatch
+        XCTAssertTrue(conversation.waitForExistence(timeout: 10), "no conversation")
         var last = CGRect.null
+        var shown = false
+        var still = 0  // checks in a row with the card not moving: 20 (10 s) settled outside is a failure, not a wait
         let settling = Date()
-        while Date().timeIntervalSince(settling) < 600 {
+        while Date().timeIntervalSince(settling) < 600, still < 20 {
             let now = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
-            if now == last { break }
+            if now == last, conversation.frame.insetBy(dx: -1, dy: -1).contains(now) { shown = true; break }
+            still = now == last ? still + 1 : 0
             last = now
             Thread.sleep(forTimeInterval: 0.5)
         }
+        XCTAssertTrue(shown, "the crisis card is not wholly in view: \(last) outside \(conversation.frame)")
         let card = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
         let windowFrame = window.frame
         let touchBar = touchBarFrame(app)
