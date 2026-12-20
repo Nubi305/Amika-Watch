@@ -62,6 +62,7 @@ final class PhoneHands {
                 self?.placeWait.forget()  // place-remind: an address or a yes she waits for
                 PhoneLeaveTime.careBegan()  // review 52, MUST 2: the leave nudges (extras) go; their reminders still ring
                 PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
+                PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
@@ -170,6 +171,12 @@ final class PhoneHands {
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
         let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
+        // round 3: a habit they name ("new habit: drink water at 9am"), her fixed line; never an App Intent's turn or a
+        // flagged one (crisis care answers that)
+        if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
+           let said = PhoneHabits.shared.line(for: text, turnId: turnId) {
+            return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
+        }
         // remind-me: the reminder they just opened from its notification reads their turn first
         if !notTheirsTurn, let said = await contextLine(text, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId) {
             return said

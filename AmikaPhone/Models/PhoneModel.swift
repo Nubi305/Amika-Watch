@@ -650,6 +650,8 @@ final class PhoneModel {
             }
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
+        case .habits(let m):  // round 3: their habits on the Watch, and its Done (PhoneHabits.handle)
+            PhoneHabits.shared.handle(m)
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
@@ -1303,6 +1305,7 @@ extension PhoneModel {
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
+        Task { await PhoneHabits.shared.wipe() }  // round 3: the habits' check-ins (the list goes with the private files)
         Task { await PhoneBirthdays.wipe() }  // round 3: the dates' lines booked (the list goes with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
         PhoneLeaveTime.wipe()  // remind-me: the leave-time nudges kept (their notifications go below)

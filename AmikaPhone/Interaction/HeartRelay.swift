@@ -249,7 +249,9 @@ enum SpeaksFirstPhone {
         // flag on a turn drops what it told (D-67001: crisis-late's late-flag entry calls dropTurn once it lands)
         switch screened {
         case .clear: if let words { PhoneBirthdays.heard(words, turnId: turnId, at: at) }
-        case .flagged: PhoneBirthdays.dropTurn(turnId)
+        case .flagged:
+            PhoneBirthdays.dropTurn(turnId)
+            PhoneHabits.shared.dropTurn(turnId)  // a habit that turn named goes too
         case .unknown: break
         }
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)

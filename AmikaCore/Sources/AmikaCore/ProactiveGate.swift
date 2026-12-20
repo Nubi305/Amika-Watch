@@ -24,14 +24,14 @@ import Foundation
 
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
-    case morning, followUp, asked, howItWent, leave, recap, birthday, checkIn
+    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, checkIn
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
     /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
     /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
     public var counted: Bool {
         switch self {
-        case .leave, .recap: false
+        case .leave, .recap, .habit: false
         case .morning, .followUp, .asked, .howItWent, .birthday, .checkIn: true
         }
     }
@@ -40,6 +40,10 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
     /// set never pass this gate and still ring.
     public var heldInCare: Bool { self != .checkIn }
+    /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
+    /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
+    public var repeatsByDesign: Bool { self == .habit }
+    public var replacesUnread: Bool { self != .habit && self != .birthday }
 }
 
 /// How much a line needs them now (the iOS interruption level follows).
@@ -226,7 +230,8 @@ public struct ProactiveGate: Sendable {
     public func check(_ item: ProactiveItem, ledger: ProactiveLedger, now: Date, careEpisode: Bool,
                       presence: ProactivePresence = .free) -> ProactiveVerdict {
         let live = ledger.live(now: now)
-        let replaces = live.filter { $0.kind == item.kind && !$0.read && $0.id != item.id && $0.at <= now }.map(\.id)
+        let replaces = item.kind.replacesUnread
+            ? live.filter { $0.kind == item.kind && !$0.read && $0.id != item.id && $0.at <= now }.map(\.id) : []
         func held(_ reason: ProactiveHold, until: Date?) -> ProactiveVerdict {
             if let until, !item.recurring { return ProactiveVerdict(decision: .wait(until: until, reason: reason), replaces: []) }
             return ProactiveVerdict(decision: .skip(reason), replaces: [])
@@ -237,7 +242,8 @@ public struct ProactiveGate: Sendable {
         }
         if careEpisode && item.kind.heldInCare { return held(.careEpisode, until: nil) }
         let others = live.filter { $0.id != item.id }
-        if others.contains(where: { $0.fingerprint == item.fingerprint && abs(item.at.timeIntervalSince($0.at)) < Self.repeatWindow }) {
+        if !item.kind.repeatsByDesign,
+           others.contains(where: { $0.fingerprint == item.fingerprint && abs(item.at.timeIntervalSince($0.at)) < Self.repeatWindow }) {
             return held(.duplicate, until: nil)
         }
         if let until = ledger.snoozedUntil, item.at < until { return held(.snoozed, until: until) }

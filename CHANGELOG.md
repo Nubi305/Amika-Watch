@@ -6,6 +6,16 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Habits (docs/research/REPO_SWEEP_2026-12.md, idea #8, the habits part)
+- They name a habit in Chat ("new habit: drink water at 9am", "help me make a habit of walking 20 minutes at 7pm");
+  her answer is fixed words. She checks in at that time every day ("Time for drink water. Tap Done when it's done."),
+  with no model call, through the one proactive gate: asked for, so not counted in the day's 2, and held in quiet hours,
+  a care episode and the check-in window after a flagged turn.
+- One tap Done on the notification (and the Watch's mirror of it), in the Watch's Habits list and on Home. The streak
+  and the week's seven dots show on the Watch and on Home. A missed day is never named: the streak restarts quietly.
+- On Home, the Habits card (absent with none) adds one, changes its time, undoes today's Done or removes it. At most 8.
+  Delete All removes them. Not measured on a device.
+
 ### Birthdays and our dates (docs/research/REPO_SWEEP_2026-12.md, idea #9, the dates part)
 - She reads yearly dates from what they say ("my mom's birthday is March 3", "tomorrow is Sam's birthday"), each read
   against the real time of the message it came from, and keeps the first day they talked as our day. Their contacts'
