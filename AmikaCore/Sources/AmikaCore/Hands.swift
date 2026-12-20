@@ -432,9 +432,14 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     public var strength: ReminderStrength?
     /// A persistent reminder's interval, from their "every N minutes"; nil: ReminderStrength.every.
     public var every: TimeInterval?
+    /// crisis-late (D-67001): the turn that booked it, so a crisis flag that lands after the turn's 2 s wait cancels
+    /// it (LateFlag.undo). nil: booked before this field, or by no turn of theirs (an undo, a snooze); never cancelled
+    /// by a late flag. Absent from an older ledger's JSON, and not written when nil.
+    public var turnId: String?
 
     public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil,
-                strength: ReminderStrength? = nil, every: TimeInterval? = nil) {
+                strength: ReminderStrength? = nil, every: TimeInterval? = nil, turnId: String? = nil) {
+        self.turnId = turnId
         self.lasts = lasts
         self.strength = strength == .gentle ? nil : strength
         self.every = every
@@ -777,6 +782,8 @@ extension Hands {
         case .health:
             return HandsHealth.reply(text)
         case .placeReminder:
+            // crisis-late (audit hole 6): the wish the place clause hid, read as theirs; flagged books and looks up nothing
+            guard !HandsPlaceRemind.flagged(text, screen: screen) else { return nil }
             // place-remind: `places` is home and work as set; `placeAskFirst` is AGENT.md's places.remind on "ask first".
             return HandsPlaceRemind.reply(text, anchors: places, askFirst: placeAskFirst, careEpisode: careEpisode, id: id)
         }

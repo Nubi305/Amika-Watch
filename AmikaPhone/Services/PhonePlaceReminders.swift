@@ -194,6 +194,8 @@ final class PhonePlaceReminders {
     }
 
     var anchors: PlaceAnchors { core.anchors }
+    /// crisis-late (D-67001): what is watched now, each with the turn that set it (LateFlag.undo reads it).
+    var orders: [PlaceRemindOrder] { core.watches.map(\.order) }
 
     /// At launch (iOS relaunches the app in the background for a watched place's event): listens, watches again what
     /// iOS lost and stops what she no longer keeps (PlaceReminders.reconcile), and rings a leave held when the app
