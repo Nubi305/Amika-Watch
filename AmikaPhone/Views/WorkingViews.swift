@@ -43,6 +43,18 @@ enum WorkingRead {
                              build: info?["CFBundleVersion"] as? String ?? "-", onDeviceSpeech: onDeviceSpeech())
     }
 
+    /// Every row; in a UI test with `-AmikaUITestWorkingRows top | lower`, that half only (WorkingRowsHalf).
+    static func shownRows(_ lines: [WorkingLine]) -> [WorkingLine] {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let at = arguments.firstIndex(of: "-AmikaUITestWorkingRows"), arguments.indices.contains(at + 1),
+           let half = WorkingRowsHalf(rawValue: arguments[at + 1]) {
+            return half.rows(lines)
+        }
+        #endif
+        return lines
+    }
+
     /// Lite listens on this iPhone only (LiteAmika.transcribeWithSFSpeech): its language's recognizer must run here.
     static func onDeviceSpeech() -> Bool { SFSpeechRecognizer()?.supportsOnDeviceRecognition == true }
 
@@ -111,7 +123,7 @@ struct WorkingScreen: View {
                             .accessibilityIdentifier("workingAnswer")
                     }
                     AmikaCard {
-                        ForEach(lines, id: \.item) { line in
+                        ForEach(WorkingRead.shownRows(lines), id: \.item) { line in
                             WorkingLineView(line: line) { action in
                                 Task {
                                     await WorkingRead.perform(action)

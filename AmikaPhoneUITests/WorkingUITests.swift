@@ -59,22 +59,37 @@ final class WorkingUITests: XCTestCase {
         "\(look.size == nil ? "default" : "ax")-\(look.scheme ?? "light")"
     }
 
-    /// Apple's audit on the screen: every line amber (the longest), and all green, in all four looks (review-56). Each
-    /// look is audited at the top and again with the lowest line (This build) on screen, so the lower rows are judged
-    /// where they sit at the default size too; each audit waits for the content to hold still first.
-    func testTheScreenPassesTheAuditAtEverySizeLightAndDark() throws {
+    /// Apple's audit on the screen: every line amber (the longest), and all green, in all four looks (review-56). The
+    /// whole screen's audit did not complete in time (code -56, Compiles 50628380047 and 50636694102), so the rows are
+    /// audited in two halves, each its own test (the lead's ruling): the screen shows only that half's rows
+    /// (`-AmikaUITestWorkingRows`, AmikaCore WorkingRowsHalf), audited at the top and, where the half's last row is not
+    /// on screen there, again with it in view. Each audit waits for the content to hold still first.
+    func testTheTopRowsPassTheAuditAtEverySizeLightAndDark() throws {
+        try auditHalf(.top)
+    }
+
+    func testTheLowerRowsPassTheAuditAtEverySizeLightAndDark() throws {
+        try auditHalf(.lower)
+    }
+
+    private func auditHalf(_ half: WorkingRowsHalf) throws {
         for state in ["amber", "green"] {
+            let rows = half.rows(WorkingCheck.lines(try XCTUnwrap(WorkingInputs.uiTest(state))))
             for look in Self.looks {
-                let app = launch(["-AmikaUITestWorking", state], size: look.size, scheme: look.scheme)
+                let app = launch(["-AmikaUITestWorking", state, "-AmikaUITestWorkingRows", half.rawValue],
+                                 size: look.size, scheme: look.scheme)
                 openFromSettings(app)
                 XCTAssertTrue(element(app, "workingSummary").waitForExistence(timeout: Self.limit))
-                let name = "\(state)-\(Self.lookName(look))"
+                let name = "\(state)-\(half.rawValue)-\(Self.lookName(look))"
                 shot(app, name)
                 try audit(app, name, tabBar: AuditRules.tabBarFrame(app))
-                let last = element(app, "\(WorkingItem.build.identifier).tone")
-                XCTAssertTrue(Reach.element(last, in: app), "\(name): the lowest line")
-                shot(app, "\(name)-lower")
-                try audit(app, "\(name)-lower", tabBar: AuditRules.tabBarFrame(app))
+                guard let lastRow = rows.last else { XCTFail("\(name): no rows"); continue }
+                let last = element(app, "\(lastRow.item.identifier).tone")
+                if !Reach.inBand(last, app) {
+                    XCTAssertTrue(Reach.element(last, in: app), "\(name): the half's last line")
+                    shot(app, "\(name)-lower")
+                    try audit(app, "\(name)-lower", tabBar: AuditRules.tabBarFrame(app))
+                }
                 app.terminate()
             }
         }

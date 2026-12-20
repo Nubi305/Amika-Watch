@@ -130,6 +130,19 @@ public struct WorkingLine: Sendable, Equatable {
     public static let nothingToDo = "Nothing to do"
 }
 
+/// The UI tests' halves of the screen's rows (`-AmikaUITestWorkingRows top | lower`, debug builds only): Apple's audit
+/// of the whole screen did not complete in time (code -56, Compiles 50628380047 and 50636694102), so each half is
+/// audited on its own (the lead's ruling: two audits, not a known issue). Every row is in exactly one half.
+public enum WorkingRowsHalf: String, Sendable, CaseIterable {
+    case top, lower
+
+    /// The rows of this half, in the screen's order: the first half (rounded up) or the rest.
+    public func rows(_ lines: [WorkingLine]) -> [WorkingLine] {
+        let split = (lines.count + 1) / 2
+        return self == .top ? Array(lines.prefix(split)) : Array(lines.dropFirst(split))
+    }
+}
+
 public enum WorkingCheck {
     public static let title = "Is she working?"
     /// Setup's last step: the link's words.

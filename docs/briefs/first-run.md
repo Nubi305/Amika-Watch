@@ -80,6 +80,9 @@ her real look is one tap away.
   ("Nothing to do" lines are shown, not counted); a build with no mind says so in both lines.
 - Audits: every look for amber and green, the lower rows at each size, after the content holds still; the setup sheet
   and the Watch step's install ways (`-AmikaUITestWatchNoApp`, made-up) in every look.
+- Apple's audit of the whole Working screen did not complete in time (code -56, three Compiles). The lead's ruling:
+  two audits, not a known issue. The rows are audited in two halves, each its own test (`-AmikaUITestWorkingRows top
+  | lower`, debug builds only; AmikaCore `WorkingRowsHalf`), every row in exactly one half.
 
 ### Step 8 (the lead, from the Fable first-day QA on a fresh install: no Mac, no mind file, no Apple Intelligence)
 
