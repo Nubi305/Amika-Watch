@@ -119,7 +119,9 @@ Decision: claude/v15-live-3d at 0988c82 stays NOT YET. Three of four MUSTs are f
 Why: probe at 11 s to 13.5 s showed 0.7 smile during care (L1441). Gate passing does not cover it.
 Rejected: merging on the green gate alone.
 
-<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1473 agent","c60f4510:L1476 agent","c60f4510:L1441 tool"],"by":["claude-code"]} -->
+**Superseded 2026-12-20:** Its open MUST (happy tone held about 2.4 s after a mid-reply care hold) is fixed at 79dc23c; the NOT YET verdict no long
+
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["c60f4510:L1473 agent","c60f4510:L1476 agent","c60f4510:L1441 tool"],"by":["claude-code"]} -->
 
 ## F-crisis-83501 Crisis audit 2026-12-20 hole 13: partly fixed, not closed
 Audit: origin/claude/v15-crisis-late:docs/research/CRISIS_AUDIT_2026-12-20.md. A streamed turn's crisis care event used to set the care hold only at the stream's end. Fixed in code: `StreamRelay.takeCareHold()` returns true once for a crisis event (not for a medical note), and `StreamingRelay.swift:395` calls `SpeaksFirstPhone.turnRead(.flagged)` at once, which refreshes `AliveCareSource` (read by `Live3DStage.swift:227`). Not closed: the mid-reply tone smile (see the live-3d verdict). Not measured: that nothing double-counts; a streamed crisis turn now calls turnRead(.flagged) twice (`StreamingRelay.swift:395` and `PhoneModel.swift:1559`), recorded with counted false.
@@ -127,9 +129,10 @@ Audit: origin/claude/v15-crisis-late:docs/research/CRISIS_AUDIT_2026-12-20.md. A
 <!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1391 tool","c60f4510:L1402 tool","c60f4510:L1476 agent"],"by":["claude-code"]} -->
 
 ## F-live-3d-83501 Live-3D review-52 at 0988c82: care-face probes; one smile carries into a mid-reply care hold
-Probes (made-up lines, fixed seed, throwaway worktree on origin/claude/v15-live-3d at 01d334a). With care on from the start, a `[face:happy]` tag, the tag plus the stage tone cue, and `[face:surprised]` all stay at 0 with no gesture; without care the tag shows 0.7. Mid-reply: a happy tone cue at 10 s then care from 11 s keeps happy at 0.7 when measured from 11.5 s to 13.0 s, and at 0.01 from 13.5 s. The tag alone eases out (0.049 at 11.5 s); the smile comes from the tone cue. Cause: MotionDirector acts on a tone cue only when it changes (line 175) and an emote already showing keeps running through `emote.update` (line 181). CareCalmTest turns care on at the start, so it does not cover this case.
+Probes (made-up lines, fixed seed, throwaway worktree on origin/claude/v15-live-3d at 01d334a). With care on from the start, a `[face:happy]` tag, the tag plus the stage tone cue, and `[face:surprised]` all stay at 0; without care the tag shows 0.7. Mid-reply: a happy tone cue at 10 s then care from 11 s kept happy at 0.7 from 11.5 s to 13.0 s, and at 0.01 from 13.5 s. The tag alone eased out; the smile came from the tone cue. Cause: MotionDirector acted on a tone cue only when it changed (line 175), and an emote already showing kept running through emote.update (line 181). CareCalmTest turned care on at the start, so it did not cover this case.
+Resolved at 79dc23c: care clears every expression source within 0.12 s and no tone starts while care holds (CareCalmTests 11/11). Re-probe at 9314949: highest emotion 0 from 11.12 s for every case. When care lifts, the only one-frame jumps are blinks, which close fast by design; no emotion snaps back.
 
-<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1430 tool","c60f4510:L1441 tool","c60f4510:L1445 agent","c60f4510:L1446 agent","c60f4510:L1476 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["c60f4510:L1430 tool","c60f4510:L1441 tool","c60f4510:L1445 agent","c60f4510:L1446 agent","c60f4510:L1476 agent","c60f4510:L1531 tool","c60f4510:L1542 tool","c60f4510:L1548 tool"],"by":["claude-code"]} -->
 
 ## F-live-3d-83502 TestRig.vrm is the generated replacement for pixiv's sample and regenerates byte for byte
 On origin/claude/v15-live-3d, `tools/live3d/TestRig.vrm` (commit ad59cad) replaces `tools/live3d/VRM1_Constraint_Twist_Sample.vrm`, a credited third-party pixiv model (c 2022 pixiv Inc.) that was used by the springcheck tests and the Debug build. The pixiv file is gone from the tree but stays in git history (added 6b0412a). TestRig names this project as author, has no images, 7 springs and 18 expressions. Regenerating with python3 -I tools/live3d/make_test_humanoid.py --rig <out> (unverified) gives an identical file (cmp).
@@ -140,3 +143,20 @@ On origin/claude/v15-live-3d, `tools/live3d/TestRig.vrm` (commit ad59cad) replac
 Merging origin/claude/v15-live-3d into origin/claude/epic-brown-wgr4lg in a detached worktree conflicted only in docs/compile/REQUEST.md. Resolved by keeping both sides' lines (the regex script removed the markers). The full gate then ran from a local copy of check_all.sh with SWIFT pointed at a local toolchain, and passed: exit 0; Swift 4006 tests in 713 suites (1 known issue); springcheck 19 tests in 6 suites. Worktrees removed afterward.
 
 <!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1380 tool","c60f4510:L1383 agent","c60f4510:L1387 agent","c60f4510:L1460 tool","c60f4510:L1473 agent"],"by":["claude-code"]} -->
+
+## D-83505 Review of claude/v15-live-3d at 9314949 (code 79dc23c): MERGE
+Decision: MERGE. Care arriving mid-reply clears every expression source (tagged face, tone cue, reaction, idle smile) to 0 within `careClear` (0.12 s), and no tone starts while care holds. Hole 13 is closed on the probes.
+Why: re-probe with care from 11 s: highest emotion 0 from 11.12 s for the happy tone plus tag (was 0.7 until about 13.4 s before the fix). Trial merge into 55521d8 gate exit 0 (Swift 4101 tests in 724 suites, 1 known issue; springcheck 19; Python all passed). Compile 50602618026 at 79dc23c green.
+Open SHOULDs, not blocking: MotionLipSync.swift:73 traps on Int overflow summing Kokoro durations; MotionLipSync.swift:74,96 take a non-finite audioSeconds; a streamed crisis turn calls turnRead(.flagged) twice (not measured); the pixiv sample stays in git history (user rules, D-009).
+
+<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1576 agent","c60f4510:L1531 tool","c60f4510:L1542 tool","c60f4510:L1548 tool","c60f4510:L1558 tool","c60f4510:L1569 tool"],"by":["claude-code"]} -->
+
+## F-merge-83502 Trial merge of claude/v15-live-3d into the lead: project.yml and docs/compile/REQUEST.md conflict
+Trial merge into origin/claude/epic-brown-wgr4lg (55521d8) conflicts in `project.yml` and `docs/compile/REQUEST.md`. In project.yml the lead adds `AmikaWatch/Models/SileroVAD.mlpackage` and the branch adds `tools/live3d/TestHumanoid.vrm`, `tools/live3d/TestRig.vrm` and `tools/live3d/TestRig_tuning.json` at the same spot. Resolved in the trial by keeping both sides; project.yml parses with yaml.safe_load. The Linux gate does not build the Xcode project, so the merged project.yml is not compiled yet.
+
+<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1503 tool","c60f4510:L1514 tool"],"by":["claude-code"]} -->
+
+## F-tools-83501 Trial-merge gate needs a local check_all copy and the bridge venv symlinked
+To run the full gate on a trial-merge worktree: copy .github/scripts/check_all.sh to check_all_local.sh with the SWIFT= line replaced by the local toolchain path (sed), and symlink `amika-watch-bridge/.venv` from the main checkout into the worktree. Run it in the background; it ran exit 0 on the live-3d trial merge (about 25 minutes).
+
+<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1512 agent","c60f4510:L1517 agent","c60f4510:L1558 tool","c60f4510:L1569 tool"],"by":["claude-code"]} -->
