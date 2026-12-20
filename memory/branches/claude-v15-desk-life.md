@@ -93,3 +93,33 @@ Rejected: `ps -o time=` and `proc_pid_rusage` on the app's pid: the hosted Mac U
 Why: The UI test runner could not read the app's CPU time on the hosted Mac (run 50610894495), so the app reports it. Result on run 50618699392: standing still 17.1 % of one core (10.25 s); wandering 16.7 % (10.02 s); the fail bar is 25 %. Not measured on an Intel Mac or on a phone.
 
 <!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1873 agent","93c80850:L1884 agent","93c80850:L2046 agent","93c80850:L2088 agent","93c80850:L2130 agent"],"by":["claude-code"]} -->
+
+## D-98208 Desk life: a flag takes a showing bubble at once (DeskLife.careBegan)
+Decision: a flag that lands takes the showing desk bubble and anything waiting for it at once, not at the next frame. It runs for a flagged turn on the Mac, and when the Bridge's desk check answers `care` (a flagged Watch or iPhone turn, or a late flag). Implemented as DeskLife.careBegan() and MacDeskLife.careBegan(). Why: the lead's crisis-late ruling (D-67001, saved as D-27801): a late crisis flag undoes what its turn did, and the audit's hole 1 showed a stale alarm surviving it (docs/research/CRISIS_AUDIT_2026-12-20.md). Rejected: having the Bridge's `care` answer set the Mac's own care hold, because that hold would last until the next clear turn on the Mac.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L2192 tool","93c80850:L2237 agent","93c80850:L2254 agent","93c80850:L2267 agent","93c80850:L2277 agent","93c80850:L2413 agent"],"by":["claude-code"]} -->
+
+## D-98209 Desk life: Hear it is silent during a care hold
+Decision: the desk bubble's Hear it line says nothing while the care hold is on. Why: a menu opened before a flag can be chosen after the flag, so the line must not be spoken in a care episode (the agent's reason at L2413).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L2413 agent","93c80850:L2267 agent"],"by":["claude-code"]} -->
+
+## D-98210 Desk Reply only types a prefix; what is sent goes through /talk
+Decision: on the Mac desk, Reply only types 'Reply to <name>: ' into the full window. What the person sends is a typed turn through /talk, with the same crisis screen and wait as any other turn. A message she sends still waits for their yes. Why: the lead asked that desk bubbles and Reply go through the crisis screen and a late flag (lead message at L2173).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L2173 agent","93c80850:L2413 agent"],"by":["claude-code"]} -->
+
+## D-98211 Lead merge: keep the lead's side of librarian note files
+Decision: when a lead merge conflicts only on librarian note files (memory/REPORT.md and memory/branches/claude-v15-batch52.md), keep the lead's side with git checkout --theirs and let the librarian regenerate its report. Why: the agent's reason at L2180: the lead owns both files and the librarian regenerates the report.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L2180 agent","93c80850:L2181 agent","93c80850:L2182 tool"],"by":["claude-code"]} -->
+
+## F-ci-98200 AmikaMac builds and UI tests run in mac-app.yml, not Compile
+Finding: the Mac app (AmikaMac) and its UI tests are built and run by `.github/workflows/mac-app.yml`. The Compile workflow (id 441901642) does not build AmikaMac. Dispatch with gh api -X POST repos/Nubi305/Amika-Watch/actions/workflows/mac-app.yml/dispatches -f ref=<branch> (unverified). Run 50679457519 on 3108158 succeeded with 23 of 23 UI tests (`** TEST BUILD SUCCEEDED **`).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L2345 agent","93c80850:L2388 agent","93c80850:L2406 tool","93c80850:L2413 agent"],"by":["claude-code"]} -->
+
+## F-mac-ui-tests-98201 Desk CPU UI test threshold and reading
+Finding: the Mac desk CPU UI test fails above 25 % of one core over 60 s. On the hosted Mac (sandboxed) the app reports its own CPU through getrusage in UI-test mode, because another process's CPU cannot be read. Measured on 3108158: 15.6 % still (9.39 s of CPU) and 15.6 % wandering (9.38 s).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L2406 tool","93c80850:L2413 agent"],"by":["claude-code"]} -->
