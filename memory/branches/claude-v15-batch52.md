@@ -93,3 +93,9 @@ Settings > Her look: Amika (default) or a buddy from a grid of 11 (cloud, seal, 
 Why: The user, 2026-12-20, shown 10 concepts: 'All of them all cute'.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27808 KSCrash (MIT, local-only) is allowed for crash capture on the iPhone and Watch; hosted crash services stay out
+Narrows D-188: a local crash library is fine, because its reports stay on the device and are sent only by the person's tap (the one-tap report, or to their own paired Mac's Bridge). Hosted services (Sentry, Bugsnag, Firebase Crashlytics) stay out. Apple's own reports remain the source of truth for the Watch: they land on the paired iPhone (Analytics Data) and in TestFlight.
+Why: The user, 2026-12-20, with a crash-reporting research file: 'take what we need ... nothing off limits'. MetricKit is not
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
