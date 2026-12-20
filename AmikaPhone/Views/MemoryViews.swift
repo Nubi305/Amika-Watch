@@ -23,6 +23,9 @@ enum PhoneMemoryAccess {
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedMemory") {
             try? MemoryScreenSeed.seed(store, now: Date().timeIntervalSince1970)
         }
+        if ProcessInfo.processInfo.arguments.contains("-AmikaSeedPromise") {  // memory-time: one made-up promise of hers
+            try? MemoryScreenSeed.seedPromise(store, now: Date().timeIntervalSince1970)
+        }
         seeded = store
         return store
     }

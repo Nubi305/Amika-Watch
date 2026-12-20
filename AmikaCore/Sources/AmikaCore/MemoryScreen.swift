@@ -264,6 +264,14 @@ public enum MemoryScreenSeed {
         try store.learn(key: "seed:soon:1", kind: "said", text: "His sister Wren visits for the weekend.", at: now - day,
                         eventOn: today.adding(days: 10).iso)
     }
+
+    /// memory-time's UI probe (`-AmikaSeedPromise`): a made-up promise in her reply a day ago, for "What she said she'd do".
+    public static let promise = "I'll ask you how the radio repair goes."
+
+    public static func seedPromise(_ store: MemoryStore, now: Double) throws {
+        try store.addTurn(turnId: "seed-promise", userText: "The old radio finally hums again.", replyText: "Oh, lovely! " + promise,
+                          replyRaw: "Oh, lovely! " + promise, at: now - 86_400)
+    }
 }
 
 /// One "She learned" card in Chat: what one turn kept, with Keep and Forget per fact. No answer means keep. Never a
@@ -296,7 +304,7 @@ public struct MemoryLearnedCard: Sendable, Equatable, Identifiable {
 public enum MemoryWhyText {
     public static let title = "Why she remembers this"
     public static let promisesTitle = "What she said she'd do"
-    public static let promisesFooter = "From what she said in the last 30 days. She brings up one that isn't done, once."
+    public static let promisesFooter = "From what she said in the last 30 days."
 
     /// The lines under `title`. `day`: a time as the app formats a day.
     public static func lines(_ why: MemoryFactWhy, day: (Double) -> String) -> [String] {

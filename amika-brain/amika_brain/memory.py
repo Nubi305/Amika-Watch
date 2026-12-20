@@ -19,7 +19,8 @@ an empty one: no backup is kept (OpenAmika keeps one; here Delete All means dele
     the first to go when her memory is full.
   A correction replaces what it corrects: a fact with the same key replaces the older one, and a sentence that says
   something changed ("I quit Harbor Books", "they moved football to Thursday", "I moved to Leeds") retires the older
-  fact on the same topic. A replaced fact is kept only as history (`fact_history`), never in her prompt.
+  fact on the same topic. A replaced fact is kept only as history (`fact_history`): in her prompt only when they ask
+  how things were before (`_was`), and only while she holds the fact it was; forgetting that fact takes it.
 
 Recall (`recall`) picks what goes into her context for one message, within a fixed budget of about `budget_tokens`
 tokens (every token is read again at every Talk; on an Intel CPU 35 to 60 ms each): his core facts, then the facts
@@ -60,7 +61,7 @@ CREATE TABLE IF NOT EXISTS facts (
     text TEXT NOT NULL,
     at REAL NOT NULL
 );
-CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: never in her prompt; Delete All removes them
+CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: in her prompt only on a 'before' question; forget and Delete All remove them
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     key TEXT NOT NULL,
     kind TEXT NOT NULL,
@@ -1532,7 +1533,7 @@ class MemoryStore:
         return True
 
     def history(self) -> list[Fact]:
-        """Facts a correction replaced, oldest first (never in her prompt)."""
+        """Facts a correction replaced, oldest first (in her prompt only through `_was`)."""
         with self.lock:
             assert self.db is not None
             rows = self.db.execute("SELECT key, kind, text, at FROM fact_history ORDER BY replaced_at, id").fetchall()
@@ -1818,15 +1819,18 @@ class MemoryStore:
     # --------------------------------------------------------------------------------------------- nightly
     def nightly(self, at: Optional[float] = None) -> Nightly:
         """The pass the phone runs at night while charging: (1) close follow-ups said FOLLOW_UP_DAYS ago and not
-        settled; (2) close as settled what her mind drew about their home or work naming what they changed later (their
+        settled (a dated one only once DATED_DAYS_AFTER days after its day have passed); (2) close as settled what her mind drew about their home or work naming what they changed later (their
         core fact's closed window), drawn before that change; (3) fold facts of the same words (said or learned, the
         same day if dated) into the first one they said, which keeps their counts; (4) drop promise marks whose turn
         is gone. Every close keeps its window in history (why: settled, merged); nothing is deleted outright."""
         now = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
+            # a dated one stays open until DATED_DAYS_AFTER days after its day, however long ago it was said
+            ended = (date.fromtimestamp(now) - timedelta(days=DATED_DAYS_AFTER)).isoformat()
             expired = self.db.execute("UPDATE threads SET state = 'settled', settled_at = ? WHERE state != 'settled' AND "
-                                      "said_at <= ?", (now, now - FOLLOW_UP_DAYS * 86400)).rowcount
+                                      "said_at <= ? AND (event_on IS NULL OR event_on < ?)",
+                                      (now, now - FOLLOW_UP_DAYS * 86400, ended)).rowcount
             core = {k: (text, since) for k, text, since in self.db.execute(
                 "SELECT key, text, COALESCE(valid_from, at) FROM facts WHERE kind = 'core' AND key IN ('home', 'work')")}
             closed = self.db.execute("SELECT key, text FROM fact_history WHERE kind = 'core' AND key IN ('home', 'work') "
@@ -2014,18 +2018,21 @@ class MemoryStore:
         return query
 
     def recall(self, message: str, skip_recent: int = 12, max_facts: int = 12, max_moments: int = 2,
-               budget_tokens: Optional[int] = None, note: bool = False, mark: bool = True) -> Recall:
+               budget_tokens: Optional[int] = None, note: bool = False, mark: bool = True, calm: bool = True) -> Recall:
         """What she should have in mind for `message`, within `budget_tokens`. `skip_recent`: the newest turns are
         already in her history. `note`: she speaks first (a note the Bridge injects): what he told her that is a thread
         comes up only through its follow-up line, at its time, as on a note that asks for one (the week run 47288326401's
         notes said "Halden's interview is tomorrow" and "you're running the 10k on Sunday" two days early). `mark`: False
         looks without marking the thread asked (an eval that records what she had in mind before her turn: the week
-        set's own look took the line from her, follow-ups 0/4 in runs 47324361290 and 47332527831)."""
+        set's own look took the line from her, follow-ups 0/4 in runs 47324361290 and 47332527831). `calm`: False on a
+        turn the crisis screen flagged; then, as on a message with words of crisis, no check line and no check or use
+        count is written (the review of d80df2d: the check line came before the crisis decision)."""
+        quiet = not calm or bool(_DISTRESS.search(message))
         budget = self.budget_tokens if budget_tokens is None else budget_tokens
         now = self.clock()
         today = date.fromtimestamp(now)
         moment = follow_up_moment(message)
-        thread = self.due_thread(today) if moment and not self._low_lately(now) else None
+        thread = self.due_thread(today) if moment and not quiet and not self._low_lately(now) else None
         if moment == "peek":  # the Bridge asks whether one is due: nothing else, nothing marked
             return Recall((), (), follow_up_line(thread, today) if thread else "")
         facts = self.facts()
@@ -2162,8 +2169,8 @@ class MemoryStore:
             if mark:
                 self.mark_asked(thread.key, now)  # once: whatever she makes of it, it is not raised again
         shown = sorted(picked, key=lambda f: order[f.key])
-        check = "" if follow_up else self._check(shown, lines, now, mark)
-        if mark and picked:  # how often she used each fact (the memory screen's "Why do you remember this?")
+        check = "" if follow_up or quiet else self._check(shown, lines, now, mark)
+        if mark and picked and not quiet:  # how often she used each fact (the memory screen's "Why do you remember this?")
             with self.lock:
                 assert self.db is not None
                 self.db.execute(f"UPDATE facts SET used = used + 1, used_at = ? WHERE key IN ({', '.join('?' * len(picked))})",
@@ -2195,15 +2202,17 @@ class MemoryStore:
         return ""
 
     def _was(self, message: str, query: dict[str, float], room: int) -> list[str]:
-        """A question about how things were before: up to MAX_WAS closed windows that share its words (a merged
+        """A question about how things were before: up to MAX_WAS closed windows of facts she still holds that share its words (a merged
         duplicate is no window), the best fit first, then the latest closed, each as WAS_LINE, within `room` tokens."""
         if not query or not _BEFORE.search(message) or not _ASKING.search(message):
             return []
         skip = _BEFORE_STEMS
         with self.lock:
             assert self.db is not None
+            # only a window of a fact she still holds: the memory screen shows it under that fact, and forgetting the
+            # fact takes it (the review of d80df2d); a window whose fact is gone reaches her prompt no more
             rows = self.db.execute("SELECT id, text, replaced_at FROM fact_history WHERE COALESCE(why, 'changed') != 'merged' "
-                                   "ORDER BY replaced_at DESC, id DESC LIMIT 200").fetchall()
+                                   "AND key IN (SELECT key FROM facts) ORDER BY replaced_at DESC, id DESC LIMIT 200").fetchall()
         scored = []
         for row_id, text, until in rows:
             found = stems(_unwrapped(text))
@@ -2213,7 +2222,9 @@ class MemoryStore:
         out: list[str] = []
         for _s, _u, _i, text, until in sorted(scored):
             line = WAS_LINE.format(day=date.fromtimestamp(until).isoformat(), text=text)
-            if len(out) >= MAX_WAS or tokens(line) + 1 > room or line in out:
+            if line in out:  # the same window twice: the next one may still fit
+                continue
+            if len(out) >= MAX_WAS or tokens(line) + 1 > room:
                 break
             out.append(line)
             room -= tokens(line) + 1

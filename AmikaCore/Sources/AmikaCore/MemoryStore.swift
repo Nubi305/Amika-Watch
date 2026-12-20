@@ -830,7 +830,9 @@ public final class MemoryStore: @unchecked Sendable {
                                  + "FROM facts WHERE key = ?", [.text(key)]).first else { return nil }
         var turn: String?
         if let id = row[5].text {
-            turn = try read("SELECT user_text FROM turns WHERE turn_id = ? AND kind = 'talk' ORDER BY id LIMIT 1", [.text(id)]).first?[0].text
+            // a flagged turn's words are shown on no screen (MemoryStoreForget.swift): no turn then (the review of d80df2d)
+            turn = try read("SELECT user_text FROM turns WHERE turn_id = ? AND kind = 'talk' AND turn_id NOT IN "
+                            + "(SELECT turn_id FROM flagged_turns) ORDER BY id LIMIT 1", [.text(id)]).first?[0].text
         }
         let before = try read("SELECT text, COALESCE(valid_from, at), replaced_at, COALESCE(why, 'changed') FROM fact_history "
                               + "WHERE key = ? ORDER BY replaced_at, id", [.text(key)]).map {
@@ -842,7 +844,7 @@ public final class MemoryStore: @unchecked Sendable {
                              before: before)
     }
 
-    /// Facts a correction replaced, oldest first (never in her prompt).
+    /// Facts a correction replaced, oldest first (in her prompt only through `wasLines`).
     public func history() throws -> [MemoryFact] {
         lock.lock(); defer { lock.unlock() }
         return try read("SELECT key, kind, text, at FROM fact_history ORDER BY replaced_at, id").map {
@@ -1313,7 +1315,9 @@ public final class MemoryStore: @unchecked Sendable {
     public func dueThread(today: MemoryDay? = nil) throws -> MemoryThread? {
         lock.lock(); defer { lock.unlock() }
         let today = today ?? day(clockFunction())
-        let due = try threads().filter { MemoryRules.threadDue($0, today: today, zone: zone) }
+        // the crisis audit (hole 11): no follow-up quotes their words from a turn the crisis screen flagged, late or not
+        let flagged = try flaggedFactKeys()
+        let due = try threads().filter { MemoryRules.threadDue($0, today: today, zone: zone) && !flagged.contains($0.key) }
         return due.enumerated().min { a, b in
             let ka = (a.element.eventOn == nil, a.element.eventOn ?? ""), kb = (b.element.eventOn == nil, b.element.eventOn ?? "")
             if ka.0 != kb.0 { return !ka.0 }
@@ -1321,6 +1325,13 @@ public final class MemoryStore: @unchecked Sendable {
             if a.element.saidAt != b.element.saidAt { return a.element.saidAt < b.element.saidAt }
             return a.offset < b.offset
         }?.element
+    }
+
+    /// The facts that came from a turn the crisis screen flagged (their own turn, or a turn that told them again).
+    /// Swift only: brain.py learns nothing from a flagged turn and has no late flag.
+    private func flaggedFactKeys() throws -> Set<String> {
+        Set(try read("SELECT key FROM facts WHERE turn_id IN (SELECT turn_id FROM flagged_turns) UNION "
+                     + "SELECT key FROM fact_source WHERE turn_id IN (SELECT turn_id FROM flagged_turns)").compactMap { $0[0].text })
     }
 
     /// Did they say words of crisis in the last day, or did the crisis screen flag a turn of it (`flaggedLately`,
@@ -1333,7 +1344,7 @@ public final class MemoryStore: @unchecked Sendable {
     // MARK: the nightly pass
 
     /// The pass the phone runs at night while charging (memory.py `nightly`): (1) close follow-ups said
-    /// `followUpDays` ago and not settled; (2) close as settled what her mind drew about their home or work naming what
+    /// `followUpDays` ago and not settled (a dated one only once `datedDaysAfter` days after its day have passed); (2) close as settled what her mind drew about their home or work naming what
     /// they changed later (their core fact's closed window), drawn before that change; (3) fold facts of the same words
     /// (said or learned, the same day if dated) into the first one they said, which keeps their counts; (4) drop promise
     /// marks whose turn is gone. Every close keeps its window in history (why: settled, merged).
@@ -1341,9 +1352,16 @@ public final class MemoryStore: @unchecked Sendable {
     public func nightly(at: Double? = nil) throws -> MemoryNightly {
         lock.lock(); defer { lock.unlock() }
         let now = at ?? clockFunction()
+        return try atomically { try nightlyPass(now) }  // one transaction: all of the pass, or none of it
+    }
+
+    private func nightlyPass(_ now: Double) throws -> MemoryNightly {
         let stale = now - MemoryRules.followUpDays * 86400
-        let expired = Int(try read("SELECT COUNT(*) FROM threads WHERE state != 'settled' AND said_at <= ?", [.real(stale)])[0][0].int ?? 0)
-        try write("UPDATE threads SET state = 'settled', settled_at = ? WHERE state != 'settled' AND said_at <= ?", [.real(now), .real(stale)])
+        // a dated one stays open until `datedDaysAfter` days after its day, however long ago it was said
+        let ended = day(now).adding(days: -MemoryRules.datedDaysAfter).iso
+        let open = "state != 'settled' AND said_at <= ? AND (event_on IS NULL OR event_on < ?)"
+        let expired = Int(try read("SELECT COUNT(*) FROM threads WHERE \(open)", [.real(stale), .text(ended)])[0][0].int ?? 0)
+        try write("UPDATE threads SET state = 'settled', settled_at = ? WHERE \(open)", [.real(now), .real(stale), .text(ended)])
         var core: [String: (text: String, since: Double)] = [:]
         for row in try read("SELECT key, text, COALESCE(valid_from, at) FROM facts WHERE kind = 'core' AND key IN ('home', 'work')") {
             core[row[0].text ?? ""] = (row[1].text ?? "", row[2].real ?? 0)
@@ -1626,17 +1644,19 @@ public final class MemoryStore: @unchecked Sendable {
     /// memory.py `recall`: what she should have in mind for `message`, within `budgetTokens`; `.block()` is the text
     /// for her prompt. `skipRecent`: the newest turns are already
     /// in her history. `note`: she speaks first (a note): a thread comes up only through its follow-up line. `mark`:
-    /// false looks without marking the thread asked.
+    /// false looks without marking the thread asked. `calm`: false on a turn the crisis screen flagged; then, as on a
+    /// message with words of crisis, no thread, no check line and no check or use count is written (the review of d80df2d).
     public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,
-                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true,
+                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true, calm: Bool = true,
                        proposed: [MemoryProposal] = [], proposedMost: Int = MemoryProposal.most) throws -> MemoryRecall {
         lock.lock(); defer { lock.unlock() }
+        let quiet = !calm || MemoryRules.distress.test(message)
         let budget = budgetTokens ?? self.budgetTokens
         let now = clockFunction()
         let today = day(now)
         let moment = MemoryRules.followUpMoment(message)
         var thread: MemoryThread?
-        if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }
+        if moment != nil, !quiet, !(try lowLately(now)) { thread = try dueThread(today: today) }
         if moment == .peek {
             return MemoryRecall(followUp: thread.map { MemoryRules.followUpLine($0, today: today, zone: zone) } ?? "")
         }
@@ -1841,8 +1861,8 @@ public final class MemoryStore: @unchecked Sendable {
             followUp = MemoryRules.followUpLine(thread, today: today, zone: zone)
             if mark { try markAsked(key: thread.key, at: now) }  // once: it is not raised again
         }
-        let check = followUp.isEmpty ? try checkLine(ordered, lines, now: now, mark: mark) : ""
-        if mark && !ordered.isEmpty {  // how often she used each fact (the memory screen's "Why do you remember this?")
+        let check = followUp.isEmpty && !quiet ? try checkLine(ordered, lines, now: now, mark: mark) : ""
+        if mark && !quiet && !ordered.isEmpty {  // how often she used each fact (the memory screen's "Why do you remember this?")
             let holes = Array(repeating: "?", count: ordered.count).joined(separator: ", ")  // one statement, one write
             try write("UPDATE facts SET used = used + 1, used_at = ? WHERE key IN (\(holes))", [.real(now)] + ordered.map { .text($0.key) })
         }
@@ -1858,7 +1878,8 @@ public final class MemoryStore: @unchecked Sendable {
         for row in try read("SELECT key, sure, checked_at FROM facts WHERE key IN (\(holes))", shown.map { .text($0.key) }) {
             marks[row[0].text ?? ""] = (row[1].text ?? "confirmed", row[2].real)
         }
-        for f in shown {
+        let flagged = try flaggedFactKeys()  // the crisis audit (hole 11): never a fact from a flagged turn
+        for f in shown where !flagged.contains(f.key) {
             let (sure, checked) = marks[f.key] ?? ("confirmed", nil)
             let unsure = (f.kind == "learned" && sure == "suspected")
                 || (["work", "home"].contains(f.key) && now - f.at >= MemoryRules.staleDays * 86400)
@@ -1871,12 +1892,14 @@ public final class MemoryStore: @unchecked Sendable {
         return ""
     }
 
-    /// A question about how things were before: up to `maxWas` closed windows that share its words (a merged duplicate
-    /// is no window), the best fit first, then the latest closed, each as `wasLine`, within `room` tokens. memory.py's `_was`.
+    /// A question about how things were before: up to `maxWas` closed windows of facts she still holds that share its
+    /// words (a merged duplicate is no window), the best fit first, then the latest closed, each as `wasLine`, within `room` tokens. memory.py's `_was`.
     private func wasLines(_ message: String, _ query: [(String, Double)], room: Int) throws -> [String] {
         if query.isEmpty || !MemoryRules.before.test(message) || !MemoryRules.asking.test(message) { return [] }
+        // only a window of a fact she still holds: the memory screen shows it under that fact, and forgetting the fact
+        // takes it (the review of d80df2d); a window whose fact is gone reaches her prompt no more
         let rows = try read("SELECT id, text, replaced_at FROM fact_history WHERE COALESCE(why, 'changed') != 'merged' "
-                            + "ORDER BY replaced_at DESC, id DESC LIMIT 200", [])
+                            + "AND key IN (SELECT key FROM facts) ORDER BY replaced_at DESC, id DESC LIMIT 200", [])
         var scored: [(score: Int, until: Double, id: Int64, text: String)] = []
         for row in rows {
             let text = row[1].text ?? "", until = row[2].real ?? 0
@@ -1890,7 +1913,8 @@ public final class MemoryStore: @unchecked Sendable {
         for r in scored {
             let line = MemoryRules.wasLine.replacingOccurrences(of: "{day}", with: day(r.until).iso)
                 .replacingOccurrences(of: "{text}", with: r.text)
-            if out.count >= MemoryRules.maxWas || MemoryRules.tokens(line) + 1 > room || out.contains(line) { break }
+            if out.contains(line) { continue }  // the same window twice: the next one may still fit
+            if out.count >= MemoryRules.maxWas || MemoryRules.tokens(line) + 1 > room { break }
             out.append(line)
             room -= MemoryRules.tokens(line) + 1
         }

@@ -36,10 +36,14 @@ asks once ("how did it go?") and is then settled. Deleting past events would hav
 
 - **Check line.** The first fact she shows that is suspected, or a home or work fact last said 180 days ago,
   gets a line asking her to check it lightly instead of stating it. This happens once in 30 days per fact. It
-  never happens after words of crisis (`low_lately`) or beside a follow-up.
+  never happens after words of crisis (`low_lately`), on a message with words of crisis, on a turn the crisis
+  screen flagged (`calm` false), or beside a follow-up. Such a turn writes no check time and no use count either.
+  On the phone it never names a fact from a turn the crisis screen flagged, even one flagged later, and no
+  follow-up comes from such a turn (the crisis audit's hole 11).
 - **Before-questions.** A question about how things were before ("where did I live before?", "what was my old
   job?") brings up to two closed windows that share its words: "No longer true (until <day>): <text>". A merged
-  copy is never one of them.
+  copy is never one of them, and only a window of a fact she still holds is: the memory screen shows it under that
+  fact ("Before: …"), and forgetting the fact takes it.
 
 ## Her promises
 
@@ -51,14 +55,16 @@ take a promise with its turn, and Undo brings it back.
 - `due_promise` gives the oldest open promise from half a day after she made it. It gives none after words of
   crisis.
 - The Swift side never lists her reply to a flagged turn (R-2200).
-- The proactive gate (the remind-me worker's) has not landed. `due_promise`, `mark_promise` and `promise_line`
-  are what it will call. Until then nothing raises a promise by itself.
+- Nothing raises a promise by itself yet. The proactive gate has landed (ProactiveGate, SpeaksFirst, under
+  D-66001's budget of two a day), but no slot of SpeaksFirst asks `due_promise` or marks one raised; that
+  wiring is still to do. The memory screen lists them and makes no claim that she brings them up.
 
 ## The nightly pass
 
 `nightly()` (both ports; on the iPhone `MemoryNight` and `AmikaPhone/Services/MemoryNightTask.swift`) runs as a
 BGProcessingTask from 03:00, with `requiresExternalPower`, at most once in 20 hours. It does four things:
-1. Closes follow-ups said 30 days ago (as settled: a stale one is never due anyway).
+1. Closes follow-ups said 30 days ago, as settled. A dated one stays open until three days after its day
+   (`DATED_DAYS_AFTER`), however long ago it was said: until then it can still be due.
 2. Settles what her mind drew about their home or work that names what they changed later, if it was drawn before
    that change.
 3. Folds facts of the same words into the first one they said. That fact keeps their counts, and the copy's window

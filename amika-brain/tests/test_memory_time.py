@@ -361,3 +361,58 @@ def test_forgetting_a_fact_takes_the_copy_the_nightly_pass_folded_into_it(store)
     told(store, "t-2", "Forget that.")
     left = [t for (t,) in store.db.execute("SELECT text FROM facts UNION ALL SELECT text FROM fact_history")]
     assert not any("riving test" in t for t in left), left
+
+
+# --------------------------------------------------------------------------------------- the review of d80df2d
+def test_a_message_with_words_of_crisis_gets_no_check_line_and_counts_nothing(store):
+    store.add_turn("t-1", "Off to the bakery early again.", "Early starts!", '[casual]"Early starts!"')
+    store.learn_inferred(["He works early shifts at a bakery."], said="Off to the bakery early again.", turn_id="t-1")
+    key = next(f.key for f in store.facts() if f.kind == "learned")
+    store.test_clock.set("2026-11-03")
+    marks = "SELECT checked_at, used FROM facts WHERE key = ?"
+    got = store.recall("The early shifts at the bakery make me feel hopeless.")  # not kept yet: this message counts
+    assert got.check == "" and "He works early shifts at a bakery." in got.facts
+    assert store.db.execute(marks, (key,)).fetchone() == (None, 0)
+    flagged = store.recall("Any tips for early shifts at the bakery?", calm=False)  # the crisis screen flagged the turn
+    assert flagged.check == "" and store.db.execute(marks, (key,)).fetchone() == (None, 0)
+    calm = store.recall("Any tips for early shifts at the bakery?")
+    assert calm.check != "" and store.db.execute(marks, (key,)).fetchone() == (at("2026-11-03"), 1)
+
+
+def test_a_greeting_on_a_turn_the_crisis_screen_flagged_raises_no_follow_up(store):
+    told(store, "t-1", "I've got a job interview at the bakery on Friday.")
+    store.test_clock.set("2026-11-07", "09:00")
+    assert store.recall("Hi!", calm=False).follow_up == ""
+    assert [t.state for t in store.threads()] == ["open"]  # not marked asked: it can still come up another day
+    assert store.recall("Hi!").follow_up != ""
+
+
+def test_nightly_keeps_a_dated_follow_up_open_until_three_days_after_its_day(store):
+    told(store, "t-1", "My sister's wedding is on December 20th.")
+    store.test_clock.set("2026-12-05")  # said a month ago, the day still to come
+    assert store.nightly().expired == 0 and [t.state for t in store.threads()] == ["open"]
+    store.test_clock.set("2026-12-23")  # three days after: still the day it may be asked
+    assert store.nightly().expired == 0
+    store.test_clock.set("2026-12-24")
+    assert store.nightly().expired == 1 and [t.state for t in store.threads()] == ["settled"]
+
+
+def test_a_closed_window_reaches_her_prompt_only_while_she_holds_its_fact(store):
+    told(store, "t-1", "I work at Fennick Bakery.")
+    store.test_clock.set("2026-11-10")
+    told(store, "t-2", "I quit Fennick Bakery and I work at Lantern Books now.")
+    assert "Fennick Bakery" in store.recall("What was my old job?").block()
+    assert store.retire("work", why="retired")  # the fact itself is gone: no screen shows its windows now
+    assert store.history() and "No longer true" not in store.recall("What was my old job?").block()
+
+
+def test_a_window_said_twice_does_not_crowd_out_the_next(store):
+    told(store, "t-1", "I work at Fennick Bakery.")
+    store.test_clock.set("2026-11-10")
+    told(store, "t-2", "I quit Fennick Bakery and I work at Lantern Books now.")
+    until = at("2026-11-10")
+    store.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES "
+                     "('work', 'core', 'About his work, he said: \"I work at Fennick Bakery\"', 1.0, ?), "
+                     "('work', 'core', 'About his work, he said: \"I work at Pell Mill\"', 1.0, ?)", (until, until - 86400))
+    block = store.recall("What was my old job?").block()
+    assert block.count("Fennick Bakery\"") == 1 and "Pell Mill" in block

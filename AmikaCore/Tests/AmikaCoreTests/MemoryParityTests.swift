@@ -238,9 +238,9 @@ struct MemoryParityTests {
             let moments = a.int("max_moments") ?? 2, budget = a.int("budget_tokens"), note = a.bool("note") ?? false
             let all = try store.facts().enumerated().map { MemoryProposal(key: $0.element.key, closeness: Float(($0.offset * 7919) % 101) / 100) }
             let proposed = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
-                                            note: note, mark: false, proposed: all)
+                                            note: note, mark: false, calm: a.bool("calm") ?? true, proposed: all)
             let found = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
-                                         note: note, mark: a.bool("mark") ?? true, proposed: [])  // none: memory.py's recall
+                                         note: note, mark: a.bool("mark") ?? true, calm: a.bool("calm") ?? true, proposed: [])  // none: memory.py's recall
             Self.proposals.withLock {
                 $0.calls += 1
                 $0.added += proposed.facts.count - found.facts.count
@@ -273,7 +273,7 @@ struct MemoryParityTests {
         "learn_from": ["user_text", "at", "turn_id"], "why": ["key"],
         "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
         "promises_in": ["reply_text"], "promise_line": ["promise"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
-        "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark"], "fill_vectors": ["limit"],
+        "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark", "calm"], "fill_vectors": ["limit"],
         // module functions
         "stem": ["word"], "stems": ["text"], "words": ["text"], "one_line": ["text", "limit"], "tokens": ["text"],
         "event_date": ["text", "said"], "event_day": ["text", "said"], "when_label": ["day", "today"], "is_diet": ["text"],

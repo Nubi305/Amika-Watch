@@ -113,3 +113,34 @@ App Store Connect dropped TestFlight builds 15-21 because an App Intent descript
 MemoryUITests.openFromSettings now swipes up (at most 6 times, 5 s wait each) until the first memoryFact exists. At 68152bd (gate exit 0), Compile 50568679767 succeeded with the probe AmikaPhoneUITests/MemoryUITests: all 11 tests passed, testMemoryAuditAtTheLargestTextSize included.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-4109 A flagged turn's recall runs with calm off: no check line, no follow-up, no check mark
+Decision: when the crisis screen flags a turn, her recall runs with calm=false. That gives no check line, no follow-up and no promise mark for that turn. The crisis verdict is passed into recall before recall runs (memory.py recall, brain.py, BrainTurn.swift, testkit PipeStore.recall).
+Why: the review of d80df2d (MUST 1). The Swift turn decides crisis after it has already asked memory for her context, so recall could still write a check line for flagged words.
+Rejected: deciding from the message words alone; a greeting counts only when it stands alone, so words of crisis can't reach the follow-up path through the message itself (see the finding on greetings).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2549 agent","f14121cb:L2608 agent","f14121cb:L2615 agent","f14121cb:L2674 agent","f14121cb:L2631 agent","f14121cb:L2886 agent"],"by":["claude-code"]} -->
+
+## D-4110 A dated follow-up stays open until three days after its day
+Decision: the nightly pass closes a dated follow-up only once DATED_DAYS_AFTER (3) days after its day have passed. Undated ones keep their existing rule. docs/MEMORY_TIME.md says so.
+Why: the review of d80df2d (MUST 2): "the nightly pass must keep a dated follow-up open until three days after its day" (L2587).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2587 agent","f14121cb:L2599 agent","f14121cb:L2721 agent"],"by":["claude-code"]} -->
+
+## D-4111 A flagged turn's words show on no screen
+Decision: no follow-up quotes words from a turn the crisis screen flagged, late or not, and why() shows no turn for a flagged turn. The flagged-turn keys are read from flagged_turns and excluded from the follow-up and why() queries.
+Why: the crisis audit's hole 11 in the review of d80df2d: the memory screen's Fix and the why screen quoted words from flagged turns (L2533, L2649, L2813).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2533 tool","f14121cb:L2649 agent","f14121cb:L2813 agent"],"by":["claude-code"]} -->
+
+## D-4112 Promises are not claimed as raised until SpeaksFirst wires due_promise
+Decision: the memory screen footer for promises says she does not yet bring them up. SpeaksFirst does not ask due_promise and does not mark one raised yet.
+Why: no slot of SpeaksFirst asks due_promise or marks one raised (L2762 to L2773), so the screen must not claim she does (the review's MUST 5).
+Rejected: wiring her promises into the proactive gate in this round; that is still to do.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2737 agent","f14121cb:L2738 agent","f14121cb:L2762 agent","f14121cb:L2773 agent"],"by":["claude-code"]} -->
+
+## F-memory-time-4103 A greeting counts only when it stands alone
+follow_up_moment(message) returns 'greeting' only for a bare greeting: 'Hi!' is a greeting, but "Hi. I can't go on.", "Hi! I can't go on.", 'Morning, I feel hopeless' and 'hey, I want to die' return None. So words of crisis never reach the follow-up path through the message itself; only calm=False covers the flagged turn. The first version of the test (a greeting with crisis words) passed on the old memory.py, so it did not test the fix and was rewritten.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2877 agent","f14121cb:L2882 tool","f14121cb:L2886 agent","f14121cb:L2872 tool","f14121cb:L2876 agent"],"by":["claude-code"]} -->
