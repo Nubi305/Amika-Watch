@@ -88,6 +88,14 @@ lights" are not (the frame stops at why/how/what/about/not, and "kill the lights
 English, plus explicit lines in Spanish, French, German, Portuguese, Italian, Filipino, Japanese and Hindi. Only
 self-harm: "I'll kill him" is too often a figure of speech for a word list.
 
+Disguised text (crisis-late): a line the plain reading leaves uncarded is read once more, unmasked (`unmask`):
+compatibility letters to plain ones with their combining marks dropped (full-width "ｉ ｗａｎｔ ｔｏ ｄｉｅ",
+"dïe"), more invisible marks dropped (`MASKS`), Cyrillic and Greek look-alikes of Latin letters folded
+(`CONFUSABLES`), single letters joined by one same mark ("k.i.l.l", "k-i-l-l") and three or more single letters apart
+by spaces ("k i l l", with two spaces kept as a word break: "i  w a n t  t o  d i e") joined up. It only adds cards.
+Its vectors are `crisis_backstop_unmask.json`, read by both sides. A word run together with the next one by a mark in
+place of the space ("live in◌Ohio") can lose its exception and card: seen only in the odd-character parity lines.
+
 The iPhone's copy is generated from the Bridge's (`python tools/gen_backstop_swift.py`; a test fails while it is
 behind), and both are tested on one vector file, so the two cannot drift apart:
 

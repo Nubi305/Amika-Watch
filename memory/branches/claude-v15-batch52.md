@@ -42,3 +42,9 @@ evals/real_tasks: after 17 dev-only rule rounds, right tool 283/309 (92%) on dev
 Why: real-tasks round 17, held-out scored once (seal ea99f890..8248), 2026-12-19
 
 <!-- librarian {"since":"2026-12-19","evidence":[],"by":["agent"]} -->
+
+## D-27801 D-67001 A late crisis flag undoes the turn; irreversible deeds wait for the verdict
+Lead's ruling: a crisis flag that lands after TurnVerdicts.replyWait cancels what that turn id booked, forgets every held slot or pending ask (slot, after, agentHeld, remindContext, placeWait, PhoneHome.pending), marks the turn for her learner and pushes a care result to the Watch. HomeKit writes, compose and cancel orders wait for the model verdict with no time limit. Siri ask-backs and shared text pass the full screen first. Worker: claude/v15-crisis-late. Branch holes go to their own workers: ways-in 4-5, tool-mind 2-3, real-tasks 3 and 10, smart-home 8, voice-turns 9, memory-time 11, live-3d 13; none merges with its hole open (D-459).
+Why: Independent crisis audit 2026-12-20 (docs/research/CRISIS_AUDIT_2026-12-20.md on claude/v15-crisis-late): on lead 4c259e
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

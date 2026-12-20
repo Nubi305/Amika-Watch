@@ -323,13 +323,15 @@ enum SpeaksFirstPhone {
         // one they have closed since goes first.
         let needsYou = PhoneNeedsYou.shared
         let asksOn = HowItWent.enabled(UserDefaults.standard.object(forKey: HowItWent.switchKey) as? Bool)
-        let staleAsks = HowItWent.stale(ledger: book.ledger, now: now, closed: needsYou.closedReminder, on: asksOn)
+        // crisis-late (hole 7): an ask about a booking a flagged turn made goes as a closed one's does
+        let closedOrFlagged: (String) -> Bool = { needsYou.closedReminder($0) || PhoneHands.shared.undoneBookings.contains($0) }
+        let staleAsks = HowItWent.stale(ledger: book.ledger, now: now, closed: closedOrFlagged, on: asksOn)
         PhoneProactive.forget(staleAsks)
         book.cancel(staleAsks, now: now)
         let hideWords = await PhoneHands.shared.herStyle(now: now).hideWords
-        let howItWent = HowItWent.slot(fired: PhoneHands.shared.firedReminders(now: now), closed: needsYou.closedReminder,
+        let howItWent = HowItWent.slot(fired: PhoneHands.shared.firedReminders(now: now), closed: closedOrFlagged,
                                        ledger: book.ledger, now: now, calendar: .current, settings: model.settings,
-                                       hideWords: hideWords, on: asksOn)
+                                       hideWords: hideWords, on: asksOn, flaggedTurns: PhoneHands.shared.flaggedTurns)
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
                                                                                                       asked: book.ledger.askedKeys) },

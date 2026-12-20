@@ -101,8 +101,10 @@ struct AddToAmikaListIntent: AppIntent {
     static var description: IntentDescription { IntentDescription("Adds one thing to one of your lists in Amika.") }
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
-    @Parameter(title: "Item", requestValueDialog: "What should Amika add to your list?")
-    var item: String
+    /// crisis-late (audit hole 4): optional, so perform() always runs first and the list's name is screened before
+    /// she asks for the item (a required item let Siri ask before any screen). Siri's prompt order: a device check owed.
+    @Parameter(title: "Item")
+    var item: String?
 
     /// The list's name, one or two words ("shopping"); empty: the list she asks about, as "add milk to my list" does.
     @Parameter(title: "List")
@@ -110,7 +112,7 @@ struct AddToAmikaListIntent: AppIntent {
 
     init() {}
 
-    init(item: String, list: String? = nil) { (self.item, self.list) = (item, list) }
+    init(item: String?, list: String? = nil) { (self.item, self.list) = (item, list) }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {

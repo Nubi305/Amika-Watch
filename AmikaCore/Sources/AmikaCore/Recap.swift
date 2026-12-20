@@ -89,7 +89,10 @@ public struct RecapInputs: Sendable, Equatable {
 public struct RecapReminder: Sendable, Equatable {
     public var text: String
     public var done: Bool
-    public init(text: String, done: Bool) {
+    /// crisis-late (audit hole 7): the turn that booked it (HandsBooking.turnId); nil: none known.
+    public var turnId: String?
+    public init(text: String, done: Bool, turnId: String? = nil) {
+        self.turnId = turnId
         self.text = text
         self.done = done
     }
@@ -116,8 +119,9 @@ public enum Recap {
     }
 
     /// The recap's text, from the sections that are on and read; nil when there is nothing to say.
+    /// `flagged` (crisis-late, audit hole 7): turns a crisis flag reached: their reminders are left out, words and count.
     public static func build(_ kind: RecapKind, at ring: Date, on: (RecapSection) -> Bool, inputs: RecapInputs,
-                             calendar cal: Calendar, fahrenheit: Bool = false) -> RecapText? {
+                             calendar cal: Calendar, fahrenheit: Bool = false, flagged: Set<String> = []) -> RecapText? {
         var parts: [String] = []
         var said: [RecapSection] = []
         var failed: [RecapSection] = []
@@ -130,7 +134,7 @@ public enum Recap {
             switch section {
             case .reminders:
                 switch inputs.reminders {
-                case .read(let r): add(section, reminders(r, kind: kind))
+                case .read(let r): add(section, reminders(r.filter { !flagged.contains($0.turnId ?? "") }, kind: kind))
                 case .failed: failed.append(section)
                 case .off: break
                 }
