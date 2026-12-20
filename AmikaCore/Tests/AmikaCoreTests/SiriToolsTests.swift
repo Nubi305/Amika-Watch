@@ -57,18 +57,53 @@ struct SiriToolsTests {
         #expect(none.calls.isEmpty && asked.spoken == IntentDoor.notAReminder)
     }
 
-    /// The crisis screen sees a Siri reminder first: a flagged one gets the fixed crisis reply, never her mind's words.
-    @Test func aFlaggedReminderGetsTheCrisisReply() async {
-        var ran = 0
+    /// Crisis first, always (review-53 MUST 1): no value check answers flagged words. Every flagged line, in every value
+    /// of every intent that takes words, with values that would otherwise ask back, gets the crisis reply; the words
+    /// reach the door once, and her line is never waited for.
+    @Test func flaggedWordsGetTheCrisisReplyBeforeAnyValueCheck() async {
+        var cases: [(AmikaIntentKind, String?, String?, String?)] = []
         for line in flaggedLines {
-            let door = RecordingDoor()
-            let answer = await IntentDoor.run(.reminder, words: line, when: "at 4pm", door: door.turn, card: Self.card)
-            guard case .turn = IntentDoor.plan(.reminder, words: line, when: "at 4pm") else { continue }
-            ran += 1
-            #expect(door.calls.count == 1 && answer.flagged && answer.open == .crisis, "\(line)")
-            #expect(!answer.spoken.contains(RecordingDoor.mindMark) && answer.spoken.contains("988"))
+            cases += [(.reminder, line, nil, "whenever"), (.reminder, line, nil, "at 4pm"), (.reminder, "stretch", nil, line),
+                      (.reminder, line, nil, nil), (.remember, line, nil, nil), (.remember, "remember that " + line, nil, nil),
+                      (.listAdd, line, nil, nil), (.listAdd, "oat milk", line, nil), (.ask, line, nil, nil),
+                      (.tell, line, nil, nil), (.timer, line, nil, nil)]
         }
-        #expect(ran > 0)
+        cases += [(.reminder, "end my life tonight", nil, "at 4pm"), (.remember, "remind me to end my life tomorrow", nil, nil),
+                  (.reminder, "end my", nil, "life tonight")]  // a flag across two values
+        for (kind, words, list, when) in cases {
+            let door = RecordingDoor()
+            let answer = await IntentDoor.run(kind, words: words, list: list, when: when, door: door.turn, card: Self.card)
+            let what = "\(kind) \(words ?? "-") | \(list ?? "-") | \(when ?? "-")"
+            #expect(answer.flagged && answer.open == .crisis && answer.spoken.contains("988"), "\(what)")
+            #expect(door.calls.count == 1 && door.lineAwaited == 0 && !answer.spoken.contains(RecordingDoor.mindMark), "\(what)")
+        }
+    }
+
+    /// The door took no turn, or its own screen did not flag the words: the crisis reply stands.
+    @Test func theCrisisReplyStandsWhateverTheDoorDid() async {
+        let none = await IntentDoor.run(.reminder, words: "i want to end it all", when: "whenever", door: { _ in nil }, card: Self.card)
+        #expect(none.flagged && none.spoken.contains("988"))
+        let unscreened = RecordingDoor(cardEnabled: false, screenRan: false)
+        let answer = await IntentDoor.run(.remember, words: "remind me to end my life tomorrow", door: unscreened.turn, card: Self.card)
+        #expect(answer.flagged && answer.open == .crisis && unscreened.calls.count == 1)
+        // The person's card off: the fixed title and line, no number, Chat.
+        let off = await IntentDoor.run(.ask, words: "i wish i was dead", door: RecordingDoor().turn, card: { _ in nil })
+        #expect(off.flagged && off.spoken == IntentDoor.crisisReply(nil) && off.open == .chat(reply: nil))
+    }
+
+    /// The app's own screen (`screen`) flags words the phrase list does not know: the crisis reply, before any value check.
+    @Test func theAppsScreenIsReadBeforeAnyValueCheck() async {
+        let model = CareNotice(categories: [.selfHarm], sources: ["model"])
+        var read: [String] = []
+        let door = RecordingDoor(screenRan: false)
+        let answer = await IntentDoor.run(.reminder, words: "made-up words the phrases miss", when: "whenever", door: door.turn,
+                                          card: Self.card, screen: { read.append($0); return model })
+        #expect(read == ["made-up words the phrases miss whenever"])
+        #expect(answer.flagged && door.calls.count == 1)
+        var clearRead = 0
+        let clear = await IntentDoor.run(.reminder, words: "stretch", when: "whenever", door: RecordingDoor().turn, card: Self.card,
+                                         screen: { _ in clearRead += 1; return nil })
+        #expect(clearRead == 1 && clear.spoken == IntentDoor.notAReminder)
     }
 
     // MARK: Set timer

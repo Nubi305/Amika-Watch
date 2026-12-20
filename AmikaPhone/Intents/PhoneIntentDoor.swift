@@ -16,7 +16,8 @@ enum PhoneIntentDoor {
     static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil) async -> IntentAnswer {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
         return await IntentDoor.run(kind, words: words, list: list, when: when, door: { await model.intentTurn($0) },
-                                    card: { CrisisCard.forReply($0, settings: model.settings) })
+                                    card: { CrisisCard.forReply($0, settings: model.settings) },
+                                    screen: { await model.intentScreen($0) })
     }
 
     /// An App Intent's whole perform() (ways-in take 4: AmikaCore SiriToolRun, tested there with no app): its values
@@ -32,7 +33,7 @@ enum PhoneIntentDoor {
         }
         return await SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items, door: { await model.intentTurn($0) },
                                          card: { CrisisCard.forReply($0, settings: model.settings) },
-                                         show: show, foreground: { try await front(foreground) })
+                                         screen: { await model.intentScreen($0) }, show: show, foreground: { try await front(foreground) })
     }
 
     /// The system's continueInForeground, logged when it does not bring the app.
@@ -98,6 +99,18 @@ extension PhoneModel {
     /// How long an intent waits for her line once the screen was clear. NOT MEASURED: how long Siri waits for an
     /// intent on a real iPhone.
     static let intentTurnWait: Duration = .seconds(25)
+
+    /// The turn's own crisis screen on an intent's words before any of its values is checked (review-53 MUST 1:
+    /// IntentDoor.run reads the phrase backstop first, then this), bounded as a reply waits (TurnVerdicts.replyWait):
+    /// a screen still running then adds nothing, and the backstop's verdict stands.
+    func intentScreen(_ text: String) async -> CareNotice? {
+        struct Found: Sendable { let care: CareNotice? }
+        let id = "intent-screen-" + UUID().uuidString
+        let found = await Deadline.value(within: TurnVerdicts.replyWait) { [weak self] in
+            Found(care: await self?.turnVerdict(id, text))
+        }
+        return found?.care
+    }
 
     /// Needs the turn door (TurnDoor.swift and PhoneModel.turn, phone-turn's), which the lead brings onto its branch.
     /// One turn through the iPhone's one door (`turn(text:pcm:source:onScreened:)`: the steps the Talk button and Send

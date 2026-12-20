@@ -92,12 +92,12 @@ public enum SiriToolRun {
     nonisolated(nonsending)
     public static func perform(_ tool: SiriTool, ledger: [HandsBooking] = [],
                                door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?,
-                               show: (AmikaLink, CareNotice?) -> Void, foreground: () async throws -> Void) async -> IntentAnswer {
+                               screen: ((String) async -> CareNotice?)? = nil, show: (AmikaLink, CareNotice?) -> Void, foreground: () async throws -> Void) async -> IntentAnswer {
         let answer: IntentAnswer
         switch request(tool, ledger: ledger) {
         case .answered(let early): answer = early
         case .door(let words, let list, let when):
-            answer = await IntentDoor.run(tool.kind, words: words, list: list, when: when, door: door, card: card)
+            answer = await IntentDoor.run(tool.kind, words: words, list: list, when: when, door: door, card: card, screen: screen)
         }
         let opened = await open(answer, show: show, foreground: foreground)
         return IntentDoor.afterOpening(answer, opened: opened)

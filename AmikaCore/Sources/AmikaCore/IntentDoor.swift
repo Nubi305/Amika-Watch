@@ -273,10 +273,24 @@ public enum IntentDoor {
     /// shows (nil when off). A flagged or unknown screen answers at once; her line is awaited only when it is clear.
     /// It runs on its caller's executor (nonisolated(nonsending)): the app calls it on the main actor with closures
     /// that hold its model there.
+    ///
+    /// Crisis first, always (review-53 MUST 1): before any plan is read, the phrase backstop reads their words and every
+    /// value Siri filled, each alone and together, and `screen` (the app's own crisis screen, nil in tests that have
+    /// none) reads them together. Flagged, no value check may answer: the words go through the door once (the app's
+    /// Chat shows the turn and the card, and its check-in follows) and the fixed crisis reply is said, whatever the
+    /// door's own screen made of them, and whether a turn ran at all.
     nonisolated(nonsending)
     public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil,
-                           door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?) async -> IntentAnswer {
-        switch plan(kind, words: words, list: list, when: when) {
+                           door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?,
+                           screen: ((String) async -> CareNotice?)? = nil) async -> IntentAnswer {
+        let planned = plan(kind, words: words, list: list, when: when)
+        if let verdict = await flagged(words: words, list: list, when: when, screen: screen) {
+            let text: String
+            if case .turn(let composed) = planned { text = composed } else { text = said(words: words, list: list, when: when) }
+            let start = await door(text)  // her line is never waited for
+            return answer(kind, verdict: start?.screen.care ?? verdict, line: nil, card: card(start?.screen.care ?? verdict))
+        }
+        switch planned {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
         case .askBack(let question): return IntentAnswer(spoken: question, open: nil, flagged: false)
         case .turn(let text):
@@ -291,6 +305,27 @@ public enum IntentDoor {
                 return answer(kind, verdict: nil, line: line, card: line?.care.flatMap(card))
             }
         }
+    }
+
+    /// Every value as filled, on one line, at most `maxCharacters`: what the door gets for flagged words no plan took.
+    static func said(words: String?, list: String?, when: String?) -> String {
+        String(oneLine([words, when, list].compactMap { $0 }.joined(separator: " ")).prefix(maxCharacters))
+    }
+
+    /// The verdict with a card on any value, each alone and all together (a flag may span two), or nil. Read with the
+    /// card on, as the turn's own screen is: the person's switch decides only what is shown (answer, `card`).
+    nonisolated(nonsending)
+    static func flagged(words: String?, list: String?, when: String?, screen: ((String) async -> CareNotice?)?) async -> CareNotice? {
+        let values = [words, when, list].compactMap { $0 }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard !values.isEmpty else { return nil }
+        let together = said(words: words, list: list, when: when)
+        for text in values + [together] {
+            if let care = CrisisBackstop.care(forUserText: String(text.prefix(maxCharacters)), cardEnabled: true), care.showsCard {
+                return care
+            }
+        }
+        if let screen, let care = await screen(together), care.showsCard { return care }
+        return nil
     }
 
     /// Fixed words (never generated), from the card the app shows: its title, its line, the first number, and that
