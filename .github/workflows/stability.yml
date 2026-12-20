@@ -1,0 +1,183 @@
+# crash-storm (docs/briefs/crash-storm.md): every night we try to break her before the person can. The person's
+# TestFlight app crashed on every reply from her on-device mind (F-crash-27800) while every CI run was green: no test
+# ran the real mind, in Release, on a real path. Each job here prints its numbers on STORM- lines and either passes or
+# names a real crash with its symbolicated stack and the seed that replays it.
+#
+# Runs nightly, by hand (Actions > Stability, once this file is on main), or on a push to claude/v15-crash-storm that
+# changes docs/stability/REQUEST.md (its last "run:" line: jobs, app commit, seed; .github/scripts/storm_plan.py).
+# The harness always comes from the run's own commit and is laid over the app code of `app_ref`
+# (.github/scripts/storm_overlay.sh), so the same harness runs on the lead before a fix and on the fix after it.
+# macOS runners are shared: one Release build serves every Release job, and every job has a time bound.
+# CI logs are public: made-up chat and made-up art only (D-009), no identifiers, no secrets.
+name: Stability
+on:
+  schedule:
+    - cron: "17 7 * * *"  # 07:17 UTC, the person's night
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, monkey, watch-monkey, lifecycle, soak"
+        default: all
+      app_ref:
+        description: "App commit or branch to test (empty: this run's commit)"
+        default: ""
+      seed:
+        description: "Seed (empty: the run number)"
+        default: ""
+  push:
+    branches: ["claude/v15-crash-storm"]
+    paths: ["docs/stability/REQUEST.md"]
+
+concurrency:
+  group: stability-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The small real mind (stories260K, MIT, pinned by commit and SHA-256), as crash-hunt's Release probe uses.
+  PROBE_MIND_URL: https://huggingface.co/ggml-org/models/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/stories260K.gguf
+  PROBE_MIND_SHA: 270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      app_ref: ${{ steps.plan.outputs.app_ref }}
+      seed: ${{ steps.plan.outputs.seed }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          INPUT_JOBS: ${{ inputs.jobs }}
+          INPUT_APP_REF: ${{ inputs.app_ref }}
+          INPUT_SEED: ${{ inputs.seed }}
+        run: python3 .github/scripts/storm_plan.py
+
+  # One Release build of the iPhone app and its UI tests for the simulator, as TestFlight's is built, with the real
+  # crisis screen and voice files (SHA-256 checked, as testflight.yml) and the build's dSYMs. The Release jobs below
+  # run it; none builds again.
+  release-build:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,')
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The app commit, with this run's harness
+        run: |
+          cp .github/scripts/storm_overlay.sh "$RUNNER_TEMP/"
+          "$RUNNER_TEMP/storm_overlay.sh" "${{ needs.plan.outputs.app_ref }}" "$GITHUB_SHA"
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
+      - name: Her voice files (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            PhoneModels/voice
+            !PhoneModels/voice/crisis
+          key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
+      - name: Crisis screen (cache)
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Model files into the app (built or downloaded; SHA-256 checked)
+        run: |
+          .github/scripts/build_crisis_screen.sh PhoneModels/voice
+          .github/scripts/build_meaning_factors.sh PhoneModels/voice
+          python3 .github/scripts/phone_models.py check
+          python3 .github/scripts/phone_models.py fetch PhoneModels/voice
+      - name: llama.xcframework (cache)
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        run: tools/mind/fetch_llama_xcframework.sh
+      - name: AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)
+        run: |
+          set -o pipefail
+          xcodegen
+          mkdir -p build
+          xcodebuild build-for-testing -scheme AmikaPhone -configuration Release -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/dd ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            2>&1 | tee build/release.log | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      - name: Pack the products
+        run: |
+          tar -C build/dd/Build -czf "$RUNNER_TEMP/products.tgz" Products
+          ls -la "$RUNNER_TEMP/products.tgz" | awk '{ print "STORM-BUILD products " $5 " bytes" }'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storm-release-products
+          path: ${{ runner.temp }}/products.tgz
+          retention-days: 3
+          compression-level: 0
+
+  # Item 2: the Release app, no test switch, her mind on a small real GGUF, the real crisis screen and voice, through
+  # 50 turns of made-up chat (StormRealPathUITests): long, short, emoji, a fast burst, one sent while she answers,
+  # Stop mid-reply, background and back mid-reply.
+  real-path:
+    needs: [plan, release-build]
+    if: contains(needs.plan.outputs.jobs, ',real-path,')
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The app commit, with this run's harness
+        run: |
+          cp .github/scripts/storm_overlay.sh "$RUNNER_TEMP/"
+          "$RUNNER_TEMP/storm_overlay.sh" "${{ needs.plan.outputs.app_ref }}" "$GITHUB_SHA"
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          name: storm-release-products
+          path: ${{ runner.temp }}
+      - name: Her mind (stories260K.gguf, pinned) and the simulator
+        run: |
+          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
+          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
+          .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
+      - name: Real path, 50 turns (StormRealPathUITests)
+        id: run
+        timeout-minutes: 55
+        run: |
+          set -o pipefail
+          XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
+          TEST_RUNNER_STORM_TURNS=50 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
+          xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+            -resultBundlePath build/real-path.xcresult -only-testing:AmikaPhoneUITests/StormRealPathUITests/testRealPathTurns \
+            2>&1 | tee build/real-path.log \
+            | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
+      - name: Did her mind run? Crash reports (symbolicated) and the app's faults
+        if: always()
+        run: |
+          xcrun simctl spawn "$SIM" log show --info --last 60m --style compact --predicate 'subsystem == "amika.phone" AND category == "her-mind"' 2>/dev/null \
+            | grep -E "her mind" | sort | uniq -c | sort -rn | head -10 | sed 's/^/STORM-MIND /' || true
+          python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
+          xcrun simctl spawn "$SIM" log show --last 60m --style compact --predicate \
+            '(process == "Amika" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "Amika" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "exited"))' \
+            2>/dev/null | tail -80 | sed 's/^/STORM-LOG /' || true

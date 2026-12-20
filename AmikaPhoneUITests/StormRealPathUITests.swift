@@ -1,0 +1,186 @@
+// Runs on the macOS runner (.github/workflows/stability.yml, jobs real-path and soak); not compiled in the Linux container.
+import XCTest
+
+/// crash-storm (docs/briefs/crash-storm.md, items 2 and 5): the Release app as TestFlight ships it, with no test
+/// switch at all. The job has put a small real GGUF where her downloaded mind goes (storm_seed_mind.py) and built the
+/// real crisis screen and voice into the app, so a typed message runs her real turn: the crisis screen, her mind on
+/// its own thread, her voice. Made-up chat only (D-009).
+///
+/// Each turn is one of: short, long, emoji-only, a burst sent very fast, one sent while she answers, Stop mid-reply,
+/// background and back mid-reply. The kinds follow a seeded generator (`STORM_SEED`), so a run can be replayed
+/// exactly. After every turn the app must still be running; a crash is printed, the app is launched again and the
+/// count goes on, and the test fails at the end. Every wait polls for its event, bounded at 600 s (R-97200).
+///
+/// Lines printed: `STORM-TURN n kind alive answered ms`, `STORM-CRASH turn n kind`, `STORM-REALPATH summary`. The
+/// soak (`STORM_TURNS=200`) also writes the turn it is on to /tmp/amika-storm/turn, where the job's sampler reads
+/// the app's memory footprint at turns 1, 50, 100 and 200.
+final class StormRealPathUITests: XCTestCase {
+    enum Kind: String, CaseIterable {
+        case short, long, emoji, burst, whileAnswering = "while-answering", stop, background
+    }
+
+    static let short = ["Hi", "ok", "Thanks!", "How are you?", "lol", "Good night", "?", "Tell me something nice"]
+    static let long = String(repeating: "Today was long: the bus was late, the meeting ran over, and the soup I made was too salty. ", count: 20)
+    static let emoji = ["😀🎉❤️👍🏽", "🌧️☕️📚", "🙃", "👩🏽‍💻🧑‍🍳🐈‍⬛", "🇯🇵🍣✨"]
+    static let markerFolder = "/tmp/amika-storm"
+    static let crashLimit = 3  // each relaunch after a crash costs minutes; three tell whether it is every reply
+
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    // MARK: helpers
+
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func herLines(_ app: XCUIApplication) -> Int {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
+    }
+
+    private func running(_ app: XCUIApplication) -> Bool { app.state == .runningForeground }
+
+    /// Polls until `done`, the app stops, or 600 s (R-97200).
+    @discardableResult
+    private func poll(_ app: XCUIApplication, until done: () -> Bool) -> Bool {
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            if app.state == .notRunning { return false }
+            if running(app), done() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        return false
+    }
+
+    private func launch(_ app: XCUIApplication) {
+        app.launch()
+        addUIInterruptionMonitor(withDescription: "system alerts") { alert in
+            for title in ["Allow", "Allow While Using App", "OK", "Don\u{2019}t Allow"] where alert.buttons[title].exists {
+                alert.buttons[title].tap()
+                return true
+            }
+            return false
+        }
+        if poll(app, until: { app.tabBars.buttons["Chat"].exists }) { Tabs.open("Chat", in: app) }
+    }
+
+    private func type(_ app: XCUIApplication, _ text: String) -> Bool {
+        let input = element(app, "chatInput")
+        guard poll(app, until: { input.exists && input.isHittable }) else { return false }
+        input.tap()
+        input.typeText(text)
+        let send = element(app, "chatSend")
+        guard poll(app, until: { send.exists && send.isHittable }) else { return false }
+        send.tap()
+        return true
+    }
+
+    private func mark(_ turn: Int) {
+        try? FileManager.default.createDirectory(atPath: Self.markerFolder, withIntermediateDirectories: true)
+        try? "\(turn)".write(toFile: Self.markerFolder + "/turn", atomically: true, encoding: .utf8)
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        guard running(app) else { return }
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    // MARK: one turn
+
+    /// Runs one turn of `kind`; true when she ended it (a line from her, nothing still streaming).
+    private func turn(_ app: XCUIApplication, _ kind: Kind, _ rng: inout StormRandom) -> Bool {
+        let before = herLines(app)
+        let ended = { self.herLines(app) > before && !self.element(app, "chatStop").exists }
+        switch kind {
+        case .short:
+            guard type(app, rng.pick(Self.short)) else { return false }
+        case .long:
+            guard type(app, Self.long) else { return false }
+        case .emoji:
+            guard type(app, rng.pick(Self.emoji)) else { return false }
+        case .burst:
+            for _ in 0..<3 { guard type(app, rng.pick(Self.short)) else { return false } }
+        case .whileAnswering:
+            guard type(app, rng.pick(Self.short)) else { return false }
+            _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
+            guard type(app, "And one more thing while you answer.") else { return false }
+        case .stop:
+            guard type(app, Self.long) else { return false }
+            let stop = element(app, "chatStop")
+            if poll(app, until: { stop.exists && stop.isHittable }), stop.exists { stop.tap() }
+            return poll(app) { !stop.exists }
+        case .background:
+            guard type(app, rng.pick(Self.short)) else { return false }
+            _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
+            XCUIDevice.shared.press(.home)
+            RunLoop.current.run(until: Date().addingTimeInterval(2))
+            app.activate()
+        }
+        // the queue drains too: nothing left streaming or waiting
+        return poll(app) { ended() && !self.element(app, "queueSendNow").exists }
+    }
+
+    // MARK: the run
+
+    func testRealPathTurns() throws {
+        let turns = Int(env["STORM_TURNS"] ?? "") ?? 50
+        let seed = UInt64(env["STORM_SEED"] ?? "") ?? 27800
+        var rng = StormRandom(seed: seed)
+        print("STORM-REALPATH start turns=\(turns) seed=\(seed)")
+        let app = XCUIApplication()  // no launch arguments: the app as the person's iPhone runs it
+        launch(app)
+        var crashes = 0, unanswered = 0, slowest = 0
+        for n in 1...turns {
+            mark(n)
+            // The first turns cover every kind once, then the generator picks.
+            let kind = n <= Kind.allCases.count ? Kind.allCases[n - 1] : rng.pick(Kind.allCases)
+            let started = Date()
+            let answered = turn(app, kind, &rng)
+            let ms = Int(Date().timeIntervalSince(started) * 1000)
+            slowest = max(slowest, ms)
+            let alive = app.state != .notRunning
+            print("STORM-TURN \(n) \(kind.rawValue) alive=\(alive) answered=\(answered) ms=\(ms)")
+            if !alive {
+                crashes += 1
+                print("STORM-CRASH turn \(n) \(kind.rawValue) seed=\(seed): the app stopped running")
+                if crashes >= Self.crashLimit {
+                    print("STORM-REALPATH stopped after \(crashes) crashes")
+                    break
+                }
+                launch(app)
+                continue
+            }
+            if !answered {
+                unanswered += 1
+                shot(app, "storm-turn-\(n)-\(kind.rawValue)")
+            }
+        }
+        mark(0)
+        print("STORM-REALPATH end crashes=\(crashes) unanswered=\(unanswered) slowest-ms=\(slowest) seed=\(seed)")
+        shot(app, "storm-end")
+        XCTAssertEqual(crashes, 0, "the app crashed \(crashes) time(s) on her real path (seed \(seed))")
+        XCTAssertEqual(unanswered, 0, "\(unanswered) turn(s) did not end within 600 s (seed \(seed))")
+    }
+}
+
+/// SplitMix64: the same seed gives the same run on any machine.
+struct StormRandom {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+    mutating func below(_ n: Int) -> Int { Int(next() % UInt64(max(n, 1))) }
+    mutating func pick<T>(_ items: [T]) -> T { items[below(items.count)] }
+    mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
+}
