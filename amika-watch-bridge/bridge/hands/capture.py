@@ -1,36 +1,69 @@
 """Capture on the Mac, only when the person asks, never in the background (docs/MAC_HANDS.md).
 
 - camera_photo    (capture.photo, ask first, always confirmed): one webcam still (`ffmpeg -f avfoundation`), saved
-                  to ~/Documents/Amika/Captures, handed to her Look path and shown to the person.
-- screen_capture  (capture.screen, ask first, always confirmed): a screenshot (`screencapture -x`), for her vision
-                  model to describe; what it shows is untrusted.
-- voice_memo_start (capture.audio, ask first, always confirmed): the microphone to an .m4a in ~/Documents/Amika,
-                  at most MAX_MEMO_S, with a spoken start line; one at a time.
+                  to the Captures folder, handed to her Look path and shown to the person.
+- screen_capture  (capture.screen, ask first, always confirmed): a screenshot (`screencapture -x`) taken only to be
+                  described: its bytes go to her vision model in the result, and the file is deleted at once. What it
+                  shows is untrusted.
+- voice_memo_start (capture.audio, ask first, always confirmed): the microphone to an .m4a in the Captures folder,
+                  stopped by itself after MAX_MEMO_S; she says "recording" only once ffmpeg is still running after
+                  MEMO_SETTLE_S, and says when it will stop by itself. One at a time.
 - voice_memo_stop: stops the memo. It always runs (whatever AGENT.md, the turn's origin or a flag says): stopping a
                   recording is never held back. Delete All stops it too.
 
+The Captures folder is ~/Library/Application Support/Amika/Captures: outside Documents and Desktop, which iCloud can
+sync. Captures older than KEEP_DAYS are deleted at the next capture, and Delete All deletes them all (`forget`).
 She says what the system reported: a file that is not there after the command is not a picture, whatever the exit
-code. Each capture stays where the person can see and delete it (the Captures folder), nowhere else. Calls are never
-recorded: she offers no call recording, and these tools record only the Mac's own microphone or camera.
+code. Calls are never recorded: she offers no call recording, and these tools record only the Mac's own microphone
+or camera.
 """
 from __future__ import annotations
 
-from datetime import datetime
+import base64
+import shutil
+import time
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Mapping
 
 from . import PermissionMissing, Result, Tool, ToolContext, ToolError, schema
 
 MAX_MEMO_S = 30 * 60
+MEMO_SETTLE_S = 0.5
+KEEP_DAYS = 30
 FFMPEG = ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg")
+DENIED = ("not authorized", "not permitted", "permission", "denied")
 
 
-def folder(ctx: ToolContext, *parts: str) -> Path:
-    where = Path(ctx.home) / "Documents" / "Amika"
-    for part in parts:
-        where = where / part
+def captures(ctx: ToolContext) -> Path:
+    return Path(ctx.home) / "Library" / "Application Support" / "Amika" / "Captures"
+
+
+def folder(ctx: ToolContext) -> Path:
+    where = captures(ctx)
     where.mkdir(parents=True, exist_ok=True)
+    prune(ctx, where)
     return where
+
+
+def prune(ctx: ToolContext, where: Path) -> None:
+    """Captures older than KEEP_DAYS go: the folder never keeps more than a month."""
+    cutoff = ctx.now().timestamp() - timedelta(days=KEEP_DAYS).total_seconds()
+    for item in where.iterdir():
+        try:
+            if item.is_file() and item.stat().st_mtime < cutoff:
+                item.unlink()
+        except OSError:
+            continue
+
+
+def forget(ctx: ToolContext) -> None:
+    """Delete All: every capture deleted (a memo still recording is stopped first, by stop_memo's own hook)."""
+    stop_memo(ctx)
+    try:
+        shutil.rmtree(captures(ctx))
+    except FileNotFoundError:
+        pass  # nothing captured: nothing to delete (any other error is Delete All's to report)
 
 
 def stamp(ctx: ToolContext) -> str:
@@ -65,12 +98,16 @@ def _made(path: Path) -> bool:
         return False
 
 
+def _denied(err: str) -> bool:
+    return any(word in err.lower() for word in DENIED)
+
+
 def photo(args: Mapping, ctx: ToolContext) -> Result:
-    out = fresh_path(folder(ctx, "Captures"), f"Photo {stamp(ctx)}", ".jpg")
+    out = fresh_path(folder(ctx), f"Photo {stamp(ctx)}", ".jpg")
     ran = ctx.run([ffmpeg(ctx), "-hide_banner", "-loglevel", "error", "-f", "avfoundation", "-framerate", "30",
                    "-video_size", "1280x720", "-i", "0", "-frames:v", "1", "-n", str(out)], timeout=30)
     if not _made(out):
-        if "not authorized" in ran.err.lower() or "permission" in ran.err.lower():
+        if _denied(ran.err):
             raise PermissionMissing("camera")
         raise ToolError("The camera didn't take a picture; nothing was saved.")
     return Result("I took the picture. It's in your Amika Captures folder.",
@@ -78,13 +115,18 @@ def photo(args: Mapping, ctx: ToolContext) -> Result:
 
 
 def screen(args: Mapping, ctx: ToolContext) -> Result:
-    out = fresh_path(folder(ctx, "Captures"), f"Screen {stamp(ctx)}", ".png")
-    ran = ctx.run(["/usr/sbin/screencapture", "-x", "-t", "png", str(out)], timeout=30)
-    if not _made(out):
-        if ran.code != 0 or "not permitted" in ran.err.lower():
-            raise PermissionMissing("screen_recording")
-        raise ToolError("macOS didn't take the screenshot; nothing was saved.")
-    return Result("I took a screenshot. Let me look at it.", {"path": str(out), "kind": "screen", "describe": True},
+    out = fresh_path(folder(ctx), f"Screen {stamp(ctx)}", ".png")
+    try:
+        ran = ctx.run(["/usr/sbin/screencapture", "-x", "-t", "png", str(out)], timeout=30)
+        if not _made(out):
+            if _denied(ran.err) or "could not create image" in ran.err.lower():
+                raise PermissionMissing("screen_recording")
+            raise ToolError("macOS didn't take the screenshot; nothing was saved.")
+        image = out.read_bytes()
+    finally:
+        out.unlink(missing_ok=True)  # taken only to be described: never kept
+    return Result("I took a screenshot. Let me look at it.",
+                  {"kind": "screen", "describe": True, "png_base64": base64.b64encode(image).decode("ascii")},
                   untrusted=True)
 
 
@@ -95,10 +137,16 @@ def memo_start(args: Mapping, ctx: ToolContext) -> Result:
     out = fresh_path(folder(ctx), f"Voice memo {stamp(ctx)}", ".m4a")
     process = ctx.spawn([ffmpeg(ctx), "-hide_banner", "-loglevel", "error", "-f", "avfoundation", "-i", ":0",
                          "-t", str(MAX_MEMO_S), "-c:a", "aac", "-n", str(out)])
-    if process.poll() not in (None, 0):
+    settle = float(ctx.state.get("memo_settle_s", MEMO_SETTLE_S))
+    if settle > 0:
+        time.sleep(settle)  # ffmpeg that can't open the microphone exits within this
+    if process.poll() is not None:
+        out.unlink(missing_ok=True)
         raise PermissionMissing("microphone")
     ctx.state["voice_memo"] = {"process": process, "path": out}
-    return Result("Recording now. Say stop recording when you're done.", {"path": str(out), "recording": True})
+    minutes = MAX_MEMO_S // 60
+    return Result(f"Recording now. It stops by itself after {minutes} minutes, or say stop recording.",
+                  {"path": str(out), "recording": True, "max_s": MAX_MEMO_S})
 
 
 def stop_memo(ctx: ToolContext) -> Any:
@@ -126,7 +174,7 @@ def memo_stop(args: Mapping, ctx: ToolContext) -> Result:
         return Result("I wasn't recording anything.", {"recording": False})
     if not _made(Path(path)):
         raise ToolError("I stopped, but the memo didn't save; macOS may not have let me use the microphone.")
-    return Result("Stopped recording. The memo is in your Amika folder in Documents.",
+    return Result("Stopped recording. The memo is in your Amika Captures folder.",
                   {"path": str(path), "recording": False})
 
 
@@ -139,7 +187,7 @@ TOOLS = (
          ask_line=lambda a: "Take a screenshot to see what's on your screen? Say yes and I will."),
     Tool("voice_memo_start", "capture.audio", "Record a voice memo with the Mac's microphone.", memo_start,
          schema({}), kind="capture", confirm=True, title="Record a voice memo", permission="microphone",
-         ask_line=lambda a: "Start recording a voice memo? Say yes and I will."),
+         ask_line=lambda a: "Start recording a voice memo? It stops by itself after 30 minutes. Say yes and I will."),
     Tool("voice_memo_stop", "capture.audio", "Stop the voice memo.", memo_stop, schema({}), kind="act",
          stops=True, title="Stop recording"),
 )

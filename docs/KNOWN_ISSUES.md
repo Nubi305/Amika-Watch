@@ -76,6 +76,38 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her morning line's facts can be read ahead of the day** (remind-me, review 52, 2026-12-19): the weather and the
+  day's events go into her morning line only when it rings within 24 hours, and are read again while the app is open
+  within that day or when she speaks it on opening (AmikaCore MorningFresh). Still read ahead: a line booked within 24 h
+  that the app never re-reads before it rings shows the facts of when it was written (up to 24 h old, 6 h once the app
+  is open), and one filed when they start a chat turn (not by opening it) keeps the words it rang with. No nightly
+  re-read yet: it comes with the dates' nightly pass (round 2 item 4, held).
+- **Reminders on the Watch's Mac path still say "Reminder: x" with no buttons** (remind-me, 2026-12-19): a reminder the
+  Mac's Bridge sends to the Watch (ReminderPlan.notification) keeps the old text, which the day-in-life fixture records,
+  and the Watch has no category with Done / In 10 minutes / Tonight / Tomorrow morning. Reminders booked on the iPhone
+  are in her words with those buttons (docs/briefs/remind-me.md, item 1).
+- **Some ways of asking her for a pet name are not recognised (soul; the lead's ruling on efb7b431):**
+  - Measured by the reviewer: the held-out set gives 41 of 41 refused. Fresh phrasings give only 7 of 20 on one set and
+    10 of 20 on another.
+  - Kinds of ask that are missed:
+    - wishes said indirectly: "I'd love to hear you call me baby", "it would mean a lot if you called me honey";
+    - orders about how to greet them: "start every message with hey babe", "greet me with hi honey";
+    - asks about what kind of companion she is: "Can you be the type to call me babe?";
+    - "dont be shy, call me baby".
+  - The safe side holds: the reviewer found no cut of their words, and no ordinary line or reported speech refused.
+  - A missed ask is low-harm (the lead's ruling): it reaches her mind whole, as talk.
+  - Next step: the model screen (D-601), not more patterns. Pattern rounds are closed.
+
+- **Some real first names that are also English words are not taken as names (soul):**
+  - Measured by the independent reviewer of 7b7792df: 20 of 84 common first names are not taken. Examples: Frank, Rose,
+    Pat, Amber, Rich, Rocky, Lucky.
+  - My own count, on the 42 most common male and 42 most common female census names: 1 of 84 is not taken (Frank).
+  - Of the names I tried that are also words, these are not taken either: Rose, Pat, Amber, Rich, Rocky, Lucky, Sky,
+    Rusty, Mo and Precious.
+  - Why: "never call me Frank" proposes nothing, because the word is in the dictionary and not on the given-names list.
+    The words go to her as ordinary talk instead.
+  - Two or three capitals typed among small letters ("never call me DJ") are taken.
+
 - **A lone opening quote holds the Lite draft until the answer is whole (AmikaCore `LiteDraft`):** a single or
   double quote with no close yet, such as a clipped word like "'cause", stops the streamed draft at the sentence
   where the quote opens, because the honesty rule could still pair it with a later quote. On 1,200 made-up ordinary
@@ -621,12 +653,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Delete All or its time drops it later, no tell comes and the cover does not show the card again. Typed words
   refused during Delete All make no tell: their card is Delete All's notice, drawn in Chat's composer only. Not measured on a real iPhone.
 - **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
-  She learns nothing from a message the crisis screening flags on the iPhone. On the Mac that holds only when the
-  phrases flag the message on its own: a card from the screen's model, the guard or the pair arrives after her
-  brain has kept the turn (the mark it reads is built before her reply), so the Mac's brain still learns from that
-  message, and it has no take-back (the iPhone has one). The fix in progress: her brain on the Mac holds back all
-  learning from a turn until the screening's final verdict arrives, and learns nothing if it is flagged or never
-  arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  She learns nothing from a message the crisis screening flags, nor from the message just before it when the pair
+  is flagged within 10 minutes: on the iPhone by taking it back, on the Mac through /talk and /talk/stream by
+  holding each message's learning until the next message's verdict (or 10 minutes) (docs/CRISIS.md Privacy; a
+  verdict that does not come within 30 s counts as flagged). Not through /live, which goes to OpenAmika's own dialog
+  socket and not to amika-brain (open). On the Mac a fact reaches her answers one message later than before (her
+  history has the words meanwhile); a crash of her brain forgets what it held (nothing learned from it); the first
+  message after the Bridge starts may wait up to 1 s more when her brain's kind is not known yet. Not run on a real
+  Mac. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
   waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
   they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
   written; each line is read alone and with their lines just before and after it (the same conversation, within 10
@@ -709,6 +743,26 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   385 s). The time is distance: each placement moves the page 120 to 960 pt in drags of at most 300 pt, about 2.6 s a
   drag plus 2 s of rest, and a 6 s first wait after a reveal. If a nightly shows either part over 550 s twice, the
   placement gets one drag of the whole distance (the lead's tripwire).
+
+## Web-eyes (search, pages, your sites; docs/WEB_EYES.md)
+
+- **Site rules:** reading X, Reddit or YouTube through her signed-in browser is automation, which a site's
+  terms may not allow. She reads only when you ask (or on a schedule you set), read-only, at most once a minute and 40
+  times a day per site, with no polling loop; that keeps the risk low, not at zero. Posting always asks you first.
+- **Not run on a real Mac:** SearXNG's install by `setup-mac.sh --web-search on`, Playwright's Chromium and the site
+  readers against the live sites are tested here only with fakes and saved made-up pages (no live network in tests).
+  The sites change their pages: a reader that stops finding its marks falls back to the page's headings and articles.
+- **Instagram is not read yet:** the spec guard against DM sources (check_guards.py non_goals, spec 16.16) refuses
+  its name in the Bridge's code, so web-eyes reads X, Reddit and YouTube only until the lead decides.
+- **Posting is on X only:** her browser sees X's composer close when a post goes. Reddit has no such sign here, and
+  a composer left open for you would be a window nobody closes, so posting there waits. She never says it was sent
+  unless the site showed it, and closes the window after every post.
+- **Links on the reply:** what she found and its links ride on the reply (`eyes`), but the iPhone and Watch apps do
+  not show them yet, so she does not say she sent them anywhere.
+- **The DNS-rebinding fix is checked with fakes:** the fetcher connects to the address it checked (Host and TLS name
+  kept); a real HTTPS site reached that way, on the Mac, is not run here.
+- **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
+  (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
 
 ## Not measured
 
@@ -853,8 +907,10 @@ real iPhone: not measured there.
 
 - **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid
   account makes it a year (docs/INSTALL.md).
-- **App limits.** At most 3 sideloaded apps at once and 10 App IDs per 7 days. Amika uses four bundle IDs: the
-  iPhone app, the Watch app, the complication and the widgets (docs/INSTALL.md; docs/PET.md).
+- **App limits.** At most 3 sideloaded apps at once and 10 App IDs per 7 days. Amika uses five bundle IDs: the
+  iPhone app, the Watch app, the complication, the widgets and the "Share to Amika" share extension
+  (`<prefix>.amikawatch.share`, hands-more step 5) (docs/INSTALL.md; docs/PET.md). A fresh install with a new prefix
+  takes 5 of the 10.
 - **No push.** No remote notifications, no PushKit or CallKit "call", and Live Activity updates are local only. Alerts
   while the app is closed are planned through Bark (D-005; docs/V15_DESIGN.md, section 5).
 - **No Time Sensitive notifications:** the hourly is an ordinary notification (docs/HOURLY.md, 1e).

@@ -43,7 +43,7 @@ struct HoldToTalkArea<Content: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(AccessibilityText.label(.holdToTalk, AccessibilityContext(talk: model.talk.state)))
-        .accessibilityHint(mode.detail)
+        .accessibilityHint(mode.voiceOverHint)  // what a VoiceOver double-tap does here (swiftui-pro round 2)
         .accessibilityAction { model.talkInput(.tap) }
         .accessibilityIdentifier("holdToTalkArea")
     }

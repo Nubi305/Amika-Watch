@@ -46,6 +46,11 @@ def voice(text="", session="phone", **kw):
     return Turn(session=session, text=text, origin=kw.pop("origin", "voice"), at=kw.pop("at", T0), **kw)
 
 
+def held(out):
+    assert out.status == "held", out
+    return out.data["hold"]
+
+
 def test_names_kinds_and_confirm_are_checked():
     with pytest.raises(ValueError):
         Tool("bad.name", "x", "x", lambda a, c: Result(""))
@@ -77,40 +82,33 @@ def test_unknown_policy_fails_closed():
 def test_ask_first_holds_until_a_plain_yes():
     hands, log = _hands({"t.open": "ask"})
     out = hands.call("thing_open", {}, voice("open it"))
-    assert out.status == "held" and log == []
-    done = hands.answer(voice("Yes please."))
+    hold = held(out)
+    assert log == []
+    done = hands.answer(voice("Yes please."), hold)
     assert (done.status, done.text) == ("done", "Opened.") and log == [("act", {})]
-    assert hands.answer(voice("yes")) is None  # nothing left held
+    assert hands.answer(voice("yes"), hold) is None  # nothing left held
 
 
 @pytest.mark.parametrize("reply,status", [("no", "dropped"), ("what's the weather", None)])
 def test_anything_but_yes_drops_the_hold(reply, status):
     hands, log = _hands({"t.open": "ask"})
-    hands.call("thing_open", {}, voice())
-    out = hands.answer(voice(reply))
+    hold = held(hands.call("thing_open", {}, voice()))
+    out = hands.answer(voice(reply), hold)
     assert (out.status if out else None) == status and log == []
     assert hands.holding("phone") is None
 
 
 def test_a_late_yes_runs_nothing():
     hands, log = _hands({"t.open": "ask"})
-    hands.call("thing_open", {}, voice())
-    assert hands.answer(voice("yes", at=T0 + timedelta(minutes=3))) is None and log == []
+    hold = held(hands.call("thing_open", {}, voice()))
+    assert hands.answer(voice("yes", at=T0 + timedelta(minutes=3)), hold) is None and log == []
 
 
 def test_send_confirms_even_when_on():
     hands, log = _hands()
     out = hands.call("thing_send", {"to": "Sam"}, voice())
     assert (out.status, out.text) == ("held", "Send it to Sam? Say yes and I will.") and log == []
-    assert hands.answer(voice("yes")).text == "Messages sent it."
-
-
-def test_on_skips_confirm_only_when_the_tool_allows_it():
-    log = []
-    reg = Registry([Tool("s", "t.send", "S.", lambda a, c: log.append(1) or Result("sent"), kind="send", confirm=True,
-                         on_skips_confirm=True)])
-    assert Hands(reg, gate=lambda p: "run").call("s", {}, voice()).status == "done"
-    assert Hands(reg, gate=lambda p: "ask").call("s", {}, voice()).status == "held"
+    assert hands.answer(voice("yes"), out.data["hold"]).text == "Messages sent it."
 
 
 @pytest.mark.parametrize("origin", ["message", "mail", "web", "app_intent", "listen_ahead", "tool", "mcp", "who"])
@@ -125,34 +123,35 @@ def test_only_their_own_turn_starts_an_action(origin):
 def test_untrusted_turn_runs_no_ask_first_read_and_gives_no_yes():
     hands, log = _hands({"t.read": "ask"})
     assert hands.call("thing_read", {}, voice(origin="mail")).status == "refused"
-    hands.call("thing_send", {"to": "Sam"}, voice())
-    assert hands.answer(voice("yes", origin="message")) is None and log == []
+    hold = held(hands.call("thing_send", {"to": "Sam"}, voice()))
+    assert hands.answer(voice("yes", origin="message"), hold) is None and log == []
     assert hands.holding("phone") == "thing_send"  # still theirs to answer
-    assert hands.answer(voice("yes")).status == "done"
+    assert hands.answer(voice("yes"), hold).status == "done"
 
 
 def test_a_flagged_turn_runs_nothing():
     hands, log = _hands()
     out = hands.call("thing_read", {}, voice(flagged=True))
     assert (out.status, out.text) == ("refused", None)
-    hands.call("thing_send", {"to": "Sam"}, voice())
-    out = hands.answer(voice("yes", flagged=True))
+    hands, log = _hands()  # a fresh host: the flag above started a care episode
+    hold = held(hands.call("thing_send", {"to": "Sam"}, voice()))
+    out = hands.answer(voice("yes", flagged=True), hold)
     assert (out.status, out.text) == ("refused", None) and log == []
 
 
 def test_turning_it_off_while_held_runs_nothing():
     settings = {"t.open": "ask"}
     hands = Hands(_tools(log := []), gate=lambda p: settings.get(p, "refuse"), ctx=ToolContext(now=lambda: T0))
-    hands.call("thing_open", {}, voice())
+    hold = held(hands.call("thing_open", {}, voice()))
     settings["t.open"] = "refuse"
-    assert hands.answer(voice("yes")).status == "off" and log == []
+    assert hands.answer(voice("yes"), hold).status == "off" and log == []
 
 
 def test_delete_all_drops_holds():
     hands, log = _hands()
-    hands.call("thing_send", {"to": "Sam"}, voice())
+    hold = held(hands.call("thing_send", {"to": "Sam"}, voice()))
     hands.forget()
-    assert hands.answer(voice("yes")) is None and log == []
+    assert hands.answer(voice("yes"), hold) is None and log == []
 
 
 def test_bad_arguments_run_nothing():
@@ -202,10 +201,10 @@ def test_mcp_initialize_list_and_off_tools_hidden():
     assert init["result"]["capabilities"]["tools"] is not None
     assert server.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     tools = rpc(server, "tools/list")["result"]["tools"]
-    assert [t["name"] for t in tools] == ["thing_read", "thing_send"]
-    send = tools[1]
-    assert send["inputSchema"]["required"] == ["to"] and send["annotations"]["destructiveHint"] is True
+    assert [t["name"] for t in tools] == ["thing_read"]  # only what an MCP caller can run
     assert tools[0]["annotations"]["readOnlyHint"] is True
+    send = next(t for t in hands.listing() if t["name"] == "thing_send")  # the apps' listing
+    assert send["inputSchema"]["required"] == ["to"] and send["annotations"]["destructiveHint"] is True
 
 
 def test_mcp_call_is_untrusted_by_default():
@@ -220,15 +219,13 @@ def test_mcp_call_is_untrusted_by_default():
     assert log == [("read", {"n": 1})]
 
 
-def test_mcp_as_person_holds_then_confirms():
+def test_mcp_has_no_way_to_say_yes():
+    import inspect
     hands, log = _hands()
-    server = McpServer(hands, trusted=True)
-    got = rpc(server, "tools/call", {"name": "thing_send", "arguments": {"to": "Sam"}})["result"]
-    assert got["structuredContent"]["status"] == "held" and log == []
-    got = rpc(server, "tools/call", {"name": "confirm", "arguments": {"answer": "yes"}})["result"]
-    assert got["content"][0]["text"] == "Messages sent it." and log == [("send", {"to": "Sam"})]
-    got = rpc(server, "tools/call", {"name": "confirm", "arguments": {"answer": "yes"}})["result"]
-    assert got["isError"] is True
+    assert "trusted" not in inspect.signature(McpServer).parameters
+    server = McpServer(hands)
+    got = rpc(server, "tools/call", {"name": "confirm", "arguments": {"answer": "yes"}})
+    assert got["error"]["code"] == -32602 and log == []
 
 
 def test_mcp_errors():

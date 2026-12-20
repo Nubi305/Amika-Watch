@@ -16,12 +16,14 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
 
 ## What she does
 
-- **Blinks** every 2 to 6 s (more often short gaps), one in six a double blink. A blink takes 200 ms: 60 ms closing,
-  50 ms closed, 90 ms opening. Never while her state already holds the eyes closed (sleeping, happy arcs), and
-  not in the first half of an emotion change.
-- **Breathes**: scale 1.00 to 1.03 and back over 4 s (spec 19.1's "1.0 to 1.03 over 2 s, repeat", read as
-  autoreverse).
-- **Sways**: two slow sines, at most 1.2 degrees, around her chin (flat art only: the whole picture turns).
+- **Blinks** (docs/research/MOTION_SPEC.md, step 7): about 17 a minute idle and 26 while she talks, the gaps random
+  (a floor of 0.45 s plus a gamma draw, gap CV over 0.5), one in eight a double blink. A blink takes 150–320 ms: 30 %
+  closing, 20 % closed, 50 % opening. A gaze jump of 15 degrees or more brings one. Never while her state already
+  holds the eyes closed (sleeping, happy arcs), and not in the first half of an emotion change.
+- **Breathes** (`BreathCycle`): 12–20 breaths a minute, each 3.2–4.8 s long and never the same twice, the inhale 40 %
+  of it; scale 1.00 to 1.03. She catches a breath as you finish speaking, before she answers.
+- **Sways**: gradient noise at 0.2, 0.35 and 0.6 Hz (not a sine), at most 1.2 degrees, around her chin (flat art: the
+  whole picture turns; her full body: hips and torso).
 - **Head on her shoulders** (`HeadMotion`, docs/briefs/motion.md; the drawn face and grouped art): her head turns
   about the neck and shifts while her shoulders stay and breathe. Idle, a slow drift from seeded value noise (never
   the same movement twice: tested over a minute). Listening, a tilt of about 5.5 degrees to her side and a little lean
@@ -35,7 +37,15 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   shifts stay as they are. The drawn face keeps 8. Calm stills keep the head at rest and ease out of it afterwards.
 - **Nod cue**: `AliveCue.nod()` (Shared/AliveAvatar.swift, main actor): every face on screen nods once (she has heard
   you). A calm still does not; a cue older than a second is dropped.
-- **Gaze**: small saccades while idle; up while thinking; at you while listening.
+- **Gaze**: the eyes jump (a saccade of 25 ms + 2.4 ms a degree) and hold; idle, a new place every 2–5 s, from you to
+  the side and mostly back; up while thinking; listening, on you 70–80 % of the time in looks of 2.5–5 s, glancing
+  away 0.6–1.6 s between, and away as you finish speaking (she is thinking of her answer).
+- **Listening** (step 7): the Watch feeds her mic level (`AliveCue.hear`). After at least 0.6 s of your speech, a
+  quiet of 110 ms or more brings a nod 0.7 s later (at most one every 4 s). The listen path has loudness only, no
+  pitch, so the low-pitch pause of the spec is read as a loudness dip. Within 250 ms of you finishing (a quiet of
+  120 ms) she reacts: her eyes glance away and she catches a breath.
+- **Speaking**: her head follows her own voice's loudness, and her mouth leads the audio by 150 ms (`VoiceFeed.mouthLead`,
+  the PCM path; the system voice's word plan has no lead).
 - **Emotion change**: a 0.25 s crossfade between the two looks: the players draw the old look
   (`AliveFrame.outgoing`, with the same breath, sway and gaze) whole under the new one, which fades in over it (fading both would leave her partly see-through half way). On a device: not measured.
 - **Mouth**: from her voice on every path (docs/briefs/mouth-everywhere.md): one feed, AmikaCore `VoiceFeed`, held by
@@ -46,12 +56,14 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   synthesizer's start and word callbacks re-anchor (`MouthSpeech`). While any of
   it plays the face shows her talking state; it clears when the audio ends. She nods when a spoken note starts and at
   sentence ends. Without any analysed voice while she talks, a gentle flap.
-- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Under Low Power and Reduce Motion the
-  mouth still follows her voice (it tells you she is speaking) at 15 fps while she speaks, with no nod, sway or breath;
-  on a device: not measured. Always On keeps a still open mouth. Sleeping is always still.
+- **Calm**: Reduce Motion, Always On (wrist down) and Low Power hold her still. Reduce Motion keeps breath and blinks
+  only (MOTION_SPEC), at 15 fps; no sway, gaze, nod, fidget or clip. Under Low Power and Reduce Motion the mouth still
+  follows her voice (it tells you she is speaking) at 15 fps while she speaks, with no nod or sway; on a device: not
+  measured. Always On keeps a still open mouth. Sleeping is always still.
 - **Long unseen**: after more than 30 s without a frame (an app suspended for hours), blinks and glances are planned
   from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
-- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power or Reduce Motion while she speaks, otherwise paused.
+- **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power while she speaks (otherwise paused), 15 fps
+  under Reduce Motion (paused while she sleeps and is silent).
 
 ## Her full body (step 1 of docs/briefs/alive-body.md)
 
@@ -87,6 +99,152 @@ the vector body is drawn with; `AliveManifest.BodyRig.transform` turns, stretche
 the head and torso exactly as the drawn ones; `bodyDrawList` puts the face patches on the head. `AliveBodyView`
 draws that list when the pack has a body and every image is there, else the vector body. `art/bodyrig.py` cuts one
 standing picture plus its joints into the parts. Tested on made-up rigs and drawn stick figures only.
+
+### How far a painted part turns (step 3)
+
+A painted limb is one rigid picture: turned too far it flips or shows its cut ends. `AliveManifest.BodyRig.transform`
+keeps each bone's turn from rest inside these ranges (constants on `AliveManifest.BodyRig`; `bodyrig.py` has the same):
+
+| Part | Range from rest | Measured from |
+| --- | --- | --- |
+| Upper arm | ±35° | its rest direction |
+| Forearm, hand | ±70° | the (limited) upper arm |
+| Head, and the twin tails with it | ±12° | the rest head; the rotation past it is taken back about the moved neck |
+| Skinned arm (`arm_left`, `arm_right`): shoulder | −45° to +20° (negative lifts it away from her) | the painting |
+| Skinned arm: elbow | 0° to +100° (bends it) | the upper arm |
+| Thighs, shins | not limited | the skeleton barely bends them |
+| Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±10) | the waist |
+| Torso | not limited (it is the drawn upper body: a lean of a few degrees) | |
+
+The drawn body is not limited; only the painted parts are. A pose past a limit keeps the part at the limit, so the
+hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverTurnsPastItsLimits`,
+`herHeadNeverTurnsPastTwelveDegrees`).
+
+### Her weight and her gestures (step 5)
+
+Contrapposto, from docs/research/POSE_RULES.md, in `BodyLife` (AmikaCore AliveBody.swift):
+
+- Her weight moves to the other leg every 20–60 s (MOTION_SPEC, step 7; it was every 2–4 s), each time a different
+  share (0.55–1), and never back to both feet: never symmetric. Each shift starts with an anticipation (she unweights
+  the old leg first, 0.5 s), then eases over. Between shifts her hips and torso sway on noise. A fidget or clip that
+  moves her weight counts as a shift (at least 15 s apart).
+- The hip rises on the weight leg: the relaxed hip drops (up to 3 body units) and its knee bends. Her shoulders tilt
+  the other way (up to 1.6°): the shoulder over the weight leg drops. (Before step 5 the shoulders tilted the same way
+  as the hips; the sign is flipped.)
+- Not done: her torso does not lean toward the relaxed side, beyond the shoulder tilt; with a rigid painted torso
+  the waist must meet the skirt.
+- Each arm fidget moves her weight to a leg and holds it there until it ends. A clip holds her weight where it was,
+  so it ends on the idle body as it began.
+
+Gestures are whole-figure clips (`BodyClip.swift`; art/MANIFEST.md "Clips"). The person turned down every arm-only
+gesture, drawn arm sprites included ("they don't look real"), and approved her whole figure redrawn per pose, so:
+
+- A clip's frames take the place of her body while it plays, fading in over the idle body and back out.
+- Her live head (blinks, lip sync, expressions, head turn) is drawn on each frame at its neck point, feathered into
+  the clip's hair and neck: her face stays the pack's and keeps talking while she gestures.
+- A frame can carry a `front`: what lies over her head in that pose (a hand at her hair or chin), drawn after her
+  live head and face at the frame's place and opacity, so the hand is not hidden behind her face. Its bytes count in
+  the clip cache with its frame, and a clip whose front file is missing is dropped like one missing a frame.
+- What brings one (`BodyCue`): a greeting (wave); a touch or thanks (hand to chest); shy (hair tuck or hands clasped);
+  teased (hair tuck or hands on hips); playful (hands on hips); thinking or asking you back (hand at chin); "I don't
+  know" (shrug). Words come from her reply and what was said before it (`BodyCue.of`, English, whole words);
+  thinking from her state; a touch from `attend`. The iPhone and the Mac cue from each new reply in Chat.
+- At most one every 20–40 s; a cue waits at most 3 s; none as a calm still (Reduce Motion, Always On, Low Power).
+  Thinking cues the chin only once she has thought for 1.5 s, once per think.
+- Care: no clip and no cue while care holds, only the calm idle. On the iPhone it is read from the speaks-first ledger
+  (`AliveConditions.care(ledger:)`: `SpeaksFirstLedger.careHold`, from a flagged turn until one read in full and
+  clear), refreshed at each screening; on the Mac, from her last reply in Chat carrying a care notice
+  (`AliveCareSource`).
+- Memory: a clip's frames are decoded a few ahead and dropped once played, in their own cache, at most 64 MB
+  (`ClipFrameCache`, `AliveClipCache`), emptied when the clip ends, when the art reloads and on a memory warning. The
+  pack's other images (`AliveImageCache`) are emptied on a memory warning too (`AliveMemoryWarning`). A
+  frame that will not decode leaves the last good one showing. A pack whose clip is missing a frame file loses that
+  clip whole as it loads (`keepingClips`).
+- On a clip her head is blended by its angle and neck point (never by matrix entries), so it keeps its size.
+- A skinned arm's shader runs only on the box the arm can reach this frame (`ArmSkin.reach`), not the whole screen.
+- Her painted (skinned) arms keep to small sways: shoulder −6…+4°, elbow 0…10° as drawn. Bigger moves are clips.
+
+Tested on Linux in AmikaCore (BodyClipTests, BodyRigFramesTests) and art/test_bodyrig.py, with made-up frames only.
+Not measured: frame time (BodyFrameProbe needs the Compile and a pack with clips), and how it looks on a device. The
+apps' wiring (the feathered head, the cues from Chat) compiles only on the lead's Compile.
+
+### Alive to the motion spec (step 7)
+
+docs/research/MOTION_SPEC.md (on claude/epic-brown-wgr4lg) turns research on real idle and conversation behaviour
+into numbers. AliveDirector and BodyLife are held to them by AliveMotionSpecTests (and AliveTests, AliveBodyTests,
+BodyClipTests, VoiceFeedTests) over simulated minutes, seeded, never the real clock. Measured on Linux in those tests:
+
+| Spec | Measured |
+|---|---|
+| Blinks ~17/min idle, ~26 talking, gap CV > 0.5, 100–400 ms | idle 16.3–17.7/min, talking 23.7–24.3/min, CV 0.60–0.85, 167–350 ms |
+| A blink with a gaze shift ≥ 15° | tested |
+| Idle gaze shift every 2–5 s; listening on the person 70–80 % | 2–5 s; 77 %, longest look 4.9 s |
+| Breath 12–20/min | 15.0/min |
+| Sway 0.05–0.5 Hz noise, not a sine | 93 % of its power in that band |
+| Weight shift every 20–60 s, with anticipation | 1.5/min (tested: gaps 15–62 s) |
+| Variants (hair touch, look around, hand rub) every 1–4 min, never twice in 5 min | 0.37–0.40/min, at least 65 s apart; the same one never within 300 s |
+| Listening nod ~700 ms after a pause | 0.7 s after a loudness dip (no pitch on the listen path) |
+| A visible reaction within 250 ms of them finishing | 133–163 ms |
+| The head follows her voice; the mouth leads the audio by 100–300 ms | head and loudness r = 0.52; lead 150 ms |
+| No head/hip pose repeat over 0.95 at lags 2–60 s | motion 0.57 at worst; raw pose 0.87 at worst (lags 10–60 s) |
+| Reduce Motion: breath and blinks only | tested |
+
+The pose-repeat check is made on motion (frame-to-frame change) at 2–60 s and on the raw pose at 10–60 s: a slow
+channel trivially matches itself a few seconds on. Talking blinks come out at about 24 a minute, under the spec's 26.
+Not measured: how any of it looks on a device. The iPhone and the Mac do not feed `AliveCue.hear` yet: the iPhone
+gets the Watch's audio in late batches and its own capture only at the end, the Mac records a take; only the Watch
+feeds it live.
+
+### Her video clips (step 7b)
+
+A clip can be one HEVC-with-alpha `.mov` (art/MANIFEST.md "Clips", `video`) in place of PNG frames: real motion made
+by a video model from her drawings. AmikaCore's `ClipVideo` reads the file's QuickTime boxes (codec, size, frames,
+length) in plain Swift, so Import Her Art checks it before staging: HEVC, at most 6 s and 8 MB, one frame per
+`neck_track` point. On the iPhone and the Mac, `ClipVideoDecoder` (Shared) reads it in order with AVAssetReader
+(BGRA) into the same clip cache and draw path as PNG frames, her live head on top; 2–4 frame crossfades (default 3)
+at her rest pose. The Watch keeps PNG clips and drops video clips as the pack loads: whether watchOS decodes HEVC with
+alpha was not checked, because the Watch draws the bust and never plays a clip. Tests: ClipVideoTests (a made-up
+8-frame hvc1 file of ffmpeg's test pattern, no alpha: the Linux ffmpeg cannot encode HEVC alpha) and
+AmikaPhoneTests/ClipVideoDecoderTests (writes an HEVC-alpha file with AVAssetWriter and decodes it with its alpha;
+skipped, saying why, where the runner cannot encode it).
+
+### Her skinned arms (step 4)
+
+The person on the rigid-part preview: "Better but the arms are cut off". A rigid upper arm, forearm and hand tear apart
+at the shoulder and elbow once they turn, so a pack may carry each arm as one image, shoulder to fingertips (bone
+`arm_left` / `arm_right`, art/MANIFEST.md "Body"; `art/bodyrig.py --skinned-arms` cuts it). AmikaCore `ArmSkin`:
+
+- Every pixel moves by a blend of three bones (linear blend skinning): the torso (the drawn upper body), the upper
+  arm (a turn about the shoulder, then the torso) and the forearm (a turn about the elbow, then the upper arm); the
+  hand rides the forearm. Weights by where the pixel sits along shoulder → elbow → wrist: the torso's fades out over
+  the first 16 px below the shoulder, the forearm's ramps in over ±34 px across the elbow (smoothstep).
+- The angles are deltas from the painting (zero draws it exactly as painted), found from the pose's joints (the
+  director's IK) and kept in the ranges above: hand on hip is about shoulder −38°, elbow +80°.
+- Drawing is the inverse map, per pixel: three starts (each bone's own inverse), 12 damped steps
+  p ← p + 0.85·M⁻¹(q − T(p)) in the start bone's frame, kept where the residual is under 0.75 px and the painting
+  is opaque; where the arm folds over itself, the start with more forearm weight wins. The plain step
+  p ← p + 0.85·(q − T(p)) found no source for 3,974 of 125,356 pixels of a made-up arm over the whole angle range
+  (3.2%); the bone-frame step finds all of them (ArmSkinTests, art/test_bodyrig.py).
+- The iPhone and the Mac run it in a SwiftUI layer shader (`AmikaPhone/Pet/ArmSkin.metal`, from
+  `ArmSkin.shaderUniforms`; `ArmSkin.shaderInverse` is the same steps in Float and is tested against the Double
+  version). SwiftUI shaders are not on watchOS: the Watch draws the arm unbent with her torso (it shows her bust
+  anyway). Xcode 26 ships the Metal toolchain separately: `.github/scripts/metal_toolchain.sh` downloads it on a
+  runner that lacks it.
+- Parity: `Fixtures/arm-skin.json` (forward and inverse maps for 20 angle pairs) and the skinned right arm in
+  `Fixtures/body-rig-frames.json`; art/test_bodyrig.py recomputes both. `render` bends skinned arms the same way.
+- Frame time on a device or the simulator: not measured (BodyFrameProbe runs in the Compile's probe, with the drawn
+  body and no art).
+
+### Previewing a pack as the apps draw it (step 3)
+
+`python art/bodyrig.py render --manifest <pack manifest> --parts <pack folder> --out art/out/body_frames` writes one
+PNG per pose. The poses are AmikaCore's own (BodyRigFrames JSON, by default
+`AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json`: raised hands, a morning stretch, a happy bounce, talking,
+and a frame pushed past every limit). For each pose the part moves and the face patches (riding the last head part)
+are computed in Python the way `BodyRig.transform` and `bodyDrawList` do; art/test_bodyrig.py checks every transform
+and opacity against the numbers Swift wrote (within 1e-6). To refresh the fixture after a rig change, run
+`AMIKA_BODY_RIG_FRAMES=/abs/path.json swift test --filter BodyRigFrames` and copy the file over it. Paths are checked
+(D-009): the pack and the frames out stay in art/private/, art/out/ or outside the repository.
 
 ## Lip-sync
 
@@ -177,6 +335,38 @@ synthetic audio only.
 
 Where the art comes from, first found wins: the pack downloaded from your PC (next section), the bundled catalog (a
 local Xcode build with the private assets), the drawn face.
+
+## Art from a file (iPhone, no Mac)
+
+Settings > Amika's art > **Import Her Art** opens Files for a pack zip (`ArtPackSync.importPack`, AmikaCore
+`ArtPackImport`). The zip is laid out as `layers/<target>/manifest.json` plus that manifest's PNGs, for the targets
+`phone`, `phone-full` and `watch-40`..`watch-49` (art/MANIFEST.md "A pack zip").
+
+- Checked before anything is written, from the zip's own listing. Finder's `__MACOSX/` and `.DS_Store` entries are
+  skipped (never written) and one top-level folder around `layers/` is taken off; then only `layers/`,
+  `layers/<target>/` and `layers/<target>/<plain name>` (`manifest.json`, a lower-case PNG or `.mov` name); no `..`,
+  absolute path, backslash, link, other hidden file, encryption or zip64; at most 2,000 files and 150 MB unzipped;
+  no entry compressed past 16 MB and 64 KB (refused before a byte is copied); a Watch target at most 24 MB in all.
+  Each entry is inflated to at most its declared size and checked against its CRC-32.
+- Each target's manifest is checked by the runtime's own loader (`AliveManifest.decode`: schema, patches, body rig,
+  every clip's `problem()`), and every file it draws must be in the zip. A clip with a missing frame is refused, not
+  dropped. A PNG must start with the PNG signature and its IHDR, whose width and height must be at most 4096 for
+  phone and phone-full, 1024 for a Watch target (fixed caps, not the canvas: a layer may overhang it a little): a
+  small PNG can decode to gigabytes. A clip video must be its clip's canvas size, at most 4096 a side.
+- Then each file is staged (name and SHA-256 again) and the store switches to exactly the zip's targets at once
+  (`ArtPackStore.commit`): the imported pack replaces the kept one whole. Any problem changes nothing and Settings
+  says in one sentence which target failed and why. The work runs off the main thread; the zip is read memory-mapped
+  where that is safe (`.mappedIfSafe`: a file Files evicts while mapped would crash the read), else into memory, and
+  one file at a time is held in memory. The Watch is never sent clip videos (`ArtPackWire.watchFiles`).
+- The pack is kept where the downloaded one is (Application Support, excluded from backup, readable after first
+  unlock). The Watch gets its target from the iPhone over WatchConnectivity as below, never from the zip.
+- A pack from a file stays until it is removed: the Mac's sync neither replaces it nor removes it when the Mac has
+  none. Remove Downloaded Art and Delete All My Amika Data remove it.
+
+Tested on Linux in AmikaCore (`ArtPackImportTests`, `ZipReadingTests`: made-up packs, zip-slip, links, hidden files,
+oversize, too many files, damaged and locked entries, bad manifests, missing files and clip frames, Delete All) and
+against zips made by `zip -r` and Python's `zipfile` from the made-up proof pack. In the app: `AmikaPhoneTests/
+ArtPackImportPhoneTests`. Not measured: how long a 40 MB pack takes on a phone.
 
 ## Art from your PC
 

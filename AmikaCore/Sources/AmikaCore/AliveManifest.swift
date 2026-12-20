@@ -143,6 +143,9 @@ public struct AliveManifest: Codable, Sendable, Equatable {
     public var body: BodyRig?
     /// Her whole body, head to toe, on a tall canvas (art/MANIFEST.md "Full body"). Optional and additive.
     public var fullBody: FullBody?
+    /// Her gestures as whole-figure clips, her live head on top (BodyClip.swift, art/MANIFEST.md "Clips"). Optional
+    /// and additive; they need `body` (its head is drawn on them).
+    public var clips: [BodyClip]?
     public var layers: [String: Layer]
     public var sequences: [String: Sequence]?
     public var emotions: [String: Emotion]?
@@ -152,6 +155,7 @@ public struct AliveManifest: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case schema, target, method, canvas, base, pivot, groups, head, body, layers, sequences, emotions, credits
+        case clips
         case fullBody = "full_body"
         case bytesTotal = "bytes_total"
         case budgetBytes = "budget_bytes"
@@ -209,6 +213,10 @@ public struct AliveManifest: Codable, Sendable, Equatable {
                 try check(Patch(file: part.file, x: part.x, y: part.y, width: part.width, height: part.height),
                           "body.\(part.name)")
             }
+        }
+        if let clips {
+            guard body != nil, Set(clips.map(\.name)).count == clips.count else { throw Problem.missing("clips") }
+            for clip in clips where clip.problem() != nil { throw Problem.missing("clips.\(clip.name)") }
         }
     }
 

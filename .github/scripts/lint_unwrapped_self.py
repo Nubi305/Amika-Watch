@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT = ("AmikaPhone", "AmikaWatch", "AmikaMac", "Shared", "AmikaWidgets", "AmikaComplication", "AmikaCore/Sources")
+DEFAULT = ("AmikaPhone", "AmikaWatch", "AmikaMac", "Shared", "AmikaWidgets", "AmikaComplication", "AmikaShare", "AmikaCore/Sources")
 GUARD = re.compile(r"\bguard\s+let\s+self\b(?!\s*=\s*(?!self\b))|\bif\s+let\s+self\b\s*(?:\{|,|$)")
 LABEL = re.compile(r"\s*(?:case\b.*:|default\s*:)\s*(?://.*)?$")
 USE = re.compile(r"\bself\?\.")

@@ -310,7 +310,7 @@ python3 .github/scripts/lint_isolation.py failed with: AmikaPhone/Services/Model
 ## F-build-65 Linux Swift toolchain is at /opt/swift/usr/bin and is not on PATH
 On this Linux PC `swift` is not on PATH: `/bin/bash: line 1: swift: command not found` (exit 127). Use `export PATH=/opt/swift/usr/bin:$PATH` before swift build or swift test in AmikaCore/.
 
-<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L38 tool","2b5c70e6:L42 agent","2b5c70e6:L230 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-66 MemoryStore.swift: a throwing operator inside a ternary needs its own try
 `swift build` on Linux failed in AmikaCore/Sources/AmikaCore/MemoryStore.swift:704 with: error: operator can throw but expression is not marked with 'try' (from `let thread = moment != nil && !(try lowLately(now)) ? try dueThread(today: today) : nil`). Fixed by `var thread: MemoryThread?` then `if moment != nil, !(try lowLately(now)) { thread = try dueThread(today: today) }`; swift build then passed.
@@ -560,7 +560,7 @@ A single try write([...]) (unverified) dictionary literal with many nested `??` 
 ## F-build-101 AmikaCore: NSLock.lock() is unavailable inside async functions on Swift 6.2.4
 Tried: `lock.lock()` and `lock.unlock()` inside `public func screen(_ text: String) async` in AmikaCore/Sources/AmikaCore/CrisisScreen.swift. Error from `swift build` on Linux: `error: instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead`. Worked: a synchronous care(for:) (unverified) that runs the work inside a locked { } (unverified) helper; `screen` calls it.
 
-<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1830 tool","169e526f:L1834 agent","169e526f:L1839 tool"],"missed":["2026-12-12 known_failure"]} -->
 
 ## F-build-102 AmikaCore struct with a multi-name var line failed to build: return from initializer without initializing all stored pro
 Tried: CrisisScreenModel.swift's QuantRows declared `var q: [Int8] = [], scale: [Float] = [], half: [UInt16] = [], full: [Float] = [], rows: Int, cols: Int, group: Int = 0` on one line. The check_all run (AmikaCore swift test) failed with `error: return from initializer without initializing all stored properties` (note: 'self.cols' not initialized, 'self.rows' not initialized).
@@ -1196,3 +1196,120 @@ After round 32, TurnDoor.Screened.of takes modelRead:, and ways-in's IntentDoorT
 In BodyRigTests.swift a closure with explicit arguments used `$0` and failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments; did you mean 'p'?` (BodyRigTests.swift:175). Name the parameter instead ({ f in ... } (unverified)).
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L889 tool","f14b39fe:L899 agent"],"by":["claude-code"]} -->
+
+## F-build-2701 AliveManifest.swift CodingKeys: a case list line without a trailing comma fails the build
+Tried: a CodingKeys edit that put `case fullBody = "full_body" sequences, emotions, credits` on one line after `layers,`. Result: `error: expected identifier after comma in enum 'case' declaration` and `consecutive declarations on a line must be separated by ';'` from swift build. Worked: one `case` per line (case schema, ... layers, sequences, emotions, credits (unverified) then `case fullBody = "full_body"`), after which `swift build` printed `Build complete!`.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1365 tool","f14b39fe:L1370 tool","f14b39fe:L1375 tool"],"by":["claude-code"]} -->
+
+## F-build-2702 check_all's evals step fails on a binary older than a comment-only source edit
+check_all.sh's evals step failed with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/ArmSkin.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. The source edit had only changed a comment, and `swift build --product amika-phone-turn` printed `Build of product 'amika-phone-turn' complete!` without relinking (binary timestamp unchanged). What worked: `rm .build/debug/amika-phone-turn`, then the rebuild, then the gate rerun passed (evals 411 passed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L2250 tool","f14b39fe:L2279 agent","f14b39fe:L2285 tool","f14b39fe:L2290 agent","f14b39fe:L2302 tool"],"by":["claude-code"]} -->
+
+## F-build-2703 AmikaCore swift test filter accepts alternation
+Run from AmikaCore/ on Linux after `export PATH=/opt/swift/usr/bin:$PATH`: `swift test --filter "BodyClip|BodyRig|ArmSkin|Alive|ArtPack"` ran 161 tests in 21 suites and all passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3568 tool"],"by":["claude-code"]} -->
+
+## F-build-2704 Alive-body Compile 50119673724: preparingForDisplay() is unavailable on watchOS
+Compile 50119673724 on claude/v15-alive-body at 975fe41d: apple failed with `/Users/runner/work/Amika-Watch/Amika-Watch/Shared/AliveBodyView.swift:230:31: error: 'preparingForDisplay()' is unavailable in watchOS`, which broke the iPhone, Watch and device builds (core-mac passed). Fixed in 6aaf8c3e so the call no longer compiles on watchOS.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3759 tool","f14b39fe:L3765 agent"],"by":["claude-code"]} -->
+
+## F-build-2705 AliveConditions is not in scope in AmikaPhoneApp.swift
+Compile 50123752469 on claude/v15-alive-body at 6aaf8c3: `AmikaPhone/AmikaPhoneApp.swift:26:37: error: cannot find 'AliveConditions' in scope`. Worked: `SpeaksFirstPhone.careHolds` in AmikaPhone/Interaction/HeartRelay.swift (a static var returning `AliveConditions.care(ledger: book.ledger)`), which `AliveCareSource.reading` now calls; fixed in 21e11114. Watch and core-mac built in that run.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3786 tool","f14b39fe:L3792 agent","f14b39fe:L3798 agent"],"by":["claude-code"]} -->
+
+## F-build-28900 A local var named like a static func fails Swift build
+In AmikaCore/Sources/AmikaCore/HandsCalendarAdd.swift, `var minutes = defaultMinutes` shadowed the static func `minutes`. swift build: `HandsCalendarAdd.swift:129:70: error: cannot call value of non-function type 'Int'`. Fixed by renaming the local to `length` and qualifying the static names with `Self.`; then the build passed.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L239 tool","4cb2a130:L247 agent","4cb2a130:L251 agent"],"by":["claude-code"]} -->
+
+## F-build-28901 Adding list actions breaks two AmikaCore builds
+Two build errors came up in AmikaCore when list actions were added:
+1. `error: type 'HandsAfter' does not conform to protocol 'Equatable'` (HandsAfter.swift:10): the tuple property `listShown: (name: String, at: Date)?` cannot be Equatable. Fixed with a small `Shown` struct (name, at).
+2. `error: switch must be exhaustive` at AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift:91: each new Hands action case (listAdd, listRemove, listRead, listClear) needs a case in that switch.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L651 tool","4cb2a130:L657 agent","4cb2a130:L662 tool","4cb2a130:L667 agent"],"by":["claude-code"]} -->
+
+## F-build-28902 Adding an intent case to Hands breaks the AmikaCore build until AgentHands places it
+Adding a new `Hands` intent case without a matching case in AgentHands' switch fails the build with `error: switch must be exhaustive` at AmikaCore/Sources/AmikaCore/AgentHands.swift:16:9 (repeated per build). Every new intent (calendarAdd, listAdd, weather, places, music, facts, compose) needs its AgentHands case, and the enforced-tool list (AgentPolicy.enforcedPhone) must match. Cherry-picking errands steps 3-7 onto the soul merge applied cleanly but would not compile, so each step was rebuilt with its own AgentHands gate.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2012 tool","4cb2a130:L2027 agent","4cb2a130:L2096 agent"],"by":["claude-code"]} -->
+
+## F-build-75400 Fresh AmikaCore build with tests takes about 307 s
+A fresh `swift build --build-tests` in AmikaCore/ on this Linux PC finished with "Build complete! (307.18s)" (1061 build steps). Run it in the background with PATH=/opt/swift/usr/bin:$PATH.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L757 tool"],"by":["claude-code"]} -->
+
+## F-build-75401 swiftc -parse checks Swift app files only on this PC
+On this Linux PC, /opt/swift/usr/bin/swiftc -parse <file> (unverified) checks Swift syntax only. The Mac and iPhone apps are not built here; Apple builds run on GitHub's hosted Macs.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1958 tool","7cf8833f:L2156 agent"],"by":["claude-code"]} -->
+
+## F-build-3000 A new Bridge table must be exported or listed as not exported; contract fixtures change with each talk response
+`test_every_table_in_the_database_is_exported_or_says_why_not` failed with `decide in bridge/export.py whether GET /export holds: ['eyes_notes']` when the web-eyes table was added. Fix: add the table to QUERIES in bridge/export.py (`eyes_notes`). Then test_contract failed on the talk response fixtures (the new `"eyes": null` key). Fix: `UPDATE_FIXTURES=1 pytest tests/test_contract.py`, then rerun the suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L692 tool","f1e513cd:L706 agent","f1e513cd:L720 agent","f1e513cd:L733 tool"],"by":["claude-code"]} -->
+
+## F-build-28903 The Linux gate parses the iPhone's Swift files but does not compile them
+Tried: a PhoneHands edit referenced `HeartRelay.book.ledger.careHold`; the type that owns it is `SpeaksFirstPhone`. The Linux gate only parses AmikaPhone files, so the wrong name passed it and was found only by reading. Fixed to `SpeaksFirstPhone.book.ledger.careHold` before the push. Compile on macOS is the only check that compiles the iPhone code.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2573 agent","4cb2a130:L2932 agent"],"by":["claude-code"]} -->
+
+## F-build-28904 Full AmikaCore swift test on this Linux PC: about 160 s, 3476 to 3480 tests
+Run with /opt/swift/usr/bin/swift test --skip-build after /opt/swift/usr/bin/swift build --build-tests. Result on d2e6fea: 3476 tests in 640 suites passed after 149 s; on b49c961: 3480 tests in 641 suites passed after 147 s. Both with one known issue, aCasualAskWithNoSubjectIsAKnownGap.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L2774 tool","4cb2a130:L2861 tool"],"by":["claude-code"]} -->
+
+## F-build-2706 AmikaCore test: #expect with a throwing call needs try on the expression
+Tried: `#expect(full.body != nil && full.clips?.count == (try BodyRigFramesTests.manifest()).clips?.count)` in AmikaCore/Tests/AmikaCoreTests/ArtPackImportTests.swift. Error from `swift test`: `error: operator can throw but expression is not marked with 'try'`. Worked: hoist the throwing call to its own line (`let clipCount = try BodyRigFramesTests.manifest().clips?.count`) and compare the value inside #expect.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4229 tool","f14b39fe:L4233 agent","f14b39fe:L4238 tool","f14b39fe:L4242 agent"],"by":["claude-code"]} -->
+
+## F-build-2707 Watch device build (arm64_32): Int is 32 bits, so 32-bit zip literals overflow
+Compile 50366291311 on claude/v15-alive-body at 5cb029c3: apple failed on the real-Watch device build (arm64_32) with `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaCore/Sources/AmikaCore/ArtPackZip.swift:60:71: error: integer literal '4294967295' overflows when stored into 'Int'` (also lines 60:49, 60:28, 44:67, 44:42). Core-mac passed. Linux tests did not catch it. Fixed at 4a9c3ede: sizes and offsets are read as UInt32 and converted with Int(exactly:), and offset arithmetic is done in Int64. Compile 50369892561 on 4a9c3ede was green.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4430 tool","f14b39fe:L4446 agent","f14b39fe:L4488 tool","f14b39fe:L4503 agent"],"by":["claude-code"]} -->
+
+## F-build-2708 Whole-package release swift test is too slow to wait on here
+On this Linux PC, swift test -c release --filter ArtPackImportRealZipTests (unverified) in AmikaCore/ was still compiling the whole package after about 20 minutes, so it was stopped with TaskStop. Timing was done on the debug build instead (`swift build --build-tests`, then swift test --skip-build --filter ArtPackImportRealZipTests (unverified)), which gave the 40 MB pack import time of 11.6 s (unoptimized Linux only; phone not measured).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4364 tool","f14b39fe:L4370 agent","f14b39fe:L4373 agent","f14b39fe:L4379 tool"],"by":["claude-code"]} -->
+
+## F-build-2709 Video clip play function takes an elapsed: label, not at:
+A new AmikaCore test called the clip play function with `at:`, and `swift test --filter "ClipVideo|ArtPack|BodyClip"` failed with `incorrect argument label in call (have 'at:', expected 'elapsed:')` (ClipVideoTests.swift:55-57). Fixed by `sed -i 's/clip.play(at: /clip.play(elapsed: /g'` on that file. Use `elapsed:`.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5737 tool","f14b39fe:L5740 agent"],"by":["claude-code"]} -->
+
+## F-build-2710 A long byte-array expression in a Swift test does not type-check
+A PNG header helper written as one expression, Data([0x89, ...] + be32(13) + ...) + Data(tag.utf8) (unverified), failed on Linux at ArtPackImportTests.swift:97 with `error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions`. Fix: build `var bytes: [UInt8]` and append with `+=` on separate lines, then return `Data(bytes)`. After that the ArtPack and ClipVideo filters passed (51 tests in 8 suites).
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6716 tool","f14b39fe:L6720 agent","f14b39fe:L6738 tool"],"by":["claude-code"]} -->
+
+## F-build-2800 Adding cases to the Hands intent enum breaks an exhaustive switch in RouteMirror.swift
+After new Hands intent cases were added (shortcuts, health), `swift build` in AmikaCore failed with `RouteMirror.swift:93:25: error: switch must be exhaustive`. Fix: add the new cases to the switch in AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L283 tool","5a4b1d65:L287 tool","5a4b1d65:L295 agent"],"by":["claude-code"]} -->
+
+## F-build-2801 AmikaShare extension sources: PetStore.swift and AmikaLog.swift must be listed in project.yml
+The AmikaShare target takes Shared/PetStore.swift (for PetStore.groupID; it depends on AmikaCore's PetState, QuietHours and AppGroupResolver) and Shared/AmikaLog.swift (its os.Logger calls in ShareViewController.swift), plus its privacy manifest. Nothing else of Shared is listed. lint_plists.py passes with that list.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1247 tool","5a4b1d65:L1253 tool","5a4b1d65:L1259 tool","5a4b1d65:L1414 tool","5a4b1d65:L1427 agent","5a4b1d65:L1432 tool"],"by":["claude-code"]} -->
+
+## F-build-2802 App-target Swift files can't be built on this Linux PC; swiftc -parse only checks syntax
+AmikaPhone and AmikaShare Swift files need iOS frameworks. On Linux they are only syntax-checked with /opt/swift/usr/bin/swiftc -parse <files> (unverified); the compile is done by the macOS CI.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1052 tool","5a4b1d65:L1344 tool","5a4b1d65:L1413 agent"],"by":["claude-code"]} -->
+
+## F-build-2803 Compile fails when a Sendable closure reads a main-actor static, or when a closure ternary is ambiguous
+Compile 50123170542 on 95f14ad failed on the apple job at PhoneHerMind.swift:242: the keep's Sendable closure read the main-actor static `learnsHisWords`. Fix: `nonisolated static let learnsHisWords = true` (b701917); Compile 50199658469 then went green. Earlier, Compile 50103800901 failed at PhoneModel.swift:2075 on an ambiguous ternary between two closures; fix: assign with if/else.
+
+<!-- librarian {"since":"2026-12-18","evidence":["5a4b1d65:L2868 tool","5a4b1d65:L2876 agent","5a4b1d65:L2939 tool","5a4b1d65:L2810 agent"],"by":["claude-code"]} -->
+
+## F-build-2804 agent_cases.json is generated from AgentPolicy
+After changing the Mac's or phone's AGENT.md tool list, run `python3 tools/soul_fixtures.py` then `python3 tools/soul_fixtures.py --check` (prints ok). agent_cases.json is generated, not hand-edited.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3788 agent","5a4b1d65:L3789 tool","5a4b1d65:L4201 tool"],"by":["claude-code"]} -->

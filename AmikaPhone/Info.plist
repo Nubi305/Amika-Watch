@@ -16,6 +16,8 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
@@ -35,7 +37,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Amika needs mic to hear you</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Amika reads your heart rate, steps, active energy, workouts and (if you allow it) sleep, to notice when you might like a breathing minute and to say how you slept. It stays on your devices and your PC. Not medical advice.</string>
+	<string>Amika reads your sleep, steps and heart rate only when you ask her how you slept, your steps or your heart rate. What she reads stays on this iPhone. Not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Amika does not write health data; iOS asks for this text alongside reading.</string>
 	<key>NSLocalNetworkUsageDescription</key>
@@ -72,8 +74,15 @@
 	<string>Only when you ask Amika to play music: she plays songs from your own library in the Music app's player. Nothing about your music leaves your iPhone.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Only when you ask Amika to text or call someone by name: she finds their number in your contacts on this iPhone and opens the message or call for you to send or confirm. Your contacts are never kept or sent anywhere.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>PlaceReminders</key>
+		<string>A place reminder needs Precise Location to ring when you arrive or leave. Amika keeps no record of where you go.</string>
+	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
 	<key>CFBundleURLTypes</key>

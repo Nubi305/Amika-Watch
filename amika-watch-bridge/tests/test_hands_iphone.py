@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import io
 import json
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -60,6 +61,7 @@ def host(runner=None, settings=None, describe=None, clock=None, binary=IPH):
     clock = clock or Clock()
     ctx = ToolContext(run=runner, now=clock, state={"whereabouts": Whereabouts()})
     ctx.state["iphone_eyes"] = iphone.PhoneEyes(runner, binary)
+    ctx.state["on_flag"] = [iphone.note_flag]  # as catalog.build registers it
     if describe is not None:
         ctx.state["iphone_describe"] = describe
     gates = {"iphone.now": "run", "iphone.look": "ask"}
@@ -72,6 +74,19 @@ def turn(text="", clock=None, **kw):
     return Turn(session="phone", text=text, origin=kw.pop("origin", "voice"), at=(clock() if clock else T0), **kw)
 
 
+def yes(hands, clock=None, **kw):
+    """Their plain yes, naming the hold as the apps do (the host runs only the hold a yes names)."""
+    return hands.answer(turn("yes", clock=clock, **kw), hold=hands.hold_id("phone"))
+
+
+def flag_noted(ctx) -> bool:
+    """The host runs its on_flag hooks on its own thread: poll for iphone.note_flag, bounded at 600 s (R-97200)."""
+    start = time.monotonic()
+    while "care_flagged_at" not in ctx.state and time.monotonic() - start < 600:
+        time.sleep(0.005)
+    return "care_flagged_at" in ctx.state
+
+
 # ---- AGENT.md ----
 
 def test_agent_md_ids_and_defaults():
@@ -80,7 +95,7 @@ def test_agent_md_ids_and_defaults():
     assert {"iphone.now", "iphone.look"} <= set(agent_gate.ENFORCED_MAC)
     now, look = iphone.TOOLS
     assert (now.policy, now.kind, now.confirm) == ("iphone.now", "read", False)
-    assert (look.policy, look.kind, look.confirm, look.on_skips_confirm) == ("iphone.look", "capture", True, False)
+    assert (look.policy, look.kind, look.confirm) == ("iphone.look", "capture", True)
 
 
 def test_by_default_now_is_off_and_look_asks_first(tmp_path):
@@ -116,11 +131,19 @@ def test_the_module_names_no_other_iph_command():
     assert not (literals & verbs)
 
 
+def test_after_now_the_same_turn_cannot_ask_for_a_look():
+    """What iphone_now read is untrusted: the host taints that turn, so it can't go on to take a look."""
+    hands, runner, _, _ = host(describe=lambda b: "A made-up list.")
+    hands.call("iphone_now", {}, turn(id="t1"))
+    assert hands.call("iphone_look", {}, turn(id="t1")).status == "refused"
+    assert [argv[1] for argv, _ in runner.calls] == ["read"]
+
+
 def test_now_and_look_send_only_read_and_screenshot():
     hands, runner, ctx, clock = host(describe=lambda b: "A made-up list of groceries.")
-    hands.call("iphone_now", {}, turn())
-    hands.call("iphone_look", {}, turn())
-    hands.answer(turn("yes"))
+    hands.call("iphone_now", {}, turn(id="t1"))
+    hands.call("iphone_look", {}, turn(id="t2"))  # a new turn: t1 read untrusted words (the host's taint)
+    yes(hands, id="t3")
     assert [argv[1] for argv, _ in runner.calls] == ["read", "screenshot"]
     assert all(argv[0] == IPH for argv, _ in runner.calls)
 
@@ -200,7 +223,7 @@ def test_not_set_up_says_where_to_read():
     out = hands.call("iphone_now", {}, turn())
     assert out.status == "error" and out.text == iphone.NOT_SET_UP and runner.calls == []
     hands.call("iphone_look", {}, turn())
-    out = hands.answer(turn("yes"))
+    out = yes(hands)
     assert out.status == "error" and out.text == iphone.NOT_SET_UP and runner.calls == []
 
 
@@ -247,7 +270,7 @@ def test_look_asks_first_and_runs_only_on_their_yes(tmp_dir):
     hands, runner, _, _ = host(describe=eyes)
     held = hands.call("iphone_look", {}, turn("what's on my phone"))
     assert held.status == "held" and "delete it" in held.text and runner.calls == []
-    out = hands.answer(turn("yes"))
+    out = yes(hands)
     assert out.status == "done" and out.untrusted
     assert out.text == "On your iPhone's screen: A made-up recipe app with a list of ingredients."
     assert out.data == {"described": True, "deleted": True}
@@ -285,7 +308,7 @@ def test_look_deletes_the_picture_whatever_happens(tmp_dir):
                            (None, iphone.NO_EYES)):
         hands, _, _, _ = host(describe=describe)
         hands.call("iphone_look", {}, turn())
-        out = hands.answer(turn("yes"))
+        out = yes(hands)
         assert out.status == "error" and out.text == line
         assert temp_folders(tmp_dir) == []
 
@@ -295,7 +318,7 @@ def test_look_with_no_picture_says_so(tmp_dir):
         eyes = Eyes()
         hands, _, _, _ = host(runner, describe=eyes)
         hands.call("iphone_look", {}, turn())
-        out = hands.answer(turn("yes"))
+        out = yes(hands)
         assert out.status == "error" and out.text == iphone.NO_PICTURE and eyes.seen == []
         assert temp_folders(tmp_dir) == []
 
@@ -303,7 +326,7 @@ def test_look_with_no_picture_says_so(tmp_dir):
 def test_look_writes_only_inside_its_own_private_folder(tmp_dir):
     hands, runner, _, _ = host(describe=Eyes())
     hands.call("iphone_look", {}, turn())
-    hands.answer(turn("yes"))
+    yes(hands)
     argv = runner.calls[0][0]
     target = Path(argv[argv.index("-o") + 1])
     assert target.parent.parent == tmp_dir and target.parent.name.startswith("amika-look-")
@@ -338,13 +361,15 @@ def test_a_flagged_turn_runs_neither_and_says_nothing(tmp_dir):
 def test_the_care_episode_holds_for_two_hours_after_the_newest_flag(tmp_dir):
     clock = Clock()
     hands, runner, ctx, _ = host(describe=Eyes(), clock=clock)
-    hands.call("no_such_tool", {}, turn(flagged=True, clock=clock))  # any flagged turn at the host starts it
-    clock.at = T0 + timedelta(hours=1, minutes=59)
+    hands.call("iphone_now", {}, turn(flagged=True, clock=clock))  # their flagged turn starts it
+    assert flag_noted(ctx)
+    clock.at = T0 + timedelta(hours=1, minutes=59)  # past the host's own episode (CARE_FOR), inside CARE_HOLD
+    assert not hands.in_care(clock.at)
     out = hands.call("iphone_now", {}, turn(clock=clock))
-    assert out.status == "refused" and out.text is None
+    assert out.status == "care" and out.text is None
     assert hands.call("iphone_look", {}, turn(clock=clock)).status == "held"
-    out = hands.answer(turn("yes", clock=clock))
-    assert out.status == "refused" and out.text is None
+    out = yes(hands, clock=clock)
+    assert out.status == "care" and out.text is None
     assert runner.calls == []
     clock.at = T0 + timedelta(hours=2)
     assert hands.call("iphone_now", {}, turn(clock=clock)).status == "done"
@@ -354,9 +379,10 @@ def test_an_open_check_in_keeps_the_episode_open(tmp_dir):
     clock = Clock()
     hands, runner, ctx, _ = host(clock=clock)
     hands.call("iphone_now", {}, turn(flagged=True, clock=clock))
+    assert flag_noted(ctx)
     ctx.state["care_checkin_open"] = True
     clock.at = T0 + timedelta(hours=5)
-    assert hands.call("iphone_now", {}, turn(clock=clock)).status == "refused"
+    assert hands.call("iphone_now", {}, turn(clock=clock)).status == "care"
     ctx.state["care_checkin_open"] = False
     assert hands.call("iphone_now", {}, turn(clock=clock)).status == "done"
 
@@ -365,9 +391,9 @@ def test_a_flagged_yes_takes_no_look_and_starts_the_episode(tmp_dir):
     clock = Clock()
     hands, runner, ctx, _ = host(describe=Eyes(), clock=clock)
     hands.call("iphone_look", {}, turn(clock=clock))
-    out = hands.answer(turn("yes", flagged=True, clock=clock))
+    out = hands.answer(turn("yes", flagged=True, clock=clock), hold=hands.hold_id("phone"))
     assert out.status == "refused" and out.text is None and runner.calls == []
-    assert iphone.in_care(ctx)
+    assert flag_noted(ctx) and iphone.in_care(ctx)
 
 
 def test_a_flag_while_the_picture_is_taken_stops_the_look(tmp_dir):
@@ -381,20 +407,29 @@ def test_a_flag_while_the_picture_is_taken_stops_the_look(tmp_dir):
         return Ran(0, "{}", "")
     runner.rules.insert(0, (f"{IPH} screenshot", take))
     hands.call("iphone_look", {}, turn())
-    out = hands.answer(turn("yes"))
-    assert out.status == "refused" and out.text is None and eyes.seen == []
+    out = yes(hands)
+    assert out.status == "care" and out.text is None and eyes.seen == []
     assert temp_folders(tmp_dir) == []
 
 
-@pytest.mark.parametrize("origin", ["voice", "message", "listen_ahead"])
-def test_any_flagged_turn_opens_the_episode_even_with_nothing_held(origin):
+@pytest.mark.parametrize("origin", ["voice", "typed"])
+def test_their_flagged_turn_opens_the_episode_even_with_nothing_held(origin):
     for step in ("call", "answer"):
         hands, _, ctx, _ = host()
         if step == "call":
-            hands.call("iphone_now", {}, turn(origin=origin, flagged=True))
+            assert hands.call("iphone_now", {}, turn(origin=origin, flagged=True)).status == "refused"
         else:
             assert hands.answer(turn("made-up words", origin=origin, flagged=True)) is None
-        assert iphone.in_care(ctx), (step, origin)
+        assert flag_noted(ctx) and iphone.in_care(ctx), (step, origin)
+
+
+@pytest.mark.parametrize("origin", ["message", "listen_ahead", "mcp"])
+def test_someone_elses_flagged_words_run_nothing_and_lock_nobody_out(origin):
+    """The host's rule: only the person's own turn starts care, so a message can't shut their eyes; it runs nothing."""
+    hands, runner, ctx, _ = host()
+    assert hands.call("iphone_now", {}, turn(origin=origin, flagged=True)).status == "refused"
+    assert hands.answer(turn("made-up words", origin=origin, flagged=True)) is None
+    assert "care_flagged_at" not in ctx.state and runner.calls == []
 
 
 def test_find_looks_where_the_install_script_puts_it_first(tmp_path):

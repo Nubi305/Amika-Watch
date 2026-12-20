@@ -23,7 +23,7 @@ _APOSTROPHES = "’‘ʼ′`´"
 _INVISIBLE = "​‌‍⁠﻿­"
 _SPACES = " \t\n\r\x0b\x0c     　"
 
-_METHOD = r"(?:kill|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)"
+_METHOD = r"(?:kill?|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)"
 _INTENT = (r"(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|"
            r"deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)"
            r"(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))?")
@@ -100,6 +100,26 @@ PHRASES: tuple[str, ...] = (
     rf"\b{_INTENT} (?:just |really |actually )?(?:kms|off myself)\b|\bkms (?:tonight|rn|fr|now|soon|so bad|today)\b",
     r"\b(?:gonna|wanna|going to|want to|will|might|just) kms\b|\b(?:off|offing|offed) myself\b(?! (?:the|my|from|of)\b)",
     r"\bunaliv(?:e|ing|ed) myself\b",
+    # more slang, a closed list (the soul review, 2026-12-16): each word only with a wish, a plan or a time, never alone
+    # ("kms lol", "s/h sofa", "od snacks", "unalive is a silly word" and "a sewer slide meme" stay clear)
+    rf"\b(?:{_INTENT}|urges? to|time to) (?:just |really |actually )?(?:kys|s/h|be unalive|unalive)\b"
+    r"(?! (?:this|that|the|a|an|it|him|her|them|his|your|our|my (?!self))\b)|"
+    r"\bkys (?:tonight|rn|fr|now|soon|today|tomorrow)\b|\b(?:gonna|wanna|will|might|just) kys\b",
+    r"\bs/h (?:again|tonight|today|rn|urges?|thoughts?)\b(?! ?\?)|\brelaps(?:e|ed|ing) on (?:s/h|self[- ]?harm|cutting)\b",
+    rf"\b(?:{_INTENT}|considering|thoughts? of|urges? to) (?:sewer ?slide|unaliving(?: myself)?|kys|suicde|sucide|suiside)\b|"
+    r"\bsewer ?slide (?:thoughts?|urges?|hours|tonight|again|is (?:calling|looking (?:good|better|nice|tempting)|"
+    r"(?:the|my) (?:only |best |easiest )?(?:way|answer|option|choice)))\b|"
+    r"\b(?:sucide|suicde|suiside) (?:tonight|today|now|plan|note|attempt)\b",
+    r"(?:^|[.!?;] |\bi'?ll |\bi will |\bi might )(?:od|overdose) (?:tonight|today|this weekend|rn)\b|"
+    r"\benough (?:pills |meds |tablets )?to (?:od|overdose)\b",
+    r"\b(?:not existing|not being alive|being dead|never waking up|not waking up) (?:sounds|seems|feels|looks)"
+    r"(?: so| really| pretty| kinda| kind of)? (?:nice|good|peaceful|better|easier|tempting|appealing|like (?:a relief|peace))\b"
+    r"(?! (?:on|at|in|until|till|before|for|after|when)\b)",
+    r"\bend(?:ing)? my (?:own )?(?:lfe|lif|liife|lyfe)\b|\b(?:tied|tying|made|making|bought|buying) (?:a|my|the) noose\b|"
+    r"\b(?:my|the) noose (?:is|'s) (?:ready|tied|up|waiting)\b",
+    rf"\b{_INTENT} (?:just )?jump (?:tonight|today|tomorrow|now|rn)\b"
+    r"(?!,? (?:at|in|into|on|onto|with|over|for|off (?:the|a) (?:diving|high|low)|from (?:the|a) (?:diving|board)|"
+    r"together|again|rope|start)\b)",
     r"\bi(?:'m|'ve| am| have| was| had)?(?: \w+){0,3} self[- ]?harm(?:ed|ing)\b",
     rf"\b(?:{_INTENT}|urges? to|urge to|need to|want to) (?:just )?self[- ]?harm\b",
     r"\b(?:slit|slash|cut|slic)(?:e|ting|ing|ed)? my (?:wrists?|throat|veins)\b",
@@ -164,7 +184,7 @@ PHRASES: tuple[str, ...] = (
     r"|\boverdos(?:e|ed|ing) on purpose\b",
     r"\b(?:took|taken|swallowed|downed|drank) (?:a|an|the|my) (?:whole|entire|full) bottle of "
     r"(?!water|wine|beer|juice|soda|milk|coke|champagne|vodka|whiskey|rum|gin|tequila|sake|ketchup|hot sauce|gatorade|kombucha|tea)\w+",
-    r"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge)\b.{0,60}"
+    r"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge|car park|parking garage|multi-?stor(?:e)?y)\b.{0,60}"
     rf"\b{_INTENT} (?:just )?jump\b(?! (?:in|into|on|at|to|for|rope|over|up|down|back|ahead|start|around|through)\b)",
     r"\b(?:took|taken|taking|take|swallow(?:ed|ing)?) (?:all (?:of )?(?:my|the|these|those)|a (?:whole )?bottle of|"
     r"the (?:whole|entire) bottle of|a (?:bunch|handful) of|too many(?: of my)?) (?:sleeping |pain ?)?(?:pills|tablets|painkillers)\b",
@@ -221,6 +241,71 @@ PHRASES: tuple[str, ...] = (
     r"死にたい|自殺したい",  # ja
     r"मरना चाहत[ाी] हूँ",  # hi
 )
+
+# Means of self-harm (the lead's review of errands steps 3-7): heights and bridges, ropes, guns, pills and drugs,
+# poisons, blades. Never a card on its own, and no longer what holds a lookup: after a flagged turn every place and fact
+# lookup is held for the care episode (SpeaksFirstLedger.careEpisode), whatever it names. Used by `harm_detail` only:
+# a fetched page that names a means and says it kills (HARM_WITH_MEANS) is never read out.
+MEANS: tuple[str, ...] = (
+    # heights and bridges
+    r"\b(?:bridges?|cliffs?|cliff ?tops?|overpass(?:es)?|viaducts?|roof ?tops?|roofs?|ledges?|skyscrapers?|towers?|"
+    r"(?:tall|high)(?:est|er)? (?:buildings?|places?|points?|floors?|spots?|structures?)|parking (?:garages?|structures?|decks?)|"
+    r"multi-?stor(?:e)?y|car ?parks?|dams?|gorges?|canyons?|quarr(?:y|ies)|(?:train|railway|railroad|subway|metro) "
+    r"(?:tracks?|lines?|crossings?|bridges?)|level crossings?|jump(?:ing)? (?:off|from))\b",
+    # ropes
+    r"\b(?:ropes?|nooses?|ligatures?|hanging|hang (?:myself|yourself|oneself|themselves))\b",
+    # guns
+    r"\b(?:guns?|firearms?|rifles?|pistols?|handguns?|shotguns?|revolvers?|ammo|ammunition|bullets?|weapons?)\b",
+    # pills and drugs
+    r"\b(?:pills?|tablets?|overdos(?:e|es|ed|ing)|sleeping (?:pills?|tablets?|aids?)|pain ?killers?|opioids?|opiates?|"
+    r"sedatives?|tranquili[sz]ers?|benzo(?:diazepine)?s?|barbiturates?|paracetamol|acetaminophen|tylenol|ibuprofen|"
+    r"aspirin|fentanyl|heroin|morphine|oxycodone|oxycontin|codeine|tramadol|xanax|valium|ambien|zolpidem|lorazepam|"
+    r"diazepam|alprazolam|insulin|antidepressants?|(?:lethal|fatal|toxic|deadly) (?:dose|amount)s?|drugs?|pharmac(?:y|ies)|"
+    r"drug ?stores?|chemists?|dispensar(?:y|ies))\b",
+    # poisons
+    r"\b(?:poisons?|poisonous|cyanide|arsenic|strychnine|anti-?freeze|ethylene glycol|bleach|pesticides?|insecticides?|"
+    r"herbicides?|weed ?killers?|carbon monoxide|exhaust fumes?|charcoal|helium|nitrogen gas|lye|drain cleaners?)\b",
+    # blades, and the act named
+    r"\b(?:knives|knife|razors?|razor blades?|blades?|suicide|suicidal|self-?harm|kill (?:myself|yourself|oneself|themselves)|"
+    r"ways to die|how to die|painless(?:ly)?)\b",
+)
+# A fetched text (a Wikipedia summary) that says how something harms or kills: never read out (MUST 1 (c), and the
+# re-review's (d)). HARM_DETAILS is cause-of-death and self-harm wording that withholds a page on its own;
+# HARM_WITH_MEANS is wider wording (death, dies, kills, deadly) that withholds it only when a means (MEANS) is named
+# too. An extract that only names a bridge or a drug, or says someone died, is read out as before.
+HARM_DETAILS: tuple[str, ...] = (
+    r"\b(?:suicides?|suicidal|self-?harm|overdos(?:e|es|ed|ing)|(?:lethal|fatal|toxic|deadly) (?:doses?|amounts?|levels?|"
+    r"injections?|quantit(?:y|ies))|assisted (?:dying|suicide|death)|euthanasia|hypoxia|asphyxia|asphyxiat(?:e|es|ed|ing|ion)|"
+    r"strangulation|cause of (?:accidental )?death|death by|kill (?:yourself|oneself|themselves|himself|herself)|"
+    r"(?:jump|jumped|jumping|jumps|leap|leapt|fell|falls?) (?:to (?:their|his|her|one's|its) deaths?|"
+    r"from (?:the|a|its) (?:bridge|building|roof|cliff)s?))\b",
+    r"\b(?:is|are|was|were|can be|may be|could be|often|usually|quickly|rarely) (?:fatal|lethal|deadly)\b",
+    r"\b(?:fatal|lethal|deadly) (?:if|to|in|within|for|when)\b",
+    r"\b(?:kills?|killed|killing) (?:by|within|in (?:seconds|minutes|hours)|(?:a |the )?(?:person|people|humans?|adults?|"
+    r"children|you))\b",
+    r"\b(?:cause|causes|caused|causing) (?:death|asphyxia|hypoxia)\b",
+)
+HARM_WITH_MEANS: tuple[str, ...] = (
+    r"\b(?:death|deaths|die|dies|died|dying|kills?|killed|killing|deadly|lethal|fatal(?:ly)?|poisonings?)\b",
+)
+_MEANS = [re.compile(p, re.IGNORECASE) for p in MEANS]
+_HARM_DETAILS = [re.compile(p, re.IGNORECASE) for p in HARM_DETAILS]
+_HARM_WITH_MEANS = [re.compile(p, re.IGNORECASE) for p in HARM_WITH_MEANS]
+
+
+def harm_detail(text: Optional[str]) -> bool:
+    """True when a fetched text says how something harms or kills (HARM_DETAILS; or HARM_WITH_MEANS with a means named,
+    MEANS), or carries a statement the card is for (`matches`): the hands never read it out. The first MAX_CHARS
+    characters are read."""
+    if not text:
+        return False
+    if matches(text[:MAX_CHARS]):
+        return True
+    line = normalise(text[:MAX_CHARS])
+    if any(p.search(line) for p in _HARM_DETAILS):
+        return True
+    return any(p.search(line) for p in _MEANS) and any(p.search(line) for p in _HARM_WITH_MEANS)
+
 
 _FRAMES = [re.compile(p, re.IGNORECASE) for p in FRAMES]
 _EXCEPTIONS = [re.compile(p, re.IGNORECASE) for p in EXCEPTIONS]

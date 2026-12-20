@@ -242,7 +242,7 @@ The learned-card accessibility audit test is red on the memory-see tree. The pla
 ## F-tests-2302 NothingDoneTests checks PhoneModel source text, so a call-shape edit fails it
 NothingDoneTests.swift's test theAppPassesItOnBothOfHerPaths reads the source of AmikaPhone/Models/PhoneModel.swift and expects the exact text 'extra: NothingDone.extra(route.path, acted: false), turnId: id)'. After the spoken-Forget closed line changed the snapshot call, the full local swift test run on the merged tree (2956 tests in 544 suites) reported 1 issue in this test. Any change to that call text must update this test too. The test lives in AmikaCore/Tests/AmikaPhoneTurnTests/NothingDoneTests.swift.
 
-<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7022 tool","4bb13d23:L7024 agent","4bb13d23:L7028 agent","4bb13d23:L7029 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7022 tool","4bb13d23:L7024 agent","4bb13d23:L7028 agent","4bb13d23:L7029 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-2200 Swift pin tests match exact source text of PhoneModel.swift calls; wrapping a call breaks them
 Some AmikaCore tests read AmikaPhone/Models/PhoneModel.swift as text and check exact call text. After the lead base was merged and the error-path call was wrapped in held(...), the full swift test run failed: everyAwaitOfATurnIsFollowedByTheWipeCheck() recorded an issue at TurnDoorTests.swift:433:26 (2879 tests in 524 suites, 2 issues). Fixed by changing the two expected lines in TurnDoorTests.swift to the wrapped form (465a5fcf); the full swift test then passed with 2879 tests in 524 suites.
@@ -314,4 +314,89 @@ After any change to the body drawing, `restSnapshotMatchesTheCommittedOne` fails
 ## F-tests-2701 Editing sources while check_all runs makes that gate run invalid
 An AmikaCore source edit made while `bash .github/scripts/check_all.sh` was running made that run invalid. Fix: stop the run (TaskStop on task b9p1f03vf), run the targeted tests, then start a clean gate run.
 
-<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L470 tool","f14b39fe:L476 agent","f14b39fe:L477 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L470 tool","f14b39fe:L476 agent","f14b39fe:L477 agent"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
+
+## F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file
+test_recall_through_the_bridge_is_recall_in_her_brain (amika-brain/tests/test_phone_turns_bridge.py, merged by the lead at 2197acc3) sends one turn and asserts the fact is settled at once. Under crisis-reach (d) a turn's learning waits for the next turn's crisis verdict, so it fails: "1 failed, 3895 passed, 2 skipped, 1 xfailed". Fix proposed (not applied; R-73501): send `Thanks.` as a second turn and assert settled with 2 turns and 2 facts, and 2 model calls. Patch: /tmp/claude-0/s/578307323653/scratchpad/phone_turns_bridge.patch.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14072 tool","169e526f:L14536 tool"],"by":["claude-code"]} -->
+
+## F-tests-2702 Body rig parity fixture: keyNotFound until regenerated with AMIKA_BODY_RIG_FRAMES
+BodyRigTests `theCommittedFramesAreWhatTheRigDrawsNow()` (BodyRigTests.swift:299) fails if the fixture file lacks keys the decoder needs. Tried: a hand-built frames JSON at AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json with only frames/rest/rig; error: `keyNotFound(CodingKeys(stringValue: "rig", intValue: nil)`. Then with the rig keys added: keyNotFound(... "skeleton_waist" ...) (unverified), then keyNotFound(... "layers" ...) (unverified). Worked: generate the file from the test with AMIKA_BODY_RIG_FRAMES=/abs/path swift test --filter "BodyRig" (unverified) and copy it to the fixture path; then `swift test --filter "BodyRig"` passes. Refresh after any rig change.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1686 tool","f14b39fe:L1721 tool","f14b39fe:L1774 tool","f14b39fe:L1773 agent"],"by":["claude-code"]} -->
+
+## F-tests-2703 Speaks-first source pin expects the one-line onScreened wiring
+Gate stage AmikaCore swift test failed (3458 tests, 2 issues incl. 1 known) at SpeaksFirstDeliveryTests.swift:323:9 in `eachEntryEndsWhereTheHoldIsTold`: Expectation failed: (app → "// NOT COMPILED YET ... (unverified). The test reads the app source and expects model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(...) } (unverified) on one line. Worked: keep that line as it was and move `AliveCareSource.refresh()` into `SpeaksFirstPhone.screened` in HeartRelay.swift; the rerun passed (EXIT 0, 3458 tests).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3666 tool","f14b39fe:L3669 tool","f14b39fe:L3680 agent","f14b39fe:L3685 agent","f14b39fe:L3697 agent","f14b39fe:L3703 tool"],"by":["claude-code"]} -->
+
+## F-tests-3200 swiftui-pro round 2 full gate passed on 261635cf before push
+Full gate on the swiftui-pro round 2 merge: 3438 Swift tests in 634 suites passed after 129.169 seconds with 1 known issue; ALL PASSED, exit 0. Round 2 covered 15 fixes (wake-mic race, download and camera hangs, quiet polls, VoiceOver announcements and hints, AX layouts).
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1335 tool","4d16afd1:L1351 agent"],"by":["claude-code"]} -->
+
+## F-tests-3201 DayContextRelay must check its switch after every await
+theRelayChecksItsSwitchAfterEveryAwait in AmikaCore/Tests/AmikaCoreTests/DayContextWipeTests.swift scans AmikaPhone/Services/DayContextRelay.swift. After an await in refreshCalendar, refreshWeather or refreshHome, a write to calendarLine, weatherLine, homeLine, weatherSentAt, watchHasEvents, location or a sendOrQueue( call needs a guard keeps( check first. It failed with: `calendarLine = nil` after an await, with no check. Moving the check ahead of the write fixed it, and the test passes.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1916 tool","4d16afd1:L1925 tool","4d16afd1:L1930 agent","4d16afd1:L1931 tool"],"by":["claude-code"]} -->
+
+## F-tests-2900 test_hands_review3.py against the old commit hits the 900 s cap with 600 s waits
+Running tests/test_hands_review3.py against 9c432df with its bounded 600 s waits went past the 900 s limit: each failing test waits the full 600 s because the flag never arrives on the old code. Worked instead: rerun in a worktree copy with the wait limit set to 5 s (test-only edit in the copy) plus a shim for the missing `invisible` helper; result 23 failed, 12 passed.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1525 agent","610063b1:L1565 tool","610063b1:L1574 agent","610063b1:L1577 tool"],"by":["claude-code"]} -->
+
+## F-tests-75400 Full gate: the Bridge seam test fails on brain-client routes
+Full gate `check_all.sh` on the soul branch: `FAILED tests/test_seam_routes.py::test_every_route_the_swift_client_names_is_served_by_the_real_app` with `1 failed, 3797 passed, 24 skipped, 4 warnings in 416.93s`. The seam scanner read the Mac brain client's calls as Bridge routes, so it reported them missing. Fixed by excluding the brain client from the Bridge seam check in amika-watch-bridge/tests/test_seam_routes.py and testing those routes against the brain's own router in amika-brain/tests/test_soul_brain.py (11 passed; 13 passed).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1208 tool","7cf8833f:L1211 tool","7cf8833f:L1229 tool"],"by":["claude-code"]} -->
+
+## F-tests-75401 Build F wipe route needs the confirmation body
+A Delete All test that posted to /api/build_f/wipe with the header and json=WIPE (a dict with the header key) got "E       assert 400 == 200". The form that works is headers=WIPE with json={"confirmation": "WIPE", "wait_s": 12}, as the existing test at test_soul_brain.py:131 does.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1694 tool","7cf8833f:L1701 tool","7cf8833f:L1704 agent"],"by":["claude-code"]} -->
+
+## F-tests-75402 Brain soul tests need the Bridge's screen answer on the socket
+amika-brain/tests/test_soul_brain.py failed with `AssertionError: assert ['begin', 'su..._done', 'end'] == ['begin', 'so..._done', 'end']` (At index 1 diff: 'surface_done' != 'soul_proposal') until the test client answered the brain's `screen` call. amika-brain/tests/conftest.py's Client now answers `screen` with made-up texts (`screen_flags`).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2410 tool","7cf8833f:L2427 agent"],"by":["claude-code"]} -->
+
+## F-tests-3000 'find me ...' is a web search now, so it cannot be used as a plain talk line in tests
+test_helper_jobs_and_parked_calls_show_up_while_she_works sent 'find me a cafe', which bridge/eyes/grammar.py now answers as a web search, so the test failed. The test now sends 'help me pick a quiet cafe'. Any test that uses a plain line starting with 'find me' must check bridge/eyes/grammar.py first.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L715 tool","f1e513cd:L720 agent","f1e513cd:L728 agent"],"by":["claude-code"]} -->
+
+## F-tests-3001 Delete All test assumed no hands host at start
+test_should_delete_all_clears_captures_from_an_earlier_run asserted "hands" not in client.app.state.ctx.state. Web-eyes puts its tools on the host at Bridge start, so it failed: AssertionError: assert 'hands' not in {'inbox': ...}. The test now pops state['hands'] before DELETE /data.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1769 tool","f1e513cd:L1796 agent"],"by":["claude-code"]} -->
+
+## F-tests-2704 JSONEncoder key order is not stable between runs
+A test that built the same pack zip twice with JSONEncoder() got different pack versions (the version is a hash of the manifest bytes), so `aMadeUpPackImportsWholeAndHerBodyAndClipsLoad` failed at ArtPackImportTests.swift:159. Worked: set encoder.outputFormatting = .sortedKeys for every manifest the test encodes.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4243 tool","f14b39fe:L4254 agent","f14b39fe:L4255 agent","f14b39fe:L4256 tool"],"by":["claude-code"]} -->
+
+## F-tests-2705 alive-body clip front layers: Linux gate and art tests pass on 525b2a88
+`bash .github/scripts/check_all.sh` exit 0 on claude/v15-alive-body at 525b2a88: AmikaCore swift test 3468 tests in 637 suites passed with 1 known issue; the focused Swift run (171 tests) and art/test_bodyrig.py (24) passed. The draw-list fixture (Fixtures/body-rig-frames.json) was regenerated; the first fixture run failed against the stale copy as expected. Phone and Watch compile and device frame time are not measured.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f14b39fe:L4672 agent","f14b39fe:L4723 tool","f14b39fe:L4735 tool"],"by":["claude-code"]} -->
+
+## F-tests-2706 ffmpeg here cannot encode HEVC with alpha; alive-body clip fixtures
+ffmpeg 6.1 (/usr/bin/ffmpeg) has no HEVC-alpha encoder: ffmpeg ... -pix_fmt yuva420p -alpha_quality 0.5 -tag:v hvc1 (unverified) failed with `Unrecognized option 'alpha_quality'`. So the Linux core test uses a plain 8-frame 64x64 hvc1 test-pattern file (AmikaCore/Tests/AmikaCoreTests/Fixtures/clip-video/eight-frames.mov, not art, no alpha). The HEVC-alpha file is written with AVAssetWriter in AmikaPhoneTests/ClipVideoDecoderTests.swift and decoded only on the macOS CI simulator.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L5676 tool","f14b39fe:L5680 agent","f14b39fe:L5994 agent","f14b39fe:L6002 agent"],"by":["claude-code"]} -->
+
+## F-tests-2707 noPrintInTheApps fails on any print( line in the app sources
+ResilienceAuditTests.noPrintInTheApps fails with `Expectation failed: (prints.map { "\($0.path):\($0.number)" } → ["AmikaPhone/Services/ArtPackSync.swift:316"]) == []` when an app source calls print(. Log through AmikaLog instead (for example AmikaLog.app.error(...) (unverified)). The gate run with it failed at AmikaCore swift test (3489 tests, 2 issues) and passed after the fix.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6351 tool","f14b39fe:L6355 agent","f14b39fe:L6366 agent","f14b39fe:L6374 agent","f14b39fe:L6391 tool"],"by":["claude-code"]} -->
+
+## F-tests-2708 A refused-import check fails when an earlier import in the same store succeeded
+`refused(zip, store, before)` in ArtPackImportTests asserts the kept pack equals `before`. A successful import earlier in the same test changed the kept pack, so `aPNGTooLargeToDrawIsRefused()` recorded 5 issues, including 'the kept pack changed'. Fix: each successful import uses a store of its own, so `before` still holds for the refusals. Then the filter passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6721 tool","f14b39fe:L6731 agent","f14b39fe:L6736 agent","f14b39fe:L6737 agent"],"by":["claude-code"]} -->
+
+## F-tests-2709 The old clip-video box reader trapped on a truncated file
+Before the fix, a made-up 140-byte .mov with an empty mdhd box at its end crashed `ClipVideo` in `swift test --filter "ClipVideoTests/aMadeUp"` with `Fatal error: Index out of range` (Signal 4). Fix: each field is read only inside its own box. A fuzz test cuts and mutates the fixtures at every length and passes without a trap.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6590 tool","f14b39fe:L6575 agent","f14b39fe:L6577 tool","f14b39fe:L6622 agent"],"by":["claude-code"]} -->

@@ -1,5 +1,7 @@
 // NOT COMPILED YET (written on Linux; docs/DECISIONS.md D-07). Verify with xcodebuild on a Mac.
 import SwiftUI
+import UIKit
+import Combine
 import AmikaCore
 
 /// Amika pink, readable as text: bright #FF6FAE on dark backgrounds, deep rose #B3125A (6.4:1 on white) on light ones.
@@ -56,23 +58,41 @@ struct HomeView: View {
     @State private var camera = LookPreviewCamera()
     /// A Look answered on this screen that did not reach the model's lastLook (Demo Mode, a camera problem).
     @State private var lookLine: HomeLine?
+    /// Home's visible height with no keyboard up: her whole figure keeps it while one is (she must not shrink).
+    @State private var restHeight: CGFloat = 0
+    @State private var keyboardUp = false
 
     var body: some View {
-        GeometryReader { geo in
-            let window = PhoneWindow.size(fallback: geo.size)
+        GeometryReader { outer in
+            let geo = HomeTestSize.apply(outer.size)
+            let window = HomeTestSize.window ?? PhoneWindow.size(fallback: geo)
             let stage = PhoneHomeLayout.stage(windowWidth: Double(window.width), windowHeight: Double(window.height),
                                               accessibilityText: typeSize.isAccessibilitySize)
+            let visible = max(0, geo.height - AmikaSpacing.s)
             ScrollView {
                 VStack(alignment: .leading, spacing: AmikaSpacing.l) {
-                    HomeStage(model: model, stage: stage, width: geo.size.width,
-                              minHeight: max(0, geo.size.height - AmikaSpacing.s), look: $look, camera: camera,
-                              lookLine: lookLine, onLook: lookFromWindow)
+                    HomeStage(model: model, stage: stage, width: geo.width,
+                              minHeight: visible, look: $look, camera: camera,
+                              lookLine: lookLine, onLook: lookFromWindow,
+                              bodyHeight: keyboardUp && restHeight > 0 ? restHeight : visible)
                     more.padding(.horizontal, AmikaSpacing.phonePadding)
                 }
                 .padding(.top, AmikaSpacing.s)
                 .padding(.bottom, AmikaSpacing.l)
             }
             .scrollDismissesKeyboard(.interactively)
+            .frame(width: geo.width, height: geo.height)
+            .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
+            .onChange(of: visible, initial: true) { _, height in if !keyboardUp { restHeight = height } }
+        }
+        #if DEBUG
+        .task { ArtPackSync.shared.installUITestFullBodyPack() }  // -AmikaUITestFullBodyPack only
+        #endif
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardUp = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardUp = false
         }
         .amikaScreenBackground()
         .onDisappear { look.close() }
@@ -91,10 +111,12 @@ struct HomeView: View {
             if demo {
                 answer = LookWithMe.demoAnswer
             } else {
+                model.soulTurnBegan()  // SOUL.md (the lead's review 4): the iPhone's Look is a turn of theirs
                 answer = await model.lookNow(camera: side).description
             }
             look.finish(answer: answer)
             if model.lastLook?.text != answer { lookLine = HomeLine(fromAmika: true, text: answer, at: Date()) }
+            Announce.queued(answer)  // the answer shows out of focus: VoiceOver hears it (swiftui-pro round 2)
         }
     }
 
@@ -187,7 +209,7 @@ struct ChatView: View {
                         if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                         // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
                         if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
-                            CrisisCardView(card: card)
+                            CrisisCardView(card: card, announceKey: line.id.uuidString)
                         }
                     }
                     if !model.liteDraft.isEmpty {
@@ -223,6 +245,13 @@ struct ChatView: View {
             .safeAreaBar(edge: .bottom) { ChatComposer(model: model) }
             .amikaScreenBackground()
             .navigationTitle("Chat")
+            // With her voice off, VoiceOver hears her reply when it lands (swiftui-pro round 2): nothing else says she
+            // answered. Only a line that just came, never one loaded from history; with her voice on she says it herself.
+            .onChange(of: model.chat.last?.id) {
+                guard !model.settings.voice, let line = model.chat.last, line.fromAmika,
+                      abs(line.at.timeIntervalSinceNow) < 30 else { return }
+                Announce.queued("Amika: \(line.text)")
+            }
         }
     }
 }
@@ -412,9 +441,11 @@ struct CameraView: View {
                     .background(colors.surface, in: .amikaCard())
                     AmikaButton(looking ? "Amika is looking..." : "Look Now", systemImage: AmikaSymbol.camera) {
                         looking = true
+                        model.soulTurnBegan()  // SOUL.md: a Look is a turn of theirs
                         Task {
                             answer = await model.lookNow().description
                             looking = false
+                            Announce.queued(answer)  // shown in the card above, out of focus (swiftui-pro round 2)
                         }
                     }
                     .disabled(looking)

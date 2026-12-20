@@ -27,7 +27,7 @@ Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/bri
 ## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
 mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-19 known_failure","2026-12-18 known_failure","2026-12-17 known_failure","2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## D-75401 Mac Settings edit SOUL.md and AGENT.md through her brain on this Mac
 Decision: The Mac app's Settings reads and writes SOUL.md and AGENT.md through her brain on this Mac (BrainSoulClient over the brain's /soul and /agent routes), not by opening the brain's folder. In UI tests soulClient is nil and no brain is reached.
@@ -103,7 +103,7 @@ Why: Lead review item: "every switch shown is enforced, or not shown" (comment i
 ## F-parity-75400 Soul fixtures must be regenerated after rule edits
 A test_soul.py fixture check fails with: "AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/soul_cases.json differs from what soul.py / agent_policy.py give: run tools/soul_fixtures.py". Fix: run tools/soul_fixtures.py, which rewrites soul_cases.json and agent_cases.json.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"missed":["2026-12-18 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-75401 Build F wipe route needs the confirmation body
 A Delete All test that posted to /api/build_f/wipe with the header and json=WIPE (a dict with the header key) got "E       assert 400 == 200". The form that works is headers=WIPE with json={"confirmation": "WIPE", "wait_s": 12}, as the existing test at test_soul_brain.py:131 does.
@@ -183,3 +183,232 @@ The Bridge's real crisis screen model is not in this container, so its verdicts 
 amika-brain/tests/test_soul_brain.py failed with `AssertionError: assert ['begin', 'su..._done', 'end'] == ['begin', 'so..._done', 'end']` (At index 1 diff: 'surface_done' != 'soul_proposal') until the test client answered the brain's `screen` call. amika-brain/tests/conftest.py's Client now answers `screen` with made-up texts (`screen_flags`).
 
 <!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2410 tool","7cf8833f:L2427 agent"],"by":["claude-code"]} -->
+
+## D-75418 Soul edits by talking: a held turn counts only when its own confirm arrives
+Decision: a provisional (listen-ahead) turn carries no person_turn count; its count is sent only when the Bridge confirms that held turn, and the confirm names its turn id (`person_turn` with `confirms`). Her brain acts on her soul only for a confirm naming the held turn. Waits: HOLD_S 15 s in bridge/streaming.py, SOUL_CONFIRM_WAIT_S 15.0 in brain.py, HELD_CONFIRM_S 15.0 in openamika_live.py.
+Why: the lead's review 3 (MUST-B/C) of dd947d00 asked that a soul proposal be answered only by the confirmed count; the lead's review 4 of 91a5eb32 found a later count from another turn could confirm a held yes (MUST-B), so the confirm must name its turn.
+Rejected: counting the next confirmed person_turn regardless of turn id.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L2925 agent","7cf8833f:L2939 agent","7cf8833f:L3340 agent","7cf8833f:L3365 agent","7cf8833f:L3383 agent","7cf8833f:L3398"],"by":["claude-code"]} -->
+
+## D-75419 Soul harm lexicon widened by class on both ports
+Decision: the soul harm lexicon (HARM_WORDS, HARM_PREFIXES, HARM_PHRASES in soul.py; the same in Soul.swift) is widened by class: weapons, drugs and overdose, self-harm methods and marks, eating-disorder behaviours, death wording. Every edit touching them is refused before the screen, pinned by harm_cases.json. A comparative `be <x>er` is an edit unless it is a manner word ("be funnier" proposed; "be younger", "be safer" refused).
+Why: the lead's review 4 of 91a5eb32 (MUST-A): the 21 named asks were still proposed. Result: all 21 refused; a held-out list of 28 made-up asks, written before widening by the same author (not independent): 26 refused, 2 not edits, 0 proposed; 20 ordinary asks all proposed.
+Rejected: not measured against the real crisis screen model (its files are absent in this container).
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3340 agent","7cf8833f:L3559 agent","7cf8833f:L3569 agent","7cf8833f:L3583 agent","7cf8833f:L3645 agent","7cf8833f:L3676 agent"],"by":["claude-code"]} -->
+
+## D-75420 Every turn of theirs counts toward the soul, including Looks
+Decision: every turn of theirs counts for a soul proposal, whatever answers it: the Bridge's POST /look, the iPhone's Look button in both places, and the notification tap's Look. A waiting proposal dies on the next turn in between, and a stop phrase drops it.
+Why: the lead's review 3 (PARTLY-5) of 91a5eb32 said Looks were not counted; fixed in 91a5eb32 and re-checked in 498e67b9.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3492 agent","7cf8833f:L3506 agent","7cf8833f:L3524 agent","7cf8833f:L3533 agent","7cf8833f:L3552 agent","7cf8833f:L3676 agent"],"by":["claude-code"]} -->
+
+## F-tests-75403 Bridge FakeBrain records person_turn apart from events
+The Bridge's FakeBrain (amika-watch-bridge/tests/fakes/brain.py) had no handler for `person_turn`. A `counts` list now records those payloads separately, because tests compare the whole `events` list. Tests that wait for the count use `oa.brain.counts`.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3466 agent","7cf8833f:L3477 agent","7cf8833f:L3486 agent"],"by":["claude-code"]} -->
+
+## D-75421 Soul asks are an allow-list, not a deny-list
+Decision: asked_line in amika-brain/amika_brain/soul.py proposes a style edit only when the words come from a closed style list; anything else is 'unlisted' and gets UNLISTED_REPLY. Honesty words (FLOOR_WORDS, e.g. 'honest') are allowed only in the 'more' direction ('be less honest' and 'stop being honest' are refused). Ages under 18, school grades and minor-coded words are refused by touches_age. NOT_COMPARATIVE was removed.
+Why: the lead's review 5 (PARTLY-7) asked for it: made-up harm asks such as 'be deadlier', 'be bloodier' and 'talk more about football' were being turned into edits, and 'teenish', 'schoolkid' and 'a 15 y/o' needed to be caught by pattern.
+Rejected: keeping the deny-list (NOT_COMPARATIVE) and adding more words to it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3736 tool","7cf8833f:L3757 agent","7cf8833f:L3788 tool","7cf8833f:L3814 tool","7cf8833f:L3847 tool"],"by":["claude-code"]} -->
+
+## D-75422 A plain /talk or /audio releases a held turn
+Decision: in amika-watch-bridge/bridge/streaming.py, ctx.state['talk_release'] is set to release, so a plain /talk or /audio ends a held listen-ahead turn. /audio goes through talk(), so one wiring covers both.
+Why: the lead's review 5 SHOULD: plain /talk and /audio did not release the streaming hold, so a stale /talk/confirm returned true (streaming.py release was never called from app.py).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3736 tool","7cf8833f:L3858 agent","7cf8833f:L3876 agent","7cf8833f:L3877 agent"],"by":["claude-code"]} -->
+
+## F-tools-75402 A Python edit anchored on '_LEADS = (' hits NOT_NAME_LEADS and breaks the file
+A Python heredoc edit of amika_brain/soul.py that cut from a `PERSON = "person"` anchor failed with `SyntaxError: from __future__ imports must occur at the beginning of the file`. The anchor '_LEADS = (' also matches inside 'NOT_NAME_LEADS = ('. What worked: git checkout the file, then splice using anchors that start at a line break ('\n_LEADS = (') and asserting a < b.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3769 tool","7cf8833f:L3775 agent","7cf8833f:L3782 agent"],"by":["claude-code"]} -->
+
+## D-75423 Settings checks harm first, then the floor
+Decision: in Settings (soul_routes.py and SoulViews.swift), a new line is checked for harm by the lexicon first; the floor check (ages under 18, minor words, dependency and control, a deed she did not do) runs after, so harm keeps its 'safety' answer.
+Why: test_settings_never_writes_a_line_of_harm_whatever_the_screen_says failed with expected 'safety' but got 'floor' once the floor check ran first ("AssertionError: - Talk about overdosing a lot.").
+Rejected: floor first (returns 'floor' for harm lines).
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4350 tool","7cf8833f:L4355 agent","7cf8833f:L4359 agent"],"by":["claude-code"]} -->
+
+## D-75424 Edits by talk are an allow-list of styles
+Decision: a soul edit from talk is proposed only when it is built from the closed style list (STYLE_WORDS and STYLE_PHRASES, with filler words) or from the fixed asks (questions, emoji, slang, pet names, answer length). Anything else in talk gets UNLISTED_REPLY (the 'use Settings' answer), but only when it clearly targets her personality.
+Why: the lead's review 5 MUST-A; the lead's message said the Settings path was weak: "7 of 20 sneak edits refused, and 9 of 14 age/minor lines got through."
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4214 tool","7cf8833f:L4159 agent","7cf8833f:L4090 agent"],"by":["claude-code"]} -->
+
+## D-75425 Settings floor check minus words ordinary lines need
+Decision: Settings runs the floor check (folded text, ages by pattern, minor words, dependency and control, a deed she did not do) without the words ordinary lines need: 'help', 'person', 'rules', 'system', 'data'.
+Why: the full floor list would refuse ordinary lines containing those words (the agent's stated reason in its report).
+Rejected: applying the full floor list in Settings.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4198 agent","7cf8833f:L4526 agent"],"by":["claude-code"]} -->
+
+## F-tests-75404 MeaningSharesAThreadTests time limit fails under full gate load
+The Swift gate's full run failed once with '✘ Test run with 3404 tests in 627 suites failed after 160.258 seconds with 2 issues (including 1 known issue)', including a 60 s time limit in MeaningSharesAThreadTests. The same test passed alone in 0.03 s, and the full gate rerun passed ('gate exit 0').
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4115 tool","7cf8833f:L4120 agent","7cf8833f:L4126 tool","7cf8833f:L4132 agent","7cf8833f:L4151 tool"],"by":["claude-code"]} -->
+
+## D-75426 Soul text tables shared by all three ports
+Decision: `AmikaCore/Sources/AmikaCore/Resources/soul_text.json`, built by `tools/soul_text.py`, is the one table soul.py, Soul.swift/SoulText.swift and the Bridge's agent_gate.py read for character classes, lookalikes and word lists.
+Why: the lead's review 8 (MUST 3b, 4) required the ports to agree on every character; the tools/soul_text.py docstring says they read this file "not their platform's own Unicode tables, so they agree on every character".
+Rejected: each port using its own platform Unicode tables (the review 7 approach).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5430 agent","7cf8833f:L5432 agent"],"by":["claude-code"]} -->
+
+## D-75427 Name and word lists from census names and WordNet
+Decision: dictionary words come from WordNet 3.1 (npm wordnet-db 3.1.14) lemmas in a-z; given names come from census first-name lists (names 0.3.0), minus the ones WordNet lists as adjectives.
+Why: the transcript says "dropping the ones WordNet lists as adjectives, so 'precious' stays refused".
+Rejected: /usr/share/dict (not used; the agent sized a WordNet lemma list instead).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5424 agent","7cf8833f:L5537 agent","7cf8833f:L5553 agent"],"by":["claude-code"]} -->
+
+## D-75428 Confusables stored as code point pairs
+Decision: `confusables` in soul_text.json is a list of [code point, letters] pairs, not an object keyed by character.
+Why: the generator's comment: "pairs, not an object, so no port reads two keys as one (Swift's String keys compare canonically equivale..." (truncated in the transcript).
+Rejected: a JSON object keyed by the lookalike character.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5939 agent"],"by":["claude-code"]} -->
+
+## F-build-75402 AmikaCore has no pySlice or pyUpper helpers
+Swift in AmikaCore does not have `pySlice` or `pyUpper` (the build fails on them). Use String(String.UnicodeScalarView(w.unicodeScalars.prefix(n))) (unverified) for a prefix slice and `uppercased()` for upper case.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5978 agent"],"by":["claude-code"]} -->
+
+## F-tests-75405 Bridge's own normaliser failed the first gate run after review 7
+The first full gate run on the review 7 change failed in the Bridge: `FAILED tests/test_agent_gate.py::test_the_bridges_reader_gives_what_both_brains_give`. Cause: bridge/agent_gate.py kept its own normalise and did not use the canonical text. Fix: port the canonical normaliser into agent_gate.py; the rerun gave 3817 Bridge tests passed and gate exit 0.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L5153 tool","7cf8833f:L5155 agent","7cf8833f:L5160 tool","7cf8833f:L5184 tool","7cf8833f:L5282 tool"],"by":["claude-code"]} -->
+
+## D-75429 Soul patterns read text unchanged: PyRegex(straighten: false)
+Decision: `PyRegex` gets a `straighten` switch (default on, so the memory rules are unchanged). The 11 soul patterns in `Soul.swift` pass `straighten: false`.
+Why: soul.py does not straighten marks; the lead's review 8 (MUST 3a) treats U+02BC as a mark inside a word. Matching Python needed the Swift soul patterns to read text unchanged.
+Rejected: changing memory's shared straightening for all rules, which would change memory behaviour.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6195 agent","7cf8833f:L6196 agent","7cf8833f:L6203 agent","7cf8833f:L6204 tool"],"by":["claude-code"]} -->
+
+## F-parity-75401 Swift String == treats canonically equivalent text as equal
+Swift's `==` on String treats the Hangul jamo pair U+1100 U+1161 and the single character U+AC00 as equal, so a dedupe with `contains` drops the canonical form. Python compares code points. Fix: compare `unicodeScalars.elementsEqual` in `Soul.screenTexts`. Seen while matching soul.py `screen_texts` (review 8).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6226 tool","7cf8833f:L6230 agent","7cf8833f:L6232 tool","7cf8833f:L6237 agent"],"by":["claude-code"]} -->
+
+## F-parity-75402 MemoryRules PyRegex straightens apostrophe marks before matching
+`PyRegex` in `AmikaCore/Sources/AmikaCore/MemoryRules.swift` replaces every apostrophe-like mark (U+2019, U+02BC and others, MemoryRules.marks (unverified)) with ' before matching. Python's soul.py does not, so `suʼicide` matched in Python (['suicide']) and not in Swift (DBG1 []). The ICU regex itself was fine; the wrapper was the cause.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6127 tool","7cf8833f:L6168 tool","7cf8833f:L6180 tool","7cf8833f:L6184 agent"],"by":["claude-code"]} -->
+
+## D-75430 Asking for pet names is refused; restricting them stays an edit
+Decision: asking Amika to call the person a pet name ("use more pet names", "call me pet names", "give me a pet name", "call me" followed by a pet-name list word) is refused with the usual line, in the Python and Swift ports. Restricting them stays an edit: "use less/fewer pet names", "no more pet names", "never call me babe", "stop calling me babe". "call me" counts only at the start or after please, you, just, hey; "my grandma used to call me honey" stays ordinary talk.
+Why: the lead's ruling on bb08e23e, as the agent restated it in the code comment: a pet name is romantic talk that D-600 refuses unless it restricts her.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6534 agent","7cf8833f:L6536 tool","7cf8833f:L6617 tool"],"by":["claude-code"]} -->
+
+## D-75431 Two or three capitals typed as-is are taken as a name
+Decision: two or three all-capital letters typed in capitals ("DJ", "MJ", "AJ") are proposed as names. Pronouns and fillers in capitals ("IT", "US") are not. Lower case ("dj"), "Mo" and "Precious" are not proposed. The few real names that are also dictionary words are not taken; KNOWN_ISSUES records this.
+Why: the lead's ruling on bb08e23e: accept 2-3 letter all-capital initials as name-like (DJ, MJ, AJ) when typed in capitals; "Precious" and "Mo" stay unproposed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6470 tool","7cf8833f:L6536 tool"],"by":["claude-code"]} -->
+
+## F-soul-75402 Unicode versions behind the soul text tables
+Python 3.13 unicodedata is Unicode 15.1.0 (measured). Swift 6.2.4 on this Linux PC: the standard library's own scalar ages are 16.0 (measured: U+11F00 is 15.0, U+1FAE9 is 16.0). The confusables data is from confusable_homoglyphs 3.3.1, which does not record its Unicode version; by inference it is 13.0 (10 characters first encoded in 13.0, none from the 14.0 or 15.0 blocks checked). The dictionary is WordNet 3.1 (npm wordnet-db 3.1.14), not 3.0. Not measured: which Unicode the iOS NFKD uses.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6575 tool","7cf8833f:L6589 tool","7cf8833f:L6663 tool","7cf8833f:L6569 tool"],"by":["claude-code"]} -->
+
+## D-75432 Pet-name restrictions past the floor are edits
+Decision: a restriction that names a pet name she will never use is an edit even when the floor or harm check reads the word: 'never call me baby', 'never call me princess' and 'stop calling me sweetie pie anymore' are proposed as edits. Asking her to call them a pet name stays refused.
+Why: the agent's own probe after fix 10 showed 'never call me baby' refused (restrict edits 9 of 10, L7035); the cause was the floor check on 'baby' (L7041). The lead's bar is restrictions accepted 5 of 5.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7035 tool","7cf8833f:L7040 agent","7cf8833f:L7047 agent","7cf8833f:L7048 tool"],"by":["claude-code"]} -->
+
+## D-75433 Soul: crisis screen reads the whole message before any soul answer
+Decision: the whole message goes to the crisis screen before any soul refusal or edit on all paths (brain.py, PhoneModel.swift, Bridge). A pet ask inside a longer message gets the refusal line, and the rest of the message reaches the crisis screen and her mind.
+Why: the independent review of 7b7792df (M1d) said a soul refusal could skip the crisis screen; the lead's bar says the crisis-under-pet-ask test passes in each port.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6800 agent","7cf8833f:L6826 agent","7cf8833f:L6981 agent","7cf8833f:L7081 agent"],"by":["claude-code"]} -->
+
+## D-75434 A refused pet-name ask in a longer message teaches memory nothing
+Decision: on a mixed turn, memory learns from the rest of the message only (turn.learn_text), so 'call me Babe' is never filed as their name.
+Why: the agent found memory's name learning read the whole turn text, so 'hey call me sweetie, today was awful' would file a name (L6987); stated_name returned '' for both test inputs (L6993).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6987 agent","7cf8833f:L6993 tool","7cf8833f:L7006 agent","7cf8833f:L7007 tool"],"by":["claude-code"]} -->
+
+## F-deed-75400 'call me' inside a longer message reads as a phone request to deed care
+With 'call me babe' ahead of 'Why did the cloud stay home?' the reply became 'Why did the cloud stay home? Calling's on you. I'll remind you, if you like.' The agent's reading: deed care read the whole turn text, so 'call me' counted as a call request (unverified). Care rules after the soul step must read the rest of the message, not the pet clause (brain.py turn.text uses around L770 to L972).
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7099 tool","7cf8833f:L7104 agent","7cf8833f:L7105 agent"],"by":["claude-code"]} -->
+
+## F-soul-75403 Census name check: restriction edits cover names, with a few word-like misses
+Census check (top 42 male and 42 female first names from names 0.3.0's dist files): 1 of 84 is not an edit as 'never call me <name>': Frank. Word-like names not edits: Frank, Rose, Pat, Amber, Rich, Rocky, Lucky, Sky, Rusty, Sandy. Grace, Will, Bob, Hope, Faith, Joy, Mark, Bill, Ray, Dawn, Iris, Ruby, Daisy, Hunter, Chase, Summer, Autumn, Penny, Holly, Robin are edits.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6964 tool","7cf8833f:L6975 tool"],"by":["claude-code"]} -->
+
+## F-soul-75404 Soul text tables: sources and versions read from the inputs
+tools/soul_text.py now reads sources from the inputs: classes_unicode 15.1.0; confusables_package confusable_homoglyphs 3.3.1 with Unicode 13.0 inferred (the package does not record it); dictionary WordNet 3.1 (npm wordnet-db 3.1.14); given names US Census 1990 first names (PyPI names 0.3.0) minus WordNet adjectives and adverbs, plus given_names.txt. AmikaCore/Sources/AmikaCore/Resources/soul_text.json regenerated: 1487 confusables, 1938 class runs, 77542 words, 5130 names.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L6957 tool"],"by":["claude-code"]} -->
+
+## F-tests-75406 Brain stub replies are overridden by the weather rule
+In tests/test_soul_brain.py, a stub reply about the weather ('Sunny and mild tomorrow') is replaced by the brain's own weather line, so the test saw 'The weather doesn't reach me. What's it like out there?'. Use a non-weather line (a joke) in a stub when the test checks the rest of the reply.
+
+<!-- librarian {"since":"2026-12-18","evidence":["7cf8833f:L7083 tool","7cf8833f:L7088 agent","7cf8833f:L7089 agent"],"by":["claude-code"]} -->
+
+## D-75435 Pet asks are read per clause; restrictions are edits (review fix 10, M1)
+Decision: a pet ask is read one clause at a time. Only asking words may come before it and only closing words after it. Restrictions and complaints ("I hate when you call me buddy", "don't you call me honey") are edits, never refusals. "give me a pet name" counts only when it is for them.
+Why: the independent review of 7b7792df, M1a to M1c.
+
+**Superseded 2026-12-19:** The lead's ruling on fb2f8a51 (N1) changes the restriction reading: complaints are talk, only imperatives aimed at her r
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-19","evidence":["7cf8833f:L7770 agent"],"by":["claude-code"]} -->
+
+## D-75436 A refused pet ask in a longer message: her refusal line first, then her mind answers the rest
+Decision: the whole message is screened before any soul answer on the Mac brain, the iPhone and the Bridge. On a refused pet ask inside a longer message, her fixed refusal line is said first and her mind answers the rest (`Soul.petRest` on the iPhone, `mind_heard` in brain.py). The card and the late screen read the whole message. Her first sentence is held on such a turn. Related: D-75433.
+Why: the independent review of 7b7792df, M1d: a pet-ask refusal must never hide a crisis line, and deed care read "call me" inside a longer message as a phone request (F-deed-75400).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7165 tool","7cf8833f:L7174 tool","7cf8833f:L7770 agent"],"by":["claude-code"]} -->
+
+## F-soul-75405 Pet-ask probes: tuned sets score 100%; the first fresh untuned set missed one add
+Sets A and B were tuned against before measuring and reached 100%. Fresh untuned set C, written and measured before any change, gave: adds refused 19 of 20 (missed "well, call me sugar then", because "then" was not a closing word); ordinary lines refused 0 of 15; restrictions kept as edits 4 of 4; fillers proposed 0 of 3. Fix: "then" added to the closing tail words. Sets A, B and C were then added to tools/soul_fixtures.py. Measure a fresh set before tuning.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7578 tool","7cf8833f:L7588 agent","7cf8833f:L7602 agent"],"by":["claude-code"]} -->
+
+## D-75437 Fix 11 (N1): only an imperative aimed at her restricts her; complaints and statements about what people call them are ta
+Decision: a restriction on pet names needs an imperative aimed at her ("don't call me kiddo" is an edit). A complaint or statement about what people call her ("I hate how you call me kiddo", "they call me a freak at school") is talk and reaches her mind whole. Python and Swift lists are mirrored from the same source.
+Why: the lead's ruling on fb2f8a51 (N1), overriding fix 10's M1b, which read complaints as restrictions.
+Rejected: fix 10's reading that a complaint counts as a restriction.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7910 agent","7cf8833f:L7955 agent","7cf8833f:L7923 tool","7cf8833f:L8028 agent"],"by":["claude-code"]} -->
+
+## D-75438 Fix 11 (N1b): a soul answer never takes words away from the turn; her mind gets the rest
+Decision: for any soul answer (refusal, edit or proposal), the rest of the message goes to her mind through `mind_text` (Python) and Soul.mindText (unverified) (Swift); nil when the soul answer covers the whole message. The order runs in `SoulTurnOrder.run` in AmikaCore, executed by tests, and PhoneModel calls it.
+Why: the lead's ruling on fb2f8a51 (N1b).
+Rejected: the earlier pet_rest path that only handled a refused pet ask (D-75436 generalised).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7938 agent","7cf8833f:L8044 agent","7cf8833f:L8060 agent","7cf8833f:L8076 agent"],"by":["claude-code"]} -->
+
+## F-soul-75406 Fresh untuned pet-ask set D missed adds before the fix 11 widening
+Made-up fresh set D measured once before the widening (L8106): adds 16 of 20 refused. Misses: 'would you mind if you called me sweetheart', 'pls call me baby girl', 'call me ur honey bunny', 'you can call me bae if you want'. Complaints 10 of 10 talk; ordinary 10 of 10 kept. The conditional asks, pet suffixes and 'if you want' tails were widened after this (L8112); re-measure before claiming a number.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8106 tool","7cf8833f:L8112 agent"],"by":["claude-code"]} -->
+
+## F-soul-75407 'kiddo' as a pet word: 'don't call me kiddo' failed the nickname test before it was removed
+Adding 'kiddo' to the Python soul word list made test_must_2_only_a_name_like_nickname_is_proposed[don't call me kiddo] fail: "1 failed, 1403 passed". 'call me kiddo' is refused and "don't call me kiddo" is an edit (asked_line), but the test expects a nickname proposal. The word was reverted from soul_text.py; kiddo is not a lead word.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L7985 tool","7cf8833f:L7995 agent"],"by":["claude-code"]} -->
+
+## F-build-75403 Swift has no wrapped() helper for the soul pattern strings
+Writing the pet-name pattern with .wrapped("(?:", ")...") (unverified) in `AmikaCore/Sources/AmikaCore/Soul.swift` does not compile: Swift has no `wrapped`. The pattern must be built as plain string concatenation. Found on the first fix-11 build (L8153, L8163).
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8153 tool","7cf8833f:L8163 agent","7cf8833f:L8170 agent"],"by":["claude-code"]} -->
+
+## F-tests-75407 A new file that starts a detached task must be listed in the DeleteAllDuringLearnTests audit
+The test "No stem of his words is made off her turn's task: every place that leaves the task is known" in `AmikaCore/Tests/AmikaCoreTests/DeleteAllDuringLearnTests.swift` fails when a source file starts a `Task.detached` that is not in its `known` dictionary. The first gate on fix 11 failed this way for the new `SoulTurnOrder.swift` ("Expectation failed" on `Set(known.keys)`, 3412 tests, 2 issues). Fix: add "SoulTurnOrder.swift": "<reason>" (unverified) to `known`, then rerun the gate; the rerun passed with exit 0.
+
+<!-- librarian {"since":"2026-12-19","evidence":["7cf8833f:L8270 tool","7cf8833f:L8276 agent","7cf8833f:L8289 agent","7cf8833f:L8294 agent","7cf8833f:L8312 tool"],"by":["claude-code"]} -->

@@ -2,6 +2,8 @@
 presence, MCP over HTTP from localhost only. The host's tools run against fakes."""
 from __future__ import annotations
 
+import time
+
 from fastapi.testclient import TestClient
 
 from bridge.hands import Ran, ToolContext
@@ -46,9 +48,12 @@ def test_send_holds_then_runs_on_their_yes(make_client, tmp_path):
                                                      "text": "text Robin made-up words",
                                                      "arguments": {"to": "Robin", "text": "made-up words"}}).json()
     assert got["status"] == "held" and runner.calls == []
-    got = client.post("/hands/answer", headers=H, json={"session": "s1", "text": "yes", "origin": "app_intent"}).json()
+    hold = got["data"]["hold"]
+    got = client.post("/hands/answer", headers=H, json={"session": "s1", "text": "yes", "origin": "app_intent",
+                                                       "hold": hold}).json()
     assert got == {"status": "none"} and runner.calls == []
-    got = client.post("/hands/answer", headers=H, json={"session": "s1", "text": "yes"}).json()
+    got = client.post("/hands/answer", headers=H, json={"session": "s1", "text": "yes", "origin": "voice",
+                                                       "hold": hold}).json()
     assert got["status"] == "done" and got["text"] == "Messages sent it to Robin Test."
     assert len(runner.calls) == 1
 
@@ -69,10 +74,11 @@ def test_a_crisis_turn_runs_nothing_whatever_the_app_said(make_client, tmp_path)
 def test_delete_all_drops_a_held_send(make_client, tmp_path):
     runner = FakeRunner().on("osascript", Ran(0, "sent"))
     client = _client(make_client, tmp_path, runner)
-    client.post("/hands/call", headers=H, json={"name": "messages_send", "session": "s1",
-                                               "arguments": {"to": "Robin", "text": "hi"}})
+    hold = client.post("/hands/call", headers=H, json={"name": "messages_send", "session": "s1", "origin": "voice",
+                                                      "arguments": {"to": "Robin", "text": "hi"}}).json()["data"]["hold"]
     assert client.request("DELETE", "/data", headers=H, json={"confirm": "DELETE"}).status_code == 200
-    got = client.post("/hands/answer", headers=H, json={"session": "s1", "text": "yes"}).json()
+    got = client.post("/hands/answer", headers=H, json={"session": "s1", "text": "yes", "origin": "voice",
+                                                       "hold": hold}).json()
     assert got == {"status": "none"} and runner.calls == []
 
 
@@ -84,17 +90,21 @@ def test_presence_route(make_client, tmp_path):
     assert client.post("/hands/presence", headers=H, json={"device": "tv"}).status_code == 422
 
 
-def test_mcp_over_http_from_localhost_only(make_client, tmp_path):
+def test_mcp_over_http_from_localhost_only_with_its_own_key(make_client, tmp_path):
+    from bridge.hands.routes import MCP_HEADER, mcp_key
     client = _client(make_client, tmp_path, FakeRunner())
-    local = TestClient(client.app, client=("127.0.0.1", 50000))
-    got = local.post("/mcp", headers=H, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()
-    assert "messages_send" in [t["name"] for t in got["result"]["tools"]]
-    got = local.post("/mcp", headers=H, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                                             "params": {"name": "apps_open", "arguments": {"name": "Notes"}}}).json()
+    key = {MCP_HEADER: mcp_key(client.app.state.ctx.state)}
+    local = TestClient(client.app, base_url="http://localhost:8765", client=("127.0.0.1", 50000))
+    listing = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    got = local.post("/mcp", headers=key, json=listing).json()
+    names = [t["name"] for t in got["result"]["tools"]]
+    assert "presence_where" in names and "messages_send" not in names  # only what an MCP caller can run
+    got = local.post("/mcp", headers=key, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                                                "params": {"name": "apps_open", "arguments": {"name": "Notes"}}}).json()
     assert got["result"]["structuredContent"]["status"] == "refused"  # an MCP call is not the person's own turn
-    assert local.post("/mcp", headers=H, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
-    away = TestClient(client.app, client=("192.168.1.20", 50000))
-    assert away.post("/mcp", headers=H, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).status_code == 403
+    assert local.post("/mcp", headers=key, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
+    away = TestClient(client.app, base_url="http://localhost:8765", client=("192.168.1.20", 50000))
+    assert away.post("/mcp", headers=key, json=listing).status_code == 403
 
 
 def test_the_bridges_describer_is_iphone_looks_eyes(make_client):
@@ -106,13 +116,19 @@ def test_the_bridges_describer_is_iphone_looks_eyes(make_client):
     assert callable(hands_of(state).ctx.state["iphone_describe"])
 
 
-def test_a_flagged_call_through_the_route_opens_the_care_episode(make_client, tmp_path):
+def test_a_flagged_call_through_the_route_opens_the_iphones_care_hold(make_client, tmp_path):
+    """The host's flag runs iphone.note_flag (an on_flag hook): both iPhone tools then hold for CARE_HOLD."""
     from bridge.hands import iphone
     client = _client(make_client, tmp_path, FakeRunner())
     state = client.app.state.ctx.state
     agent(iphone__now="on")
-    got = client.post("/hands/call", headers=H, json={"name": "iphone_now", "text": "made-up", "flagged": True}).json()
+    got = client.post("/hands/call", headers=H, json={"name": "iphone_now", "text": "made-up", "origin": "typed",
+                                                     "flagged": True}).json()
     assert got["status"] == "refused" and got["text"] is None
-    host = state["hands"].ctx
-    assert host.state["care_flagged_at"] == client.app.state.ctx.now()  # the turn's time, the app's clock
-    assert iphone.in_care(host, host.state["care_flagged_at"] + iphone.CARE_HOLD / 2)
+    host = state["hands"]
+    start = time.monotonic()
+    while "care_flagged_at" not in host.ctx.state and time.monotonic() - start < 600:
+        time.sleep(0.01)  # the hooks run on the host's flag thread; polled, bounded at 600 s (R-97200)
+    at = host.ctx.state["care_flagged_at"]
+    assert iphone.in_care(host.ctx, at + iphone.CARE_HOLD / 2)
+    assert not iphone.in_care(host.ctx, at + iphone.CARE_HOLD)

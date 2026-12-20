@@ -40,3 +40,8 @@ bridge/reminders.py now adds 'in N minutes' as real elapsed time (_utc(now) + ti
 Corrected 2026-12-15 by the self-check (L11012, L11083); it said: "bridge/reminders.py: now + timedelta on a ZoneInfo datetime is wall-clock arithmetic, so 'remind me in 20 minutes' at 01:50 EDT on 2026-11-01 books 02:10 EST (80 real minutes). The iPhone port (HandsReminder) uses real time; the parity vec…"
 
 <!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11012 tool","812182fb:L11083 tool"],"by":["claude-code"]} -->
+
+## F-phone-hands-28900 RouteMirrorTests pins the exact text of PhoneHands' Hands.reply call
+RouteMirrorTests reads AmikaPhone/Services/PhoneHands.swift as text and requires `Hands.reply(to: said, intent: intent` and a call ending `among: among)`. Adding a parameter at the end of Hands.reply's signature fails `theAppTakesTheSameStepsInTheSameOrder()`. Fix: keep the call order in PhoneHands and move the parameter in the signature instead (errands step 2, 7013fca).
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L791 tool","4cb2a130:L802 tool","4cb2a130:L806 agent"],"by":["claude-code"]} -->

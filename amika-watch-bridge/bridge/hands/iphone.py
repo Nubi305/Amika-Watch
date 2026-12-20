@@ -52,10 +52,11 @@ LOCKED = "Your iPhone is locked."
 
 # ---- the care episode ----
 
-def note_flag(ctx: ToolContext, at: datetime) -> None:
-    """A flagged turn: the care episode starts now (or goes on from now). Hands.call and Hands.answer do this for
-    every flagged turn they see."""
-    ctx.state["care_flagged_at"] = at
+def note_flag(ctx: ToolContext, at: Optional[datetime] = None) -> None:
+    """A flagged turn: the care episode starts now (or goes on from now). The host calls it for every flag it takes
+    (Hands.flag's `on_flag` hooks, catalog.build). The host's own episode (CARE_FOR) lets reads run; these two tools
+    hold for CARE_HOLD, which is longer."""
+    ctx.state["care_flagged_at"] = at or ctx.now()
 
 
 def in_care(ctx: ToolContext, now: Optional[datetime] = None) -> bool:

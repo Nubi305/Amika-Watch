@@ -922,7 +922,7 @@ sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 
 
 **Superseded 2026-12-12:** replaced by F-tools-17701 (from branch claude/v15-phone-turn)
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-12","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-12","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"]} -->
 
 ## F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
 A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) with timeout 2400000 was moved to the background at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: bblcmt9xj)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
@@ -1050,7 +1050,7 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in
 
 **Superseded 2026-12-13:** replaced by F-build-2601 (from branch claude/v15-needs-you)
 
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-13","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code","person"]} -->
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-13","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"missed":["2026-12-12 known_failure"],"by":["claude-code","person"]} -->
 
 ## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
 On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
@@ -1100,7 +1100,7 @@ Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in 
 
 **Superseded 2026-12-13:** replaced by F-tools-23602 (from branch claude/v15-crisis-reach)
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## D-1950 Backstop stands down inside a role-play he set up
 Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on when he set it up in his message or in the last few of his earlier messages, and he has not stepped out of it since. While it is on, the every-turn backstop does not remove her in-character "I'm human" line. A sincere ask still gets the honest line.
@@ -1141,7 +1141,7 @@ A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish
 
 **Superseded 2026-12-13:** replaced by F-tools-97205 (from branch claude/v15-phone-amika)
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-13 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
 Decision: the K=10 patch stays local as a patch until the lead's rescore comes back; when rebuilt, merge the lead's ce1639ba first, then rebuild on top of J-1.
@@ -1296,3 +1296,51 @@ Lead's rule, as restated by the assistant at L5538 (2026-12-06): test waits must
 **Retired 2026-12-15:** merged into R-97200
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["169e526f:L5538 agent"],"by":["claude-code"]} -->
+
+## F-general-97201 Contrast failures on named elements vary between runs on the same code
+Voice & Listening in dark: 0, 5, 0 named contrast failures across three runs; download screen at the largest size: 2, 2, 0. Each failure placed was text behind the top bar or the Demo Mode banner when audited, because the audit scrolls the page itself. 'Keep downloaded model files' failed at 21:1 while fully in view and was not explained.
+
+**Superseded 2026-12-18:** replaced by F-general-3200 (from branch claude/v15-swiftui-pro)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-18","evidence":["01e77706:L5838 agent","01e77706:L5922 agent"],"by":["claude-code"]} -->
+
+## D-2900 Mac tool host: every tool through one Hands gate; only voice/typed turns act; MCP calls read-only unless --as-person
+bridge/hands (docs/MAC_HANDS.md): Tool(name, policy=AGENT.md id, schema, kind, confirm) in a Registry; Hands.call gates by AGENT.md (refuse/ask/run), holds send/capture/delete for a yes even when on (messages.send alone may skip it when on, WARN_ON), runs nothing on a flagged turn, and lets only origins voice/typed act or answer a hold; any other origin (message, mail, web, app_intent, listen_ahead, tool, mcp) runs only reads that are on. Stop-recording tools (stops=True) always run. MCP over HTTP (/mcp) is localhost-only and origin mcp; stdio --as-person makes the client's calls typed turns with a confirm tool. 13 new AGENT.md ids (messages.*, mail.read, apps.open, shortcuts.run, files.*, notes.*, capture.*, presence) in agent_policy.py, agent_gate.py, AgentPolicy.swift and soul fixtures. Rejected: per-tool gating (a tool could skip a floor).
+Why: The brief's floors (ask first holds for a plain yes from the person's own turn; read content never starts an action) mus
+
+**Superseded 2026-12-17:** The lead's security review of 95a0501 (6 MUSTs): a yes could run another held call, an MCP client could approve itself, ; replaced by D-2901
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-3000 web-eyes tools live in bridge/eyes/, in mac-hands' Tool shape, not inside bridge/hands/
+web-eyes (claude/v15-web-eyes) builds its eight tools (web.search, web.read, social.trending, social.feed, social.search, social.post, history.recent, news.today) in amika-watch-bridge/bridge/eyes/: tool.Tool (name, description, JSON schema, AGENT.md id, run, writes, preview, keep) and EyesHost (gates, floors, ask-first holds). Served on the Bridge at /eyes/tools, /eyes/call, /eyes/answer and in the closed grammar on /talk and /talk/stream. When mac-hands' host lands, it registers bridge.eyes.catalog.build(parts) beside its own tools; if its Tool dataclass differs, adapt EyesHost to it then. social.post is always ask first whatever AGENT.md says; history.recent defaults to ask first and is never kept in her notes.
+Why: mac-hands had pushed no bridge/hands/__init__.py yet; a separate package avoids a merge conflict on that file, and Tool.
+
+**Superseded 2026-12-17:** Lead's Opus security review of 8f2e60f76: 5 MUSTs (self-approval, yes not tied to preview, args unscreened, no care epis; replaced by D-3002
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2718 Clip frames carry an optional front occluder drawn after the live head
+BodyClip.Frame.front (optional plain PNG, clip canvas size) is drawn last in bodyDrawList, after head parts and face patches, at the frame's rect and opacity; problem() checks the name; keepingClips and ArtPackImport.drawnFiles require it; ClipFrameCache loads it with its frame and counts its bytes; art/bodyrig.py mirrors it.
+Why: Lead's request 2026-12-18: hands at hair/chin must show in front of her face
+
+**Retired 2026-12-19:** Same decision as D-2717; its details were merged into D-2717 (lead's ruling: keep the older id).
+
+<!-- librarian {"since":"2026-12-18","evidence":[],"by":["agent"]} -->
+
+## D-2803 Share to Amika: an App Group inbox, shared text only as untrusted context; intents compose closed forms
+Step 5: the AmikaShare extension (bundle ID <prefix>.amikawatch.share, same App Group) writes a photo, an http(s) link or text into the App Group's ShareInbox folder; the app takes each item once on coming to the front and deletes it. share.receive is on/off only on the phone (ASK_AS_OFF phone: no turn to ask in). A photo goes through Look (paired Mac only). A link or text goes into her context line as UNTRUSTED data for 30 minutes on her own mind's paths only, newest item only, never as turn text, so neither the hands nor SOUL.md see it; her learn call skips such a turn unless a closed 'remember that'. DeleteAll.Store.shareInbox. Rejected: putting shared text into a turn (the hands would read it). Step 6: AmikaIntentKind remember, listAdd, whatsNext; IntentDoor.plan composes 'Remember that X' (refused if Hands.intent takes it), 'Add X to my [L] list' (only if HandsLists.order reads exactly that add) and the fixed calendar read; all go through PhoneIntentDoor.run with source .intent.
+Why: The lead's steps 5 and 6: shared data and a Shortcut's text must never start an action or edit her soul
+
+**Superseded 2026-12-17:** The 'remember that' exception (learnsFrom) that let a shared-data turn teach her memory was removed by the lead's MUST 2
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent","claude-code"]} -->
+
+## F-testing-26800 Source-text tests fail when the PhoneHands source lines they quote change
+Two tests check the text of AmikaPhone/Services/PhoneHands.swift and PhoneHandsAlarmKit.swift: HandsTruthTests.swift thePhoneTakesTheSystemsAnswer and HandsHistoryTests.swift phoneHandsKeepsItByTurnAndDeleteAllEmptiesIt. Any edit to the quoted lines fails them with 'Expectation failed' until the expected text is updated. Seen in the wide Hands filter.
+Tried: a wide Swift filter after round 30 edits. The tool said: 'recorded an issue at HandsTruthTests.swift:44:9: Expectation failed: !((kit → ...'.
+Worked: updating the expected strings in both tests (HandsHistoryTests.swift passed after the update).
+
+**Superseded 2026-12-19:** replaced by F-testing-2800 (from branch claude/v15-hands-more)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-19","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->

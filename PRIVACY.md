@@ -40,8 +40,40 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   pick songs for the Music app's player, and only once iOS allows it. Nothing about your music leaves the iPhone. <!-- AmikaPhone/Services/PhoneMusic.swift; AmikaCore/Sources/AmikaCore/HandsMusic.swift -->
 - **Messages and calls:** when you ask her to text or call someone, she opens the Messages sheet or iOS's call
   prompt, prefilled; you send or confirm, she never does. A name is looked up in your contacts on the iPhone, only
-  once iOS allows it, for that ask alone. <!-- AmikaPhone/Services/PhoneCompose.swift; AmikaCore/Sources/AmikaCore/HandsCompose.swift -->
-- **Not collected:** contacts (read on the iPhone only when you ask her to text or call someone), and anything for analytics. Your calendar is read on the iPhone when you ask her about
+  once iOS allows it, for that ask alone, and only under "Find people in your contacts" in what she may do (ask first
+  until you change it); no number is kept or logged. When more than one contact has that name, she asks which and her
+  line names them: that line stays in the Chat screen's cache on the iPhone (`chat-cache.json`: the newest 50 lines,
+  at most 7 days), like any of her lines, until it ages out or Delete All. With your Mac, a message she sends from it
+  looks the name up in the Mac's Contacts under the same switch (off: never; ask first: only for a call she asks you
+  about before it runs, whose question names who she found). <!-- AmikaPhone/Services/PhoneCompose.swift; AmikaCore/Sources/AmikaCore/HandsCompose.swift; amika-watch-bridge/bridge/hands/imessage.py -->
+- **Shortcuts:** when you ask her to run one of your shortcuts by name, and you say yes (ask first until you change
+  it), she opens it in the Shortcuts app. iOS tells her nothing of what it did, and she reads no list of your
+  shortcuts. <!-- AmikaPhone/Services/PhoneShortcuts.swift; AmikaCore/Sources/AmikaCore/HandsShortcuts.swift -->
+- **Share to Amika:** a photo, link or text you share to her from another app's share sheet waits in the app's
+  own App Group folder on your iPhone until you open Amika, which reads it once and deletes it. A photo goes to your
+  paired Mac as a Look does (no Mac, or Look off: deleted unseen). A link or text stays only in the app's memory for
+  30 minutes, as data she may talk about; it is never filed in her memory (what you say about it is, as your own words), the
+  Mac is told only that you shared something, and she never opens a link. Her reply about it stays in her turn
+  history on the iPhone (her conversation, kept as any of her replies), which Delete All clears. Off in What Amika may do (`share.receive`): deleted unread. Delete All deletes what waits.
+  <!-- AmikaShare/ShareViewController.swift; AmikaPhone/Services/PhoneShare.swift; AmikaCore/Sources/AmikaCore/ShareInbox.swift -->
+- **Place reminders:** when you ask her to remind you as you arrive at or leave a place ("when I get home", "next
+  time I'm at the store"), the iPhone watches a circle of at least 150 m around that place, and only that place,
+  until the reminder rings once. It keeps no location history: only the places you asked about (and home and work,
+  once you set them), with your words for what to remind you of, in a private file on the iPhone that is left out of
+  backups. A named place is looked up with Apple Maps (the words and the area, as a Maps search); nothing else
+  leaves the iPhone. iOS's "Always" location is asked for only when you set a place reminder, once: when you first
+  set one, or, if you gave "While Using", once more as iOS's own upgrade. If Precise Location is off for Amika, iOS
+  is asked to turn it on for now, for this, and she tells you where to keep it on in Settings; the rest of Amika
+  still uses your location rounded to about 1 km. Turning it off in What Amika may do (`places.remind`, ask first
+  until you change it) stops every watch at once and drops the place reminders (home and work stay until you clear
+  them or Delete All); while it is off nothing is watched, no location is asked of iOS, and the app does not open
+  iOS's place monitor at launch. Delete All stops every watch the iPhone keeps for Amika and deletes the file.
+  <!-- AmikaCore/Sources/AmikaCore/PlaceReminders.swift; AmikaCore/Sources/AmikaCore/HandsPlaceRemind.swift -->
+- **Sleep, steps and heart rate:** when you ask her how you slept, your steps or your heart rate, and you say yes (ask
+  first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
+  numbers once. They never leave the iPhone and are not kept in her history or her memory; the line she said stays in
+  the Chat screen's cache on the iPhone (`chat-cache.json`: the newest 50 lines, at most 7 days), like any of her lines. <!-- AmikaPhone/Services/PhoneHealth.swift; AmikaCore/Sources/AmikaCore/HandsHealth.swift -->
+- **Not collected:** contacts (read only when you ask her to text or call someone, as above), and anything for analytics. Your calendar is read on the iPhone when you ask her about
   it, or, with a Mac and Calendar on, its next 1 to 3 events go to the Bridge; Amika never changes it.
   <!-- AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/day_context.py -->
 
@@ -114,12 +146,15 @@ Then the Bridge on that Mac keeps the following. Without a Mac, none of it exist
 | Gmail and Outlook sign-in tokens | `bridge.db`, encrypted with `BRIDGE_TOKEN_KEY` from `.env`. Never on the iPhone or Watch. | Until you disconnect | `python -m bridge.connect disconnect gmail` (Google's token is also revoked) or `outlook`; Delete All | <!-- bridge/tokens.py; bridge/connect.py -->
 | Photos for Look | Memory on the iPhone and the Bridge; the vision model you chose on your PC | Seconds. Wiped after the description. GPS and other metadata are removed first. | Nothing is kept. | <!-- bridge/vision.py; AmikaPhone/Services/PhoneServices.swift -->
 | What she saw (the description) | iPhone memory; sent with your next turns as her context | Until the app closes or the next Look | Nothing is kept on the Bridge. | <!-- AmikaPhone/Models/PhoneModel.swift (lastLook); bridge/openamika.py -->
-| Health: heart rate, steps, workout (Health Context, off by default; the apps do not read or send health yet) | Bridge memory, latest value only; added to her context | Used for 15 minutes; then dropped at the next purge, or at once when you turn Health Context off | Turn Health Context off, or Delete All. Your Health app data stays in Apple Health. | <!-- bridge/health_context.py; bridge/user_settings.py -->
+| Health: heart rate, steps, workout (Health Context, off by default; only the Watch's readings are sent, never the iPhone's) | Bridge memory, latest value only; added to her context | Used for 15 minutes; then dropped at the next purge, or at once when you turn Health Context off | Turn Health Context off, or Delete All. Your Health app data stays in Apple Health. | <!-- bridge/health_context.py; bridge/user_settings.py -->
 | Quick Ideas | `bridge.db`; unsent ones wait on the Watch or iPhone | 30 days on the Bridge | Delete All | <!-- bridge/ideas.py; AmikaWatch/Interaction/QuickIdea.swift -->
 | Feedback; approvals (a reply waiting for your Yes); Amika Lab results (timings and counts) | `bridge.db` | 30 days; 24 hours; 90 days | Delete All | <!-- bridge/feedback.py; bridge/approvals.py; bridge/diagnostics.py -->
 | Persona summary (short excerpts of her persona and the name OpenAmika uses for you) | `bridge.db`; iPhone app storage | Until a newer copy replaces it | Delete All; Delete Lite Data | <!-- bridge/persona_cache.py; AmikaPhone/Models/PhoneModel.swift -->
 | Bridge API key | PC: `.env`. iPhone: Keychain. Never on the Watch. | Until you change it | Put a new `BRIDGE_API_KEY` in `.env`; the old key stops working within seconds. | <!-- bridge/keys.py; AmikaPhone/Services/PhoneServices.swift -->
 | Settings (quiet hours, inbox switches, health opt-in, wake phrase, crisis card switch) | The iPhone sends a copy to `bridge.db` when you change them | Until you change them | Delete All resets the Bridge's copy | <!-- AmikaPhone/Models/PhoneModel.swift (syncBridgeSettings); amika-watch-bridge/bridge/user_settings.py -->
+| What she found on the web (web-eyes: the tool, her line, the links) | `bridge.db` | 7 days | Delete All | <!-- amika-watch-bridge/bridge/eyes/routes.py -->
+| Your sign-ins to the sites you let her read (X, Reddit, YouTube, news) | Her browser's profile on the Mac only: `~/Library/Application Support/Amika/browser` (cookies the sites set when you signed in there). Never in git, logs, CI or backups; your passwords go to the sites, never to Amika. | Until you sign out | `python -m bridge.eyes logout` or `./setup-mac.sh --browser off`. Delete All leaves it (it is your sign-in, not her notes). | <!-- amika-watch-bridge/bridge/eyes/browser.py -->
+| What you have been looking for (history.recent, ask first) | Read from Safari's and Chrome's own history on the Mac into a private temporary copy, deleted at once | One turn: never saved, sent or logged by her | Nothing is kept. Delete All never touches your browsers' own history. | <!-- amika-watch-bridge/bridge/eyes/history.py -->
 | Backups | `~/AmikaBackups` (or `BACKUP_DIR`): copies of `.env` and `bridge.db` | The newest 8 are kept | Delete All deletes them. A backup you wrote elsewhere with `backup.sh <folder>` is not reached: delete it by hand. | <!-- amika-watch-bridge/backup.sh; amika-watch-bridge/bridge/data_lifecycle.py (delete_backups) -->
 
 Time limits are applied by the daily purge (at 03:00 and when the Bridge starts), so a row can outlive its limit by up

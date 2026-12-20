@@ -36,6 +36,7 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
       # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for
       # every scheme (D-271; the release's slices and a simulator slice built from the pin).
       - name: llama.xcframework (cache)
@@ -74,7 +75,7 @@ jobs:
         run: |
           "$OUTSKIRTS" version || true
           include=()
-          for d in AmikaCore/Sources AmikaPhone AmikaWatch Shared AmikaWidgets AmikaComplication AmikaMac AmikaVoiceKit/Sources; do
+          for d in AmikaCore/Sources AmikaPhone AmikaWatch Shared AmikaWidgets AmikaShare AmikaComplication AmikaMac AmikaVoiceKit/Sources; do
             include+=(--report-include "$d/**/*.swift")
           done
           "$OUTSKIRTS" scan --skip-build --index-store-path build/dd/Index.noindex/DataStore \

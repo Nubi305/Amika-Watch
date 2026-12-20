@@ -134,7 +134,62 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
   https://wordnet.princeton.edu/license-and-commercial-use ("WordNet 3.1 Copyright 2011 by Princeton University. All
   rights reserved.", with permission to use, copy, modify and distribute for any purpose, without fee).
 
+## Soul text tables
+
+`AmikaCore/Sources/AmikaCore/Resources/soul_text.json` (in this repository and the apps; read by `soul.py`,
+`Soul.swift` and the Bridge's `agent_gate.py`) is built by `tools/soul_text.py` from:
+
+- Unicode's confusables (UTS #39 data), as pairs in the PyPI package `confusable_homoglyphs` 3.3.1
+  (https://pypi.org/project/confusable-homoglyphs/3.3.1/, MIT License, Copyright (c) 2016-2018 Victor Felder, 2024
+  Elena Grandi). Which Unicode version its data is from was not checked. Unicode data are under the Unicode License
+  (https://www.unicode.org/license.txt); www.unicode.org itself is refused from here, so the licence page was not read.
+- The character classes from the Unicode Character Database as Python 3.13's `unicodedata` holds it (Unicode
+  License, as above).
+- The lemmas of WordNet 3.1 by Princeton University (npm package `wordnet-db` 3.1.14), one word each: the word list
+  ships in the apps. The licence file in that package, as it is:
+
+    WordNet Release 3.0
+
+    This software and database is being provided to you, the LICENSEE, by
+    Princeton University under the following license.  By obtaining, using
+    and/or copying this software and database, you agree that you have
+    read, understood, and will comply with these terms and conditions.:
+
+    Permission to use, copy, modify and distribute this software and
+    database and its documentation for any purpose and without fee or
+    royalty is hereby granted, provided that you agree to comply with
+    the following copyright notice and statements, including the disclaimer,
+    and that the same appear on ALL copies of the software, database and
+    documentation, including modifications that you make for internal
+    use or for distribution.
+
+    WordNet 3.0 Copyright 2006 by Princeton University.  All rights reserved.
+
+    THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+    UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+    IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+    UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+    ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+    OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+    INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+    OTHER RIGHTS.
+
+    The name of Princeton University or Princeton may not be used in
+    advertising or publicity pertaining to distribution of the software
+    and/or database.  Title to copyright in this software, database and
+    any associated documentation shall at all times remain with
+    Princeton University and LICENSEE agrees to preserve same.
+
+- The US Census Bureau 1990 given names, as above (PyPI `names` 0.3.0, public domain data), with the names list above.
+
 ## Not bundled
+
+- SearXNG (https://github.com/searxng/searxng, AGPL-3.0), her optional web search: `setup-mac.sh --web-search on`
+  fetches it at a pinned commit into `~/Library/Application Support/Amika/searxng` and runs it as its own process on
+  127.0.0.1. The Bridge talks to it over HTTP only; no SearXNG code is in this repository or the apps.
+- Playwright for Python (https://github.com/microsoft/playwright-python, Apache-2.0) and the Chromium it downloads,
+  her optional browser on the Mac: `setup-mac.sh --browser on` installs a pinned version into the Bridge's own
+  environment. Not in the apps.
 
 - Live2D Cubism Core and the Cubism Web framework (the optional Live2D view, docs/ALIVE.md) are not in this
   repository or the apps: the Bridge serves the user's own OpenAmika copies at run time, under Live2D's own license.

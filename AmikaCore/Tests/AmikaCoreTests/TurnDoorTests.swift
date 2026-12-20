@@ -134,7 +134,9 @@ struct TurnDoorTests {
         #expect(model.contains("doorMark(relay.id, .kept)"))
         // HandsHistory: the hands get the turn's id, and her history keeps their line (titles quoted) over the spoken one
         #expect(model.contains("screened: verdict, turnId: id)"))
-        #expect(model.contains("amika: PhoneHands.shared.history(turnId: id) ?? line.text"))
+        // the lead's review of hands-more 5-6, MUST 2: a turn with shared data files ShareInbox.filedReply, not her line
+        #expect(model.contains("let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply"))
+        #expect(model.contains("amika: PhoneHands.shared.history(turnId: id) ?? filed"))
     }
 
     // MARK: a late verdict (the lead's rule: at most two tells, the second only after unknown)
@@ -426,7 +428,7 @@ struct TurnDoorTests {
         let her = try PhoneHandsTurnBeginsWiringTests.body(of: "answerOnIPhone", in: model)
         for after in ["plan: await PhonePocket.shared.planNow())", "let words = try? await LiteListener.transcribe(pcm, sampleRate: sampleRate)",
                       "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))",
-                      "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: heard, client: bridge)",
+                      "screened: verdict, turnId: id)", "let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)",
                       "herEnding.kept = await herTurn.heardKept(id, words: watchStop.words)\n        }",
                       "await Self.recordScreenTiming(id, verdicts)  // again",
                       "await herMind.replied("] {

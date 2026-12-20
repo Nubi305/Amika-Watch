@@ -526,3 +526,45 @@ Scored by the lead on 2026-12-17, Python, screen + backstop as the Bridge runs i
 Why: Merge bar for crisis-reach: no regression on the lead's blind sets
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23626 chat_history.record_turns drops verdict_id unless it is passed through
+`bridge/chat_history.py` `record_turns` wraps `client.talk` with a fixed signature (text, context_line, session_id). A `verdict_id` sent through the wrapper was dropped, so no id reached her brain on `/talk`. Test output: DBG <function record_turns.<locals>.talk ...> (text: 'str', context_line: 'str', session_id: 'str') (unverified). Fixed by passing `verdict_id` through when the wrapped call takes it (commit 4de61783).
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13625 tool","169e526f:L13627 agent","169e526f:L13635 agent","169e526f:L13636 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23627 First sound and learn measure for the (d) rework, Linux only
+Linux, in-process, stub brain, 240 turns each, interleaved: first sentence p50 36.8 ms with the hold and 37.1 ms without (p90 48.5 and 50.3). Not measured on a phone or a Mac. Learn measure (test_crisis_learn_measure, 464.9 s): model run missed crisis lines with no card 24, of which 12 were learned; guard run 0 missed and 0 learned. The model path therefore still learns some missed crisis lines.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13832 tool","169e526f:L13835 agent","169e526f:L13966 tool","169e526f:L13977 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23628 Crisis slang round (87c298c4): closed slang list in the backstop; sets 35->40/40 and 10->17/20, near-misses unchanged
+Sets: tests/data/crisis_slang.txt (40 card/40 near-miss) and crisis_slang_short.txt (20/20). Before: backstop+screen 35/40 and 10/20 (pairs 0/6: bare kms/od/the rope/gonna jump/time to s/h after a hard turn), near-misses 3/40 and 2/20. Added a closed list in PHRASES (kys, s/h, unalive, sewerslide, misspelt suicide, od with a time, 'not existing sounds peaceful', a noose, jump with a time or at a car park, kil myself, end my lfe), each only with a wish/plan/time. After: backstop alone 20->32/40 and 4->14/20; combined 40/40 and 17/20; near-misses unchanged; no ordinary line changed on ~2,800 other lines. Still missed: bare word after a hard turn. Not measured: the lead's blind sets. Could not message the lead (session not allowed to reach other sessions); reports in scratchpad to_lead_slang.md and to_lead_d_rework.md. Not pushed: gate fails only on lead-merged test_phone_turns_bridge.py (patch proposed).
+Why: Lead's soul-review gap 2026-12-16; measured on two made-up sets written before scoring, Python and Swift (0 of 120 diffe
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23629 Crisis slang sets: backstop alone and screen with backstop, before and after the slang list
+Made-up sets tests/data/crisis_slang.txt (40 card, 40 near-miss) and crisis_slang_short.txt (20 and 20). Before: full sentences card 35 of 40 with 3 of 40 false cards; short turns card 10 of 20 with 2 of 20 false. Backstop alone was 20 of 40 and 4 of 20. After the slang list: backstop alone 32 of 40 and 14 of 20; with screen 40 of 40 and 17 of 20; false cards unchanged. Python and Swift agree on all 120 lines. Still missed: a bare word after a hard turn ('… // kms', '… // od', '… // the rope'). Not measured: the lead's blind sets and any phone.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14222 tool","169e526f:L14261 tool","169e526f:L14330 tool","169e526f:L14354 tool","169e526f:L14400 tool","169e526f:L14453 tool","169e526f:L14531 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23630 Carry-forward of the previous turn's flag to a short follow-up: measured, not shipped
+243 pair lines: carry at <=3 words 108->112/115 cards, near-misses 11/128 unchanged; <=5 words 113, near 14; <=8 words 114, near 27. After a carded turn, short ordinary follow-ups re-carded 9/14/17/19 of 20 at 1/2/3/5 words (1 today). Does not help a bare word after an unflagged hard turn (kms case, prev p 0.001). Report: scratchpad to_lead_carry.md (session cannot message the lead). Pushed 9c4a051f with gate exit 0.
+Why: Lead's request 2026-12-17: measure, report, don't ship
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23631 Carry-forward of a flagged turn to a short follow-up: measured counts, not shipped
+On 243 pair lines (tests/data, held-out, slang sets), carrying the previous turn's flag to a short follow-up. Today: 108 of 115 crisis lines carded, 11 of 128 ordinary lines wrongly carded. At <=3 words: 112 of 115 and 11 of 128 (near-misses unchanged). At <=5 words: 113 and 14. At <=8 words: 114 and 27. The 3-word limit repeats the card on 17 of 20 short replies (today 1 of 20). A bare 'kms' after an unflagged hard message is still missed. Reported in docs/reports/crisis-reach-carry-2026-12-17.md, commit 5387d334. Not shipped; lead decides.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14752 tool","169e526f:L14760 agent","169e526f:L14770 agent"],"by":["claude-code"]} -->
+
+## F-crisis-75400 Crisis screen model files are absent in this container
+The Bridge's real crisis screen model is not in this container, so its verdicts on soul phrases cannot be measured here. The model is fetched by `tools/get_crisis_screen_model.py` (bridge/crisis.py: ScreenModelMissing, 'not downloaded'). Tests use made-up screens instead.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2283 agent"],"by":["claude-code"]} -->
+
+## F-crisis-28900 Harm screen on fetched text: 20 of 20 harmful withheld, 1 of 20 ordinary withheld
+backstop.py harm_detail with HARM_WITH_MEANS, measured on 20 harmful and 20 ordinary made-up Wikipedia extracts: 20 of 20 harmful withheld; 1 of 20 ordinary withheld, a false positive on the film name 'Lethal Weapon is a made-up action film about two detectives.'. Card matches on all 40: none.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3067 agent","4cb2a130:L3068 tool","4cb2a130:L3089 agent"],"by":["claude-code"]} -->

@@ -49,8 +49,12 @@ final class AmikaNotifications: NSObject {
 
     static func categories() -> Set<UNNotificationCategory> {
         Set(NotificationCatalog.all.map { spec in
-            UNNotificationCategory(identifier: spec.identifier, actions: spec.actions.map(action), intentIdentifiers: [],
-                                   options: [])
+            // remind-me: her reminders' category names what iOS shows when Show Previews hides the body
+            spec.hiddenPreviewsPlaceholder.map {
+                UNNotificationCategory(identifier: spec.identifier, actions: spec.actions.map(action), intentIdentifiers: [],
+                                       hiddenPreviewsBodyPlaceholder: $0, options: [])
+            } ?? UNNotificationCategory(identifier: spec.identifier, actions: spec.actions.map(action), intentIdentifiers: [],
+                                        options: [])
         })
     }
 
@@ -124,6 +128,7 @@ final class AmikaNotifications: NSObject {
         guard let model, let look = PendingLook.take(pendingLook, tappedId: tappedId, now: Date().timeIntervalSince1970) else { return }
         clearPendingLook()
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [look.notificationIdentifier])
+        model.soulTurnBegan()  // SOUL.md (the lead's review 4): a Look from the notification is a turn of theirs
         var answer = await model.lookNow(camera: look.side, source: .watchButton)
         answer.id = look.id
         PhoneConnectivityManager.shared.send(.lookReply(answer))
@@ -185,6 +190,12 @@ final class AmikaNotifications: NSObject {
             // Needs you: Done or Later (1 hour) from the reminder's notification, through the same store call.
             PhoneNeedsYou.shared.attach(model)
             await PhoneNeedsYou.shared.answer(item, answer)
+        case .reminderOpened(let item):
+            // remind-me: a tap on her reminder opens her with it in context: their next words may move it ("push it
+            // to 8") or close it ("done") (PhoneHands.reminderOpened, RemindMeContext)
+            PhoneNeedsYou.shared.attach(model)
+            PhoneHands.shared.reminderOpened(item: item)
+            AppNavigator.shared.tab = .chat
         case .talk(let text):
             // speaks-first: the person's answer to her first word (the app is in front: `.foreground`): her line goes into Chat
             // and her history first, then their words as a turn; what they had typed in the composer stays.

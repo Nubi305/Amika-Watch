@@ -13,6 +13,9 @@ import MapKit
 enum PhonePlaces {
     private static var locator: LocationOnce?
 
+    /// The lead's review, SHOULD 2: an answer or a refusal, and Maps' names marked as fetched.
+    static func result(_ ask: PlaceAsk) async -> HandsErrandResult { HandsPlaces.result(await line(ask)) }
+
     /// Her line for the ask: what Maps found, or one plain sentence on why there is nothing.
     static func line(_ ask: PlaceAsk) async -> String {
         let finder = locator ?? LocationOnce()

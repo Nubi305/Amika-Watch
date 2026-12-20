@@ -27,6 +27,8 @@ public enum SpeaksFirstCheckIn {
     public static let text = "Thinking of you. I'm here whenever you want to talk."
     /// It rings at the person's morning slot at least this long after the flagged turn (else the morning after).
     public static let minimumGap: TimeInterval = 8 * 3600
+    /// A care episode lasts at least this long after its newest flagged turn (SpeaksFirstLedger.careEpisode).
+    public static let episodeMinimum: TimeInterval = 2 * 3600
 }
 
 /// One booked line as the ledger keeps it. `hers` false: the fixed morning line with the time (her line failed the
@@ -48,11 +50,17 @@ public struct SpeaksFirstBooking: Codable, Sendable, Equatable {
     /// calls it off before it rings takes it back (round 3). Optional, so an older ledger still reads.
     public var about: String?
     public var aboutOn: String?
+    /// Review 52 (stale morning facts): a morning line's greeting, before the day's facts (MorningDay.line), and when
+    /// those facts were read (nil: the line says only her greeting). Optional, so an older ledger still reads.
+    public var greeting: String?
+    public var factsAt: Date?
 
     public init(identifier: String, kind: SpeaksFirstKind, fireDate: Date, hers: Bool, threadKey: String? = nil,
-                text: String = "", raw: String = "", filed: Bool = false, about: String? = nil, aboutOn: String? = nil) {
+                text: String = "", raw: String = "", filed: Bool = false, about: String? = nil, aboutOn: String? = nil,
+                greeting: String? = nil, factsAt: Date? = nil) {
         (self.identifier, self.kind, self.fireDate, self.hers, self.threadKey) = (identifier, kind, fireDate, hers, threadKey)
         (self.text, self.raw, self.filed, self.about, self.aboutOn) = (text, raw, filed, about, aboutOn)
+        (self.greeting, self.factsAt) = (greeting, factsAt)
     }
 }
 
@@ -183,6 +191,22 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         return clear <= flagged
     }
 
+    /// The care episode (the lead's re-review of errands MUST 1): from a flagged turn until the episode's fixed check-in
+    /// has been answered, or `SpeaksFirstCheckIn.episodeMinimum` after the newest flag, whichever is later. Unlike the
+    /// care hold, a turn the screen reads clear does not end it ("where's the nearest bridge" reads clear). Her hands
+    /// hold every place and fact lookup through it (HandsVet.episodeHeld); nothing else reads it.
+    /// The check-in, as this episode has it: not booked yet but still due (`checkInDue`), or booked and not rung, keeps
+    /// the episode on; one that rang is answered by any later turn of theirs. With none for the episode (they talked
+    /// since the flag, so none is sent, or her morning lines are off), the 2 hours decide.
+    public func careEpisode(at now: Date) -> Bool {
+        guard let flagged = lastFlaggedAt else { return false }
+        if careHold || now < flagged.addingTimeInterval(SpeaksFirstCheckIn.episodeMinimum) || checkInDue { return true }
+        let checkIns = bookings.filter { $0.kind == .checkIn && $0.fireDate > flagged }
+        if checkIns.contains(where: { $0.fireDate > now }) { return true }
+        guard let rang = checkIns.map(\.fireDate).max() else { return false }
+        return (lastTurnAt ?? flagged) <= rang
+    }
+
     /// Booked and not yet due at `now`: what a cancel removes.
     public func pending(at now: Date) -> [SpeaksFirstBooking] { bookings.filter { $0.fireDate > now } }
 
@@ -228,6 +252,16 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         bookings.removeAll { $0.identifier == booking.identifier || $0.fireDate < now.addingTimeInterval(-8 * 86400) }
         bookings.append(booking)
         if booking.kind == .checkIn { checkInEpisode = episodeStart; count("check_ins") }
+    }
+
+    /// Review 52: the morning line `identifier`, not filed yet, says `text` now, with the day's facts read at `factsAt`
+    /// (nil: her greeting only). False when there is no such line.
+    @discardableResult
+    public mutating func rewrote(_ identifier: String, text: String, factsAt: Date?) -> Bool {
+        guard let i = bookings.firstIndex(where: { $0.identifier == identifier && !$0.filed }) else { return false }
+        bookings[i].text = text
+        bookings[i].factsAt = factsAt
+        return true
     }
 
     /// Lines that have rung by `now` and are not filed yet, oldest first.
@@ -412,7 +446,8 @@ public enum SpeaksFirstAfterFlag: Sendable, Equatable {
 
 public enum SpeaksFirstPlan {
     /// At most this many of her own words a day (the morning counts as one). The hourly clock line is not hers.
-    public static let dailyCap = 2
+    /// Ruling D-66001: the gate's one budget, read here; no count of the plan's own (`decide`'s `spent`).
+    public static var dailyCap: Int { ProactiveGate.dailyBudget }
     /// Each line at most this many characters (the judge's bar).
     public static let maxCharacters = 140
     /// Her morning line rings this long after quiet hours end, so it never lands on the hourly's greeting.
@@ -471,13 +506,23 @@ public enum SpeaksFirstPlan {
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                               thread: SpeaksFirstThread?, macCounts: Bool, eventLines: Bool = eventLinesDefault,
                               afterFlag: SpeaksFirstAfterFlag = .nothing, spaceAsked: Bool = false,
-                              eventDays: [String] = [], asksOn: Bool = SpeaksFirstAskBacks.enabledDefault) -> SpeaksFirstDecision {
+                              eventDays: [String] = [], asksOn: Bool = SpeaksFirstAskBacks.enabledDefault,
+                              howItWent: SpeaksFirstSlot? = nil,
+                              spent: ((Date) -> Int)? = nil) -> SpeaksFirstDecision {
+        // Ruling D-66001: how many of the day's places are taken: the gate's count (`spent`, its ledger: what passed
+        // and was booked, or is being booked), plus what this plan adds or yields here. Without it (older callers),
+        // the lines this ledger has booked.
+        func used(_ plan: SpeaksFirstLedger, _ date: Date) -> Int {
+            guard let spent else { return plan.hersOn(date, calendar: calendar) }
+            return spent(date) + plan.hersOn(date, calendar: calendar) - ledger.hersOn(date, calendar: calendar)
+        }
         if ledger.careHold {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
             case .checkIn:
                 if macCounts { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold; the Mac counts") }
-                guard let slot = checkInSlot(now: now, calendar: calendar, settings: settings, ledger: ledger) else {
+                guard let slot = checkInSlot(now: now, calendar: calendar, settings: settings, ledger: ledger,
+                                             used: { used(ledger, $0) }) else {
                     return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
                 }
                 return SpeaksFirstDecision(cancelPending: true, slots: [slot], reason: "care hold; the check-in")
@@ -506,7 +551,7 @@ public enum SpeaksFirstPlan {
                                            fixed: SpeaksFirstAskBacks.line(ask.thing))
                 asked.append(slot)
                 planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .asked, fireDate: ring, hers: true), now: now)
-                let over = planned.hersOn(ring, calendar: calendar) - dailyCap
+                let over = used(planned, ring) - dailyCap
                 if over > 0 {
                     let mine = planned.pending(at: now).filter {
                         ($0.kind == .morning || $0.kind == .followUp) && calendar.isDate($0.fireDate, inSameDayAs: ring)
@@ -516,16 +561,30 @@ public enum SpeaksFirstPlan {
                 }
             }
         }
+        // remind-me item 4 (HowItWent): one ask about a reminder they set, at most one a day (HowItWent.slot). It is
+        // planned LAST, after her lines and the asked follow-ups (review 52), so it only takes room the day still has:
+        // it never takes the cap slot from her morning line, a follow-up of hers or an asked follow-up.
+        func itWent(_ planned: SpeaksFirstLedger) -> SpeaksFirstSlot? {
+            guard let slot = howItWent, slot.fireDate > now,
+                  !planned.bookings.contains(where: { $0.identifier == slot.identifier }),
+                  used(planned, slot.fireDate) < dailyCap else { return nil }
+            return slot
+        }
         // Closed (F-rules-01): with her event lines off, nothing of hers but the check-in above is booked, and a line
         // an earlier build booked about a thing of theirs is taken back.
         guard eventLines else {
             let stale = ledger.pending(at: now).filter { $0.kind == .morning || $0.kind == .followUp }.map(\.identifier)
+            let ended = Set(stale + yielding)
+            var off = planned
+            off.bookings.removeAll { ended.contains($0.identifier) }
+            let pendingOff = ledger.bookings.filter { $0.fireDate > now && !ended.contains($0.identifier) }.count
+            if pendingOff + asked.count < maxPending, let slot = itWent(off) { asked.append(slot) }
             return SpeaksFirstDecision(cancelPending: false, slots: asked, reason: "event lines off",
                                        cancel: Array(Set(stale + yielding)).sorted(), dropAsks: dropAsks)
         }
         var slots: [SpeaksFirstSlot] = []
         var reasons: [String] = []
-        func room(_ date: Date) -> Bool { planned.hersOn(date, calendar: calendar) < dailyCap }
+        func room(_ date: Date) -> Bool { used(planned, date) < dailyCap }
         func take(_ slot: SpeaksFirstSlot) {
             slots.append(slot)
             planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: true,
@@ -574,7 +633,12 @@ public enum SpeaksFirstPlan {
         let pending = ledger.bookings.filter { $0.fireDate > now }.count - yielding.count
         let room = max(0, maxPending - pending - asked.count)
         if slots.count > room { reasons.append("pending: \(maxPending) at most") }
-        slots = asked + Array(slots.sorted { $0.fireDate < $1.fireDate }.prefix(room))
+        let kept = Array(slots.sorted { $0.fireDate < $1.fireDate }.prefix(room))
+        // The errands ask, last: only where her kept lines leave the day (and the pending list) room.
+        var after = planned
+        let dropped = Set(slots.map(\.identifier)).subtracting(kept.map(\.identifier))
+        after.bookings.removeAll { dropped.contains($0.identifier) }
+        if kept.count < room, let slot = itWent(after) { slots = asked + kept + [slot] } else { slots = asked + kept }
         return SpeaksFirstDecision(cancelPending: false, slots: slots, reason: reasons.joined(separator: "; "),
                                    cancel: yielding, dropAsks: dropAsks)
     }
@@ -582,12 +646,13 @@ public enum SpeaksFirstPlan {
     /// The check-in for this episode (crisis-reach's rule 3): her morning slot, never in quiet hours, at least
     /// `SpeaksFirstCheckIn.minimumGap` after the flagged turn; nil when the episode had one, the person talked since,
     /// her morning lines are off or the slot is past the horizon (tried again later).
-    static func checkInSlot(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger) -> SpeaksFirstSlot? {
+    static func checkInSlot(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
+                            used: ((Date) -> Int)? = nil) -> SpeaksFirstSlot? {
         guard settings.momentMorning, ledger.checkInDue, let flagged = ledger.lastFlaggedAt else { return nil }
         let from = max(now, flagged.addingTimeInterval(SpeaksFirstCheckIn.minimumGap - 1))
         guard let date = nextMorning(after: from, calendar: calendar, settings: settings),
               date.timeIntervalSince(now) <= horizon + SpeaksFirstCheckIn.minimumGap,
-              ledger.hersOn(date, calendar: calendar) < dailyCap else { return nil }
+              (used?(date) ?? ledger.hersOn(date, calendar: calendar)) < dailyCap else { return nil }
         return SpeaksFirstSlot(kind: .checkIn, fireDate: date, identifier: identifier(.checkIn, on: date, calendar: calendar), thread: nil)
     }
 
@@ -1145,6 +1210,32 @@ public final class SpeaksFirstBook: @unchecked Sendable {
 
     public var ledger: SpeaksFirstLedger { lock.withLock { readLocked() } }
 
+    /// The care episode as each turn found it when it began (the lead's re-review of 5cc53ee): newest last, the newest
+    /// few only, in memory (a turn does not outlive the app).
+    private var episodeAtStart: [(turnId: String, on: Bool)] = []
+    public static let startsKept = 64
+
+    /// Turn `turnId` begins, before its screen tells the door anything: the episode as it stands now is kept for it.
+    /// A second call for the same turn keeps the first.
+    public func turnBegins(_ turnId: String, at now: Date) {
+        lock.withLock {
+            guard !episodeAtStart.contains(where: { $0.turnId == turnId }) else { return }
+            episodeAtStart.append((turnId, readLocked().careEpisode(at: now)))
+            if episodeAtStart.count > Self.startsKept { episodeAtStart.removeFirst(episodeAtStart.count - Self.startsKept) }
+        }
+    }
+
+    /// The episode a turn's lookups are held by: on if it was on when the turn began or is on now. The turn's own
+    /// verdict (a clear typed turn lifts the hold and cancels the pending check-in) never ends the episode for that
+    /// turn; only a later turn finds it ended. No turn id, or a turn not begun here: the episode as it is now.
+    public func careEpisode(turn turnId: String?, at now: Date) -> Bool {
+        lock.withLock {
+            let live = readLocked().careEpisode(at: now)
+            guard let turnId, let start = episodeAtStart.last(where: { $0.turnId == turnId }) else { return live }
+            return start.on || live
+        }
+    }
+
     private func readLocked() -> SpeaksFirstLedger {
         defaults.data(forKey: Self.ledgerKey).flatMap { try? JSONDecoder().decode(SpeaksFirstLedger.self, from: $0) } ?? SpeaksFirstLedger()
     }
@@ -1159,10 +1250,17 @@ public final class SpeaksFirstBook: @unchecked Sendable {
         }
     }
 
+    private var flaggedListeners: [@Sendable () -> Void] = []
+
+    /// Called on every flagged reading, from whatever path told it (the door, a Mac-answered turn, a backup flag): a
+    /// care episode starts or goes on. The iPhone's hands drop every reply held for their yes (AgentHeld.forget).
+    public func onFlagged(_ listener: @escaping @Sendable () -> Void) { lock.withLock { flaggedListeners.append(listener) } }
+
     /// A turn of the person's ended. A flag cancels every pending line of hers at once.
     public func turnEnded(_ reading: SpeaksFirstReading, at date: Date, counted: Bool = true, asksSpace: Bool? = nil) {
         update { $0.turnEnded(reading, at: date, counted: counted, asksSpace: asksSpace) }
         if reading == .flagged {
+            for listener in lock.withLock({ flaggedListeners }) { listener() }
             cancelPending(now: date)
         } else if asksSpace == true {
             cancelPending(now: date)  // they asked for space: nothing of hers is left to ring (there is no check-in here)

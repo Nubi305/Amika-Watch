@@ -9,8 +9,13 @@ import AmikaCore
 struct StreamingTextView<Below: View>: View {
     let text: StreamingText
     var minHeight: Double = 0
+    /// With her voice off, VoiceOver hears her words once they are whole (swiftui-pro round 2): nothing else says so.
+    var announcesWhenFinal = false
     @ViewBuilder var below: () -> Below
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Her words grow with the person's text size like every other Watch text (swiftui-pro round 1; was a fixed 15 pt).
+    /// `minHeight` stays three lines of the base size: larger text scrolls with the Crown in the same room.
+    @ScaledMetric(relativeTo: .body) private var fontSize = CGFloat(WatchTalkLayout.streamFontSize)
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     var body: some View {
@@ -25,7 +30,7 @@ struct StreamingTextView<Below: View>: View {
                     let lit = StreamingText.cursorVisible(elapsed: context.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)
                     let cursor = Text(text.isFinal ? "" : StreamingText.cursor).foregroundStyle(lit ? Color.primary : Color.clear)
                     Text("\(text.text)\(cursor)")
-                        .font(.system(size: WatchTalkLayout.streamFontSize, design: .rounded))
+                        .font(.system(size: fontSize, design: .rounded))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                         // One element the size of the text's area (at least three lines), for VoiceOver and the UI test.
@@ -47,6 +52,9 @@ struct StreamingTextView<Below: View>: View {
         .frame(minHeight: minHeight)
         .defaultScrollAnchor(.bottom)
         .focusable()  // the Crown scrolls this text
+        .onChange(of: text.isFinal) { _, whole in
+            if whole, announcesWhenFinal { Announce.queued("Amika: \(text.text)") }
+        }
     }
 }
 

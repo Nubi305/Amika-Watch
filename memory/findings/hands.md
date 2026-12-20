@@ -80,7 +80,7 @@ HandsCalendar.line reads event titles aloud word for word. In the ctx-h4 held-ou
 ## F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
 `AmikaCore/Tests/AmikaPhoneTurnTests/RouteMirrorTests.swift` checks the exact text `if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }` in PhoneHands.line. Changing that line fails `theAppTakesTheSameStepsInTheSameOrder` (suite RouteMirrorTests). `actTriesEach` in HandsRound30bTests fails if act's body contains a return. Change a pinned line only together with its test; a round 2b hook on that line failed the Linux gate.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1510 tool","1417de36:L1514 agent","1417de36:L1519 tool","1417de36:L1531 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1510 tool","1417de36:L1514 agent","1417de36:L1519 tool","1417de36:L1531 tool"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## F-hands-26800 Fresh blind set on 8eb0ee3 (round 3): 5 of 30 talk lines read as reminders
 Five of 30 talk lines were read as reminder requests, all with no time: 'Remind me to never trust him again', 'Remind me about the good times, tell me a story', 'Remind me tomorrow why I married him', 'Please remind me to breathe when it gets like this', 'Remind me to be kind to myself'. Requests missed: 2 of 20 (spelled-out hours such as 'nine' were not times; 'I need a reminder' was not an order).
@@ -111,3 +111,33 @@ Before the round 39 fix, the round 38 ask-back reader (bridge/reminders.py and H
 Blind round 22 on 6597610f: 20-a, 20-b and 20-c fixed (0 of 5, 0 of 12, 0 of 1; talk 0 of 30). A fresh attack of 130 tries that should cancel nothing lost a booking in 24. 22-a (9): names match by substring both ways (HandsTimer.swift:267), so a name they did not list that contains a listed name cancels the listed one 6 of 7. Led to D-434.
 
 <!-- librarian {"since":"2026-12-06","updated":"2026-12-15","evidence":["ca86516d:L42620 agent"],"by":["claude-code"]} -->
+
+## F-hands-2900 Bandit flags try/except in the Delete All hook loop; hook failures are now recorded
+bandit -q -r bridge main.py -b bandit-baseline.json flagged bridge/hands/__init__.py:520 as B110 try_except_pass, then B112 try_except_continue after the first fix. Fixed by collecting failed hook names and reporting them, not by continue or pass. bandit then exits 0.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L806 tool","610063b1:L816 tool","610063b1:L820 agent","610063b1:L826 tool"],"by":["claude-code"]} -->
+
+## F-hands-2901 A new test file run against an older commit fails at collection on new names
+Running tests/test_hands_review.py in a worktree of 95a0501 gave `ERROR tests/test_hands_review.py` because `from bridge.hands import CARE_FOR` did not exist there. To test behaviour, a shim (getattr with a 60-minute default) was put only in the worktree copy, not the branch. The worktree was removed afterwards.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L764 tool","610063b1:L770 agent","610063b1:L775 tool","610063b1:L781 agent"],"by":["claude-code"]} -->
+
+## F-hands-2902 Second mac-hands review tests: 18 of 20 fail on 8f7334b
+tests/test_hands_review2.py was checked before the fix: run against the old commit 8f7334b in a temporary worktree, 18 failed and 2 passed. The MUST failures show the real bug, e.g. `KeyError: 'crisis_flag_hooks'` and Regex pattern did not match. Expected regex: 'someone other' (unverified). Both MUST 2 mail tests show the old ask line naming no recipient.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1229 tool","610063b1:L1235 tool","610063b1:L1238 agent"],"by":["claude-code"]} -->
+
+## F-hands-3000 mac-hands' tool host names must have no dots; web-eyes registers through bridge/eyes/hands_tools.py
+mac-hands' host (bridge/hands/__init__.py: Tool, Registry, Hands; MCP server in bridge/hands/mcp.py, merged at 09b39bc) takes MCP names with no dots. web-eyes' tools are registered there as web_search, social_post and so on, with their AGENT.md ids as `policy`, by bridge/eyes/hands_tools.py register(registry, parts). Tests: tests/test_eyes.py (hands host section).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L661 agent","f1e513cd:L740 agent","f1e513cd:L749 agent","f1e513cd:L753 tool"],"by":["claude-code"]} -->
+
+## F-hands-3001 Mac-hands refuses held calls from turns with no id for 120 s after a non-person call
+A turn with no id is refused for 120 s after a call that did not come from the person: 'I only do that when you ask me yourself.' (NOT_FROM_THEM, bridge/hands/__init__.py). Web-eyes' tests give person turns an id (id='t2') to pass it.
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1666 tool","f1e513cd:L1674 tool","f1e513cd:L1689 agent"],"by":["claude-code"]} -->
+
+## F-hands-2800 Bridge /hands/call without session and origin is refused, not errored
+A test that posted {"name": "messages_send", "arguments": {...}} with no session or origin got status 'refused' with text '...me yourself.' instead of 'error' with the contacts-off line: `assert ('refused', '...me yourself.') == ('error', "I ...in Settings.")`. Fix: send "session": "s1", "origin": "voice" and a "text" such as "text Robin hi".
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L3814 agent","5a4b1d65:L3816 tool","5a4b1d65:L3832 agent","5a4b1d65:L3834 tool"],"by":["claude-code"]} -->

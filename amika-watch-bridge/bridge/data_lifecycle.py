@@ -167,7 +167,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                                                error="confirmation_required").model_dump(), status_code=400)
         failed: list[str] = []
         agent_gate.forget_held(ctx.state)  # a reminder held for "ask first" is not booked by a yes after Delete All
-        hands_routes.forget(ctx.state)  # the Mac tool host: held calls dropped, a recording stopped, presence gone
+        # The Mac tool host: held calls dropped, a recording stopped, captures deleted, presence gone.
+        failed += [f"hands_{kind}" for kind in hands_routes.forget(ctx.state)]
         counts = ctx.storage.wipe_all(on_error=lambda store, exc: failed.append(store))
         try:
             counts["backups"] = await asyncio.to_thread(delete_backups, settings.backup_dir)

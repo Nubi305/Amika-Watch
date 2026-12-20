@@ -161,7 +161,7 @@ final class PhoneHerMind {
         self.store = store
         // What waited for her learn call before a suspension or a relaunch is in her memory folder (item 15).
         let learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store,
-                                   file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: true)
+                                   file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: Self.learnsHisWords)
         self.learner = learner
         // The "She learned" card in Chat (MemoryViews.swift): what a turn kept, after its learn call.
         Task { await learner.setOnKept { card in Task { @MainActor in MemoryLearnedCards.shared.add(card) } } }
@@ -233,6 +233,18 @@ final class PhoneHerMind {
         await learner?.heardCut(turnId, kept: kept)
     }
 
+    /// Share to Amika: the turn carries shared data in her context; only their own words are learned. Awaited before
+    /// the turn runs: its exchange is marked withheld (BrainLearner.withhold), and the step its keep runs in the keep's
+    /// own callback is returned (BrainLearner.withheldAtKeep: owed no more once kept, so an app kill queues nothing).
+    func withhold(_ turnId: String) async -> @Sendable (String) -> Void {
+        guard let learner, let store else { return { _ in } }
+        await learner.withhold(turnId)
+        return { turn in BrainLearner.withheldAtKeep(turn, store: store, learnsHisWords: Self.learnsHisWords) }
+    }
+
+    /// The app's keep does not run learn_from (MemoryStoreBrainMemory `learnsAtKeep` false): the learner learns his words.
+    nonisolated static let learnsHisWords = true
+
     /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
     /// (the model) stays loaded. Its weights hold nothing of his, but its state does: her persona carries his name and
     /// city, and the KV cache her last prompt. That goes with PhoneMindFiles.deleteAll, which PhoneModel's Delete All
@@ -280,6 +292,7 @@ final class PhoneHerMind {
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
+    func withhold(_ turnId: String) async -> @Sendable (String) -> Void { { _ in } }
     /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
     func memory() -> MemoryStore? {
         if store == nil, !lettingGo {

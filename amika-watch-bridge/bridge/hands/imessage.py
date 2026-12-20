@@ -21,14 +21,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable, Mapping, Optional
 
-from . import PermissionMissing, Result, Tool, ToolContext, ToolError, schema
+from . import PermissionMissing, Result, Tool, ToolContext, ToolError, osascript, schema
 
 APPLE_EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
 MAX_N = 50
 
 SEND_SCRIPT = """on run argv
-  set theHandle to item 1 of argv
-  set theText to item 2 of argv
+  set theHandle to arg(argv, 1)
+  set theText to arg(argv, 2)
   tell application "Messages"
     try
       set theService to 1st account whose service type = iMessage
@@ -130,8 +130,12 @@ def same_handle(a: str, b: str) -> bool:
     if "@" in a or "@" in b:
         return a.strip().lower() == b.strip().lower()
     da, db = digits(a), digits(b)
-    n = min(len(da), len(db), 10)  # a country code or trunk 0 on one side only
-    return n >= 7 and da[-n:] == db[-n:]
+    if not da or not db:
+        return False
+    if da == db:
+        return True
+    # a country code or trunk 0 on one side only: the last ten digits, and only full national numbers
+    return min(len(da), len(db)) >= 10 and da[-10:] == db[-10:]
 
 
 def load_people(ctx: ToolContext) -> list[Person]:
@@ -162,12 +166,46 @@ def load_people(ctx: ToolContext) -> list[Person]:
     return people
 
 
+# contacts.read (AGENT.md "Find people in your contacts"), enforced here too (the review of hands-more 007cc07,
+# MUST 2): off, no name is looked up; ask first, only inside a call she asks about before it acts (a send's ask
+# names who she found; a read held for their yes runs after it). A number or an address needs no lookup.
+CONTACTS_OFF = ("I can't look people up in your contacts: that's switched off in what I may do. Say their number, "
+                "or turn it on in Settings.")
+CONTACTS_ASK = ("I ask before I look in your contacts. Say their number, or set finding people in your contacts to on "
+                "in Settings.")
+
+
+def contacts_gate(ctx: ToolContext) -> str:
+    """How contacts.read stands for this call: "run", "ask" (looked up only when the call is asked about) or
+    "refuse". Outside a host (no gate: a tool called on its own), "run"."""
+    if ctx.gate is None:
+        return "run"
+    g = ctx.gate("contacts.read")
+    if g == "ask":
+        return "run" if ctx.asked else "ask"
+    return g if g == "run" else "refuse"
+
+
+def given_as_is(who: str) -> bool:
+    """A phone number or an address said out loud: no contact lookup needed."""
+    who = who.strip()
+    return "@" in who or len(digits(who)) >= 7 and not re.search(r"[A-Za-z]", who)
+
+
+def looks_up(args: Mapping) -> Optional[str]:
+    """messages_with's other door: contacts.read for a name (Tool.also_uses), none for a number or an address."""
+    return None if given_as_is(args.get("contact", "")) else "contacts.read"
+
+
 def find_person(ctx: ToolContext, who: str) -> Person:
     """A named contact, or a phone number or address given as it is. Several people of that name: ToolError asking
     which (she never guesses who gets a message)."""
     who = who.strip()
-    if "@" in who or len(digits(who)) >= 7 and not re.search(r"[A-Za-z]", who):
+    if given_as_is(who):
         return Person(who, (who,))
+    g = contacts_gate(ctx)
+    if g != "run":
+        raise ToolError(CONTACTS_ASK if g == "ask" else CONTACTS_OFF)
     want = who.lower()
     people = load_people(ctx)
     exact = [p for p in people if p.name.lower() == want]
@@ -204,18 +242,47 @@ def recent(args: Mapping, ctx: ToolContext) -> Result:
                group by c.ROWID order by max(m.date) desc limit ?""", (_n(args, 5),)).fetchall()
     finally:
         con.close()
-    people = load_people(ctx)
+    named = contacts_gate(ctx) == "run"
+    people = load_people(ctx) if named else []  # no contacts.read: no names
     chats = []
     for _, ident, display, last, _count, unread in rows:
         at = apple_time(last)
-        chats.append({"with": display or name_for(ident, people), "last": at.isoformat() if at else None,
-                      "unread": int(unread or 0)})
+        name = display or name_for(ident, people)
+        known = bool(display) or name != ident
+        chats.append({"with": name if known else unnamed(ident, named), "named": known,
+                      "last": at.isoformat() if at else None, "unread": int(unread or 0)})
     if not chats:
         return Result("There are no conversations in Messages on this Mac.", {"chats": []})
     unread = sum(c["unread"] for c in chats)
-    names = ", ".join(c["with"] for c in chats)
-    line = f"Your latest conversations: {names}." + (f" {unread} unread." if unread else "")
-    return Result(line, {"chats": chats}, untrusted=True)
+    return Result(recent_line(chats, named) + (f" {unread} unread." if unread else ""), {"chats": chats},
+                  untrusted=True)
+
+
+# The lead's review of abc6bcb1, SHOULD 2: a phone number or an address is never read aloud. A conversation with
+# someone not in their contacts (or with contacts.read not on) is said as that, and counted.
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+
+
+def unnamed(handle: str, named: bool) -> str:
+    """What she calls a conversation she can't name, never its number or address."""
+    if not named:
+        return "someone I can't name without your contacts"
+    return "an address not in your contacts" if "@" in handle else "a number not in your contacts"
+
+
+def recent_line(chats: list[dict], named: bool) -> str:
+    names = [c["with"] for c in chats if c["named"]]
+    others = len(chats) - len(names)
+    if others:
+        count = NUMBER_WORDS[others] if others < len(NUMBER_WORDS) else str(others)
+        if not named:
+            names.append(f"{count} I can't name without your contacts")
+        elif others == 1:
+            names.append(next(c["with"] for c in chats if not c["named"]))
+        else:
+            names.append(f"{count} from people you haven't saved")
+    said = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    return f"Your latest conversations: {said}."
 
 
 def with_contact(args: Mapping, ctx: ToolContext) -> Result:
@@ -249,19 +316,32 @@ def with_contact(args: Mapping, ctx: ToolContext) -> Result:
                   untrusted=True)
 
 
-def send(args: Mapping, ctx: ToolContext) -> Result:
+def unusual(handle: str) -> bool:
+    """An address that could pass for another: anything outside plain ASCII letters, digits and address marks."""
+    return not re.fullmatch(r"[A-Za-z0-9@._+\-() ]+", handle)
+
+
+def prepare_send(args: dict, ctx: ToolContext) -> dict:
+    """The contact resolved before the yes: the ask names them and their address, and the send uses exactly that."""
     person = find_person(ctx, args["to"])
-    handle = person.handles[0]
-    ran = ctx.run(["/usr/bin/osascript", "-e", SEND_SCRIPT, handle, args["text"]], timeout=30)
+    return {**args, "name": person.name, "handle": person.handles[0]}
+
+
+def send(args: Mapping, ctx: ToolContext) -> Result:
+    if "handle" not in args:  # only ever run after prepare_send, which put the address the person said yes to
+        raise ToolError("I didn't send it: I hadn't checked who it goes to.")
+    name = args.get("name") or args["handle"]
+    ran = osascript(ctx, SEND_SCRIPT, args["handle"], args["text"], timeout=30)
     if ran.ok and "sent" in ran.out:
-        return Result(f"Messages sent it to {person.name}.", {"to": person.name})
-    if "-1743" in ran.err or "not allowed" in ran.err.lower():
-        raise PermissionMissing("automation")
-    raise ToolError(f"Messages didn't send it to {person.name}; nothing went out.")
+        return Result(f"Messages sent it to {name}.", {"to": name})
+    raise ToolError(f"Messages didn't send it to {name}; nothing went out.")
 
 
 def ask_send(args: Mapping) -> str:
-    return f"Send {args['to']}: \u201c{args['text']}\u201d? Say yes and I will."
+    name, handle = args.get("name", args["to"]), args.get("handle", args["to"])
+    to = name if name == handle else f"{name} ({handle})"
+    warn = " That address has unusual characters in it; check it's really them." if unusual(handle) else ""
+    return f"Send {to}: \u201c{args['text']}\u201d?{warn} Say yes and I will."
 
 
 N = {"type": "integer", "minimum": 1, "maximum": MAX_N}
@@ -271,10 +351,14 @@ TOOLS = (
     Tool("messages_with", "messages.read", "The last messages with a contact, read from Messages on the Mac.",
          with_contact, schema({"contact": {"type": "string", "minLength": 1, "maxLength": 120}, "n": N}, ["contact"]),
          title="Read your messages with someone", permission="full_disk_access",
-         ask_line=lambda a: f"Read your messages with {a['contact']}? Say yes and I will."),
+         ask_line=lambda a: f"Read your messages with {a['contact']}? Say yes and I will.",
+         # the lead's review of abc6bcb1, SHOULD 1: messages.read on, contacts.read ask first: held, asked, not refused
+         also_uses=looks_up,
+         also_ask_line=lambda a: f"Want me to look {a['contact']} up in your contacts and read your messages with "
+                                 "them? Say yes and I will."),
     Tool("messages_send", "messages.send", "Send a message to a contact through Messages on the Mac.", send,
          schema({"to": {"type": "string", "minLength": 1, "maxLength": 120},
                  "text": {"type": "string", "minLength": 1, "maxLength": 2000}}, ["to", "text"]),
-         kind="send", confirm=True, on_skips_confirm=True, ask_line=ask_send, title="Send a message",
+         kind="send", confirm=True, ask_line=ask_send, prepare=prepare_send, title="Send a message",
          permission="automation"),
 )

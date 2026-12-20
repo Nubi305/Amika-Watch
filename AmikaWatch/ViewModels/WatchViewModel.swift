@@ -103,7 +103,12 @@ final class WatchViewModel {
     private var replyText = ""
     /// Crisis care (D-31, docs/CRISIS.md): the card for her last reply, if the Bridge's guard flagged the turn.
     /// In memory only: never saved, gone at the next turn or relaunch.
-    private(set) var lastCare: CareNotice?
+    private(set) var lastCare: CareNotice? {
+        // A new flagged reply gets a new key, so VoiceOver announces its card once, wherever it shows (CrisisAnnouncer).
+        didSet { if lastCare != nil, lastCare != oldValue { crisisCardKey = UUID().uuidString } }
+    }
+    /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
+    @ObservationIgnored private(set) var crisisCardKey: String?
     private var replyFallback = false
     /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
     private var replySpokenOnPhone = false
@@ -172,6 +177,7 @@ final class WatchViewModel {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        ticker?.tolerance = 0.05  // 10% (swiftui-pro round 2): the system may batch this wake with others
         wireAlwaysListening()
         WatchResilience.shared.attach(self)  // resilience: network, retry queue, crash marker (SPEC_STATUS 2.9)
         startScreens()  // watch-screens: last Look, volume, storage check
@@ -456,7 +462,11 @@ final class WatchViewModel {
     private func event(_ e: TalkEvent) {
         let before = talk.state
         defer { afterTalkEvent(e, before: before) }
-        let mustStopRecorder = talk.handle(e, now: Date().timeIntervalSince1970)
+        // On a copy, written back only on a change (swiftui-pro round 1): an @Observable write re-renders every view that
+        // reads `talk` even when the value is equal, and the 0.5 s tick comes here twice a second (AmikaCore QuietTickTests).
+        var next = talk
+        let mustStopRecorder = next.handle(e, now: Date().timeIntervalSince1970)
+        if next != talk { talk = next }
         // Whenever handle() says so (review r3 B2): the 15 s cap sends the rest; Stop and the iPhone's talk_timeout
         // while still listening only stop the mic, or its tap keeps streaming and the next Talk installs a second one.
         switch talk.recorderStop(mustStop: mustStopRecorder) {
@@ -1215,8 +1225,11 @@ extension WatchViewModel {
     }
 
     private func screensTick() {
-        replay.expire(now: now)
-        replies.tick(now: now)
+        // Copies, written back only on a change: the observed values otherwise re-render their readers on every tick.
+        var nextReplay = replay
+        if nextReplay.expire(now: now) { replay = nextReplay }
+        var nextReplies = replies
+        if nextReplies.tick(now: now) { replies = nextReplies }
         if let asked = digestAskedAt, digest == nil, !digestTimedOut, now - asked >= ErrorMatrix.spinnerTimeout {
             digestTimedOut = true
         }
@@ -1525,6 +1538,7 @@ extension WatchViewModel {
     func setMicLevel(_ level: Double) {
         guard case .listening = talk.state else { micLevel = 0; return }
         micLevel = level
+        AliveCue.hear(level: level)   // her face nods after their pauses and readies to answer (MOTION_SPEC)
     }
 
     /// Spec 16.4: a call, Siri or a timer pauses her speech ("Paused", resume after the call); while listening it ends

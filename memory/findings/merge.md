@@ -204,3 +204,18 @@ After merging claude/v15-own-voice into the lead, `node .context-librarian/cli.m
 Merging a branch whose memory/ notes lack an entry made `node .context-librarian/cli.mjs sync` import the absence as a hand deletion: F-ci-12 was retired by a merge twice. Taking one side of a conflicted memory/findings/apps.md dropped that branch's six new entries (F-apps-05, 06, 09 to 12), though memory/.records.jsonl held them; they were restored by hand, then sync. Parallel branches also allocated the same new ids (D-083 to D-087, D-097 to D-101, F-build-19 to 21, F-ci-20), renumbered on merge (D-103 to D-107, F-build-26 to 28, F-ci-25). Check ids and missing entries after each notes merge.
 
 <!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15838 tool","ca86516d:L15842 agent","ca86516d:L16292 agent","ca86516d:L16265 tool"],"by":["claude-code"]} -->
+
+## F-merge-2900 claude/v15-mac-hands and the lead diverge on batch43
+Finding: claude/v15-mac-hands carries batch43 (soul 91a5eb32 with review fixes 1-3, errands 4e5d5f1d steps 1-7) but the lead branch claude/epic-brown-wgr4lg at 6ebcc1d does not. Merging the lead into mac-hands gave 7 conflicted files (brain.py, conftest.py, bridge app.py, crisis.py, openamika_live.py, docs/CRISIS.md, docs/compile/REQUEST.md; 21 unmerged entries). Resolved keeping both sides; git merge-base was c539989983b8dcbb5602f9e4a4d35ebc234dc1f6. Gate exit 0 after resolution (74accd6).
+
+<!-- librarian {"since":"2026-12-18","evidence":["610063b1:L1693 tool","610063b1:L1699 tool","610063b1:L1711 tool","610063b1:L1839 tool","610063b1:L1847 tool"],"by":["claude-code"]} -->
+
+## F-merge-3000 Merging origin/claude/v15-mac-hands into a branch that added tool lists conflicts in six files
+Merging `origin/claude/v15-mac-hands` into `claude/v15-web-eyes` conflicted in AmikaCore/Sources/AmikaCore/AgentPolicy.swift, AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/agent_cases.json, amika-brain/amika_brain/agent_policy.py, amika-brain/tests/test_soul.py, amika-watch-bridge/bridge/agent_gate.py and amika-watch-bridge/tests/test_agent_gate.py. Both sides' tool entries were kept (web-eyes and mac-hands); the fixture was regenerated with `../tools/soul_fixtures.py` run from amika-watch-bridge. The conflict is in the tool lists, not the logic, so check the defaults after the merge (mac-hands tools ask first).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L872 tool","f1e513cd:L876 tool","f1e513cd:L884 tool","f1e513cd:L939 agent","f1e513cd:L945 tool","f1e513cd:L1337 tool"],"by":["claude-code"]} -->
+
+## F-merge-2800 Merging batch48 into hands-more: seven conflicts, union resolution
+Merging the lead (batch48, then e53dd4cf) into claude/v15-hands-more conflicted in AgentPolicy.swift, agent_cases.json, RouteMirrorTests.swift, PhoneHands.swift, agent_policy.py, test_soul.py and agent_gate.py. Resolved as a union of both sides' rows: Mac enforced list is the lead's plus contacts.read; the phone's list is ours. A Python replace missed the last DEFAULTS row (news.today) in agent_gate.py; check the DEFAULTS by grep after resolving.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4048 tool","5a4b1d65:L4155 tool","5a4b1d65:L4168 agent","5a4b1d65:L4179 agent","5a4b1d65:L4180 agent"],"by":["claude-code"]} -->

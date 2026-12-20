@@ -2,6 +2,7 @@
 chat.db and Contacts database, stubbed osascript / mdfind / shortcuts / screencapture / ffmpeg / ioreg."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -24,7 +25,16 @@ def home(tmp_path):
 
 
 def ctx_for(home: Path, runner=None, **state) -> ToolContext:
-    return ToolContext(run=runner or FakeRunner(), now=lambda: T0, home=home, state=dict(state))
+    state.setdefault("memo_settle_s", 0)
+    return ToolContext(run=runner or FakeRunner(), now=lambda: T0, home=home, state=dict(state),
+                       turn=Turn(session="phone", origin="voice", at=T0))
+
+
+def osa_values(argv):
+    """The values after osascript's script, each behind its fixed mark."""
+    assert argv[:2] == ["/usr/bin/osascript", "-e"]
+    assert all(v.startswith("x") for v in argv[3:])
+    return [v[1:] for v in argv[3:]]
 
 
 def voice(text="", **kw):
@@ -71,8 +81,13 @@ def test_each_ask_first_tool_holds_by_default(tool, home, tmp_path):
     args = {k: ("x" if v.get("type") == "string" else 1) for k, v in reg_tool.input_schema["properties"].items()
             if k in reg_tool.input_schema.get("required", [])}
     out = hands.call(tool, args, voice())
-    assert out.status == "held" and out.text.endswith("Say yes and I will.")
-    assert runner.calls == []
+    if reg_tool.prepare is None:
+        assert out.status == "held" and out.text.endswith("Say yes and I will.")
+        assert runner.calls == []
+    else:  # the target is looked up first (a read); nothing is sent, opened or run
+        assert out.status in ("held", "error")
+        assert not [c for c, _ in runner.calls if c[:2] == ["/usr/bin/shortcuts", "run"] or c[0] == "/usr/bin/open"
+                    or (c[0] == "/usr/bin/osascript" and "send" in c[2])]
 
 
 def test_mcp_listing_of_the_mac_tools_by_default(tmp_path, home):
@@ -95,16 +110,16 @@ def test_web_eyes_tools_join_the_same_host(tmp_path, home):
 @pytest.fixture
 def messages_home(home):
     db = make_chat_db(home / "chat.db", [
-        {"handle": "+15550100", "messages": [
+        {"handle": "+15555550100", "messages": [
             (T0 - timedelta(hours=3), False, "are we still on for the made-up picnic", False, True),
             (T0 - timedelta(hours=2), True, "yes, noon", True, True),
             (T0 - timedelta(hours=1), False, "great \U0001F600 see you", True, False)]},
         {"handle": "robin@example.com", "display": None, "messages": [
             (T0 - timedelta(days=1), False, "x" * 300, True, True)]},
     ])
-    contacts = make_contacts_db(home / "ab.abcddb", [("Sam", "Example", ["(555) 0100"], []),
+    contacts = make_contacts_db(home / "ab.abcddb", [("Sam", "Example", ["(555) 555-0100"], []),
                                                      ("Robin", "Test", [], ["robin@example.com"]),
-                                                     ("Sam", "Other", ["+1 555 0199"], [])])
+                                                     ("Sam", "Other", ["+1 555 555 0199"], [])])
     return home, db, contacts
 
 
@@ -124,6 +139,34 @@ def test_messages_recent(messages_home):
     assert [c["with"] for c in got.data["chats"]] == ["Sam Example", "Robin Test"]
     assert got.data["chats"][0]["unread"] == 1
     assert "1 unread" in got.text
+
+
+def test_recent_never_reads_a_number_or_address_aloud(home):
+    """The lead's review of abc6bcb1, SHOULD 2: someone not in their contacts is said as that, and counted."""
+    db = make_chat_db(home / "chat.db", [
+        {"handle": "+15555550100", "messages": [(T0 - timedelta(hours=1), False, "made-up hi", False, True)]},
+        {"handle": "+15555550142", "messages": [(T0 - timedelta(hours=2), False, "made-up hello", False, True)]},
+        {"handle": "+15555550177", "messages": [(T0 - timedelta(hours=3), False, "made-up hey", False, True)]},
+        {"handle": "stranger@example.com", "messages": [(T0 - timedelta(hours=4), False, "made-up note", False, True)]},
+    ])
+    contacts = make_contacts_db(home / "ab.abcddb", [("Sam", "Example", ["(555) 555-0100"], [])])
+    got = imessage.recent({"n": 5}, ctx_for(home, chat_db=db, contacts_dbs=[contacts]))
+    assert got.text == "Your latest conversations: Sam Example and three from people you haven't saved."
+    said = json.dumps(got.data) + got.text
+    assert "555" not in said and "stranger@" not in said
+    assert [c["with"] for c in got.data["chats"]] == ["Sam Example", "a number not in your contacts",
+                                                      "a number not in your contacts", "an address not in your contacts"]
+    one = make_chat_db(home / "one.db", [
+        {"handle": "+15555550100", "messages": [(T0 - timedelta(hours=1), False, "made-up hi", False, True)]},
+        {"handle": "+15555550142", "messages": [(T0 - timedelta(hours=2), False, "made-up hello", False, True)]}])
+    got = imessage.recent({}, ctx_for(home, chat_db=one, contacts_dbs=[contacts]))
+    assert got.text == "Your latest conversations: Sam Example and a number not in your contacts."
+    # contacts.read not on: no names, and still no numbers
+    ctx = ctx_for(home, chat_db=one, contacts_dbs=[contacts])
+    ctx.gate = lambda policy: "ask"
+    got = imessage.recent({}, ctx)
+    assert got.text == "Your latest conversations: two I can't name without your contacts."
+    assert "555" not in json.dumps(got.data)
 
 
 def test_messages_with_a_contact_reads_text_and_attributed_body(messages_home):
@@ -174,22 +217,22 @@ def test_messages_send_passes_text_as_an_argument_and_says_what_happened(message
     runner = FakeRunner().on("osascript", Ran(0, "sent\n"))
     ctx = ctx_for(home, runner, contacts_dbs=[contacts])
     text = 'quote " and end tell -- do shell script "rm"'
-    got = imessage.send({"to": "Robin", "text": text}, ctx)
+    got = imessage.send(imessage.prepare_send({"to": "Robin", "text": text}, ctx), ctx)
     assert got.text == "Messages sent it to Robin Test."
     argv, _ = runner.calls[0]
-    assert argv[:2] == ["/usr/bin/osascript", "-e"] and argv[2] == imessage.SEND_SCRIPT
-    assert argv[3:] == ["robin@example.com", text]
+    assert argv[2].startswith(imessage.SEND_SCRIPT)
+    assert osa_values(argv) == ["robin@example.com", text]
 
 
 def test_messages_send_failure_claims_nothing(messages_home):
     home, db, contacts = messages_home
     ctx = ctx_for(home, FakeRunner().on("osascript", Ran(1, "", "execution error")), contacts_dbs=[contacts])
     with pytest.raises(ToolError, match="nothing went out"):
-        imessage.send({"to": "Robin", "text": "hi"}, ctx)
+        imessage.send(imessage.prepare_send({"to": "Robin", "text": "hi"}, ctx), ctx)
     ctx = ctx_for(home, FakeRunner().on("osascript", Ran(1, "", "Not authorized to send Apple events (-1743)")),
                   contacts_dbs=[contacts])
     with pytest.raises(PermissionMissing):
-        imessage.send({"to": "Robin", "text": "hi"}, ctx)
+        imessage.send(imessage.prepare_send({"to": "Robin", "text": "hi"}, ctx), ctx)
 
 
 def test_messages_send_end_to_end_needs_their_yes(messages_home, tmp_path):
@@ -198,31 +241,141 @@ def test_messages_send_end_to_end_needs_their_yes(messages_home, tmp_path):
     hands = build({"agent_home": tmp_path}, ctx_for(home, runner, contacts_dbs=[contacts]))
     out = hands.call("messages_send", {"to": "Robin", "text": "on my way"}, voice("text Robin on my way"))
     assert out.status == "held" and "on my way" in out.text and runner.calls == []
+    assert out.text.startswith("Send Robin Test (robin@example.com):")  # the resolved contact, not the raw name
     # a message's words can't say yes for them
-    assert hands.answer(voice("yes", origin="message")) is None and runner.calls == []
-    assert hands.answer(voice("yes")).text == "Messages sent it to Robin Test."
+    assert hands.answer(voice("yes", origin="message"), out.data["hold"]) is None and runner.calls == []
+    assert hands.answer(voice("yes"), out.data["hold"]).text == "Messages sent it to Robin Test."
     assert len(runner.calls) == 1
 
 
-def test_messages_send_on_sends_without_asking(messages_home, tmp_path):
+def test_messages_send_on_still_asks_per_message(messages_home, tmp_path):
     home, db, contacts = messages_home
     (tmp_path / "AGENT.md").write_text("messages.send: on\n", encoding="utf-8")
     runner = FakeRunner().on("osascript", Ran(0, "sent"))
     hands = build({"agent_home": tmp_path}, ctx_for(home, runner, contacts_dbs=[contacts]))
-    assert hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice()).status == "done"
+    assert hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice()).status == "held"
+    assert runner.calls == []
 
 
 def test_read_messages_are_untrusted_and_start_nothing(messages_home, tmp_path):
     """A message that says 'send ...' is data: the read returns it marked untrusted, and a call made on a turn that
     came from it runs no action."""
     home, db, contacts = messages_home
-    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: on\n", encoding="utf-8")
     runner = FakeRunner().on("osascript", Ran(0, "sent"))
     hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
     read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
     assert read.status == "done" and read.untrusted
     out = hands.call("messages_send", {"to": "Sam Other", "text": "x"}, voice("x" * 10, origin="message"))
     assert out.status == "refused" and runner.calls == []
+
+
+# The review of hands-more 007cc07, MUST 2: the Mac's contact lookup is gated by contacts.read too.
+
+def test_contacts_off_looks_no_name_up(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: off\n", encoding="utf-8")
+    runner = FakeRunner().on("osascript", Ran(0, "sent"))
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "error" and read.text == imessage.CONTACTS_OFF
+    send = hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice())
+    assert send.status == "error" and send.text == imessage.CONTACTS_OFF and runner.calls == []
+    # a number said out loud needs no contacts: the send is asked about as before
+    held = hands.call("messages_send", {"to": "+1 555 0100 123", "text": "hi"}, voice())
+    assert held.status == "held" and runner.calls == []
+
+
+def test_contacts_ask_first_holds_a_read_by_name_and_asks(messages_home, tmp_path):
+    """The lead's review of abc6bcb1, SHOULD 1: messages.read on, contacts.read ask first. A read by a name is held and
+    asked about ("Want me to look Robin up in your contacts?"), not refused; their yes looks up and reads."""
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")  # contacts.read: ask first (default)
+    runner = FakeRunner().on("osascript", Ran(0, "sent"))
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "held" and read.text.startswith("Want me to look Robin up in your contacts and read")
+    got = hands.answer(voice("yes"), read.data["hold"])
+    assert got.status == "done" and got.data["with"] == "Robin Test"
+    # a send is always asked about: the ask names who she found, and nothing goes until their yes (a new host: the
+    # read above was untrusted content, after which this session's calls act on nothing)
+    hands = build({"agent_home": tmp_path}, ctx_for(home, runner, chat_db=db, contacts_dbs=[contacts]))
+    out = hands.call("messages_send", {"to": "Robin", "text": "hi"}, voice())
+    assert out.status == "held" and "Robin Test" in out.text and runner.calls == []
+    assert hands.answer(voice("yes"), out.data["hold"]).text == "Messages sent it to Robin Test."
+
+
+def _held_read(messages_home, tmp_path, agent_md="messages.read: on\n"):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text(agent_md, encoding="utf-8")
+    hands = build({"agent_home": tmp_path}, ctx_for(home, FakeRunner(), chat_db=db, contacts_dbs=[contacts]))
+    read = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert read.status == "held"
+    return hands, read.data["hold"]
+
+
+def test_contacts_ask_first_no_or_no_answer_looks_nothing_up(messages_home, tmp_path, monkeypatch):
+    looked: list[int] = []
+    real = imessage.load_people
+    monkeypatch.setattr(imessage, "load_people", lambda ctx: looked.append(1) or real(ctx))
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("no"), hold).status == "dropped" and looked == []
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("tell me a joke"), hold) is None and looked == []  # anything else: dropped, silently
+    assert hands.answer(voice("yes"), hold) is None and looked == []  # the hold is gone
+
+
+def test_contacts_ask_first_follows_the_held_yes_rules(messages_home, tmp_path, monkeypatch):
+    looked: list[int] = []
+    real = imessage.load_people
+    monkeypatch.setattr(imessage, "load_people", lambda ctx: looked.append(1) or real(ctx))
+    # a flagged turn: nothing runs, and care starts
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("yes", flagged=True), hold).status == "refused" and looked == []
+    # another turn's words (a message) can't say yes; the hold stays for theirs
+    hands, hold = _held_read(messages_home, tmp_path)
+    assert hands.answer(voice("yes", origin="message"), hold) is None and looked == []
+    # a late yes
+    hands, hold = _held_read(messages_home, tmp_path)
+    late = Turn(session="phone", text="yes", origin="voice", at=T0 + agent_gate.ASK_TTL + timedelta(seconds=1))
+    assert hands.answer(late, hold) is None and looked == []
+    # Delete All
+    hands, hold = _held_read(messages_home, tmp_path)
+    hands.forget()
+    assert hands.answer(voice("yes"), hold) is None and looked == []
+    # contacts.read set to off while it waited: their yes looks nothing up
+    hands, hold = _held_read(messages_home, tmp_path)
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: off\n", encoding="utf-8")
+    agent_gate_stamp(tmp_path)
+    got = hands.answer(voice("yes"), hold)
+    assert got.text == imessage.CONTACTS_OFF and looked == []
+
+
+def agent_gate_stamp(home: Path) -> None:
+    import os
+    path = home / "AGENT.md"
+    stamp = path.stat().st_mtime + 1  # a new modification time: read again within the same second too
+    os.utime(path, (stamp, stamp))
+
+
+def test_contacts_on_reads_by_name_at_once_and_a_number_never_asks(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: on\ncontacts.read: on\n", encoding="utf-8")
+    hands = build({"agent_home": tmp_path}, ctx_for(home, FakeRunner(), chat_db=db, contacts_dbs=[contacts]))
+    assert hands.call("messages_with", {"contact": "Robin"}, voice()).status == "done"
+    (tmp_path / "AGENT.md").write_text("messages.read: on\n", encoding="utf-8")
+    agent_gate_stamp(tmp_path)
+    got = hands.call("messages_with", {"contact": "robin@example.com"}, voice())
+    assert got.status == "done"  # an address needs no lookup: contacts.read is not asked
+
+
+def test_contacts_ask_first_read_held_for_yes_looks_up_after_it(messages_home, tmp_path):
+    home, db, contacts = messages_home
+    (tmp_path / "AGENT.md").write_text("messages.read: ask first\n", encoding="utf-8")
+    hands = build({"agent_home": tmp_path}, ctx_for(home, FakeRunner(), chat_db=db, contacts_dbs=[contacts]))
+    out = hands.call("messages_with", {"contact": "Robin"}, voice("read Robin's messages"))
+    assert out.status == "held" and out.text.startswith("Want me to look Robin up in your contacts and read")  # one question
+    assert hands.answer(voice("yes"), out.data["hold"]).status == "done"
 
 
 # ---- Mail ----
@@ -250,7 +403,7 @@ def test_mail_latest_passes_filters_as_arguments(home):
         "unread": True, "preview": "Hello there friend"}
     assert "Pat Example: Made-up invoice" in got.text
     argv, _ = runner.calls[0]
-    assert argv[3:] == ["pat", "", "3", "0"]
+    assert osa_values(argv) == ["pat", "", "3", "0"]
 
 
 def test_mail_today_summary(home):
@@ -265,34 +418,46 @@ def test_mail_today_summary(home):
 def test_mail_draft_opens_and_send_says_what_mail_reported(home):
     runner = FakeRunner().on("osascript", Ran(0, "drafted"))
     got = mailapp.draft({"message_id": 41, "text": "Thanks!"}, ctx_for(home, runner))
-    assert "haven't sent" in got.text and runner.calls[0][0][3:] == ["41", "Thanks!", "0"]
+    assert "haven't sent" in got.text
+    assert osa_values(runner.calls[0][0]) == ["41", "Thanks!", "0", ""]
+    ready = {"message_id": 41, "text": "x", "recipients": ["pat@example.com"], "subject": "s"}
     with pytest.raises(ToolError, match="nothing went out"):
-        mailapp.send({"message_id": 41, "text": "x"}, ctx_for(home, FakeRunner().on("osascript", Ran(0, "drafted"))))
-    assert mailapp.send({"message_id": 41, "text": "x"},
-                        ctx_for(home, FakeRunner().on("osascript", Ran(0, "sent")))).text == "Mail sent your reply."
+        mailapp.send(ready, ctx_for(home, FakeRunner().on("osascript", Ran(0, "drafted"))))
+    assert mailapp.send(ready, ctx_for(home, FakeRunner().on("osascript", Ran(0, "sent")))).text == \
+        "Mail sent your reply to pat@example.com."
+    with pytest.raises(ToolError, match="hadn't checked"):
+        mailapp.send({"message_id": 41, "text": "x"}, ctx_for(home, FakeRunner().on("osascript", Ran(0, "sent"))))
 
 
 def test_mail_send_confirms_even_with_mail_send_on(home, tmp_path):
-    runner = FakeRunner().on("osascript", Ran(0, "sent"))
+    runner = FakeRunner().on("osascript", lambda argv: Ran(0, "Pat <pat@example.com>\x1fMade-up plans\x1fpat@example.com\x1e")
+                             if "sender of m" in argv[2] else Ran(0, "sent"))
     hands = build({"agent_home": tmp_path}, ctx_for(home, runner))
     assert agent_gate.DEFAULTS["mail.send"] == agent_gate.ON
     out = hands.call("mail_send", {"message_id": 1, "text": "ok"}, voice())
-    assert out.status == "held" and runner.calls == []
-    assert hands.answer(voice("no")).status == "dropped" and runner.calls == []
+    assert out.status == "held" and len(runner.calls) == 1  # who it goes to, read off the reply Mail built
+    assert out.text == "Send pat@example.com this reply about \u201cMade-up plans\u201d: \u201cok\u201d? Say yes and I will."
+    assert hands.answer(voice("no"), out.data["hold"]).status == "dropped" and len(runner.calls) == 1
 
 
 # ---- apps, Shortcuts, files, Notes ----
 
-def test_open_app(home):
-    runner = FakeRunner().on("/usr/bin/open -a Safari", Ran(0))
-    assert macapps.open_app({"name": "Safari"}, ctx_for(home, runner)).text == "Safari is open."
-    with pytest.raises(ToolError):
-        macapps.open_app({"name": "Nope"}, ctx_for(home, FakeRunner().on("open", Ran(1, "", "Unable to find"))))
+def test_open_app(home, tmp_path):
+    apps = tmp_path / "Applications"
+    (apps / "Safari.app").mkdir(parents=True)
+    runner = FakeRunner().on("/usr/bin/open", Ran(0))
+    ctx = ctx_for(home, runner, app_dirs=[apps])
+    args = macapps.prepare_app({"name": "safari"}, ctx)
+    assert args["path"] == str(apps / "Safari.app")
+    assert macapps.open_app(args, ctx).text == "Safari is open."
+    assert runner.calls[-1][0] == ["/usr/bin/open", str(apps / "Safari.app")]
+    with pytest.raises(ToolError, match="couldn't find"):
+        macapps.prepare_app({"name": "Nope"}, ctx)
 
 
 def test_shortcut_only_one_they_have(home):
     runner = FakeRunner().on("shortcuts list", Ran(0, "Morning Lights\nLog Water\n")).on("shortcuts run", Ran(0, ""))
-    got = macapps.run_shortcut({"name": "log water"}, ctx_for(home, runner))
+    got = macapps.run_shortcut({"name": "log water"}, ctx_for(home, runner))  # "on": looked up as it runs
     assert got.text == "Log Water ran." and runner.calls[-1][0] == ["/usr/bin/shortcuts", "run", "Log Water"]
     with pytest.raises(ToolError, match="don't have a shortcut"):
         macapps.run_shortcut({"name": "Erase Disk"}, ctx_for(home, runner))
@@ -328,7 +493,7 @@ def test_files_search_and_open_only_what_was_found(home):
     assert len(got.data["files"]) == 3  # Library and hidden folders left out
     assert macapps.open_file({"path": str(docs / "Made-up Budget.pdf"), "reveal": True}, ctx).text.startswith("It's showing")
     assert runner.calls[-1][0] == ["/usr/bin/open", "-R", str(docs / "Made-up Budget.pdf")]
-    with pytest.raises(ToolError, match="runs a program"):
+    with pytest.raises(ToolError, match="could run a program"):
         macapps.open_file({"path": str(docs / "budget.command")}, ctx)
     with pytest.raises(ToolError, match="only open a file I found"):
         macapps.open_file({"path": "/etc/passwd"}, ctx)
@@ -338,7 +503,7 @@ def test_notes_read_and_add(home):
     runner = FakeRunner().on("osascript", Ran(0, "Made-up list\x1fmilk\neggs\x1eOther list\x1f\x1e"))
     got = macapps.read_notes({"title": "list"}, ctx_for(home, runner))
     assert got.data["notes"][0] == {"title": "Made-up list", "text": "milk\neggs"} and got.untrusted
-    assert runner.calls[0][0][3:] == ["list"]
+    assert osa_values(runner.calls[0][0]) == ["list"]
     runner = FakeRunner().on("osascript", Ran(0, "made"))
     assert macapps.add_note({"title": "Ideas", "body": "b"}, ctx_for(home, runner)).text == "Notes has a new note, Ideas."
     with pytest.raises(PermissionMissing):
@@ -358,7 +523,8 @@ def test_photo_saved_where_they_can_see_it(home):
     runner = FakeRunner().on("ffmpeg", _writes())
     got = capture.photo({}, ctx_for(home, runner, ffmpeg="/fake/ffmpeg"))
     path = Path(got.data["path"])
-    assert path.exists() and path.parent == home / "Documents" / "Amika" / "Captures" and got.data["look"]
+    assert path.exists() and path.parent == home / "Library" / "Application Support" / "Amika" / "Captures"
+    assert got.data["look"]
     assert runner.calls[0][0][:2] == ["/fake/ffmpeg", "-hide_banner"] and "-frames:v" in runner.calls[0][0]
 
 
@@ -373,7 +539,8 @@ def test_photo_not_taken_claims_nothing(home):
 
 def test_screen_capture(home):
     got = capture.screen({}, ctx_for(home, FakeRunner().on("screencapture", _writes())))
-    assert Path(got.data["path"]).exists() and got.untrusted and got.data["describe"]
+    assert got.untrusted and got.data["describe"] and got.data["png_base64"]
+    assert list(capture.captures(ctx_for(home)).iterdir()) == []  # taken only to be described: not kept
     with pytest.raises(PermissionMissing) as e:
         capture.screen({}, ctx_for(home, FakeRunner().on("screencapture", Ran(1, "", "could not create image"))))
     assert e.value.permission == "screen_recording"
@@ -402,8 +569,8 @@ def test_stop_always_runs_and_delete_all_stops_a_memo(home, tmp_path):
     ctx = ctx_for(home, ffmpeg="/fake/ffmpeg")
     ctx.spawn = lambda argv: procs.append(FakeProcess(Path(argv[-1]))) or procs[-1]
     hands = build({"agent_home": tmp_path}, ctx)
-    assert hands.call("voice_memo_start", {}, voice()).status == "held"
-    assert hands.answer(voice("yes")).text.startswith("Recording now")
+    out = hands.call("voice_memo_start", {}, voice())
+    assert hands.answer(voice("yes"), out.data["hold"]).text.startswith("Recording now. It stops by itself after 30")
     (tmp_path / "AGENT.md").write_text("capture.audio: off\n", encoding="utf-8")
     import os
     os.utime(tmp_path / "AGENT.md", (1, 1))

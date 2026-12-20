@@ -192,7 +192,7 @@ gh api repos/nubi305/amika-watch/actions/artifacts/<id>/zip > a.zip (unverified)
 ## F-tools-47 A foreground wait longer than 600 s is moved to the background
 A Bash call with until grep -qE "^exit [0-9]+" ...; do sleep 15; done (unverified) and a timeout of 1500000 ms did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bgfd6c0ov)." Use a Monitor or a background run and wait for the notice.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L1855 agent","f42112dc:L1856 tool"],"missed":["2026-12-17 known_failure","2026-12-13 known_failure","2026-12-12 known_failure","2026-12-12 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-48 A foreground wait killed with exit 137 when the container restarted; a background wait survived
 A foreground Bash `until` loop waiting for an intel-mac run (timeout 600000 ms) returned `Bash error: Exit code 137` (L2094). The container restarted (L2117). The run had kept going, and a background `until` wait (run_in_background, timeout 7200000 ms) read its result when it completed. Cause of the 137 not stated. For waits of several minutes, use a background wait and read its output file.
@@ -207,7 +207,7 @@ SendMessage({"to":"@parent",...}) failed with: `to must be a bare teammate name 
 ## F-tools-50 A foreground until-loop wait with a 600000 ms timeout is moved to the background
 Bash until grep -q "^exit" <task output file>; do sleep 15; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: bdezaveb3)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2178 agent","f42112dc:L2179 tool"],"missed":["2026-12-18 known_failure","2026-12-18 known_failure","2026-12-12 known_failure","2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-51 GitHub API for ggml-org/llama.cpp is refused; git and public downloads work
 `gh api repos/ggml-org/llama.cpp/releases/latest` returned `GitHub access to this repository is not enabled for this session` (HTTP 403). Tags can still be read with `git ls-remote --tags https://github.com/ggml-org/llama.cpp`, the release zip downloads with curl (HTTP 200), and git clone --depth 1 --branch b13004 (unverified) works. ollama.com and registry.ollama.ai returned 000 (unreachable); huggingface.co returned 200.
@@ -232,7 +232,7 @@ Decoding the Ollama token file with awk to strip the log's prefix, then `base64 
 ## F-tools-55 A swift test --filter "Pocket" in AmikaCore/ returned /bin/bash: line 1: swift: command not found
 A `swift test --filter "Pocket"` in AmikaCore/ returned `/bin/bash: line 1: swift: command not found`. Use `export PATH=/opt/swift/usr/bin:$PATH` first, as the existing note says.
 
-<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1055 agent","58cc6f4e:L1056 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-56 Foreground until-loop with a 600000 ms timeout is moved to the background again
 A foreground until grep -q "rc=" <task output file>; do sleep 30; done; cat <file> (unverified) with timeout 600000 was moved to the background each time (IDs by3vbjvyw, baruwko95, bh54chvhc). The tool said: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait, as F-tools-50 says.
@@ -446,7 +446,7 @@ node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown
 ## F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
 Bash until-loops that wait for a check file with timeout 590000 or 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-17700 and F-tools-50 say.
 
-<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"missed":["2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-97202 context-librarian stopped saving notes over its weekly budget
 context-librarian has not saved notes since 09:48 UTC because it is over its weekly cost budget. Running `context-librarian doctor` shows why. Until it is resolved, notes can only be committed by hand (memory/ files).
@@ -688,7 +688,7 @@ python3 -m pytest testkit/evals/tests/test_brains.py (unverified) fails at colle
 ## F-tools-2202 A foreground until-wait past 600 s is moved to the background (again)
 A foreground until grep -q "^rc=" ...; do sleep 10; done (unverified) with timeout 600000 was moved to the background: "Command did not complete within its 600s timeout and was moved to the background". Use run_in_background for the wait and read its output file, as F-tools-50 says.
 
-<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2661 agent","e16b16d4:L2662 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2661 agent","e16b16d4:L2662 tool"],"missed":["2026-12-18 known_failure","2026-12-17 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-2203 Saving a decision note through mcp__context-librarian__save_note can be refused by the auto-mode check
 A call to mcp__context-librarian__save_note (kind decision, the lead's ruling on the held-out file) was refused with: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The agent did not retry by another route; it reported the ruling in its reply and told the user the note could be saved if the save_note permission is allowed.
@@ -829,7 +829,7 @@ Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `s
 Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
 Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),…
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"missed":["2026-12-15 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-26805 memory/REPORT.md add/add merge conflict on the lead's merge
 Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`. Resolved by taking the lead's copy (git checkout --theirs), since the notes tool regenerates REPORT.md. Merge commit 89c0c0ad.
@@ -884,4 +884,99 @@ Tried: `swift test --filter "Alive body"` (the suite's display name with a space
 ## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
 Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
 
-<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"missed":["2026-12-18 known_failure","2026-12-18 known_failure","2026-12-17 known_failure","2026-12-17 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-23605 git rev-parse on two origin refs failed with exit 128 after a fetch
+Tried: `git fetch -q origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` then `git rev-parse --short origin/claude/v15-crisis-reach origin/claude/epic-brown-wgr4lg`. Error: `fatal: Needed a single revision` (Bash exit code 128). Worked: `git ls-remote origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` returned both heads.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13136 tool","169e526f:L13141 agent","169e526f:L13142 tool"],"by":["claude-code"]} -->
+
+## F-tools-23606 send_message to the lead is refused from a cloud session
+Tried: mcp__claude-code-remote__send_message to session @parent with the crisis-reach report. Error: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had one of its owner's computers attached is allowed only for a session that may reach its owner's other sessions. Nothing was sent. Worked instead: wrote the report to /tmp/claude-0/s/578307323653/scratchpad/to_lead_carry.md and asked the user to forward it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14690 tool","169e526f:L14695 agent","169e526f:L14702 agent"],"by":["claude-code"]} -->
+
+## F-tools-2702 Art Python tests run with the bridge venv
+Run the art renderer tests with `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider art/test_bodyrig.py` from the repo root (result: 15 passed in 2.55s).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1800 tool","f14b39fe:L1794 agent"],"by":["claude-code"]} -->
+
+## F-tools-2703 A merge of the lead branch is refused while memory/.records.jsonl has local changes
+Tried: `git merge --no-edit origin/claude/epic-brown-wgr4lg` on the worker branch. Error: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting. Merge with strategy ort failed." Worked: commit the memory/ folder first (git add memory && git commit -m "Notes: alive-body [skip ci]" (unverified)), then run the merge; it completed cleanly.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3210 tool","f14b39fe:L3215 agent","f14b39fe:L3216 tool"],"by":["claude-code"]} -->
+
+## F-tools-3200 A foreground Bash call over 600 s is moved to the background
+A Bash call that runs past 600 s is moved to the background and keeps running (`b0k0csczj`, output under the session's tasks folder). It reports: 'the maximum for a foreground command'. Do not start a second copy while it runs; read its output file.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L822 tool"],"by":["claude-code"]} -->
+
+## F-tools-3201 update_note takes only id, title and body
+Calling update_note with a `reason` key was refused: Input validation error: Unrecognized key: "reason". Only id, title and body are accepted. The update result for F-general-97201 also reported the id F-general-3200 (changed true, version 1), so check the entry after an update.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2032 agent","4d16afd1:L2048 tool","4d16afd1:L2057 tool"],"by":["claude-code"]} -->
+
+## F-tools-28900 handoff refuses a branch that is checked out in this session
+Tried: `node .context-librarian/cli.mjs handoff claude/v15-errands --task docs/briefs/errands.md` from the checkout of claude/v15-errands. Output: "`claude/v15-errands` is the branch checked out here: a handoff is for the branch another session will work on. Make the worker's branch, then hand that one over." Worked: read docs/briefs/errands.md directly with cat.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L31 agent","4cb2a130:L32 tool","4cb2a130:L45 agent"],"by":["claude-code"]} -->
+
+## F-tools-28901 A cloud session's send to the lead is refused
+Tried: mcp__claude-code-remote__send_message to the lead session from a cloud session. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions". Nothing was sent. A send to the soul worker's session was delivered. Worked: nothing automatic; the plan text was written for the user to paste from a trusted device.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L92 agent","4cb2a130:L93 tool","4cb2a130:L94 agent","4cb2a130:L96 tool","4cb2a130:L109 agent","4cb2a130:L362 agent"],"by":["claude-code"]} -->
+
+## F-tools-2900 Bridge tests need the bridge venv; system python3 lacks fastapi
+Running `python -m pytest` from amika-watch-bridge/ with the system interpreter fails at conftest import: ImportError while loading conftest ... ModuleNotFoundError: No module named 'fastapi' (unverified). Use amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider ... (unverified), which ran 129 passed on the hands suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1143 tool","610063b1:L1151 agent"],"by":["claude-code"]} -->
+
+## F-tools-2901 Messages from a worker session to the lead's session are refused from a cloud session
+send_message to the lead's session failed first with a pending approval that was closed: "an approval request was still unanswered when the message that follows arrived and was closed", then with "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... Nothing was sent." The owner can send it from the Claude app on a trusted device. Use WrapUp to hand the report to the user and put the report text in the final message.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1375 tool","610063b1:L1628 tool","610063b1:L1632 agent"],"by":["claude-code"]} -->
+
+## F-tools-75400 handoff refuses a branch checked out in the worker's own folder
+Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/briefs/soul.md` from the soul worker's checkout printed: "`claude/v15-soul` is the branch checked out here: a handoff is for the branch another session will work on. Make the worker's branch, then hand that one over." Worked instead: read docs/briefs/soul.md and run `brief --topic` by hand.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L32 tool","7cf8833f:L39 agent"],"by":["claude-code"]} -->
+
+## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
+mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-3000 Cloud session cannot send messages to the lead's session
+A send_message from the web-eyes cloud session to the lead's session is refused: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions, and this one may not." Nothing is sent. The owner must send it from the Claude app on a trusted device. Seen twice (L1455 and L1864).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1455 tool","f1e513cd:L1864 tool"],"by":["claude-code"]} -->
+
+## F-tools-3001 Background Bash tasks are stopped after 30 minutes
+A background Bash task is stopped after 30 minutes by default: "If it is still running after 30m in the background, it will be stopped". The first full gate run was stopped this way at about 30 minutes (L1757). The gate needs a timeout of 7200000 ms when run with run_in_background; the rerun with that timeout finished with EXIT 0 (L1803 to L1826).
+
+<!-- librarian {"since":"2026-12-18","evidence":["f1e513cd:L1757 agent","f1e513cd:L1803 agent","f1e513cd:L1826 tool"],"by":["claude-code"]} -->
+
+## F-tools-2704 Retiring a note: the retire CLI is refused; the retire_note tool works; hand-deleting lines does not stick
+Tried: node .context-librarian/cli.mjs retire D-2718 --reason "..." (unverified), refused with output: "doesn't take is refused; "--" ends the flags." Tried: deleting the note's lines from memory/branches/claude-v15-alive-body.md, then `node .context-librarian/cli.mjs sync --allow-deletions`; D-2718 was still in the file (grep count 1). Worked: mcp__context-librarian__retire_note with id and reason returned "Retired 2026-12-19" and wrote ARCHIVE.md.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L4846 tool","f14b39fe:L4861 tool","f14b39fe:L4872 agent","f14b39fe:L4920 tool"],"by":["claude-code"]} -->
+
+## F-tools-2705 A sleep chained with tail ran in this session, against the blocked-sleep notes
+sleep 60; tail -5 <task output file> (unverified) returned its output (L6857), and sleep 590; tail -3 <file> (unverified) with a 600000 ms timeout ran three times and returned output (L6892, L6896, L6901). The blocked-sleep findings (F-tools-2503, F-tools-2504) say such chains are refused, so the refusal may depend on the call's timeout or on the sleep's length; not confirmed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["f14b39fe:L6857 agent","f14b39fe:L6892 agent","f14b39fe:L6896 agent","f14b39fe:L6901 agent"],"by":["claude-code"]} -->
+
+## F-tools-2800 New AGENT.md tools must also go in the Bridge's agent_gate.py DEFAULTS
+A new AGENT.md tool added to the Python and Swift tables fails `amika-watch-bridge/tests/test_agent_gate.py` (`test_the_bridges_reader_gives_what_both_brains_give`, `test_the_bridges_enforced_tools_are_the_brains`) until it is also in `DEFAULTS` in `amika-watch-bridge/bridge/agent_gate.py`. Seen with shortcuts.run, health.read, contacts.read; fixed by adding them there as ASK.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L528 agent","5a4b1d65:L542 agent","5a4b1d65:L546 agent","5a4b1d65:L556 tool"],"by":["claude-code"]} -->
+
+## F-tools-2801 Python policy tests need the gate's venvs; bare python3 lacks aiohttp and fastapi
+`python3 -m pytest -q tests/test_soul.py` in amika-brain/ failed with `ModuleNotFoundError: No module named 'aiohttp'`; the bridge's agent tests failed with `from fastapi.testclient import TestClient` / `ModuleNotFoundError: No module named 'fastapi'`. The .github/scripts tests (test_appstore_check.py, test_check_guards.py) and `python3 tools/soul_fixtures.py --check` do run outside the venvs (164 passed in 127.05s for the script tests). Let the gate cover the venv suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["5a4b1d65:L1155 tool"],"missed":["2026-12-18 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-2802 check_all.sh took about 30 minutes in a background run
+The full gate was run in the background with a 7200000 ms timeout and read in 10-minute sleeps. It finished with exit 0 after about 30 minutes: AmikaCore swift test 3649 tests in 660 suites (1 known issue), Bridge pytest 4304 passed, amika-brain 4511 passed.
+
+<!-- librarian {"since":"2026-12-19","evidence":["5a4b1d65:L4232 agent","5a4b1d65:L4240 agent","5a4b1d65:L4245 tool","5a4b1d65:L4262 tool"],"by":["claude-code"]} -->

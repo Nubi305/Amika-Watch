@@ -60,3 +60,8 @@ Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Wat
 Corrected 2026-12-13 by the self-check (L14316); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12050 tool","1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+
+## F-parity-75400 Soul fixtures must be regenerated after rule edits
+A test_soul.py fixture check fails with: "AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/soul_cases.json differs from what soul.py / agent_policy.py give: run tools/soul_fixtures.py". Fix: run tools/soul_fixtures.py, which rewrites soul_cases.json and agent_cases.json.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"by":["claude-code"]} -->

@@ -22,6 +22,32 @@ enum PhoneWindow {
     }
 }
 
+/// DEBUG, with `-AmikaUITestHomeSize WxH` only (e.g. 375x667, the iPhone SE): Home is laid out as in a window of that
+/// size, at the top left of the real one, so a UI test on one simulator checks a smaller iPhone's layout
+/// (HomeFullBodyUITests). The chrome (status bar, tab bar) keeps the real window's height. Release: nothing.
+@MainActor
+enum HomeTestSize {
+    static let window: CGSize? = {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let k = args.firstIndex(of: "-AmikaUITestHomeSize"), k + 1 < args.count else { return nil }
+        let parts = args[k + 1].split(separator: "x").compactMap { Double($0) }
+        guard parts.count == 2, parts[0] > 0, parts[1] > 0 else { return nil }
+        return CGSize(width: parts[0], height: parts[1])
+        #else
+        return nil
+        #endif
+    }()
+
+    /// Home's own size in the emulated window: as wide as it, as tall as the real view less the height it lacks.
+    static func apply(_ size: CGSize) -> CGSize {
+        guard let window else { return size }
+        let real = PhoneWindow.size(fallback: size)
+        return CGSize(width: min(size.width, window.width),
+                      height: max(0, size.height - max(0, real.height - window.height)))
+    }
+}
+
 /// Her page: the greeting, her (as big as the layout says), and the words over her lower part (or below her at the
 /// accessibility text sizes). Read by VoiceOver as: her state, her last line, Talk, Look, chat.
 struct HomeStage: View {
@@ -37,40 +63,101 @@ struct HomeStage: View {
     let camera: LookPreviewCamera
     let lookLine: HomeLine?
     let onLook: () -> Void
+    /// Her page's height with her whole figure: the visible height at rest, kept while the keyboard is up so she does
+    /// not shrink under it.
+    var bodyHeight: CGFloat = 0
     @Environment(\.amikaPalette) private var palette
+    @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
+    @AppStorage(Live2DSwitch.key) private var live2d = false
+    /// Her words' own height with her whole figure (`words`), measured.
+    @State private var wordsHeight: CGFloat = 0
 
     var body: some View {
-        let colors = palette.colors
-        let face = CGFloat(stage.face)
+        if stage.overlays, fullBody, !live2d {
+            wholeFigure
+        } else {
+            portrait
+        }
+    }
+
+    /// Her whole figure (Settings' "Show her full body": the pack's body or the drawn one; the lead's round of
+    /// 2026-12-19): head to shoes in the space between the greeting and the message bar, a margin around her, her
+    /// words beside her when there is room for them, else above her, scrolling in their band when long
+    /// (PhoneHomeLayout.fullBodyPlan). Nothing lies over her. The accessibility text sizes keep `portrait`.
+    private var wholeFigure: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // The header: padded as a whole. PetCycleButton and LinkBanners render nothing most of the time, so they
-            // carry no modifier of their own: a padding or sort priority on an empty view still makes a box, which
-            // Apple's audit failed as a 40 x 4 pt element with no description (CI run 47296620287;
-            // check_guards.py no_modifiers_on_views_that_may_be_empty).
-            if !HomeBisect.hides("header") {
-                VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
-                    TimelineView(.everyMinute) { context in
-                        VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
-                            Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
-                            Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
-                                .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isHeader)
+            header
+            GeometryReader { geo in
+                let aspect = AliveBodyView.aspect(framing: .threeQuarter)
+                let plan = PhoneHomeLayout.fullBodyPlan(width: Double(geo.size.width), height: Double(geo.size.height),
+                                                        aspect: aspect)
+                if plan.beside {
+                    HStack(alignment: .center, spacing: AmikaSpacing.s) {
+                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight))
+                        words(maxHeight: geo.size.height)
+                            .frame(width: CGFloat(plan.besideWidth))
                     }
-                    // -AmikaPetCycle only (PetUITests): above her, where the tab bar never covers it.
-                    PetCycleButton()
-                    // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
-                    // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
-                    LinkBanners(macPaired: model.macPaired)
+                    .padding(.horizontal, AmikaSpacing.phonePadding)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                } else {
+                    VStack(spacing: 0) {
+                        words(maxHeight: CGFloat(plan.aboveHeight))
+                            .padding(.horizontal, AmikaSpacing.phonePadding)
+                        GeometryReader { rest in
+                            let fit = PhoneHomeLayout.fullBodyFit(width: Double(rest.size.width),
+                                                                  height: Double(rest.size.height), aspect: aspect)
+                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h))
+                                .frame(width: rest.size.width, height: rest.size.height)
+                        }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                 }
+            }
+            HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
+                      part: .bar)
                 .padding(.horizontal, AmikaSpacing.phonePadding)
                 .padding(.bottom, AmikaSpacing.s)
-                // One group (never empty: the greeting is always there), read after her words, banners included.
-                .accessibilityElement(children: .contain)
-                .accessibilitySortPriority(PhoneHomeOrder.header.priority)
+        }
+        .frame(width: width, height: max(bodyHeight, minHeight), alignment: .top)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("homeStage")
+    }
+
+    /// Her figure, `width` x `height`, in her light; the Look window over its top corner when open.
+    private func figure(width: CGFloat, height: CGFloat) -> some View {
+        HomeFace(model: model, size: height, windowWidth: width, bodyWidth: width)
+            .frame(width: width, height: height)
+            .background { HomeGlow(size: height) }
+            .overlay(alignment: .topTrailing) {
+                if look.isOpen {
+                    LookWithMeWindow(look: $look, camera: camera, compact: true, onLook: onLook)
+                        .accessibilitySortPriority(PhoneHomeOrder.look.priority)
+                }
             }
+            .accessibilitySortPriority(PhoneHomeOrder.face.priority)
+    }
+
+    /// Their and her last lines, at most `maxHeight` tall: as tall as they are when they fit, else scrolling in that
+    /// band (one copy, measured: no ViewThatFits, whose unchosen copy would stay in the accessibility tree).
+    private func words(maxHeight: CGFloat) -> some View {
+        let band = max(0, maxHeight)
+        return ScrollView {
+            lines.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: wordsHeight > 0 ? min(band, wordsHeight) : band)
+    }
+
+    private var lines: some View {
+        HomeWords(model: model, look: $look, camera: camera, stacked: false, lookLine: lookLine, onLook: onLook,
+                  part: .lines)
+    }
+
+    /// The page with her bust-sized square: her words over her lower part, or below her at the accessibility sizes.
+    private var portrait: some View {
+        let face = CGFloat(stage.face)
+        return VStack(alignment: .leading, spacing: 0) {
+            header
 
             HomeFace(model: model, size: face, windowWidth: width)
                 .frame(width: width, height: face)
@@ -95,6 +182,39 @@ struct HomeStage: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("homeStage")
     }
+
+    /// The greeting, the date and the link banners.
+    @ViewBuilder private var header: some View {
+        let colors = palette.colors
+        // The header: padded as a whole. PetCycleButton and LinkBanners render nothing most of the time, so they
+        // carry no modifier of their own: a padding or sort priority on an empty view still makes a box, which
+        // Apple's audit failed as a 40 x 4 pt element with no description (CI run 47296620287;
+        // check_guards.py no_modifiers_on_views_that_may_be_empty).
+        if !HomeBisect.hides("header") {
+            VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                TimelineView(.everyMinute) { context in
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
+                        Text(HomeGreeting.text(for: context.date)).amikaFont(AmikaType.phoneHeadline).foregroundStyle(colors.text)
+                        Text(context.date, format: .dateTime.weekday(.wide).month().day().hour().minute())
+                            .amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+                // -AmikaPetCycle only (PetUITests): above her, where the tab bar never covers it.
+                PetCycleButton()
+                // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
+                // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
+                LinkBanners(macPaired: model.macPaired)
+            }
+            .padding(.horizontal, AmikaSpacing.phonePadding)
+            .padding(.bottom, AmikaSpacing.s)
+            // One group (never empty: the greeting is always there), read after her words, banners included.
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(PhoneHomeOrder.header.priority)
+        }
+    }
 }
 
 /// Her, alive (blink, breath, mouth), as big as the stage says; hold on her to talk.
@@ -103,19 +223,25 @@ private struct HomeFace: View {
     let size: CGFloat
     /// The screen's width: her whole body is never drawn past it (PhoneHomeLayout.fullBodyFrame).
     let windowWidth: CGFloat
+    /// Her whole figure's width (HomeStage.wholeFigure): her body's own box, not her square. nil: her square.
+    var bodyWidth: CGFloat? = nil
 
     var body: some View {
         let talk = model.wiring.talk
         let canHold = talk.startsOnHold && !model.listening.phoneEnabled
-        HomeAvatar(state: model.petState, size: size, windowWidth: windowWidth, client: { try? model.client() })
+        HomeAvatar(state: model.petState, size: size, windowWidth: windowWidth, bodyWidth: bodyWidth,
+                   client: { try? model.client() })
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 0.35) {
                 guard canHold else { return }
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                 model.wiring.talkTapped()
             }
-            .accessibilityHint(canHold ? "Hold on her to talk" : "")
-            .accessibilityAction(named: "Talk") { if canHold { model.wiring.talkTapped() } }
+            // Offered only when it works (swiftui-pro round 2): with hold off (Always Listening on) "Talk" did nothing.
+            .accessibilityHint(canHold ? "Swipe up or down for Talk" : "")
+            .accessibilityActions {
+                if canHold { Button("Talk") { model.wiring.talkTapped() } }
+            }
             .onChange(of: model.petState, initial: true) { model.publishPet() }
     }
 }
@@ -132,7 +258,7 @@ private struct HomeGlow: View {
     }
 }
 
-/// His and her last lines, the composer, and Talk / Look / Chat.
+/// Their and her last lines, the composer, and Talk / Look / Chat.
 private struct HomeWords: View {
     @Bindable var model: PhoneModel
     @Binding var look: LookWithMe
@@ -141,51 +267,69 @@ private struct HomeWords: View {
     let stacked: Bool
     let lookLine: HomeLine?
     let onLook: () -> Void
+    /// What it shows: everything, or (her whole figure, HomeStage.wholeFigure) only the lines or only the bar.
+    var part: Part = .all
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    enum Part { case all, lines, bar }
 
     var body: some View {
         let chat = model.chat.map { HomeLine(fromAmika: $0.fromAmika, text: $0.text, at: $0.at) }
-        let lines = PhoneHomeLines.last(chat: chat, look: newestLook)
+        let lines = part == .bar ? [] : PhoneHomeLines.last(chat: chat, look: newestLook)
         let herChatLine = model.chat.last(where: \.fromAmika)
         VStack(alignment: .leading, spacing: AmikaSpacing.s) {
-            if stacked, look.isOpen {
-                LookWithMeWindow(look: $look, camera: camera, compact: false, onLook: onLook)
-                    .accessibilitySortPriority(PhoneHomeOrder.look.priority)
+            if part != .bar {
+                linesPart(lines, herChatLine: herChatLine)
             }
-            if lines.isEmpty, !HomeBisect.hides("lines") {
-                ChatBubble(text: HomeText.chatEmpty, fromAmika: true)
-                    .accessibilityIdentifier("homeHerLine")
-                    .accessibilitySortPriority(PhoneHomeOrder.herLine.priority)
+            if part != .lines {
+                barPart
             }
-            ForEach(Array((HomeBisect.hides("lines") ? [] : lines).enumerated()), id: \.offset) { _, line in
-                ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
-                    .accessibilityIdentifier(line.fromAmika ? "homeHerLine" : "homeHisLine")
-                    .accessibilitySortPriority(line.fromAmika ? PhoneHomeOrder.herLine.priority : PhoneHomeOrder.hisLine.priority)
+        }
+    }
+
+    @ViewBuilder private func linesPart(_ lines: [HomeLine], herChatLine: ChatLine?) -> some View {
+        if stacked, look.isOpen {
+            LookWithMeWindow(look: $look, camera: camera, compact: false, onLook: onLook)
+                .accessibilitySortPriority(PhoneHomeOrder.look.priority)
+        }
+        if lines.isEmpty, !HomeBisect.hides("lines") {
+            ChatBubble(text: HomeText.chatEmpty, fromAmika: true)
+                .accessibilityIdentifier("homeHerLine")
+                .accessibilitySortPriority(PhoneHomeOrder.herLine.priority)
+        }
+        ForEach(Array((HomeBisect.hides("lines") ? [] : lines).enumerated()), id: \.offset) { _, line in
+            ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+                .accessibilityIdentifier(line.fromAmika ? "homeHerLine" : "homeHisLine")
+                .accessibilitySortPriority(line.fromAmika ? PhoneHomeOrder.herLine.priority : PhoneHomeOrder.hisLine.priority)
+        }
+        // Care beside her reply, as in Chat (spec 18.2, D-31).
+        if let line = herChatLine, lines.last?.text == line.text {
+            if line.care?.showsMedicalNote == true { MedicalNoteView() }
+            if let card = CrisisCard.forReply(line.care, settings: model.settings) { CrisisCardView(card: card, announceKey: line.id.uuidString) }
+        }
+    }
+
+    @ViewBuilder private var barPart: some View {
+        if typeSize.isAccessibilitySize {
+            // The accessibility sizes: full buttons with words, one under another, then the composer.
+            if !HomeBisect.hides("actions") {
+                VStack(alignment: .leading, spacing: AmikaSpacing.s) { actions(compact: false) }
             }
-            // Care beside her reply, as in Chat (spec 18.2, D-31).
-            if let line = herChatLine, lines.last?.text == line.text {
-                if line.care?.showsMedicalNote == true { MedicalNoteView() }
-                if let card = CrisisCard.forReply(line.care, settings: model.settings) { CrisisCardView(card: card) }
+            if !HomeBisect.hides("composer") {
+                HomeComposer(model: model)
+                    .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
             }
-            if typeSize.isAccessibilitySize {
-                // The accessibility sizes: full buttons with words, one under another, then the composer.
-                if !HomeBisect.hides("actions") {
-                    VStack(alignment: .leading, spacing: AmikaSpacing.s) { actions(compact: false) }
-                }
-                if !HomeBisect.hides("composer") {
-                    HomeComposer(model: model)
-                        .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
-                }
-            } else {
-                // A messaging bar: the composer, then Talk, Look with me and Chat history as named icon buttons, so
-                // her bubbles and the bar fit under her chin on one screen (PhoneTalkProblem says what went wrong).
-                PhoneTalkProblem(model: model)
-                HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
-                    HomeComposer(model: model)
-                        .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
-                    actions(compact: true)
-                }
+        } else {
+            // A messaging bar: the composer, then Talk, Look with me and Chat history as named icon buttons, so
+            // her bubbles and the bar fit under her chin on one screen (PhoneTalkProblem says what went wrong).
+            PhoneTalkProblem(model: model)
+            HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
+                HomeComposer(model: model)
+                    .accessibilitySortPriority(PhoneHomeOrder.composer.priority)
+                actions(compact: true)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("homeMessageBar")
         }
     }
 
@@ -453,12 +597,19 @@ final class LookPreviewCamera {
     enum Availability: Equatable { case starting, running, noCamera, denied }
 
     private(set) var availability: Availability = .starting
-    private let box = PreviewSession()
+    /// Made on first use (swiftui-pro round 1): HomeView's `@State` default is evaluated on every init of the view, and
+    /// SwiftUI keeps only the first, so an eager session was a throwaway AVCaptureSession per Home re-init.
+    @ObservationIgnored private lazy var box = PreviewSession()
     private let queue = DispatchQueue(label: "amika.look.preview")
     @ObservationIgnored private(set) var device: AVCaptureDevice?
     var session: AVCaptureSession { box.session }
+    /// Bumped by every start and stop (swiftui-pro round 2): a start that resumes from the permission prompt after the
+    /// window closed (its stop ran meanwhile) starts nothing, so the camera never runs with no window showing.
+    @ObservationIgnored private var generation = 0
 
     func start(_ side: CameraSide) async {
+        generation += 1
+        let mine = generation
         let position: AVCaptureDevice.Position = side == .front ? .front : .back
         // No camera (the simulator): say so without asking for a permission that could not be used.
         guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
@@ -478,6 +629,8 @@ final class LookPreviewCamera {
             availability = .noCamera
             return
         }
+        // The last check before the session's queue: stop() queues after this on the same serial queue.
+        guard generation == mine, !Task.isCancelled else { return }
         availability = .starting
         let box = box, queue = queue
         let started: Bool = await withCheckedContinuation { done in
@@ -493,11 +646,13 @@ final class LookPreviewCamera {
                 done.resume(returning: ok)
             }
         }
+        guard generation == mine else { return }  // stopped while it started: stop()'s own state stands
         self.device = started ? device : nil
         availability = started ? .running : .noCamera
     }
 
     func stop() async {
+        generation += 1
         let box = box, queue = queue
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             queue.async {

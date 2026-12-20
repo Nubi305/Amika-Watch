@@ -153,8 +153,8 @@ struct HandsRound6Tests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
-        #expect(hands.contains("if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"))
-        #expect(hands.contains("id: id, among: among)"))
+        #expect(hands.contains("if acted.failed == nil, let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"))
+        #expect(hands.contains("id: id, among: among,"))
     }
 
     /// A repeating alarm: she says she can't, and books nothing.

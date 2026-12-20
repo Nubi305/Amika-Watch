@@ -6,6 +6,142 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her evening and weekly recap (docs/research/REPO_SWEEP_2026-12.md, idea #7)
+- An evening recap at 20:30 and a weekly one on Sundays at 18:00 (local wall clock), each switchable in Settings >
+  Moments, built from sections they switch on and off: tomorrow's calendar (the next week's, weekly), their
+  reminders done and still waiting, a health summary (off until they turn it on, and only with AGENT.md's
+  health.read set to run: a recap never asks iOS for access) and tomorrow's weather. A section whose source failed
+  is left out and the rest still go; with nothing to say there is no recap. Each health number names its source
+  ("8,214 steps today (iPhone)"). Fixed templates, no model. Through the proactive gate, passive (no sound).
+- Her morning line moves earlier when they are up: when last night's sleep data has arrived (read on the next return
+  to the front or background refresh), or when a Shortcuts automation on waking or a Focus ending runs "I'm Up".
+  Only earlier on the same day, never before 4 a.m., and through the gate again.
+- Not measured: when iOS runs the background refresh or the automation, the recap and the moved morning on a real
+  iPhone, and HealthKit's source names on a device.
+
+### Reminders that land: four strengths (docs/research/REPO_SWEEP_2026-12.md, idea #3)
+- A reminder's strength comes from the person's own words, and the strength words are taken out of what she reminds
+  them of. Gentle (plain words): her notification with Done and the snoozes. Firm ("with a countdown"): a Live
+  Activity counts down on the Lock Screen and in the Dynamic Island from 15 minutes before, with Done and Snooze 10 min
+  as interactive App Intents. Urgent, only when they ask for it ("make it an alarm", "even if I'm on silent"): an
+  AlarmKit alarm that rings through Silent and Focus. Persistent ("keep reminding me until I do it", "every 20
+  minutes"): her notification comes back every 5–30 minutes (10 by default), at most 6 times, until it is marked done;
+  Done, a snooze, a move or their answer to her ask takes the rest back. Her "Okay" says how it will land.
+- A tap on the countdown is saved in the App Group first, then answered through her needs-you list; a Done is never
+  rolled back (a reminder marked done before it was due stays done when it comes due).
+- The Watch's outbox: her needs-you list and reminders set on the wrist that cannot reach the Watch wait (the newest
+  50, up to 24 hours; a newer list replaces an older one) and go when the Watch is back in reach. Delete All empties it.
+- Not measured: the countdown, the taps from a locked phone, the alarm through Silent and Focus and the outbox's
+  delivery on a real iPhone and Watch. A firm countdown further off than 15 minutes starts when the app is next in
+  front (ActivityKit starts one only then); the Home Screen widget has no Done button yet.
+
+### One gate for everything she says first (docs/research/REPO_SWEEP_2026-12.md, idea #4)
+- Her morning line, follow-ups, the "Did you …?" ask and leave-time nudges all pass one gate in code before they are
+  booked. Quiet hours are start-inclusive and end-exclusive, overnight, on the local wall clock (both clock changes
+  tested): a one-shot waits for the window's end, a recurring check is skipped. Her daily budget of 2 is counted by
+  the local calendar day, not UTC (tested in Los Angeles across the UTC midnight). The same topic rests 4 hours, and
+  the same words are never said twice. A snooze (1 h, 4 h, 8 h, until 9 AM) holds her. A care episode holds every
+  line but the fixed check-in, which the gate never holds (R-2200). On a call or in the car the card stays and her
+  voice waits. A new line replaces an unread one of its kind. The iOS level comes from need: passive, active or
+  time-sensitive, never critical. Every hold has a reason code, counted with no words; Delete All clears the ledger.
+- Leave-time nudges are not counted in the budget (their time is the point). In a care episode they are extras
+  (ruling D-65701): none is booked, and those already booked are withdrawn when it begins. The person's own
+  reminders, timers and alarms never pass the gate and still ring.
+- Review 52: rewriting a pending reminder (a care episode began, the Lock Screen switch changed) can no longer delete
+  it. The new line goes under the reminder's other id and the old one is removed only once iOS confirms the new; a
+  refusal or no answer in time leaves the one they set pending, as her list says. A Lock Screen Snooze before the
+  time goes the same way.
+- Review 52, the rest: her "Did you …?" about a reminder is planned after her own lines, so it only takes room the
+  day still has and never her morning line's place. Closing a reminder from her chat ("done", "push it to 8") takes
+  a booked ask about it back at once. A Delete All that starts while reminders are rewritten or leave nudges are
+  planned stops that pass, and what it booked meanwhile goes. Her morning line adds the day's weather and events
+  only when it rings within 24 hours; a line booked further ahead says only her greeting, gets the day's facts
+  when the app is next open within 24 hours (and again when they are 6 hours old), and, if nothing rewrote it,
+  speaks the day as read when it is opened.
+- Review 52 re-check: a persistent reminder's "Still waiting" follow-ups are written again with the reminder when a
+  care episode begins or the Lock Screen switch changes (also after it first rang), each the same safe way: the new one
+  first, the old one only once iOS takes it. The Watch's outbox keeps each entry until the Watch answers it; a send that
+  fails leaves it for next time. One budget for what she says unasked: 2 a day, counted by the gate; a line iOS refuses
+  or never confirms gives its place back. The recaps and dates they switched on are not counted but still keep quiet
+  hours, care and "Keep her words off". A line held until later (the quiet window's end) is booked then, within its
+  day, instead of being dropped.
+- Not built: the snooze presets have no button yet; the Watch's own first words do not pass this gate.
+
+### Her reminders, in her words (docs/briefs/remind-me.md, item 1)
+- A reminder she booked on the iPhone comes due as hers: "Amika", her line written at booking from fixed templates
+  ("It's 5. You wanted to call the dentist."), and her picture when the person imported an art pack. No model runs
+  at fire time. Time-sensitive, never critical.
+- Its buttons are Done, In 10 minutes, Tonight and Tomorrow morning (they were Done and Later (1 hour)). A tap opens
+  her chat with the reminder in context: "push it to 8", "in 20 minutes", "tomorrow" move it; "done" closes it. A
+  done, a snooze or a move is recorded, so she does not ask about it again.
+- In a care episode her lines are plain, and pending ones are rewritten plain; they still ring.
+- Settings > Moments: "Her reminders on the Lock Screen: show the words", defaulting to iOS's Show Previews. Hidden,
+  the line says only the time and that it is a reminder.
+- Tested in AmikaCore with made-up reminders, snoozes across both clock changes included. Not measured: delivery
+  timing on a real iPhone, the Watch's mirror of the notification and its buttons.
+
+### Her morning, in one line (docs/briefs/remind-me.md, item 2)
+- Her morning line now carries the day after it, built by rules with no words added to her prompt: the day's events
+  ("Today: the dentist at 9:30 and team lunch at 1, and 2 more."), how many reminders are due, the weather only when
+  it matters (rain, snow, freezing, hot) and list items. Under 30 words in all. Only from the tools the person turned
+  on (calendar, reminders, weather with location already allowed). Nothing extra in a care episode.
+
+### Time to leave (docs/briefs/remind-me.md, item 3)
+- For a calendar event with a place in the next 3 hours, a nudge at travel time plus 10 minutes ("Leave in 10 to be at
+  the dentist by 3."), from MapKit's ETA, re-checked once 30 minutes before it rings. Only with the calendar, places
+  and location all on. Tested with a made-up ETA source. Not measured: live MapKit ETAs; the re-check runs only when
+  the app comes to the front.
+
+### She asks how it went (docs/briefs/remind-me.md, item 4)
+- For a reminder to do something that rang and that they never closed, she may ask once at her evening slot, at least
+  2 hours after it rang: "Did you get milk?". A fixed line, no model. At most one a day, within the day's cap of 2 and
+  never displacing a line. Never in a care episode or after they asked for space, never about anything they closed
+  (Done, a snooze, a move) or cancelled. A close before it rings takes it back; their next turn after it rang answers
+  it and closes the reminder. Its own switch in Settings > Moments, "She asks how your errands went", on by default;
+  turning it off takes back an ask already booked.
+### Safer Import Her Art (review 49)
+- A crafted clip video can no longer crash the import; a PNG or video too large to draw is refused with a plain
+  sentence; zips made with Finder's Compress (with `__MACOSX/`, `.DS_Store` or a folder around `layers/`) import;
+  the Watch is not sent clip videos and a Watch target is at most 24 MB. Tested on Linux with made-up files.
+
+### Her whole figure on Home (the lead's round of 2026-12-19)
+- With her full body on, iPhone Home fits her whole figure, head to shoes, between the greeting and the message bar
+  with a small margin; the speech bubble goes beside her when there is room, else above her, and scrolls in its band
+  when long: nothing covers her hem or feet. Accessibility text sizes, Reduce Motion and the Watch are unchanged.
+  Checked by a UI test on the simulator with a made-up pack (and at the iPhone SE size, emulated on the same
+  simulator); on a device: not measured.
+
+### She moves like a real person (docs/briefs/alive-body.md, step 7; docs/research/MOTION_SPEC.md)
+- Blinks at about 17 a minute idle and 24 talking, at random gaps, with a blink on big glances; eyes that jump and
+  hold, on you most of the time while you speak; breath at 15 a minute that never repeats; hips and torso sway on
+  noise; her weight shifts every 20–60 s with an anticipation; a hair touch, a look around or a hand rub every few
+  minutes, never the same one within 5 minutes.
+- While you speak to the Watch she nods at your pauses and reacts within 250 ms of you finishing. While she speaks
+  her head follows her voice and her mouth leads it by 150 ms. Reduce Motion keeps only breath and blinks.
+- Clips can be HEVC-with-alpha videos (iPhone and Mac; the Watch keeps PNG clips), checked on import.
+- Held to the spec's numbers by tests over simulated minutes; how it looks on a device not measured.
+
+### Hands in front of her face (docs/briefs/alive-body.md, step 6b)
+- A clip frame can carry a `front` layer drawn over her live head, so a hand at her hair or chin shows in front of
+  her face. Tested with made-up frames only; how it looks on a device not measured.
+
+### Her art from a file (docs/briefs/alive-body.md, step 6)
+- Settings on the iPhone has "Import Her Art": pick a pack zip in Files and her art (her full body and gestures
+  included) comes in with no Mac. A zip with anything unsafe or incomplete is refused and nothing changes; Settings
+  says which part failed. The Watch gets its art from the iPhone as before. Delete All removes it. Tested with made-up
+  packs only; import time on a phone not measured.
+
+### Her weight and gestures (docs/briefs/alive-body.md, step 5)
+- She stands in contrapposto: her weight moves from leg to leg every 2–4 s, never evenly, the hip up on the weight
+  leg, the other knee bent and her shoulders tilted the other way.
+- She gestures with her whole figure: a pack can carry clips of her redrawn per pose (art/MANIFEST.md, Clips), and
+  she waves at a greeting, puts a hand to her chest when thanked or touched, tucks her hair or clasps her hands when
+  shy, puts her hands on her hips when playful, a hand at her chin when thinking or asking back, and shrugs at "I
+  don't know". Her own live face stays on top and keeps talking. At most one every 20–40 s, never in care or with
+  Reduce Motion. Her painted arms keep to small sways. Tested with made-up frames; frame time not measured.
+- While the crisis screen's care holds (the iPhone's speaks-first ledger; on the Mac, a reply with a care notice) she
+  makes no gesture, only the calm idle. A clip's frames are decoded a few at a time within 64 MB, never kept whole.
+
 ### Her full body (docs/briefs/alive-body.md, step 1)
 - Settings > Appearance on the iPhone, and Settings on the Mac, have "Show her full body" (off until the person has
   seen the preview): Home shows her three-quarter and the Mac all of her, drawn vector from her own face, hair and
@@ -19,6 +155,13 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   the waist, her head turns and her hair lags as on the bust, and her skirt sways with her weight shifts. Reduce Motion
   and Low Power keep her near-still. The drawn body stays as the fallback. Tested on made-up packs and a drawn stand-in
   figure only; the apps are not compiled here.
+- Her painted arms and head never bend too far (step 3): the upper arm turns at most 35° from rest, the forearm and
+  hand 70° from the upper arm, the head (and her twin tails with it) 12°, so a painted part never flips
+  (docs/ALIVE.md). `art/bodyrig.py render` draws a pack's body per pose exactly as the apps do, for a private preview;
+  its numbers are checked against AmikaCore's. Tested on a made-up rig only.
+- Her arms bend smoothly (step 4): an art pack can carry each arm as one painted image, shoulder to fingertips, bent
+  at the shoulder and elbow without tearing (skinned; shoulder −45…+20°, elbow 0…+100°). The iPhone and the Mac draw
+  it with a shader; the Watch draws it unbent. Tested on a made-up arm only; frame time not measured.
 - Her own look on the full body: the person's verdict was that the drawn body does not look like her, so an art pack
   can now carry her whole body cut into parts on joints (art/MANIFEST.md "Body"), moved by the same life layer; the
   drawn body is only the fallback until that art is made privately (art/bodyrig.py cuts it).

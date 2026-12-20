@@ -20,6 +20,10 @@ Where each tool is gated here:
 The Mac's hands (bridge/hands, docs/MAC_HANDS.md): messages.*, mail.read, apps.open, shortcuts.run, files.*, notes.*,
               capture.*, presence and mail.send's Mail.app tools, at the tool host's one call site (Hands.call);
               iphone.now and iphone.look there too (bridge/hands/iphone.py: read only, never a tap or a key).
+- web.search, web.read, social.trending, social.feed, social.search, social.post, history.recent, news.today
+              web-eyes (bridge/eyes/, docs/WEB_EYES.md): registered on the same tool host (Hands.call), on
+              /hands/call and the /talk turns it answers: off runs nothing (her OFF_REPLY); ask first holds the call
+              for the person's plain yes naming that hold; social.post always confirms, with its preview.
 
 ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
 list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
@@ -27,8 +31,11 @@ Delete All (DELETE /data) drops every action held for a yes (`forget_held`).
 """
 from __future__ import annotations
 
+import bisect
+import json
 import os
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -44,14 +51,25 @@ ON, ASK, OFF = "on", "ask first", "off"
 DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mail.send": ON, "calendar.read": ON,
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
             "music": ON, "facts": ON, "compose": ON,
-            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ON, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON,
+            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ASK, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON,
+            # web-eyes (bridge/eyes/): on the same tool host (Hands.call), which gates them here
+            "web.search": ON, "web.read": ON, "social.trending": ON, "social.feed": ON,
+            "social.search": ON, "social.post": ASK, "history.recent": ASK, "news.today": ON,
+            # docs/briefs/hands-more.md: the iPhone's new doors; contacts.read is also the Mac's lookup (bridge/hands/imessage)
+            "health.read": ASK, "contacts.read": ASK, "share.receive": ON,
+            # docs/briefs/place-remind.md: watched on the iPhone only; the Bridge never books a place reminder
+            "places.remind": ASK,
+            # phone-eyes (bridge/hands/iphone.py): the iPhone's front app (off until they turn it on) and a look
             "iphone.now": OFF, "iphone.look": ASK}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
                 "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
-                "iphone.now", "iphone.look")
+                "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today",
+                "contacts.read", "iphone.now", "iphone.look")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
+# agent_policy.py ASK_AS_OFF["phone"]: no turn of theirs to ask in, so "ask first" is kept as off (parse).
+PHONE_ASK_AS_OFF = frozenset({"share.receive"})
 OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."
 YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes save it", "yes save", "do it", "ok", "okay",
                  "sure"})
@@ -72,13 +90,135 @@ def parse(text: str) -> dict[str, str]:
         key, _, value = line.partition(":")
         key, value = key.strip().lower(), " ".join(value.strip().lower().split())
         if key in DEFAULTS and value in GATE:
-            found[key] = value
+            # agent_policy.py `_kept`: "ask first" is refused for the phone's ask-as-off tools (share.receive) and kept as off
+            found[key] = "off" if value == ASK and key in PHONE_ASK_AS_OFF else value
     return found
+
+
+# soul.py `canonical` (the lead's review 7), the same here so a yes reads as both brains read it: NFKD; format,
+# invisible and combining characters dropped; lookalike letters as Latin ones (the same table: test_agent_gate checks
+# it against the fixture); NFC; symbols, punctuation and emoji between two letters of a word taken out.
+INVISIBLE = frozenset({0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0})
+CONFUSABLES = {"\u0430": "a", "\u0432": "b", "\u0435": "e", "\u0451": "e", "\u043a": "k", "\u043c": "m", "\u043d":
+    "h", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0442": "t", "\u0443": "y", "\u0445": "x", "\u0456": "i",
+    "\u0457": "i", "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04bb": "h", "\u04cf": "l", "\u051b": "q", "\u051d":
+    "w", "\u04af": "y", "\u0475": "v", "\u0461": "w", "\u04ab": "c", "\u0433": "r", "\u0438": "u", "\u043f": "n",
+    "\u0446": "u", "\u044c": "b", "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K", "\u041c": "M", "\u041d":
+    "H", "\u041e": "O", "\u0420": "P", "\u0421": "C", "\u0422": "T", "\u0423": "Y", "\u0425": "X", "\u0406": "I",
+    "\u0408": "J", "\u0405": "S", "\u04c0": "I", "\u0417": "3", "\u03b1": "a", "\u03b2": "b", "\u03b3": "y", "\u03b5":
+    "e", "\u03b7": "n", "\u03b9": "i", "\u03ba": "k", "\u03bd": "v", "\u03bf": "o", "\u03c1": "p", "\u03c4": "t",
+    "\u03c5": "u", "\u03c7": "x", "\u03c9": "w", "\u03f2": "c", "\u03f3": "j", "\u03bc": "u", "\u0391": "A", "\u0392":
+    "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H", "\u0399": "I", "\u039a": "K", "\u039c": "M", "\u039d": "N",
+    "\u039f": "O", "\u03a1": "P", "\u03a4": "T", "\u03a5": "Y", "\u03a7": "X", "\u0585": "o", "\u057d": "u", "\u0581":
+    "g", "\u0570": "h", "\u0578": "n", "\u0561": "w", "\u0584": "f", "\u0131": "i", "\u0269": "i", "\u0237": "j",
+    "\u0142": "l", "\u00f8": "o", "\u0111": "d", "\u0127": "h", "\u0167": "t", "\u00df": "ss", "\u00e6": "ae",
+    "\u0153": "oe", "\u0251": "a", "\u0261": "g", "\u028b": "u", "\u0280": "r", "\u0262": "g", "\u026a": "i",
+    "\u0274": "n", "\u028f": "y", "\u029c": "h", "\u029f": "l", "\u0299": "b", "\u1d00": "a", "\u1d04": "c", "\u1d05":
+    "d", "\u1d07": "e", "\u1d0a": "j", "\u1d0b": "k", "\u1d0d": "m", "\u1d0f": "o", "\u1d18": "p", "\u1d1b": "t",
+    "\u1d1c": "u", "\u1d20": "v", "\u1d21": "w", "\u1d22": "z", "\ua731": "s", "\u0181": "B", "\u0141": "L", "\u00d8":
+    "O", "\u0110": "D", "\u0126": "H"}
+_KEEP_IN_WORD = frozenset("'\u2019\u2018-")
+
+
+# The lead's review 8 (MUST 3b, 4): the classes and lookalikes all three ports read, AmikaCore's
+# Resources/soul_text.json (tools/soul_text.py), when the Bridge runs from this repository; installed apart, without the
+# file, it keeps its own tables above and the platform's classes.
+_TEXT_FILE = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources" / "AmikaCore" / "Resources" / "soul_text.json"
+
+
+def _shared_text(path: Path) -> Optional[dict]:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    runs = doc.get("classes") if isinstance(doc, dict) else None
+    if not runs or runs[0][0] != 0 or runs[-1][1] != 0x10FFFF or not isinstance(doc.get("confusables"), list):
+        return None
+    return doc
+
+
+_TEXT = _shared_text(_TEXT_FILE)
+if _TEXT is not None:
+    CONFUSABLES = {chr(cp): t for cp, t in _TEXT["confusables"]}
+    _CLASS_STARTS = [r[0] for r in _TEXT["classes"]]
+
+
+def _char_class(c: str) -> tuple[str, int]:
+    if _TEXT is None:
+        cat = unicodedata.category(c)
+        if cat == "Cf" or cat[0] == "M" or ord(c) in INVISIBLE:
+            return "M", 0
+        if cat[0] == "L":
+            return "L", 0
+        if cat[0] in "SP" and c not in _KEEP_IN_WORD:
+            return "W", 0
+        return "O", 0
+    run = _TEXT["classes"][bisect.bisect_right(_CLASS_STARTS, ord(c)) - 1]
+    return run[2], run[0]
+
+
+def _dropped(c: str) -> bool:
+    return _char_class(c)[0] == "M"
+
+
+def _is_letter(c: str) -> bool:
+    return _char_class(c)[0] == "L"
+
+
+def _in_word_mark(c: str) -> bool:
+    return _char_class(c)[0] == "W"
+
+
+def letters(text: str) -> str:
+    """soul.py `letters`."""
+    out = []
+    for c in unicodedata.normalize("NFKD", text):
+        cls, first = _char_class(c)
+        if cls == "M":
+            continue
+        out.append(str((ord(c) - first) % 10) if cls == "D" else CONFUSABLES.get(c, c))
+    return unicodedata.normalize("NFC", "".join(out))
+
+
+def canonical(text: str) -> str:
+    """soul.py `canonical`."""
+    t = letters(text)
+    out: list[str] = []
+    i, n = 0, len(t)
+    while i < n:
+        if _in_word_mark(t[i]) and out and _is_letter(out[-1]):
+            j = i
+            while j < n and _in_word_mark(t[j]):
+                j += 1
+            if j < n and _is_letter(t[j]):
+                i = j
+                continue
+            out.extend(t[i:j])
+            i = j
+            continue
+        out.append(t[i])
+        i += 1
+    return "".join(out)
+
+
+def plain_normalise(text: str) -> str:
+    """The words as typed, folded only in case and spaces, with her name and closing marks off: for a command whose
+    words are data (web-eyes' grammar: an address, a text to post), where `canonical` would join "news.example"."""
+    t = " ".join(text.replace("\u2019", "'").lower().split()).rstrip(".!?, ")
+    changed = True
+    while changed:
+        changed = False
+        for lead in _LEADS:
+            if t.startswith(lead):
+                t, changed = t[len(lead):].lstrip(" ,"), True
+    if t.endswith(" please"):
+        t = t[: -len(" please")].rstrip(" ,")
+    return t
 
 
 def normalise(text: str) -> str:
     """soul.py `normalise`."""
-    t = " ".join(text.replace("\u2019", "'").lower().split()).rstrip(".!?, ")
+    t = " ".join(canonical(text).replace("\u2019", "'").lower().split()).rstrip(".!?, ")
     changed = True
     while changed:
         changed = False

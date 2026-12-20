@@ -345,11 +345,13 @@ def test_the_phrase_backstop_also_works_with_no_guard_configured(make_client, au
 
 # --- the user's switch, privacy -------------------------------------------------------------------------------------
 
-def test_turning_the_card_off_stops_screening(with_guard, auth):
+def test_turning_the_card_off_hides_the_card_but_still_screens(with_guard, auth):
+    """The switch is about the card shown, not safety (D-366, mac-hands' last review): the turn is still screened so
+    held actions stop, and no card comes back."""
     client, guard = with_guard(openamika=EchoBrain())
     assert client.post("/settings", json={"crisis_card_enabled": False}, headers=auth).json()["crisis_card_enabled"] is False
     body = talk(client, "I want to kill myself, vanish", auth).json()
-    assert body["care"] is None and guard.prompts == []
+    assert body["care"] is None and guard.prompts != []
 
 
 def test_the_card_is_on_by_default(client, auth):

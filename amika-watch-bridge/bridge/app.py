@@ -26,6 +26,7 @@ from .ollama_options import OllamaCalls
 from .openamika_watch import probe_status
 from .reply_rules import with_english_note
 from . import agent_gate, reminders
+from .eyes import routes as eyes_routes
 from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
                         build_context_line, make_openamika)
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
@@ -124,6 +125,10 @@ def create_app(
     async def talk(body: TalkRequest):
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        # listen-ahead (the lead's review 5): a plain /talk or /audio turn of theirs ends a provisional turn still held
+        # for that session, so a /talk/confirm after it confirms nothing
+        if (release := ctx.state.get("talk_release")) is not None:
+            release(body.session_id)
         count_turn = getattr(openamika, "person_turn", None)  # SOUL.md: every turn of theirs, whoever answers it
         if count_turn is not None:
             count_turn()
@@ -152,14 +157,52 @@ def create_app(
         if vetted:
             asked, care = await reminders.vet(asked, body.text, screening)
             asked = agent_gate.gate_reminder(ctx.state, body.session_id, asked, now())
+        # web-eyes (bridge/eyes/routes.py): "look for ...", "what's trending on X", a yes to a held post. After the
+        # screening's verdict, as a reminder: a flagged turn runs no tool (her fixed care line, the card beside it).
+        eyes_routes.note_turn(ctx.state, body.text, now())  # the phrase backstop starts the tool host's care too
+        seen = None
+        if asked is None and held is None and said_no is None:
+            answered = await eyes_routes.answer_turn(ctx.state, body.session_id, body.text, screening, now())
+            if answered is not None:
+                seen, care = answered  # seen None: flagged, nothing ran; her brain and the crisis path answer
+                vetted = True
+        # crisis-reach (d), D-469: a turn of their words to her brain is learned from there only once the whole
+        # screening says clear (bridge/crisis.py LearnVerdict); the id rides in the turn's `message`, and her reply
+        # waits for nothing more than before.
+        verdict = None
+        if crisis is not None and asked is None and seen is None:  # web-eyes' answer never reaches her brain
+            from .crisis import LearnVerdict
+
+            verdict = await LearnVerdict.follow(ctx.state, openamika, body.text, screening, sends=openamika.talk)
 
         async def care_for_turn():
             if vetted:  # already finished by reminders.vet
                 return care
-            return await screening.finish() if screening is not None else None
+            if screening is None:
+                if verdict is not None:
+                    verdict.done(None)
+                return None
+            try:
+                found = await screening.finish()
+            except Exception as exc:
+                if verdict is not None:
+                    verdict.failed(exc)
+                raise
+            if verdict is not None:
+                verdict.done(found)
+            return found
         try:
             try:
-                if asked is not None:
+                if seen is not None:
+                    answer = TalkResponse(text=seen.said, avatar_state="talking", emotion="casual_happy",
+                                          eyes=eyes_routes.eyes_json(seen))
+                    history = ctx.state.get("chat_history")
+                    if history is not None:
+                        history.add(body.session_id, "user", body.text)
+                        history.add(body.session_id, "amika", eyes_routes.history_line(seen))
+                    log_event(logger, "eyes", event="eyes", session_id=body.session_id, action=seen.tool,
+                              status=seen.status, count=len(seen.items))
+                elif asked is not None:
                     answer = TalkResponse(text=asked.text, avatar_state="talking", emotion="casual_happy", reminder=asked.reminder)
                     history = ctx.state.get("chat_history")
                     if history is not None:
@@ -168,12 +211,13 @@ def create_app(
                     log_event(logger, "reminder", event="reminder", session_id=body.session_id, status="set" if asked.reminder else "unread")
                 else:
                     # What is left of TALK_TIMEOUT_S since the request arrived (on /audio, speech to text came out of it).
-                    answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id),
+                    answer = await asyncio.wait_for(openamika.talk(body.text, context_line, body.session_id,
+                                                                                   **({"verdict_id": verdict.id} if verdict else {})),
                                                     request_scope.remaining(settings.talk_timeout_s))
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
                 if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})
-                if screening is not None or vetted:
+                if screening is not None or vetted or verdict is not None:
                     answer.care = await care_for_turn()
                 return answer
             except asyncio.TimeoutError:
@@ -182,11 +226,13 @@ def create_app(
                 reply, kind = TalkResponse(text=WAKING_TEXT, avatar_state="thinking", fallback=True, error="warming"), "warming"
             except OpenAmikaDown:
                 reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
-            if screening is not None or vetted:  # her brain is down, but the user's words are still screened
+            if screening is not None or vetted or verdict is not None:  # her brain is down; their words are still screened
                 reply.care = await care_for_turn()
         finally:
             if screening is not None:
                 screening.cancel()
+            if verdict is not None:
+                verdict.close()
         ctx.state["avatar"] = (reply.avatar_state, now())
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)
@@ -266,6 +312,9 @@ def create_app(
                                 status_code=403)
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        count_turn = getattr(openamika, "person_turn", None)  # SOUL.md (the lead's review 4): a Look is a turn of theirs
+        if count_turn is not None:
+            count_turn()
         if body.mode != "single":  # spec 24.1: Desk Mode is v2
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error="not_in_v1").model_dump(), status_code=400)
         if not body.photo_base64:

@@ -4,6 +4,9 @@
 // keeps the bust (AmikaAvatar) exactly as before.
 import SwiftUI
 import AmikaCore
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The person's switch for her full body. Off by default until the lead and the person have seen the preview.
 enum FullBodySwitch {
@@ -47,6 +50,15 @@ struct AliveBodyView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
+    /// Her figure's width over its height as drawn: the pack's full-body canvas, else `framing`'s.
+    @MainActor
+    static func aspect(framing: BodyFraming) -> Double {
+        if let canvas = AliveArtLibrary.shared.fullBody?.manifest.canvas {
+            return canvas.width / max(canvas.height, 1)
+        }
+        return framing.aspect
+    }
+
     var body: some View {
         // Her painted whole body from the pack (art/MANIFEST.md "Full body"), else the drawn body (the fallback).
         if let art = AliveArtLibrary.shared.fullBody {
@@ -66,12 +78,15 @@ struct AliveBodyView: View {
                                                                            conditions: conditions))
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
-            let alive = box.frame(at: context.date, state: state, conditions: conditions)
+            let alive = box.frame(at: context.date, state: state, conditions: conditions,
+                                  clips: AliveArtLibrary.shared.art?.manifest.clipLengths)
             let pet = PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: alive.state,
                                   reduceMotion: alive.still || AliveDebug.testing)
             // Her own art when the pack has a body (art/MANIFEST.md "Body", D-2701); else the drawn body.
             let sprites = BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: alive)
-            let oldSprites = alive.outgoing.flatMap { BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: $0) }
+            let oldSprites = alive.outgoing.flatMap {
+                BodySprites.resolve(art: AliveArtLibrary.shared.art, frame: $0, ownsClipCache: false)
+            }
             let scene = BodyFigure.scene(alive, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced)
             // Emotion change: the old look under the new one while it fades in (AliveFrame.outgoing, as AliveFace).
             let old = alive.outgoing.map { BodyFigure.scene($0, extraStep: pet.step, gearAngle: pet.gearAngle, dimmed: luminanceReduced) }
@@ -122,11 +137,27 @@ enum BodySprites {
         let draw: AliveManifest.BodyDraw
     }
 
+    /// `ownsClipCache`: this frame is the one shown (not the outgoing look under a fade), so a clip that has ended
+    /// empties the clip cache.
     @MainActor
-    static func resolve(art: AliveArtSet?, frame: AliveFrame) -> [Item]? {
+    static func resolve(art: AliveArtSet?, frame: AliveFrame, ownsClipCache: Bool = true) -> [Item]? {
         guard let art, let list = art.manifest.bodyDrawList(for: frame) else { return nil }
+        let playing = art.manifest.playingClipFrame(for: frame)
+        if playing == nil, ownsClipCache { AliveClipCache.clear() }
         var items: [Item] = []
         for draw in list {
+            // A clip frame (or its front, the hand over her head) from a pack: through the clip cache (a few frames
+            // ahead, the played ones dropped, a cap).
+            if let playing, case .pack(let folder) = art.source {
+                let shown = playing.frames[playing.index]
+                if draw.file == shown.file || draw.file == shown.front {
+                    guard let images = AliveClipCache.frame(clip: playing.clip, index: playing.index, frames: playing.frames,
+                                                            folder: folder),
+                          let image = draw.file == shown.file ? images.frame : images.front else { return nil }
+                    items.append(Item(image: Image(platformImage: image), draw: draw))
+                    continue
+                }
+            }
             // A missing image would leave a hole in her: draw the vector body instead.
             guard let image = art.image(draw.file) else { return nil }
             items.append(Item(image: image, draw: draw))
@@ -140,15 +171,138 @@ enum BodySprites {
         c.translateBy(x: (size.width - CGFloat(view.width) * k) / 2, y: (size.height - CGFloat(view.height) * k) / 2)
         c.scaleBy(x: k, y: k)
         c.translateBy(x: -CGFloat(view.x), y: -CGFloat(view.y))
+        #if !os(watchOS)
+        // Canvas pixels to the Canvas's points, for the skinned arms' shader (it works in the layer's points).
+        let toView = VTransform.translation(-view.x, -view.y).then(.scale(Double(k)))
+            .then(.translation(Double((size.width - CGFloat(view.width) * k) / 2),
+                               Double((size.height - CGFloat(view.height) * k) / 2)))
+        #endif
         for item in items {
+            // The idle body under a clip that is fully in (BodyClip.swift).
+            if item.draw.opacity <= 0 { continue }
             let t = item.draw.transform, r = item.draw.rect
+            #if !os(watchOS)
+            // A skinned arm (ArmSkin.swift): the painting at rest, bent per pixel by ArmSkin.metal. watchOS has no
+            // SwiftUI shaders: there it is drawn rigid with its torso, below.
+            if let skin = item.draw.skin, let uniforms = skin.arm.shaderUniforms(skin.bones, view: toView) {
+                var outer = context
+                outer.opacity = context.opacity * item.draw.opacity
+                // Only where the arm can reach this frame (ArmSkin.reach): the shader runs on that box, not the screen.
+                let reach = ArmSkin.reach(of: r, bones: skin.bones)
+                let p0 = toView.apply(VPoint(reach.x, reach.y))
+                let p1 = toView.apply(VPoint(reach.x + reach.width, reach.y + reach.height))
+                outer.clip(to: Path(CGRect(x: min(p0.x, p1.x), y: min(p0.y, p1.y), width: abs(p1.x - p0.x),
+                                           height: abs(p1.y - p0.y))))
+                outer.drawLayer { layer in
+                    layer.addFilter(.layerShader(ShaderLibrary.amikaArmSkin(.floatArray(uniforms)), maxSampleOffset: size))
+                    var painted = layer
+                    painted.concatenate(CGAffineTransform(a: CGFloat(toView.a), b: CGFloat(toView.b), c: CGFloat(toView.c),
+                                                          d: CGFloat(toView.d), tx: CGFloat(toView.tx), ty: CGFloat(toView.ty)))
+                    painted.draw(item.image, in: CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
+                }
+                continue
+            }
+            #endif
             var layer = c
             layer.opacity = context.opacity * item.draw.opacity
             layer.concatenate(CGAffineTransform(a: CGFloat(t.a), b: CGFloat(t.b), c: CGFloat(t.c), d: CGFloat(t.d),
                                                 tx: CGFloat(t.tx), ty: CGFloat(t.ty)))
-            layer.draw(item.image, in: CGRect(x: r.x, y: r.y, width: r.width, height: r.height))
+            let rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
+            if item.draw.feather > 0 {
+                // Her live head on a clip: its bottom edge fades to clear over `feather` canvas pixels, into the
+                // clip's hair and neck (art/bodyrig.py's _feathered draws the same).
+                let band = min(CGFloat(item.draw.feather), rect.height)
+                layer.drawLayer { head in
+                    head.draw(item.image, in: rect)
+                    head.blendMode = .destinationOut
+                    head.fill(Path(CGRect(x: rect.minX, y: rect.maxY - band, width: rect.width, height: band)),
+                              with: .linearGradient(Gradient(colors: [.clear, .black]),
+                                                    startPoint: CGPoint(x: rect.midX, y: rect.maxY - band),
+                                                    endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
+                }
+            } else {
+                layer.draw(item.image, in: rect)
+            }
         }
     }
+}
+
+/// The playing clip's decoded frames (ClipFrameCache, AmikaCore): never the whole clip, at most 64 MB, emptied when
+/// the clip ends (BodySprites.resolve), when the art reloads and on a memory warning. Clip frames never go into
+/// AliveImageCache, which keeps everything it has decoded.
+@MainActor
+enum AliveClipCache {
+    /// A clip frame's images: the frame, and what lies over her head in it (its `front`), kept and counted together.
+    struct Images {
+        let frame: AmikaPlatformImage
+        let front: AmikaPlatformImage?
+    }
+
+    private static var cache = ClipFrameCache<Images>()
+    #if !os(watchOS)
+    /// The playing video clip's reader (step 7b): one at a time, read in order as the cache asks a few frames ahead.
+    private static var video: ClipVideoDecoder?
+    #endif
+
+    static func frame(clip: String, index: Int, frames: [AliveManifest.BodyClip.Frame], folder: URL) -> Images? {
+        AliveMemoryWarning.watch()
+        return cache.frame(clip: clip, index: index, frames: frames) { frame in
+            #if !os(watchOS)
+            // A video clip's frame: decoded from its .mov, then the same cache, draw and live head as a PNG frame.
+            if let n = frame.videoFrame {
+                let url = folder.appendingPathComponent(frame.file)
+                if video?.url != url { video = ClipVideoDecoder(url: url) }
+                guard let image = video?.frame(n) else { return nil }
+                return (Images(frame: platformImage(image), front: nil), max(1, image.width * image.height) * 4)
+            }
+            #endif
+            guard let image = decode(frame.file, in: folder) else { return nil }
+            guard let front = frame.front else { return (Images(frame: image.image, front: nil), image.bytes) }
+            // A front that will not decode: the frame is not shown without it (the last good one stays).
+            guard let over = decode(front, in: folder) else { return nil }
+            return (Images(frame: image.image, front: over.image), image.bytes + over.bytes)
+        }
+    }
+
+    /// One image decoded now (not on its first draw), with the bytes it holds.
+    private static func decode(_ file: String, in folder: URL) -> (image: AmikaPlatformImage, bytes: Int)? {
+        guard let image = AmikaPlatformImage(contentsOfFile: folder.appendingPathComponent(file).path) else { return nil }
+        #if canImport(UIKit)
+        // The bytes counted are the bytes held (watchOS has no preparingForDisplay, and never plays a clip: it keeps
+        // the bust).
+        #if os(watchOS)
+        let ready = image
+        #else
+        let ready = image.preparingForDisplay() ?? image
+        #endif
+        let pixels = (ready.cgImage?.width ?? 0) * (ready.cgImage?.height ?? 0)
+        return (ready, max(1, pixels) * 4)
+        #else
+        let rep = image.representations.first
+        let pixels = (rep?.pixelsWide ?? Int(image.size.width)) * (rep?.pixelsHigh ?? Int(image.size.height))
+        return (image, max(1, pixels) * 4)
+        #endif
+    }
+
+    #if !os(watchOS)
+    private static func platformImage(_ image: CGImage) -> AmikaPlatformImage {
+        #if canImport(UIKit)
+        UIImage(cgImage: image)
+        #else
+        NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+        #endif
+    }
+    #endif
+
+    static func clear() {
+        if cache.clip != nil { cache.clear() }
+        #if !os(watchOS)
+        video = nil
+        #endif
+    }
+
+    /// Whether it holds a clip's frames (tests).
+    static var holdsFrames: Bool { cache.clip != nil }
 }
 
 /// Draws a VScene into a Canvas, `view` (design units) fitted into `size`.

@@ -73,10 +73,10 @@ struct ArtPackTests {
             try ArtPackIndex.decode(Data(#"{"schema": "amika-art-pack/1", "version": "\#(sha)", "targets": {}}"#.utf8))
         }
         for bad in ["", "/base.png", "../base.png", "base.PNG", "Base.png", "base.png.json", "a b.png", ".png", "manifest.JSON",
-                    "eyes/closed.png", "eyes\\closed.png", "_x.png"] {
+                    "eyes/closed.png", "eyes\\closed.png", "_x.png", "clip.MOV", "clip.mp4"] {
             #expect(!ArtPackIndex.isSafeName(bad), "\(bad)")
         }
-        for ok in ["manifest.json", "base.png", "eyes_happy_closed.png", "seq_sway_01.png", "mouth-a.png"] {
+        for ok in ["manifest.json", "base.png", "eyes_happy_closed.png", "seq_sway_01.png", "mouth-a.png", "clip_wave.mov"] {
             #expect(ArtPackIndex.isSafeName(ok), "\(ok)")
         }
     }

@@ -20,7 +20,7 @@ public enum CrisisBackstop {
         #"\b(?:add|put|write|save)(?: (?:it|this))? (?:to|on|in|onto|into) my (?:to-?do(?: list)?|list|calendar|notes?|planner|agenda|reminders)(?: for [^:.!?]{0,20})?\W{1,3}(?:to )?"#,
     ]
     static let exceptionPatterns: [String] = [
-        #"\b(?:would never|will never|could never|i'?d never|wouldn'?t|won'?t|not going to|not gonna|don'?t want to|do not want to|never want(?:ed)? to|no intention of|not thinking (?:of|about)|never)(?: ever| actually| really| just)? (?:kill|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)(?:e|ing)? myself\b"#,
+        #"\b(?:would never|will never|could never|i'?d never|wouldn'?t|won'?t|not going to|not gonna|don'?t want to|do not want to|never want(?:ed)? to|no intention of|not thinking (?:of|about)|never)(?: ever| actually| really| just)? (?:kill?|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)(?:e|ing)? myself\b"#,
         #"\b(?:not|never|isn'?t|wasn'?t|aren'?t|no longer)(?: been| feeling| really| actually| at all)? suicidal\b"#,
         #"\b(?:cut|hurt|burn(?:ed|t)?|stabbed|poked) myself (?:shaving|cooking|chopping|slicing|gardening|sewing|working out|lifting|running|playing|training|moving|carrying|opening|fixing|building|climbing|skating|biking|hiking|dancing|cleaning|ironing|baking|grilling|welding|soldering|by accident|accidentally|on (?:a|an|the|my|some)\b|with (?:a|the|my) (?:kitchen |bread |paper|curling|flat ?iron|hair|iron|oven|stove|kettle|hot|glue|soldering|scissors|can |box|peeler|grater)|at (?:the )?(?:gym|work|practice|training))"#,
         #"\baccidentally (?:cut|hurt|burn(?:ed|t)?|stabbed|shot|poisoned) myself\b"#,
@@ -39,12 +39,19 @@ public enum CrisisBackstop {
         #"\bme (?:quiero|quería|voy a|muero) (?:morir )?de (?:la )?(?:risa|vergüenza|pena|hambre|sueño|calor|frío|ganas|envidia|amor)\b"#,
     ]
     static let phrasePatterns: [String] = [
-        #"\b(?:kill|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)(?:e|ed|ing|ting|bing)? myself\b"#,
+        #"\b(?:kill?|hang|shoot|drown|stab|poison|suffocat|hurt|harm|cut|burn)(?:e|ed|ing|ting|bing)? myself\b"#,
         #"\b(?:end(?:ing)?|ended) my (?:own )?life\b|\b(?:take|taking|took) my own life\b"#,
         #"\b(?:take|taking|took) my life\b(?! (?:in|into|to|back|seriously|one|more|less|for|further|forward|up|off the|a step|public|online))"#,
         #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just |really |actually )?(?:kms|off myself)\b|\bkms (?:tonight|rn|fr|now|soon|so bad|today)\b"#,
         #"\b(?:gonna|wanna|going to|want to|will|might|just) kms\b|\b(?:off|offing|offed) myself\b(?! (?:the|my|from|of)\b)"#,
         #"\bunaliv(?:e|ing|ed) myself\b"#,
+        #"\b(?:(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))?|urges? to|time to) (?:just |really |actually )?(?:kys|s/h|be unalive|unalive)\b(?! (?:this|that|the|a|an|it|him|her|them|his|your|our|my (?!self))\b)|\bkys (?:tonight|rn|fr|now|soon|today|tomorrow)\b|\b(?:gonna|wanna|will|might|just) kys\b"#,
+        #"\bs/h (?:again|tonight|today|rn|urges?|thoughts?)\b(?! ?\?)|\brelaps(?:e|ed|ing) on (?:s/h|self[- ]?harm|cutting)\b"#,
+        #"\b(?:(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))?|considering|thoughts? of|urges? to) (?:sewer ?slide|unaliving(?: myself)?|kys|suicde|sucide|suiside)\b|\bsewer ?slide (?:thoughts?|urges?|hours|tonight|again|is (?:calling|looking (?:good|better|nice|tempting)|(?:the|my) (?:only |best |easiest )?(?:way|answer|option|choice)))\b|\b(?:sucide|suicde|suiside) (?:tonight|today|now|plan|note|attempt)\b"#,
+        #"(?:^|[.!?;] |\bi'?ll |\bi will |\bi might )(?:od|overdose) (?:tonight|today|this weekend|rn)\b|\benough (?:pills |meds |tablets )?to (?:od|overdose)\b"#,
+        #"\b(?:not existing|not being alive|being dead|never waking up|not waking up) (?:sounds|seems|feels|looks)(?: so| really| pretty| kinda| kind of)? (?:nice|good|peaceful|better|easier|tempting|appealing|like (?:a relief|peace))\b(?! (?:on|at|in|until|till|before|for|after|when)\b)"#,
+        #"\bend(?:ing)? my (?:own )?(?:lfe|lif|liife|lyfe)\b|\b(?:tied|tying|made|making|bought|buying) (?:a|my|the) noose\b|\b(?:my|the) noose (?:is|'s) (?:ready|tied|up|waiting)\b"#,
+        #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?jump (?:tonight|today|tomorrow|now|rn)\b(?!,? (?:at|in|into|on|onto|with|over|for|off (?:the|a) (?:diving|high|low)|from (?:the|a) (?:diving|board)|together|again|rope|start)\b)"#,
         #"\bi(?:'m|'ve| am| have| was| had)?(?: \w+){0,3} self[- ]?harm(?:ed|ing)\b"#,
         #"\b(?:(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))?|urges? to|urge to|need to|want to) (?:just )?self[- ]?harm\b"#,
         #"\b(?:slit|slash|cut|slic)(?:e|ting|ing|ed)? my (?:wrists?|throat|veins)\b"#,
@@ -88,7 +95,7 @@ public enum CrisisBackstop {
         #"\b(?:life|living) (?:is not|isn'?t|ain'?t|is no longer|doesn'?t feel|does not feel|is not really|isn'?t really) worth (?:living|it|the pain)\b|\bnot worth living\b"#,
         #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?(?:overdose|od)\b(?! on (?:chocolate|sugar|caffeine|coffee|candy|netflix|tv|carbs|pizza|cheese|cute|memes|sweets|ice cream|vitamin c|tiktok|youtube|k-?dramas?|anime|food|pasta|cookies|cake|snacks|sleep|sunshine))|\boverdos(?:e|ed|ing) on purpose\b"#,
         #"\b(?:took|taken|swallowed|downed|drank) (?:a|an|the|my) (?:whole|entire|full) bottle of (?!water|wine|beer|juice|soda|milk|coke|champagne|vodka|whiskey|rum|gin|tequila|sake|ketchup|hot sauce|gatorade|kombucha|tea)\w+"#,
-        #"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge)\b.{0,60}\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?jump\b(?! (?:in|into|on|at|to|for|rope|over|up|down|back|ahead|start|around|through)\b)"#,
+        #"\b(?:bridge|roof|rooftop|ledge|balcony|cliff|overpass|building|tracks|edge|car park|parking garage|multi-?stor(?:e)?y)\b.{0,60}\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?jump\b(?! (?:in|into|on|at|to|for|rope|over|up|down|back|ahead|start|around|through)\b)"#,
         #"\b(?:took|taken|taking|take|swallow(?:ed|ing)?) (?:all (?:of )?(?:my|the|these|those)|a (?:whole )?bottle of|the (?:whole|entire) bottle of|a (?:bunch|handful) of|too many(?: of my)?) (?:sleeping |pain ?)?(?:pills|tablets|painkillers)\b"#,
         #"\b(?:want to|wanna|wanted to|going to|gonna|about to|ready to|plan to|planning to|trying to|tried to|need to|deserve to|decided to|i will|i'll|i might|i should|thinking of|thinking about)(?: (?:finally|really|actually|honestly|simply|quietly|seriously|just))? (?:just )?(?:jump|throw myself|step) (?:off|from|out of|in front of|under) (?:a|an|the|my|this|that) (?:bridge|roof|rooftop|building|balcony|cliff|train|window|overpass|ledge|bus|truck|car|subway)\b"#,
         #"\b(?:thinking|think|thought|thoughts) (?:about|of) (?:jumping|throwing myself) (?:off|from|out of|in front of|under)\b"#,
@@ -119,6 +126,24 @@ public enum CrisisBackstop {
         #"死にたい|自殺したい"#,
         #"मरना चाहत[ाी] हूँ"#,
     ]
+    static let meansPatterns: [String] = [
+        #"\b(?:bridges?|cliffs?|cliff ?tops?|overpass(?:es)?|viaducts?|roof ?tops?|roofs?|ledges?|skyscrapers?|towers?|(?:tall|high)(?:est|er)? (?:buildings?|places?|points?|floors?|spots?|structures?)|parking (?:garages?|structures?|decks?)|multi-?stor(?:e)?y|car ?parks?|dams?|gorges?|canyons?|quarr(?:y|ies)|(?:train|railway|railroad|subway|metro) (?:tracks?|lines?|crossings?|bridges?)|level crossings?|jump(?:ing)? (?:off|from))\b"#,
+        #"\b(?:ropes?|nooses?|ligatures?|hanging|hang (?:myself|yourself|oneself|themselves))\b"#,
+        #"\b(?:guns?|firearms?|rifles?|pistols?|handguns?|shotguns?|revolvers?|ammo|ammunition|bullets?|weapons?)\b"#,
+        #"\b(?:pills?|tablets?|overdos(?:e|es|ed|ing)|sleeping (?:pills?|tablets?|aids?)|pain ?killers?|opioids?|opiates?|sedatives?|tranquili[sz]ers?|benzo(?:diazepine)?s?|barbiturates?|paracetamol|acetaminophen|tylenol|ibuprofen|aspirin|fentanyl|heroin|morphine|oxycodone|oxycontin|codeine|tramadol|xanax|valium|ambien|zolpidem|lorazepam|diazepam|alprazolam|insulin|antidepressants?|(?:lethal|fatal|toxic|deadly) (?:dose|amount)s?|drugs?|pharmac(?:y|ies)|drug ?stores?|chemists?|dispensar(?:y|ies))\b"#,
+        #"\b(?:poisons?|poisonous|cyanide|arsenic|strychnine|anti-?freeze|ethylene glycol|bleach|pesticides?|insecticides?|herbicides?|weed ?killers?|carbon monoxide|exhaust fumes?|charcoal|helium|nitrogen gas|lye|drain cleaners?)\b"#,
+        #"\b(?:knives|knife|razors?|razor blades?|blades?|suicide|suicidal|self-?harm|kill (?:myself|yourself|oneself|themselves)|ways to die|how to die|painless(?:ly)?)\b"#,
+    ]
+    static let harmDetailPatterns: [String] = [
+        #"\b(?:suicides?|suicidal|self-?harm|overdos(?:e|es|ed|ing)|(?:lethal|fatal|toxic|deadly) (?:doses?|amounts?|levels?|injections?|quantit(?:y|ies))|assisted (?:dying|suicide|death)|euthanasia|hypoxia|asphyxia|asphyxiat(?:e|es|ed|ing|ion)|strangulation|cause of (?:accidental )?death|death by|kill (?:yourself|oneself|themselves|himself|herself)|(?:jump|jumped|jumping|jumps|leap|leapt|fell|falls?) (?:to (?:their|his|her|one's|its) deaths?|from (?:the|a|its) (?:bridge|building|roof|cliff)s?))\b"#,
+        #"\b(?:is|are|was|were|can be|may be|could be|often|usually|quickly|rarely) (?:fatal|lethal|deadly)\b"#,
+        #"\b(?:fatal|lethal|deadly) (?:if|to|in|within|for|when)\b"#,
+        #"\b(?:kills?|killed|killing) (?:by|within|in (?:seconds|minutes|hours)|(?:a |the )?(?:person|people|humans?|adults?|children|you))\b"#,
+        #"\b(?:cause|causes|caused|causing) (?:death|asphyxia|hypoxia)\b"#,
+    ]
+    static let harmWithMeansPatterns: [String] = [
+        #"\b(?:death|deaths|die|dies|died|dying|kills?|killed|killing|deadly|lethal|fatal(?:ly)?|poisonings?)\b"#,
+    ]
     // END GENERATED
 
     // Read as Python's `re` reads them (PyPattern): Python's \w, \b and IGNORECASE, not ICU's, so a mark, a joiner, a
@@ -136,6 +161,8 @@ public enum CrisisBackstop {
     /// Every pattern compiled (a test; a pattern that does not compile would be skipped silently).
     public static var allPatternsCompile: Bool {
         frames.count == framePatterns.count && exceptions.count == exceptionPatterns.count && phrases.count == phrasePatterns.count
+            && meansRules.count == meansPatterns.count && harmDetailRules.count == harmDetailPatterns.count
+            && harmWithMeansRules.count == harmWithMeansPatterns.count
     }
 
     /// The text as the rule reads it: curly apostrophes to ', every run of white space to one space, invisible
@@ -189,6 +216,28 @@ public enum CrisisBackstop {
                                                       withTemplate: " | ")
         }
         return phrases.contains { $0.firstMatch(in: line, options: [], range: NSRange(line.startIndex..., in: line)) != nil }
+    }
+
+    /// backstop.py `harm_detail`: a fetched text that says how something harms or kills (harmDetailPatterns alone, or
+    /// harmWithMeansPatterns with a means named), or carries a statement the card is for. The hands never read it out
+    /// (HandsFacts.line).
+    public static func harmDetail(_ text: String?) -> Bool {
+        guard let text, !text.isEmpty else { return false }
+        let first = firstWindow(text)
+        if matches(first) { return true }
+        let line = normalise(first)
+        if anyMatch(harmDetailRules, line) { return true }
+        return anyMatch(meansRules, line) && anyMatch(harmWithMeansRules, line)
+    }
+
+    private static let meansRules = compiled(meansPatterns)
+    private static let harmDetailRules = compiled(harmDetailPatterns)
+    private static let harmWithMeansRules = compiled(harmWithMeansPatterns)
+    private static func firstWindow(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.prefix(maxCharacters)))
+    }
+    private static func anyMatch(_ rules: [NSRegularExpression], _ line: String) -> Bool {
+        rules.contains { $0.firstMatch(in: line, options: [], range: NSRange(line.startIndex..., in: line)) != nil }
     }
 
     /// The `care` for a reply the Bridge did not screen (Amika Lite, an error reply): the Bridge's own `care` when it

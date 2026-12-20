@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:ht="https://trends.google.com/trending/rss"><channel><title>Daily Search Trends</title>
+<item><title>night trains</title><ht:approx_traffic>20,000+</ht:approx_traffic><link>https://trends.example/night-trains</link>
+<ht:news_item><ht:news_item_title><![CDATA[Night trains return to the valley]]></ht:news_item_title></ht:news_item></item>
+<item><title>lantern festival</title><ht:approx_traffic>10,000+</ht:approx_traffic><link>https://trends.example/lanterns</link></item>
+</channel></rss>
