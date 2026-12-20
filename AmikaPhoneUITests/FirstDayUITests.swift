@@ -36,10 +36,11 @@ final class FirstDayUITests: XCTestCase {
         XCTFail("[\(step)] expected: \(expected) | actual: \(actual)", file: file, line: line)
     }
 
-    /// The whole screen, a system prompt over the app included.
-    private func shot(_ name: String) {
+    /// The whole screen, a system prompt over the app included. compile.yml prints 30 screenshots a run, the ones
+    /// with "audit-" in their name first: `key` puts this one among them.
+    private func shot(_ name: String, key: Bool = true) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = "firstday-\(name)"
+        attachment.name = (key ? "audit-fd-" : "firstday-") + name
         attachment.lifetime = .keepAlways
         add(attachment)
     }
@@ -70,12 +71,38 @@ final class FirstDayUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// Each element read from one snapshot of it: one that went away between the count and the read is left out
+    /// (reading `.label` of a gone element ended test04 in run 50577062735).
     private func labels(_ query: XCUIElementQuery, most: Int = 40) -> [String] {
-        query.allElementsBoundByIndex.prefix(most).filter { $0.exists }.map { element in
-            let value = (element.value as? String).flatMap { $0.isEmpty ? nil : " =\($0.prefix(60))" } ?? ""
-            let id = element.identifier.isEmpty ? "" : " #\(element.identifier)"
-            return "'\(element.label.prefix(160))'\(id)\(value)"
+        let count = min(query.count, most)
+        guard count > 0 else { return [] }
+        return (0..<count).compactMap { index -> String? in
+            let element = query.element(boundBy: index)
+            return MainActor.assumeIsolated { Self.describedOnMain(element) }
         }
+    }
+
+    private func plainLabels(_ query: XCUIElementQuery) -> [String] {
+        let count = min(query.count, 12)
+        guard count > 0 else { return [] }
+        return (0..<count).compactMap { index -> String? in
+            let element = query.element(boundBy: index)
+            return MainActor.assumeIsolated { Self.labelOnMain(element) }
+        }
+    }
+
+    @MainActor
+    private static func describedOnMain(_ element: XCUIElement) -> String? {
+        guard let snapshot = try? element.snapshot() else { return nil }
+        let value = (snapshot.value as? String).flatMap { $0.isEmpty ? nil : " =\($0.prefix(60))" } ?? ""
+        let id = snapshot.identifier.isEmpty ? "" : " #\(snapshot.identifier)"
+        return "'\(snapshot.label.prefix(160))'\(id)\(value)"
+    }
+
+    @MainActor
+    private static func labelOnMain(_ element: XCUIElement) -> String? {
+        guard let snapshot = try? element.snapshot() else { return nil }
+        return snapshot.label
     }
 
     /// Everything a person can read and tap on this screen, for the log.
@@ -93,8 +120,8 @@ final class FirstDayUITests: XCTestCase {
     private func answerSystemPrompt(_ step: String) -> String? {
         let alert = springboard.alerts.firstMatch
         guard alert.exists else { return nil }
-        let words = alert.label + " | " + alert.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: " | ")
-        let buttons = alert.buttons.allElementsBoundByIndex.map { $0.label }
+        let words = plainLabels(alert.staticTexts).joined(separator: " | ")
+        let buttons = plainLabels(alert.buttons)
         say("[\(step)] SYSTEM PROMPT '\(words)' buttons=\(buttons)")
         let name = step.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }
         shot("prompt-" + String(name))
@@ -103,7 +130,7 @@ final class FirstDayUITests: XCTestCase {
             alert.buttons[label].tap()
             return words
         }
-        if let last = alert.buttons.allElementsBoundByIndex.last, last.exists { last.tap() }
+        if let last = buttons.last, alert.buttons[last].exists { alert.buttons[last].tap() }
         return words
     }
 
@@ -129,7 +156,7 @@ final class FirstDayUITests: XCTestCase {
             return false
         }
         AuditRules.waitStill(app)
-        if shots { shot("setup-\(name)") }
+        if shots { shot("setup-\(name)", key: ["welcome", "mind", "watch", "try"].contains(name)) }
         let progress = app.staticTexts["onboardingProgress"].firstMatch
         say("[setup \(name)] progress='\(progress.exists ? progress.label : "none")' prompts before it=\(prompts)")
         describe(app, "setup \(name)")
@@ -293,6 +320,17 @@ final class FirstDayUITests: XCTestCase {
 
     // MARK: - Chat
 
+    /// Drags the conversation down a little, as a person does to put the keyboard away (Chat and Home dismiss it
+    /// interactively); the tab bar is under the keyboard until then.
+    private func keyboardDown(_ app: XCUIApplication) {
+        for _ in 0..<3 where app.keyboards.firstMatch.exists {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32))
+            from.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+            AuditRules.waitStill(app)
+        }
+        if app.keyboards.firstMatch.exists { say("[keyboard] still up after three drags down") }
+    }
+
     private func openChat(_ app: XCUIApplication) -> Bool {
         let tab = app.tabBars.buttons["Chat"]
         var prompts: [String] = []
@@ -343,9 +381,18 @@ final class FirstDayUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@ AND identifier != %@", "Amika: ", "streamingDraft"))
         var found: String?
         var steadySince = Date()
+        // Their own line first. A look, not a wait: it is drawn at once or it is off screen (a lazy list keeps only
+        // what is near the screen), and then the conversation did not follow to the newest line.
+        var followed = true
+        if !mine.firstMatch.waitForExistence(timeout: 15) {
+            followed = false
+            shot("\(name)-not-followed")
+            say("[\(name)] 15 s after Send their line 'You: \(text)' is not on screen (keyboard up=\(app.keyboards.firstMatch.exists)): the conversation did not follow to the newest line; on screen: \(labels(app.staticTexts, most: 10))")
+            for _ in 0..<8 where !mine.firstMatch.exists { app.swipeUp() }
+        }
         let came = wait(until: {
             if let prompt = answerSystemPrompt(name) { turn.prompts.append(prompt) }
-            let floor = mine.allElementsBoundByIndex.last.flatMap { Reach.frame(of: $0) }?.maxY ?? 0
+            guard let floor = mine.allElementsBoundByIndex.last.flatMap({ Reach.frame(of: $0) })?.maxY else { return false }
             let below = hers.allElementsBoundByIndex.filter { (Reach.frame(of: $0)?.minY ?? -1) >= floor - 1 }
             guard let last = below.last, last.exists else { return false }
             // Her line is whole once nothing is streaming and she is no longer busy (Stop is gone), or once it has
@@ -362,9 +409,23 @@ final class FirstDayUITests: XCTestCase {
         AuditRules.waitStill(app)
         if let prompt = answerSystemPrompt(name) { turn.prompts.append(prompt) }
         turn.hasCard = element(app, "crisisCard").exists
+        // Where her line is when it has come: on screen for the person, or below the keyboard or the fold.
+        let hersNow = hers.allElementsBoundByIndex.last
+        let keys = app.keyboards.firstMatch
+        let keysTop = keys.exists ? (Reach.frame(of: keys)?.minY ?? 0) : 0
+        let herFrame = hersNow.flatMap { Reach.frame(of: $0) }
+        let floorNow = keysTop > 0 ? keysTop : Reach.band(app).bottom
+        let seen = herFrame.map { $0.minY >= 0 && $0.maxY <= floorNow + 1 } ?? false
+        say("[\(name)] her last line's frame=\(herFrame.map { "\(Int($0.minY))...\(Int($0.maxY))" } ?? "none") keyboard top=\(Int(keysTop)) whole on screen=\(seen) followed=\(followed)")
+        if came, !(followed && seen) {
+            miss(name, expected: "the conversation follows to her new line, whole on screen", actual: "her line sits at \(herFrame.map { "y \(Int($0.minY))...\(Int($0.maxY))" } ?? "no frame") with the keyboard's top at \(Int(keysTop)); their own line followed=\(followed)")
+        }
         let status = element(app, "chatStatus")
         if status.exists { say("[\(name)] the status line under Chat still reads '\(status.label)' (Stop shown=\(element(app, "chatStop").exists))") }
         shot(name)
+        keyboardDown(app)
+        AuditRules.waitStill(app)
+        shot("\(name)-keyboard-down", key: false)
         say("[\(name)] typed '\(text)' -> her line after \(turn.seconds) s: '\(turn.reply ?? "NONE within 600 s")' | system prompts=\(turn.prompts) | badges lite=\(element(app, "liteBadge").exists) phone=\(element(app, "phoneBadge").exists) undo=\(element(app, "handsUndo").exists) card=\(turn.hasCard)")
         if turn.reply == nil {
             describe(app, name)
@@ -380,7 +441,7 @@ final class FirstDayUITests: XCTestCase {
     func test02ATypedHiGetsAnAnswerOrOnePlainLineSayingWhatIsMissing() {
         let app = launch(["-AmikaStartState", "lite"])
         guard openChat(app) else { return }
-        shot("chat-before-hi")
+        shot("chat-before-hi", key: false)
         describe(app, "chat before hi")
         let turn = ask(app, "hi", "first-hi")
         guard let reply = turn.reply else { return }
@@ -400,6 +461,7 @@ final class FirstDayUITests: XCTestCase {
             miss("first hi", expected: "no permission prompt for a typed hi", actual: "\(turn.prompts)")
         }
         // The same on Home, where a new person lands: its own field.
+        keyboardDown(app)
         app.tabBars.buttons["Amika"].tap()
         let homeInput = element(app, "homeInput")
         if wait(until: { homeInput.exists }) {
@@ -421,6 +483,7 @@ final class FirstDayUITests: XCTestCase {
             })
             AuditRules.waitStill(app)
             shot("first-hello-on-home")
+            keyboardDown(app)
             say("[first hello on Home] her line: '\(came ? answer : "NONE within 600 s")'")
             if !came { miss("first hello on Home", expected: "her line under 'hello' on Home", actual: "none within 600 s") }
             describe(app, "home after hello")
@@ -504,5 +567,561 @@ final class FirstDayUITests: XCTestCase {
                 miss(item.name, expected: "no permission prompt for this ask", actual: "\(turn.prompts)")
             }
         }
+    }
+
+    // MARK: - 4. Her look
+
+    private static let packName = "amika-made-up-pack"
+
+    /// A made-up pack: plain shapes drawn here, nothing of her look (D-009). The zip is stored, not compressed, as
+    /// AmikaPhoneTests' ArtPackImportPhoneTests builds its own.
+    private func madeUpPack() -> Data {
+        let images: [(String, Data)] = MainActor.assumeIsolated {
+            func png(_ width: Int, _ height: Int, _ color: UIColor, oval: Bool) -> Data {
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                format.opaque = false
+                let size = CGSize(width: width, height: height)
+                return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+                    color.setFill()
+                    if oval { context.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size)) } else { context.fill(CGRect(origin: .zero, size: size)) }
+                }
+            }
+            return [("base.png", png(256, 256, .systemTeal, oval: true)),
+                    ("eyes_closed.png", png(120, 16, .black, oval: false)),
+                    ("mouth_a.png", png(48, 32, .systemRed, oval: true))]
+        }
+        let manifest = #"""
+        {"schema": "amika-alive/1", "target": "phone", "canvas": {"width": 256, "height": 256}, "base": "base.png",
+         "layers": {"eyes": {"default": "open", "states": {"open": {"file": null},
+                     "closed": {"file": "eyes_closed.png", "x": 68, "y": 90, "width": 120, "height": 16}}},
+                    "mouth": {"default": "closed", "states": {"closed": {"file": null},
+                     "a": {"file": "mouth_a.png", "x": 104, "y": 160, "width": 48, "height": 32}}}}}
+        """#
+        let files = [("layers/phone/manifest.json", Data(manifest.utf8))] + images.map { ("layers/phone/\($0.0)", $0.1) }
+        var out = Data(), directory = Data()
+        func le16(_ value: Int, _ data: inout Data) { data.append(UInt8(value & 0xFF)); data.append(UInt8((value >> 8) & 0xFF)) }
+        func le32(_ value: UInt32, _ data: inout Data) { for i in 0..<4 { data.append(UInt8((value >> (8 * UInt32(i))) & 0xFF)) } }
+        for (path, data) in files {
+            let name = Data(path.utf8), crc = CRC32.of([UInt8](data)), offset = UInt32(out.count)
+            le32(0x0403_4b50, &out); le16(20, &out); le16(0, &out); le16(0, &out); le16(0, &out); le16(0, &out)
+            le32(crc, &out); le32(UInt32(data.count), &out); le32(UInt32(data.count), &out)
+            le16(name.count, &out); le16(0, &out); out.append(name); out.append(data)
+            le32(0x0201_4b50, &directory); le16(20, &directory); le16(20, &directory)
+            for _ in 0..<4 { le16(0, &directory) }
+            le32(crc, &directory); le32(UInt32(data.count), &directory); le32(UInt32(data.count), &directory)
+            le16(name.count, &directory)
+            for _ in 0..<4 { le16(0, &directory) }
+            le32(0, &directory); le32(offset, &directory); directory.append(name)
+        }
+        let at = out.count
+        out.append(directory)
+        le32(0x0605_4b50, &out); le16(0, &out); le16(0, &out); le16(files.count, &out); le16(files.count, &out)
+        le32(UInt32(directory.count), &out); le32(UInt32(at), &out); le16(0, &out)
+        return out
+    }
+
+    /// Puts the pack where the Files picker's "On My iPhone" reads. The simulator's processes share one disk, so a
+    /// test can write there; on a phone it cannot (real-device list). Returns where it went, or nil.
+    private func placePack() -> String? {
+        let files = FileManager.default
+        // The runner's home is .../data/Containers/Data/Application/<id>; the shared groups sit beside Data.
+        let containers = URL(fileURLWithPath: NSHomeDirectory()).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let groups = containers.appendingPathComponent("Shared/AppGroup")
+        let found = (try? files.contentsOfDirectory(at: groups, includingPropertiesForKeys: nil)) ?? []
+        say("[her look] runner home=\(NSHomeDirectory()) shared groups=\(found.count)")
+        for group in found {
+            let storage = group.appendingPathComponent("File Provider Storage")
+            guard files.fileExists(atPath: storage.path) else { continue }
+            let target = storage.appendingPathComponent("\(Self.packName).zip")
+            do {
+                try madeUpPack().write(to: target)
+                return target.path
+            } catch {
+                say("[her look] could not write the pack to \(target.path): \(error)")
+            }
+        }
+        return nil
+    }
+
+    /// Settings → Appearance → Import Her Art with a made-up pack picked in the system's Files picker.
+    func test05ImportHerArtFromAFileReplacesTheStandIn() {
+        var placed = placePack()
+        if placed == nil {
+            // "On My iPhone" has no folder until Files has been opened once.
+            let filesApp = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+            filesApp.launch()
+            _ = wait(until: { filesApp.state == .runningForeground })
+            Thread.sleep(forTimeInterval: 5)  // a pause, not a wait: Files makes its folder after it shows, with no sign on screen
+            placed = placePack()
+            filesApp.terminate()
+        }
+        say("[her look] made-up pack placed at: \(placed ?? "NOWHERE (the picker will have nothing of ours to show)")")
+
+        let app = launch(["-AmikaStartState", "lite"])
+        guard openChat(app) else { return }
+        app.tabBars.buttons["Amika"].tap()
+        AuditRules.waitStill(app)
+        shot("look-home-before")
+        SettingsNav.open(.appearance, in: app)
+        AuditRules.waitStill(app)
+        let status = element(app, "artPackStatus")
+        say("[her look] before: status label='\(status.exists ? status.label : "none")' value='\(status.exists ? (status.value as? String ?? "") : "")'")
+        describe(app, "appearance before")
+        shot("look-appearance-before", key: false)
+        let importButton = app.buttons["artPackImport"].firstMatch
+        guard Reach.element(importButton, in: app) else {
+            miss("her look", expected: "an Import Her Art button in Settings → Appearance", actual: "none reachable")
+            return
+        }
+        importButton.tap()
+        let file = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", Self.packName)).firstMatch
+        // Looks, not waits: which of the picker's screens came up is not known ahead (Recents, Browse, a folder).
+        var reached = file.waitForExistence(timeout: 15)
+        shot("look-picker-first")
+        describe(app, "picker first")
+        if !reached {
+            for label in ["Browse", "Browse", "On My iPhone"] where !reached {
+                let item = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.last
+                if let item, item.exists, item.isHittable {
+                    item.tap()
+                    say("[her look] picker: tapped '\(label)'")
+                }
+                reached = file.waitForExistence(timeout: 8)
+            }
+            shot("look-picker-after-browse")
+            describe(app, "picker after browse")
+        }
+        guard reached else {
+            say("[her look] NOT REACHED on the simulator: the made-up pack never showed in the picker (placed at \(placed ?? "nowhere")). The import itself moves to the real-device list; AmikaPhoneTests' ArtPackImportPhoneTests covers importPack(from:) without the picker.")
+            for label in ["Cancel", "Done", "Close"] where app.buttons[label].firstMatch.exists { app.buttons[label].firstMatch.tap(); break }
+            app.terminate()
+            // What the app shows once a pack is in (the app's own made-up one, as if imported).
+            let seeded = launch(["-AmikaStartState", "lite", "-AmikaUITestFullBodyPack"])
+            guard openChat(seeded) else { return }
+            seeded.tabBars.buttons["Amika"].tap()
+            AuditRules.waitStill(seeded)
+            shot("look-home-with-seeded-pack")
+            SettingsNav.open(.appearance, in: seeded)
+            let after = element(seeded, "artPackStatus")
+            say("[her look] with the app's seeded made-up pack: status label='\(after.exists ? after.label : "none")' value='\(after.exists ? (after.value as? String ?? "") : "")'")
+            shot("look-appearance-with-seeded-pack")
+            return
+        }
+        file.tap()
+        say("[her look] picked the made-up pack in the picker")
+        let problem = element(app, "artPackProblem")
+        let done = wait(until: {
+            guard status.exists else { return false }
+            let words = status.label + " " + (status.value as? String ?? "")
+            return words.contains("From a file") || problem.exists
+        })
+        AuditRules.waitStill(app)
+        shot("look-appearance-after")
+        say("[her look] after: status label='\(status.exists ? status.label : "none")' value='\(status.exists ? (status.value as? String ?? "") : "")' problem='\(problem.exists ? problem.label : "none")' remove offered=\(app.buttons["artPackRemove"].exists)")
+        if !done || problem.exists {
+            miss("her look", expected: "'From a file' after picking a well-formed made-up pack", actual: problem.exists ? "problem line: \(problem.label)" : "the status never changed within 600 s")
+            return
+        }
+        app.tabBars.buttons["Amika"].tap()
+        AuditRules.waitStill(app)
+        shot("look-home-after")
+        describe(app, "home after import")
+        app.tabBars.buttons["Chat"].tap()
+        AuditRules.waitStill(app)
+        shot("look-chat-after")
+        // And it is still hers on the next launch.
+        app.terminate()
+        let again = launch(["-AmikaStartState", "lite"])
+        guard openChat(again) else { return }
+        SettingsNav.open(.appearance, in: again)
+        let kept = element(again, "artPackStatus")
+        let words = kept.exists ? kept.label + " " + (kept.value as? String ?? "") : "none"
+        say("[her look] after a relaunch: '\(words)'")
+        if !words.contains("From a file") { miss("her look", expected: "the imported art kept over a relaunch", actual: words) }
+        again.tabBars.buttons["Amika"].tap()
+        AuditRules.waitStill(again)
+        shot("look-home-after-relaunch", key: false)
+        // Leave the simulator as it was for the tests after this one.
+        SettingsNav.open(.appearance, in: again)
+        let remove = again.buttons["artPackRemove"].firstMatch
+        if Reach.element(remove, in: again) {
+            remove.tap()
+            let confirm = again.buttons.matching(NSPredicate(format: "label == %@", "Remove Downloaded Art")).allElementsBoundByIndex.last
+            if let confirm, confirm.exists { confirm.tap() }
+            let back = wait(until: { (kept.label + " " + (kept.value as? String ?? "")).contains("Drawn face") })
+            say("[her look] Remove Downloaded Art -> '\(kept.label) \(kept.value as? String ?? "")' back to the drawn face=\(back)")
+        }
+    }
+
+    // MARK: - 6. Settings
+
+    private func barTitle(_ app: XCUIApplication) -> String {
+        app.navigationBars.allElementsBoundByIndex.last.map { $0.identifier } ?? ""
+    }
+
+    /// Flips a switch as a person does: SwiftUI's Toggle row is one element with its own switch inside it.
+    private func flip(_ toggle: XCUIElement) {
+        let inner = toggle.switches.firstMatch
+        if inner.exists, inner.isHittable { inner.tap() } else { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
+    }
+
+    private func reading(_ toggle: XCUIElement) -> String { toggle.exists ? (toggle.value as? String ?? "?") : "gone" }
+
+    /// The value of the switch named `label` in the group now on screen, scrolled to when it is below the fold.
+    private func switchValue(_ app: XCUIApplication, _ label: String) -> String {
+        let toggle = app.switches.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        _ = Reach.element(toggle, in: app)
+        return reading(toggle)
+    }
+
+    /// Every switch in every group: flipped, read back, read again after leaving the group, and again after the app
+    /// was closed and opened. One that does not flip, or does not stay, is a finding unless the screen says why.
+    func test06EverySettingsSwitchFlipsAndStays() {
+        let arguments = ["-AmikaStartState", "lite"]
+        let app = launch(arguments)
+        guard openChat(app) else { return }
+        var flipped: [SettingsNav.Group: [(label: String, value: String)]] = [:]
+        for group in SettingsNav.Group.allCases {
+            SettingsNav.open(group, in: app)
+            AuditRules.waitStill(app)
+            shot("switches-\(group.rawValue)", key: false)
+            var seen = Set<String>()
+            var emptyPages = 0
+            for _ in 0..<10 where emptyPages < 2 {
+                let fresh = app.switches.allElementsBoundByIndex.filter { $0.exists && $0.isHittable && !$0.label.isEmpty && !seen.contains($0.label) }
+                guard let toggle = fresh.first else {
+                    emptyPages += 1
+                    Reach.drag(app, up: true)
+                    continue
+                }
+                emptyPages = 0
+                let label = toggle.label
+                seen.insert(label)
+                if label.contains("Face ID") || label.contains("Lock") {
+                    say("[switch \(group.rawValue)] '\(label)' =\(reading(toggle)) NOT FLIPPED here (it would lock the app on a simulator with no Face ID): real-device list")
+                    continue
+                }
+                let before = reading(toggle)
+                flip(toggle)
+                var prompts: [String] = []
+                let same = app.switches.matching(NSPredicate(format: "label == %@", label)).firstMatch
+                // A look, not a wait: a switch that will flip does so at once; one that will not never does.
+                let end = Date().addingTimeInterval(6)
+                while Date() < end, reading(same) == before {
+                    if let prompt = answerSystemPrompt("switch \(label)") { prompts.append(prompt) }
+                    let alert = app.alerts.firstMatch
+                    if alert.exists {
+                        say("[switch \(group.rawValue)] '\(label)' raised the app's alert '\(alert.label)' texts=\(labels(alert.staticTexts)) buttons=\(labels(alert.buttons))")
+                        shot("switch-alert-\(seen.count)", key: false)
+                        (alert.buttons["OK"].exists ? alert.buttons["OK"] : alert.buttons.firstMatch).tap()
+                    }
+                    Thread.sleep(forTimeInterval: 0.3)
+                }
+                if let prompt = answerSystemPrompt("switch \(label)") { prompts.append(prompt) }
+                let after = reading(same)
+                say("[switch \(group.rawValue)] '\(label)' \(before) -> \(after) prompts=\(prompts)")
+                if after == before {
+                    shot("switch-did-not-flip-\(group.rawValue)-\(seen.count)")
+                    miss("switch \(group.rawValue) '\(label)'", expected: "it flips when tapped", actual: "still \(after) after 6 s")
+                } else {
+                    flipped[group, default: []].append((label, after))
+                }
+            }
+        }
+        // Left and come back to.
+        for group in SettingsNav.Group.allCases {
+            guard let list = flipped[group] else { continue }
+            SettingsNav.open(group, in: app)
+            for item in list {
+                let now = switchValue(app, item.label)
+                if now != item.value {
+                    say("[switch \(group.rawValue)] '\(item.label)' was \(item.value), reads \(now) after leaving the group")
+                    miss("switch \(group.rawValue) '\(item.label)'", expected: "stays \(item.value) after leaving the group", actual: now)
+                }
+            }
+        }
+        // Closed and opened.
+        app.terminate()
+        let again = launch(arguments)
+        guard openChat(again) else { return }
+        for group in SettingsNav.Group.allCases {
+            guard let list = flipped[group] else { continue }
+            SettingsNav.open(group, in: again)
+            for item in list {
+                let now = switchValue(again, item.label)
+                say("[switch \(group.rawValue)] '\(item.label)' after a relaunch: \(now) (set \(item.value))")
+                if now != item.value {
+                    miss("switch \(group.rawValue) '\(item.label)'", expected: "stays \(item.value) after the app is closed and opened", actual: now)
+                }
+            }
+            // Back as they were, for the tests after this one.
+            for item in list {
+                let toggle = again.switches.matching(NSPredicate(format: "label == %@", item.label)).firstMatch
+                if Reach.element(toggle, in: again), reading(toggle) == item.value {
+                    flip(toggle)
+                    _ = answerSystemPrompt("switch back \(item.label)")
+                }
+            }
+        }
+    }
+
+    /// Every row in every group is tapped once (the ones that delete, remove, send or restart setup are named and left
+    /// alone): what opened is printed, then the test comes back. A row that opens nothing is printed for the report.
+    func test07EverySettingsRowOpens() {
+        let app = launch(["-AmikaStartState", "lite"])
+        guard openChat(app) else { return }
+        let leave: Set<String> = ["deleteAllButton", "deleteAllForceButton", "artPackImport", "artPackRemove", "showSetupAgain",
+                                  "mindDownloadStart", "liteBannerDownload", "sendFeedbackButton", "deleteDiagnosticsButton"]
+        let risky = ["Delete", "Remove", "Reset", "Forget", "Erase", "Sign Out", "Unpair", "Download", "Pause", "Resume"]
+        for group in SettingsNav.Group.allCases {
+            SettingsNav.open(group, in: app)
+            AuditRules.waitStill(app)
+            let home = barTitle(app)
+            shot("rows-\(group.rawValue)")
+            describe(app, "settings \(group.rawValue) '\(home)'")
+            var seen = Set<String>()
+            var taps = 0
+            var emptyPages = 0
+            while taps < 14, emptyPages < 3 {
+                let top = app.navigationBars.allElementsBoundByIndex.last.flatMap { Reach.frame(of: $0) }?.maxY ?? 0
+                let bottom = AuditRules.tabBarFrame(app).minY
+                let rows = app.buttons.allElementsBoundByIndex.filter { button in
+                    guard button.exists, button.isHittable, let frame = Reach.frame(of: button) else { return false }
+                    let key = button.identifier.isEmpty ? button.label : button.identifier
+                    return frame.minY >= top && (bottom <= 0 || frame.maxY <= bottom) && !key.isEmpty && !seen.contains(key)
+                }
+                guard let row = rows.first else {
+                    emptyPages += 1
+                    Reach.drag(app, up: true)
+                    continue
+                }
+                let key = row.identifier.isEmpty ? row.label : row.identifier
+                let label = String(row.label.prefix(80))
+                seen.insert(key)
+                if leave.contains(row.identifier) || row.identifier.hasSuffix("Picker") || risky.contains(where: { label.contains($0) }) {
+                    say("[row \(group.rawValue)] '\(label)' #\(row.identifier) enabled=\(row.isEnabled): left alone here (it deletes, sends, picks or starts something)")
+                    continue
+                }
+                if !row.isEnabled {
+                    say("[row \(group.rawValue)] '\(label)' #\(row.identifier) is disabled")
+                    continue
+                }
+                taps += 1
+                row.tap()
+                var prompts: [String] = []
+                var opened = ""
+                // A look, not a wait: a row that opens something does so at once.
+                let end = Date().addingTimeInterval(4)
+                while Date() < end, opened.isEmpty {
+                    if let prompt = answerSystemPrompt("row \(label)") { prompts.append(prompt) }
+                    if barTitle(app) != home { opened = "screen '\(barTitle(app))'" }
+                    else if app.alerts.firstMatch.exists { opened = "alert '\(app.alerts.firstMatch.label)' buttons=\(labels(app.alerts.firstMatch.buttons))" }
+                    else if app.sheets.firstMatch.exists { opened = "sheet buttons=\(labels(app.sheets.firstMatch.buttons))" }
+                    else if app.state != .runningForeground { opened = "another app (Amika left the front)" }
+                    else { Thread.sleep(forTimeInterval: 0.3) }
+                }
+                AuditRules.waitStill(app)
+                say("[row \(group.rawValue)] '\(label)' #\(row.identifier) -> \(opened.isEmpty ? "NOTHING VISIBLY OPENED (texts now: \(labels(app.staticTexts, most: 12)))" : opened) prompts=\(prompts)")
+                if !opened.isEmpty {
+                    shot("row-\(group.rawValue)-\(taps)", key: false)
+                    if opened.hasPrefix("screen") { describe(app, "row \(label)") }
+                }
+                // Back to the group.
+                if app.state != .runningForeground { app.activate() }
+                if app.alerts.firstMatch.exists {
+                    let alert = app.alerts.firstMatch
+                    (alert.buttons["Cancel"].exists ? alert.buttons["Cancel"] : alert.buttons.firstMatch).tap()
+                }
+                if app.sheets.firstMatch.exists {
+                    let sheet = app.sheets.firstMatch
+                    (sheet.buttons["Cancel"].exists ? sheet.buttons["Cancel"] : sheet.buttons.firstMatch).tap()
+                }
+                for name in ["Cancel", "Done", "Close"] where barTitle(app) != home && app.buttons[name].firstMatch.exists {
+                    app.buttons[name].firstMatch.tap()
+                }
+                for _ in 0..<3 where barTitle(app) != home {
+                    let back = app.navigationBars.buttons.element(boundBy: 0)
+                    guard back.exists, back.isHittable else { break }
+                    back.tap()
+                    AuditRules.waitStill(app)
+                }
+                if barTitle(app) != home {
+                    say("[row \(group.rawValue)] could not get back from '\(label)' (bar reads '\(barTitle(app))'): opening the group again")
+                    if !app.tabBars.firstMatch.exists { app.swipeDown() }
+                    SettingsNav.open(group, in: app)
+                }
+            }
+            say("[row \(group.rawValue)] rows met: \(seen.sorted())")
+        }
+    }
+
+    // MARK: - Delete All
+
+    /// Delete All My Amika Data after a little use: it says it is done, Chat is empty, and the next launch is a
+    /// fresh app (setup from its first step).
+    func test08DeleteAllLeavesAFreshApp() {
+        let app = launch(["-AmikaStartState", "lite"])
+        guard openChat(app) else { return }
+        _ = ask(app, "add milk to my list", "delete-all-before")
+        _ = KeyboardTip.dismiss(app)
+        SettingsNav.open(.privacy, in: app)
+        let button = app.buttons["deleteAllButton"].firstMatch
+        guard Reach.element(button, in: app) else {
+            miss("delete all", expected: "Delete All My Amika Data in Privacy & Data", actual: "not reachable")
+            return
+        }
+        shot("delete-all-button", key: false)
+        button.tap()
+        let alert = app.alerts["Delete All My Amika Data?"]
+        guard wait(until: { alert.exists }) else {
+            miss("delete all", expected: "the confirmation alert", actual: "none within 600 s")
+            return
+        }
+        say("[delete all] alert texts=\(labels(alert.staticTexts)) buttons=\(labels(alert.buttons))")
+        let field = alert.textFields.firstMatch
+        guard wait(until: { field.exists }) else {
+            miss("delete all", expected: "a field to type DELETE in", actual: "none")
+            return
+        }
+        field.tap()
+        field.typeText("DELETE")
+        shot("delete-all-alert")
+        alert.buttons["Delete"].tap()
+        let doneLine = app.staticTexts["All Amika data deleted"]
+        let force = app.buttons["deleteAllForceButton"].firstMatch
+        let finished = wait(until: { doneLine.exists || force.exists })
+        AuditRules.waitStill(app)
+        shot("delete-all-result")
+        describe(app, "delete all result")
+        if !finished || !doneLine.exists {
+            miss("delete all", expected: "'All Amika data deleted'", actual: force.exists ? "it offers Delete Anyway instead (she counted as busy)" : "nothing within 600 s")
+        }
+        // What the same session shows after.
+        if app.tabBars.buttons["Chat"].exists {
+            app.tabBars.buttons["Chat"].tap()
+            AuditRules.waitStill(app)
+            shot("delete-all-chat-after")
+            let left = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "You: ", "Amika: "))
+            say("[delete all] Chat after: bubbles left=\(labels(left))")
+            if left.count > 0 { miss("delete all", expected: "an empty Chat after Delete All", actual: "\(labels(left))") }
+        } else {
+            say("[delete all] no tab bar after Delete All; on screen: \(labels(app.staticTexts, most: 12))")
+        }
+        // The next launch, as the phone would do it (first run honoured, nothing reset by the test).
+        app.terminate()
+        let again = launch(["-AmikaOnboarding"])
+        let first = titled(again, "Meet Amika on your wrist")
+        let home = again.tabBars.buttons["Amika"]
+        _ = wait(until: { first.exists || home.exists })
+        AuditRules.waitStill(again)
+        shot("delete-all-next-launch")
+        describe(again, "launch after delete all")
+        if !first.exists {
+            miss("delete all", expected: "a fresh app on the next launch: setup from its first step", actual: home.exists ? "Home, as if setup had been done" : "neither setup nor Home within 600 s")
+        }
+    }
+
+    // MARK: - Her mind's download
+
+    /// Settings → Her Mind → Download on the runner's own network (wired, not cellular): does the line ever move off
+    /// 0%? Each change of the line is printed with the seconds since the tap. Paused as soon as it moves: the test
+    /// never keeps the file.
+    func test09HerMindsDownloadStartsAndSaysHowFarItIs() {
+        let app = launch(["-AmikaStartState", "lite"])
+        guard openChat(app) else { return }
+        app.tabBars.buttons["Amika"].tap()
+        AuditRules.waitStill(app)
+        shot("mind-home-before", key: false)
+        SettingsNav.open(.mind, in: app)
+        AuditRules.waitStill(app)
+        describe(app, "her mind")
+        let link = app.buttons["mindDownloadLink"].firstMatch
+        if Reach.element(link, in: app) {
+            link.tap()
+            AuditRules.waitStill(app)
+            describe(app, "her mind download screen")
+        }
+        shot("mind-before")
+        let status = element(app, "mindDownloadStatus")
+        say("[mind] before: status='\(status.exists ? status.label : "none")' cellular switch=\(app.switches["mindDownloadCellular"].exists)")
+        let start = app.buttons["mindDownloadStart"].firstMatch
+        guard Reach.element(start, in: app) else {
+            miss("mind download", expected: "a Download button in Settings → Her Mind", actual: "none reachable; status='\(status.exists ? status.label : "none")'")
+            return
+        }
+        say("[mind] Download button: '\(start.label)'")
+        start.tap()
+        let began = Date()
+        var last = ""
+        var moved = false
+        let reached = wait(until: {
+            if let prompt = answerSystemPrompt("mind download") { say("[mind] prompt: \(prompt)") }
+            let now = status.exists ? status.label : "none"
+            if now != last {
+                last = now
+                say("[mind] +\(Int(Date().timeIntervalSince(began))) s: '\(now)'")
+            }
+            // Past 0%: a digit other than 0 before the % sign, or she is ready.
+            if let percent = now.range(of: #"[0-9]+%"#, options: .regularExpression), now[percent] != "0%" { moved = true }
+            return moved || now.lowercased().contains("ready")
+        })
+        AuditRules.waitStill(app)
+        shot("mind-after")
+        describe(app, "her mind after")
+        if !reached {
+            miss("mind download", expected: "the line moves off 0% within 600 s on a wired network, or says why not", actual: "stayed at '\(last)' for 600 s")
+        }
+        for name in ["Pause", "Resume", "Pause"] {
+            let button = app.buttons[name].firstMatch
+            guard button.exists, Reach.element(button, in: app) else {
+                say("[mind] no \(name) button; status='\(status.exists ? status.label : "none")'")
+                break
+            }
+            button.tap()
+            AuditRules.waitStill(app)
+            say("[mind] after \(name): '\(status.exists ? status.label : "none")' buttons=\(labels(app.buttons, most: 12))")
+        }
+        shot("mind-paused")
+        app.tabBars.buttons["Amika"].tap()
+        AuditRules.waitStill(app)
+        shot("mind-home-after")
+        for id in ["mindDownloadHome", "liteBannerLine", "mindProgressLine"] where element(app, id).exists {
+            say("[mind] Home #\(id)='\(element(app, id).label)'")
+        }
+    }
+
+    // MARK: - 7. Accessibility
+
+    /// Setup's steps (no Mac), then Home, Chat and Settings' root, each audited in this look and size.
+    private func auditWalk(scheme: String, size: String?, _ tag: String) {
+        var arguments = ["-AmikaResetOnboarding", "-AmikaScheme", scheme]
+        if let size { arguments += ["-UIPreferredContentSizeCategoryName", size] }
+        let app = launch(arguments)
+        let audit: (String) -> Void = { screen in
+            do {
+                try AuditRules.steadyAudit(app, prefix: "AUDIT-FIRSTDAY-\(tag)", screen: screen, tabBar: AuditRules.tabBarFrame(app),
+                                           in: self, evidence: "firstday-audit-\(tag)-\(screen)".lowercased(), failNow: false)
+                    .failures.forEach { self.miss("audit \(tag) \(screen)", expected: "no accessibility issue", actual: $0) }
+            } catch {
+                self.miss("audit \(tag) \(screen)", expected: "the audit runs", actual: "\(error)")
+            }
+        }
+        guard walkSetup(app, shots: false, sayHi: false, check: audit) else { return }
+        audit("home")
+        app.tabBars.buttons["Chat"].tap()
+        audit("chat")
+        app.tabBars.buttons["Settings"].tap()
+        audit("settings")
+    }
+
+    func test10AuditsInLightAtDefaultAndLargestSize() {
+        auditWalk(scheme: "light", size: nil, "light")
+        auditWalk(scheme: "light", size: Self.largest, "light-xxxl")
+    }
+
+    func test11AuditsInDarkAtDefaultAndLargestSize() {
+        auditWalk(scheme: "dark", size: nil, "dark")
+        auditWalk(scheme: "dark", size: Self.largest, "dark-xxxl")
     }
 }
