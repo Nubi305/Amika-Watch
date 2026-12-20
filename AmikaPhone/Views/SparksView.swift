@@ -78,6 +78,8 @@ final class SparksModel {
 
     /// What the last push to the Watch held.
     @ObservationIgnored private var lastPushed: WatchApprovalsShown?
+    /// watch-link: each approval (or job stop) from the Watch runs once (AmikaCore ActionOnce).
+    @ObservationIgnored private var once = ActionOnce()
 
     func decide(_ approval: Approval, _ choice: ApprovalChoice) async -> ActionResult {
         busy.insert(approval.id)
@@ -135,24 +137,43 @@ final class SparksModel {
         case .approvalsRequest:
             Task { await refresh() }
         case .approvalDecision(let ask):
+            // watch-link: an approval runs once, whatever arrives (two taps, a repeat): AmikaCore ActionOnce.
+            guard let key = ActionOnce.key(for: message), beginOnce(key, requestId: ask.id, target: ask.approvalId) else { return }
             Task {
                 let approval = approvals.first { $0.id == ask.approvalId }
                     ?? Approval(id: ask.approvalId, source: .bridge, title: "", detail: "", createdAt: "")
                 let result = await decide(approval, ask.decision)
                 PhoneNeedsYou.shared.refresh()  // needs-you: a decision from the Watch leaves the iPhone's list at once
+                once.finish(key, landed: result.decisionLanded)
                 send(ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: result.ok, result: result.result,
                                       error: result.error))
             }
         case .jobStop(let ask):
+            guard let key = ActionOnce.key(for: message), beginOnce(key, requestId: ask.id, target: Job(id: ask.job, server: ask.server, task: "", state: .running).key) else { return }
             Task {
                 let job = jobs.first { $0.server == ask.server && $0.id == ask.job }
                     ?? Job(id: ask.job, server: ask.server, task: "", state: .running)
                 let result = await stop(job)
+                once.finish(key, landed: result.ok)
                 send(ActionResultPush(id: ask.id, timestamp: now, target: job.key, ok: result.ok, result: result.result,
                                       error: result.error))
             }
         default:
             break
+        }
+    }
+
+    /// watch-link: true when this decision runs now. One already on its way answers nothing (its own result comes);
+    /// one that already landed is answered "already decided", so the Watch's second request is not left waiting.
+    private func beginOnce(_ key: String, requestId: String, target: String) -> Bool {
+        switch once.begin(key) {
+        case .run:
+            return true
+        case .inFlight:
+            return false
+        case .alreadyLanded:
+            send(ActionResultPush(id: requestId, timestamp: now, target: target, ok: false, error: "already_decided"))
+            return false
         }
     }
 

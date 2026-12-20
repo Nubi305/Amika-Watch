@@ -738,6 +738,7 @@ final class WatchViewModel {
             publishPet()
             Task { await HourlyScheduler.shared.replan() }  // hourly: the next lines say the new digest
         case .bridgeStatus(let status):
+            WatchResilience.shared.statusHeard()  // watch-link: the status is current again
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
             if !status.bridgeConnected {

@@ -345,6 +345,9 @@ public struct WatchLinkInputs: Sendable, Equatable {
     public var lowPower = false
     /// "1h" (TimeText.ago), or nil when there is no digest.
     public var lastDigestAge: String?
+    /// watch-link: "2h" when the iPhone's last link report and bridge status are older than LinkFreshness.maxAge;
+    /// their cause is then not shown as current.
+    public var statusStaleAge: String?
 
     public init() {}
 }
@@ -362,6 +365,8 @@ public enum WatchLinkText {
     /// A Look asked for while the iPhone is away: one line, instead of a failure next to a "Queued" banner.
     public static let lookWaiting = "Amika will look when your iPhone is back"
     public static let lookExpired = "Look not taken - iPhone was away too long"
+    /// watch-link: the iPhone is in reach but said nothing about the Bridge for over LinkFreshness.maxAge.
+    public static func statusOld(_ age: String) -> String { "Status from \(age) ago - open Amika on iPhone" }
 
     /// The one status line for the link, most serious first; nil when all is well.
     public static func banner(_ i: WatchLinkInputs) -> String? {
@@ -374,6 +379,8 @@ public enum WatchLinkText {
             case .none, .unknown: return ErrorMatrix.row(.watchBluetoothDisconnected).watchText
             }
         }
+        // watch-link: a report too old to trust is not shown as current, neither "down" nor (by saying nothing) "up".
+        if let age = i.statusStaleAge { return statusOld(age) }
         let cause = i.phone?.bridgeDown ?? (i.bridgeConnected ? nil : .offline)
         if let cause {
             switch cause {
