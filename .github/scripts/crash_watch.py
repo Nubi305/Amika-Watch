@@ -210,45 +210,64 @@ def group(reports: list[Report]) -> list[Group]:
 # ---- issues -------------------------------------------------------------------------------------------------------
 
 def _crash_id(r: Report) -> str:
-    return f"{r.build}@{r.created}"
+    """A crash's mark in the issue's state: a hash, so no time of day is kept in the public issue."""
+    return hashlib.sha256(f"{r.build}@{r.created}".encode()).hexdigest()[:16]
 
 
 def _bnum(b: str) -> int:
     return int(b) if str(b).isdigit() else -1
 
 
+_DEVICE_CODE = re.compile(r"\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{10,12}\b")  # a team id, a serial
+
+
+_DATE_TIME = re.compile(r"(\d{4}-\d{2}-\d{2})[ T]\d{1,2}:\d{2}(:\d{2})?(\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?")
+_TIME = re.compile(r"\b\d{1,2}:\d{2}:\d{2}(\.\d+)?\b")
+_HEX_ID = re.compile(r"\b(?=[0-9a-fA-F]*\d)(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{12,}\b")  # an opaque id (a cohort's)
+
+
+def issue_scrub(text: str) -> str:
+    """The reader's scrub, then anything shaped like a team id or a serial number, and any time of day (a date keeps
+    its day only): an issue is public for good."""
+    text = _HEX_ID.sub("<id>", _DEVICE_CODE.sub("<id>", asc_crashes.scrub(text)))
+    return _TIME.sub("<time>", _DATE_TIME.sub(r"\1", text))
+
+
+def _day(when: str) -> str:
+    """A crash's day only (never the time of day)."""
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", when or "")
+    return m.group(1) if m else "?"
+
+
 def issue_body(g: Group, state: dict) -> str:
+    """Only the signature, its kind, the crashed thread's top frames, builds and versions, the count and the first and
+    last day: nothing else from the crash log or the device."""
     newest = g.reports[0]
-    builds = state["builds"]
+    builds, versions = state["builds"], state.get("versions", {})
     total = sum(builds.values())
-    devices = sorted({f"{d}" for d in state.get("devices", [])})
     lines = [f"**Crash signature:** `{g.title}`", f"**Kind:** {g.tag}", ""]
-    if state.get("approximate") or any(r.symbols_status == "mismatch" for r in g.reports):
+    if state.get("approximate"):
         lines += ["**Symbols approximate:** no dSYM of the build matched the crashed binary's UUID, so the app's "
                   "frames are as Apple's log names them (or only addresses), not checked against the build.", ""]
     if g.tag == "memory kill":
         lines += ["A memory kill (Jetsam) report has no stack: iOS ended the app for memory.", ""]
-    lines += [
-             "Opened and kept up to date by crash-watch (`.github/workflows/crash-watch.yml`) from crashes testers "
-             "shared through TestFlight (docs/TESTFLIGHT_CRASHES.md). Nothing personal is kept here.", "",
-             "| Build | Crashes |", "|---|---|"]
-    lines += [f"| {b} | {builds[b]} |" for b in sorted(builds, key=_bnum)]
-    lines += ["", f"**Total:** {total}. **Devices:** {', '.join(devices) or '?'}."]
-    if state.get("comments"):
-        lines.append(f"The tester added a comment to {state['comments']} of these crashes (not shown here).")
+    lines += ["Opened and kept up to date by crash-watch (`.github/workflows/crash-watch.yml`) from crashes testers "
+              "shared through TestFlight (docs/TESTFLIGHT_CRASHES.md). Only the signature, frames, builds, counts "
+              "and days are kept here.", "",
+              "| Build | Version | Crashes |", "|---|---|---|"]
+    lines += [f"| {b} | {versions.get(b) or '?'} | {builds[b]} |" for b in sorted(builds, key=_bnum)]
+    lines += ["", f"**Total:** {total}. **First seen:** {state.get('first', '?')}. **Last seen:** {state.get('last', '?')}."]
     if newest.crash:
         c = newest.crash
-        lines += ["", f"### Newest crash (build {newest.build}, {newest.created})", "", "```"]
-        lines.append(f"exception={c.exception}" + (f" signal={c.signal}" if c.signal else "") + f" codes={c.codes}")
-        lines += c.reasons + c.info
-        own = [f for f in c.frames if f.own]
-        lines.append(f"app frames ({c.label}):" if own else f"app frames ({c.label}): none")
-        lines += [f"  {f.index} {f.image} {f.symbol}" for f in own[:25]]
-        lines.append(f"{c.label}:")
-        lines += [f"  {f.index} {f.image} {f.symbol}" for f in c.frames[:25]]
+        lines += ["", f"### Crashed thread (newest crash, build {newest.build})", "", "```",
+                  f"exception={c.exception}" + (f" signal={c.signal}" if c.signal else "")]
+        lines += [f"  {f.index} {f.image} {f.symbol}" for f in c.frames[:15]]
+        if not c.frames:
+            lines.append(f"  ({c.label})")
         lines += ["```", "", f"Symbols: {newest.symbols_note or 'as in Apple log'}"]
-    lines += ["", f"<!-- tfcrash-key: {g.key} -->", f"<!-- tfcrash-state: {json.dumps(state, sort_keys=True)} -->"]
-    return asc_crashes.scrub("\n".join(lines))
+    # The markers are ours (hashes, build numbers, versions, days), added after the scrub so the hashes stay whole.
+    return issue_scrub("\n".join(lines)) + "\n\n" + "\n".join(
+        [f"<!-- tfcrash-key: {g.key} -->", f"<!-- tfcrash-state: {json.dumps(state, sort_keys=True)} -->"])
 
 
 def _state_of(issue: dict) -> dict:
@@ -257,8 +276,7 @@ def _state_of(issue: dict) -> dict:
         state = json.loads(m.group(1)) if m else {}
     except ValueError:
         state = {}
-    state.setdefault("seen", []); state.setdefault("builds", {}); state.setdefault("devices", [])
-    state.setdefault("comments", 0)
+    state.setdefault("seen", []); state.setdefault("builds", {}); state.setdefault("versions", {})
     return state
 
 
@@ -272,22 +290,26 @@ def plan_issues(groups: list[Group], issues: list[dict], shipped: list[dict], no
     actions = []
     for g in groups:
         issue = by_key.get(g.key)
-        state = _state_of(issue) if issue else {"seen": [], "builds": {}, "devices": [], "comments": 0}
+        state = _state_of(issue) if issue else {"seen": [], "builds": {}, "versions": {}}
         new = [r for r in g.reports if _crash_id(r) not in state["seen"]]
         if issue and not new:
             continue
         for r in new:
+            if not re.fullmatch(r"[0-9A-Za-z.\-]{1,20}", r.build or ""):
+                r.build = "?"
             state["seen"].append(_crash_id(r))
             state["builds"][r.build] = state["builds"].get(r.build, 0) + 1
-            dev = f"{r.family} iOS {r.os}"
-            if dev not in state["devices"]:
-                state["devices"].append(dev)
-            state["comments"] += 1 if r.commented else 0
+            if r.crash and re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.\-]{0,19}", r.crash.version or ""):
+                state.setdefault("versions", {})[r.build] = r.crash.version
+            day = _day(r.created)
+            if day != "?":
+                state["first"] = min(state.get("first", day), day)
+                state["last"] = max(state.get("last", day), day)
             if r.symbols_status == "mismatch":
                 state["approximate"] = True
         state["seen"] = state["seen"][-300:]
         body = issue_body(g, state)
-        title = f"[{g.tag}] {g.title}"
+        title = issue_scrub(f"[{g.tag}] {g.title}")
         title = title if len(title) <= 240 else title[:237] + "..."
         if issue is None:
             actions.append({"action": "open", "title": title, "body": body, "new": len(new)})
@@ -363,6 +385,9 @@ def describe(actions: list[dict]) -> list[str]:
             out.append(f"{P}ISSUE would open ({a['new']} crash(es)): {a['title']}")
         elif a["action"] in ("comment", "reopen"):
             out.append(f"{P}ISSUE would {a['action']} #{a['number']}: {a['comment']}")
+        if a["action"] != "close":
+            out.append(f"{P}ISSUE-TITLE {a['title']}")
+            out += [f"{P}ISSUE-BODY | {line}" for line in a["body"].split("\n")]
         else:
             out.append(f"{P}ISSUE would close #{a['number']}: {a['comment']}")
     return out or [f"{P}ISSUE nothing to write"]

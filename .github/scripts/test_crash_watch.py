@@ -31,6 +31,7 @@ CrashReporter Key:   {SECRETS['crash_reporter_key']}
 Hardware Model:      iPhone18,2
 Device Name:         {SECRETS['device_name']}
 Process:             Amika [4242]
+Version:             1.0 (23)
 Path:                /private/var/containers/Bundle/Application/{SECRETS['container']}/Amika.app/Amika
 OS Version:          iPhone OS 27.2.1 (24C55)
 
@@ -151,8 +152,9 @@ def test_matching_uuid_symbolicates_the_own_frames():
     assert "TFCRASH-SIG" in text and "EXC_BREAKPOINT (SIGTRAP) | PhoneHerMind_prepareIfReady | BrainMindModel_stream | main" in text
     assert "TFCRASH-ISSUE opened #100 (1 crash(es)): [Swift isolation trap] EXC_BREAKPOINT (SIGTRAP) | PhoneHerMind_prepareIfReady" in text
     [issue] = gh.issues
-    assert "| 23 | 1 |" in issue["body"] and "IPHONE iOS 27.2.1" in issue["body"]
-    assert "The tester added a comment to 1 of these crashes (not shown here)." in issue["body"]
+    assert "| 23 | 1.0 | 1 |" in issue["body"] and "**First seen:** 2026-12-19. **Last seen:** 2026-12-19." in issue["body"]
+    assert "IPHONE" not in issue["body"] and "27.2.1" not in issue["body"] and "comment" not in issue["body"]
+    assert "10:00" not in issue["body"]  # the day only, never the time
     assert ("POST", "/issues", gh.writes[-1][2]) == gh.writes[-1] and gh.writes[-1][2]["labels"] == ["crash"]
     assert_private(everything_written(lines, gh))
 
@@ -205,7 +207,7 @@ def test_a_known_signature_gets_a_comment_once_and_a_closed_one_reopens():
                                   TOOL, NOW, mode="apply")
     comment = [w for w in gh.writes if w[1].endswith("/comments")]
     assert len(comment) == 1 and "from build 24; 2 in all." in comment[0][2]["body"]
-    assert "| 24 | 1 |" in gh.issues[0]["body"]
+    assert "| 24 | 1.0 | 1 |" in gh.issues[0]["body"]
     # closed, then it comes back
     gh.issues[0]["state"] = "closed"
     gh.writes.clear()

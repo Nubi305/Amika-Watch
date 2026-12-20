@@ -205,3 +205,80 @@ def test_a_uuid_mismatch_is_flagged_in_the_issue():
     gh2 = GitHub()
     crash_watch.run(BUNDLE, Asc([("23", apple_text_log())]), gh2, no_dsym, TOOL, NOW, mode="apply")
     assert "Symbols approximate" not in gh2.issues[0]["body"]
+
+
+# ---- the issue holds nothing from the device (the lead's list) --------------------------------------------------------
+
+FAKE = {  # made-up values, one per field the lead named (R-001: test data is made up)
+    "incident": "D3ADBEEF-0000-4000-8000-00000000F00D",
+    "vendor": "5EED5EED-1111-4111-8111-111111111111",
+    "team": "Z9Y8X7W6V5",
+    "cohort": "8f3a2c1d9e7b4a60",
+    "udid": "00008150-001C0FFEE0DE5EED",
+    "serial": "Q1W2E3R4T5Y6",
+    "timestamp": "2026-12-19 09:41:27.33 +0000",
+    "time_of_day": "09:41",
+}
+
+
+def leaky_ips() -> str:
+    """An .ips whose every string field, frame symbols and image paths included, holds one of the fake values."""
+    ids = f"{FAKE['incident']} {FAKE['vendor']} {FAKE['team']} {FAKE['cohort']} {FAKE['udid']} {FAKE['serial']}"
+    header = {"app_name": "Amika", "app_version": "1.0", "build_version": "23", "timestamp": FAKE["timestamp"],
+              "bug_type": "309", "os_version": "iPhone OS 27.2.1 (24C55)", "incident_id": FAKE["incident"],
+              "slice_uuid": FAKE["incident"], "bundleID": "com.example.amikawatch"}
+    path = f"/private/var/containers/Bundle/Application/{FAKE['vendor']}/Amika.app/Amika"
+    body = {"incident": FAKE["incident"], "crashReporterKey": FAKE["udid"], "deviceIdentifierForVendor": FAKE["vendor"],
+            "codeSigningTeamID": FAKE["team"], "teamID": FAKE["team"], "serialNumber": FAKE["serial"],
+            "udid": FAKE["udid"], "captureTime": FAKE["timestamp"], "procName": "Amika", "procPath": path,
+            "trialInfo": {"rollouts": [{"rolloutId": FAKE["cohort"], "deploymentId": 240000001}],
+                          "experiments": [{"treatmentId": FAKE["cohort"], "experimentId": FAKE["cohort"]}]},
+            "exception": {"type": "EXC_BREAKPOINT", "signal": "SIGTRAP", "codes": f"0x1, {FAKE['serial']}"},
+            "termination": {"namespace": "SIGNAL", "code": 5, "indicator": "Trace/BPT trap: 5",
+                            "reasons": [f"team {FAKE['team']} device {FAKE['udid']} at {FAKE['timestamp']}"]},
+            "asi": {"libswiftCore.dylib": [f"Fatal error for {ids}"]},
+            "faultingThread": 0,
+            "threads": [{"queue": f"com.apple.main-thread {FAKE['vendor']}", "frames": [
+                {"imageIndex": 1, "symbol": "_dispatch_assert_queue_fail"},
+                {"imageIndex": 2, "symbol": "swift_task_isCurrentExecutorWithFlagsImpl"},
+                {"imageIndex": 0, "symbol": f"closure #1 in PhoneHerMind.prepareIfReady() {ids}", "imageOffset": 40},
+                {"imageIndex": 0, "symbol": f"BrainMindModel.stream(_:) at {FAKE['timestamp']}", "imageOffset": 80},
+                {"imageIndex": 0, "imageOffset": 120}]}],
+            "usedImages": [{"name": "Amika", "path": path, "uuid": FAKE["incident"], "base": LOAD},
+                           {"name": "libdispatch.dylib", "path": "/usr/lib/system/libdispatch.dylib", "base": 0x1AF400000},
+                           {"name": "libswift_Concurrency.dylib", "path": "/usr/lib/swift/libswift_Concurrency.dylib",
+                            "base": 0x1B0000000}]}
+    return json.dumps(header) + "\n" + json.dumps(body)
+
+
+def leak_check_issue():
+    class LeakyAsc(Asc):
+        def __call__(self, path):
+            out = super().__call__(path)
+            if "/betaFeedbackCrashSubmissions?" in path:
+                for d in out["data"]:
+                    d["attributes"]["createdDate"] = "2026-12-19T09:41:27.330Z"
+            return out
+    gh = GitHub()
+    code, lines = crash_watch.run(BUNDLE, LeakyAsc([("23", leaky_ips())]), gh, no_dsym, TOOL, NOW, mode="apply")
+    [issue] = gh.issues
+    comment_gh = GitHub(issues=[dict(issue, state="open")])
+    again = LeakyAsc([("24", leaky_ips())])
+    crash_watch.run(BUNDLE, again, comment_gh, no_dsym, TOOL, NOW, mode="dry-run")
+    code2, dry = crash_watch.run(BUNDLE, LeakyAsc([("23", leaky_ips())]), GitHub(), no_dsym, TOOL, NOW)
+    return issue, lines, dry
+
+
+def test_no_device_value_reaches_the_issue_or_its_dry_run():
+    issue, lines, dry = leak_check_issue()
+    written = issue["title"] + "\n" + issue["body"]
+    printed = "\n".join(l for l in dry if l.startswith("TFCRASH-ISSUE"))
+    for where in (written, printed):
+        for name, value in FAKE.items():
+            assert value not in where, name
+        assert "Bundle/Application" not in where and "com.example" not in where
+    # what it does hold: the signature, kind, frames, build and version, count, first and last day
+    assert issue["title"].startswith("[Swift isolation trap] EXC_BREAKPOINT")
+    assert "| 23 | 1.0 | 1 |" in issue["body"] and "**First seen:** 2026-12-19. **Last seen:** 2026-12-19." in issue["body"]
+    assert "PhoneHerMind.prepareIfReady()" in issue["body"]
+    assert "TFCRASH-ISSUE-TITLE [Swift isolation trap]" in printed and "TFCRASH-ISSUE-BODY | **Total:** 1." in printed

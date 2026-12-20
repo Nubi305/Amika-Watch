@@ -107,6 +107,7 @@ class Crash:
     process: str = ""      # the crashed process's name (to keep only the app's reports from a folder)
     build: str = ""        # the app's build number when the log gives it
     when: str = ""         # the crash's time when the log gives it
+    version: str = ""      # the app's version (1.0) when the log gives it
 
 
 def _uuid(value: str) -> str:
@@ -122,6 +123,7 @@ def _parse_ips(header: dict, body: dict) -> Crash:
                   signal=str(exception.get("signal", "?")), subtype=str(exception.get("subtype") or ""))
     crash.os_line = str(header.get("os_version") or (body.get("osVersion") or {}).get("train") or "")
     crash.when = str(header.get("timestamp") or body.get("captureTime") or "")
+    crash.version = str(header.get("app_version") or (body.get("bundleInfo") or {}).get("CFBundleShortVersionString") or "")
     crash.process, crash.build = str(app), str(header.get("build_version") or (body.get("bundleInfo") or {}).get("CFBundleVersion") or "")
     if termination:
         reasons = " | ".join(str(r) for r in termination.get("reasons") or [])
@@ -177,7 +179,7 @@ def _parse_text(text: str) -> Crash:
     crash = Crash(form="text", exception=fields.get("Exception Type", "?"), codes=fields.get("Exception Codes", "?"),
                   subtype=fields.get("Exception Subtype", ""), os_line=fields.get("OS Version", ""), process=app,
                   build=(re.findall(r"\(([^()]+)\)", fields.get("Version", "")) or [""])[-1],
-                  when=fields.get("Date/Time", ""))
+                  when=fields.get("Date/Time", ""), version=fields.get("Version", "").split("(")[0].strip())
     for key in ("Termination Reason", "Termination Description", "Exception Reason"):
         if fields.get(key):
             crash.reasons.append(f"{key.lower()}: {fields[key][:400]}")
@@ -253,7 +255,8 @@ def _parse_metric_one(d: dict) -> Crash:
     etype, sig = meta.get("exceptionType"), meta.get("signal")
     crash = Crash(form="metrickit", exception=MACH_EXCEPTIONS.get(etype, f"exception {etype}") if etype is not None else "?",
                   codes=str(meta.get("exceptionCode", "?")), signal=SIGNALS.get(sig, str(sig) if sig is not None else ""),
-                  build=str(meta.get("appBuildVersion") or ""), os_line=str(meta.get("osVersion") or ""))
+                  build=str(meta.get("appBuildVersion") or ""), os_line=str(meta.get("osVersion") or ""),
+                  version=str(meta.get("appVersion") or ""))
     if meta.get("terminationReason"):
         crash.reasons.append(f"termination reason: {str(meta['terminationReason'])[:400]}")
     reason = meta.get("exceptionReason")
@@ -294,7 +297,8 @@ def _parse_kscrash(data: dict) -> Crash:
                   build=str(system.get("CFBundleVersion") or ""), os_line=f"{system.get('system_name', '')} "
                                                                        f"{system.get('system_version', '')}".strip(),
                   process=str(system.get("CFBundleExecutable") or system.get("process_name") or ""),
-                  when=str((data.get("report") or {}).get("timestamp") or ""))
+                  when=str((data.get("report") or {}).get("timestamp") or ""),
+                  version=str(system.get("CFBundleShortVersionString") or ""))
     ns = error.get("nsexception") or {}
     if ns:
         crash.reasons.append(f"exception reason: {ns.get('name', '?')}: {str(ns.get('reason') or error.get('reason') or '')[:300]}")

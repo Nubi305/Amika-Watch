@@ -62,14 +62,18 @@ For each crash shared from TestFlight it:
    `memory kill` (a Jetsam report: no stack, said so), `watchdog` (`0x8badf00d`), `bad access` (`EXC_BAD_ACCESS`),
    `Swift runtime failure` (`EXC_BREAKPOINT` in `swift_runtimeFailure`, `assertionFailure`, `fatalError`),
    `C++/ObjC exception`, or `other`. `TFCRASH-SIG` lines give each signature's kind and count per build.
-4. **Keeps one GitHub issue per signature**, label `crash`. A new signature opens an issue titled with the signature,
-   with the frames, builds, counts, device families and OS versions. A known one gets a comment with the new count
-   and builds (a closed one is reopened: "It came back"). An open issue closes itself once a newer build has been on
-   TestFlight (processed) for 3 days with no crash of that signature from it or any later build.
+4. **Keeps one GitHub issue per signature**, label `crash`. A new signature opens an issue titled `[kind] signature`.
+   The issue holds **only** the signature, its kind, the crashed thread's top frames, each build with its version and
+   count, the total, and the first and last **day** (never a time of day). A known signature gets a comment with the
+   new count and builds (a closed one is reopened: "It came back"). An open issue closes itself once a newer build has
+   been on TestFlight (processed) for 3 days with no crash of that signature from it or any later build.
 
-**Nothing personal** reaches the log or an issue: no tester name or e-mail address, device name, UDID, crash reporter
-key, incident identifier, IP, and not the tester's words: only "the tester added a comment". Each issue keeps its own
-counts in a hidden marker (the build and time of each crash it counted), so a crash is never counted twice.
+**Nothing from the device** reaches an issue: no incident id, vendor or device id, team id, cohort id, UDID, serial,
+crash reporter key, IP, tester name or e-mail address, device name, OS version, and not the tester's words. Beyond
+the reader's scrub, an issue also blanks anything shaped like a team id or serial, any hex id of 12 characters or
+more, and any time of day. Each issue keeps its counts in a hidden marker: build numbers, versions, days and a hash
+per crash counted (so a crash is never counted twice and no time is kept). `test_crash_formats.py` feeds an `.ips`
+holding a made-up value for each of those fields, in every string of the report, and checks none reaches an issue.
 
 Scheduled runs write the issues. A run by hand (Actions > crash-watch > Run workflow) only prints what it would write
 unless `issues` is set to `apply`; `off` prints the crashes only.
