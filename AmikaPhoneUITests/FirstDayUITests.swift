@@ -107,13 +107,13 @@ final class FirstDayUITests: XCTestCase {
 
     /// Everything a person can read and tap on this screen, for the log.
     private func describe(_ app: XCUIApplication, _ step: String) {
-        say("[\(step)] texts=\(seen(app, .staticText))")
-        say("[\(step)] buttons=\(seen(app, .button)) switches=\(seen(app, .switch)) fields=\(seen(app, .textField))")
+        say("[\(step)] texts=\(onScreen(app, .staticText))")
+        say("[\(step)] buttons=\(onScreen(app, .button)) switches=\(onScreen(app, .switch)) fields=\(onScreen(app, .textField))")
     }
 
     /// Every element of one kind, read from one snapshot of the whole app: nothing can go away between the count and
     /// the read (a per-element read of a screen that was changing ended test07 in run 50596453632).
-    private func seen(_ app: XCUIApplication, _ kind: XCUIElement.ElementType, most: Int = 40) -> [String] {
+    private func onScreen(_ app: XCUIApplication, _ kind: XCUIElement.ElementType, most: Int = 40) -> [String] {
         MainActor.assumeIsolated { Self.seenOnMain(app, kind, most) }
     }
 
@@ -415,7 +415,7 @@ final class FirstDayUITests: XCTestCase {
         if !mine.firstMatch.waitForExistence(timeout: 15) {
             followed = false
             shot("\(name)-not-followed")
-            say("[\(name)] 15 s after Send their line 'You: \(text)' is not on screen (keyboard up=\(app.keyboards.firstMatch.exists)): the conversation did not follow to the newest line; on screen: \(seen(app, .staticText, most: 10))")
+            say("[\(name)] 15 s after Send their line 'You: \(text)' is not on screen (keyboard up=\(app.keyboards.firstMatch.exists)): the conversation did not follow to the newest line; on screen: \(onScreen(app, .staticText, most: 10))")
             for _ in 0..<8 where !mine.firstMatch.exists { app.swipeUp() }
         }
         let came = wait(until: {
@@ -782,7 +782,7 @@ final class FirstDayUITests: XCTestCase {
         AuditRules.waitStill(app)
         shot("look-appearance-has-no-import")
         if !app.buttons["artPackImport"].firstMatch.exists {
-            miss("her look", expected: "Import Her Art in Settings → Appearance, where a person looks for her look", actual: "Appearance shows \(seen(app, .staticText, most: 8)); the row is under Settings → Her Mind")
+            miss("her look", expected: "Import Her Art in Settings → Appearance, where a person looks for her look", actual: "Appearance shows \(onScreen(app, .staticText, most: 8)); the row is under Settings → Her Mind")
         }
         SettingsNav.open(.mind, in: app)
         AuditRules.waitStill(app)
@@ -1046,7 +1046,7 @@ final class FirstDayUITests: XCTestCase {
                     else { Thread.sleep(forTimeInterval: 0.3) }
                 }
                 AuditRules.waitStill(app)
-                say("[row \(group.rawValue)] '\(label)' #\(row.identifier) -> \(opened.isEmpty ? "NOTHING VISIBLY OPENED (texts now: \(seen(app, .staticText, most: 12)))" : opened) prompts=\(prompts)")
+                say("[row \(group.rawValue)] '\(label)' #\(row.identifier) -> \(opened.isEmpty ? "NOTHING VISIBLY OPENED (texts now: \(onScreen(app, .staticText, most: 12)))" : opened) prompts=\(prompts)")
                 if !opened.isEmpty {
                     shot("row-\(group.rawValue)-\(taps)", key: false)
                     if opened.hasPrefix("screen") { describe(app, "row \(label)") }
@@ -1135,7 +1135,7 @@ final class FirstDayUITests: XCTestCase {
             say("[delete all] Chat after: bubbles left=\(labels(left))")
             if left.count > 0 { miss("delete all", expected: "an empty Chat after Delete All", actual: "\(labels(left))") }
         } else {
-            say("[delete all] no tab bar after Delete All; on screen: \(seen(app, .staticText, most: 12))")
+            say("[delete all] no tab bar after Delete All; on screen: \(onScreen(app, .staticText, most: 12))")
         }
         // The next launch, as the phone would do it (first run honoured, nothing reset by the test).
         app.terminate()
@@ -1209,7 +1209,7 @@ final class FirstDayUITests: XCTestCase {
             }
             button.tap()
             AuditRules.waitStill(app)
-            say("[mind] after \(name): '\(status.exists ? status.label : "none")' buttons=\(seen(app, .button, most: 12))")
+            say("[mind] after \(name): '\(status.exists ? status.label : "none")' buttons=\(onScreen(app, .button, most: 12))")
         }
         shot("mind-paused")
         app.tabBars.buttons["Amika"].tap()
