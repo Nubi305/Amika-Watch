@@ -21,7 +21,8 @@ enum PhoneIntentDoor {
     static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil) async -> IntentAnswer {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
         return await IntentDoor.run(kind, words: words, list: list, door: { await model.intentTurn($0) },
-                                    card: { CrisisCard.forReply($0, settings: model.settings) })
+                                    card: { CrisisCard.forReply($0, settings: model.settings) },
+                                    screen: { await model.intentScreen($0) })  // crisis-late: uncut, before any ask back
     }
 
     /// Where the app shows the answer (AppNavigator: the tab, or the crisis card), then, only when the answer asks for

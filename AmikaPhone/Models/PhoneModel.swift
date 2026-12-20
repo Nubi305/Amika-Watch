@@ -480,8 +480,14 @@ final class PhoneModel {
         for (item, photo) in items {
             chat.append(ChatLine(fromAmika: false, text: ShareInbox.sharedLine(item), at: Date(), turnId: "share-" + item.id))
             guard item.kind == .photo, let photo else {
-                chat.append(ChatLine(fromAmika: true, text: ShareInbox.herLine(item), at: Date(), turnId: "share-" + item.id))
-                if ShareInbox.readsAsCrisis(item) { sharedReadsAsCrisis(item) }
+                // crisis-late (audit hole 12): the turn's full screen reads the shared words before her line, and a
+                // flag keeps them out of her context
+                let screened = item.kind == .photo ? nil : await turnVerdict("share-" + item.id, item.text ?? "")
+                guard !watchDoor.refusesTurns else { return }  // Delete All ran while the screen read
+                if screened?.showsCard == true { PhoneShare.shared.markFlagged(item.id) }
+                let her = ShareInbox.herLine(item, screened: screened)
+                chat.append(ChatLine(fromAmika: true, text: her, at: Date(), turnId: "share-" + item.id))
+                if ShareInbox.readsAsCrisis(item, screened: screened) { sharedReadsAsCrisis(item, screened: screened) }
                 continue
             }
             let seen = await lookAtShared(photo)
@@ -493,10 +499,10 @@ final class PhoneModel {
     /// Shared words the phrase backstop flags (the review of hands-more 007cc07): her care follows as after a flagged
     /// turn of theirs. A backup flag for her care (SpeaksFirstPhone.turnRead: the hold, the episode, its check-in), the
     /// quiet hour for needs-you, and the card when it is on in Settings.
-    private func sharedReadsAsCrisis(_ item: SharedItem) {
+    private func sharedReadsAsCrisis(_ item: SharedItem, screened: CareNotice? = nil) {
         SpeaksFirstPhone.turnRead(.flagged)
         PhoneNeedsYou.shared.flagged("share-" + item.id)
-        guard let care = ShareInbox.care(item, cardEnabled: settings.crisisCard),
+        guard let care = ShareInbox.care(item, cardEnabled: settings.crisisCard, screened: screened),
               let card = CrisisCard.forReply(care, settings: settings) else { return }
         AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
     }
@@ -2307,6 +2313,15 @@ extension PhoneModel {
         phoneBrainAfterTurn()
         if fromWatch, !phoneTurnActive, streaming.queue.count > 0 { phoneTurnActive = true; Task { await phoneTurns(text: nil, pcm: nil) } }
         return true
+    }
+
+    /// crisis-late (audit hole 4): an intent's fields, uncut, read by the turn's screen with no turn made (before a
+    /// question back, or when the turn's words were cut). A flag counts as a flagged turn's for her care and needs-you.
+    func intentScreen(_ text: String) async -> CareNotice? {
+        let id = "intent-screen-" + UUID().uuidString
+        let care = await turnVerdict(id, text)
+        if care?.showsCard == true { PhoneNeedsYou.shared.flagged(id) }
+        return care
     }
 
     /// The turn's one crisis verdict on his words (crisis-reach's CrisisScreenChoice on the bundled screen), made once
