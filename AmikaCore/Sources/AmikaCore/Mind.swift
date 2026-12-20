@@ -53,6 +53,9 @@ public struct MindSampling: Codable, Sendable, Equatable {
     public var repeatLastN: Int
     /// A GBNF grammar the reply must follow (root rule `root`), as Ollama's format "json" does; nil: free text.
     public var grammar: String?
+    /// "Smarter requests" (HandsRouter): the raw probability (before the grammar, as llama-server's n_probs) of each
+    /// token it picks, and the `probes` likeliest at the first token; nil: none kept (her replies).
+    public var probes: Int?
 
     public init(temperature: Double = 0.8, maxTokens: Int = MindSampling.answerTokens, seed: UInt32 = 0,
                 topK: Int = 64, topP: Double = 0.95, minP: Double = 0, repeatPenalty: Double = 1, repeatLastN: Int = 64,

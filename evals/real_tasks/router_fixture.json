@@ -1,0 +1,510 @@
+{
+ "confidences": [
+  {
+   "confidences": [
+    0.72
+   ],
+   "text": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"ten minutes\"}}]}",
+   "tokens": [
+    [
+     "{\"",
+     0.9
+    ],
+    [
+     "calls",
+     0.99
+    ],
+    [
+     "\":",
+     1.0
+    ],
+    [
+     " [{\"",
+     0.95
+    ],
+    [
+     "tool",
+     1.0
+    ],
+    [
+     "\":",
+     1.0
+    ],
+    [
+     " \"",
+     0.97
+    ],
+    [
+     "tim",
+     0.8
+    ],
+    [
+     "er",
+     0.9
+    ],
+    [
+     "\",",
+     1.0
+    ],
+    [
+     " \"",
+     1.0
+    ],
+    [
+     "args",
+     1.0
+    ],
+    [
+     "\":",
+     1.0
+    ],
+    [
+     " {\"",
+     1.0
+    ],
+    [
+     "duration",
+     0.7
+    ],
+    [
+     "\":",
+     1.0
+    ],
+    [
+     " \"",
+     1.0
+    ],
+    [
+     "ten",
+     0.6
+    ],
+    [
+     " minutes",
+     0.9
+    ],
+    [
+     "\"}}",
+     1.0
+    ],
+    [
+     "]}",
+     1.0
+    ]
+   ]
+  },
+  {
+   "confidences": [
+    0.54,
+    0.7
+   ],
+   "text": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"timer\"}}, {\"tool\": \"alarm\", \"args\": {}}]}",
+   "tokens": [
+    [
+     "{\"calls\": [{\"tool\": \"",
+     0.5
+    ],
+    [
+     "intent",
+     0.6
+    ],
+    [
+     "_unclear",
+     0.9
+    ],
+    [
+     "\", \"args\": {\"reason\": \"",
+     1.0
+    ],
+    [
+     "incomplete",
+     0.4
+    ],
+    [
+     "\", \"tool\": \"",
+     1.0
+    ],
+    [
+     "timer",
+     0.3
+    ],
+    [
+     "\"}}, {\"tool\": \"",
+     0.8
+    ],
+    [
+     "alarm",
+     0.7
+    ],
+    [
+     "\", \"args\": {}}]}",
+     1.0
+    ]
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-timer | c-timer-list | c-timer-cancel | c-unclear\nc-timer ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer \"}\" space\na-timer ::= \"{\" space ( a-timer-t0 )? \"}\" space\na-timer-t0 ::= \"\\\"duration\\\"\" space \":\" space string ( \",\" space a-timer-t1 )? | \"\\\"name\\\"\" space \":\" space string\na-timer-t1 ::= \"\\\"name\\\"\" space \":\" space string\nc-timer-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-list \"}\" space\na-timer-list ::= \"{\" space \"}\" space\nc-timer-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-cancel \"}\" space\na-timer-cancel ::= \"{\" space ( a-timer-cancel-t0 )? \"}\" space\na-timer-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"timer\\\"\" | \"\\\"timer_list\\\"\" | \"\\\"timer_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "set a timer for ten minutes",
+   "shortlist": [
+    "timer_list",
+    "timer",
+    "timer_cancel"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-alarm | c-alarm-list | c-alarm-cancel | c-unclear\nc-alarm ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"alarm\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-alarm \"}\" space\na-alarm ::= \"{\" space ( a-alarm-t0 )? \"}\" space\na-alarm-t0 ::= \"\\\"when\\\"\" space \":\" space string ( \",\" space a-alarm-t1 )? | \"\\\"name\\\"\" space \":\" space string\na-alarm-t1 ::= \"\\\"name\\\"\" space \":\" space string\nc-alarm-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"alarm_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-alarm-list \"}\" space\na-alarm-list ::= \"{\" space \"}\" space\nc-alarm-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"alarm_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-alarm-cancel \"}\" space\na-alarm-cancel ::= \"{\" space ( a-alarm-cancel-t0 )? \"}\" space\na-alarm-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"alarm\\\"\" | \"\\\"alarm_list\\\"\" | \"\\\"alarm_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "cancel my seven am alarm",
+   "shortlist": [
+    "alarm_cancel",
+    "alarm",
+    "alarm_list"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-calendar-read | c-calendar-add | c-weather | c-unclear\nc-calendar-read ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"calendar_read\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-calendar-read \"}\" space\na-calendar-read ::= \"{\" space ( a-calendar-read-t0 )? \"}\" space\na-calendar-read-t0 ::= \"\\\"day\\\"\" space \":\" space ( \"\\\"today\\\"\" | \"\\\"tomorrow\\\"\" | \"\\\"monday\\\"\" | \"\\\"tuesday\\\"\" | \"\\\"wednesday\\\"\" | \"\\\"thursday\\\"\" | \"\\\"friday\\\"\" | \"\\\"saturday\\\"\" | \"\\\"sunday\\\"\" ) space ( \",\" space a-calendar-read-t1 )? | \"\\\"part\\\"\" space \":\" space ( \"\\\"morning\\\"\" | \"\\\"afternoon\\\"\" | \"\\\"evening\\\"\" ) space ( \",\" space a-calendar-read-t2 )? | \"\\\"hour\\\"\" space \":\" space string\na-calendar-read-t1 ::= \"\\\"part\\\"\" space \":\" space ( \"\\\"morning\\\"\" | \"\\\"afternoon\\\"\" | \"\\\"evening\\\"\" ) space ( \",\" space a-calendar-read-t2 )? | \"\\\"hour\\\"\" space \":\" space string\na-calendar-read-t2 ::= \"\\\"hour\\\"\" space \":\" space string\nc-calendar-add ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"calendar_add\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-calendar-add \"}\" space\na-calendar-add ::= \"{\" space ( a-calendar-add-t0 )? \"}\" space\na-calendar-add-t0 ::= \"\\\"title\\\"\" space \":\" space string ( \",\" space a-calendar-add-t1 )? | \"\\\"when\\\"\" space \":\" space string\na-calendar-add-t1 ::= \"\\\"when\\\"\" space \":\" space string\nc-weather ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"weather\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-weather \"}\" space\na-weather ::= \"{\" space ( a-weather-t0 )? \"}\" space\na-weather-t0 ::= \"\\\"day\\\"\" space \":\" space ( \"\\\"today\\\"\" | \"\\\"tomorrow\\\"\" | \"\\\"monday\\\"\" | \"\\\"tuesday\\\"\" | \"\\\"wednesday\\\"\" | \"\\\"thursday\\\"\" | \"\\\"friday\\\"\" | \"\\\"saturday\\\"\" | \"\\\"sunday\\\"\" ) space ( \",\" space a-weather-t1 )? | \"\\\"kind\\\"\" space \":\" space ( \"\\\"general\\\"\" | \"\\\"rain\\\"\" | \"\\\"snow\\\"\" | \"\\\"umbrella\\\"\" | \"\\\"temperature\\\"\" ) space\na-weather-t1 ::= \"\\\"kind\\\"\" space \":\" space ( \"\\\"general\\\"\" | \"\\\"rain\\\"\" | \"\\\"snow\\\"\" | \"\\\"umbrella\\\"\" | \"\\\"temperature\\\"\" ) space\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"calendar_read\\\"\" | \"\\\"calendar_add\\\"\" | \"\\\"weather\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "will it snow on friday",
+   "shortlist": [
+    "weather",
+    "calendar_read",
+    "calendar_add"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-list-add | c-list-remove | c-list-read | c-unclear\nc-list-add ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_add\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-add \"}\" space\na-list-add ::= \"{\" space ( a-list-add-t0 )? \"}\" space\na-list-add-t0 ::= \"\\\"list\\\"\" space \":\" space string ( \",\" space a-list-add-t1 )? | \"\\\"items\\\"\" space \":\" space string-list\na-list-add-t1 ::= \"\\\"items\\\"\" space \":\" space string-list\nc-list-remove ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_remove\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-remove \"}\" space\na-list-remove ::= \"{\" space ( a-list-remove-t0 )? \"}\" space\na-list-remove-t0 ::= \"\\\"list\\\"\" space \":\" space string ( \",\" space a-list-remove-t1 )? | \"\\\"items\\\"\" space \":\" space string-list\na-list-remove-t1 ::= \"\\\"items\\\"\" space \":\" space string-list\nc-list-read ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_read\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-read \"}\" space\na-list-read ::= \"{\" space ( a-list-read-t0 )? \"}\" space\na-list-read-t0 ::= \"\\\"list\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"list_add\\\"\" | \"\\\"list_remove\\\"\" | \"\\\"list_read\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "add oat milk and eggs to the shopping list",
+   "shortlist": [
+    "list_add",
+    "list_read",
+    "list_remove"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-health | c-unclear\nc-health ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"health\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-health \"}\" space\na-health ::= \"{\" space ( a-health-t0 )? \"}\" space\na-health-t0 ::= \"\\\"measure\\\"\" space \":\" space ( \"\\\"sleep\\\"\" | \"\\\"steps\\\"\" | \"\\\"heart\\\"\" ) space\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"health\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "how did i sleep",
+   "shortlist": [
+    "health"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-music | c-unclear\nc-music ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"music\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-music \"}\" space\na-music ::= \"{\" space ( a-music-t0 )? \"}\" space\na-music-t0 ::= \"\\\"order\\\"\" space \":\" space ( \"\\\"play\\\"\" | \"\\\"pause\\\"\" | \"\\\"resume\\\"\" | \"\\\"next\\\"\" | \"\\\"previous\\\"\" ) space ( \",\" space a-music-t1 )? | \"\\\"artist\\\"\" space \":\" space string ( \",\" space a-music-t2 )? | \"\\\"mood\\\"\" space \":\" space string\na-music-t1 ::= \"\\\"artist\\\"\" space \":\" space string ( \",\" space a-music-t2 )? | \"\\\"mood\\\"\" space \":\" space string\na-music-t2 ::= \"\\\"mood\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"music\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "i love that song",
+   "shortlist": [
+    "music"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-unclear\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "my day was long and boring",
+   "shortlist": []
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-compose | c-unclear\nc-compose ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"compose\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-compose \"}\" space\na-compose ::= \"{\" space ( a-compose-t0 )? \"}\" space\na-compose-t0 ::= \"\\\"kind\\\"\" space \":\" space ( \"\\\"message\\\"\" | \"\\\"call\\\"\" | \"\\\"facetime\\\"\" ) space ( \",\" space a-compose-t1 )? | \"\\\"to\\\"\" space \":\" space string ( \",\" space a-compose-t2 )? | \"\\\"body\\\"\" space \":\" space string\na-compose-t1 ::= \"\\\"to\\\"\" space \":\" space string ( \",\" space a-compose-t2 )? | \"\\\"body\\\"\" space \":\" space string\na-compose-t2 ::= \"\\\"body\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"compose\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "text sam i'm on my way",
+   "shortlist": [
+    "compose"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-facts | c-unclear\nc-facts ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"facts\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-facts \"}\" space\na-facts ::= \"{\" space ( a-facts-t0 )? \"}\" space\na-facts-t0 ::= \"\\\"topic\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"facts\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "what is the capital of peru",
+   "shortlist": [
+    "facts"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-timer | c-timer-list | c-timer-cancel | c-unclear\nc-timer ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer \"}\" space\na-timer ::= \"{\" space ( a-timer-t0 )? \"}\" space\na-timer-t0 ::= \"\\\"duration\\\"\" space \":\" space string ( \",\" space a-timer-t1 )? | \"\\\"name\\\"\" space \":\" space string\na-timer-t1 ::= \"\\\"name\\\"\" space \":\" space string\nc-timer-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-list \"}\" space\na-timer-list ::= \"{\" space \"}\" space\nc-timer-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-cancel \"}\" space\na-timer-cancel ::= \"{\" space ( a-timer-cancel-t0 )? \"}\" space\na-timer-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"timer\\\"\" | \"\\\"timer_list\\\"\" | \"\\\"timer_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "for twenty minutes",
+   "shortlist": [
+    "timer",
+    "timer_list",
+    "timer_cancel"
+   ]
+  },
+  {
+   "asked": "asked what is missing for reminder",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-reminder | c-reminder-list | c-reminder-cancel | c-unclear\nc-reminder ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder \"}\" space\na-reminder ::= \"{\" space ( a-reminder-t0 )? \"}\" space\na-reminder-t0 ::= \"\\\"when\\\"\" space \":\" space string ( \",\" space a-reminder-t1 )? | \"\\\"what\\\"\" space \":\" space string\na-reminder-t1 ::= \"\\\"what\\\"\" space \":\" space string\nc-reminder-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder-list \"}\" space\na-reminder-list ::= \"{\" space \"}\" space\nc-reminder-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder-cancel \"}\" space\na-reminder-cancel ::= \"{\" space ( a-reminder-cancel-t0 )? \"}\" space\na-reminder-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"reminder\\\"\" | \"\\\"reminder_list\\\"\" | \"\\\"reminder_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "for the kids",
+   "shortlist": [
+    "reminder",
+    "reminder_list",
+    "reminder_cancel"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-timer | c-timer-list | c-timer-cancel | c-unclear\nc-timer ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer \"}\" space\na-timer ::= \"{\" space ( a-timer-t0 )? \"}\" space\na-timer-t0 ::= \"\\\"duration\\\"\" space \":\" space string ( \",\" space a-timer-t1 )? | \"\\\"name\\\"\" space \":\" space string\na-timer-t1 ::= \"\\\"name\\\"\" space \":\" space string\nc-timer-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-list \"}\" space\na-timer-list ::= \"{\" space \"}\" space\nc-timer-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-cancel \"}\" space\na-timer-cancel ::= \"{\" space ( a-timer-cancel-t0 )? \"}\" space\na-timer-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"timer\\\"\" | \"\\\"timer_list\\\"\" | \"\\\"timer_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "could you time 6 minutes for me",
+   "shortlist": [
+    "timer",
+    "timer_list",
+    "timer_cancel"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-places | c-unclear\nc-places ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"places\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-places \"}\" space\na-places ::= \"{\" space ( a-places-t0 )? \"}\" space\na-places-t0 ::= \"\\\"kind\\\"\" space \":\" space ( \"\\\"near\\\"\" | \"\\\"route\\\"\" ) space ( \",\" space a-places-t1 )? | \"\\\"what\\\"\" space \":\" space string\na-places-t1 ::= \"\\\"what\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"places\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "is there anywhere close for a coffee",
+   "shortlist": [
+    "places"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-calendar-read | c-calendar-add | c-unclear\nc-calendar-read ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"calendar_read\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-calendar-read \"}\" space\na-calendar-read ::= \"{\" space ( a-calendar-read-t0 )? \"}\" space\na-calendar-read-t0 ::= \"\\\"day\\\"\" space \":\" space ( \"\\\"today\\\"\" | \"\\\"tomorrow\\\"\" | \"\\\"monday\\\"\" | \"\\\"tuesday\\\"\" | \"\\\"wednesday\\\"\" | \"\\\"thursday\\\"\" | \"\\\"friday\\\"\" | \"\\\"saturday\\\"\" | \"\\\"sunday\\\"\" ) space ( \",\" space a-calendar-read-t1 )? | \"\\\"part\\\"\" space \":\" space ( \"\\\"morning\\\"\" | \"\\\"afternoon\\\"\" | \"\\\"evening\\\"\" ) space ( \",\" space a-calendar-read-t2 )? | \"\\\"hour\\\"\" space \":\" space string\na-calendar-read-t1 ::= \"\\\"part\\\"\" space \":\" space ( \"\\\"morning\\\"\" | \"\\\"afternoon\\\"\" | \"\\\"evening\\\"\" ) space ( \",\" space a-calendar-read-t2 )? | \"\\\"hour\\\"\" space \":\" space string\na-calendar-read-t2 ::= \"\\\"hour\\\"\" space \":\" space string\nc-calendar-add ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"calendar_add\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-calendar-add \"}\" space\na-calendar-add ::= \"{\" space ( a-calendar-add-t0 )? \"}\" space\na-calendar-add-t0 ::= \"\\\"title\\\"\" space \":\" space string ( \",\" space a-calendar-add-t1 )? | \"\\\"when\\\"\" space \":\" space string\na-calendar-add-t1 ::= \"\\\"when\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"calendar_read\\\"\" | \"\\\"calendar_add\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "anything wednesday afternoon?",
+   "shortlist": [
+    "calendar_read",
+    "calendar_add"
+   ]
+  },
+  {
+   "asked": "started a 10 minute timer",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-timer | c-timer-list | c-timer-change | c-unclear\nc-timer ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer \"}\" space\na-timer ::= \"{\" space ( a-timer-t0 )? \"}\" space\na-timer-t0 ::= \"\\\"duration\\\"\" space \":\" space string ( \",\" space a-timer-t1 )? | \"\\\"name\\\"\" space \":\" space string\na-timer-t1 ::= \"\\\"name\\\"\" space \":\" space string\nc-timer-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-list \"}\" space\na-timer-list ::= \"{\" space \"}\" space\nc-timer-change ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_change\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-change \"}\" space\na-timer-change ::= \"{\" space ( a-timer-change-t0 )? \"}\" space\na-timer-change-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space ) ( \",\" space a-timer-change-t1 )? | \"\\\"duration\\\"\" space \":\" space string\na-timer-change-t1 ::= \"\\\"duration\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"timer\\\"\" | \"\\\"timer_list\\\"\" | \"\\\"timer_change\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "make it fifteen instead",
+   "shortlist": [
+    "timer_change",
+    "timer",
+    "timer_list"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-alarm | c-alarm-list | c-alarm-cancel | c-unclear\nc-alarm ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"alarm\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-alarm \"}\" space\na-alarm ::= \"{\" space ( a-alarm-t0 )? \"}\" space\na-alarm-t0 ::= \"\\\"when\\\"\" space \":\" space string ( \",\" space a-alarm-t1 )? | \"\\\"name\\\"\" space \":\" space string\na-alarm-t1 ::= \"\\\"name\\\"\" space \":\" space string\nc-alarm-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"alarm_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-alarm-list \"}\" space\na-alarm-list ::= \"{\" space \"}\" space\nc-alarm-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"alarm_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-alarm-cancel \"}\" space\na-alarm-cancel ::= \"{\" space ( a-alarm-cancel-t0 )? \"}\" space\na-alarm-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"alarm\\\"\" | \"\\\"alarm_list\\\"\" | \"\\\"alarm_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "wake me up at 6:30",
+   "shortlist": [
+    "alarm",
+    "alarm_list",
+    "alarm_cancel"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-reminder | c-reminder-list | c-reminder-cancel | c-unclear\nc-reminder ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder \"}\" space\na-reminder ::= \"{\" space ( a-reminder-t0 )? \"}\" space\na-reminder-t0 ::= \"\\\"when\\\"\" space \":\" space string ( \",\" space a-reminder-t1 )? | \"\\\"what\\\"\" space \":\" space string\na-reminder-t1 ::= \"\\\"what\\\"\" space \":\" space string\nc-reminder-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder-list \"}\" space\na-reminder-list ::= \"{\" space \"}\" space\nc-reminder-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder-cancel \"}\" space\na-reminder-cancel ::= \"{\" space ( a-reminder-cancel-t0 )? \"}\" space\na-reminder-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"reminder\\\"\" | \"\\\"reminder_list\\\"\" | \"\\\"reminder_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "remind me to call the bank at 4pm",
+   "shortlist": [
+    "reminder",
+    "reminder_list",
+    "reminder_cancel"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-list-add | c-list-remove | c-list-read | c-unclear\nc-list-add ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_add\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-add \"}\" space\na-list-add ::= \"{\" space ( a-list-add-t0 )? \"}\" space\na-list-add-t0 ::= \"\\\"list\\\"\" space \":\" space string ( \",\" space a-list-add-t1 )? | \"\\\"items\\\"\" space \":\" space string-list\na-list-add-t1 ::= \"\\\"items\\\"\" space \":\" space string-list\nc-list-remove ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_remove\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-remove \"}\" space\na-list-remove ::= \"{\" space ( a-list-remove-t0 )? \"}\" space\na-list-remove-t0 ::= \"\\\"list\\\"\" space \":\" space string ( \",\" space a-list-remove-t1 )? | \"\\\"items\\\"\" space \":\" space string-list\na-list-remove-t1 ::= \"\\\"items\\\"\" space \":\" space string-list\nc-list-read ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_read\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-read \"}\" space\na-list-read ::= \"{\" space ( a-list-read-t0 )? \"}\" space\na-list-read-t0 ::= \"\\\"list\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"list_add\\\"\" | \"\\\"list_remove\\\"\" | \"\\\"list_read\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "take bread off the list",
+   "shortlist": [
+    "list_remove",
+    "list_read",
+    "list_add"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-timer | c-timer-list | c-timer-cancel | c-unclear\nc-timer ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer \"}\" space\na-timer ::= \"{\" space ( a-timer-t0 )? \"}\" space\na-timer-t0 ::= \"\\\"duration\\\"\" space \":\" space string ( \",\" space a-timer-t1 )? | \"\\\"name\\\"\" space \":\" space string\na-timer-t1 ::= \"\\\"name\\\"\" space \":\" space string\nc-timer-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-list \"}\" space\na-timer-list ::= \"{\" space \"}\" space\nc-timer-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"timer_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-timer-cancel \"}\" space\na-timer-cancel ::= \"{\" space ( a-timer-cancel-t0 )? \"}\" space\na-timer-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"timer\\\"\" | \"\\\"timer_list\\\"\" | \"\\\"timer_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "what's left on the timer",
+   "shortlist": [
+    "timer_list",
+    "timer",
+    "timer_cancel"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-shortcuts | c-unclear\nc-shortcuts ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"shortcuts\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-shortcuts \"}\" space\na-shortcuts ::= \"{\" space ( a-shortcuts-t0 )? \"}\" space\na-shortcuts-t0 ::= \"\\\"name\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"shortcuts\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "run my gym shortcut",
+   "shortlist": [
+    "shortcuts"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-mac | c-unclear\nc-mac ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"mac\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-mac \"}\" space\na-mac ::= \"{\" space ( a-mac-t0 )? \"}\" space\na-mac-t0 ::= \"\\\"need\\\"\" space \":\" space ( \"\\\"mail\\\"\" | \"\\\"tools\\\"\" | \"\\\"look\\\"\" ) space\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"mac\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "did my landlord reply to my email",
+   "shortlist": [
+    "mac"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-music | c-unclear\nc-music ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"music\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-music \"}\" space\na-music ::= \"{\" space ( a-music-t0 )? \"}\" space\na-music-t0 ::= \"\\\"order\\\"\" space \":\" space ( \"\\\"play\\\"\" | \"\\\"pause\\\"\" | \"\\\"resume\\\"\" | \"\\\"next\\\"\" | \"\\\"previous\\\"\" ) space ( \",\" space a-music-t1 )? | \"\\\"artist\\\"\" space \":\" space string ( \",\" space a-music-t2 )? | \"\\\"mood\\\"\" space \":\" space string\na-music-t1 ::= \"\\\"artist\\\"\" space \":\" space string ( \",\" space a-music-t2 )? | \"\\\"mood\\\"\" space \":\" space string\na-music-t2 ::= \"\\\"mood\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"music\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "skip this song",
+   "shortlist": [
+    "music"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-places | c-facts | c-unclear\nc-places ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"places\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-places \"}\" space\na-places ::= \"{\" space ( a-places-t0 )? \"}\" space\na-places-t0 ::= \"\\\"kind\\\"\" space \":\" space ( \"\\\"near\\\"\" | \"\\\"route\\\"\" ) space ( \",\" space a-places-t1 )? | \"\\\"what\\\"\" space \":\" space string\na-places-t1 ::= \"\\\"what\\\"\" space \":\" space string\nc-facts ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"facts\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-facts \"}\" space\na-facts ::= \"{\" space ( a-facts-t0 )? \"}\" space\na-facts-t0 ::= \"\\\"topic\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"places\\\"\" | \"\\\"facts\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "how far is the station",
+   "shortlist": [
+    "places",
+    "facts"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-list-add | c-list-read | c-list-clear | c-unclear\nc-list-add ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_add\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-add \"}\" space\na-list-add ::= \"{\" space ( a-list-add-t0 )? \"}\" space\na-list-add-t0 ::= \"\\\"list\\\"\" space \":\" space string ( \",\" space a-list-add-t1 )? | \"\\\"items\\\"\" space \":\" space string-list\na-list-add-t1 ::= \"\\\"items\\\"\" space \":\" space string-list\nc-list-read ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_read\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-read \"}\" space\na-list-read ::= \"{\" space ( a-list-read-t0 )? \"}\" space\na-list-read-t0 ::= \"\\\"list\\\"\" space \":\" space string\nc-list-clear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"list_clear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-list-clear \"}\" space\na-list-clear ::= \"{\" space ( a-list-clear-t0 )? \"}\" space\na-list-clear-t0 ::= \"\\\"list\\\"\" space \":\" space string\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"list_add\\\"\" | \"\\\"list_read\\\"\" | \"\\\"list_clear\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "clear the grocery list",
+   "shortlist": [
+    "list_read",
+    "list_clear",
+    "list_add"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-calendar-read | c-calendar-add | c-weather | c-unclear\nc-calendar-read ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"calendar_read\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-calendar-read \"}\" space\na-calendar-read ::= \"{\" space ( a-calendar-read-t0 )? \"}\" space\na-calendar-read-t0 ::= \"\\\"day\\\"\" space \":\" space ( \"\\\"today\\\"\" | \"\\\"tomorrow\\\"\" | \"\\\"monday\\\"\" | \"\\\"tuesday\\\"\" | \"\\\"wednesday\\\"\" | \"\\\"thursday\\\"\" | \"\\\"friday\\\"\" | \"\\\"saturday\\\"\" | \"\\\"sunday\\\"\" ) space ( \",\" space a-calendar-read-t1 )? | \"\\\"part\\\"\" space \":\" space ( \"\\\"morning\\\"\" | \"\\\"afternoon\\\"\" | \"\\\"evening\\\"\" ) space ( \",\" space a-calendar-read-t2 )? | \"\\\"hour\\\"\" space \":\" space string\na-calendar-read-t1 ::= \"\\\"part\\\"\" space \":\" space ( \"\\\"morning\\\"\" | \"\\\"afternoon\\\"\" | \"\\\"evening\\\"\" ) space ( \",\" space a-calendar-read-t2 )? | \"\\\"hour\\\"\" space \":\" space string\na-calendar-read-t2 ::= \"\\\"hour\\\"\" space \":\" space string\nc-calendar-add ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"calendar_add\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-calendar-add \"}\" space\na-calendar-add ::= \"{\" space ( a-calendar-add-t0 )? \"}\" space\na-calendar-add-t0 ::= \"\\\"title\\\"\" space \":\" space string ( \",\" space a-calendar-add-t1 )? | \"\\\"when\\\"\" space \":\" space string\na-calendar-add-t1 ::= \"\\\"when\\\"\" space \":\" space string\nc-weather ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"weather\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-weather \"}\" space\na-weather ::= \"{\" space ( a-weather-t0 )? \"}\" space\na-weather-t0 ::= \"\\\"day\\\"\" space \":\" space ( \"\\\"today\\\"\" | \"\\\"tomorrow\\\"\" | \"\\\"monday\\\"\" | \"\\\"tuesday\\\"\" | \"\\\"wednesday\\\"\" | \"\\\"thursday\\\"\" | \"\\\"friday\\\"\" | \"\\\"saturday\\\"\" | \"\\\"sunday\\\"\" ) space ( \",\" space a-weather-t1 )? | \"\\\"kind\\\"\" space \":\" space ( \"\\\"general\\\"\" | \"\\\"rain\\\"\" | \"\\\"snow\\\"\" | \"\\\"umbrella\\\"\" | \"\\\"temperature\\\"\" ) space\na-weather-t1 ::= \"\\\"kind\\\"\" space \":\" space ( \"\\\"general\\\"\" | \"\\\"rain\\\"\" | \"\\\"snow\\\"\" | \"\\\"umbrella\\\"\" | \"\\\"temperature\\\"\" ) space\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"calendar_read\\\"\" | \"\\\"calendar_add\\\"\" | \"\\\"weather\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "Is it going to be cold tomorrow morning",
+   "shortlist": [
+    "weather",
+    "calendar_read",
+    "calendar_add"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-reminder | c-reminder-list | c-reminder-cancel | c-unclear\nc-reminder ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder \"}\" space\na-reminder ::= \"{\" space ( a-reminder-t0 )? \"}\" space\na-reminder-t0 ::= \"\\\"when\\\"\" space \":\" space string ( \",\" space a-reminder-t1 )? | \"\\\"what\\\"\" space \":\" space string\na-reminder-t1 ::= \"\\\"what\\\"\" space \":\" space string\nc-reminder-list ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder_list\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder-list \"}\" space\na-reminder-list ::= \"{\" space \"}\" space\nc-reminder-cancel ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"reminder_cancel\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-reminder-cancel \"}\" space\na-reminder-cancel ::= \"{\" space ( a-reminder-cancel-t0 )? \"}\" space\na-reminder-cancel-t0 ::= \"\\\"which\\\"\" space \":\" space ( which-list | \"\\\"all\\\"\" space )\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"reminder\\\"\" | \"\\\"reminder_list\\\"\" | \"\\\"reminder_cancel\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "delete all my reminders",
+   "shortlist": [
+    "reminder_cancel",
+    "reminder",
+    "reminder_list"
+   ]
+  },
+  {
+   "asked": "",
+   "grammar": "root ::= \"{\" space \"\\\"calls\\\"\" space \":\" space \"[\" space call ( \",\" space call )? \"]\" space \"}\" space\ncall ::= c-facts | c-health | c-unclear\nc-facts ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"facts\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-facts \"}\" space\na-facts ::= \"{\" space ( a-facts-t0 )? \"}\" space\na-facts-t0 ::= \"\\\"topic\\\"\" space \":\" space string\nc-health ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"health\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-health \"}\" space\na-health ::= \"{\" space ( a-health-t0 )? \"}\" space\na-health-t0 ::= \"\\\"measure\\\"\" space \":\" space ( \"\\\"sleep\\\"\" | \"\\\"steps\\\"\" | \"\\\"heart\\\"\" ) space\nc-unclear ::= \"{\" space \"\\\"tool\\\"\" space \":\" space \"\\\"intent_unclear\\\"\" space \",\" space \"\\\"args\\\"\" space \":\" space a-unclear \"}\" space\na-unclear ::= \"{\" space a-unclear-t0 \"}\" space\na-unclear-t0 ::= \"\\\"reason\\\"\" space \":\" space ( \"\\\"ambiguous\\\"\" | \"\\\"off_topic\\\"\" | \"\\\"incomplete\\\"\" | \"\\\"unsupported\\\"\" ) space ( \",\" space a-unclear-t1 )?\na-unclear-t1 ::= \"\\\"tool\\\"\" space \":\" space ( \"\\\"facts\\\"\" | \"\\\"health\\\"\" ) space\nwhich-list ::= \"[\" space integer ( \",\" space integer ){0,3} \"]\" space\ninteger ::= ( \"-\"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space\nstring-list ::= \"[\" space string ( \",\" space string ){0,5} \"]\" space\nstring ::= \"\\\"\" char* \"\\\"\" space\nchar ::= [^\"\\\\\\x7F\\x00-\\x1F] | \"\\\\\" ( [\"\\\\bfnrt] | \"u\" [0-9a-fA-F]{4} )\nspace ::= | \" \"\n",
+   "said": "what's my heart rate",
+   "shortlist": [
+    "facts",
+    "health"
+   ]
+  }
+ ],
+ "near": [
+  {
+   "a": "tomorrow",
+   "b": "tomorow",
+   "near": true
+  },
+  {
+   "a": "milk",
+   "b": "mlik",
+   "near": true
+  },
+  {
+   "a": "bread",
+   "b": "breads",
+   "near": true
+  },
+  {
+   "a": "cat",
+   "b": "cats",
+   "near": true
+  },
+  {
+   "a": "cat",
+   "b": "car",
+   "near": false
+  },
+  {
+   "a": "coffee",
+   "b": "toffee",
+   "near": true
+  },
+  {
+   "a": "pasta",
+   "b": "pastas",
+   "near": true
+  },
+  {
+   "a": "alarm",
+   "b": "alarms",
+   "near": true
+  },
+  {
+   "a": "eggs",
+   "b": "egg",
+   "near": true
+  },
+  {
+   "a": "gym",
+   "b": "jim",
+   "near": false
+  }
+ ],
+ "request": "You decide whether the person is asking their phone assistant to do something for them right now.\nThe assistant can: set reminders, timers and alarms (and list, cancel or change them); read their calendar or add an\nevent; add to, take off, read or clear a list; tell the weather; find a place nearby or the way there; play or control\nmusic; answer a general knowledge question; start a text, call or FaceTime; ask their Mac about email, a web search or\nwhat is on the screen; run a Shortcut; read their Health numbers (sleep, steps, heart rate).\n\nAnswer yes when they ask for one of these, in any words: a question, an order, a polite or indirect ask, with typos,\nor the missing part of what the assistant just asked them.\nExamples of yes: \"could u wake me at 6:15\", \"do I need a jacket tomorrow\", \"throw oat milk on the list\",\n\"I need to remember to water the plants at 8\", \"anything on my schedule friday\", \"how many miles is a marathon\",\n\"tell Noor I'm running late\", \"turn this song off\", \"for 25 minutes\".\nAnswer no when they are talking with her: telling what happened, sharing a feeling, complaining, joking, giving an\nopinion, or naming a time, a place, a song, an alarm, a list or a person without asking for anything. Also no when\nthey ask for something the assistant cannot do.\nExamples of no: \"my timer went off in the middle of my nap\", \"the pharmacy line was endless\", \"weather like this makes\nme want to stay in bed\", \"I keep forgetting my keys\", \"saturday at noon is the wedding, I'm so excited\",\n\"I walked so much today my feet hurt\", \"order me a pizza\", \"move my dentist appointment to friday\".\nAnswer with one word: yes or no.",
+ "system": [
+  {
+   "prompt": "You are the router of a phone assistant. Read what the person just said and pick the tool that does it.\nAnswer only with JSON: {\"calls\": [{\"tool\": NAME, \"args\": {...}}]}. Two calls only when they ask for two things.\n\nTools:\n- reminder(when: their words, what: their words): Remind them of something at a time.\n- reminder_list(): Say which reminders are set.\n- reminder_cancel(which: item numbers from what is set, or \"all\"): Cancel reminders that are set.\n- reminder_change(which: item numbers from what is set, or \"all\", when: their words): Move a reminder that is set to a new time.\n- timer(duration: their words, name: their words): Start a countdown timer for a length of time.\n- timer_list(): Say which timers are running and how long is left.\n- timer_cancel(which: item numbers from what is set, or \"all\"): Stop timers that are running.\n- timer_change(which: item numbers from what is set, or \"all\", duration: their words): Change a running timer to a new length.\n- alarm(when: their words, name: their words): Set a wake-up alarm at a clock time.\n- alarm_list(): Say which alarms are set.\n- alarm_cancel(which: item numbers from what is set, or \"all\"): Turn off alarms that are set.\n- alarm_change(which: item numbers from what is set, or \"all\", when: their words): Move an alarm that is set to a new time.\n- calendar_read(day: one of today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, part: one of morning|afternoon|evening, hour: their words): Read what is on their calendar.\n- calendar_add(title: their words, when: their words): Put a new event on their calendar.\n- list_add(list: their words, items: list of their words): Add items to one of their lists.\n- list_remove(list: their words, items: list of their words): Take items off one of their lists.\n- list_read(list: their words): Read one of their lists.\n- list_clear(list: their words): Empty one of their lists.\n- weather(day: one of today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, kind: one of general|rain|snow|umbrella|temperature): The weather forecast.\n- places(kind: one of near|route, what: their words): Find a kind of place nearby, or the way to a place.\n- music(order: one of play|pause|resume|next|previous, artist: their words, mood: their words): Play or control music.\n- facts(topic: their words): Answer a general knowledge question with one definite answer.\n- compose(kind: one of message|call|facetime, to: their words, body: their words): Start a text message, phone call or FaceTime to someone.\n- mac(need: one of mail|tools|look): Ask their Mac: mail (read or answer email), tools (web search, apps and the computer), look (see the screen or camera).\n- shortcuts(name: their words): Run one of their Shortcuts by name.\n- health(measure: one of sleep|steps|heart): Read their Health numbers.\n- intent_unclear(reason: ambiguous|off_topic|incomplete|unsupported, tool): not a clear request for one of the tools.\n  off_topic: they are talking, telling, feeling or chatting, not asking for a tool (most things people say).\n  unsupported: they ask for something none of the tools does.\n  incomplete: they ask for a tool but a needed slot is missing (set tool to it); the assistant will ask for it.\n  ambiguous: it could be several tools.\n\nRules: slot values are copied from the person's own words, never invented. A time stays as they said it\n(\"friday at 6\", \"in 20 minutes\", \"7am\"); a length too (\"ten minutes\"). Leave out a slot they did not say.\n\"which\" is the number of the item they mean in What is set (the one at that time, or of that name); \"all\" only when\nthey say all of them.\nTalk about a topic is not a request: \"the weather has been weird\" is off_topic, \"will it rain\" is weather.\n\nWhat is set:\nnothing",
+   "state": []
+  },
+  {
+   "prompt": "You are the router of a phone assistant. Read what the person just said and pick the tool that does it.\nAnswer only with JSON: {\"calls\": [{\"tool\": NAME, \"args\": {...}}]}. Two calls only when they ask for two things.\n\nTools:\n- reminder(when: their words, what: their words): Remind them of something at a time.\n- reminder_list(): Say which reminders are set.\n- reminder_cancel(which: item numbers from what is set, or \"all\"): Cancel reminders that are set.\n- reminder_change(which: item numbers from what is set, or \"all\", when: their words): Move a reminder that is set to a new time.\n- timer(duration: their words, name: their words): Start a countdown timer for a length of time.\n- timer_list(): Say which timers are running and how long is left.\n- timer_cancel(which: item numbers from what is set, or \"all\"): Stop timers that are running.\n- timer_change(which: item numbers from what is set, or \"all\", duration: their words): Change a running timer to a new length.\n- alarm(when: their words, name: their words): Set a wake-up alarm at a clock time.\n- alarm_list(): Say which alarms are set.\n- alarm_cancel(which: item numbers from what is set, or \"all\"): Turn off alarms that are set.\n- alarm_change(which: item numbers from what is set, or \"all\", when: their words): Move an alarm that is set to a new time.\n- calendar_read(day: one of today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, part: one of morning|afternoon|evening, hour: their words): Read what is on their calendar.\n- calendar_add(title: their words, when: their words): Put a new event on their calendar.\n- list_add(list: their words, items: list of their words): Add items to one of their lists.\n- list_remove(list: their words, items: list of their words): Take items off one of their lists.\n- list_read(list: their words): Read one of their lists.\n- list_clear(list: their words): Empty one of their lists.\n- weather(day: one of today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, kind: one of general|rain|snow|umbrella|temperature): The weather forecast.\n- places(kind: one of near|route, what: their words): Find a kind of place nearby, or the way to a place.\n- music(order: one of play|pause|resume|next|previous, artist: their words, mood: their words): Play or control music.\n- facts(topic: their words): Answer a general knowledge question with one definite answer.\n- compose(kind: one of message|call|facetime, to: their words, body: their words): Start a text message, phone call or FaceTime to someone.\n- mac(need: one of mail|tools|look): Ask their Mac: mail (read or answer email), tools (web search, apps and the computer), look (see the screen or camera).\n- shortcuts(name: their words): Run one of their Shortcuts by name.\n- health(measure: one of sleep|steps|heart): Read their Health numbers.\n- intent_unclear(reason: ambiguous|off_topic|incomplete|unsupported, tool): not a clear request for one of the tools.\n  off_topic: they are talking, telling, feeling or chatting, not asking for a tool (most things people say).\n  unsupported: they ask for something none of the tools does.\n  incomplete: they ask for a tool but a needed slot is missing (set tool to it); the assistant will ask for it.\n  ambiguous: it could be several tools.\n\nRules: slot values are copied from the person's own words, never invented. A time stays as they said it\n(\"friday at 6\", \"in 20 minutes\", \"7am\"); a length too (\"ten minutes\"). Leave out a slot they did not say.\n\"which\" is the number of the item they mean in What is set (the one at that time, or of that name); \"all\" only when\nthey say all of them.\nTalk about a topic is not a request: \"the weather has been weird\" is off_topic, \"will it rain\" is weather.\n\nWhat is set:\n1. timer 10 minutes pasta\n2. alarm 2026-12-02 07:00 gym\n3. reminder 2026-12-01 16:00 call the bank",
+   "state": [
+    "1. timer 10 minutes pasta",
+    "2. alarm 2026-12-02 07:00 gym",
+    "3. reminder 2026-12-01 16:00 call the bank"
+   ]
+  }
+ ],
+ "words": [
+  {
+   "said": "Remind me tmrw at 7",
+   "words": [
+    "remind",
+    "me",
+    "tomorrow",
+    "at",
+    "7"
+   ]
+  },
+  {
+   "said": "set a timer for ten minutes",
+   "words": [
+    "set",
+    "a",
+    "timer",
+    "for",
+    "10",
+    "minutes"
+   ]
+  },
+  {
+   "said": "Caf\u00e9\u2019s open",
+   "words": [
+    "caf",
+    "s",
+    "open"
+   ]
+  },
+  {
+   "said": "forty-five mins",
+   "words": [
+    "40",
+    "5",
+    "mins"
+   ]
+  },
+  {
+   "said": "I'd like half an hour",
+   "words": [
+    "i'd",
+    "like",
+    "30",
+    "an",
+    "hour"
+   ]
+  }
+ ]
+}

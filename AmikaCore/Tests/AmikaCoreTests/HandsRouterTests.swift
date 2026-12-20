@@ -1,0 +1,178 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// "Smarter requests (experimental)" (D-66002): the app's router against the bench's (evals/real_tasks/router_fixture.json,
+/// written by router_fixture.py from run_router.py and router_score.py), what each call becomes for the hands, and the
+/// gate. No model runs here: its answers are made up, as are the lines (D-009).
+@Suite struct HandsRouterTests {
+    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    static func fixture() throws -> [String: Any] {
+        let data = try Data(contentsOf: root.appendingPathComponent("evals/real_tasks/router_fixture.json"))
+        return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    @Test func thePromptsAreTheBenchsByteForByte() throws {
+        let f = try Self.fixture()
+        for s in try #require(f["system"] as? [[String: Any]]) {
+            let state = try #require(s["state"] as? [String])
+            #expect(HandsRouter.systemPrompt(state: state) == s["prompt"] as? String)
+        }
+        #expect(HandsRouter.requestPrompt == f["request"] as? String)
+    }
+
+    @Test func theShortlistAndItsGrammarAreTheBenchs() throws {
+        for l in try #require(try Self.fixture()["lines"] as? [[String: Any]]) {
+            let said = try #require(l["said"] as? String), asked = try #require(l["asked"] as? String)
+            let only = HandsRouter.shortlist(said, asked: asked)
+            #expect(only == l["shortlist"] as? [String], "\(said)")
+            #expect(HandsRouter.grammar(only: only) == l["grammar"] as? String, "\(said)")
+        }
+    }
+
+    @Test func theirWordsAndTyposAreReadAsTheBenchReadsThem() throws {
+        let f = try Self.fixture()
+        for w in try #require(f["words"] as? [[String: Any]]) {
+            #expect(HandsRouter.words(try #require(w["said"] as? String)) == w["words"] as? [String])
+        }
+        for n in try #require(f["near"] as? [[String: Any]]) {
+            #expect(HandsRouter.near(try #require(n["a"] as? String), try #require(n["b"] as? String)) == n["near"] as? Bool, "\(n)")
+        }
+    }
+
+    @Test func theConfidenceIsTheToolNamesOwnTokens() throws {
+        for c in try #require(try Self.fixture()["confidences"] as? [[String: Any]]) {
+            let tokens = try #require(c["tokens"] as? [[Any]]).map { HandsRouter.Token(piece: $0[0] as! String, probability: ($0[1] as! NSNumber).doubleValue) }
+            let want = try #require(c["confidences"] as? [Double])
+            let got = HandsRouter.calls(tokens).map(\.confidence)
+            #expect(got.count == want.count)
+            for (a, b) in zip(got, want) { #expect(abs(a - b) < 1e-6, "\(got) \(want)") }
+        }
+    }
+
+    @Test func theRequestCheckIsYesOverYesAndNo() {
+        let top = [HandsRouter.Token(piece: "yes", probability: 0.6), HandsRouter.Token(piece: "Yes", probability: 0.1),
+                   HandsRouter.Token(piece: "no", probability: 0.3), HandsRouter.Token(piece: "maybe", probability: 0.5)]
+        #expect(abs(HandsRouter.request(top: top) - 0.7) < 1e-9)
+        #expect(HandsRouter.request(top: []) == 0)
+    }
+
+    /// Each call becomes an order the hands' own rules read as that errand.
+    @Test func everyCallBecomesAnOrderTheHandsRead() {
+        let cases: [(String, [String: HandsRouter.Arg], HandsIntent)] = [
+            ("reminder", ["when": .text("at 4pm"), "what": .text("call the bank")], .reminder),
+            ("timer", ["duration": .text("ten minutes")], .timer),
+            ("timer", ["duration": .text("25 minutes"), "name": .text("pasta")], .timer),
+            ("alarm", ["when": .text("6:30am")], .alarm),
+            ("reminder_list", [:], .listReminders), ("timer_list", [:], .listTimers), ("alarm_list", [:], .listAlarms),
+            ("reminder_cancel", ["which": .all], .cancelReminders), ("timer_cancel", ["which": .all], .cancelTimer),
+            ("alarm_cancel", ["which": .all], .cancelAlarm),
+            ("calendar_read", ["day": .text("wednesday"), "part": .text("afternoon")], .calendar),
+            ("calendar_read", [:], .calendar),
+            ("calendar_add", ["title": .text("dentist"), "when": .text("friday at 3pm")], .calendarAdd),
+            ("list_add", ["list": .text("shopping"), "items": .texts(["oat milk", "eggs"])], .listAdd),
+            ("list_remove", ["list": .text("the grocery list"), "items": .texts(["bread"])], .listRemove),
+            ("list_read", ["list": .text("shopping")], .listRead), ("list_clear", ["list": .text("grocery")], .listClear),
+            ("weather", ["day": .text("tomorrow"), "kind": .text("rain")], .weather),
+            ("weather", ["day": .text("friday"), "kind": .text("snow")], .weather),
+            ("weather", ["kind": .text("umbrella")], .weather), ("weather", [:], .weather),
+            ("places", ["kind": .text("near"), "what": .text("pharmacy")], .places),
+            ("music", ["order": .text("play"), "artist": .text("Nina Simone")], .music),
+            ("music", ["order": .text("play"), "mood": .text("calm")], .music), ("music", ["order": .text("pause")], .music), ("music", ["order": .text("next")], .music),
+            ("facts", ["topic": .text("Ada Lovelace")], .facts),
+            ("compose", ["kind": .text("message"), "to": .text("Sam"), "body": .text("I'm on my way")], .compose),
+            ("compose", ["kind": .text("call"), "to": .text("Mom")], .compose),
+            ("shortcuts", ["name": .text("gym")], .shortcuts),
+            ("health", ["measure": .text("sleep")], .health), ("health", ["measure": .text("steps")], .health),
+            ("health", ["measure": .text("heart")], .health),
+        ]
+        for (tool, args, intent) in cases {
+            let order = HandsRouter.order(tool, args, items: [])
+            #expect(order.flatMap(Hands.intent) == intent, "\(tool) \(args) -> \(order ?? "nil")")
+        }
+    }
+
+    @Test func aWhichNamesTheThingSetAsTheCancelReadsIt() throws {
+        let now = 1_796_130_300.0
+        let set = [HandsBooking(id: "a", kind: .timer, fireAt: now + 600, text: "Your timer is done.", name: "pasta", lasts: 600),
+                   HandsBooking(id: "b", kind: .alarm, fireAt: now + 64_500, text: "Alarm")]
+        let items = set.map { HandsRouter.Item($0, timeZone: TimeZone(identifier: "UTC")!) }
+        #expect(HandsRouter.state(items) == ["1. timer 10 minutes pasta", "2. alarm 2026-12-02 07:00 Alarm"])
+        #expect(HandsRouter.order("timer_cancel", ["which": .numbers([1])], items: items) == "cancel my pasta timer")
+        #expect(HandsRouter.order("alarm_cancel", ["which": .numbers([2])], items: items) == "cancel my 07:00 alarm")
+        #expect(HandsRouter.order("alarm_cancel", ["which": .numbers([1])], items: items) == nil)  // not an alarm
+        #expect(Hands.intent("cancel my 07:00 alarm") == .cancelAlarm)
+        #expect(Hands.intent("cancel my pasta timer") == .cancelTimer)
+    }
+
+    static func call(_ tool: String, _ confidence: Double = 0.99, _ args: [String: HandsRouter.Arg] = [:]) -> HandsRouter.Call {
+        HandsRouter.Call(tool: tool, args: args, confidence: confidence)
+    }
+
+    @Test func theGateActsOnlyWhenSureAndInTheirWords() {
+        let timer = Self.call("timer", 0.99, ["duration": .text("ten minutes")])
+        let said = "could you time ten minutes for me"
+        #expect(HandsRouter.outcome(calls: [timer], request: 0.9, said: said, items: []) == .order("set a timer for ten minutes"))
+        // the model does not think it is a request
+        #expect(HandsRouter.outcome(calls: [timer], request: 0.4, said: said, items: []) == .talk)
+        // not sure of the tool
+        #expect(HandsRouter.outcome(calls: [Self.call("timer", 0.7, ["duration": .text("ten minutes")])], request: 0.9, said: said, items: []) == .talk)
+        // a needed slot they did not say
+        #expect(HandsRouter.outcome(calls: [timer], request: 0.9, said: "could you time it for me", items: []) == .talk)
+        // a slot they did not say that is not needed is dropped
+        let named = Self.call("timer", 0.99, ["duration": .text("ten minutes"), "name": .text("pasta")])
+        #expect(HandsRouter.outcome(calls: [named], request: 0.9, said: said, items: []) == .order("set a timer for ten minutes"))
+        // a day they did not say
+        let rain = Self.call("weather", 0.99, ["day": .text("friday"), "kind": .text("rain")])
+        #expect(HandsRouter.outcome(calls: [rain], request: 0.9, said: "is it going to pour", items: []) == .order("will it rain"))
+        // a typo of theirs is still theirs
+        let milk = Self.call("list_add", 0.99, ["items": .texts(["oat milk"])])
+        #expect(HandsRouter.outcome(calls: [milk], request: 0.9, said: "throw oat mlik on there", items: []) == .order("add oat milk to my shopping list"))
+    }
+
+    @Test func unclearTakesNothingButIncompleteAsksTheHandsQuestion() {
+        let off = Self.call("intent_unclear", 0.99, ["reason": .text("off_topic")])
+        #expect(HandsRouter.outcome(calls: [off], request: 0.9, said: "my day was long", items: []) == .talk)
+        let half = Self.call("intent_unclear", 0.99, ["reason": .text("incomplete"), "tool": .text("timer")])
+        #expect(HandsRouter.outcome(calls: [half], request: 0.9, said: "could you time something", items: []) == .order("set a timer"))
+        #expect(Hands.intent("set a timer") == nil && HandsSlot.bareOrder("set a timer") == .timer)
+        // no order of the hands' for a change of time or the Mac's tools: talk
+        #expect(HandsRouter.outcome(calls: [Self.call("mac", 0.99, ["need": .text("mail")])], request: 0.9, said: "did they write back", items: []) == .talk)
+    }
+
+    @Test func twoCallsAreOneOrderOfTwoParts() {
+        let calls = [Self.call("timer", 0.99, ["duration": .text("ten minutes")]),
+                     Self.call("music", 0.99, ["order": .text("pause")])]
+        let got = HandsRouter.outcome(calls: calls, request: 0.9, said: "ten minutes on the clock and hush the tunes", items: [])
+        #expect(got == .order("set a timer for ten minutes and pause the music"))
+    }
+
+    @Test func theAppKeepsTheTurnsAsTheBenchsMirrorDoes() {
+        let utc = TimeZone(identifier: "UTC")!
+        let now = Date(timeIntervalSince1970: 1_796_130_300)  // Tue 2026-12-01 13:05 UTC (R-024)
+        var memory = HandsRouter.Memory()
+        memory.note("remind me", actions: [], line: "What should I remind you about?", now: now, timeZone: utc)
+        #expect(memory.waiting == "remind me")
+        #expect(memory.ask("the bins", items: []).heard == "remind me the bins")
+        let timer = HandsBooking(id: "t", kind: .timer, fireAt: now.timeIntervalSince1970 + 600, text: "", lasts: 600)
+        let reminder = HandsBooking(id: "r", kind: .reminder, fireAt: now.timeIntervalSince1970 + 3600, text: "the bins")
+        memory.note("the bins", actions: [.book(reminder)], line: "Okay.", now: now, timeZone: utc)
+        memory.note("and a timer", actions: [.book(timer), .music(.pause)], line: "Okay.", now: now, timeZone: utc)
+        memory.note("how are you", actions: [], line: nil, now: now, timeZone: utc)
+        #expect(memory.waiting == nil)
+        #expect(memory.turns.map(\.did) == ["asked: What should I remind you about?", "set reminder 2026-12-01 14:05 the bins",
+                                            "started a 10 minute timer; music pause", "talked with them"])
+        for n in 0..<10 { memory.note("turn \(n)", actions: [], line: nil, now: now, timeZone: utc) }
+        #expect(memory.turns.count == HandsRouter.historyKept)
+        memory.wipe()
+        #expect(memory.turns.isEmpty && memory.waiting == nil)
+    }
+
+    @Test func itIsOffByDefaultAndShownUnderTheTalkBar() {
+        let defaults = UserDefaults(suiteName: "HandsRouterTests-\(UUID().uuidString)")!
+        #expect(defaults.bool(forKey: HandsRouter.defaultsKey) == false)
+        #expect(HandsRouter.settingShown == true)  // held-out talk taken 1 of 68 (1.5%), the bar 2% (D-66002)
+    }
+}

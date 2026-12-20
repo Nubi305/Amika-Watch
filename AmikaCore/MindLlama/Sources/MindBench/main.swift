@@ -1,4 +1,5 @@
 import AmikaCore
+import AmikaPhoneTurnKit
 import Foundation
 import MindLlama
 
@@ -14,6 +15,9 @@ import MindLlama
 //                  [--learn 1] [--state DIR] [--chat-turns 14] [--max 32] [--out JSON]
 //       a made-up 14-turn chat as BrainSession lays it out, with or without cross-turn KV reuse: per-turn first token,
 //       tokens kept and read, prefill tok/s, a hash of each reply (to compare the two modes), peak RSS, n_ctx, KV bytes
+//   MindBench router --model GGUF --sha SHA256 --sets cases_dev.jsonl[,...] --out swift.json [--threads 4]
+//       "Smarter requests" (D-66002): the real-task bench's cases through the app's route (RouteMirror) with the
+//       router on this engine, verdicts for evals/real_tasks/score.py; per-read seconds and peak RSS on stderr
 //
 // Numbers only: no words of the user's. The recorded turns are the eval's made-up conversations.
 
@@ -467,6 +471,7 @@ func diag() throws {
 do {
     printSystemInfo()
     switch CommandLine.arguments.dropFirst().first {
+    case "router": try router()
     case "diag": try diag()
     case "tokens": try tokens()
     case "parity": try parity()
@@ -480,4 +485,41 @@ do {
 } catch {
     FileHandle.standardError.write(Data("MindBench: \(error)\n".utf8))
     exit(1)
+}
+
+
+/// The real-task bench through the app's route with the router on this engine. A read is asked once per distinct ask
+/// (the Mac paired and away often ask the same).
+func router() throws {
+    printSystemInfo()
+    let e = MindLlamaEngine(config: HandsRouterMind.config(modelPath: arg("model"), sha256: arg("sha")))
+    try e.load(compute: .cpu, threads: Int(arg("threads", "4")) ?? 4)
+    let mind = HandsRouterMind(engine: e)
+    var seen: [HandsRouter.Ask: HandsRouterMind.Reading] = [:]
+    var seconds: [Double] = []
+    var all: [String: Any] = [:]
+    let started = Date()
+    for file in arg("sets").split(separator: ",").map(String.init) {
+        for (n, c) in try RealTaskBench.cases(file).enumerated() {
+            let ask: (HandsRouter.Ask) -> HandsRouter.Outcome = { a in
+                if let r = seen[a] { return r.outcome }
+                guard let r = try? mind.read(a) else { return .talk }
+                seen[a] = r
+                seconds.append(r.seconds)
+                return r.outcome
+            }
+            all[c.id] = ["unpaired": RealTaskBench.run(c, paired: false, router: ask),
+                         "paired": RealTaskBench.run(c, paired: true, router: ask)]
+            if n % 25 == 0 {
+                FileHandle.standardError.write(Data("router: \(file) \(n) \(Int(Date().timeIntervalSince(started)))s\n".utf8))
+            }
+        }
+    }
+    let data = try JSONSerialization.data(withJSONObject: all, options: [.sortedKeys])
+    try data.write(to: URL(fileURLWithPath: arg("out")))
+    let sorted = seconds.sorted()
+    func at(_ q: Double) -> Double { sorted.isEmpty ? 0 : sorted[min(sorted.count - 1, Int(Double(sorted.count) * q))] }
+    let rss = (try? String(contentsOfFile: "/proc/self/status", encoding: .utf8))?.split(separator: "\n")
+        .first { $0.hasPrefix("VmHWM:") }.map(String.init) ?? "VmHWM: not measured"
+    FileHandle.standardError.write(Data("router: \(seconds.count) reads, median \(at(0.5)) s, p90 \(at(0.9)) s; \(rss)\n".utf8))
 }

@@ -31,7 +31,8 @@ let package = Package(
         .target(name: "MindLlama", dependencies: ["llama", .product(name: "AmikaCore", package: "AmikaCore")],
                 linkerSettings: linkLlama),
         // The runner proxy (docs/briefs/phone-mind.md): the same engine as a command-line tool, CPU only.
-        .executableTarget(name: "MindBench", dependencies: ["MindLlama", .product(name: "AmikaCore", package: "AmikaCore")],
+        .executableTarget(name: "MindBench", dependencies: ["MindLlama", .product(name: "AmikaCore", package: "AmikaCore"),
+                                                          .product(name: "AmikaPhoneTurnKit", package: "AmikaCore")],
                           linkerSettings: linkLlama),
         .testTarget(name: "MindLlamaTests", dependencies: ["MindLlama", .product(name: "AmikaCore", package: "AmikaCore")],
                     resources: [.copy("Fixtures")], linkerSettings: linkLlama),

@@ -48,14 +48,14 @@ public enum HandsCalendarAsk {
     static let parts: [String: (Int, Int)] = ["morning": (6, 12), "afternoon": (12, 17), "evening": (17, 24), "tonight": (17, 24),
                                               "night": (17, 24)]
 
-    enum Read: Equatable {
+    public enum Read: Equatable {
         case scope(CalendarScope)
         /// A bare 6 or 7: she asks morning or evening.
         case unclear
     }
 
     /// The scope their question names, or nil when it names no day, part or hour (the 24-hour read).
-    static func read(_ text: String, clock: HandsClock) -> Read? {
+    public static func read(_ text: String, clock: HandsClock) -> Read? {
         let said = HandsReminder.clockWords(MemoryRules.straight(text))
         let free = freeAsked.matches(said)
         let dayMatch = day.search(said)

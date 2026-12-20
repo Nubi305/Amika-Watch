@@ -59,6 +59,11 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
         models.first { $0.role == "meaning" && $0.delivery == .bundled && $0.isReady }?.files.first
     }
 
+    /// "Smarter requests (experimental)": the request reader's GGUF (downloaded only with that setting on; D-66002).
+    public var router: PhoneModelEntry? {
+        models.first { $0.role == "router" && $0.delivery == .downloaded && $0.isReady }
+    }
+
     /// The bundled files (voice, VAD, the crisis screen).
     public var bundledFiles: [PhoneModelFile] {
         models.filter { $0.delivery == .bundled && $0.isReady }.flatMap(\.files)

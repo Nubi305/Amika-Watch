@@ -26,11 +26,13 @@ import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -86,20 +88,137 @@ REQUIRED = {"reminder": ["when"], "reminder_change": ["when"], "timer": ["durati
 UNCLEAR = "intent_unclear"
 REASONS = ["ambiguous", "off_topic", "incomplete", "unsupported"]
 
+# The lead's last idea (D-66002): the model chooses only among the top 3 tools a fixed word list shortlists for the
+# turn (its words and the assistant's last question), never among all of them. A tool family's words count 2, an action
+# word 1; ties keep TOOLS order. Written from the tools' own descriptions, not from bench lines.
+FAMILY_CUES = {
+    "reminder": r"\b(?:remind\w*|reminders?|remember|forget)\b",
+    "timer": r"\b(?:timers?|countdown|time left|how long left|minutes? left)\b",
+    "alarm": r"\b(?:alarms?|wake (?:me|up)|get me up)\b",
+    "calendar": r"\b(?:calendar|schedule|agenda|meetings?|appointments?|events?|plans|busy|free|booked)\b",
+    "list": r"\b(?:list|lists|groceries|grocery|shopping|to-?do|cross (?:\w+ )?off)\b",
+    "weather": r"\b(?:weather|rain\w*|snow\w*|umbrella|jacket|coat|cold|hot|warm|temperature|forecast|sunny|degrees|wind\w*|storm\w*)\b",
+    "places": r"\b(?:near\w*|closest|around here|how far|how long (?:to|does it take)|directions?|route|get to|drive to|walk to|open now)\b",
+    "music": r"\b(?:play\w*|song|songs|music|pause|resume|skip|next (?:song|track)|previous|album|track|tracks|listen\w*|volume)\b",
+    "facts": r"\b(?:who (?:is|was|wrote|invented|painted)|what is|what's|what are|how many|how much|how tall|how old|how big|how far is|when did|when was|capital of|define|meaning of|why do|why does)\b",
+    "compose": r"\b(?:text|texts|message|call|ring|facetime|tell \w+|let \w+ know|send)\b",
+    "mac": r"\b(?:e-?mails?|mail|inbox|wrote back|replied|reply|search|look (?:it |this |that )?up|google|screen|camera|looking at|computer|mac|laptop|online|web)\b",
+    "shortcuts": r"\b(?:shortcuts?|run my)\b",
+    "health": r"\b(?:sleep|slept|steps|walked|heart|pulse|bpm|resting|distance)\b",
+}
+# Weaker words of a family (1, added after the first dev run, D-66002): a length, a clock time, a day, "close by".
+_DAY = r"(?:today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thurs|fri|sat|sun)"
+WEAK_CUES = {
+    "timer": r"\b(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|half an?)\s*-?\s*(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)\b|\btime\b",
+    "alarm": r"\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)|\bo'?clock\b",
+    "reminder": r"\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)|\bo'?clock\b",
+    "calendar": r"\b" + _DAY + r"\b|\b(?:anything|do i have|have i got|when'?s my|when is my|what time is my)\b",
+    "places": r"\b(?:close|close by|anywhere|somewhere|around)\b",
+    "list": r"\b(?:add|put|throw|stick|take)\b",
+}
+ACTION_CUES = {
+    "cancel": r"\b(?:cancel\w*|delete|remove|clear|stop|turn (?:\w+ )?off|switch off|get rid|kill|don't need|never ?mind|dismiss)\b",
+    "list": r"\b(?:what|which|any|list|show|read|tell me|how many|how long|do i have|have i got|is there|left|set)\b",
+    "change": r"\b(?:change|move|push|instead|make it|bump|shift|earlier|later|reschedule|extend|add (?:\d+|\w+) (?:more )?minutes?)\b",
+    "add": r"\b(?:add|put|book|throw|stick|need|buy|get|schedule)\b",
+    "remove": r"\b(?:take (?:\w+ )?off|remove|cross (?:\w+ )?off|delete)\b",
+    "clear": r"\b(?:clear|empty|wipe|start (?:a )?(?:new|fresh))\b",
+}
+# Each tool: its family and the action it is (None: the family's plain order).
+TOOL_CUES = {
+    "reminder": ("reminder", None), "reminder_list": ("reminder", "list"), "reminder_cancel": ("reminder", "cancel"),
+    "reminder_change": ("reminder", "change"), "timer": ("timer", None), "timer_list": ("timer", "list"),
+    "timer_cancel": ("timer", "cancel"), "timer_change": ("timer", "change"), "alarm": ("alarm", None),
+    "alarm_list": ("alarm", "list"), "alarm_cancel": ("alarm", "cancel"), "alarm_change": ("alarm", "change"),
+    "calendar_read": ("calendar", "list"), "calendar_add": ("calendar", "add"), "list_add": ("list", "add"),
+    "list_remove": ("list", "remove"), "list_read": ("list", "list"), "list_clear": ("list", "clear"),
+    "weather": ("weather", None), "places": ("places", None), "music": ("music", None), "facts": ("facts", None),
+    "compose": ("compose", None), "mac": ("mac", None), "shortcuts": ("shortcuts", None), "health": ("health", None),
+}
+_FAM = {k: re.compile(v) for k, v in FAMILY_CUES.items()}
+_ACT = {k: re.compile(v) for k, v in ACTION_CUES.items()}
+_WEAK = {k: re.compile(v) for k, v in WEAK_CUES.items()}
 
-def schema() -> dict:
+
+def shortlist(line: str, asked: str = "", top: int = 3) -> list[str]:
+    """The top `top` tools for a turn by its cue words: the line's own, and those of the assistant's last question
+    (an answer to "for how long?" is the timer's). Tools with no family word are never listed; an empty list leaves
+    the model only intent_unclear."""
+    said, before = line.lower(), asked.lower()
+    scores = {}
+    for name, (fam, act) in TOOL_CUES.items():
+        f = 2 if _FAM[fam].search(said) else (1 if (before and _FAM[fam].search(before))
+                                                  or (fam in _WEAK and _WEAK[fam].search(said)) else 0)
+        if not f:
+            continue
+        scores[name] = f + (1 if act and _ACT[act].search(said) else 0)
+    order = list(TOOLS)
+    return sorted(scores, key=lambda n: (-scores[n], order.index(n)))[:top]
+
+
+def schema(only: Optional[list[str]] = None) -> dict:
+    """The JSON grammar: every tool, or only the tools in `only` (the shortlist) plus intent_unclear."""
+    names = [n for n in TOOLS if only is None or n in only]
     calls = []
-    for name, (_, slots) in TOOLS.items():
+    for name in names:
+        slots = TOOLS[name][1]
         args = {"type": "object", "properties": slots, "additionalProperties": False}
         calls.append({"type": "object", "properties": {"tool": {"const": name}, "args": args},
                       "required": ["tool", "args"], "additionalProperties": False})
     calls.append({"type": "object", "properties": {
         "tool": {"const": UNCLEAR},
-        "args": {"type": "object", "properties": {"reason": {"enum": REASONS}, "tool": {"enum": list(TOOLS)}},
+        "args": {"type": "object", "properties": {"reason": {"enum": REASONS}, **({"tool": {"enum": names}} if names else {})},
                  "required": ["reason"], "additionalProperties": False}},
         "required": ["tool", "args"], "additionalProperties": False})
     return {"type": "object", "properties": {"calls": {"type": "array", "items": {"anyOf": calls}, "minItems": 1, "maxItems": 2}},
             "required": ["calls"], "additionalProperties": False}
+
+
+def gbnf(only: list[str]) -> str:
+    """The shortlist's grammar as GBNF, written here and byte for byte the same by the app (AmikaCore HandsRouter
+    `grammar(only:)`), so the phone's engine (MindLlama, which takes GBNF) reads what the bench measured. The same
+    language as `schema(only)`: each object's keys in their order, every slot optional, whitespace a single space."""
+    names = [n for n in TOOLS if n in only]
+    out = ['root ::= "{" space "\\"calls\\"" space ":" space "[" space call ( "," space call )? "]" space "}" space',
+           "call ::= " + " | ".join([f"c-{n.replace('_', '-')}" for n in names] + ["c-unclear"])]
+
+    def value(v) -> str:
+        if "enum" in v:
+            return "( " + " | ".join(f'"\\"{e}\\""' for e in v["enum"]) + " ) space"
+        if v is WHICH:
+            return "( which-list | \"\\\"all\\\"\" space )"
+        if v.get("type") == "array":
+            return "string-list"
+        return "string"
+
+    def obj(rule: str, slots: list[tuple[str, str]], required: int = 0) -> list[str]:
+        # keys in order, each optional (the first `required` not): tail(i) is one key at or after i, then the rest.
+        kv = [f'"\\"{k}\\"" space ":" space {val}' for k, val in slots]
+        rules = []
+        for i in range(len(kv)):
+            alts = []
+            for j in range(i, len(kv) if i >= required else i + 1):
+                rest = f' ( "," space {rule}-t{j + 1} )?' if j + 1 < len(kv) else ""
+                alts.append(kv[j] + rest)
+            rules.append(f"{rule}-t{i} ::= " + " | ".join(alts))
+        body = f"{rule}-t0" if required else (f"( {rule}-t0 )?" if kv else "")
+        return [f'{rule} ::= "{{" space {body} "}}" space'.replace("space  ", "space ")] + rules
+
+    for n in names:
+        r = n.replace("_", "-")
+        out.append(f'c-{r} ::= "{{" space "\\"tool\\"" space ":" space "\\"{n}\\"" space "," space "\\"args\\"" space ":" space a-{r} "}}" space')
+        out += obj(f"a-{r}", [(k, value(v)) for k, v in TOOLS[n][1].items()])
+    reason = "( " + " | ".join(f'"\\"{e}\\""' for e in REASONS) + " ) space"
+    tool = "( " + " | ".join(f'"\\"{e}\\""' for e in names) + " ) space"
+    out.append('c-unclear ::= "{" space "\\"tool\\"" space ":" space "\\"intent_unclear\\"" space "," space "\\"args\\"" space ":" space a-unclear "}" space')
+    out += obj("a-unclear", [("reason", reason)] + ([("tool", tool)] if names else []), required=1)
+    out += ['which-list ::= "[" space integer ( "," space integer ){0,3} "]" space',
+            'integer ::= ( "-"? ( [0-9] | [1-9] [0-9]{0,15} ) ) space',
+            'string-list ::= "[" space string ( "," space string ){0,5} "]" space',
+            'string ::= "\\"" char* "\\"" space',
+            'char ::= [^"\\\\\\x7F\\x00-\\x1F] | "\\\\" ( ["\\\\bfnrt] | "u" [0-9a-fA-F]{4} )',
+            'space ::= | " "']
+    return "\n".join(out) + "\n"
 
 
 def _slot_text(slots: dict) -> str:
@@ -285,15 +404,21 @@ def p_yes(server: Server, history: list[tuple[str, str]], line: str, version: st
     return yes / (yes + no) if yes + no > 0 else 0.0
 
 
-def ask(server: Server, version: str, state: list[str], history: list[tuple[str, str]], line: str) -> dict:
+_SCHEMAS: dict = {}
+
+
+def ask(server: Server, version: str, state: list[str], history: list[tuple[str, str]], line: str,
+        request_version: Optional[str] = None, short: bool = False) -> dict:
     msgs = [{"role": "system", "content": system_prompt(version, state)}]
     for said, did in history:
         msgs += [{"role": "user", "content": said}, {"role": "assistant", "content": did}]
     msgs.append({"role": "user", "content": line})
     prompt = no_thinking(server.post("/apply-template", {"messages": msgs})["prompt"])
     t0 = time.monotonic()
-    request = p_yes(server, history, line, version) if version != "v1" else None
-    r = server.post("/completion", {"prompt": prompt, "json_schema": SCHEMA, "temperature": 0, "n_predict": 160,
+    request = p_yes(server, history, line, request_version or version) if version != "v1" else None
+    only = shortlist(line, history[-1][1] if history else "") if short else None
+    held = {"json_schema": SCHEMA} if only is None else {"grammar": _SCHEMAS.setdefault(tuple(only), gbnf(only))}
+    r = server.post("/completion", {"prompt": prompt, **held, "temperature": 0, "n_predict": 160,
                                     "n_probs": 1, "cache_prompt": True, "seed": 0})
     try:
         calls = json.loads(r["content"])["calls"]
@@ -306,6 +431,8 @@ def ask(server: Server, version: str, state: list[str], history: list[tuple[str,
             "prompt_tokens": r.get("tokens_evaluated"), "gen_tokens": r.get("tokens_predicted")}
     if request is not None:
         out["p_request"] = round(request, 4)
+    if only is not None:
+        out["shortlist"] = only
     return out
 
 
@@ -371,6 +498,8 @@ def main(argv: list[str]) -> None:
     ap.add_argument("--port", type=int, default=8092)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--request", help="the request check's prompt, when not the tools' (v2 with tools v3)")
+    ap.add_argument("--shortlist", action="store_true", help="the grammar allows only the top 3 cue-word tools (D-66002)")
     ap.add_argument("--add-request", help="a v1 run: add only the request check (--prompt v2 or v3) to its turns")
     args = ap.parse_args(argv)
     if args.add_request:
@@ -380,11 +509,13 @@ def main(argv: list[str]) -> None:
         cases = cases[:args.limit]
     server = Server(os.environ.get("LLAMA_SERVER", "llama-server"), args.model, args.port, args.threads)
     out: dict = {"model": os.path.basename(args.model), "gguf_bytes": os.path.getsize(args.model),
-                 "prompt": args.prompt, "set": args.set, "cases": {}}
+                 "prompt": args.prompt + (f"+request {args.request}" if args.request else "")
+                 + ("+shortlist" if args.shortlist else ""), "set": args.set, "cases": {}}
     t_start = time.monotonic()
     try:
         for n, c in enumerate(cases):
-            turns = run_case(lambda state, history, line: ask(server, args.prompt, state, history, line), c)
+            turns = run_case(lambda state, history, line: ask(server, args.prompt, state, history, line,
+                                                                       args.request, args.shortlist), c)
             out["cases"][c["id"]] = turns
             if n % 25 == 0:
                 print(f"{args.tag}: {n}/{len(cases)} {time.monotonic() - t_start:.0f}s", flush=True)
@@ -393,7 +524,7 @@ def main(argv: list[str]) -> None:
         out["wall_s"] = round(time.monotonic() - t_start, 1)
         server.stop()
     (HERE / "out").mkdir(exist_ok=True)
-    name = f"router_{args.tag}_{args.prompt}_{Path(args.set).stem}.json"
+    name = f"router_{args.tag}_{args.prompt}{'_sl' if args.shortlist else ''}_{Path(args.set).stem}.json"
     (HERE / "out" / name).write_text(json.dumps(out, indent=0, sort_keys=True), encoding="utf-8")
     print(f"{args.tag}: {len(out['cases'])} cases, peak RSS {out['peak_rss_mb']} MB, wall {out['wall_s']} s -> out/{name}")
 

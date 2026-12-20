@@ -66,7 +66,26 @@ PENDING = [
      "licence_url": "", "delivery": "downloaded", "owner": "phone-bakeoff", "pending": True,
      "files": [{"local": "mind/model.gguf", "url": "", "sha256": "", "size": 0}]},
 ]
-ROLES = {"voice", "vad", "mind", "screen", "meaning"}
+# "Smarter requests (experimental)" (docs/briefs/tool-mind.md, D-66002): IBM's own Granite 4.0 1B GGUF (Apache-2.0),
+# downloaded only when that setting is turned on; AmikaCore HandsRouter reads requests with it when her word rules
+# read nothing. Pinned here at the revision the bench scored (evals/real_tasks/TOOL_MIND.md).
+ROUTER_REPO = "ibm-granite/granite-4.0-1b-GGUF"
+ROUTER_REVISION = "638f3dd95f5183fadecdc7b57064b5f7eb6f8b87"
+ROUTER_FILE = "granite-4.0-1b-Q4_K_M.gguf"
+ROUTER_SHA256 = "22ec0f9cc99a90185312de3c882c84e7bd6789bdd050389844380a01a831d7f1"
+ROUTER_SIZE = 1_023_645_440
+
+
+def router_model() -> dict:
+    """Downloaded, never bundled, and only when the person turns "Smarter requests" on."""
+    return {"id": "router", "name": "Request reader (IBM Granite 4.0 1B, Q4_K_M GGUF)", "role": "router",
+            "licence": "Apache-2.0", "licence_url": f"https://huggingface.co/{ROUTER_REPO}/blob/{ROUTER_REVISION}/README.md",
+            "delivery": "downloaded", "owner": "tool-mind", "version": f"{ROUTER_REPO}@{ROUTER_REVISION}",
+            "files": [{"local": f"router/{ROUTER_FILE}", "url": hf_url(ROUTER_REPO, ROUTER_REVISION, ROUTER_FILE),
+                       "sha256": ROUTER_SHA256, "size": ROUTER_SIZE}]}
+
+
+ROLES = {"voice", "vad", "mind", "screen", "meaning", "router"}
 
 
 def screen_pin(source: Path | None = None) -> dict:
@@ -126,6 +145,7 @@ def build(bridge: list[dict], existing: dict | None = None) -> dict:
         models.append(kept.get(meta["id"], {**meta, "version": ""}))
     models.append(screen_model())
     models.append(meaning_model())
+    models.append(router_model())
     return {"schema": 1, "allowed_hosts": ALLOWED_HOSTS, "ipa_limit_bytes": IPA_LIMIT_BYTES, "models": models}
 
 

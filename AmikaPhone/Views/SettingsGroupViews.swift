@@ -51,6 +51,8 @@ struct SettingsGroupScreen: View {
                 // Her mind's download first, on its own screen (size, licence, Wi-Fi; ModelDownloadViews.swift): fourth,
                 // below Art, Brain and Lite, eight swipes never reached its row at the largest size (probe run 47538123209).
                 MindDownloadLinkSection()
+                // "Smarter requests (experimental)" (D-66002): off by default, and shown only once the bench lets it be
+                if HandsRouter.settingShown { SmarterRequestsSection() }
                 AmikaArtSettingsSection()
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)

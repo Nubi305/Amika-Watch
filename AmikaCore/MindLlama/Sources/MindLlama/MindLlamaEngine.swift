@@ -265,6 +265,10 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     /// Keep the logits the prompt ends with (parity checks: how close a restored prefix is to a cold read).
     public var keepPromptLogits = false
     public private(set) var promptLogits: [Float] = []
+    /// With MindSampling.probes: each picked token's raw probability (softmax of the logits before the grammar), and
+    /// the first token's `probes` likeliest, as llama-server's n_probs reports them (HandsRouter reads both).
+    public private(set) var lastPicked: [HandsRouter.Token] = []
+    public private(set) var lastFirstTop: [HandsRouter.Token] = []
     public var keepPrefixState = false
     public private(set) var prefixState: [UInt8] = []
 
@@ -591,6 +595,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         }
         let sampler = try Self.sampler(request.sampling, vocab: vocab.vocab)
         defer { llama_sampler_free(sampler) }
+        lastPicked = []
+        lastFirstTop = []
+        let probes = request.sampling.probes ?? 0
         var position = Int32(prompt.count)
         var generated = 0
         var pending: [UInt8] = []
@@ -598,7 +605,19 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         var stop = MindStop.length
         generation: while generated < request.sampling.maxTokens {
             if abortFlag.isSet { stop = .stopped; break }
+            let raw = probes > 0 ? Self.softmax(ctx, vocab: vocab.vocab) : []
             let token = llama_sampler_sample(sampler, ctx, -1)
+            if probes > 0 {
+                if lastPicked.isEmpty {
+                    lastFirstTop = raw.indices.sorted { raw[$0] > raw[$1] }.prefix(probes).map {
+                        HandsRouter.Token(piece: String(decoding: vocab.pieceBytes(Int32($0)), as: UTF8.self), probability: raw[$0])
+                    }
+                }
+                if !vocab.isEndOfGeneration(token), Int(token) < raw.count {
+                    lastPicked.append(HandsRouter.Token(piece: String(decoding: vocab.pieceBytes(token), as: UTF8.self),
+                                                        probability: raw[Int(token)]))
+                }
+            }
             if vocab.isEndOfGeneration(token) { stop = .end; break }
             generated += 1
             lastReplyTokens.append(token)
@@ -747,6 +766,18 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     /// Called with each new prefix file (the iPhone sets its file protection: readable after first unlock).
     nonisolated(unsafe) public static var onPrefixSaved: ((URL) -> Void)?
+
+    /// The next token's probabilities from the raw logits (before any sampler), in double.
+    static func softmax(_ ctx: OpaquePointer, vocab: OpaquePointer) -> [Double] {
+        guard let logits = llama_get_logits_ith(ctx, -1) else { return [] }
+        let n = Int(llama_vocab_n_tokens(vocab))
+        let row = UnsafeBufferPointer(start: logits, count: n)
+        let top = Double(row.max() ?? 0)
+        var out = row.map { exp(Double($0) - top) }
+        let sum = out.reduce(0, +)
+        for i in out.indices { out[i] /= sum }
+        return out
+    }
 
     /// Her sampling as a llama.cpp sampler chain: repeat penalty, top-k, top-p, min-p, temperature, then a seeded
     /// draw; greedy at temperature 0.

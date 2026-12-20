@@ -35,6 +35,10 @@ final class PhoneHands {
     private(set) var undoableLine: String?
     /// Her history line for each turn the hands answered (round 26, 6a): titles quoted; read once by the turn's filing.
     private var histories = HandsHistory()
+    /// "Smarter requests" (HandsRouter.Memory): the last turns as the router reads them. In memory only.
+    private var routerMemory = HandsRouter.Memory()
+    /// What this turn's reply asked the hands to do, for routerMemory.
+    private var routerActions: [HandsReply.Action] = []
     /// Round 30 (phone-turn's turn door): what the hands did with each turn they answered, read once by its id.
     private var outcomes = HandsOutcomes()
     /// AGENT.md "ask first": a booking held for the person's next closed yes (AgentHands).
@@ -61,6 +65,29 @@ final class PhoneHands {
     /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
     func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?,
               turnId: String? = nil) async -> String? {
+        routerActions = []
+        let said = await lineNow(for: text, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
+        // "Smarter requests": every turn is noted for the router's next read (in memory; Delete All empties it)
+        if RouterDownload.shared.on {
+            routerMemory.note(text, actions: routerActions, line: said, now: Date(), timeZone: .current)
+        }
+        return said
+    }
+
+    /// "Smarter requests (experimental)", D-66002: the router reads a turn the word rules found nothing in, only when
+    /// the setting is on and its file is here, nothing of the hands waits, the turn is this iPhone's and the crisis
+    /// screen saw nothing. Its order goes through the slot as their own words would; nil leaves the turn talk.
+    private func routed(_ text: String, choice: BrainChoice, macAway: Bool, screened: CareNotice?) async -> (intent: HandsIntent, text: String, among: HandsListed?)? {
+        guard screened == nil, !CrisisBackstop.matches(text), Hands.onPhone(choice, macAway: macAway),
+              let file = RouterDownload.shared.file, let sha = RouterDownload.shared.sha256 else { return nil }
+        let items = ledger.pending(now: Date()).map { HandsRouter.Item($0, timeZone: .current) }
+        guard case .order(let order)? = await PhoneRouter.shared.read(routerMemory.ask(text, items: items), file: file, sha256: sha)
+        else { return nil }
+        return slot.turn(order, now: Date())
+    }
+
+    private func lineNow(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?,
+                         turnId: String?) async -> String? {
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
@@ -87,7 +114,7 @@ final class PhoneHands {
             if let words = held.read {  // their yes to a calendar read held for ask first: read it now
                 approvedRead = true
                 defer { approvedRead = false }
-                return await line(for: words, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
+                return await lineNow(for: words, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
@@ -96,7 +123,10 @@ final class PhoneHands {
         if notTheirsTurn { after.forget(); slot.forget() }
         let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
-        let read = waited == nil ? slot.turn(text, now: Date()) : nil
+        var read = waited == nil ? slot.turn(text, now: Date()) : nil
+        if read == nil, waited == nil, !notTheirsTurn {
+            read = await routed(text, choice: choice, macAway: macAway, screened: screened)
+        }
         guard waited != nil || read != nil else { return nil }
         // hands-more: their Shortcuts and their Health are this iPhone's alone, Mac or not (Hands.phoneOnly).
         guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }
@@ -148,6 +178,7 @@ final class PhoneHands {
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
         defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
+        routerActions = reply.actions
         let acted = await act(reply)
         if acted.failed == nil, let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }  // round 6
         let said = finish(acted, reply, intent: read?.0, turnId: turnId)
@@ -378,6 +409,7 @@ final class PhoneHands {
         after.wipe()
         undoableLine = nil
         histories = HandsHistory()
+        routerMemory.wipe()
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         outcomes = HandsOutcomes()

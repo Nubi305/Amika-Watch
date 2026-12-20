@@ -426,6 +426,24 @@
      "size": 2669440
     }
    ]
+  },
+  {
+   "id": "router",
+   "name": "Request reader (IBM Granite 4.0 1B, Q4_K_M GGUF)",
+   "role": "router",
+   "licence": "Apache-2.0",
+   "licence_url": "https://huggingface.co/ibm-granite/granite-4.0-1b-GGUF/blob/638f3dd95f5183fadecdc7b57064b5f7eb6f8b87/README.md",
+   "delivery": "downloaded",
+   "owner": "tool-mind",
+   "version": "ibm-granite/granite-4.0-1b-GGUF@638f3dd95f5183fadecdc7b57064b5f7eb6f8b87",
+   "files": [
+    {
+     "local": "router/granite-4.0-1b-Q4_K_M.gguf",
+     "url": "https://huggingface.co/ibm-granite/granite-4.0-1b-GGUF/resolve/638f3dd95f5183fadecdc7b57064b5f7eb6f8b87/granite-4.0-1b-Q4_K_M.gguf",
+     "sha256": "22ec0f9cc99a90185312de3c882c84e7bd6789bdd050389844380a01a831d7f1",
+     "size": 1023645440
+    }
+   ]
   }
  ]
 }

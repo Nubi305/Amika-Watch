@@ -27,6 +27,8 @@ public struct RoutedTurn: Sendable, Equatable {
     /// What each action carried, in `actions`' order (evals/real_tasks scores the slots): the booking's kind, time,
     /// words and name; the list and items; the weather's day; the place, song, topic or person. Nothing is sent.
     public var details: [[String: String]] = []
+    /// "Smarter requests": the router's order, not their own words, gave the hands this turn.
+    public var routed = false
 
     /// Who acted (true-word's deed care reads it): "mac" when a paired Mac took the turn, "hands" when they booked or
     /// cancelled, "" otherwise (a slot's question, a failed booking, a read).
@@ -52,6 +54,10 @@ public struct RouteMirror: Sendable, Equatable {
     public private(set) var mailTurns = MailTurnMemory()
     /// errands step 2: their lists, as the iPhone's memory store would hold them.
     public private(set) var lists = HandsListSnapshot()
+    /// "Smarter requests" (D-66002): the turns so far as the router reads them, and the words of a turn her hands' question
+    /// waits on (the gate counts them as said).
+    public private(set) var routerTurns: [HandsRouter.Turn] = []
+    public private(set) var routerWaiting: String?
 
     /// Her AGENT.md, as PhoneBrain passes PhoneSoul.policy() to MacNeed.of: the defaults unless a case sets it.
     public var policy = AgentPolicy()
@@ -69,7 +75,10 @@ public struct RouteMirror: Sendable, Equatable {
 
     /// The route for his words at `now` (UTC), as answerOnIPhone takes it with her mind ready. `calendar`: what the
     /// hands read for "what's on my calendar" (nil: no access).
-    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil) -> RoutedTurn {
+    /// `router`: "Smarter requests (experimental)", off unless given: asked only when the hands' word rules read nothing,
+    /// nothing of theirs waits, the turn is not flagged and the Mac is not asked for; its order is read by the hands.
+    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil,
+                               router: ((HandsRouter.Ask) -> HandsRouter.Outcome)? = nil) -> RoutedTurn {
         slot.began()  // PhoneHands.turnBegins: each turn's entry, whichever path answers it
         after.began()
         let t = now.timeIntervalSince1970
@@ -94,7 +103,16 @@ public struct RouteMirror: Sendable, Equatable {
         let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
         let waited = after.reply(to: text, clock: clock)
         if waited != nil { slot.forget() }
-        let read = waited == nil ? slot.turn(text, now: now) : nil
+        var read = waited == nil ? slot.turn(text, now: now) : nil
+        var routed = false
+        if read == nil, waited == nil, !careShown, need == nil, let router {
+            let items = ledger.pending(now: now).map { HandsRouter.Item($0, timeZone: clock.timeZone) }
+            let ask = HandsRouter.Ask(said: text, heard: routerWaiting.map { $0 + " " + text }, history: routerTurns, items: items)
+            if case .order(let order) = router(ask) {
+                read = slot.turn(order, now: now)
+                routed = read != nil
+            }
+        }
         if waited != nil || read != nil {
             if Hands.onPhone(answerer.choice, macAway: macAway, intent: read?.0) {
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
@@ -204,7 +222,26 @@ public struct RouteMirror: Sendable, Equatable {
         }
         let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired, careShown: careShown,
                                       herMindReady: true, herTurnReady: true)
-        return RoutedTurn(route: route, acted: acted, actions: actions, need: need, intent: read?.intent, handsText: read?.text, details: details)
+        // What she did, for the router's next read (router_score.py's history; a question of hers names its errand).
+        let did: String
+        if !actions.isEmpty {
+            did = zip(actions, details).map { action, d in
+                switch action {
+                case "book:timer": "started a \((Int(d["secs"] ?? "") ?? 0) / 60) minute timer"
+                case "book:reminder", "book:alarm": "set \(d["kind"] ?? "") \(d["at"] ?? "") \(d["what"] ?? "")".trimmingCharacters(in: .whitespaces)
+                default: action.replacingOccurrences(of: ":", with: " ").replacingOccurrences(of: "_", with: " ")
+                }
+            }.joined(separator: "; ")
+        } else if let handsLine, route.path == .hands {
+            did = "asked: " + handsLine
+        } else {
+            did = "talked with them"
+        }
+        routerWaiting = actions.isEmpty && route.path == .hands && handsLine != nil ? (routerWaiting.map { $0 + " " } ?? "") + text : nil
+        routerTurns = Array((routerTurns + [HandsRouter.Turn(said: text, did: did)]).suffix(HandsRouter.historyKept))
+        var turn = RoutedTurn(route: route, acted: acted, actions: actions, need: need, intent: read?.intent, handsText: read?.text, details: details)
+        turn.routed = routed
+        return turn
     }
 
     /// Delete All: what she booked, the hands' slot and the mail turn go.
@@ -214,6 +251,8 @@ public struct RouteMirror: Sendable, Equatable {
         ledger = HandsLedger()
         lists = HandsListSnapshot()
         mailTurns.wipe()
+        routerTurns = []
+        routerWaiting = nil
     }
 
     /// A fixed line as the app speaks it: one segment in the line's tone, so her raw reply holds it the way the eval's

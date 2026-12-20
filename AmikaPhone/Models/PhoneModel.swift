@@ -1198,6 +1198,7 @@ extension PhoneModel {
         lite.reset()
         LiteVoice.shared.wipe()  // downloaded voice files only if Settings says (ModelKeep)
         MindDownload.shared.wipe()  // his consent; her mind's file only if Settings says (DeleteAll.Store.phoneModels)
+        RouterDownload.shared.wipe()  // "Smarter requests" back to off; its file only if Settings says (as her mind's)
         PhoneBrain.shared.wipe()  // his cached facts, the turns waiting for her brain, the speed memory
     }
 

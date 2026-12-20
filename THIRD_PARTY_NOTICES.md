@@ -95,6 +95,14 @@ SOFTWARE.
   copy of the terms, passing on the use restrictions) is therefore **not verified** here; read them before any
   release beyond the person's own devices.
 
+## The request reader's model (downloaded, not bundled; only with "Smarter requests" on)
+
+- `granite-4.0-1b-Q4_K_M.gguf` from https://huggingface.co/ibm-granite/granite-4.0-1b-GGUF at revision
+  638f3dd95f5183fadecdc7b57064b5f7eb6f8b87 (`PhoneModels/phone_models.json`, id `router`), IBM's own quantization.
+  The iPhone downloads it from Hugging Face only after the person turns on Settings > "Smarter requests
+  (experimental)"; it is not in the app or in this repository.
+- License: Apache-2.0, as its model card at that revision says (read 2026-12-19). Full text: https://www.apache.org/licenses/LICENSE-2.0
+
 ## Model files bundled in the iPhone app
 
 The iPhone app carries these model files (`PhoneModels/voice`, fetched at build time from the pinned revisions in

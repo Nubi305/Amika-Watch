@@ -117,3 +117,40 @@ struct MindDownloadHomeLine: View {
         }
     }
 }
+
+/// Settings > Her Mind > "Smarter requests (experimental)" (D-66002, PhoneRouter.swift): off by default. On, a free
+/// 1B model is downloaded over Wi-Fi and reads requests her word rules miss; off, its file goes.
+struct SmarterRequestsSection: View {
+    @AppStorage(HandsRouter.defaultsKey) private var on = false
+    private var download: RouterDownload { .shared }
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $on) {
+                Text("Smarter requests (experimental)").fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("smarterRequests")
+            .onChange(of: on) { download.settingChanged() }
+            if on {
+                Text(status).font(.footnote).foregroundStyle(.amikaText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("smarterRequestsStatus")
+            }
+        } footer: {
+            Text(footer).foregroundStyle(.amikaText)
+        }
+    }
+
+    private var footer: String {
+        let size = download.entry.map { MindDownloadText.megabytes($0.bytes) } ?? "about 1 GB"
+        return "A free model (IBM Granite 4.0 1B, Apache-2.0) that reads requests her word rules miss. "
+            + "Turning it on downloads \(size) over Wi-Fi; turning it off removes it."
+    }
+
+    private var status: String {
+        if download.ready { return "Ready." }
+        if download.failure != nil { return "The download failed its check. Turn it off and on to try again." }
+        if download.running { return "Downloading…" }
+        return download.wifi ? "Starting the download…" : "Waiting for Wi-Fi."
+    }
+}

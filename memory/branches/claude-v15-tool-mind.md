@@ -58,3 +58,45 @@ Lead's bar (message of 2026-12-19): at least 72% right tool Mac away, talk taken
 Calling Monitor without loading it failed with InputValidationError: "The required parameter `description` is missing". The error said to run ToolSearch with query "select:Monitor" first, then retry. Monitor needs `description` and `timeout_ms` as well as `command`.
 
 <!-- librarian {"since":"2026-12-19","evidence":["aa0cd525:L1050 tool"],"by":["claude-code"]} -->
+
+## D-3803 D-66002 tool-mind ruling: model router ships off by default behind 'Smarter requests (experimental)'; one shortlist try,
+Lead's ruling (cross-session, 2026-12-20): the bar is missed, so the model does not ship on by default. (1) Keep the harness and router merged behind a setting, off by default, 'Smarter requests (experimental)', which downloads the free 1B model only when turned on; rules-first stays the default path. (2) Report talk taken and slots on held-out for both; if talk taken is above 2% with the model, the setting also stays hidden. (3) One last measured idea: the model chooses only among the rules' top-3 shortlisted tools (JSON grammar), scored on dev then held-out once, no tuning on held-out; if it reaches 72% right tool with talk taken <=2% and slots >=85% it becomes the default, else it stays an off-by-default setting. (4) Gate exit 0, one Compile, shas and numbers as the final message.
+Why: Held-out: rules then Granite 1B 68.8% right tool vs bar 72% (rules alone 59.4%); bar missed.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3804 Shortlist grammar is GBNF, not JSON schema, so the phone engine reads what the bench measured
+Decision: the shortlist's grammar is written as GBNF (run_router.py `gbnf(only)`), and the app's HandsRouter writes the same text. Why: the bench's `json_schema_to_grammar.py` could not be found in the scratchpad llama checkout (`ls: cannot access '/tmp/claude-0/s/942328881283/scratchpad/llama/src/examples/json_schema_to_grammar.py': No such file or directory`), and MindLlama's MindSampling takes a GBNF grammar, so GBNF lets the phone run the same thing. The GBNF output matched the JSON-schema answers on six made-up lines in llama-server.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L1460 agent","aa0cd525:L1461 tool","aa0cd525:L1479 agent","aa0cd525:L1489 agent","aa0cd525:L1490 agent","aa0cd525:L1491 tool"],"by":["claude-code"]} -->
+
+## D-3805 Shortlist weak cue words shortlist their tool only when no stronger family word is in the turn
+Decision: weak cues (a length such as 'six minutes', a day such as 'Wednesday', 'close by') shortlist their tool family only when no stronger family word is in the turn. Why: dev run 1 lost cases because the shortlist was empty: 'I wonder if I have anything Wednesday afternoon' answered intent_unclear with no shortlist, and 'could you time 6 minutes for me' did the same. Rejected: keeping only strong cues, which dropped those cases.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L1425 agent","aa0cd525:L1430 agent","aa0cd525:L1431 tool","aa0cd525:L1437 agent","aa0cd525:L1442 tool"],"by":["claude-code"]} -->
+
+## F-build-3800 HandsRouter.swift: a static func named `items` clashed with a call to items(...) (unverified); RealTaskBench needed publ
+`swift build --build-tests` error: `cannot call value of non-function type '[HandsRouter.Item]'` at HandsRouter.swift:554; fixed by renaming the func to `things`. Separately, RealTaskBench.swift errors `'read' is inaccessible due to 'internal' protection level` were fixed by making HandsCalendarAsk.Read (unverified) and read(_:clock:) (unverified) public.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L1645 tool","aa0cd525:L1650 agent","aa0cd525:L1776 tool","aa0cd525:L1785 agent","aa0cd525:L1786 tool"],"by":["claude-code"]} -->
+
+## F-tool-mind-3804 Granite 4.0 1B Q4_K_M copy in scratchpad has a different sha256 from the official file
+The scratchpad copy of `granite-4.0-1b-Q4_K_M.gguf` has sha256 `61313c7f8c27b3dae421f59208a9ab6434c6f7a97f2e227a1c3f8aa3eefee05e`. The official file in `ibm-granite/granite-4.0-1b-GGUF` (revision `638f3dd95f5183fadecdc7b57064b5f7eb6f8b87`) has sha256 `22ec0f9cc99a90185312de3c882c84e7bd6789bdd050389844380a01a831d7f1`, 1023645440 bytes, Apache-2.0. Dev run 2 was restarted on the official file. Use the official file for router numbers.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L1531 agent","aa0cd525:L1536 tool","aa0cd525:L1541 agent","aa0cd525:L1542 tool","aa0cd525:L1546 agent"],"by":["claude-code"]} -->
+
+## F-tool-mind-3805 Shortlist dev run 1 (granite 1B, strong cues only): right tool 49%, talk taken 1 of 102
+Dev run 1 (`out/router_granite1b_v3_sl1_cases_dev.json`, 439 cases, Mac away): right tool 152 of 309 (49%), right slots 78 of 150 (52%), talk taken 1 of 102, can't-do answered honestly 19 of 28, wrong action 0. Wrong tool in 76 paired cases. Bar is 72% right tool, talk at most 2%, slots at least 85%. Peak RSS 2521.9 MB, wall 1042 s on a shared CPU.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L1381 tool","aa0cd525:L1426 tool"],"by":["claude-code"]} -->
+
+## F-tool-mind-3806 Swift port: a music artist order must be phrased 'play music by X' to read as music
+Swift test everyCallBecomesAnOrderTheHandsRead failed: music ["artist": "Nina Simone", "order": "play"] -> play Nina Simone (unverified) was not read as .music by Hands.intent. Fixed in HandsRouter by making the artist order 'play music by <artist>' and the mood order 'play something <mood>'. The test then passed (11 of 11).
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L1671 tool","aa0cd525:L1674 agent","aa0cd525:L1681 agent","aa0cd525:L1682 tool"],"by":["claude-code"]} -->
+
+## F-tool-mind-3807 Shortlisted router (D-66002): held-out 66.8% right tool, talk 1.5%, slots 80.5%; setting shown, off by default
+Granite 4.0 1B (IBM's GGUF ibm-granite/granite-4.0-1b-GGUF@638f3dd, sha256 22ec0f9c…), tools v3 + request v2, rules first, call 0.8, request 0.5, model chooses among the rules' top-3 shortlisted tools under a GBNF. Dev: 226/309 (73.1%), slots 84.1%, talk 2/102. Held-out scored once: 135/202 (66.8%) Mac away, slots 103/128 (80.5%), talk taken 1/68 (1.5%), can't-do 7/19, 0 wrong. Misses the 72%/85% default bar; talk ≤2% so HandsRouter.settingShown = true, off by default. Swift app path (MindBench router) on dev: 228/309, slots 86%, talk 2/102, median 5.6 s per read on Linux CPU (llama-server 2.0 s). Details: evals/real_tasks/TOOL_MIND.md step 5.
+Why: D-66002 point 3 asked for one measured shortlist run, dev then held-out once
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

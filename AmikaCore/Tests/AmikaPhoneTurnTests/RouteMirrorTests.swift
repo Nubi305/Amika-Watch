@@ -245,12 +245,15 @@ import Testing
         #expect(brain.contains("TurnAnswerer.decide(setting: setting, need: need(text), herMindReady: herMindReady"))
         #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970), policy: PhoneSoul.policy())"))
         #expect(brain.contains("mailTurns.saw(need(text), at: Date().timeIntervalSince1970)"))
-        let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
+        let hands = try Self.body(of: "lineNow", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
         // the re-review of c61a7a5: an App Intent's turn answers nothing that waits (the mirror's turns are theirs)
         let handSteps = ["if notTheirsTurn { after.forget(); slot.forget() }",
                          "let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))",
                          "if waited != nil { slot.forget() }",
-                         "let read = waited == nil ? slot.turn(text, now: Date()) : nil",
+                         "var read = waited == nil ? slot.turn(text, now: Date()) : nil",
+                         // "Smarter requests" (D-66002): the router only when the word rules read nothing and nothing waits
+                         "if read == nil, waited == nil, !notTheirsTurn {",
+                         "read = await routed(text, choice: choice, macAway: macAway, screened: screened)",
                          "guard waited != nil || read != nil else { return nil }",
                          "guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
@@ -274,7 +277,7 @@ import Testing
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
                      "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t), policy: policy)", "TurnAnswerer.decide(",
-                     "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway, intent: read?.0)",
+                     "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "read = slot.turn(order, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway, intent: read?.0)",
                      "Hands.reply(to: said, intent: intent", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",
                      "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {

@@ -163,3 +163,30 @@ def test_v2s_request_check_under_its_gate_is_talk():
 def test_a_thinking_block_is_closed_before_the_answer():
     assert rr.no_thinking("<|im_start|>assistant\n<think>").endswith("<think>\n</think>\n\n")
     assert rr.no_thinking("<|start_of_role|>assistant<|end_of_role|>") == "<|start_of_role|>assistant<|end_of_role|>"
+
+
+def test_the_shortlist_is_at_most_three_tools_by_their_words():
+    assert rr.shortlist("cancel my seven am alarm")[0] == "alarm_cancel"
+    assert len(rr.shortlist("cancel my seven am alarm")) == 3
+    assert rr.shortlist("will it snow on friday")[0] == "weather"  # a day is a weak calendar word
+    assert rr.shortlist("my day was long and boring") == []
+
+
+def test_the_assistants_last_question_counts_for_an_answer():
+    assert rr.shortlist("for the kids") == []
+    assert rr.shortlist("for the kids", "asked what is missing for reminder")[0] == "reminder"
+    assert rr.shortlist("for twenty minutes")[0] == "timer"  # a length is a weak timer word
+
+
+def test_a_shortlisted_grammar_holds_only_those_tools_and_intent_unclear():
+    s = rr.schema(["weather", "places"])
+    names = [a["properties"]["tool"]["const"] for a in s["properties"]["calls"]["items"]["anyOf"]]
+    assert names == ["weather", "places", "intent_unclear"]
+    assert s["properties"]["calls"]["items"]["anyOf"][-1]["properties"]["args"]["properties"]["tool"]["enum"] == ["weather", "places"]
+    empty = rr.schema([])
+    assert [a["properties"]["tool"]["const"] for a in empty["properties"]["calls"]["items"]["anyOf"]] == ["intent_unclear"]
+
+
+def test_the_apps_parity_fixture_is_current():
+    import router_fixture
+    assert router_fixture.OUT.read_text(encoding="utf-8") == router_fixture.text(), "run router_fixture.py"

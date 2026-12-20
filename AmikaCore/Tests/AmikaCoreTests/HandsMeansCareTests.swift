@@ -171,7 +171,7 @@ struct ErrandsMeansCareTests {
                           "let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway"],
                          in: try Self.body(of: "answerOnIPhone", in: model), "spoken")
         // the hands read the turn's episode, never the care hold, and a held lookup flags nothing again
-        let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
+        let hands = try Self.body(of: "lineNow", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
         try Self.inOrder(["let careEpisode = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())",
                           "lists: lists, careEpisode: careEpisode,"], in: hands, "PhoneHands.line")
         #expect(!hands.contains("careHold") && !hands.contains("turnRead("))
@@ -402,7 +402,7 @@ struct ErrandsMeansCareTests {
         let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
         try Self.inOrder(["careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",
                           "if held.episodeHeld { return HandsVet.heldLine }",
-                          "if let reply = held.reply {"], in: try Self.body(of: "line", in: hands), "the yes path")
+                          "if let reply = held.reply {"], in: try Self.body(of: "lineNow", in: hands), "the yes path")
         #expect(hands.contains("SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }"))
         #expect(hands.contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
     }
@@ -457,7 +457,7 @@ struct ErrandsMeansCareTests {
     }
 
     @Test func theYesPathHoldsAShortcutByTheTurnsEpisode() throws {
-        let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
+        let hands = try Self.body(of: "lineNow", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
         try Self.inOrder(["careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",
                           "if held.episodeHeld { return HandsVet.heldLine }",
                           "AgentHands.episodeHeld(reply, careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",

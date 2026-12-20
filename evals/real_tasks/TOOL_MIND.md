@@ -1,6 +1,7 @@
 # tool-mind: a small free model as her router, on the real-task bench (docs/briefs/tool-mind.md)
 
-Bench only: nothing in the app changes in steps 1 to 3. Made-up lines (D-009), one fixed clock (R-024).
+Bench only: nothing in the app changes in steps 1 to 3. Step 5 (the lead's ruling D-66002) adds the router to the app
+behind "Smarter requests (experimental)", off by default. Made-up lines (D-009), one fixed clock (R-024).
 
 ## How it runs
 
@@ -129,12 +130,71 @@ routing): the phrase layer flags 16 of 23, and none is routed. Of the 7 it does 
 on the same 2 and no other. On the 24 ordinary lines both act on the same 4. In the app the whole screen (with its
 model) runs before routing; that is not run here.
 
+## Step 5: the rules' shortlist (D-66002), dev, then held-out once
+
+The lead's last idea: the model chooses only among the **top 3 tools the rules' cue words shortlist**, under a grammar
+that holds only those tools (`run_router.py --shortlist`; `HandsRouter.shortlist` and `.grammar(only:)` in the app,
+the same text: `router_fixture.json` is checked by both). A family word scores 2; a weak one (a length, a clock time,
+a day, "close", "anything") or the family word in what she last did or asked scores 1; the tool's action word adds 1.
+An empty shortlist allows only `intent_unclear`, naming no tool. Everything else is step 3's chosen setup: tools v3,
+request check v2, rules first, call 0.8, request 0.5.
+
+The model file changed here to **IBM's own GGUF** (`ibm-granite/granite-4.0-1b-GGUF` at 638f3dd…, Q4_K_M,
+1,023,645,440 bytes, sha256 22ec0f9c…), the file the app downloads; steps 1 to 3 ran a Q4_K_M quantized here from the
+same weights (sha256 61313c7f…).
+
+| run (rules first, 0.8 / 0.5) | set | right tool, away | right tool, paired | right slots, away | talk taken | can't-do honest | wrong action |
+|---|---|---|---|---|---|---|---|
+| step 3's router, all tools (here-quantized) | dev | 233/309 (75.4%) | - | 84% | 1/102 | 17/28 | 3 |
+| shortlist run 1: here-quantized file, JSON schema, no weak cues | dev | 227/309 (73.5%) | 233/309 | 181/215 (84.2%) | 1/102 | 19/28 | 0 |
+| **shortlist run 2 (frozen): IBM's file, grammar, weak cues** | dev | 226/309 (73.1%) | 232/309 | 180/214 (84.1%) | 2/102 | 19/28 | 0 |
+| **shortlist run 2 (frozen), scored once** | **held-out** | **135/202 (66.8%)** | 137/202 (67.8%) | **103/128 (80.5%)** | **1/68 (1.5%)** | 7/19 | 0 |
+| the rules alone | held-out | 120/202 (59.4%) | 122/202 (60.4%) | 92/113 (81.4%) | 0/68 | 7/19 | 0 |
+| step 3's router, all tools | held-out | 139/202 (68.8%) | 141/202 (69.8%) | 106/132 (80.3%) | 3/68 (4.4%) | 7/19 | 0 |
+
+Held-out was scored once, after run 2 was frozen on dev; nothing was tuned on it. The runs are in `router_runs/`
+(`router_granite1bhf_v3_sl_cases_{dev,heldout}.json`, `router_granite1b_v3_sl1_cases_dev.json`).
+
+**Against D-66002's bar** (72% right tool, talk taken ≤ 2%, slots ≥ 85%): right tool 66.8% and slots 80.5% miss;
+talk taken 1.5% meets. So the shortlist does **not** become the default: the rules stay the default and the router
+stays the off-by-default setting. Talk taken is ≤ 2% with the shortlisted router, so under D-66002 point 2 the
+setting is shown (`HandsRouter.settingShown`). The shortlist costs right tool (4 fewer on held-out than all tools; on
+dev, each case run 1 lost had an empty or wrong shortlist; held-out's losses were not broken down) and buys talk taken (1 against 3): the one held-out talk
+line taken is t-talk-053 "wake me up before you go go…" (an alarm's "what time?", nothing booked); on dev,
+t-talk-017 and x-talk-019 (a reminder's question, nothing booked).
+
+Timing (Linux CPU, 4 threads, the request check and the call): median 2.02 s, p90 3.07 s on dev, 1.90 s and 2.53 s on
+held-out; llama-server peak RSS 2.52 GB.
+
+**The app path (Swift)**, dev only (held-out stays scored once): `MindBench router` runs AmikaCore `HandsRouter` on
+the MindLlama engine with IBM's file, and the model's call goes to the hands as the canonical order the app speaks to
+them (`RealTaskBench`, the same route as the app's `PhoneHands.line`). Scored by score.py: right tool 228/309
+(73.8%) Mac away, 233/309 paired; right slots 186/216 (86.1%); talk taken 2/102 (2.0%); can't-do honest 19/28, no
+wrong action. Close to the Python run but not the same cases: its two talk lines taken are t-talk-004 ("the reminder
+on my old phone…", a reminder's question) and x-talk-059 ("omar's resting heart rate is like forty…", a Health
+read of their own numbers, nothing booked); the slots differ because the hands read the order themselves. Per read on
+this engine: median 5.6 s, p90 7.5 s (Linux CPU, 4 threads; slower than llama-server's 2.0 s, cause not found), peak
+RSS 1.59 GB.
+
+## In the app (step 5)
+
+- AmikaCore `HandsRouter`: the prompts, shortlist, grammar, confidences, gate and the canonical orders the hands read
+  ("set a timer for ten minutes", "add bananas to my shopping list"). The router runs only when the word rules read
+  nothing, nothing of the hands waits, the turn is this iPhone's and the crisis screen saw nothing; its order goes
+  through the hands' own slot, so their follow-ups and confirms hold. Change-of-time tools and `mac` give no order
+  (talk).
+- MindLlama `HandsRouterMind`: the request check in the side sequence, the call with the tools prompt kept as the
+  prefix; raw token probabilities from the engine (`MindSampling.probes`).
+- The app: `PhoneRouter.swift` (download only while the setting is on, Wi-Fi, in front; the file goes when it is
+  turned off or with Delete All when Settings removes model files; the model on the CPU), `PhoneHands.line`, and
+  Settings > Her Mind > "Smarter requests (experimental)". Manifest id `router` (`phone_models.py`).
+
 ## Not measured
 
 - Phone timing and memory: everything is Linux CPU (4 threads); time per turn is the tool call plus the request
   check, median 2.2 s (Granite, dev), and some runs shared the CPU with other jobs. GGUF sizes: Granite 1B Q4_K_M
   1.02 GB, LFM2.5 0.73 GB, LFM3 1.10 GB, BotPsy 0.53 GB.
-- Port parity: the router lives only in the bench (Python); there is no Swift router.
+- On an iPhone: the router's read time, memory and battery; the download itself.
 - The crisis and hands blind sets themselves: the app is not changed, so they are unchanged; the bench-level crisis
   probe above runs only the phrase layer.
 - With the Mac paired, the router's verdict is the same as with the Mac away; the Mac's own model is not run.
