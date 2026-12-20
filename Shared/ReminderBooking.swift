@@ -30,9 +30,14 @@ enum ReminderBooking {
 
     /// Round 28 (PhoneHands): booked and iOS's own answer awaited: true when it took it, false on its error.
     /// needs-you: `tag` gives a hands reminder its category (Done, Later (1 hour)) and the item's id in user info.
-    static func bookWaiting(_ note: ReminderNotification, tag: (category: String, userInfo: [String: String])? = nil) async -> Bool {
+    /// remind-me: `picture`, her picture from the art pack the person imported (PhoneHerPicture), attached when there is one.
+    static func bookWaiting(_ note: ReminderNotification, tag: (category: String, userInfo: [String: String])? = nil,
+                            picture: URL? = nil) async -> Bool {
         do {
             let (content, trigger) = request(note, tag: tag)
+            if let picture, let attachment = try? UNNotificationAttachment(identifier: "her-picture", url: picture, options: nil) {
+                content.attachments = [attachment]  // iOS moves the copy into its store; nothing of the pack is moved
+            }
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
             return true
         } catch {
@@ -47,7 +52,14 @@ enum ReminderBooking {
         content.body = note.body
         content.sound = .default
         content.threadIdentifier = ReminderPlan.threadIdentifier
-        content.interruptionLevel = .active
+        // remind-me: what they booked is time-sensitive, never critical (shown as active without the paid-only
+        // entitlement, F-hourly-01)
+        // research idea #7: a recap is passive (no sound, no lit screen), from the proactive gate's level
+        switch note.interruption {
+        case .timeSensitive: content.interruptionLevel = .timeSensitive
+        case .passive: content.interruptionLevel = .passive
+        default: content.interruptionLevel = .active
+        }
         // Ways in: a tap opens the reminder's place (AmikaCore AmikaLinks.booked, read by NotificationRouter).
         var info = [NotificationRouter.deepLinkKey: AmikaLinks.booked(identifier: note.identifier).string]
         if let tag {

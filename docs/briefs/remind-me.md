@@ -81,3 +81,16 @@ answer back, starts their day with what matters, and remembers to ask how it wen
 Your final message gives the shas, the Compile run ids, what each item does, and what is not measured (real
 device: notification delivery timing, the Watch's mirror, live ETA). The commit subject is the step plus the gate
 exit (R-28900).
+
+## Status (2026-12-19, claude/v15-remind-me)
+
+Built: items 1–4 in AmikaCore (tested) and the iPhone app. Item 4 is on by default with its own switch, "She asks how
+your errands went" (the lead's ruling on D-3703).
+
+Not built:
+- Morning-line list items "they asked to be reminded of": no such source exists yet (the lead: fine for now).
+- The Python brain's port: the logic lives in AmikaCore only; the Mac path has none of items 2–4.
+- Reminders on the Watch's Mac path keep "Reminder: x" with no buttons (docs/KNOWN_ISSUES.md).
+- The morning on the Watch's first wrist raise has no day line.
+
+Not measured: delivery timing on a real iPhone, the Watch's mirror, live MapKit ETAs, the D-459 blind sets.

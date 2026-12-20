@@ -68,6 +68,33 @@ final class PhoneHandsUITests: XCTestCase {
         screenshot(app, "phone-hands-cancelled")
     }
 
+    /// remind-me item 1: the reminder she booked arrives as hers, in her words. Booked a minute ahead, then the app goes
+    /// to the background and the test polls the Home Screen for the delivered banner (R-97200: polled, bounded at
+    /// 600 s). Her line names what they asked for; the screenshot is the proof of a delivered notification. Made up.
+    func testHerReminderIsDeliveredInHerWords() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+
+        send(app, "remind me in 1 minute to water the made-up fern")
+        XCTAssertTrue(waitFor(app, "to water the made-up fern.", timeout: 20), "the reminder was not booked")
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "water the made-up fern")).firstMatch
+        let end = Date().addingTimeInterval(600)
+        while Date() < end && !banner.exists { Thread.sleep(forTimeInterval: 0.5) }
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "remind-me-delivered"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(banner.exists, "her reminder's notification was not delivered")
+        // Her line opens with the time in one of her ways ("It's 8:56.", "Hey, it's 1:51."; HerReminder.Style)
+        XCTAssertTrue(banner.label.lowercased().contains("it's "), "the notification must be her line: \(banner.label)")
+        XCTAssertFalse(banner.label.contains("Reminder: "), "the old plain wording must not come back")
+    }
+
     /// Round 30: the Undo button beside her line takes the booking back, within 10 s, once; then it is gone.
     func testUndoOnHerLineTakesTheBookingBack() {
         let app = XCUIApplication()
@@ -77,6 +104,7 @@ final class PhoneHandsUITests: XCTestCase {
 
         send(app, "remind me at 7 to water the ferns")
         XCTAssertTrue(waitFor(app, "to water the ferns.", timeout: 20), "the reminder was not booked")
+        screenshot(app, "phone-hands-undo-line")  // her line as it showed, before the Undo is looked for
         let undo = element(app, "handsUndo")
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "no Undo button beside her line")
         screenshot(app, "phone-hands-undo-button")

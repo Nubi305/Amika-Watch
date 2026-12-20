@@ -237,6 +237,8 @@ public struct NotificationActionSpec: Sendable, Equatable {
 public struct NotificationCategorySpec: Sendable, Equatable {
     public var identifier: String
     public var actions: [NotificationActionSpec]
+    /// What iOS shows in place of the body when Show Previews hides it; nil: iOS's own words.
+    public var hiddenPreviewsPlaceholder: String? = nil
 }
 
 public enum NotificationCatalog {
@@ -278,11 +280,11 @@ public enum NotificationCatalog {
         ]),
         NotificationCategorySpec(identifier: idea, actions: [NotificationActionSpec(openIdea, "Open", opensApp: true)]),
         NotificationCategorySpec(identifier: look, actions: [NotificationActionSpec(letLook, "Let Amika Look", opensApp: true)]),
-        // Needs you (docs/NEEDS_YOU.md): a reminder she booked on the iPhone, answered from the notification.
-        NotificationCategorySpec(identifier: NeedsYouNotification.category, actions: [
-            NotificationActionSpec(NeedsYouNotification.doneAction, NeedsYouAnswer.done.label),
-            NotificationActionSpec(NeedsYouNotification.laterAction, NeedsYouAnswer.later(.inAnHour).label),
-        ]),
+        // Needs you (docs/NEEDS_YOU.md): a reminder she booked on the iPhone, answered from the notification
+        // (remind-me item 1: Done, In 10 minutes, Tonight, Tomorrow morning; none opens the app, a tap does).
+        NotificationCategorySpec(identifier: NeedsYouNotification.category,
+                                 actions: NeedsYouNotification.buttons.map { NotificationActionSpec($0.0, $0.1) },
+                                 hiddenPreviewsPlaceholder: HerReminder.hiddenPreviewsPlaceholder),
         // Her mind runs in the foreground (the GPU is not hers in the background), so Reply opens the app.
         NotificationCategorySpec(identifier: first, actions: [
             NotificationActionSpec(answerHer, "Reply", opensApp: true, textInputButton: "Send", textInputPlaceholder: "Answer her"),
@@ -308,8 +310,10 @@ public enum NotificationRoute: Sendable, Equatable {
     case hearJobResult(server: String, job: String)
     /// The Watch's pending Look (spec 4.7): open the app, take the photo, answer the Watch.
     case look(id: String)
-    /// Needs you: Done or Later (1 hour) on a reminder's notification, for the item `item` (NeedsYouList.reminderId).
+    /// Needs you: Done or a snooze on a reminder's notification, for the item `item` (NeedsYouList.reminderId).
     case needsYou(item: String, NeedsYouAnswer)
+    /// remind-me: a tap on her reminder's notification opens her with it in context ("push it to 8").
+    case reminderOpened(item: String)
     /// speaks-first: the person answered her first word; the app opens and sends it as a turn with her.
     case talk(text: String)
     case open(deepLink: String)
@@ -377,12 +381,8 @@ public enum NotificationRouter {
             guard let item = userInfo[NeedsYouNotification.itemKey], item.hasPrefix("reminder:") else {
                 return tap ? .open(deepLink: link ?? "amika://home") : .ignore
             }
-            switch action {
-            case NeedsYouNotification.doneAction: return .needsYou(item: item, .done)
-            case NeedsYouNotification.laterAction: return .needsYou(item: item, .later(.inAnHour))
-            case _ where tap: return .open(deepLink: link ?? "amika://home")
-            default: return .ignore
-            }
+            if tap { return .reminderOpened(item: item) }
+            return NeedsYouNotification.answer(action: action).map { .needsYou(item: item, $0) } ?? .ignore
         default:
             return tap ? .open(deepLink: link ?? "amika://home") : .ignore
         }
