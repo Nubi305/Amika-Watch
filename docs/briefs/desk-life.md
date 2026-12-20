@@ -5,7 +5,7 @@ Push with `[skip ci]`. Dispatch one Compile per step, only when at most one Comp
 
 ## Why
 
-The person, 2026-12-20 (R-025, saved as R-27800): "Remember, I need to also interactive like in my Mac that she's not
+The person, 2026-12-20 (R-27800): "Remember, I need to also interactive like in my Mac that she's not
 just an application but she's actually on the screen, moving around maybe checking updates or messages or whatever,
 like a real companion or real assistant."
 
@@ -28,7 +28,7 @@ Check each licence before taking an idea, and list what was taken in the report.
 ## Rules
 
 - D-009: her art comes only from the imported private pack at run time. Tests and screenshots use the stand-in art.
-- Crisis (D-31, D-68, R-2200, D-67001):
+- Crisis (docs/MAC_APP.md D-31 and D-68, R-2200, D-67001 saved as D-27801):
   - nothing she raises on her own goes out during a care episode, or in the check-in window after a flagged turn;
   - a flagged reply on the desk still opens the full window with the card.
 - Privacy: everything stays on the Mac.
@@ -77,7 +77,7 @@ Check each licence before taking an idea, and list what was taken in the report.
    - Each new thing is a glance: she peeks or walks over with a small bubble, with no sound by default.
    - Click the bubble to hear it, or to answer ("reply to her", "open it", "later").
    - Glances have their own quiet budget, a few an hour, batched when several arrive.
-   - Anything spoken unprompted goes through D-66001's gate.
+   - Anything spoken unprompted goes through D-66001's gate (saved as D-27803).
 4. **Settings and energy.**
    - An "On the desk" section with these switches:
      - Wander (on/off);
