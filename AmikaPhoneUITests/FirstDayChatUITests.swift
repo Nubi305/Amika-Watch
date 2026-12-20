@@ -89,10 +89,17 @@ final class FirstDayChatUITests: XCTestCase {
         XCTAssertTrue(wait(until: { send.exists && send.isHittable }), "Send once text is typed")
         send.tap()
         let mine = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "You: \(text)"))
+        // Below their line while it is on screen; once Chat has followed past it (at the largest size their line
+        // leaves the lazy list: Compile 50677854923), her line is the newest bubble, below every one of theirs.
         let came = wait(until: {
-            guard !element(app, "streamingDraft").exists,
-                  let floor = mine.allElementsBoundByIndex.last.flatMap({ Reach.frame(of: $0) })?.maxY else { return false }
-            return herLines(app).allElementsBoundByIndex.contains { (Reach.frame(of: $0)?.minY ?? -1) >= floor - 1 }
+            guard !element(app, "streamingDraft").exists, !element(app, "chatStop").exists,
+                  let hers = herLines(app).allElementsBoundByIndex.last.flatMap({ Reach.frame(of: $0) }) else { return false }
+            let theirs = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "You: "))
+                .allElementsBoundByIndex.compactMap { Reach.frame(of: $0) }
+            guard let floor = mine.allElementsBoundByIndex.last.flatMap({ Reach.frame(of: $0) })?.maxY else {
+                return !theirs.isEmpty ? theirs.allSatisfy { $0.maxY <= hers.minY + 1 } : true
+            }
+            return hers.minY >= floor - 1
         })
         if !came { say("no line of hers under '\(text)'; her lines: \(herLines(app).allElementsBoundByIndex.map { $0.label })") }
         XCTAssertTrue(came, "her line under '\(text)' within 600 s")

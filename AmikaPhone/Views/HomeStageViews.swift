@@ -448,9 +448,9 @@ private struct HomeComposer: View {
                     .focused($focused)
                     .accessibilityLabel(Self.placeholder)
                     .accessibilityIdentifier("homeInput")
-                    .onSubmit { if ChatQueue.clean(streaming.input) == nil { focused = false } else { model.sendTyped() } }
+                    .onSubmit { if ChatQueue.clean(streaming.input) == nil { KeyboardAway.now() } else { model.sendTyped() } }
                     .onChange(of: streaming.input) { _, text in  // step 8: Return on the empty field (ChatComposer)
-                        if KeyboardReturn.putsAway(text) { streaming.input = ""; focused = false }
+                        if KeyboardReturn.putsAway(text) { streaming.input = ""; KeyboardAway.now() }
                     }
             }
             .padding(.horizontal, AmikaSpacing.m)

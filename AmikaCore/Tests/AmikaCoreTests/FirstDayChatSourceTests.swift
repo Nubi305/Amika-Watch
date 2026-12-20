@@ -21,12 +21,12 @@ struct FirstDayChatSourceTests {
     @Test func chatFollowsUnlessScrolledUpAndTheKeyboardCanGo() {
         #expect(chat.contains("} else if atNewest || !line.fromAmika {"))
         #expect(chat.contains(".scrollDismissesKeyboard(.immediately)"))
-        #expect(composer.contains(".focused($typing)"))
+        #expect(composer.contains("UIResponder.keyboardWillShowNotification"))
         #expect(composer.contains("\"chatKeyboardDone\""))
         // Return on the empty field puts the keyboard away (the QA's test02), in Chat and on Home.
-        #expect(composer.contains("if KeyboardReturn.putsAway(text) { streaming.input = \"\"; typing = false }"))
+        #expect(composer.contains("if KeyboardReturn.putsAway(text) { streaming.input = \"\"; KeyboardAway.now() }"))
         #expect(EasySetupSourceTests.source("AmikaPhone/Views/HomeStageViews.swift")
-            .contains("if KeyboardReturn.putsAway(text) { streaming.input = \"\"; focused = false }"))
+            .contains("if KeyboardReturn.putsAway(text) { streaming.input = \"\"; KeyboardAway.now() }"))
     }
 
     @Test func aPullToRefreshWithNoMacAsksNothingAndSaysNothing() {
