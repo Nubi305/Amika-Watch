@@ -1,7 +1,11 @@
-// Linux only: llama.cpp built from the pinned source by tools/mind/build_llama_linux.sh into ../../.llama.
-// On Apple platforms the module `llama` is the XCFramework (Package.swift's binaryTarget), with the same name.
+// Linux only: llama.cpp built from the pinned source by tools/mind/build_llama_linux.sh into ../../.llama, with its
+// multimodal library mtmd (her eyes, docs/briefs/phone-look.md). On Apple platforms the module `llama` is the
+// XCFramework (Package.swift's binaryTarget), with the same name: its umbrella header folder holds mtmd.h too.
 module llama [system] {
     header "../../.llama/include/llama.h"
+    header "../../.llama/include/mtmd.h"
+    header "../../.llama/include/mtmd-helper.h"
     link "llama"
+    link "mtmd"
     export *
 }

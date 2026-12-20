@@ -33,6 +33,12 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
     /// Her mind: nil until phone-bakeoff fills in its file (pending).
     public var mind: PhoneModelEntry? { model(PhoneModelEntry.mindID).flatMap { $0.isReady ? $0 : nil } }
 
+    /// Her eyes (phone-look): Gemma 3's vision projector, downloaded with her mind, never bundled; nil when the
+    /// manifest has none or it is not filled in.
+    public var eyes: PhoneModelEntry? {
+        model(PhoneModelEntry.eyesID).flatMap { $0.isReady && $0.delivery == .downloaded ? $0 : nil }
+    }
+
     /// Only a filled, safe file on an allowed host over https is ever fetched.
     public func isFetchable(_ file: PhoneModelFile) -> Bool {
         guard let url = URL(string: file.url), url.scheme == "https", let host = url.host,
@@ -71,6 +77,7 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
 
 public struct PhoneModelEntry: Codable, Sendable, Equatable {
     public static let mindID = "mind"
+    public static let eyesID = "eyes"
 
     public enum Delivery: String, Codable, Sendable { case bundled, downloaded }
 

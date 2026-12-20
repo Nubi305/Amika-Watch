@@ -73,7 +73,18 @@ PENDING = [
      "licence": "", "licence_url": "", "delivery": "downloaded", "owner": "voice-turns", "pending": True,
      "files": [{"local": "turn/smart-turn-v3.2.mlmodelc.zip", "url": "", "sha256": "", "size": 0}]},
 ]
-ROLES = {"voice", "vad", "mind", "screen", "meaning", "turn"}
+# Her eyes (phone-look, docs/briefs/phone-look.md): Gemma 3 4B's vision projector, from the same ggml-org repository and
+# revision as her mind. Downloaded with her mind, never bundled (the .ipa must not grow). f16 is the smallest projector
+# published for this model (bf16 is the same 851 MB, f32 twice it; ggml-org, unsloth, bartowski, lmstudio-community).
+GEMMA_REPO = "ggml-org/gemma-3-4b-it-GGUF"
+GEMMA_REVISION = "d0976223747697cb51e056d85c532013931fe52e"
+EYES = {"id": "eyes", "name": "Her eyes (Gemma 3 4B's vision projector, f16)", "role": "look",
+        "licence": "Gemma Terms of Use", "licence_url": "https://ai.google.dev/gemma/terms", "delivery": "downloaded",
+        "owner": "phone-look", "version": f"{GEMMA_REPO}@{GEMMA_REVISION} (mmproj-model-f16)",
+        "files": [{"local": "mind/mmproj.gguf",
+                   "url": f"https://huggingface.co/{GEMMA_REPO}/resolve/{GEMMA_REVISION}/mmproj-model-f16.gguf",
+                   "sha256": "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb", "size": 851251104}]}
+ROLES = {"voice", "vad", "mind", "look", "screen", "meaning", "turn"}
 
 
 def screen_pin(source: Path | None = None) -> dict:
@@ -131,6 +142,8 @@ def build(bridge: list[dict], existing: dict | None = None) -> dict:
     kept = {m["id"]: m for m in (existing or {}).get("models", [])}
     for meta in PENDING:
         models.append(kept.get(meta["id"], {**meta, "version": ""}))
+        if meta["id"] == "mind":
+            models.append(dict(EYES, files=[dict(f) for f in EYES["files"]]))
     models.append(screen_model())
     models.append(meaning_model())
     return {"schema": 1, "allowed_hosts": ALLOWED_HOSTS, "ipa_limit_bytes": IPA_LIMIT_BYTES, "models": models}

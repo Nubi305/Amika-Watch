@@ -205,3 +205,19 @@ def test_every_workflow_that_fetches_builds_the_meaning_factors_first():
         for at in fetches:
             before = text[:at]
             assert before.rfind("build_meaning_factors.sh PhoneModels/voice") > before.rfind("phone_models.py fetch"), name
+
+
+def test_her_eyes_are_downloaded_with_her_mind_from_its_own_repository_never_bundled():
+    # phone-look: Gemma 3 4B's vision projector, pinned by SHA-256 and size, from the mind's repository and revision.
+    models = {m["id"]: m for m in pm.load()["models"]}
+    eyes, mind = models["eyes"], models["mind"]
+    assert eyes["role"] == "look" and eyes["delivery"] == "downloaded" and "pending" not in eyes
+    [f] = eyes["files"]
+    assert f["size"] == 851_251_104 and f["sha256"] == "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb"
+    revision = mind["files"][0]["url"].split("/resolve/")[1].split("/")[0]
+    assert f["url"] == f"https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/{revision}/mmproj-model-f16.gguf"
+    assert f["local"] == "mind/mmproj.gguf" and eyes["licence"] == mind["licence"]
+    assert f["local"] not in {b["local"] for b in pm.bundled_files(pm.load())}  # the .ipa does not grow
+    ids = [m["id"] for m in pm.load()["models"]]
+    assert ids.index("eyes") == ids.index("mind") + 1  # listed with her mind
+    assert pm.problems(pm.load()) == []

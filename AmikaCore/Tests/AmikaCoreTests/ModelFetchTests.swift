@@ -428,6 +428,20 @@ struct ModelFetchTests {
                                  from: Data(contentsOf: repo.appendingPathComponent("PhoneModels/phone_models.json")))
     }
 
+    @Test func theRepoManifestDownloadsHerEyesWithHerMindAndNeverBundlesThem() throws {
+        // phone-look: Gemma 3's vision projector, from her mind's repository and revision, pinned by SHA-256 and size.
+        let manifest = try Self.repoManifest()
+        let eyes = try #require(manifest.eyes)
+        let mind = try #require(manifest.mind)
+        #expect(eyes.role == "look" && eyes.delivery == .downloaded && eyes.licence == mind.licence)
+        #expect(eyes.bytes == 851_251_104 && eyes.files.count == 1 && manifest.isFetchable(eyes.files[0]))
+        #expect(eyes.files[0].sha256 == "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb")
+        #expect(eyes.files[0].local == "mind/mmproj.gguf")
+        #expect(!manifest.bundledFiles.contains(eyes.files[0]))
+        let revision = { (url: String) in url.components(separatedBy: "/resolve/").last?.split(separator: "/").first }
+        #expect(revision(eyes.files[0].url) == revision(mind.files[0].url))
+    }
+
     @Test func theRepoManifestBundlesHerVoiceAndWaitsForHerMind() throws {
         let manifest = try Self.repoManifest()
         #expect(manifest.allowedHosts == ["huggingface.co"])

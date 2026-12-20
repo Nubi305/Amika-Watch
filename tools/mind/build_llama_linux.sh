@@ -10,7 +10,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/AmikaCore/MindLlama/.llama"
 SRC="$OUT/src"
 # The libraries find each other next to themselves ($ORIGIN), not in the deleted build folder (phone-eval's finding).
-STAMP="$COMMIT rpath-origin"
+# mtmd: llama.cpp's multimodal library (her eyes, docs/briefs/phone-look.md), the same library the XCFramework carries.
+STAMP="$COMMIT rpath-origin mtmd"
 if [ -f "$OUT/lib/libllama.so" ] && [ "$(cat "$OUT/COMMIT" 2>/dev/null)" = "$STAMP" ]; then
   echo "llama.cpp $TAG already built in $OUT"
   exit 0
@@ -28,11 +29,12 @@ else
 fi
 cmake -S "$SRC" -B "$SRC/build" "${COMPILERS[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF \
   -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_CURL=OFF \
+  -DLLAMA_BUILD_MTMD=ON -DMTMD_VIDEO=OFF \
   -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' >/dev/null
-cmake --build "$SRC/build" -j"$(nproc)" --target llama >/dev/null
-cp "$SRC"/include/llama.h "$SRC"/ggml/include/*.h "$OUT/include/"
+cmake --build "$SRC/build" -j"$(nproc)" --target llama mtmd >/dev/null
+cp "$SRC"/include/llama.h "$SRC"/ggml/include/*.h "$SRC"/tools/mtmd/mtmd.h "$SRC"/tools/mtmd/mtmd-helper.h "$OUT/include/"
 cp -a "$SRC"/build/bin/lib*.so* "$OUT/lib/"
-for so in "$OUT"/lib/libllama.so "$OUT"/lib/libggml.so; do
+for so in "$OUT"/lib/libllama.so "$OUT"/lib/libggml.so "$OUT"/lib/libmtmd.so; do
   readelf -d "$so" | grep -qE 'R(UN)?PATH.*\[\$ORIGIN\]' || { echo "$so: runpath is not \$ORIGIN"; readelf -d "$so" | grep -i path; exit 1; }
 done
 echo "$STAMP" > "$OUT/COMMIT"

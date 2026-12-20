@@ -390,6 +390,24 @@
    "version": "ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e (gemma-3-4b-it-Q4_K_M, provisional: phone-bakeoff)"
   },
   {
+   "id": "eyes",
+   "name": "Her eyes (Gemma 3 4B's vision projector, f16)",
+   "role": "look",
+   "licence": "Gemma Terms of Use",
+   "licence_url": "https://ai.google.dev/gemma/terms",
+   "delivery": "downloaded",
+   "owner": "phone-look",
+   "version": "ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e (mmproj-model-f16)",
+   "files": [
+    {
+     "local": "mind/mmproj.gguf",
+     "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d0976223747697cb51e056d85c532013931fe52e/mmproj-model-f16.gguf",
+     "sha256": "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb",
+     "size": 851251104
+    }
+   ]
+  },
+  {
    "id": "smart_turn",
    "name": "Smart Turn v3.2 (end of turn; Core ML build pending)",
    "role": "turn",

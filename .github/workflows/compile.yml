@@ -179,6 +179,60 @@ jobs:
             done
           fi
 
+  # Her eyes on the phone's engine (docs/briefs/phone-look.md), when the request's last line says "look-bench": the
+  # release's macOS llama.xcframework (mtmd inside), her GGUF and Gemma 3's projector (pinned SHA-256, the files the
+  # phone downloads), MindBench look on a made-up meadow, on the CPU and then on Metal: the projector's load time,
+  # first token with an image, prefill and peak RSS, printed in the log as `look ...` lines; then MindLook's tests with
+  # the models required. A Mac's numbers, not an iPhone's (not measured on a real iPhone).
+  look:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - id: want
+        run: |
+          if tail -1 docs/compile/REQUEST.md | grep -q 'look-bench'; then echo "run=1" >> "$GITHUB_OUTPUT"; else echo "not asked (no look-bench on the request's last line)"; fi
+      - name: Toolchain (as ci.yml's apple job)
+        if: steps.want.outputs.run == '1'
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: llama.xcframework (the release's two slices; no build)
+        if: steps.want.outputs.run == '1'
+        run: tools/mind/fetch_llama_xcframework.sh --official
+      - name: Her GGUF and its projector (pinned SHA-256)
+        if: steps.want.outputs.run == '1'
+        run: |
+          started=$(date +%s)
+          tools/mind/fetch_test_models.sh full > /dev/null
+          echo "models fetched in $(( $(date +%s) - started )) s"
+          ls -la AmikaCore/MindLlama/.models
+      - name: MindBench, release
+        if: steps.want.outputs.run == '1'
+        run: cd AmikaCore/MindLlama && swift build -c release --product MindBench 2>&1 | tail -3
+      - name: MindBench look on the CPU, then on Metal
+        if: steps.want.outputs.run == '1'
+        run: |
+          cd AmikaCore/MindLlama
+          for gpu in 0 1; do
+            echo "== look, gpu $gpu"
+            .build/release/MindBench look --model .models/gemma-3-4b-it-Q4_K_M.gguf \
+              --sha 882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863 \
+              --mmproj .models/mmproj-model-f16.gguf --threads "$(sysctl -n hw.ncpu)" --gpu "$gpu" \
+              --out "$RUNNER_TEMP/look-gpu$gpu.json" 2> "$RUNNER_TEMP/look-gpu$gpu.log" | tee -a "$GITHUB_STEP_SUMMARY" \
+              || { echo "look on gpu $gpu failed"; tail -40 "$RUNNER_TEMP/look-gpu$gpu.log"; [ "$gpu" = 1 ] || exit 1; }
+            grep -E "image slice encoded|image decoded|ggml_metal|Metal" "$RUNNER_TEMP/look-gpu$gpu.log" | head -8 || true
+          done
+      - name: MindLook's tests, the models required
+        if: steps.want.outputs.run == '1'
+        env:
+          AMIKA_MIND_REQUIRE_MODELS: "1"
+        run: |
+          set -o pipefail
+          cd AmikaCore/MindLlama && swift test --filter MindLook 2>&1 | grep -E "^(✔|✘|◇ Suite|MindLook meadow)|error|failed" | tail -30
+
   # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.
   core-mac:

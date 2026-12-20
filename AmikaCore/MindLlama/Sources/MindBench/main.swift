@@ -14,6 +14,9 @@ import MindLlama
 //                  [--learn 1] [--state DIR] [--chat-turns 14] [--max 32] [--out JSON]
 //       a made-up 14-turn chat as BrainSession lays it out, with or without cross-turn KV reuse: per-turn first token,
 //       tokens kept and read, prefill tok/s, a hash of each reply (to compare the two modes), peak RSS, n_ctx, KV bytes
+//   MindBench look --model GGUF --sha SHA256 --mmproj GGUF [--threads 4] [--gpu 0] [--out JSON]
+//       her eyes (docs/briefs/phone-look.md): the projector loaded beside her mind, then a made-up picture (LookMadeUp,
+//       drawn from shapes) described and answered: load times, first token with an image, prefill, peak RSS
 //
 // Numbers only: no words of the user's. The recorded turns are the eval's made-up conversations.
 
@@ -216,6 +219,58 @@ func speed() throws {
 }
 
 /// Peak resident memory of this process so far, in bytes (getrusage: bytes on macOS, KiB on Linux).
+/// Her eyes on a made-up meadow (LookMadeUp): the projector's load, then two looks, as the phone makes them: a plain
+/// description and her reply in her voice. Every number goes to stdout as one `look ...` line too (the job log).
+func look() throws {
+    printSystemInfo()
+    let threads = Int(arg("threads", "4")) ?? 4
+    let gpu = arg("gpu", "0") == "1"
+    let rssBefore = peakRSS()
+    let mindStart = Date()
+    let e = MindLlamaEngine(config: config(nil))
+    try e.load(compute: gpu ? .gpu : .cpu, threads: threads)
+    let mindLoad = Date().timeIntervalSince(mindStart)
+    let rssMind = peakRSS()
+    let eyes = MindLook(engine: e, projectorPath: arg("mmproj"))
+    try eyes.load(threads: threads)
+    let rssEyes = peakRSS()
+    let picture = LookMadeUp.meadow()
+    var out: [String: Any] = ["engine": MindLlamaConfig.llamaBuild, "threads": threads, "gpu": gpu,
+                              "mind_load_s": mindLoad, "projector_load_s": eyes.loadSeconds,
+                              "picture": "\(picture.width)x\(picture.height) made-up meadow"]
+    var calls: [[String: Any]] = []
+    let asks: [(String, [MindMessage], Int)] = [
+        ("describe", [MindMessage(role: "user", content: "\(MindLook.marker)\nDescribe this picture in one or two plain sentences.")], 64),
+        ("reply", [MindMessage(role: "system", content: "You are Amika, a warm companion. Answer in one or two short sentences, as yourself."),
+                   MindMessage(role: "user", content: "\(MindLook.marker)\nLook at this! What do you think?")], 64),
+    ]
+    for (label, messages, maxTokens) in asks {
+        var sampling = MindSampling()
+        sampling.temperature = 0
+        sampling.maxTokens = maxTokens
+        var text = ""
+        let (counts, stop) = try eyes.reply(MindRequest(messages: messages, prefixCount: 0, sampling: sampling), image: picture) {
+            text += $0
+            return true
+        }
+        let seen = LookMadeUp.meadowWords.filter { text.lowercased().contains($0) }
+        calls.append(["call": label, "first_token_ms": counts.firstTokenMs, "prefill_s": eyes.lastTiming.prefillSeconds,
+                      "prompt_tokens": counts.promptTokens, "generated": counts.generatedTokens,
+                      "decode_tok_s": counts.decodeTokensPerSecond, "stop": "\(stop)", "text": text, "meadow_words": seen])
+        print(String(format: "look %@: first token %.0f ms, prefill %.2f s, %d prompt tokens, %d words out at %.1f tok/s, stop %@, meadow words %@",
+                     label, counts.firstTokenMs, eyes.lastTiming.prefillSeconds, counts.promptTokens, counts.generatedTokens,
+                     counts.decodeTokensPerSecond, "\(stop)", seen.joined(separator: ",")))
+        print("look \(label) text: \(text.replacingOccurrences(of: "\n", with: " "))")
+    }
+    out["calls"] = calls
+    out["peak_rss_bytes"] = peakRSS()
+    out["peak_rss_mind_bytes"] = rssMind
+    out["peak_rss_mind_and_projector_bytes"] = rssEyes
+    print(String(format: "look load: mind %.2f s, projector %.2f s; peak RSS before %.0f MB, mind %.0f MB, + projector %.0f MB, after both looks %.0f MB",
+                 mindLoad, eyes.loadSeconds, Double(rssBefore) / 1e6, Double(rssMind) / 1e6, Double(rssEyes) / 1e6, Double(peakRSS()) / 1e6))
+    try write(out)
+}
+
 func peakRSS() -> Int64 {
     var usage = rusage()
     #if os(Linux)
@@ -467,6 +522,7 @@ func diag() throws {
 do {
     printSystemInfo()
     switch CommandLine.arguments.dropFirst().first {
+    case "look": try look()
     case "diag": try diag()
     case "tokens": try tokens()
     case "parity": try parity()

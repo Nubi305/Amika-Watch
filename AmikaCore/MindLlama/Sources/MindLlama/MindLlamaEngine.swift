@@ -90,6 +90,11 @@ final class MindLlamaLog: @unchecked Sendable {
             guard let message else { return }
             MindLlamaLog.shared.append(String(cString: message))
         }, nil)
+        // mtmd (her eyes, MindLook) logs apart from llama.cpp: into the same log, not stderr.
+        mtmd_helper_log_set({ _, message, _ in
+            guard let message else { return }
+            MindLlamaLog.shared.append(String(cString: message))
+        }, nil)
     }
 
     func append(_ line: String) {
@@ -627,6 +632,97 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         lastTurn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: side, stop: stop)
         return (counts, stop)
     }
+
+    // MARK: MindLook's turn (MindLook.swift)
+
+    /// The loaded model, for MindLook's projector (mtmd reads the model's embedding size from it); nil when unloaded.
+    func withModel<T>(_ body: (OpaquePointer?) throws -> T) rethrows -> T {
+        lock.lock(); defer { lock.unlock() }
+        return try body(model)
+    }
+
+    /// One reply whose prompt `prefill` reads (MindLook: text and an image, through mtmd). Her context is cleared first
+    /// and forgotten after (an image's cells are no tokens a later turn could reuse), so the next text turn restores her
+    /// prefix as after a restart. `prefill` gets her context and the abort flag's state, and returns how many prompt
+    /// positions it read; it throws `MindLookAborted` when the flag cut it. Then her words are sampled as `reply`
+    /// samples them.
+    func replyAfterPrefill(_ request: MindRequest, prefill: (_ ctx: OpaquePointer) throws -> (tokens: Int, positions: Int32),
+                           onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+        lock.lock(); defer { lock.unlock() }
+        defer { abortFlag.clear() }
+        lastTurn = nil
+        guard let ctx = context, let vocab else { throw MindError.modelMissing(config.modelPath) }
+        let started = Date()
+        held = []
+        llama_memory_clear(llama_get_memory(ctx), true)
+        defer {
+            held = []
+            llama_memory_clear(llama_get_memory(ctx), true)
+        }
+        llama_perf_context_reset(ctx)
+        lastPrefixUse = .none
+        lastRestoreSeconds = 0
+        lastKeepSeconds = 0
+        lastReusedTokens = 0
+        lastReplyTokens = []
+        lastDroppedMessages = 0
+        lastSideSequence = false
+        let prefillStart = Date()
+        let read: (tokens: Int, positions: Int32)
+        do {
+            if abortFlag.isSet { throw MindLookAborted() }
+            read = try prefill(ctx)
+        } catch is MindLookAborted {
+            let counts = MindCounts(promptTokens: 0, cachedTokens: 0, readTokens: Int(llama_perf_context(ctx).n_p_eval))
+            lastTurn = record(request, counts, llamaPrefillMs: llama_perf_context(ctx).t_p_eval_ms, side: false, stop: .stopped)
+            return (counts, .stopped)
+        }
+        llama_synchronize(ctx)
+        lastPrefillSeconds = Date().timeIntervalSince(prefillStart)
+        lastLlamaPrefillMs = llama_perf_context(ctx).t_p_eval_ms
+        guard Int(read.positions) + request.sampling.maxTokens + 1 <= Int(config.contextTokens) else {
+            throw MindError.tooLong(tokens: Int(read.positions) + request.sampling.maxTokens + 1, context: Int(config.contextTokens))
+        }
+        let sampler = try Self.sampler(request.sampling, vocab: vocab.vocab)
+        defer { llama_sampler_free(sampler) }
+        var position = read.positions
+        var generated = 0
+        var pending: [UInt8] = []
+        var firstAt: Date?
+        var stop = MindStop.length
+        while generated < request.sampling.maxTokens {
+            if abortFlag.isSet { stop = .stopped; break }
+            let token = llama_sampler_sample(sampler, ctx, -1)
+            if vocab.isEndOfGeneration(token) { stop = .end; break }
+            generated += 1
+            lastReplyTokens.append(token)
+            pending += vocab.pieceBytes(token)
+            let (text, rest) = Self.completeUTF8(pending)
+            pending = rest
+            if firstAt == nil { firstAt = Date() }
+            if !text.isEmpty, !onToken(text) { stop = .stopped; break }
+            if generated >= request.sampling.maxTokens { stop = .length; break }
+            do {
+                try decode([token], from: position, logitsAtEnd: true, ctx: ctx)
+            } catch is Aborted {
+                stop = .stopped
+                break
+            }
+            position += 1
+        }
+        if !pending.isEmpty, stop != .stopped { _ = onToken(String(decoding: pending, as: UTF8.self)) }
+        let firstMs = firstAt.map { $0.timeIntervalSince(started) * 1000 } ?? 0
+        let decodeSeconds = firstAt.map { Date().timeIntervalSince($0) } ?? 0
+        let rate = generated > 1 && decodeSeconds > 0 ? Double(generated - 1) / decodeSeconds : 0
+        let counts = MindCounts(promptTokens: read.tokens, cachedTokens: 0, readTokens: Int(llama_perf_context(ctx).n_p_eval),
+                                generatedTokens: generated, firstTokenMs: firstMs, decodeTokensPerSecond: rate)
+        lastTurn = record(request, counts, llamaPrefillMs: lastLlamaPrefillMs, side: false, stop: stop)
+        return (counts, stop)
+    }
+
+    /// Whether a Stop or resign-active asked to cut the reply in progress (MindLook checks it around the projector's
+    /// encode, which does not poll it).
+    var abortRequested: Bool { abortFlag.isSet }
 
     /// The prompt's tokens, with room kept for the whole reply (review B-7): llama.cpp here has no context shift, so
     /// a prompt within `maxTokens` of the context would fail mid-sentence. While it does not fit, the oldest messages
