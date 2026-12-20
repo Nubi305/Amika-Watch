@@ -75,3 +75,9 @@ An original design in a soft plush/clay chibi style, not a copy of the reference
 Why: The user, 2026-12-20: 'I want have the option of a second look that people will like and kids like ... super cute' (with
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-crash-27800 TestFlight crash: PhoneHerMind's makeRequest closure inferred MainActor, called off-main by BrainMindModel.stream
+Build 23 (475cb1232) crashed with EXC_BREAKPOINT 4.9 s after launch: _dispatch_assert_queue_fail via swift_task_isCurrentExecutor on the cooperative pool. Symbolicated by Compile 50673533727 (rebuilt __TEXT vmsize 0x1034000 equals the report's 16990208; the UUID differs). Frames: closure in PhoneHerMind.prepareIfReady (PhoneHerMind.swift:158), then BrainMindModel.stream (BrainMindModel.swift:42, makeRequest), then the Task in BrainFittingModel.stream (BrainFittingModel.swift:45). PhoneHerMind is MainActor and makeRequest's type is not Sendable, so the closure is inferred MainActor; Swift 6's runtime check traps when the Task calls it. Every on-device reply takes this path; CI's fake engines never do. Also: the iPhone and Watch apps are both Amika.app, so the archive keeps only the Watch's Amika.app.dSYM.
+Why: Found from the person's crash report; the fix and a lint for the pattern are with crash-hunt.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
