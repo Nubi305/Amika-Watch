@@ -93,6 +93,8 @@ final class FirstRunUITests: XCTestCase {
             let app = launch(["-AmikaUITestFreshHerLookCard"], size: look.size, scheme: look.scheme)
             let card = element(app, "herLookCard")
             XCTAssertTrue(reveal(app, card), "the card on Home")
+            clearTheTop(app)
+            XCTAssertTrue(card.exists && card.isHittable, "the card still on Home")
             let name = "home-card-\(look.size == nil ? "default" : "ax")-\(look.scheme ?? "light")"
             shot(app, name)
             try audit(app, name, tabBar: AuditRules.tabBarFrame(app))
@@ -233,6 +235,20 @@ final class FirstRunUITests: XCTestCase {
         for _ in 0..<swipes where !(target.exists && target.isHittable) { app.swipeUp() }
         for _ in 0..<swipes where !(target.exists && target.isHittable) { app.swipeDown() }
         return target.exists && target.isHittable
+    }
+
+    /// Compile 50613051639: scrolling to the card left Home's header (the message field) half under the Demo Mode banner,
+    /// and the audit measured the clipped placeholder over the banner (1.16:1). A slow drag takes the header fully under
+    /// it, so every text audited is whole on screen. Nothing changes when the header is fully shown or fully gone.
+    private func clearTheTop(_ app: XCUIApplication) {
+        let input = app.descendants(matching: .any)["homeInput"].firstMatch
+        let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
+        guard input.exists, banner.exists else { return }
+        let top = banner.frame.maxY, field = input.frame
+        guard field.minY < top, field.maxY > top else { return }
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(field.maxY - top + 12))),
+                    withVelocity: .slow, thenHoldForDuration: 0.5)
     }
 
     /// Polls for a condition, every half second, bounded at 600 s (R-97200).
