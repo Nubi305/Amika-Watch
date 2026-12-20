@@ -76,3 +76,20 @@ Finding: `.github/scripts/check_all.sh quick` run in the background exited 0 on 
 Finding: the real dry-run 50691898024 on 402a5fc29 printed `symbols: as in Apple's log: run for build 23 kept no dSYM artifact` for both build-23 crashes. Symbolication waits on crash-hunt's dSYM artifacts, whose names must contain "dSYM".
 
 <!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L614 tool","cd54363b:L624 agent"],"by":["claude-code"]} -->
+
+## D-40006 Crash issues hold only an allow-list, never device data
+Decision: a crash issue body holds only the crash signature, its kind tag, the crashed thread's top frames, each build with its version and count, and the first and last day. Team ids, serials, incident and vendor ids, UDIDs, device family, OS version, exception codes, full timestamps and tester comment counts are left out. Issue text also gets a scrub for team-id and serial shapes, hex ids of 12+ characters and times of day. The hidden marker stores one hash per crash, not timestamps.
+Why: the lead's instruction: the issue holds nothing from the device, "only the signature, symbolicated top frames, build and version, count, and first/last day"; issues are public for good.
+Rejected: keeping device family and OS version in the issue (dropped to match the list; crash-intake flagged this as lost context).
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L646 tool","cd54363b:L650 agent","cd54363b:L661 agent","cd54363b:L696 agent","cd54363b:L702 agent","cd54363b:L754 agent"],"by":["claude-code"]} -->
+
+## F-crash-intake-40005 A timestamp inside a frame symbol leaked into the crash issue until a time-of-day scrub was added
+The leak test (`test_no_device_value_reaches_the_issue_or_its_dry_run`, in .github/scripts/test_crash_formats.py) failed on its first run before any scrub change: the made-up timestamp `2026-12-19 09:41:27.33 +0000` appeared inside a frame symbol (`am(_:) at 2026-12-19 09:41:27.33 +0000`) and reached the issue body. Fixed by a time-of-day scrub in issue_scrub (crash_watch.py) and a day-only rule for timestamps. Removing the issue scrub, removing both scrubs, or removing the day-only rule each made the test fail; with everything in place it passes.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L689 tool","cd54363b:L695 agent","cd54363b:L714 agent","cd54363b:L715 tool","cd54363b:L720 agent"],"by":["claude-code"]} -->
+
+## F-crash-intake-40006 Crash-watch dry-run prints the would-be issue as TFCRASH-ISSUE lines; the job log still carries device lines
+The crash-watch dry-run (issues=dry-run (unverified), run 50695993018 on claude/v15-crash-intake at d8564492b) prints each would-be issue as `TFCRASH-ISSUE-TITLE` and `TFCRASH-ISSUE-BODY` lines in the job log, so the exact issue can be read before anything is posted. The job log still prints each crash's full timestamp (`when=`), `device=IPHONE` and `os=27.2.1`, and the issue body does not. Not changed; crash-intake offered to cut these to the day.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L738 agent","cd54363b:L739 tool","cd54363b:L744 tool","cd54363b:L754 agent"],"by":["claude-code"]} -->
