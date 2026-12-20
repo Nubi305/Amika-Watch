@@ -140,6 +140,14 @@ final class SparksModel {
             // watch-link: an approval runs once, whatever arrives (two taps, a repeat): AmikaCore ActionOnce.
             guard let key = ActionOnce.key(for: message), beginOnce(key, requestId: ask.id, target: ask.approvalId) else { return }
             Task {
+                // watch-link step 2: the approval covers only the card the Watch showed. Read it again now; anything
+                // changed (or gone) voids the decision, and the Watch shows the new card.
+                if ask.cardSeal != nil, !uiTestMode { await refresh() }
+                if ApprovalSeal.check(seal: ask.cardSeal, current: approvals.first { $0.id == ask.approvalId }) == .changed {
+                    once.finish(key, landed: false)
+                    send(ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: false, error: ApprovalSeal.cardChanged))
+                    return
+                }
                 let approval = approvals.first { $0.id == ask.approvalId }
                     ?? Approval(id: ask.approvalId, source: .bridge, title: "", detail: "", createdAt: "")
                 let result = await decide(approval, ask.decision)

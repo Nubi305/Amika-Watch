@@ -45,7 +45,14 @@ final class ApprovalsWatchModel {
             let before = summary.pendingCount
             queue.update(push.approvals)
             jobs = push.jobs
-            if let card, !queue.open.contains(where: { $0.id == card.id }) { hideCard() }
+            if let card {
+                // watch-link step 2: a card whose content changed is shown anew (a hold on the old one is void).
+                switch CardAfterPush.of(shown: card, open: queue.open) {
+                case .same: break
+                case .gone: hideCard()
+                case .changed(let now): showChanged(now)
+                }
+            }
             if summary.pendingCount > before { Haptics.play(.notification, enabled: hapticsEnabled) }
             showNextIfIdle()
         case .actionResult(let result):
@@ -55,6 +62,9 @@ final class ApprovalsWatchModel {
             if queue.settle(target, outcome) {
                 note = outcome.ok ? (outcome.result.isEmpty ? "Done" : outcome.result)
                     : (outcome.alreadyHandled ? "Already handled" : "Didn't work - \(outcome.error)")
+            } else if result.error == ApprovalSeal.cardChanged {
+                note = ApprovalSeal.changedNote  // the card changed since the user saw it: nothing was decided
+                Haptics.play(.failure, enabled: hapticsEnabled)
             } else {
                 note = "Didn't go through - \(result.error)"
                 Haptics.play(.failure, enabled: hapticsEnabled)
@@ -88,6 +98,16 @@ final class ApprovalsWatchModel {
         hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
         _ = hold.handle(.show(at: now))
         ringProgress = 0
+        startTicker()
+    }
+
+    /// watch-link step 2: the approval on screen changed: the new content, from the start of a new hold.
+    private func showChanged(_ approval: Approval) {
+        card = approval
+        hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
+        _ = hold.handle(.show(at: now))
+        ringProgress = 0
+        note = ApprovalSeal.changedNote
         startTicker()
     }
 
@@ -150,7 +170,9 @@ final class ApprovalsWatchModel {
             showNextIfIdle()
             return
         }
-        let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice)
+        // watch-link step 2: sealed to exactly what the card showed.
+        let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice,
+                                      cardSeal: ApprovalSeal.seal(card))
         requests[ask.id] = card.id
         note = choice == .approve ? "Approving..." : "Denying..."
         // Sent now, never queued: a decision must not arrive late, after the user moved on.
