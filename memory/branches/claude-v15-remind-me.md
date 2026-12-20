@@ -295,3 +295,8 @@ Why: review-53 SHOULD "contacts off with dates off".
 Run /opt/swift/usr/bin/swiftc -parse <file> (unverified) on each changed Swift file. It prints nothing and exits 0 when the file parses; a non-zero exit means a syntax error. It checks syntax only, not types, so `swift build --build-tests` is still needed.
 
 <!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5696 tool","9c526a77:L5843 agent"],"by":["claude-code"]} -->
+
+## F-ci-3706 core-mac Compile can stall on live-3d's MotionDirectorTests (150 s no-output watchdog), passes on re-run
+Compile 50647224961 (claude/v15-remind-me at c2a4a7f93): core-mac's AmikaCore swift test step ended SWIFT-TEST-STALLED, with no output for 150 s while the MotionDirectorTests seed cases were busy in MotionTypes.swift (the sample shows computation, not a deadlock). Locally the 38 MotionDirector tests take about 165 s and print nothing in between. One rerun-failed-jobs of the same run passed. The lead's own Compile at 7c642c7a3 passed first time.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
