@@ -100,3 +100,25 @@ Granite 4.0 1B (IBM's GGUF ibm-granite/granite-4.0-1b-GGUF@638f3dd, sha256 22ec0
 Why: D-66002 point 3 asked for one measured shortlist run, dev then held-out once
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3806 Smarter requests setting is shown in Settings, off by default; the rules stay the default router
+Decision: `HandsRouter.settingShown` is true, so "Smarter requests (experimental)" appears in Settings. Its default is off, and the model's file downloads only when the person turns it on.
+Why: held-out talk taken with the shortlist router is 1/68 (1.5%), under the 2% bar in D-66002. Right tool on held-out is 66.8% (135/202), below the 72% bar, so the rules stay the default.
+Rejected: making the router the default (right tool missed the bar).
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2493 agent","aa0cd525:L2500 agent","aa0cd525:L2544 agent","aa0cd525:L2680 agent"],"by":["claude-code"]} -->
+
+## F-build-3801 AmikaCore/MindLlama swift build writes its own Package.resolved, pinning swift-asn1 1.8.1 where AmikaCore pins 1.7.6
+Running `swift build` in AmikaCore/MindLlama generates AmikaCore/MindLlama/Package.resolved with swift-asn1 at revision 298eca20 (1.8.1). AmikaCore/Package.resolved pins 811e7af3 (1.7.6). The generated file was deleted and not committed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2523 tool","aa0cd525:L2532 tool","aa0cd525:L2537 agent"],"by":["claude-code"]} -->
+
+## F-tests-3800 Source-reading tests find PhoneHands.line by its function name; renaming it breaks them
+HandsMeansCareTests and RouteMirrorTests read AmikaPhone/Services/PhoneHands.swift and cut out the body of `func line(`. After the body moved to `lineNow`, theYesPathHoldsAShortcutByTheTurnsEpisode and RouteMirrorTests failed with `Expectation failed` at HandsMeansCareTests.swift:134:29 and RouteMirrorTests.swift:267:29. Fixed by pointing those tests at `lineNow`; the filtered run then passed (49 tests in 4 suites).
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2571 tool","aa0cd525:L2575 tool","aa0cd525:L2597 agent","aa0cd525:L2603 agent"],"by":["claude-code"]} -->
+
+## F-tool-mind-3808 The router in the app's engine (MindBench router) runs about 2.7x slower per read than llama-server on Linux
+On dev, MindBench router with IBM's Granite 4.0 1B GGUF took a median 5.6 s per read (p90 7.5 s, peak RSS 1.59 GB) on Linux CPU with 4 threads. llama-server with the same model took a median 2.0 s. The cause was not found. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2462 tool","aa0cd525:L2493 agent","aa0cd525:L2544 agent"],"by":["claude-code"]} -->
