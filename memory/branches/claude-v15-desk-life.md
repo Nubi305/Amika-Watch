@@ -74,3 +74,22 @@ On the hosted Mac the crisis card is about 401 pt tall, taller than Home's conve
 Why: Mac UI runs 50606139730, 50610894495, 50615791338
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-98205 Mac Home: a new crisis card scrolls to its top instead of anchoring the chat to the bottom
+Decision: On Mac Home the conversation no longer anchors to the bottom when a crisis card appears. A new card scrolls to its top (title, then the talk-to-someone line, then the numbers). The UI test requires the card's top in view before it audits what is shown.
+Why: The card is about 401 pt tall, taller than the conversation, so the bottom anchor left its title out of view. Mac UI run 50615791338 failed with "the crisis card is not wholly in view: (207.0, 190.0, 682.0, 401.0) outside"; runs 50606139730 and 50610894495 had found its last line at 1.82:1 under the soft edge. Run 50618699392 passed 23 of 23.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1845 tool","93c80850:L1859 agent","93c80850:L1869 tool","93c80850:L1993 tool","93c80850:L2021 agent","93c80850:L2031 agent","93c80850:L2088 agent"],"by":["claude-code"]} -->
+
+## D-98206 Desk menus open from the click itself, not a SwiftUI Menu
+Decision: Her desk menu and the glance bubble's menu open as context menus from the click itself (menu(for:) and NSMenu.popUpContextMenu in MacMenuArea), so a UI test and VoiceOver both see them.
+Why: Stated in commit f191ad3's message: the menus must be seen by a UI test and VoiceOver. The earlier plain-button route is kept because an audit found a SwiftUI Menu with no description (run 47044805705).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1708 agent","93c80850:L1714 agent","93c80850:L2006 tool"],"by":["claude-code"]} -->
+
+## D-98207 Desk CPU is read through an in-app probe, not from outside the process
+Decision: The desk-life CPU test reads the app's own CPU time, answered under the launch argument `-AmikaDeskCPUProbe` (UI tests only), instead of reading the process from the test runner.
+Rejected: `ps -o time=` and `proc_pid_rusage` on the app's pid: the hosted Mac UI runner refuses both (finding F-mac-ui-tests-98200).
+Why: The UI test runner could not read the app's CPU time on the hosted Mac (run 50610894495), so the app reports it. Result on run 50618699392: standing still 17.1 % of one core (10.25 s); wandering 16.7 % (10.02 s); the fail bar is 25 %. Not measured on an Intel Mac or on a phone.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93c80850:L1873 agent","93c80850:L1884 agent","93c80850:L2046 agent","93c80850:L2088 agent","93c80850:L2130 agent"],"by":["claude-code"]} -->
