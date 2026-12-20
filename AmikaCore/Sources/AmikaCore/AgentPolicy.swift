@@ -60,6 +60,7 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "health.read", defaultValue: ask, label: "Read your sleep, steps and heart rate"),
         AgentTool(id: "contacts.read", defaultValue: ask, label: "Find people in your contacts"),
         AgentTool(id: "share.receive", defaultValue: on, label: "Things you share to her from other apps"),
+        AgentTool(id: "places.remind", defaultValue: ask, label: "Remind you when you arrive or leave a place"),
     ]
     /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings. Shortcuts
     /// is enforced on both: each device runs its own Shortcuts.
@@ -70,7 +71,7 @@ public struct AgentPolicy: Sendable, Equatable {
                                      "web.search", "web.read", "social.trending", "social.feed",
                                      "social.search", "social.post", "history.recent", "news.today", "contacts.read"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
-                                       "shortcuts.run", "health.read", "contacts.read", "share.receive"]
+                                       "shortcuts.run", "health.read", "contacts.read", "share.receive", "places.remind"]
     /// agent_policy.py `ASK_AS_OFF["phone"]`: no turn of theirs to ask in (a share arrives from another app), so "ask
     /// first" works as off and Settings does not offer it.
     public static let askAsOffPhone = ["share.receive"]

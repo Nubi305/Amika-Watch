@@ -30,6 +30,8 @@ enum PhoneSoul {
     static func setTool(_ id: String, _ value: String) {
         var policy = policy()
         if policy.set(id, value) { policy.write(home: home()) }
+        // review-53: places.remind off stops every watch at once, not at the next event.
+        if id == "places.remind", policy.gate(id) == .refuse { Task { @MainActor in await PhonePlaceReminders.shared.turnedOff() } }
     }
 
     /// Delete All (the lead's ruling, both ports): their soul edits and its history go, and AGENT.md is back to what

@@ -123,6 +123,7 @@ struct AmikaWidgetsBundle: WidgetBundle {
     var body: some Widget {
         AmikaPetWidget()
         AmikaPetLiveActivity()
+        ReminderCountdownLiveActivity()
         TalkControlPhone()  // ways in: Control Center, the Lock Screen and the Action Button
     }
 }
