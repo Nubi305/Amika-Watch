@@ -107,8 +107,30 @@ final class FirstDayUITests: XCTestCase {
 
     /// Everything a person can read and tap on this screen, for the log.
     private func describe(_ app: XCUIApplication, _ step: String) {
-        say("[\(step)] texts=\(labels(app.staticTexts))")
-        say("[\(step)] buttons=\(labels(app.buttons)) switches=\(labels(app.switches)) fields=\(labels(app.textFields))")
+        say("[\(step)] texts=\(seen(app, .staticText))")
+        say("[\(step)] buttons=\(seen(app, .button)) switches=\(seen(app, .switch)) fields=\(seen(app, .textField))")
+    }
+
+    /// Every element of one kind, read from one snapshot of the whole app: nothing can go away between the count and
+    /// the read (a per-element read of a screen that was changing ended test07 in run 50596453632).
+    private func seen(_ app: XCUIApplication, _ kind: XCUIElement.ElementType, most: Int = 40) -> [String] {
+        MainActor.assumeIsolated { Self.seenOnMain(app, kind, most) }
+    }
+
+    @MainActor
+    private static func seenOnMain(_ app: XCUIApplication, _ kind: XCUIElement.ElementType, _ most: Int) -> [String] {
+        guard let root = try? app.snapshot() else { return ["(no snapshot)"] }
+        var found: [String] = []
+        var stack: [any XCUIElementSnapshot] = [root]
+        while let node = stack.popLast(), found.count < most {
+            if node.elementType == kind {
+                let value = (node.value as? String).flatMap { $0.isEmpty ? nil : " =\($0.prefix(60))" } ?? ""
+                let id = node.identifier.isEmpty ? "" : " #\(node.identifier)"
+                found.append("'\(node.label.prefix(160))'\(id)\(value)")
+            }
+            stack.append(contentsOf: node.children.reversed())
+        }
+        return found
     }
 
     // MARK: - System prompts
@@ -393,7 +415,7 @@ final class FirstDayUITests: XCTestCase {
         if !mine.firstMatch.waitForExistence(timeout: 15) {
             followed = false
             shot("\(name)-not-followed")
-            say("[\(name)] 15 s after Send their line 'You: \(text)' is not on screen (keyboard up=\(app.keyboards.firstMatch.exists)): the conversation did not follow to the newest line; on screen: \(labels(app.staticTexts, most: 10))")
+            say("[\(name)] 15 s after Send their line 'You: \(text)' is not on screen (keyboard up=\(app.keyboards.firstMatch.exists)): the conversation did not follow to the newest line; on screen: \(seen(app, .staticText, most: 10))")
             for _ in 0..<8 where !mine.firstMatch.exists { app.swipeUp() }
         }
         let came = wait(until: {
@@ -754,15 +776,24 @@ final class FirstDayUITests: XCTestCase {
         app.tabBars.buttons["Amika"].tap()
         AuditRules.waitStill(app)
         shot("look-home-before")
+        // The brief says Settings → Appearance; the row is in Settings → Her Mind (run 50596453632: Appearance holds
+        // Theme and Show her full body only). Said first, then the import is tried where the row is.
         SettingsNav.open(.appearance, in: app)
         AuditRules.waitStill(app)
+        shot("look-appearance-has-no-import")
+        if !app.buttons["artPackImport"].firstMatch.exists {
+            miss("her look", expected: "Import Her Art in Settings → Appearance, where a person looks for her look", actual: "Appearance shows \(seen(app, .staticText, most: 8)); the row is under Settings → Her Mind")
+        }
+        SettingsNav.open(.mind, in: app)
+        AuditRules.waitStill(app)
         let status = element(app, "artPackStatus")
+        _ = Reach.element(status, in: app)
         say("[her look] before: status label='\(status.exists ? status.label : "none")' value='\(status.exists ? (status.value as? String ?? "") : "")'")
         describe(app, "appearance before")
         shot("look-appearance-before", key: false)
         let importButton = app.buttons["artPackImport"].firstMatch
         guard Reach.element(importButton, in: app) else {
-            miss("her look", expected: "an Import Her Art button in Settings → Appearance", actual: "none reachable")
+            miss("her look", expected: "an Import Her Art button in Settings → Her Mind", actual: "none reachable")
             return
         }
         importButton.tap()
@@ -793,8 +824,9 @@ final class FirstDayUITests: XCTestCase {
             seeded.tabBars.buttons["Amika"].tap()
             AuditRules.waitStill(seeded)
             shot("look-home-with-seeded-pack")
-            SettingsNav.open(.appearance, in: seeded)
+            SettingsNav.open(.mind, in: seeded)
             let after = element(seeded, "artPackStatus")
+        _ = Reach.element(after, in: seeded)
             say("[her look] with the app's seeded made-up pack: status label='\(after.exists ? after.label : "none")' value='\(after.exists ? (after.value as? String ?? "") : "")'")
             shot("look-appearance-with-seeded-pack")
             return
@@ -825,8 +857,9 @@ final class FirstDayUITests: XCTestCase {
         app.terminate()
         let again = launch(["-AmikaStartState", "lite"])
         guard openChat(again) else { return }
-        SettingsNav.open(.appearance, in: again)
+        SettingsNav.open(.mind, in: again)
         let kept = element(again, "artPackStatus")
+        _ = Reach.element(kept, in: again)
         let words = kept.exists ? kept.label + " " + (kept.value as? String ?? "") : "none"
         say("[her look] after a relaunch: '\(words)'")
         if !words.contains("From a file") { miss("her look", expected: "the imported art kept over a relaunch", actual: words) }
@@ -834,7 +867,7 @@ final class FirstDayUITests: XCTestCase {
         AuditRules.waitStill(again)
         shot("look-home-after-relaunch", key: false)
         // Leave the simulator as it was for the tests after this one.
-        SettingsNav.open(.appearance, in: again)
+        SettingsNav.open(.mind, in: again)
         let remove = again.buttons["artPackRemove"].firstMatch
         if Reach.element(remove, in: again) {
             remove.tap()
@@ -1013,7 +1046,7 @@ final class FirstDayUITests: XCTestCase {
                     else { Thread.sleep(forTimeInterval: 0.3) }
                 }
                 AuditRules.waitStill(app)
-                say("[row \(group.rawValue)] '\(label)' #\(row.identifier) -> \(opened.isEmpty ? "NOTHING VISIBLY OPENED (texts now: \(labels(app.staticTexts, most: 12)))" : opened) prompts=\(prompts)")
+                say("[row \(group.rawValue)] '\(label)' #\(row.identifier) -> \(opened.isEmpty ? "NOTHING VISIBLY OPENED (texts now: \(seen(app, .staticText, most: 12)))" : opened) prompts=\(prompts)")
                 if !opened.isEmpty {
                     shot("row-\(group.rawValue)-\(taps)", key: false)
                     if opened.hasPrefix("screen") { describe(app, "row \(label)") }
@@ -1102,7 +1135,7 @@ final class FirstDayUITests: XCTestCase {
             say("[delete all] Chat after: bubbles left=\(labels(left))")
             if left.count > 0 { miss("delete all", expected: "an empty Chat after Delete All", actual: "\(labels(left))") }
         } else {
-            say("[delete all] no tab bar after Delete All; on screen: \(labels(app.staticTexts, most: 12))")
+            say("[delete all] no tab bar after Delete All; on screen: \(seen(app, .staticText, most: 12))")
         }
         // The next launch, as the phone would do it (first run honoured, nothing reset by the test).
         app.terminate()
@@ -1176,7 +1209,7 @@ final class FirstDayUITests: XCTestCase {
             }
             button.tap()
             AuditRules.waitStill(app)
-            say("[mind] after \(name): '\(status.exists ? status.label : "none")' buttons=\(labels(app.buttons, most: 12))")
+            say("[mind] after \(name): '\(status.exists ? status.label : "none")' buttons=\(seen(app, .button, most: 12))")
         }
         shot("mind-paused")
         app.tabBars.buttons["Amika"].tap()
