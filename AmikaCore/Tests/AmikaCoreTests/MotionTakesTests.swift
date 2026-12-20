@@ -363,7 +363,9 @@ struct StageFeedTests {
 /// beats, nods or reaction.
 @Suite("Care keeps her 3D face and body calm")
 struct CareCalmTests {
-    func run(care: Bool, plan: SpeechPlan?, cues: [(MotionCue, Double)] = []) -> [(t: Double, frame: MotionFrame)] {
+    /// `careAt`: care arrives at this time (mid-reply); before it the turn is open.
+    func run(care: Bool, plan: SpeechPlan?, cues: [(MotionCue, Double)] = [], careAt: Double? = nil)
+        -> [(t: Double, frame: MotionFrame)] {
         var director = MotionDirector(seed: 11, start: 9)
         var out: [(Double, MotionFrame)] = []
         var spoke = false
@@ -371,7 +373,8 @@ struct CareCalmTests {
         for t in stride(from: 9.0, through: 14.0, by: 1.0 / 30) {
             if let plan, !spoke, t >= 9.5 { director.speak(plan, now: t); spoke = true }
             while let c = pending.first, t >= c.1 { director.cue(c.0, at: c.1); pending.removeFirst() }
-            out.append((t, director.frame(at: t, input: MotionInput(state: .idle, conditions: MotionConditions(care: care)))))
+            let now = careAt.map { t >= $0 } ?? care
+            out.append((t, director.frame(at: t, input: MotionInput(state: .idle, conditions: MotionConditions(care: now)))))
         }
         return out
     }
@@ -393,6 +396,30 @@ struct CareCalmTests {
         let none = run(care: true, plan: plan(face: nil, stresses: []))
         for ((t, a), (_, b)) in zip(beats, none) {
             for bone in [MotionBone.rightUpperArm, .rightLowerArm, .rightHand, .leftLowerArm] {
+                #expect(a.pose[bone] == b.pose[bone], "\(bone) at \(t)")
+            }
+        }
+    }
+
+    // The Fable re-check of hole 13: care arriving mid-reply left a tagged face at 0.59, 0.97 s to fade.
+    @Test(arguments: [MotionExpression.happy, .surprised])
+    func careArrivingMidReplyClearsATaggedFaceWithin150ms(face: MotionExpression) {
+        let frames = run(care: false, plan: plan(face: face, stresses: []), careAt: 11)
+        let before = frames.last { $0.t < 11 }!.frame[face]
+        #expect(before > 0.3, "the tag showed before care: \(before)")
+        for (t, f) in frames where t >= 11 + MotionDirector.careClear {
+            #expect(f[face] == 0, "\(face) \(f[face]) at \(t)")
+        }
+        #expect(MotionDirector.careClear <= 0.15)
+    }
+
+    @Test func careArrivingMidReplyStopsABeatOrNodInProgress() {
+        // A beat at 10.95 and a nod due at 11.2 (a low-pitch stretch at 10.5) are both under way or pending at 11.
+        let busy = run(care: false, plan: plan(face: nil, stresses: [10.95, 11.4]), cues: [(.lowPitchStretch, 10.5)],
+                       careAt: 11)
+        let still = run(care: false, plan: plan(face: nil, stresses: []), careAt: 11)
+        for ((t, a), (_, b)) in zip(busy, still) where t >= 11 {
+            for bone in [MotionBone.rightUpperArm, .rightLowerArm, .rightHand, .leftLowerArm, .neck, .head] {
                 #expect(a.pose[bone] == b.pose[bone], "\(bone) at \(t)")
             }
         }

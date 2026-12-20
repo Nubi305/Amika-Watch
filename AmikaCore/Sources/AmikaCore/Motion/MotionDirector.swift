@@ -15,6 +15,9 @@ public struct MotionDirector: Sendable, Equatable {
     public static let catchUp: TimeInterval = 30
     /// The person's low-pitch pause to her nod (Ward & Tsukahara 2000).
     public static let nodDelay: TimeInterval = 0.7
+    /// When care arrives mid-reply, a happy or surprised face eases to neutral over this (the Fable re-check of hole 13:
+    /// it took 0.97 s at the neutral blend).
+    public static let careClear: TimeInterval = 0.12
     /// The person's last word to her first visible reaction: well inside the spec's 250 ms.
     public static let reactionDelay: TimeInterval = 0.12
 
@@ -43,6 +46,9 @@ public struct MotionDirector: Sendable, Equatable {
     private var lastTone: MotionToneCue?
     /// The last frame was in a care turn: listening cues are not acted on (as AliveConditions.care: no cues).
     private var inCare = false
+    /// When care last arrived, and the happy and surprised weights showing then: they ease to 0 over careClear.
+    private var careAt: TimeInterval = 0
+    private var careFrom = [Double](repeating: 0, count: MotionExpression.allCases.count)
     private var shown = [Double](repeating: 0, count: MotionExpression.allCases.count)
     /// A blink the tone held shut-free: it stays at 0 to the end of its cycle, so no half-closed lid pops back.
     private var blinkMuted = false
@@ -102,6 +108,15 @@ public struct MotionDirector: Sendable, Equatable {
         last = max(last, t)
         let calm = input.conditions.reduceMotion
         let care = input.conditions.care
+        if care, !inCare {
+            // Care arrives (perhaps mid-reply): a cheerful face clears at once, a happy or surprised tone lets go, and
+            // no nod or reaction waits to play after it.
+            careAt = t
+            careFrom = shown
+            if emote.tone == .happy || emote.tone == .surprised { emote.set(.neutral, intensity: 1, at: t, shown: shown) }
+            nods.removeAll()
+            reactions.removeAll()
+        }
         inCare = care
         let talking = speech.speaking(at: t)
         let phase: MotionPhase = talking ? .talking : MotionPhase(input.state)
@@ -197,6 +212,15 @@ public struct MotionDirector: Sendable, Equatable {
             for e in EmoteLayer.owned where !MotionExpression.mouth.contains(e) {
                 expressions[e.rawValue] = toned[e.rawValue]
                 emotion[e.rawValue] = toned[e.rawValue]
+            }
+        }
+        // In care, happy and surprised fall from what showed when care arrived to 0 within careClear, whatever eases them.
+        if care {
+            let left = 1 - easeInOutCubic(min(1, max(0, (t - careAt) / Self.careClear)))
+            for e in [MotionExpression.happy, .surprised] {
+                let cap = careFrom[e.rawValue] * left
+                expressions[e.rawValue] = min(expressions[e.rawValue], cap)
+                emotion[e.rawValue] = min(emotion[e.rawValue], cap)
             }
         }
         // Blinks wait while an expression blends (AIRI pauses them while one is held; a held emotion here can last

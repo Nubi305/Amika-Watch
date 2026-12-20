@@ -517,3 +517,8 @@ MUST 3: pixiv's VRM1_Constraint_Twist_Sample.vrm and its tuning were removed (D-
 Compile 50588711173 on 01d334a7d (live-3d review-52 MUSTs 1-3, after the lead merge 475cb1232): success, core-mac and apple. Live3DUITests 2/2, recorded with -AmikaLive3DModel rig (the generated TestRig.vrm). LIVE3D-CLIP-FILES 240. LIVE3D-MOTION simulator: frames 240, talking 120, idle arms 169; arms from bind 58.9 deg, from A-pose 23.4 deg, drop 65.3 deg; chest pitch 4.67 deg; hips 4.3 cm; wrist talking 81.1 cm; max viseme 0.59; bars met. Same as Linux. Not merged: the lead's newer batch53 commits (4c259e679 and others), which this round did not ask for.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-live-3d-3430 Hole 13 re-check: care arriving mid-reply clears a tagged face in 0.12 s
+The Fable auditor re-checked 0988c827f: when care arrived mid-reply, a tagged happy or surprised face was still 0.59 at that moment and took 0.97 s to reach 0 (the neutral blend). The fix, in MotionDirector: on care arrival, take careAt and the shown weights; while in care, happy and surprised are capped at shown * (1 - easeInOutCubic((t - careAt) / careClear)), with careClear 0.12 s. A happy or surprised tone lets go (it is set to neutral), and pending nods and reactions are cleared. Beats and nods in progress already stopped on the first care frame. Tests: careArrivingMidReplyClearsATaggedFaceWithin150ms (happy and surprised) failed first with 50 issues (0.30 falling to 0.05 after 11.15 s), then passed; careArrivingMidReplyStopsABeatOrNodInProgress passed both before and after. Motion tests 135/135.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
