@@ -370,3 +370,46 @@ struct EverywhereWatchTests {
         #expect(gone.contains(SurfaceSnapshot.key) && gone.contains(SurfaceAlwaysOn.pushedAtKey))
     }
 }
+
+@Suite("everywhere step 5: her Home body is never frozen, and spends fewer frames when only her breath moves")
+struct AlivePaceTests {
+    let awake = AliveConditions()
+
+    @Test func stillSheDrawsAtTwentyMovingAtSixty() {
+        #expect(AlivePace.bodyInterval(state: .idle, speaking: false, conditions: awake, moving: false) == 1.0 / 20)
+        #expect(AlivePace.bodyInterval(state: .idle, speaking: false, conditions: awake, moving: true) == 1.0 / 60)
+        #expect(AlivePace.bodyInterval(state: .idle, speaking: true, conditions: awake, moving: false) == 1.0 / 60)
+        #expect(AlivePace.bodyInterval(state: .talking, speaking: false, conditions: awake, moving: false) == 1.0 / 60)
+        #expect(AlivePace.framesPerSecond(AlivePace.stillInterval) == 20)
+    }
+
+    @Test func awakeSheIsNeverFrozen() {
+        for state in PetState.allCases where state != .sleeping {
+            #expect(AlivePace.bodyInterval(state: state, speaking: false, conditions: awake, moving: false) != nil, "\(state)")
+        }
+    }
+
+    @Test func thePausesTheBodyHadStay() {
+        // Always On, asleep: no frames; Reduce Motion and Low Power: as before.
+        #expect(AlivePace.bodyInterval(state: .idle, speaking: false, conditions: AliveConditions(luminanceReduced: true), moving: true) == nil)
+        #expect(AlivePace.bodyInterval(state: .sleeping, speaking: false, conditions: awake, moving: false) == nil)
+        #expect(AlivePace.bodyInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true), moving: false)
+                == AliveDirector.bodyFrameInterval(state: .idle, speaking: false, conditions: AliveConditions(reduceMotion: true)))
+        #expect(AlivePace.bodyInterval(state: .idle, speaking: false, conditions: AliveConditions(lowPower: true), moving: false)
+                == AliveDirector.bodyFrameInterval(state: .idle, speaking: false, conditions: AliveConditions(lowPower: true)))
+    }
+
+    @Test func aGestureOrAnEmotionChangeCountsAsMoving() {
+        let start = 1_000_000.0
+        var director = AliveDirector(start: start)
+        // settled idle, a few seconds in: only breath, sway and blinks (or an idle fidget she chose)
+        let idle = director.frame(at: start + 3, state: .idle, speech: nil, conditions: awake)
+        #expect(AlivePace.moving(idle) == (idle.body.fidget != nil || idle.body.clip != nil || idle.fromState != nil))
+        // an emotion change cross-fades: moving
+        let changing = director.frame(at: start + 3.05, state: .happy, speech: nil, conditions: awake)
+        #expect(changing.fromState == nil || AlivePace.moving(changing))
+        var talking = idle
+        talking.state = .talking
+        #expect(AlivePace.moving(talking))
+    }
+}

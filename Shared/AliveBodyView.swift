@@ -47,6 +47,8 @@ struct AliveBodyView: View {
     var maxWidth: CGFloat = .infinity
 
     @State private var box = AliveDirectorBox()
+    /// everywhere step 5: 60 frames a second while a gesture, clip or change moves her, 20 while only her idle does.
+    @State private var moving = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
@@ -74,8 +76,8 @@ struct AliveBodyView: View {
 
     private var drawn: some View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on,
-                                                                           conditions: conditions))
+        let interval = AliveDebug.interval(AlivePace.bodyInterval(state: state, speaking: VoiceMouth.shared.on,
+                                                                  conditions: conditions, moving: moving))
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
@@ -108,6 +110,7 @@ struct AliveBodyView: View {
             }
         }
         .frame(width: height * CGFloat(framing.aspect), height: height)
+        .onAppear { [box] in box.onPaceChange = { moving = $0 } }
         .accessibilityElement()
         .accessibilityLabel(state.spokenLabel)
         .accessibilityAddTraits(.isImage)
@@ -351,6 +354,8 @@ enum BodyFrameProbe {
     #endif
     private static let lock = NSLock()
     nonisolated(unsafe) private static var times: [Double] = []
+    /// When each frame ended (uptime seconds), for the frames-a-second figure (everywhere step 5).
+    nonisolated(unsafe) private static var ends: [Double] = []
 
     static func start() -> UInt64 { enabled ? DispatchTime.now().uptimeNanoseconds : 0 }
 
@@ -361,14 +366,19 @@ enum BodyFrameProbe {
         defer { lock.unlock() }
         times.append(ms)
         if times.count > 600 { times.removeFirst(times.count - 600) }
+        let now = Double(DispatchTime.now().uptimeNanoseconds) / 1e9
+        ends.append(now)
+        ends.removeAll { now - $0 > 5 }
     }
 
     static var summary: String {
         lock.lock()
         let sorted = times.sorted()
+        let now = Double(DispatchTime.now().uptimeNanoseconds) / 1e9
+        let recent = ends.filter { now - $0 <= 5 }.count
         lock.unlock()
         guard !sorted.isEmpty else { return "frames 0" }
         func at(_ q: Double) -> Double { sorted[min(sorted.count - 1, Int(Double(sorted.count) * q))] }
-        return String(format: "frames %d p50 %.2f ms p95 %.2f ms", sorted.count, at(0.5), at(0.95))
+        return String(format: "frames %d p50 %.2f ms p95 %.2f ms fps %.1f", sorted.count, at(0.5), at(0.95), Double(recent) / 5)
     }
 }

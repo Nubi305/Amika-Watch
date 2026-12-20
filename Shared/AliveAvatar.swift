@@ -199,6 +199,10 @@ final class AliveDirectorBox {
     var director = AliveDirector(start: Date().timeIntervalSinceReferenceDate)
     /// Set by the Lab while it measures; every drawn frame is recorded.
     var onFrame: (@MainActor (TimeInterval) -> Void)?
+    /// everywhere step 5: whether the last frame moved more than her breath, sway and blinks (AlivePace.moving), and
+    /// who hears when that changes (the body view, which then picks its frame rate).
+    private(set) var moving = true
+    var onPaceChange: (@MainActor (Bool) -> Void)?
     /// The last AliveCue.nod this face has acted on (a new face does not nod for an old cue).
     private var nodSeen = AliveCue.nodSerial
     private var gestureSeen = AliveCue.gestureSerial
@@ -240,6 +244,12 @@ final class AliveDirectorBox {
         if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
         onFrame?(date.timeIntervalSinceReferenceDate)
+        let movingNow = AlivePace.moving(frame)
+        if movingNow != moving {
+            moving = movingNow
+            // Not during this view update: the next turn of the main actor changes the rate.
+            if let tell = onPaceChange { Task { @MainActor in tell(movingNow) } }
+        }
         return frame
     }
 }
