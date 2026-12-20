@@ -423,8 +423,7 @@ public struct SetupStatus: Sendable, Equatable {
         if !link.activated { return row("Looking for your Watch...", .waiting, nil) }  // nothing to say hello to yet
         if !link.paired { return row("No Apple Watch is paired with this iPhone.", .needsAction, .pairWatch) }
         if !link.appInstalled {
-            return row("Amika is not on your Watch yet. In the Watch app, find Amika under Available Apps and tap Install.",
-                       .needsAction, .installOnWatch)
+            return row(SetupWatchInstall.rowLine, .needsAction, .installOnWatch)
         }
         switch inputs.hello {
         case .answered:
@@ -462,6 +461,26 @@ public struct SetupStatus: Sendable, Equatable {
             return SetupRow(id: .expiry, line: "This install has expired.", state: .needsAction, action: .renewInstall)
         }
     }
+}
+
+// MARK: - Amika's Watch app: the exact way to install it
+
+/// Amika is not on the Watch yet (docs/briefs/first-run.md, step 4): the exact path, both ways, in one place. The row
+/// updates itself: PhoneSetup reads WCSession.isWatchAppInstalled every second, and the hello follows once it is.
+public enum SetupWatchInstall {
+    public static let line = "Amika is not on your Watch yet."
+    /// The two ways, one short paragraph each.
+    public static let ways = [
+        "On your Watch: open the App Store, then Purchased, and install Amika.",
+        "Or in the Watch app on your iPhone: My Watch \u{2192} Available Apps \u{2192} Amika \u{2192} Install.",
+    ]
+    /// The Setup card's row: the line and both ways.
+    public static var rowLine: String { ([line] + ways).joined(separator: " ") }
+    /// The button: the iPhone's Watch app. iOS documents no link to a page inside it, so it opens on My Watch; that
+    /// it opens at all is not measured on a device here (the scheme is itms-watchs://).
+    public static let openWatchApp = "Open the Watch app"
+    public static let appURL = "itms-watchs://"
+    public static let updates = "This updates by itself once Amika is on your Watch."
 }
 
 // MARK: - The Watch's one line

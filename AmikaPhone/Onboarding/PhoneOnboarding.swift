@@ -63,7 +63,12 @@ final class PhoneOnboarding {
         if OnboardingGate.resets(arguments: arguments) {
             defaults.removeObject(forKey: OnboardingGate.defaultsKey)
             defaults.removeObject(forKey: OnboardingGate.finishedKey)
+            defaults.removeObject(forKey: HerLookCard.dismissedKey)  // a fresh first run: Home's look card again
         }
+        #if DEBUG
+        // FirstRunUITests: Home's look card as on a fresh install, without the first run on screen.
+        if arguments.contains("-AmikaUITestFreshHerLookCard") { defaults.removeObject(forKey: HerLookCard.dismissedKey) }
+        #endif
         var saved = Self.load()
         endedLive = saved?.endsLive ?? false  // an old Demo install (before her mind's step) is live now (N3)
         // Finished is its own flag (a saved flow from an older version may not decode); an install that was paired
@@ -75,6 +80,7 @@ final class PhoneOnboarding {
         if finished, enabled { defaults.set(true, forKey: OnboardingGate.finishedKey) }
         guard OnboardingGate.shows(finished: finished, arguments: arguments, simulator: Self.isSimulator) else { return }
         saved?.resumed()  // the Bridge is tested again before [Continue]
+        if Self.packKept { saved?.lookIsKept() }  // her look came another way meanwhile: nothing to offer
         if let saved {
             flow = saved
             runChecks()
@@ -87,8 +93,9 @@ final class PhoneOnboarding {
     /// answered comes back at once with that answer.
     func begin() {
         guard let model else { return }
-        var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone)
+        var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone, offersLook: !Self.packKept)
         fresh.skipChecksScreen()
+        lookProblem = nil
         endedLive = false  // first run again (Show setup again, Delete All): it decides anew
         tryResults = [:]
         tryDigestItems = []
@@ -106,7 +113,8 @@ final class PhoneOnboarding {
         // A fresh saved flow: a relaunch before the user moves on starts first-run too, although the Bridge key is
         // still in the Keychain (OnboardingGate.countsAsFinished).
         if enabled, let model {
-            var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone)
+            // Delete All removed the pack too (ArtPackSync.deleteAll): her look's step is offered again.
+            var fresh = OnboardingFlow(known: [:], settings: model.settings, device: .phone, offersLook: true)
             fresh.skipChecksScreen()
             Self.save(fresh)
         }
@@ -188,6 +196,31 @@ final class PhoneOnboarding {
     /// install that never ran first run (no Bridge key: the UI tests' launches, a build from before first run).
     private(set) var endedLive = false
     var skippedSetup: Bool { !endedLive }
+
+    // MARK: - Her look (docs/briefs/first-run.md)
+
+    /// An art pack is kept on this iPhone (from a file or the Mac): her look's step has nothing to offer.
+    static var packKept: Bool { !ArtPackSync.shared.keptTargets.isEmpty }
+
+    /// The step's refusal: the importer's own sentence (ArtPackImport.sentence), or nil.
+    private(set) var lookProblem: String?
+
+    /// The step's import ended (HerLookViews.herLookPicker ran ArtPackSync.importPack, the Settings path): her new
+    /// look shows on the same screen, then Continue; or the importer's sentence and the offer again.
+    func lookImported(_ kept: Bool) {
+        guard flow?.step == .look else { return }
+        if kept {
+            lookProblem = nil
+            send(.lookAdded)
+        } else {
+            lookProblem = ArtPackSync.shared.lastProblem ?? ArtPackImport.sentence(.notAZip)
+        }
+    }
+
+    /// What her look's step shows now.
+    var lookStep: HerLookStep {
+        HerLookStep.of(choice: flow?.lookChoice, importing: ArtPackSync.shared.importing, problem: lookProblem)
+    }
 
     // MARK: - Her mind (docs/briefs/easy-setup.md)
 

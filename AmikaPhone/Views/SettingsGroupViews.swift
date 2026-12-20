@@ -51,7 +51,6 @@ struct SettingsGroupScreen: View {
                 // Her mind's download first, on its own screen (size, licence, Wi-Fi; ModelDownloadViews.swift): fourth,
                 // below Art, Brain and Lite, eight swipes never reached its row at the largest size (probe run 47538123209).
                 MindDownloadLinkSection()
-                AmikaArtSettingsSection()
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
@@ -64,6 +63,7 @@ struct SettingsGroupScreen: View {
                 KeepMemorySection(model: model)
                 DeleteAllSection(model: model)
             case .appearance:
+                HerLookSettingsSection()  // her look first: where people look for it (docs/briefs/first-run.md)
                 AppearanceSettingsSection()
             case .about:
                 AboutSettingsSection()
@@ -199,19 +199,6 @@ struct VoiceSettingsSection: View {
             Toggle("Voice during workouts", isOn: $model.settings.voiceDuringWorkout)
             Toggle("Amika voice with VoiceOver", isOn: $model.settings.voiceWithVoiceOver)
             Toggle("Haptics", isOn: $model.settings.haptics)
-        }
-    }
-}
-
-struct AmikaArtSettingsSection: View {
-    var body: some View {
-        Section {
-            ArtPackRow()
-            Live2DToggle()
-        } header: {
-            Text("Amika")
-        } footer: {
-            Text("Amika's art downloads from your Mac through the Bridge when it has one. The Live2D switch shows OpenAmika's own Live2D model on Home instead. Off: the drawn Amika.").foregroundStyle(.amikaText)
         }
     }
 }

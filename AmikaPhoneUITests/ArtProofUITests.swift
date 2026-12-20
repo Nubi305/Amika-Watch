@@ -77,7 +77,7 @@ final class ArtProofUITests: XCTestCase {
 
     /// Settings > Amika > "Amika's art" row (ArtPackRow).
     private func artRow(_ app: XCUIApplication, says text: String) -> Bool {
-        SettingsNav.open(.mind, in: app)
+        SettingsNav.open(.appearance, in: app)  // her look's section, first in Appearance (first-run brief)
         let row = labelled(app, text)
         for _ in 0..<12 where !row.exists { app.swipeUp() }
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -99,7 +99,7 @@ final class ArtProofUITests: XCTestCase {
         let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-no-pack", test: self)
         XCTAssertLessThan(seen.head, 0.01, "the pack's art is on Home though the Bridge serves none: \(seen)")
         XCTAssertNil(seen.eyeState, "a pack eye state is on Home though the Bridge serves none: \(seen)")
-        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one")
+        XCTAssertTrue(artRow(app, says: "Stand-in look"), "Settings does not say the face is the drawn one")
     }
 
     // MARK: - the pack
@@ -306,7 +306,7 @@ final class ArtProofUITests: XCTestCase {
         let seen = try ArtProofCheck.look(app: app, face: home, name: "art-proof-phone-home-after-delete", test: self)
         XCTAssertLessThan(seen.head, 0.01, "the pack's art is still on Home after Delete All: \(seen)")
         XCTAssertNil(seen.eyeState, "a pack eye state is still on Home after Delete All: \(seen)")
-        XCTAssertTrue(artRow(app, says: "Drawn face"), "Settings does not say the face is the drawn one after Delete All")
+        XCTAssertTrue(artRow(app, says: "Stand-in look"), "Settings does not say the face is the drawn one after Delete All")
     }
 }
 

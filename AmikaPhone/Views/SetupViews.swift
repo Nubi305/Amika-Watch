@@ -22,7 +22,7 @@ extension PhoneSetup {
             refreshFreeSpace()
         case .pairWatch, .installOnWatch:
             // The iPhone's Watch app (pairing, and Available Apps for installing Amika on the Watch).
-            if let url = URL(string: "itms-watchs://") { UIApplication.shared.open(url) }
+            if let url = URL(string: SetupWatchInstall.appURL) { UIApplication.shared.open(url) }
         case .helloAgain:
             sayHello(again: true)
         case .addMac:

@@ -158,9 +158,11 @@ final class ArtPackSync {
     }
 
     /// Import Her Art: the zip at `url` (from the file importer) becomes the kept pack, or nothing changes and
-    /// `lastProblem` says why. Read and unpacked off the main thread.
-    func importPack(from url: URL) async {
-        guard !syncing, let store = ArtPackFiles.store else { return }
+    /// `lastProblem` says why. Read and unpacked off the main thread. True when the pack from this file is kept now.
+    /// The one import every way in uses (Settings, the setup step, Home's card: HerLookViews.swift).
+    @discardableResult
+    func importPack(from url: URL) async -> Bool {
+        guard !syncing, let store = ArtPackFiles.store else { return false }
         syncing = true
         importing = true
         let started = generation
@@ -177,7 +179,7 @@ final class ArtPackSync {
         // Delete All while it unpacked: what it kept goes too.
         guard generation == started else {
             ArtPackFiles.deleteAll()
-            return
+            return false
         }
         switch result {
         case .success:
@@ -186,11 +188,13 @@ final class ArtPackSync {
             waitForNextConnection = false
             changed()
             sendWatchIfNeeded()
+            return true
         case .failure(let problem as ArtPackImport.Problem):
             lastProblem = ArtPackImport.sentence(problem)
         case .failure:
             lastProblem = "Couldn't import that file. She keeps the art she had."
         }
+        return false
     }
 
     /// From the Watch.
@@ -348,10 +352,7 @@ struct ArtPackRow: View {
         Button("Import Her Art") { picking = true }
             .disabled(sync.syncing)
             .accessibilityIdentifier("artPackImport")
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.zip]) { result in
-                guard case .success(let url) = result else { return }
-                Task { await sync.importPack(from: url) }
-            }
+            .herLookPicker(isPresented: $picking)  // the one picker and import (HerLookViews.swift)
         if sync.onDisk || !sync.keptTargets.isEmpty {
             Button("Remove Downloaded Art", role: .destructive) { confirm = true }
                 .accessibilityIdentifier("artPackRemove")
@@ -359,8 +360,8 @@ struct ArtPackRow: View {
                                     titleVisibility: .visible) {
                     Button("Remove Downloaded Art", role: .destructive) { sync.deleteAll() }
                 } message: {
-                    Text(sync.keptFromFile ? "She shows the drawn face until you import her art again."
-                                           : "She shows the drawn face until the art downloads again from your Mac.")
+                    Text(sync.keptFromFile ? "She shows the stand-in look until you import her art again."
+                                           : "She shows the stand-in look until the art downloads again from your Mac.")
                 }
         }
     }
@@ -369,6 +370,6 @@ struct ArtPackRow: View {
         if sync.importing { return "Importing..." }
         if sync.syncing { return "Downloading..." }
         if !sync.keptTargets.isEmpty { return sync.keptFromFile ? "From a file" : "From your Mac" }
-        return sync.onDisk ? "Drawn face (download unfinished)" : "Drawn face"
+        return sync.onDisk ? "Stand-in look (download unfinished)" : "Stand-in look"
     }
 }

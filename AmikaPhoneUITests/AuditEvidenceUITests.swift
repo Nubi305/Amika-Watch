@@ -371,7 +371,7 @@ final class AuditEvidenceUITests: XCTestCase {
         app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", "fakehost",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        for id in ["onboardingNext", "onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
+        for id in ["onboardingNext", "onboardingLookLater", "onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
                    "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext",
                    "onboardingNext",  // the helpline country (easy setup)
                    "onboardingFinish"] {

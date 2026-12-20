@@ -632,7 +632,7 @@ final class EasySetupUITests: XCTestCase {
 
     /// Every line the Watch row can say, from AmikaCore SetupStatus (the app's one source of truth).
     private static let watchLines: Set<String> = {
-        var lines = Set<String>()
+        var lines: Set<String> = [SetupWatchInstall.line]  // the Watch step's headline when the app is missing
         let hellos: [SetupHello.State] = [.idle, .waiting(id: "a", since: Date()), .answered(at: Date()), .timedOut, .appMissing]
         for bits in 0..<32 {
             let link = WatchLink(supported: bits & 1 != 0, activated: bits & 2 != 0, paired: bits & 4 != 0,
@@ -652,6 +652,8 @@ final class EasySetupUITests: XCTestCase {
 
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         waitForTitle(app, "Before we start")
         tap(app, "onboardingAgree")
 
@@ -750,6 +752,8 @@ final class EasySetupUITests: XCTestCase {
         let app = launch([])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         tap(app, "onboardingMindLater")
@@ -773,6 +777,8 @@ final class EasySetupUITests: XCTestCase {
         waitForTitle(app, "Meet Amika on your wrist")
         assertNoMacWords(app, "welcome")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         waitForTitle(app, "Before we start")
         assertNoMacWords(app, "disclaimer")
         tap(app, "onboardingAgree")
@@ -849,6 +855,8 @@ final class EasySetupUITests: XCTestCase {
         let app = launch(["-AmikaUITestLowSpace"])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         XCTAssertTrue(element(app, "onboardingMindSpace").waitForExistence(timeout: 10), "the space line")
@@ -864,6 +872,8 @@ final class EasySetupUITests: XCTestCase {
         let app = launch(["-AmikaUITestLowMemory"])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         XCTAssertTrue(element(app, "onboardingMindMemory").waitForExistence(timeout: 10), "the memory line")
@@ -881,6 +891,8 @@ final class EasySetupUITests: XCTestCase {
         let app = launch([])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         XCTAssertTrue(element(app, "onboardingMindMemory").waitForExistence(timeout: 10), "the memory line")
@@ -896,6 +908,8 @@ final class EasySetupUITests: XCTestCase {
         let app = launch(["-UIPreferredContentSizeCategoryName", Self.largest])
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         tap(app, "onboardingMindLater")
@@ -979,6 +993,8 @@ final class EasySetupUITests: XCTestCase {
 
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
         try check("mind")

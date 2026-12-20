@@ -96,6 +96,8 @@ final class OnboardingUITests: XCTestCase {
     private func passWelcome(_ app: XCUIApplication) {
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Her look")  // first-run brief: no pack kept, so her look's step
+        tap(app, "onboardingLookLater")
         waitForTitle(app, "Before we start")
         tap(app, "onboardingAgree")
         passMind(app)
@@ -122,6 +124,13 @@ final class OnboardingUITests: XCTestCase {
         try check("welcome")
         tap(app, "onboardingHearHer")
         tap(app, "onboardingNext")
+
+        // First-run brief: no pack kept, so her look's step, with the stand-in and both ways on.
+        waitForTitle(app, "Her look")
+        XCTAssertTrue(labelled(app, "This is the stand-in look").exists, "it says the look shown is the stand-in")
+        XCTAssertTrue(app.buttons["onboardingLookAdd"].exists && app.buttons["onboardingLookLater"].exists)
+        try check("look")
+        tap(app, "onboardingLookLater")
 
         waitForTitle(app, "Before we start")
         XCTAssertTrue(labelled(app, "Amika is an AI companion, not a medical professional.").exists)

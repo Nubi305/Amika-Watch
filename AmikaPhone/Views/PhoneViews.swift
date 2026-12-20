@@ -125,6 +125,7 @@ struct HomeView: View {
         let colors = palette.colors
         VStack(alignment: .leading, spacing: AmikaSpacing.l) {
             SetupHomeCard(model: model)  // easy setup: her mind, the Watch, the Mac (SetupViews.swift)
+            HerLookHomeCard()  // while the stand-in shows: Add her look (HerLookViews.swift, first-run brief)
             MorningHomeCard(model: model)  // speaks-first: the morning with no Mac (HeartRelay.swift)
             if !PhoneSetup.shared.showsOnHome { MindProgressLine() }  // her mind's download until it is ready
             // No Mac paired: there is nothing to fetch, so no "Bridge offline" here (review E1: the iPhone-only path

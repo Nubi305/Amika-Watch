@@ -164,6 +164,7 @@ public enum OnboardingText {
     public static func title(_ step: OnboardingStep) -> String {
         switch step {
         case .checks, .welcome: OnboardingFlow.welcomeTitle
+        case .look: HerLookText.title
         case .disclaimer: disclaimerTitle
         case .permission(let permission): permission.title
         case .mind: mindTitle
@@ -201,7 +202,7 @@ extension OnboardingFlow {
             .map(OnboardingStep.permission) + (mailHere && !withMac ? [.permission(.mail)] : [])
         let mac: [OnboardingStep] = withMac ? [.bridgeSetup] + (mailHere ? [.permission(.mail)] : []) : []
         let screens: [OnboardingStep] = reason == .firstRun
-            ? [.welcome, .disclaimer, .mind] + permissions + [.watch, .mac] + mac + [.demo, .crisisCountry, .defaults] : [.bridgeSetup]
+            ? [.welcome] + (lookOffered == true ? [.look] : []) + [.disclaimer, .mind] + permissions + [.watch, .mac] + mac + [.demo, .crisisCountry, .defaults] : [.bridgeSetup]
         guard let index = screens.firstIndex(of: step) else { return nil }
         return (index + 1, screens.count)
     }
