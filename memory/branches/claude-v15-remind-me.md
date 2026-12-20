@@ -340,3 +340,13 @@ After merging the lead, `swift build --build-tests` in AmikaCore/ failed with `u
 In HerNotesTests, the promise 'I'll check in tonight.' said at 8 pm returns nil from `HerNotes.fromPromise`, because 7 pm has passed. Write test fixtures with a future named time, such as 'I'll check in tomorrow evening.'
 
 <!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6278 tool","9c526a77:L6283 agent","9c526a77:L6284 agent"],"by":["claude-code"]} -->
+
+## F-tests-3705 Changing the late-flag undo line in PhoneHands.swift breaks a source-text pin test
+theIPhoneWaitsBoundedAndLeavesNothingBehind (AmikaCore/Tests/AmikaCoreTests/CrisisLateWaitTests.swift:141:9) pins the old text `histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty))` in PhoneHands.swift, so the gate failed after the undo line changed. Fixed by pinning `let undid = !undo.isEmpty || datesGone || habitsGone || notesGone` and `LateFlag.line(undone: undid)` in the same test.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6390 tool","9c526a77:L6392 agent","9c526a77:L6398 agent"],"by":["claude-code"]} -->
+
+## F-tests-3706 Swift gate passes with one expected known issue
+The AmikaCore Swift test run reports Test run with 4363 tests in 772 suites passed with 1 known issue (unverified). The known issue is aCasualAskWithNoSubjectIsAKnownGap (SpeaksFirstCheckInSpaceTests.swift:45), recorded with a known-issue marker, so it does not fail the gate.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6387 tool","9c526a77:L6390 tool","9c526a77:L6440 tool"],"by":["claude-code"]} -->
