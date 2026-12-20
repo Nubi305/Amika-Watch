@@ -48,6 +48,21 @@ her real look is one tap away.
    - the cellular offer appears only on cellular.
    Accessibility audit clean at all sizes, light and dark (the app's audits).
 
+6. **She answers from the first minute** (added by the lead after build 26: "she isn't really working"). Until her
+   mind has downloaded, Lite (Apple's on-device model, docs/LITE.md) answers typed and spoken turns on the iPhone
+   alone. A Mac never paired counts as away before the turn (AmikaCore `PhoneOnlyTurn.macAway`); before, Auto with
+   fewer than three Mac turns measured picked the Mac, the turn failed there first, and with Apple Intelligence off it
+   ended on "I can't answer just now". With Apple Intelligence off or its model not ready she says so in one line with
+   the exact path, Settings → Apple Intelligence & Siri (`LiteAvailability.firstMinuteLine`). The crisis screen still
+   runs first: the turn's verdict before the hands and before any line, and every line through CrisisBackstop
+   (onPhone). Every combination is tested with fakes (FirstMinuteTests).
+7. **"Is she working?"** One screen in Settings (under Setup), also linked from setup's last step. One line each, green
+   (OK) or amber (Check) with the fix in plain words and, where the app can do it, one button: her mind, Apple
+   Intelligence, her voice files, the crisis screen, microphone and speech, notifications, the Watch app, the Mac
+   (optional), her look, the build. The top line names what to check, so one screenshot says what is wrong. Nothing
+   private: states, percentages, the version and the build only (AmikaCore `WorkingCheck`; the app's
+   WorkingViews.swift). UI tests with made-up states: `-AmikaUITestWorking green | amber | firstMinute`.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

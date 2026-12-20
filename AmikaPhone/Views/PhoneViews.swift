@@ -516,6 +516,9 @@ struct PhoneSettingsView: View {
                     // Easy setup: her mind, the Watch, the Mac, the install's expiry (SetupViews.swift).
                     NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
                         .accessibilityIdentifier("settingsSetup")
+                    // "Is she working?" (docs/briefs/first-run.md step 7): every part green or amber, with the fix.
+                    NavigationLink { WorkingScreen() } label: { Text(WorkingCheck.title) }
+                        .accessibilityIdentifier("settingsWorking")
                     ForEach(SettingsGroup.allCases) { group in
                         NavigationLink(value: group) { Text(group.title(macPaired: !model.apiKey.isEmpty)) }
                             .accessibilityIdentifier(group.identifier)

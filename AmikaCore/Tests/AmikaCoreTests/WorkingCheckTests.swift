@@ -1,0 +1,234 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// docs/briefs/first-run.md step 7: "Is she working?". Every state of every line, made up (R-024: no real date or
+// hour; no device read): green means nothing to do and no fix; amber always says what to do in plain words. Nothing
+// private is an input, so nothing private can be shown.
+
+enum WorkingFixture {
+    static let watchOK = WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: true)
+    static let green = WorkingInputs.uiTest("green")!
+
+    static let minds: [MindDownloadState] = [
+        .notOffered, .ask(bytes: 2_100_000_000, licence: "made-up licence"), .waitingForWiFi(done: 0, total: 2_100_000_000),
+        .downloading(done: 1_050_000_000, total: 2_100_000_000, bytesPerSecond: 5_000_000, secondsLeft: 210, stalled: false),
+        .downloading(done: 1_050_000_000, total: 2_100_000_000, bytesPerSecond: nil, secondsLeft: nil, stalled: true),
+        .paused(done: 10, total: 100, why: .lowDataMode), .paused(done: 10, total: 100, why: .lowPowerMode),
+        .paused(done: 10, total: 100, why: .stopped), .offline(done: 10, total: 100),
+        .noSpace(needed: 2_100_000_000, shortBy: 400_000_000), .failed(.checksum), .failed(.network), .ready,
+    ]
+    static let lites: [LiteAvailability] = FirstMinute.allLite
+    static let crises: [CrisisScreen.Status] = [.notLoaded, .on, .missing, .bad, .error]
+    static let watches: [WatchLink] = [
+        WatchLink(supported: false, activated: false, paired: false, appInstalled: false, reachable: false),
+        WatchLink(supported: true, activated: false, paired: false, appInstalled: false, reachable: false),
+        WatchLink(supported: true, activated: true, paired: false, appInstalled: false, reachable: false),
+        WatchLink(supported: true, activated: true, paired: true, appInstalled: false, reachable: false),
+        WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: false),
+        watchOK,
+    ]
+    static let macs: [SetupMac] = [.notPaired, .paired(reachable: nil), .paired(reachable: true), .paired(reachable: false)]
+
+    /// Every line of every state above, one input changed at a time from all green.
+    static var everyLine: [WorkingLine] {
+        var out: [WorkingLine] = []
+        func add(_ change: (inout WorkingInputs) -> Void) {
+            var i = green
+            change(&i)
+            out += WorkingCheck.lines(i)
+        }
+        for m in minds { add { $0.mind = m } }
+        for l in lites { add { $0.lite = l } }
+        for v in WorkingVoice.all { add { $0.voice = v } }
+        for c in crises { add { $0.crisis = c } }
+        for mic in WorkingPermission.allCases { for sp in WorkingPermission.allCases { add { ($0.microphone, $0.speech) = (mic, sp) } } }
+        for n in WorkingPermission.allCases { add { $0.notifications = n } }
+        for w in watches { add { $0.watch = w } }
+        for mac in macs { add { $0.mac = mac } }
+        for kept in [false, true] { add { $0.packKept = kept } }
+        return out
+    }
+}
+
+@Suite("Is she working?: the lines")
+struct WorkingCheckTests {
+    @Test func oneLineForEachPartInOrder() {
+        let lines = WorkingCheck.lines(WorkingFixture.green)
+        #expect(lines.map(\.item) == WorkingItem.allCases)
+        #expect(WorkingItem.allCases.count == 10)
+        #expect(lines.allSatisfy { $0.tone == .green })
+        #expect(WorkingCheck.summary(lines) == "Everything is working.")
+    }
+
+    @Test func greenHasNoFixAmberAlwaysHasOne() {
+        for line in WorkingFixture.everyLine {
+            if line.tone == .green {
+                #expect(line.fix == nil && line.action == nil, "\(line.item): \(line.state)")
+            } else {
+                let fix = line.fix ?? ""
+                #expect(fix.count > 12, "\(line.item): \(line.state) has no fix in plain words")
+                #expect(fix.hasSuffix("."), "\(line.item): a sentence")
+            }
+            #expect(!line.state.isEmpty && !line.state.contains("\n"))
+        }
+    }
+
+    @Test func theMind() {
+        func l(_ m: MindDownloadState) -> WorkingLine { WorkingCheck.line(.mind, WorkingInputs.with(mind: m)) }
+        #expect(l(.ready).tone == .green)
+        #expect(l(.downloading(done: 1, total: 4, bytesPerSecond: nil, secondsLeft: nil, stalled: false)).state == "Downloading: 25%")
+        let wifi = l(.waitingForWiFi(done: 1, total: 2))
+        #expect(wifi.state == "Waiting for Wi-Fi (50%)" && wifi.tone == .amber)
+        #expect(wifi.fix?.contains("Use cellular") == true && wifi.fix?.contains("In Amika: Settings \u{2192} Her Mind") == true)
+        #expect(l(.paused(done: 1, total: 2, why: .lowDataMode)).fix?.contains("Low Data Mode") == true)
+        #expect(l(.noSpace(needed: 2_000_000_000, shortBy: 500_000_000)).fix?.contains("Check again") == true)
+        #expect(l(.failed(.checksum)).fix?.contains("Try again") == true)
+        for m in WorkingFixture.minds where m != .ready { #expect(l(m).tone == .amber, "\(m)") }
+    }
+
+    @Test func appleIntelligence() {
+        let path = PhoneOnlyTurn.settingsPath
+        #expect(WorkingCheck.lite(.available, mindReady: false) == WorkingLine(.lite, .green, "On, model ready"))
+        let off = WorkingCheck.lite(.appleIntelligenceNotEnabled, mindReady: false)
+        #expect(off.state == "Off" && off.fix == "Turn it on in \(path).")
+        let notReady = WorkingCheck.lite(.modelNotReady, mindReady: false)
+        #expect(notReady.state == "On, model not ready yet" && notReady.fix?.contains(path) == true)
+        #expect(WorkingCheck.lite(.appleIntelligenceNotEnabled, mindReady: true).fix?.hasSuffix("Not needed while her mind is downloaded.") == true)
+        for l in FirstMinute.allLite where l != .deviceNotEligible && l != .available {
+            #expect(WorkingCheck.lite(l, mindReady: false).fix?.contains(path) == true, "\(l)")
+        }
+    }
+
+    @Test func permissions() {
+        let both = WorkingCheck.listening(microphone: .granted, speech: .granted)
+        #expect(both.tone == .green && both.state == "Allowed")
+        let mic = WorkingCheck.listening(microphone: .denied, speech: .granted)
+        #expect(mic.state == "Microphone off" && mic.action == .openSettings)
+        #expect(mic.fix == "Turn on Microphone in Settings \u{2192} Apps \u{2192} Amika. Typing still works.")
+        #expect(WorkingCheck.listening(microphone: .denied, speech: .denied).state == "Microphone and Speech Recognition off")
+        #expect(WorkingCheck.listening(microphone: .granted, speech: .notAsked).action == .askListening)
+        #expect(WorkingCheck.listening(microphone: .denied, speech: .notAsked).action == .openSettings, "off wins over not asked")
+        #expect(WorkingCheck.notifications(.limited).tone == .green)
+        #expect(WorkingCheck.notifications(.denied).action == .openSettings)
+        #expect(WorkingCheck.notifications(.notAsked).action == .askNotifications)
+    }
+
+    @Test func theWatchAndTheMac() {
+        let lines = WorkingFixture.watches.map(WorkingCheck.watch)
+        #expect(lines.map(\.tone) == [.amber, .amber, .amber, .amber, .green, .green])
+        #expect(lines[3].fix?.contains("Available Apps") == true, "the exact install path (step 4)")
+        #expect(lines[5].state == "Installed and reachable now")
+        #expect(WorkingItem.mac.title == "Mac (optional)")
+        #expect(WorkingCheck.mac(.notPaired).tone == .green, "optional: never amber for not having one")
+        #expect(WorkingCheck.mac(.paired(reachable: false)).tone == .amber)
+        #expect(WorkingCheck.mac(.paired(reachable: false)).fix?.hasPrefix("Optional") == true)
+    }
+
+    @Test func voiceCrisisLookAndBuild() {
+        #expect(WorkingCheck.voice(.inApp).tone == .green && WorkingCheck.voice(.ready).tone == .green)
+        for v in WorkingVoice.all where v != .inApp && v != .ready { #expect(WorkingCheck.voice(v).tone == .amber) }
+        #expect(WorkingCheck.crisis(.on).tone == .green)
+        for c in WorkingFixture.crises where c != .on {
+            #expect(WorkingCheck.crisis(c).fix?.contains("phrase check") == true, "never silent: the phrases still run")
+        }
+        #expect(WorkingCheck.look(packKept: false).fix?.contains(HerLookText.add) == true)
+        #expect(WorkingCheck.look(packKept: true).tone == .green)
+        #expect(WorkingCheck.line(.build, WorkingFixture.green).state == "Version 1.5 (build 99)")
+    }
+
+    @Test func theSummaryNamesWhatToCheck() {
+        let amber = WorkingCheck.lines(WorkingInputs.uiTest("amber")!)
+        let count = amber.filter { $0.tone == .amber }.count
+        #expect(count == 9, "every line but the build")
+        let summary = WorkingCheck.summary(amber)
+        #expect(summary.hasPrefix("9 things to check: Her mind, Apple Intelligence"))
+        var one = WorkingFixture.green
+        one.packKept = false
+        #expect(WorkingCheck.summary(WorkingCheck.lines(one)) == "1 thing to check: Her look.")
+    }
+
+    @Test func whetherSheAnswers() {
+        var i = WorkingFixture.green
+        #expect(WorkingCheck.answerLine(i).contains("her own mind"))
+        i.mind = .ask(bytes: 1, licence: "x")
+        #expect(WorkingCheck.answerLine(i).contains("Apple Intelligence until"))
+        i.lite = .appleIntelligenceNotEnabled
+        #expect(WorkingCheck.answerLine(i).hasPrefix("She can't answer yet"))
+        i.mac = .paired(reachable: nil)
+        #expect(WorkingCheck.answerLine(i).contains("your Mac"))
+    }
+
+    @Test func theUITestStates() {
+        #expect(WorkingInputs.uiTest("green") != nil && WorkingInputs.uiTest("amber") != nil && WorkingInputs.uiTest("firstMinute") != nil)
+        #expect(WorkingInputs.uiTest("anything else") == nil)
+        let first = WorkingCheck.lines(WorkingInputs.uiTest("firstMinute")!)
+        #expect(first.first?.state == "Downloading: 30%")
+        #expect(first.first { $0.item == .lite }?.tone == .green)
+    }
+}
+
+@Suite("Is she working?: nothing private")
+struct WorkingPrivacyTests {
+    /// The only text inputs are the version and the build: no name, no message, no address, no key can reach a line.
+    @Test func theOnlyTextInputsAreTheVersionAndBuild() {
+        let strings = Mirror(reflecting: WorkingFixture.green).children.filter { $0.value is String }.compactMap(\.label)
+        #expect(Set(strings) == ["version", "build"])
+    }
+
+    /// The made-up licence text of `.ask` never shows, and no line carries an address or an @.
+    @Test func noLineCarriesAddressesOrIdentifiers() {
+        for line in WorkingFixture.everyLine {
+            let all = [line.state, line.fix ?? ""].joined(separator: " ")
+            #expect(!all.contains("made-up licence"))
+            #expect(!all.contains("@") && !all.contains("http") && !all.contains("://"), "\(all)")
+        }
+    }
+
+    /// The app's screen reads only these states (WorkingViews.swift): never the user's name, the Bridge's address or
+    /// key, or a chat line.
+    @Test func theScreenReadsNothingPrivate() {
+        let text = EasySetupSourceTests.source("AmikaPhone/Views/WorkingViews.swift")
+        #expect(!text.isEmpty)
+        for word in ["userName", "apiKey", "bridgeURL", "chat.", "persona", "deviceName", "identifierForVendor", "UIDevice.current.name"] {
+            #expect(!text.contains(word), "\(word)")
+        }
+        #expect(text.contains("WorkingCheck.lines("))
+    }
+}
+
+@Suite("Is she working?: where it opens (source)")
+struct WorkingWiringTests {
+    @Test func settingsHasItUnderSetup() throws {
+        let text = EasySetupSourceTests.source("AmikaPhone/Views/PhoneViews.swift")
+        let setup = try #require(text.range(of: ".accessibilityIdentifier(\"settingsSetup\")"))
+        let working = try #require(text.range(of: "NavigationLink { WorkingScreen() } label: { Text(WorkingCheck.title) }"))
+        let groups = try #require(text.range(of: "ForEach(SettingsGroup.allCases)"))
+        #expect(setup.lowerBound < working.lowerBound && working.lowerBound < groups.lowerBound)
+        #expect(text.contains(".accessibilityIdentifier(\"settingsWorking\")"))
+    }
+
+    @Test func setupsLastStepLinksToIt() {
+        let text = EasySetupSourceTests.source("AmikaPhone/Onboarding/OnboardingViews.swift")
+        #expect(text.contains("CardSecondaryButton(title: WorkingCheck.setupLink"))
+        #expect(text.contains(".accessibilityIdentifier(\"onboardingWorking\")"))
+        #expect(text.contains("WorkingScreen()"))
+    }
+
+    /// The made-up states are read only in a Debug build (the .ipa is Release).
+    @Test func theFakesAreDebugOnly() throws {
+        let text = EasySetupSourceTests.source("AmikaPhone/Views/WorkingViews.swift")
+        let debug = try #require(text.range(of: "#if DEBUG"))
+        let fake = try #require(text.range(of: "WorkingInputs.uiTest("))
+        let end = try #require(text.range(of: "#endif"))
+        #expect(debug.lowerBound < fake.lowerBound && fake.lowerBound < end.lowerBound)
+    }
+}
+
+extension WorkingInputs {
+    static func with(mind: MindDownloadState) -> WorkingInputs {
+        var i = WorkingFixture.green
+        i.mind = mind
+        return i
+    }
+}

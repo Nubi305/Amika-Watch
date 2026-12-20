@@ -661,6 +661,7 @@ private struct CrisisCountryStep: View {
 
 private struct DefaultsStep: View {
     @Bindable var onboarding: PhoneOnboarding
+    @State private var checking = false
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
@@ -682,6 +683,19 @@ private struct DefaultsStep: View {
         WatchFaceCard()
         AmikaButton(OnboardingText.finish) { onboarding.send(.next) }
             .accessibilityIdentifier("onboardingFinish")
+        // "Is she working?" (first-run step 7): the same screen as Settings', in a sheet; Finish stays the way on.
+        CardSecondaryButton(title: WorkingCheck.setupLink, systemImage: "checklist", fullWidth: true) { checking = true }
+            .accessibilityIdentifier("onboardingWorking")
+            .sheet(isPresented: $checking) {
+                NavigationStack {
+                    WorkingScreen()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { checking = false }.accessibilityIdentifier("workingDone")
+                            }
+                        }
+                }
+            }
     }
 }
 
