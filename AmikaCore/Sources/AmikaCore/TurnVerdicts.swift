@@ -122,6 +122,18 @@ public final class TurnVerdicts {
         return care
     }
 
+    /// crisis-late (the lead's ruling on a flagged intent): the verdict an intent's pre-check already made on these
+    /// words, carried into the turn they become: its own screen gives it at once (no second reading), and a card once
+    /// given is never taken back. Only a card is carried.
+    public func carry(_ id: String, _ text: String, _ care: CareNotice) {
+        guard care.showsCard else { return }
+        if let i = made.firstIndex(where: { $0.id == id }) {
+            made[i].words[text] = .some(TurnVerdicts.stronger(made[i].words[text] ?? nil, care))
+        } else {
+            made = Array((made + [(id: id, words: [text: care])]).suffix(keep))
+        }
+    }
+
     /// How long a reply made on the iPhone (Lite, an error line) waits for the screen (fable-review-app round 3): the
     /// same 2 s the hands wait for the Bridge's screen.
     public static let replyWait: TimeInterval = 2

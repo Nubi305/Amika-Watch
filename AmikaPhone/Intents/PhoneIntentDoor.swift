@@ -22,7 +22,10 @@ enum PhoneIntentDoor {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
         return await IntentDoor.run(kind, words: words, list: list, door: { await model.intentTurn($0) },
                                     card: { CrisisCard.forReply($0, settings: model.settings) },
-                                    screen: { await model.intentScreen($0) })  // crisis-late: uncut, before any ask back
+                                    screen: { await model.intentScreen($0) },  // crisis-late: uncut, before any ask back
+                                    flaggedDoor: { said, care in  // the lead: a flagged turn from the start, not waited for
+                                        Task { _ = await model.intentTurn(said, carried: care) }
+                                    })
     }
 
     /// Where the app shows the answer (AppNavigator: the tab, or the crisis card), then, only when the answer asks for
@@ -97,11 +100,13 @@ extension PhoneModel {
     /// line (this turn's own, by ChatLine.turnId) and its kind come after. IntentDoor waits for her line only on `clear`.
     /// nil when the door took no turn (it returned nil before any screen, as for a caller past its time): the intent
     /// says so once and never retries. The intent's cancellation reaches the turn's task.
-    func intentTurn(_ text: String) async -> IntentTurnStart? {
+    /// `carried` (crisis-late, the lead's ruling): the intent's own pre-check flagged these words: the turn is flagged
+    /// from the start with that verdict (TurnDoor.Reports.beforeQueue, TurnVerdicts.carry).
+    func intentTurn(_ text: String, carried: CareNotice? = nil) async -> IntentTurnStart? {
         guard let words = ChatQueue.clean(text) else { return nil }
         let box = IntentTurnBox()
         let task = Task { @MainActor [weak self] in
-            let done = await self?.turn(text: words, pcm: nil, source: .intent, onScreened: { box.screened($0) })
+            let done = await self?.turn(text: words, pcm: nil, source: .intent, carried: carried, onScreened: { box.screened($0) })
             box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
                                                    kept: $0.kind == .kept) })
         }

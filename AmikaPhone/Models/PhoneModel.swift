@@ -1729,15 +1729,18 @@ extension PhoneModel {
     /// begun, the turn runs to its end on its own task, whatever its caller does.
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
-    func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
+    func turn(text: String?, pcm: Data?, source: TurnDoor.Source, carried: CareNotice? = nil,
               onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
         let id = UUID().uuidString
         connectivity.began(id)  // 39-1: fenced from its entry: a Delete All while it waits its place drops it
+        // crisis-late (the lead's ruling): an intent's pre-check flagged these words: the turn's own screen gives that
+        // verdict, so its hands book nothing, her reply is the crisis reply with the card, and her care episode starts
+        if let carried, let text { verdicts.carry(id, text, carried) }
         // 38-1: crisis words are read before the queue, whatever the source: a flag gives the card now (the caller's
         // first tell; an intent says the fixed crisis reply), though a turn ahead keeps this one waiting past
         // queueWait or its caller cancels. An ordinary line is told by its turn's own screen once it runs.
-        if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {
+        if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard, carried: carried) {
             onScreened(told.result)
             self.onScreened?(id, told.source, told.result)
         }

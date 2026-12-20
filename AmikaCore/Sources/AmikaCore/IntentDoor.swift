@@ -204,14 +204,21 @@ public enum IntentDoor {
     /// that hold its model there.
     /// `screen` (crisis-late, audit hole 4): the turn's crisis screen alone, no turn made (the app's
     /// PhoneModel.intentScreen). Before any question back, and before a turn whose words were cut, it reads every field
-    /// they gave, uncut (`uncut`): a flag answers with the crisis reply and the card, and no turn is made.
+    /// they gave, uncut (`uncut`): a flag answers with the crisis reply and the card.
+    /// `flaggedDoor` (the lead's ruling, one way for a flagged intent): that flag makes a flagged turn through the door,
+    /// flagged from the start, with the verdict carried in and their own words uncut (never a composed order): nothing
+    /// is booked, the card shows, her care episode starts and R-2200's check-in follows, as for any flagged turn. The
+    /// intent's answer never waits for it (the turn may wait its place behind another): it is started, and the
+    /// crisis reply answers at once.
     nonisolated(nonsending)
     public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, door: (String) async -> IntentTurnStart?,
-                           card: (CareNotice) -> CrisisCard?, screen: ((String) async -> CareNotice?)? = nil) async -> IntentAnswer {
+                           card: (CareNotice) -> CrisisCard?, screen: ((String) async -> CareNotice?)? = nil,
+                           flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil) async -> IntentAnswer {
         let planned = plan(kind, words: words, list: list)
         if let screen, screensFirst(planned, kind, words: words) {
             let all = uncut(words: words, list: list)
             if !all.isEmpty, let care = await screen(all), care.showsCard {
+                flaggedDoor?(all, care)
                 return answer(kind, verdict: care, line: nil, card: card(care))
             }
         }
