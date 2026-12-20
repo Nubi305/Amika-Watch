@@ -144,3 +144,8 @@ Rejected: wiring her promises into the proactive gate in this round; that is sti
 follow_up_moment(message) returns 'greeting' only for a bare greeting: 'Hi!' is a greeting, but "Hi. I can't go on.", "Hi! I can't go on.", 'Morning, I feel hopeless' and 'hey, I want to die' return None. So words of crisis never reach the follow-up path through the message itself; only calm=False covers the flagged turn. The first version of the test (a greeting with crisis words) passed on the old memory.py, so it did not test the fix and was rewritten.
 
 <!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L2877 agent","f14121cb:L2882 tool","f14121cb:L2886 agent","f14121cb:L2872 tool","f14121cb:L2876 agent"],"by":["claude-code"]} -->
+
+## F-memory-time-4104 MemoryUITests XXXL audit: element-less Dynamic Type/Text clipped failure once; now through steadyAudit
+Compile 50584727188 (b263b00) failed testMemoryAuditAtTheLargestTextSize on two element-less issues (Dynamic Type unsupported, Text clipped); the element seen at evidence was gone at the audit 73 s later. 956111c moved that test to AuditRules.steadyAudit; Compile 50589784888 green, all 12 MemoryUITests passed, but the XXXL audit found 0 failures on its first attempt, so the retry was not exercised: whether it was a flake or is cured is not measured.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

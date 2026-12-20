@@ -7589,7 +7589,7 @@
 {"t":"block","branch":"claude/v15-place-remind","session":"28e86897","start":3900,"via":"taken","at":"2026-12-19T13:23:20.975Z","top":{"D":3912,"F-build":3902,"F-ci":3901,"F-errands":3900,"F-phone":3900,"F-place-remind":3900,"F-tests":3901,"F-tools":3900}}
 {"t":"block","branch":"claude/v15-voice-turns","start":4000,"via":"handoff","at":"2026-12-19T13:36:17.187Z"}
 {"t":"block","branch":"claude/v15-memory-time","start":4100,"via":"handoff","at":"2026-12-19T13:36:22.218Z"}
-{"t":"block","branch":"claude/v15-memory-time","session":"f14121cb","start":4100,"via":"taken","at":"2026-12-19T14:05:07.554Z","top":{"D":4112,"F-general":4101,"F-memory":4101,"F-memory-time":4103,"F-ship":4100,"F-tests":4100,"F-tools":4101}}
+{"t":"block","branch":"claude/v15-memory-time","session":"f14121cb","start":4100,"via":"taken","at":"2026-12-19T14:05:07.554Z","top":{"D":4112,"F-general":4101,"F-memory":4101,"F-memory-time":4104,"F-ship":4100,"F-tests":4100,"F-tools":4101}}
 {"t":"block","branch":"claude/v15-batch52","session":"checkout-72d6fc23-dc6c-48d4-934e-424504a5ee19","start":14200,"via":"hash","at":"2026-12-19T14:49:23.564Z","top":{"D":14200,"F-art":14202}}
 {"t":"block","branch":"claude/v15-batch52","session":"ca86516d","start":27800,"via":"hash","at":"2026-12-19T15:09:31.557Z","top":{"D":27800,"F-hands":27800}}
 {"t":"block","branch":"claude/v15-smart-home","start":4200,"via":"handoff","at":"2026-12-19T15:10:08.477Z"}
