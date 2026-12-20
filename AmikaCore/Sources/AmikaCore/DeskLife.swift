@@ -344,6 +344,15 @@ public struct DeskLife: Sendable {
         nextWander = now.addingTimeInterval(gap())
     }
 
+    /// A flag landed (their turn on the Mac, or the Bridge's desk check answering `care`): the bubble showing and what
+    /// waits go now, not at the next frame. The lead's crisis-late ruling (D-67001, saved as D-27801): what she raised
+    /// on her own does not stay up beside a flagged turn.
+    public mutating func careBegan() {
+        droppedForCare += pending.count + (bubble?.glances.count ?? 0)
+        pending = []
+        bubble = nil
+    }
+
     /// Delete All: everything desk life holds goes.
     public mutating func forgetAll() {
         pending = []

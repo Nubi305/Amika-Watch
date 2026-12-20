@@ -310,6 +310,22 @@ private func run(_ life: inout DeskLife, from: TimeInterval, to: TimeInterval, s
         #expect(run(&life, from: 3605, to: 3700).allSatisfy { $0.bubble == nil })
     }
 
+    /// A late flag (D-27801), or the Bridge answering `care`: the bubble showing and what waits go at once, before
+    /// any frame, and a frame after shows nothing of them.
+    @Test func aFlagThatLandsTakesTheBubbleShowingAtOnce() {
+        var life = DeskLife()
+        _ = life.tick(world(0))
+        for id in ["a", "b", "c"] { life.arrive(glance(id, at: 0)) }
+        #expect(life.tick(world(1)).bubble?.glances.count == 3)
+        life.arrive(glance("d", at: 2, .messages))
+        life.careBegan()
+        #expect(life.bubble == nil && life.pending.isEmpty && life.droppedForCare == 4)
+        let after = life.tick(world(3))
+        #expect(after.bubble == nil && after.state != .peek)
+        // Nothing waits to come back once the frames go on.
+        #expect(run(&life, from: 4, to: 200).allSatisfy { $0.bubble == nil })
+    }
+
     @Test func theCareHoldLastsTheEpisodeAndUntilAClearTurn() {
         var hold = DeskCareHold()
         #expect(!hold.holds(at: t0))

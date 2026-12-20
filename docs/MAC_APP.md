@@ -68,7 +68,10 @@ the world each frame and draws what it answers (`AmikaMac/MacDeskLife.swift`).
   "Quiet until tomorrow", never in care. The bubble says who and how many ("2 new messages from Robin and someone
   else", "Your next event starts in 10 minutes"); clicking it offers **Hear it** (the line in her voice, because they
   asked), **Reply** (Mail and Messages: the full window with "Reply to Robin: " typed for them; a message she sends
-  still waits for their yes), **Open** the app, and **Later**. Nothing about these is said on its own (D-27803). Mail,
+  still waits for their yes), **Open** the app, and **Later**. Nothing about these is said on its own (D-27803). A flag takes a bubble that is showing
+  away at once: a flagged turn on the Mac, or the Bridge's desk check answering `care` (a flagged Watch or iPhone turn
+  through it, or a late flag, D-27801); "Hear it" says nothing during a care hold. Reply only types "Reply to Robin: "
+  for them: what they send is a typed turn, through the same crisis screen and wait as any other. Mail,
   Messages and Updates are off until turned on (her menu, What she checks); Calendar follows the iPhone's Calendar
   switch and Reminders what she may do. Nothing of it is logged or kept on disk; Delete All forgets what was seen.
 - Settings, **On the desk** (step 4): Wander, Pace (Calm or Lively), Sleep at night, Check for me (Mail, Messages and

@@ -299,7 +299,8 @@ final class MacModel {
 
     /// "Hear it" on a desk bubble: its line in her voice, because they clicked it (she never says these on her own).
     func sayDeskLine(_ line: String) async {
-        guard phase == .idle, !line.isEmpty else { return }
+        // A menu opened before a flag can still be chosen after it: nothing of what is new is said in care (D-27803).
+        guard phase == .idle, !line.isEmpty, !deskCare.holds(at: Date()) else { return }
         lastLine = line
         await sayHour(line, at: Date())
     }
@@ -528,6 +529,7 @@ final class MacModel {
     /// A turn ended with this verdict: desk life holds everything she raises on her own after a flagged one.
     private func noteCare(_ care: CareNotice?) {
         deskCare.turn(care, at: Date())
+        if let care, !care.categories.isEmpty { deskLife?.careBegan() }  // a bubble showing goes at once
         defaults.set(try? JSONEncoder().encode(deskCare), forKey: MacDefaults.deskCare)
     }
 

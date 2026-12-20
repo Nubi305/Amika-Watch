@@ -102,6 +102,12 @@ final class MacDeskLife {
         step()
     }
 
+    /// A flag landed: the bubble showing and what waits go now (DeskLife.careBegan).
+    func careBegan() {
+        life.careBegan()
+        step()
+    }
+
     /// Delete All: what desk life holds goes, and her switches go back to their defaults.
     func forgetAll() {
         life.forgetAll()
@@ -187,6 +193,10 @@ final class MacDeskLife {
     private func checked(_ answer: DeskCheckResponse?) {
         checking = false
         guard let answer else { return }
+        // The Bridge is in a care episode (a flagged turn from the Watch or the iPhone through it, or a late flag): a
+        // bubble showing goes. The Mac's own hold is not set from here: it ends only with a clear turn on the Mac, and
+        // the Bridge says "care" for as long as its episode lasts.
+        if answer.care { careBegan() }
         for glance in inbox.glances(from: answer, at: Date()) { life.arrive(glance) }
     }
 
