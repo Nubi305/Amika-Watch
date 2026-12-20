@@ -71,8 +71,14 @@ struct AlarmKitBooking: PhoneAlarmBooking {
 
     nonisolated static func configuration(_ booking: HandsBooking) -> AlarmManager.AlarmConfiguration<HandsAlarmMetadata> {
         let stop = AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
-        let alert = AlarmPresentation.Alert(title: booking.kind == .timer ? "Amika: your timer is done" : "Amika: your alarm",
-                                            stopButton: stop)
+        // research idea #3: an urgent reminder rings as an alarm and shows what they asked to be reminded of, as her
+        // reminder notification does
+        let title: LocalizedStringResource = switch booking.kind {
+        case .timer: "Amika: your timer is done"
+        case .alarm: "Amika: your alarm"
+        case .reminder: "Amika: \(booking.lockScreenText)"
+        }
+        let alert = AlarmPresentation.Alert(title: title, stopButton: stop)
         let attributes = AlarmAttributes<HandsAlarmMetadata>(presentation: AlarmPresentation(alert: alert), tintColor: .pink)
         return AlarmManager.AlarmConfiguration<HandsAlarmMetadata>(
             schedule: .fixed(Date(timeIntervalSince1970: booking.fireAt)), attributes: attributes)

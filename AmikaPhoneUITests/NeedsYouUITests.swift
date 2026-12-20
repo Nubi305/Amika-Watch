@@ -46,7 +46,7 @@ final class NeedsYouUITests: XCTestCase {
                           "no \(kind) item")
         }
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'done-reminder:'")).count, 1)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'later-'")).count, 3)  // in 1 hour, this evening, tomorrow morning
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'later-'")).count, 4)  // in 10 minutes, in 1 hour, this evening, tomorrow morning
         XCTAssertTrue(app.buttons["tryAgain-couldNot:ui-t1"].exists)
         XCTAssertTrue(app.buttons["tellHer-didNotKnow:ui-t2"].exists)
         XCTAssertTrue(app.buttons["dismiss-didNotKnow:ui-t2"].exists)  // every item can be taken away by a tap

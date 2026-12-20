@@ -121,14 +121,33 @@ public enum NeedsYouMessage: Sendable, Equatable {
 
 // MARK: - The reminder's notification
 
-/// A reminder booked on the iPhone carries this category, so its notification offers Done and Later (1 hour); its
-/// user info names the needs-you item (`NeedsYouList.reminderId`), never the reminder's words. Alarms and timers do
-/// not carry it (AlarmKit rings them, and a timer has nothing to do later).
+/// A reminder booked on the iPhone carries this category, so its notification offers Done, In 10 minutes, Tonight
+/// and Tomorrow morning (remind-me item 1; it offered Done and Later (1 hour) before); its user info names the
+/// needs-you item (`NeedsYouList.reminderId`), never the reminder's words. Alarms and timers do not carry it (AlarmKit
+/// rings them, and a timer has nothing to do later).
 public enum NeedsYouNotification {
     public static let category = "amika-needs-you-reminder"
     public static let doneAction = "amika-needs-you-reminder.done"
+    /// Later (1 hour): no longer offered; still routed, for a response to a notification an older build posted.
     public static let laterAction = "amika-needs-you-reminder.later"
+    public static let tenMinutesAction = "amika-needs-you-reminder.in10"
+    public static let tonightAction = "amika-needs-you-reminder.tonight"
+    public static let morningAction = "amika-needs-you-reminder.morning"
     public static let itemKey = "needs_you_item"
+
+    /// The notification's buttons, in order: (action id, title, answer).
+    public static let buttons: [(String, String, NeedsYouAnswer)] = [
+        (doneAction, "Done", .done),
+        (tenMinutesAction, "In 10 minutes", .later(.inTenMinutes)),
+        (tonightAction, "Tonight", .later(.thisEvening)),
+        (morningAction, "Tomorrow morning", .later(.tomorrowMorning)),
+    ]
+
+    /// The answer an action of this category gives, or nil.
+    public static func answer(action: String) -> NeedsYouAnswer? {
+        if action == laterAction { return .later(.inAnHour) }
+        return buttons.first { $0.0 == action }?.2
+    }
 
     /// The category and user info for a booking, or nil when it is not a reminder.
     public static func tag(_ booking: HandsBooking) -> (category: String, userInfo: [String: String])? {
@@ -143,6 +162,6 @@ extension NeedsYouList {
     public static func rebooked(source: String, at: TimeInterval, fired: [HandsBooking], now: Date) -> HandsBooking? {
         guard at > now.timeIntervalSince1970,
               let b = fired.last(where: { $0.id == source && $0.kind == .reminder }) else { return nil }
-        return HandsBooking(id: b.id, kind: .reminder, fireAt: at, text: b.text, name: b.name)
+        return HandsBooking(id: b.id, kind: .reminder, fireAt: at, text: b.text, name: b.name, strength: b.strength, every: b.every)
     }
 }
