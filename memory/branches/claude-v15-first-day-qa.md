@@ -75,3 +75,8 @@ A quick gate run was killed mid-run with 'Exit code 137' while Claude Code shut 
 In Chat with some history, new lines land below the keyboard and the conversation does not follow them. Seen in probe 3 (Compile 50590291919): the typed 'hi' got her line after 4 s, but the screenshots show it under the keyboard.
 
 <!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L1151 tool","baf4e155:L1159 agent","baf4e155:L1164 tool"],"by":["claude-code"]} -->
+
+## F-first-day-qa-82500 First-day QA on the simulator: what a fresh install with no Mac shows
+Probed by FirstDayUITests on claude/v15-first-day-qa (simulator, no Apple Intelligence, no mind file, no Mac), Compile runs 50577062735, 50583291756, 50590291919, 50596453632, 50608037457. Fails: first reply everywhere is 'I can't answer just now. Try me again in a moment.' (OnboardingScreens.swift:113, TalkFlow.swift:14); her mind's download reads 'Downloading her mind: 0% of 2.5 GB' with a Resume button for 600 s and no reason (ModelDownloadViews.swift); crisis line: that error line sits in front of the card and the card's first numbers are above the fold with the keyboard up (PhoneViews.swift:205); Chat does not follow new lines once there is history and the keyboard cannot be put away (PhoneViews.swift:239); Import Her Art is under Her Mind, not Appearance (SettingsGroupViews.swift); pull to refresh in Chat says 'Bridge offline - Check Mac is on' with no Mac (PhoneWiring.swift:94). Passed: 10 setup steps to Home, reminder, timer, list, calendar, place reminder asks, 17 switches flip and stay, Delete All leaves setup step 1. Not run: test10/test11 audits, most Settings rows, Watch, import through Files.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
