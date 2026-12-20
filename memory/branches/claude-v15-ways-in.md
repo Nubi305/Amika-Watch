@@ -133,3 +133,68 @@ Tried: in AmikaCore/Sources/AmikaCore/SiriToolRun.swift, cases written as bare `
 A test that ran a flagged ask with the card off expected the screen to run once (`run.screen.fronts == 0`) and the spoken line to contain no '988'. It failed: flagged was false and the spoken line contained the mind's marked words. The card-off branch is decided by the card closure, which reads settings (Crisis.swift showsCard with settings.crisisCard), so the test was changed to assert that path. Passed on rerun (118 tests in 16 suites).
 
 <!-- librarian {"since":"2026-12-19","evidence":["93275b4f:L2163 tool","93275b4f:L2171 agent","93275b4f:L2181 agent","93275b4f:L2182 agent","93275b4f:L2183 tool"],"by":["claude-code"]} -->
+
+## D-2434 Crisis first in the intent door, before any value check (review-53 MUST 1)
+Decision: IntentDoor.run reads the phrase backstop on every value Siri filled, alone and together, before the plan's askBack. A flagged line gets the crisis reply through the door.
+Why: review-53 MUST 1 'crisis backstop before any askBack, every intent'; the backstop flags every crisis test line (see the crisis finding).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2459 agent","93275b4f:L2506 tool","93275b4f:L2568 agent"],"by":["claude-code"]} -->
+
+## D-2435 Errand choices come from the hands' listed ids, never from her line's text (review-53 MUST 4)
+Decision: the errand choices on the iPhone and the Watch are numbered from what her hands wait for (the bookings she listed, and the count).
+Rejected: reading numbered choices out of her line's text (ErrandChoices.read).
+Why: review-53 MUST 4 'errand choices from the hands' count/ids, never parsed from text'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2465 agent","93275b4f:L2728 agent"],"by":["claude-code"]} -->
+
+## D-2436 Errand runs once; a resend gets the settled result; the Watch keeps it a day at most (review-53 MUST 2)
+Decision: an errand is run once on the iPhone; a recording the Watch sends again gets the same settled result. The Watch deletes a recording after a day at most. PRIVACY.md says so.
+Why: review-53 MUST 2 'errand seen only after it ran; duplicate gets settled result; Watch max age'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2461 agent","93275b4f:L2783 agent","93275b4f:L2789 agent","93275b4f:L2808 agent"],"by":["claude-code"]} -->
+
+## D-2437 A late crisis flag reaches the wrist (review-53 MUST 3)
+Decision: when the first screen is unknown, the errand waits for the late verdict; the wrist takes the first screen or the late verdict when it lands (PhoneModel lateTells).
+Why: review-53 MUST 3 'late crisis flag reaches the wrist'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2463 agent","93275b4f:L2684 agent","93275b4f:L2796 agent"],"by":["claude-code"]} -->
+
+## D-2438 Spotlight index emptied on launch and on Delete All (review-53 MUST 5)
+Decision: ReminderIndex empties the app's Spotlight index on its first refresh and in Delete All (DeleteAll.Store.spotlight). PRIVACY.md has a line for it.
+Why: review-53 MUST 5 'Spotlight index cleared on Delete All and on launch'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2467 agent","93275b4f:L2738 agent","93275b4f:L2757 agent","93275b4f:L2773 agent"],"by":["claude-code"]} -->
+
+## D-2439 Ask waits for the late verdict, and ends at once when none is coming
+Decision: an unknown first screen in Ask waits for the late verdict (flagged: crisis reply; clear: her line; none: the unscreened line). A turn that closes with no late verdict coming ends the wait at once.
+Why: review SHOULD 'Ask waits for late verdict up to lateWait'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2469 agent","93275b4f:L2891 agent","93275b4f:L2897 agent","93275b4f:L2912 agent"],"by":["claude-code"]} -->
+
+## D-2440 Unscreened Siri line reworded
+Decision: unscreenedReply is "Let's pick this up in Amika. I've opened your chat with her." and unscreenedNotOpened is "Let's pick this up in Amika. It's in your chat with her."
+Rejected: "I've opened Amika. Your words are in her chat."
+Why: review SHOULD 'nicer unscreened line'. docs/LAB.md line 443 still quotes the old line (not yet updated).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2469 agent","93275b4f:L2871 agent","93275b4f:L2906 agent","93275b4f:L2907 tool"],"by":["claude-code"]} -->
+
+## D-2441 A reminder 'what' longer than maxReminderWhat asks back
+Decision: a `what` longer than `maxReminderWhat` asks back rather than being cut mid-thought.
+Why: review SHOULD 'cut long what at a word'; the agent chose to ask back instead, per its comment in IntentDoor.swift.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2469 agent","93275b4f:L2860 agent"],"by":["claude-code"]} -->
+
+## F-crisis-2403 The phrase backstop flags every crisis test line on its own
+Probe on Linux (`BrainPhraseScreen(cardEnabled: true).screen` and `CrisisBackstop.matches`) flagged every line in flaggedLines, plus 'end my life tonight' and 'remind me to end my life tomorrow'. So the backstop alone can put the crisis reply first in an intent.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2506 tool","93275b4f:L2512 agent"],"by":["claude-code"]} -->
+
+## F-intent-2403 Reminder time words the plan does not reject
+Probe of IntentDoor.plan (.reminder, words 'stretch') on Linux: 'in 0 minutes', 'in 0 hours', 'at 13pm', 'at 0pm', 'at 25:00', 'at 12:75', 'at 99' and 'in 999 minutes' all return a turn with a reminder. Only a bare '25:00' returns askBack. The plan does not reject impossible times.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2835 tool"],"by":["claude-code"]} -->
+
+## R-2400 Intent text: no Apple product names
+Keep every new App Intent text free of iPhone, iPad, iPod, Siri, Apple, iOS, watchOS and macOS (intent titles, descriptions, parameter titles, requestValueDialog, phrases, shortTitle, display representations). Say "phone" and "watch" instead. Reason: Apple refuses Apple product names in App Intent text. `lint_intent_text.py` in check_all fails on them.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2353 tool"],"by":["claude-code"]} -->
