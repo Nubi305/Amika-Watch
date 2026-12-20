@@ -45,7 +45,8 @@ public enum HandsTimer {
     static func asksAbout(_ text: String) -> Bool { asksLeft.matches(text) }
 
     /// Every "<number> <unit>" in their words, added up: "1 hour and 30 minutes", "an hour and a half", "90 seconds".
-    public static func seconds(in text: String) -> TimeInterval? {
+    public static func seconds(in said: String) -> TimeInterval? {
+        let text = durationWords(said)
         let ns = text as NSString
         guard let regex = duration.regex else { return nil }
         var total: TimeInterval = 0
@@ -60,6 +61,21 @@ public enum HandsTimer {
             found = true
         }
         return found ? total : nil
+    }
+
+    /// Review-48 re-check: a timer's length in the short forms ("1h30", "1h", "2 and a half hours", "1:30") as the
+    /// words `duration` reads. "1:30" with no am or pm is hours and minutes, and her line says it back in words
+    /// ("1 hour and 30 minutes"), so a minute and a half is easy to correct.
+    static let shortHour = HandsPattern(#"\b(\d{1,2})\s*h(?:rs?)?\b(?!\s*\d)"#)
+    static let halfUnit = HandsPattern(#"\b"# + HandsReminder.num + #"\s+and\s+a\s+half\s+(hours?|hrs?|minutes?|mins?)\b"#)
+    static let colonLength = HandsPattern(#"(?<![:\d])\b(\d{1,2}):([0-5]\d)\b(?!\s*(?:a\.?m|p\.?m|o'?clock))"#)
+
+    static func durationWords(_ said: String) -> String {
+        var out = HandsReminder.rewrite(said, HandsReminder.shortHours) { m in "\(m.group(1)!) hours \(m.group(2)!) minutes" }
+        out = HandsReminder.rewrite(out, shortHour) { m in "\(m.group(1)!) hours" }
+        out = HandsReminder.rewrite(out, halfUnit) { m in "\(m.group(1)!) \(m.group(2)!) and a half" }
+        out = HandsReminder.rewrite(out, colonLength) { m in "\(m.group(1)!) hours \(m.group(2)!) minutes" }
+        return out
     }
 
     /// "10 minutes", "1 hour 30 minutes", "45 seconds".

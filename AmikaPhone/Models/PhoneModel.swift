@@ -1186,7 +1186,7 @@ extension PhoneModel {
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         guard !gone(id) else { return }  // 36-1: Delete All during the screen books nothing
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: screened, turnId: id) {
+                                                   fullScreen: fullScreen(id), screened: screened, turnId: id) {
             guard !gone(id) else { return }
             doorMark(id, .hands)
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
@@ -1888,7 +1888,7 @@ extension PhoneModel {
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                                 screened: await turnVerdict(id, text), turnId: id) {
+                                                                 fullScreen: fullScreen(id), screened: await turnVerdict(id, text), turnId: id) {
                 guard !gone(id) else { return }
                 relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
@@ -2103,7 +2103,7 @@ extension PhoneModel {
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
-                                                     screened: verdict, turnId: id)
+                                                     fullScreen: fullScreen(id), screened: verdict, turnId: id)
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: during her hands (what they booked went with the wipe)
         // talk-flow item 2: a spoken stop phrase ("that's all", "stop", "never mind"), after the crisis screen (any
         // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
@@ -2353,6 +2353,11 @@ extension PhoneModel {
     /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
         held(await verdicts.verdict(id, text))  // speaks-first: the screen itself reports its readings to her care hold
+    }
+
+    /// The crisis audit's holes 3 and 10 (HandsFullScreen): turn `id`'s full screen on other words, never cut short.
+    func fullScreen(_ id: String) -> HandsFullScreen.Screen {
+        { [weak self] words in await self?.turnVerdict(id, words) }
     }
 
     /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,

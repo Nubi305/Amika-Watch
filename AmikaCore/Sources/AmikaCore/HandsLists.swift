@@ -54,7 +54,9 @@ public enum HandsLists {
     static let notAnItem = HandsPattern(patterns[4])
     static let opener = HandsPattern(patterns[5])
     static let parting = HandsPattern(patterns[6])
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
+    static var allPatternsCompile: Bool {
+        patterns.allSatisfy(HandsPattern.compiles) && saidForms.allSatisfy { $0.0.regex != nil } && alreadyOn.regex != nil
+    }
 
     enum Order: Equatable {
         case add(items: String, list: String?)
@@ -71,13 +73,42 @@ public enum HandsLists {
             || HandsPattern(#"^\W*(?:(?:hey|hi|ok|okay|so|amika|um|uh|oh|well|alright)\b\W*)*(?:can|could|would|will) you\b"#).matches(said)
         let question = said.hasSuffix("?")
         while let last = said.last, ".!?".contains(last) { said.removeLast() }
+        said = Self.said(said)
+        if let m = alreadyOn.search(said) { return .read(list: list(m, 1)) }
         func list(_ m: HandsPattern.Match, _ i: Int) -> String? { m.group(i).map(normal) }
+        // "what's on my reminder list" is their reminders, not a list of hers (real tasks step 2).
+        if let m = read.search(said), let n = list(m, 1), ["reminder", "reminders", "alarm", "alarms", "timer", "timers"].contains(n) {
+            return nil
+        }
         if let m = read.search(said) { return .read(list: list(m, 1)) }
         if question && !asksHer { return nil }
         if let m = add.search(said), let items = m.group(1) { return .add(items: items, list: list(m, 2)) }
         if let m = remove.search(said), let items = m.group(1) { return .remove(items: items, list: list(m, 2)) }
         if let m = clear.search(said) { return .clear(list: list(m, 1)) }
         return nil
+    }
+
+    /// Real tasks step 2: a list said the way people say it, as the grammar reads it. "add butter to grocerys" and
+    /// "remove cheese from the groceries" name the grocery list; "on the packing list add swimsuit" is "add swimsuit to
+    /// the packing list"; "wuts on my shoping list" is "what's on my shopping list".
+    static let saidForms: [(HandsPattern, String)] = [
+        (HandsPattern(#"\bwuts\b|\bwhuts\b"#), "what's"),
+        (HandsPattern(#"\bshoping\b"#), "shopping"),
+        (HandsPattern(#"\bgrocerys\b|\bgrocceries\b|\bgroceires\b"#), "groceries"),
+        (HandsPattern(#"(\b(?:to|on|onto|into|in|from|off|of)\s+)(?:(?:the|my|our)\s+)?groceries(?=\W*$|\s+(?:please|for me|too|as well|thanks|now)\b)"#),
+         "$1my groceries list"),
+        (HandsPattern(lead + #"(?:on|to)\s+((?:my|the|our)\s+(?:[a-z][a-z'-]*\s+){0,2}list)\W*\s*(add|put)\s+(.+)$"#), "$2 $3 to $1"),
+    ]
+    /// "did I already put eggs on the grocery list": a read of that list.
+    static let alreadyOn = HandsPattern(lead + #"(?:did|have)\s+i\s+(?:already\s+)?(?:put|add|added|got|get)\s+.+?\s+(?:on|to|in)\s+"# + name + #"(?:\s+(?:already|yet))?"# + tail)
+
+    static func said(_ text: String) -> String {
+        var s = text
+        for (p, with) in saidForms {
+            guard let regex = p.regex else { continue }
+            s = regex.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: with)
+        }
+        return s
     }
 
     /// Their words ask for one of their lists (Hands.intent).

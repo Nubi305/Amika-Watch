@@ -147,7 +147,13 @@ struct AmikaPhoneShortcuts: AppShortcutsProvider {
                     phrases: ["Talk to \(.applicationName)", "Open \(.applicationName) and listen", "Start talking to \(.applicationName)"],
                     shortTitle: "Talk to Amika", systemImageName: "mic.fill")
         AppShortcut(intent: AskAmikaIntent(),
-                    phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) something", "I have a question for \(.applicationName)"],
+                    // Real tasks step 4: an errand straight in. Siri asks "What would you like to ask Amika?" and their
+                    // words ("remind me to water the plants at 6") go through the one door to her hands, as Ask's do.
+                    // A phrase cannot carry free words (App Shortcuts take only entity and enum parameters), so the
+                    // errand comes in Siri's follow-up. Whether Siri keeps words said after the phrase: not measured.
+                    phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) something", "I have a question for \(.applicationName)",
+                              "Ask \(.applicationName) to do something", "Ask \(.applicationName) to do something for me",
+                              "Have \(.applicationName) do something"],
                     shortTitle: "Ask Amika", systemImageName: "bubble.left.fill")
         AppShortcut(intent: TellAmikaIntent(),
                     phrases: ["Tell \(.applicationName)", "Tell \(.applicationName) something", "Note for \(.applicationName)"],
