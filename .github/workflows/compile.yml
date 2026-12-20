@@ -128,7 +128,7 @@ jobs:
               IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
               [ -n "$IPHONE" ] || exit 0
               xcrun simctl spawn "$IPHONE" log show --last 40m --style compact --predicate \
-                '(process == "AmikaPhone" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "AmikaPhone" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
+                '(process == "Amika" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "amikawatch" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
                 2>/dev/null | tail -150 | sed 's/^/CRASH-LOG /' || true ;;
           esac
           exit 0
@@ -279,7 +279,7 @@ jobs:
           IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
           [ -n "$IPHONE" ] || exit 0
           xcrun simctl spawn "$IPHONE" log show --last 50m --style compact --predicate \
-            '(process == "AmikaPhone" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "AmikaPhone" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
+            '(process == "Amika" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "amikawatch" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
             2>/dev/null | tail -200 | sed 's/^/CRASH-LOG /' || true
           exit 0
       - name: Release probe screenshots

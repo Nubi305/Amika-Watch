@@ -27,6 +27,14 @@ final class ReleaseProbeUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "chatHerLine")
     }
 
+    /// The bottom-most chat line on screen is hers. Chat is a lazy list: a bubble scrolled off is not in the
+    /// accessibility tree, so a count of her lines can stay flat while she answers (probe 50685594947: 1 -> 1 after
+    /// "long", each such wait ran to its 600 s bound). The last line on screen is read instead.
+    private func lastLineIsHers(_ app: XCUIApplication) -> Bool {
+        let lines = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", ["chatHerLine", "chatHisLine"]))
+        return lines.allElementsBoundByIndex.last?.identifier == "chatHerLine"
+    }
+
     private func screenshot(_ app: XCUIApplication, _ name: String) {
         guard app.state == .runningForeground else { return }
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -72,7 +80,6 @@ final class ReleaseProbeUITests: XCTestCase {
         guard alive(app, case_, "launch") else { return }
         app.tabBars.buttons["Chat"].tap()
         for (i, message) in Self.messages.enumerated() {
-            let before = herLines(app).count
             guard send(app, message.text) else {
                 XCTFail("\(case_): could not send \(message.name)")
                 _ = alive(app, case_, "send \(message.name)")
@@ -82,13 +89,14 @@ final class ReleaseProbeUITests: XCTestCase {
                 // One while she is still answering: sent at once behind the last, it waits in the queue.
                 guard send(app, "And one more thing while you answer.") else { XCTFail("\(case_): second send"); return }
             }
-            let answered = poll(app) { herLines(app).count > before && !element(app, "chatStop").exists }
+            let sent = Date()
+            let answered = poll(app) { !element(app, "chatStop").exists && lastLineIsHers(app) }
             guard alive(app, case_, message.name) else {
                 screenshot(app, "probe-\(case_)-\(message.name)-dead")
                 return
             }
             let last = herLines(app).allElementsBoundByIndex.last?.label ?? "(none)"
-            print("PROBE \(case_) \(message.name): answered=\(answered) her-lines=\(herLines(app).count) last=\(last.prefix(160))")
+            print("PROBE \(case_) \(message.name): answered=\(answered) after=\(Int(Date().timeIntervalSince(sent)))s her-lines=\(herLines(app).count) last=\(last.prefix(160))")
             XCTAssertTrue(answered, "\(case_): no line from her for \(message.name) and no end of the turn within 600 s")
         }
         // The queued message is answered too.
