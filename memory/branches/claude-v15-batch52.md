@@ -48,3 +48,48 @@ Lead's ruling: a crisis flag that lands after TurnVerdicts.replyWait cancels wha
 Why: Independent crisis audit 2026-12-20 (docs/research/CRISIS_AUDIT_2026-12-20.md on claude/v15-crisis-late): on lead 4c259e
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27802 D-67002 One late-flag mechanism: crisis-late's fullVerdict/waitsCleared and its one wait list; branches drop their own
+Lead's ruling: crisis-late's mechanism on the lead is the only one. Its single wait list holds every deed that can't be taken back or reaches outside the phone: compose, cancel, list remove/clear, list add, Shortcut runs, calendar add on a yes, HomeKit writes, place lookup for a place reminder. Everything else is stamped with its turn and undone on a late flag. A wait that never answers fails closed after a bound (the deed is not done, she says she couldn't finish), never hangs. TurnVerdicts always asks the model about a composed order, even after a newer turn began. tool-mind and real-tasks drop their own parameters and lists and use crisis-late's once it is on the lead.
+Why: Crisis re-audit 2026-12-20: tool-mind (orderScreen/composedCare, bounded 2 s), real-tasks (fullScreen/HandsFullScreen, u
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## R-27800 R-025 On the Mac she lives on the screen: moves around, checks updates and messages, a real assistant, not just an app
+The user, 2026-12-20: "Remember, I need to also interactive like in my Mac that she's not just an application but she's actually on the screen, moving around maybe checking updates or messages or whatever, like a real companion or real assistant."
+
+<!-- librarian {"since":"2026-12-20","evidence":["ca86516d:L86991 person"],"by":["agent"]} -->
+
+## D-27803 D-66001 Unprompted lines: one budget, 2 a day; recaps exempt; .wait(until:) booked
+Lead's ruling for remind-me (2026-12-19): everything she raises on her own (follow-ups, leave-time nudges, her notes, dates, habits' extras) shares one budget of 2 unprompted lines a day through the proactive gate; morning and evening recaps the person turned on are exempt; a wait that needs a later time is booked with .wait(until:) instead of polling. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200).
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27804 D-66002 tool-mind: the request model missed its bar (held-out 68.8% vs 72%); ships off by default as an experimental set
+Lead's ruling (2026-12-19): the free on-device tool-calling model scored 68.8% on held-out against a 72% bar, so it is not the default; it ships behind an experimental setting, off by default, and the rule-based understanding stays. One last idea was allowed (shortlist top 3, then the model picks), with held-out scored once.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27805 A second look: an original super-cute mascot the person can switch to
+An original design in a soft plush/clay chibi style, not a copy of the reference image or of any game character (R-017). One concept image first for the user's verdict, then its moods and motion, then a Settings switch between Amika and the mascot on the iPhone, Watch, widgets and the Mac desk. Made with free local models (R-001, D-008). Original, so unlike her private art (D-009) it may ship with the app.
+Why: The user, 2026-12-20: 'I want have the option of a second look that people will like and kids like ... super cute' (with
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-crash-27800 TestFlight crash: PhoneHerMind's makeRequest closure inferred MainActor, called off-main by BrainMindModel.stream
+Build 23 (475cb1232) crashed with EXC_BREAKPOINT 4.9 s after launch: _dispatch_assert_queue_fail via swift_task_isCurrentExecutor on the cooperative pool. Symbolicated by Compile 50673533727 (rebuilt __TEXT vmsize 0x1034000 equals the report's 16990208; the UUID differs). Frames: closure in PhoneHerMind.prepareIfReady (PhoneHerMind.swift:158), then BrainMindModel.stream (BrainMindModel.swift:42, makeRequest), then the Task in BrainFittingModel.stream (BrainFittingModel.swift:45). PhoneHerMind is MainActor and makeRequest's type is not Sendable, so the closure is inferred MainActor; Swift 6's runtime check traps when the Task calls it. Every on-device reply takes this path; CI's fake engines never do. Also: the iPhone and Watch apps are both Amika.app, so the archive keeps only the Watch's Amika.app.dSYM.
+Why: Found from the person's crash report; the fix and a lint for the pattern are with crash-hunt.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27806 Stability program: survive, report and fix crashes without a third-party SDK
+Five lanes: crash-hunt (F-crash-27800 fix, isolation lint, dSYM name clash, Release probe); crash-shield (breadcrumbs with no personal content, bad-ending detection, crash-loop Safe Mode with the crisis card always working, SubsystemGuard step-downs, hang watchdog, one-tap report shown before sending); crash-storm (nightly stability.yml: sanitizers, real-path Release turns, seeded monkey, lifecycle chaos, soak; TestFlight upload waits for it once the crash-fix build has shipped); crash-proof (every other crash class plus a crash lint in the gate, from a Fable audit); crash-intake (TestFlight crashes read every 6 h, symbolicated with each build's dSYMs, grouped by signature into public issues with nothing personal). D-188 stands: Apple's tools only, nothing sent without the person's tap.
+Why: The user, 2026-12-20, after the TestFlight crash: 'make this an amazing anti crashing and if it crashes we need a way to
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27807 The second look is a buddy picker: all 11 original buddies
+Settings > Her look: Amika (default) or a buddy from a grid of 11 (cloud, seal, chick, axolotl, fox, jellyfish, dragon, snow, turtle, star bunny-cat, moon). Only her look changes; her name, voice, memory and personality stay. Buddies move procedurally (breath, bob, blink and talk pictures, moods from her state), calm in crisis and care. Art in ArtSource/buddies, shipped under 6 MB.
+Why: The user, 2026-12-20, shown 10 concepts: 'All of them all cute'.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
