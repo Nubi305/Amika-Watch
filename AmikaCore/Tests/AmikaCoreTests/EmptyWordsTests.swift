@@ -70,13 +70,42 @@ struct EmptyWordsTests {
         #expect(!EmptyWords.quietOnPhone(other, repliesToWatch: true))
     }
 
+    /// Crisis audit hole 9: a reply flagged for the crisis card is never an empty turn, whatever its error says. Its
+    /// line and card are shown on both devices, and the Watch does not reopen the mic over it.
+    @Test("The Watch never listens again over a reply that carries the crisis card")
+    func theWatchKeepsAFlaggedLine() {
+        for category in CrisisCategory.allCases {
+            var flagged = Self.reply(error: "stt_empty")
+            flagged.care = CareNotice(categories: [category])
+            #expect(flagged.care?.showsCard == true)
+            #expect(!EmptyWords.listensAgain(after: flagged, mode: .voiceChat, conversationActive: true))
+        }
+        // A care that is not the card (a medical note alone) does not hold the line.
+        var medical = Self.reply(error: "stt_empty")
+        medical.care = CareNotice(categories: [], kind: "medical", notes: ["medical"])
+        #expect(medical.care?.showsCard == false)
+        #expect(EmptyWords.listensAgain(after: medical, mode: .voiceChat, conversationActive: true))
+    }
+
+    @Test("The iPhone keeps the Chat line and card of a flagged reply to the Watch")
+    func thePhoneKeepsAFlaggedLine() {
+        for category in CrisisCategory.allCases {
+            var flagged = TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty")
+            flagged.care = CareNotice(categories: [category])
+            #expect(!EmptyWords.quietOnPhone(flagged, repliesToWatch: true))
+        }
+        var medical = TalkResponse(text: LiteText.didNotHear, avatarState: "idle", fallback: true, error: "stt_empty")
+        medical.care = CareNotice(categories: [], kind: "medical", notes: ["medical"])
+        #expect(EmptyWords.quietOnPhone(medical, repliesToWatch: true))
+    }
+
     /// The wiring: once per turn, before any text is taken, the Watch cancels the reply, confirms it, then tells
     /// Voice Chat; the iPhone skips the Chat line and its own voice for it.
     @Test("WatchViewModel and PhoneModel are wired to it")
     func theAppsAreWired() throws {
         let watch = try WatchRealSourceTests.source("AmikaWatch/ViewModels/WatchViewModel.swift")
         let guardLine = "guard !step.otherTurn, !step.duplicate else { return }"
-        let wiring = "if let r, !replyTextFinal,\n           EmptyWords.listensAgain(after: r, mode: settings.talkMode, conversationActive: talkModes.conversationActive) {\n            replyTextFinal = true\n            player.stop()"
+        let wiring = "if let r, !replyTextFinal, receiver.care?.showsCard != true,\n           EmptyWords.listensAgain(after: r, mode: settings.talkMode, conversationActive: talkModes.conversationActive) {\n            replyTextFinal = true\n            player.stop()"
         let g = try #require(watch.range(of: guardLine))
         let w = try #require(watch.range(of: wiring))
         #expect(g.upperBound < w.lowerBound)

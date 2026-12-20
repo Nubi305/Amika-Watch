@@ -32,7 +32,9 @@ final class LiteVoice {
     private(set) var downloading = false
     private(set) var guardState: LiteVoiceGuard
     /// Barge-in on (Settings > Lite Amika). On by default; off if her own voice from the Watch stops her.
-    var bargeIn = UserDefaults.standard.object(forKey: Keys.bargeIn) as? Bool ?? true {
+    /// "Stop her when I talk". Off unless turned on (review-53's trial: quiet-room false stops rose from 7 to 10 of
+    /// 54, docs/KNOWN_ISSUES.md). A choice already saved is kept.
+    var bargeIn = UserDefaults.standard.object(forKey: Keys.bargeIn) as? Bool ?? false {
         didSet { UserDefaults.standard.set(bargeIn, forKey: Keys.bargeIn) }
     }
 

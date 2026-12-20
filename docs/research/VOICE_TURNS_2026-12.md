@@ -317,3 +317,15 @@ Also from review-53:
 - At launch, off the main actor, the iPhone now reads Smart Turn and its Silero and asks once (`PhoneTurnJudge.warmUp`),
   so a first judged turn does not load them on main. This does nothing until Smart Turn is ready, and the time it
   saves is not measured.
+
+## After the crisis audit and review-53's barge-in trial (2026-12-20)
+
+- **Crisis audit hole 9, closed.** `EmptyWords.quietOnPhone` and `listensAgain` are false for a reply that carries the
+  crisis card, so its Chat line and card show on both devices and the Watch does not reopen the mic. The Watch also
+  checks the care it kept from an earlier chunk of the turn. Traced: the Bridge's own empty-words replies
+  (`bridge/app.py`, `bridge/streaming.py`) carry no care, but the iPhone's (`PhoneModel.swift`, the lite path) goes
+  through `CrisisBackstop.screened(original:)`, which copies the Bridge's care from the original reply. A flagged
+  Bridge fallback followed by empty words did reach the hole.
+- **Voice barge-in ships off by default**, behind the existing switch "Stop her when I talk". In review-53's trial,
+  false stops in a quiet room rose from 7 to 10 of 54. That set is not in this repository, so it was not rerun here.
+  The numbers are in docs/KNOWN_ISSUES.md.

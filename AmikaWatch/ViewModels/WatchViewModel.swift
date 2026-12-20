@@ -1737,10 +1737,11 @@ extension WatchViewModel {
             keepOpenTurn()
         }
         guard !step.otherTurn, !step.duplicate else { return }
-        // voice-turns step 4: his words came back empty (EmptyWords). In an open Voice Chat this is no answer: no
+        // voice-turns step 4: their words came back empty (EmptyWords). In an open Voice Chat this is no answer: no
         // line, no voice, no transcript entry; Talk is ready and the mic opens again (heardNothing counts the empty
-        // listens in a row, as for one the Watch's VAD found empty). Once per turn (replyTextFinal).
-        if let r, !replyTextFinal,
+        // listens in a row, as for one the Watch's VAD found empty). Once per turn (replyTextFinal). Never when the
+        // turn carries the crisis card, on this chunk or kept from an earlier one (crisis audit hole 9).
+        if let r, !replyTextFinal, receiver.care?.showsCard != true,
            EmptyWords.listensAgain(after: r, mode: settings.talkMode, conversationActive: talkModes.conversationActive) {
             replyTextFinal = true
             player.stop()

@@ -76,6 +76,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Voice barge-in is off by default** (voice-turns, review-53, 2026-12-20; the no-worse rule, D-459). Settings,
+  Lite Amika, "Stop her when I talk" turns it on; a choice you already saved is kept. Why it is off:
+  - In review-53's trial, false stops in a quiet room rose from 7 to 10 of 54 replies (the reviewer's run, on their
+    set; not rerun here). The 0.8 s hold is not measured on a device.
+  - The iPhone mic hears her voice from the Watch's speaker, and Apple's echo cancellation cannot remove another
+    device's speaker. On 54 made-up Kokoro replies per side (docs/research/VOICE_TURNS_2026-12.md, step 5), her own
+    voice stops her in 48 of 54 with the raw mic. With no echo at all, 0 of 54 false stops, and 27 of 54 real cut-ins
+    are caught. LocalVQE's 200K model reaches 0 of 54 and catches 30, but it is not in the app.
+  - A cut-in with a comma pause is missed even with no echo: the 1.0 s of continuous speech starts again at each pause.
+  - Pause and resume do nothing on a device (there is no pause message to the Watch), so a confirmed cut-in stops her
+    for good.
+
 - **Her morning line's facts can be read ahead of the day** (remind-me, review 52, 2026-12-19): the weather and the
   day's events go into her morning line only when it rings within 24 hours, and are read again while the app is open
   within that day or when she speaks it on opening (AmikaCore MorningFresh). Still read ahead: a line booked within 24 h

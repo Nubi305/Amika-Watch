@@ -103,14 +103,17 @@ public enum BridgeStatusReport {
 public enum EmptyWords {
     public static let error = "stt_empty"
 
-    /// The Watch: the end of this turn means "listen again" rather than a line to show.
+    /// The Watch: the end of this turn means "listen again" rather than a line to show. Never for a reply that carries
+    /// the crisis card (crisis audit hole 9): its line and card are shown, whatever its error says.
     public static func listensAgain(after chunk: TalkReplyChunk, mode: TalkMode, conversationActive: Bool) -> Bool {
-        chunk.error == error && chunk.textIsFinal && mode == .voiceChat && conversationActive
+        chunk.care?.showsCard != true && chunk.error == error && chunk.textIsFinal && mode == .voiceChat
+            && conversationActive
     }
 
     /// The iPhone: a Watch turn that heard nothing is not a turn (no Chat line, not said here); the Watch still gets
-    /// the reply and decides by its mode. A turn made on the iPhone keeps its line: someone there is looking.
+    /// the reply and decides by its mode. A turn made on the iPhone keeps its line: someone there is looking. A reply
+    /// that carries the crisis card is never quiet (crisis audit hole 9): its Chat line and card are kept.
     public static func quietOnPhone(_ reply: TalkResponse, repliesToWatch: Bool) -> Bool {
-        reply.error == error && repliesToWatch
+        reply.care?.showsCard != true && reply.error == error && repliesToWatch
     }
 }
