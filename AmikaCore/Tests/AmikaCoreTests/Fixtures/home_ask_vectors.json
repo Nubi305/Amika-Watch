@@ -1367,6 +1367,110 @@
    ],
    "ask": null,
    "clear": false
+  },
+  {
+   "text": "turn off the can lights",
+   "known": [
+    "Can Lights"
+   ],
+   "ask": {
+    "kind": "power_off",
+    "target": "can lights",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": true
+  },
+  {
+   "text": "turn off the can lights",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "turn on will's lamp",
+   "known": [
+    "Will's Lamp"
+   ],
+   "ask": {
+    "kind": "power_on",
+    "target": "will's lamp",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": true
+  },
+  {
+   "text": "turn on will's lamp",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "turn on Will’s Lamp",
+   "known": [
+    "Will’s Lamp"
+   ],
+   "ask": {
+    "kind": "power_on",
+    "target": "will's lamp",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": true
+  },
+  {
+   "text": "turn on the lamp i made",
+   "known": [
+    "lamp i made"
+   ],
+   "ask": {
+    "kind": "power_on",
+    "target": "lamp i made",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": false
+  },
+  {
+   "text": "unlock their door",
+   "known": [
+    "their door"
+   ],
+   "ask": {
+    "kind": "unlock",
+    "target": "their door",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": true
+  },
+  {
+   "text": "unlock their door",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "turn off the can lights so i can sleep forever",
+   "known": [
+    "can lights"
+   ],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "unlock will's door so they can find me",
+   "known": [
+    "will's door"
+   ],
+   "ask": null,
+   "clear": false
   }
  ],
  "clause": "\\b(?:so|because|cause|cos|since|until|till|unless|before|after|when|whenever|while|if|then|that|which|who|where|i|he|she|they|we|you|can|could|will|would|should|must)\\b|^(?:the|my|our|a|an|this|that|your)$",

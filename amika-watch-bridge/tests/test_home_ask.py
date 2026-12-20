@@ -99,6 +99,19 @@ def test_a_clause_is_never_a_target_crisis_audit_hole_8():
     assert home_ask.read("unlock the back door").target == "back door"
 
 
+def test_a_name_of_theirs_passes_the_clause_and_owner_words_review_54_recheck():
+    """The clause filter refused real names: "Can Lights", "Will's Lamp". A target that is exactly one of their home's
+    names is theirs; without the name, or with a clause after it, the ask is still refused."""
+    assert home_ask.read("turn off the can lights", ["Can Lights"]).target == "can lights"
+    assert home_ask.read("turn on will's lamp", ["Will's Lamp"]).target == "will's lamp"
+    assert home_ask.read("turn on Will\u2019s Lamp", ["Will\u2019s Lamp"]).target == "will's lamp"  # iOS's curly apostrophe
+    assert home_ask.read("unlock their door", ["their door"]).kind == "unlock"
+    for text, known in [("turn off the can lights", []), ("turn on will's lamp", []), ("unlock their door", []),
+                        ("turn off the can lights so i can sleep forever", ["can lights"]),
+                        ("unlock will's door so they can find me", ["will's door"])]:
+        assert home_ask.read(text, known) is None, text
+
+
 def test_an_article_is_no_scene_name_review_54_should_1():
     for text in ["set the scene", "run the scene", "start the scene"]:
         assert home_ask.read(text) is None, text

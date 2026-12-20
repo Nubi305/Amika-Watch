@@ -233,6 +233,19 @@ struct HomeAskTests {
         #expect(HomeAskGrammar.read("set the scene") == nil)
     }
 
+    /// Review-54 re-check: the clause filter refused real names. A target that is exactly one of their home's names
+    /// passes; without it, or with a clause after it, the ask is still refused (home_ask.py has the same).
+    @Test func aNameOfTheirsPassesTheClauseAndOwnerWords() {
+        #expect(HomeAskGrammar.read("turn off the can lights", known: ["Can Lights"])?.target == "can lights")
+        #expect(HomeAskGrammar.read("turn on will's lamp", known: ["Will's Lamp"])?.target == "will's lamp")
+        #expect(HomeAskGrammar.read("turn on Will\u{2019}s Lamp", known: ["Will\u{2019}s Lamp"])?.target == "will's lamp")
+        #expect(HomeAskGrammar.read("unlock their door", known: ["their door"])?.kind == .unlock)
+        #expect(HomeAskGrammar.read("turn off the can lights") == nil)
+        #expect(HomeAskGrammar.read("turn on will's lamp") == nil)
+        #expect(HomeAskGrammar.read("turn off the can lights so i can sleep forever", known: ["can lights"]) == nil)
+        #expect(HomeAskGrammar.read("unlock will's door so they can find me", known: ["will's door"]) == nil)
+    }
+
     @Test func talkWithHomeWordsIsNeverAHomeAsk() throws {
         let talk = try #require(try Self.vectors()["talk"] as? [String])
         #expect(talk.count == 67)

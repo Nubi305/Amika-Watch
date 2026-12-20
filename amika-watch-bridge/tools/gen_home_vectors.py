@@ -87,6 +87,12 @@ KNOWN = [
     ("is the aquarium on", ["aquarium"]), ("is the party still on", ["porch light"]),
     ("unlock the yale", ["yale"]), ("unlock the studio", ["studio"]), ("unlock the studio", []),
     ("unlock the yale so they can find me", ["yale"]),
+    # review-54 re-check: a name of theirs, exactly, passes the clause and owner words; not without it, nor a sentence
+    ("turn off the can lights", ["Can Lights"]), ("turn off the can lights", []),
+    ("turn on will's lamp", ["Will's Lamp"]), ("turn on will's lamp", []), ("turn on Will’s Lamp", ["Will’s Lamp"]),
+    ("turn on the lamp i made", ["lamp i made"]), ("unlock their door", ["their door"]), ("unlock their door", []),
+    ("turn off the can lights so i can sleep forever", ["can lights"]),
+    ("unlock will's door so they can find me", ["will's door"]),
 ]
 # Review-54 SHOULD 4: talk with a known set (names from a made-up home). None is a home ask, even with the names.
 TALK_KNOWN_HOME = ["studio", "yale", "kitchen light", "porch light", "goodnight", "shed", "front door", "party", "espresso"]

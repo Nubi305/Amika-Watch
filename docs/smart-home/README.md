@@ -54,7 +54,9 @@ Code: `AmikaCore/Sources/AmikaCore/HomeAsk.swift`, `HomeModel.swift`, `HomeHands
 - **Bridge screen:** every home ask, read with their home's names (`PhoneHome.ask`), asks it when the Mac is there.
 - **Grammar:** a target with a clause in it ("the door so they can find the body tomorrow") or a bare article
   ("set the scene") is refused in both ports (`CLAUSE`): the turn goes to her mind whole. The cost: a fair ask with a
-  clause ("lock the door so nobody comes in") is not taken either.
+  clause ("lock the door so nobody comes in") is not taken either. A target that is exactly one of their home's
+  names passes the clause and owner words ("Can Lights", "Will's Lamp", curly apostrophe or straight); with a clause
+  after the name it is still refused (review-54 re-check).
 - **Not here:** HomeKit writes waiting for the model's verdict after a late flag. crisis-late does that on the lead.
 
 ## Signing

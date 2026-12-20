@@ -185,9 +185,13 @@ def target(raw: str | None) -> str | None:
 _NOT_HOME_T = frozenset(x for x in (target(n) for n in NOT_HOME) if x)
 
 
-def _home_target(t: str | None) -> bool:
+def _home_target(t: str | None, known=()) -> bool:
+    """A target, not a sentence. A name from their own home, exactly, is theirs and a name ("Can Lights", "Will's
+    Lamp"): the owner and clause words do not refuse it (review-54 re-check). Only exactly: "yale so they can find me"
+    is no name of theirs, and stays refused (hole 8)."""
     return (t is not None and t not in NOT_HOME and t not in _NOT_HOME_T and not t.endswith(" mode")
-            and not t.startswith(("the ", "my ")) and not _NOT_OWNED.search(t) and not _CLAUSE.search(t))
+            and not t.startswith(("the ", "my "))
+            and (_known(t, known) or (not _NOT_OWNED.search(t) and not _CLAUSE.search(t))))
 
 
 def _known(t: str, known) -> bool:
@@ -206,7 +210,7 @@ def clear(ask: HomeAsk) -> bool:
 
 
 def read(text: str, known=()) -> HomeAsk | None:
-    known = frozenset(k.lower() for k in known)
+    known = frozenset(" ".join(k.translate(_MARKS).lower().split()) for k in known)  # as `said` reads their words
     s = said(text)
     if not s:
         return None
@@ -219,17 +223,17 @@ def read(text: str, known=()) -> HomeAsk | None:
             t = target(g[0]) if g else None
             if t is None or t in ALL_LOCKS:
                 return HomeAsk("read_locks")
-            if not _home_target(t) or re.search(r"\b(?:phone|screen|car|account|computer|mac|laptop|watch|out)\b", t):
+            if not _home_target(t, known) or re.search(r"\b(?:phone|screen|car|account|computer|mac|laptop|watch|out)\b", t):
                 return None
             return HomeAsk("read_locks", t) if (_LOCKISH.search(t) or _known(t, known)) else None
         if name == "read_door":
             t = target(g[0])
-            return HomeAsk("read_door", t) if _home_target(t) else None
+            return HomeAsk("read_door", t) if _home_target(t, known) else None
         if name == "read_temperature":
             t = target(g[0]) if g and g[0] else None
             if t in (None, "house", "home", "here", "inside", "the house"):
                 return HomeAsk("read_temperature")
-            if not _home_target(t) or re.search(r"\b(?:outside|out|today|tomorrow|tonight|weather|city|town)\b", t):
+            if not _home_target(t, known) or re.search(r"\b(?:outside|out|today|tomorrow|tonight|weather|city|town)\b", t):
                 return None
             return HomeAsk("read_temperature", t) if _device(t, known, room=True) else None
         if name == "read_lights":
@@ -238,7 +242,7 @@ def read(text: str, known=()) -> HomeAsk | None:
             t = target(g[0])
             if t in ("lights", "light", "any lights", "any light"):
                 return HomeAsk("read_lights")
-            return HomeAsk("read_power", t) if _home_target(t) and _device(t, known) else None
+            return HomeAsk("read_power", t) if _home_target(t, known) and _device(t, known) else None
         if name in ("arm", "disarm"):
             mode = g[0] if g else None
             return HomeAsk(name, mode={"home": "stay"}.get(mode, mode) if name == "arm" else None)
@@ -246,17 +250,17 @@ def read(text: str, known=()) -> HomeAsk | None:
             verb, t = g[0], target(g[1])
             if t is None or t in ALL_LOCKS:
                 return HomeAsk(verb)
-            if not _home_target(t) or re.search(r"\b(?:phone|screen|car|account|computer|mac|laptop|watch|in|me|you|it|away|out|achievement|level)\b", t):
+            if not _home_target(t, known) or re.search(r"\b(?:phone|screen|car|account|computer|mac|laptop|watch|in|me|you|it|away|out|achievement|level)\b", t):
                 return None
             return HomeAsk(verb, t) if (_LOCKISH.search(t) or _known(t, known)) else None
         if name == "door_word":
             verb, t = g[0], target(g[1])
-            if not _home_target(t):
+            if not _home_target(t, known):
                 return None
             return HomeAsk("close" if verb == "shut" else verb, t)
         if name == "scene":
             t = target(g[0])
-            return HomeAsk("scene", t) if _home_target(t) else None
+            return HomeAsk("scene", t) if _home_target(t, known) else None
         if name == "thermostat":
             if len(g) == 3:
                 _, n, unit = g
@@ -270,8 +274,8 @@ def read(text: str, known=()) -> HomeAsk | None:
             if t in THERMO_WORDS:
                 return HomeAsk("thermostat", None, int(n), u)
             if u in ("degrees", "f", "c") or re.search(r"\b(?:thermostat|heater|heating|ac|a/c)$", t or ""):
-                return HomeAsk("thermostat", t, int(n), u) if _home_target(t) and _device(t, known, room=True) else None
-            if not _home_target(t) or not _device(t, known, room=verb in ("dim", "brighten")):
+                return HomeAsk("thermostat", t, int(n), u) if _home_target(t, known) and _device(t, known, room=True) else None
+            if not _home_target(t, known) or not _device(t, known, room=verb in ("dim", "brighten")):
                 return None
             if u == "percent" or verb in ("dim", "brighten") or re.search(r"\b" + LIGHT_WORD + r"$", t):
                 return HomeAsk("brightness", t, int(n), "percent")
@@ -282,7 +286,7 @@ def read(text: str, known=()) -> HomeAsk | None:
             t, state = target(f"{g[0]} in {g[2]}"), g[1]
         else:
             t, state = target(g[0]), g[1]
-        if not _home_target(t) or not _device(t, known):
+        if not _home_target(t, known) or not _device(t, known):
             return None
         return HomeAsk("power_on" if state == "on" else "power_off", t)
     return None
