@@ -264,3 +264,9 @@ Why: the lead's message: "Keep your own fixes for review-53's MUSTs on top of th
 Rejected: the worker's own duplicate carry mechanism (replaced with the lead's `TurnVerdicts.swift`).
 
 <!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3839 tool","93275b4f:L3900 agent","93275b4f:L3916 agent"],"by":["claude-code"]} -->
+
+## D-2448 Ways-in intent pre-check on the lead's crisis-late door
+IntentDoor.run (merge of 7cbec91): the lead's screen reads the uncut fields once, only when screensFirst (ask-back or cut). On top, the phrase backstop reads each value, all together, and a reminder's D-138 sentences when screensFirst or a flaggedDoor is given (the app always gives one). A flag calls flaggedDoor once with the uncut words; the plain door is never called. Without a flaggedDoor, an uncut turn goes to the plain door as on the lead. Dropped: ways-in's TurnVerdicts.given, Reports.flaggedBefore, and the intentScreen bounded at replyWait (the lead's unbounded one stays).
+Why: Lead asked to keep D-27801 exactly and keep review-53 MUSTs on top
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
