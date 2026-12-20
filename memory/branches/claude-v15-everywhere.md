@@ -73,9 +73,9 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1779 agent","79e0347f:L1900 agent"],"by":["claude-code"]} -->
 
 ## F-build-34600 Watch build: Array passed where a Set is expected (HourlyScheduler.swift:57:42)
-Compile 50621431914 on 5c214f9 (apple job) failed at AmikaWatch/Services/HourlyScheduler.swift:57:42 with error: cannot convert value of type 'Array<UNNotificationCategory>' to expected argument type 'Set<UNNotificationCategory>' (unverified). Only the macOS Compile builds AmikaWatch code; the Linux gate does not.
+Compile 50621431914 on 5c214f9 (apple job) failed at AmikaWatch/Services/HourlyScheduler.swift:57:42 with error: cannot convert value of type 'Array<UNNotificationCategory>' to expected argument type 'Set<UNNotificationCategory>'. Fixed in b4de5be by wrapping the categories in a Set. Only the macOS Compile builds AmikaWatch code; the Linux gate does not.
 
-<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1956 tool","79e0347f:L1966 tool","79e0347f:L1970 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["79e0347f:L1956 tool","79e0347f:L1966 tool","79e0347f:L1970 tool","79e0347f:L2003 agent","79e0347f:L2004 tool","79e0347f:L2020 agent","79e0347f:L2107 agent"],"by":["claude-code"]} -->
 
 ## F-build-34601 Linux syntax check for Swift files that only the Mac builds
 /opt/swift/usr/bin/swiftc -parse <file> (unverified) parses one Swift file on Linux without type checking. It was used on AmikaPhone, Shared and AmikaWatch files, which only the macOS Compile builds.
@@ -101,3 +101,21 @@ HandsMeansCareTests checks the order of lines in HeartRelay.swift with `inOrder`
 A test expecting `12 PM` failed with `Expectation failed` in greeting.greet; the project writes times as `12pm`. Use `12pm` in expected strings.
 
 <!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1642 tool","79e0347f:L1645 agent"],"by":["claude-code"]} -->
+
+## D-34608 Watch notification categories are passed to setNotificationCategories as a Set
+Decision: wrap the categories list (the hourly action category plus WatchSurfaces.categories) in a Set in AmikaWatch/Services/HourlyScheduler.swift configure().
+Why: Compile 50621431914 failed at HourlyScheduler.swift:57:42: cannot convert 'Array<UNNotificationCategory>' to expected argument type 'Set<UNNotificationCategory>'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2020 agent","79e0347f:L2021 tool","79e0347f:L2107 agent"],"by":["claude-code"]} -->
+
+## D-34609 Reminder tap handler passes the reminder text, not the notification content, across actors
+Decision: in the nonisolated didReceive delegate method, pass only the reminder text into WatchSurfaces.answered inside the @MainActor Task; the UNNotification content stays on the delegate's side.
+Why: Compile 50625436187 on b4de5be failed at HourlyScheduler.swift:289:31 with 'sending content risks causing data races'.
+Rejected: passing the content object itself (the cause of the error).
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2138 tool","79e0347f:L2149 agent","79e0347f:L2150 tool"],"by":["claude-code"]} -->
+
+## F-build-34602 Watch build: passing UNNotification content into a main-actor Task fails (HourlyScheduler.swift:289:31)
+Compile 50625436187 on b4de5be (apple job) failed at AmikaWatch/Services/HourlyScheduler.swift:289:31 with error: sending 'content' risks causing data races. The cause: the nonisolated UNUserNotificationCenterDelegate method took `response.notification.request.content` and handed it to a Task { @MainActor in ... } (unverified). Fix that worked on the Linux parse check: pass only the reminder text across actors, and have WatchSurfaces.answered take that text. Only the Mac build confirms it; the Linux gate does not build AmikaWatch.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2138 tool","79e0347f:L2140 agent","79e0347f:L2144 tool","79e0347f:L2149 agent","79e0347f:L2150 tool"],"by":["claude-code"]} -->
