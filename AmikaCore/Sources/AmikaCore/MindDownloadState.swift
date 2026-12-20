@@ -235,11 +235,14 @@ public enum MindDownloadStateText {
         }
     }
 
-    /// The second line while it downloads: speed and time left once known, or that nothing has come for a while.
+    /// The second line while it downloads: speed and time left once known, or that nothing has come for a while; none
+    /// while the speed is not known yet.
     public static func detail(_ state: MindDownloadState) -> String? {
         guard case .downloading(_, _, let speed, let left, let stalled) = state else { return nil }
         if stalled { return "Nothing has come in for a while. It goes on by itself when the connection allows." }
-        guard let speed else { return "Working out the speed..." }
+        // Nothing until the speed is known (the brief: "speed and time left once known"); a row of its own at the
+        // largest size moved the card under the bar (probe run 50578625704).
+        guard let speed else { return nil }
         let rate = "\(SetupBytes.text(Int64(speed.rounded())))/s"
         return left.map { "\(rate), \(timeLeft($0))" } ?? rate
     }

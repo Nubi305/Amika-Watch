@@ -208,7 +208,7 @@ struct MindDownloadStateTests {
         let early = Self.state(done: 10_000_000, speed: speed, now: 101)
         #expect(early == .downloading(done: 10_000_000, total: Self.total, bytesPerSecond: nil, secondsLeft: nil, stalled: false))
         #expect(MindDownloadStateText.line(early) == "Downloading her mind: 0% of 2.5 GB")
-        #expect(MindDownloadStateText.detail(early) == "Working out the speed...")
+        #expect(MindDownloadStateText.detail(early) == nil, "nothing until the speed is known")
         speed.add(bytes: 50_000_000, at: 110)  // 5 MB/s over 10 s
         let known = Self.state(done: 50_000_000, speed: speed, now: 110)
         guard case .downloading(_, _, let rate?, let left?, false) = known else {
