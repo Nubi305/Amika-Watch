@@ -57,7 +57,9 @@ final class FirstDayChatUITests: XCTestCase {
 
     private func launchInChat(largest: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaStartState", "lite"]
+        // An empty chat each launch: lines kept from an earlier test made a count of her lines meaningless (Compile
+        // 50656115751: two waits ran out at 600 s with the replies on screen).
+        app.launchArguments = ["-AmikaStartState", "lite", "-AmikaUITestResetCaches"]
             + (largest ? ["-UIPreferredContentSizeCategoryName", Self.largest] : [])
         app.launch()
         let tab = app.tabBars.buttons["Chat"]
@@ -75,7 +77,8 @@ final class FirstDayChatUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@ AND identifier != %@", "Amika: ", "streamingDraft"))
     }
 
-    /// Types `text` and sends it; returns once her line under it has come (polls, 600 s).
+    /// Types `text` and sends it; returns once her line below theirs has come (polls, 600 s). Found by place, not by
+    /// count: a lazy list keeps only the rows near the screen.
     private func send(_ app: XCUIApplication, _ text: String) {
         let input = element(app, "chatInput")
         XCTAssertTrue(wait(until: { input.exists && input.isHittable }), "Chat's field")
@@ -84,10 +87,15 @@ final class FirstDayChatUITests: XCTestCase {
         input.typeText(text)
         let send = element(app, "chatSend")
         XCTAssertTrue(wait(until: { send.exists && send.isHittable }), "Send once text is typed")
-        let before = herLines(app).count
         send.tap()
-        XCTAssertTrue(wait(until: { herLines(app).count > before && !element(app, "streamingDraft").exists }),
-                      "her line under '\(text)' within 600 s")
+        let mine = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "You: \(text)"))
+        let came = wait(until: {
+            guard !element(app, "streamingDraft").exists,
+                  let floor = mine.allElementsBoundByIndex.last.flatMap({ Reach.frame(of: $0) })?.maxY else { return false }
+            return herLines(app).allElementsBoundByIndex.contains { (Reach.frame(of: $0)?.minY ?? -1) >= floor - 1 }
+        })
+        if !came { say("no line of hers under '\(text)'; her lines: \(herLines(app).allElementsBoundByIndex.map { $0.label })") }
+        XCTAssertTrue(came, "her line under '\(text)' within 600 s")
         AuditRules.waitStill(app)
     }
 
