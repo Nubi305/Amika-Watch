@@ -96,3 +96,20 @@ A trial merge is gated in a detached worktree (`git worktree add -q --detach`), 
 Compile 50523507808 on claude/v15-remind-me at 3332c91: core-mac passed, apple failed in the AmikaPhone build step with `AmikaPhone/Services/PhoneProactive.swift:61:47: error: capture of 'request' with non-Sendable type 'UNNotificationRequest' in a '@Sendable' closure`. The worker's fix af54c60 (`nonisolated(unsafe) let handed = request`) was pushed with [skip ci], so it is unchecked until a Compile runs on it. The Linux gate does not compile these Swift files (see F-build-28903).
 
 <!-- librarian {"since":"2026-12-19","evidence":["c60f4510:L1051 tool","c60f4510:L1093 tool","c60f4510:L1099 tool"],"by":["claude-code"]} -->
+
+## D-83503 Review of claude/v15-live-3d at 3304a73 (merge d05c6c2): NOT YET
+Decision: NOT YET. Two MUSTs. (1) In a care turn a reply tagged `[face:happy]` or `[face:surprised]` shows that face at 0.7 while she talks: AmikaCore/Sources/AmikaCore/Motion/MotionDirector.swift:176 sets the face from the tag with no care check, while the tone-cue path at line 169 is guarded. Fix: skip a tagged happy or surprised in care at line 176 and add a test that runs a care turn with each tag. (2) tools/live3d/VRM1_Constraint_Twist_Sample.vrm is a credited third-party pixiv model ((c) 2022 pixiv Inc.), not a made-up test model; it is used by the springcheck tests and bundled in the iPhone Debug build. It is not the private likeness (D-009). The user rules whether it may stay.
+Why: The full gate on the trial merge passed (exit 0), but probes found the care-turn face hole and the third-party model is in the repo, which the gate does not cover.
+Rejected: merging on the green gate alone.
+
+<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1296 tool","c60f4510:L1325 tool","c60f4510:L1341 agent","c60f4510:L1344 agent"],"by":["claude-code"]} -->
+
+## F-live-3d-83500 SpeechPlanner.kokoro traps on Int overflow when Kokoro durations are huge
+`durations.reduce(0) { $0 + max(0, $1) }` at AmikaCore/Sources/AmikaCore/Motion/MotionLipSync.swift:73 traps with 'Swift runtime failure: arithmetic overflow' for durations [Int.max, Int.max, 1, 1] (reproduced by a reviewer probe; the probe passes with [1 << 40, 1 << 40, 1, 1]). Also an infinite audioSeconds gives a plan that ends at inf (MotionLipSync.swift:74,96), and NaN gives a NaN end; an isFinite check would fix both. Needs absurd Kokoro output, not measured on real output.
+
+<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1279 tool","c60f4510:L1286 tool","c60f4510:L1295 agent","c60f4510:L1296 tool"],"by":["claude-code"]} -->
+
+## F-tools-83500 Full gate on a trial-merge worktree needs a local check_all copy
+To gate a branch merged into the lead in a throwaway worktree: symlink amika-watch-bridge/.venv into the worktree, write .github/scripts/check_all_local.sh from check_all.sh with its SWIFT= line pointed at the local toolchain (sed "s#^SWIFT=.*#...#"), and run it in the background with output to a log ending in an EXIT line. Live-3d run: 3,834 Swift tests in 687 suites passed; Bridge pytest 453 s; springcheck 82.7 s. Remove the worktree and the .venv symlink afterwards.
+
+<!-- librarian {"since":"2026-12-20","evidence":["c60f4510:L1147 agent","c60f4510:L1302 tool","c60f4510:L1325 tool","c60f4510:L1332 agent"],"by":["claude-code"]} -->
