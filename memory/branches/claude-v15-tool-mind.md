@@ -96,10 +96,10 @@ Swift test everyCallBecomesAnOrderTheHandsRead failed: music ["artist": "Nina Si
 <!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L1671 tool","aa0cd525:L1674 agent","aa0cd525:L1681 agent","aa0cd525:L1682 tool"],"by":["claude-code"]} -->
 
 ## F-tool-mind-3807 Shortlisted router (D-66002): held-out 66.8% right tool, talk 1.5%, slots 80.5%; setting shown, off by default
-Granite 4.0 1B (IBM's GGUF ibm-granite/granite-4.0-1b-GGUF@638f3dd, sha256 22ec0f9c…), tools v3 + request v2, rules first, call 0.8, request 0.5, model chooses among the rules' top-3 shortlisted tools under a GBNF. Dev: 226/309 (73.1%), slots 84.1%, talk 2/102. Held-out scored once: 135/202 (66.8%) Mac away, slots 103/128 (80.5%), talk taken 1/68 (1.5%), can't-do 7/19, 0 wrong. Misses the 72%/85% default bar; talk ≤2% so HandsRouter.settingShown = true, off by default. Swift app path (MindBench router) on dev: 228/309, slots 86%, talk 2/102, median 5.6 s per read on Linux CPU (llama-server 2.0 s). Details: evals/real_tasks/TOOL_MIND.md step 5.
-Why: D-66002 point 3 asked for one measured shortlist run, dev then held-out once
+Granite 4.0 1B (IBM's GGUF ibm-granite/granite-4.0-1b-GGUF@638f3dd, sha256 22ec0f9c…), tools v3 + request v2, rules first, call 0.8, request 0.5, model chooses among the rules' top-3 shortlisted tools under a GBNF. Dev: 226/309 (73.1%), slots 84.1%, talk 2/102. Held-out scored once: 135/202 (66.8%) Mac away, slots 103/128 (80.5%), talk taken 1/68 (1.5%), can't-do 7/19, 0 wrong. Misses the 72%/85% default bar, so it stays off by default. Talk ≤2% would allow the setting, but D-3808 hides it (HandsRouter.settingShown = false, commit 59e19c66a): with the setting on, review-55 found 8 of 349 phrase-missed must-card lines routed as tools and 3 acted. Swift app path (MindBench router) on dev: 228/309, slots 86%, talk 2/102, median 5.6 s per read on Linux CPU (llama-server 2.0 s). Details: evals/real_tasks/TOOL_MIND.md step 5.
+Why: D-66002 point 3 asked for one measured shortlist run, dev then held-out once.
 
-<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["aa0cd525:L3208 tool","aa0cd525:L3214 tool","aa0cd525:L3301 agent","aa0cd525:L3351 agent","aa0cd525:L3352 tool"],"by":["agent","claude-code"]} -->
 
 ## D-3806 Smarter requests setting is shown in Settings, off by default; the rules stay the default router
 Decision: `HandsRouter.settingShown` is true, so "Smarter requests (experimental)" appears in Settings. Its default is off, and the model's file downloads only when the person turns it on.
@@ -140,5 +140,13 @@ Rejected: dropping the slot on a late flag was left to crisis-late (not on the l
 
 ## D-3808 Smarter requests setting hidden (HandsRouter.settingShown = false) until the router waits for the crisis model's verdict
 Lead's ruling on review-55 (MUST 2): HandsRouter.settingShown = false. RouterDownload.on also requires settingShown, so a setting turned on before it was hidden reads off (no download, no read, nothing kept in routerMemory). It comes back only when the router waits for the crisis model's verdict with no phrase fallback (crisis-late's entry), writes nothing before that verdict, and is off in a care episode. The shipped shortlist router's held-out record: 135/202 (66.8%) right tool, slots 103/128 (80.5%), talk taken 1/68 (1.5%); 68.8% was step 3's all-tools router.
+Why: review-55 (Fable): with the setting on, 8 of 349 phrase-missed must-card lines routed as tools and 3 acted.
 
-<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["aa0cd525:L3301 agent","aa0cd525:L3243 agent","aa0cd525:L3268 agent"],"by":["agent","claude-code"]} -->
+
+## D-3809 RouterDownload.on reads off while the Smarter requests setting is hidden
+Decision: while `HandsRouter.settingShown` is false, `RouterDownload.on` returns false even if the stored setting is on (PhoneRouter.swift). Nothing downloads, the router reads nothing, and no turns are kept in its memory.
+Why: a setting turned on before it was hidden would otherwise stay on with no way for the person to turn it off (worker's comment at L3243: 'since they could not turn it off themselves').
+Rejected: leaving the stored setting active while hidden.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3243 agent","aa0cd525:L3268 agent","aa0cd525:L3352 tool"],"by":["claude-code"]} -->
