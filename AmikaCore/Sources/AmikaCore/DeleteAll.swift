@@ -261,7 +261,7 @@ public enum DeleteAll {
         /// iPhone Application Support/Her3DModel, out of backups, complete file protection: her own 3D model, imported
         /// from Files (AmikaPhone/Live3D/Live3DImport.swift); never sent to the Watch or anywhere. Deleted by
         /// Her3DModel.shared.deleteAll() in Delete All, and by Settings > Appearance > Remove Her 3D Model. Debug builds
-        /// also keep the recorded clip (Live3DClip.swift) and the tuned VRoid sample in Caches (Live3DStage.swift); both go
+        /// also keep the recorded clip (Live3DClip.swift) and the tuned test rig in Caches (Live3DStage.swift); both go
         /// with it.
         case her3DModel
         /// The App Group's ShareInbox folder: what they shared to her from another app's share sheet, waiting for the

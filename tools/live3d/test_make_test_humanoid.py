@@ -204,3 +204,89 @@ def test_main_writes_the_file(tmp_path):
     assert m.main(["make_test_humanoid.py", str(out)]) == 0
     assert out.read_bytes() == m.make()
     assert m.main(["make_test_humanoid.py"]) == 2
+
+
+# The test rig (--rig, review-52): the same body made the way VRoid exports, in place of pixiv's sample (D-009).
+RIG = ROOT / "tools" / "live3d" / "TestRig.vrm"
+PRESETS = ["happy", "angry", "sad", "relaxed", "surprised", "aa", "ih", "ou", "ee", "oh", "blink", "blinkLeft",
+           "blinkRight", "lookUp", "lookDown", "lookLeft", "lookRight", "neutral"]
+
+
+@pytest.fixture(scope="module")
+def rig():
+    return parse(m.make(rig=True))
+
+
+def world_matrices(gltf):
+    """Each node's world matrix (row-major 4x4 lists), from its translation and rotation."""
+    def local(n):
+        x, y, z, w = n.get("rotation", [0, 0, 0, 1])
+        t = n.get("translation", [0, 0, 0])
+        return [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), t[0]],
+                [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), t[1]],
+                [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y), t[2]], [0, 0, 0, 1]]
+
+    def mul(a, b):
+        return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+    parent = {c: i for i, n in enumerate(gltf["nodes"]) for c in n.get("children", [])}
+    out = {}
+
+    def world(i):
+        if i not in out:
+            out[i] = local(gltf["nodes"][i]) if i not in parent else mul(world(parent[i]), local(gltf["nodes"][i]))
+        return out[i]
+    return {i: world(i) for i in range(len(gltf["nodes"]))}
+
+
+def test_the_committed_rig_is_what_the_script_writes():
+    assert RIG.read_bytes() == m.make(rig=True), "run: python3 tools/live3d/make_test_humanoid.py --rig tools/live3d/TestRig.vrm"
+    assert len(RIG.read_bytes()) < 512 * 1024
+    import subprocess
+    assert subprocess.run(["git", "check-ignore", "-q", str(RIG)], cwd=ROOT, check=False).returncode == 1
+
+
+def test_the_rig_is_made_up_and_its_own(rig):
+    meta = rig[0]["extensions"]["VRMC_vrm"]["meta"]
+    assert meta["name"] == "Amika test rig (generated)"
+    assert meta["licenseUrl"] == "https://vrm.dev/licenses/1.0/"
+
+
+def test_the_rigs_bones_rest_turned_each_its_own_way(rig):
+    gltf, _ = rig
+    bones = gltf["extensions"]["VRMC_vrm"]["humanoid"]["humanBones"]
+    turns = [tuple(gltf["nodes"][b["node"]].get("rotation", [0, 0, 0, 1])) for b in bones.values()]
+    assert all(abs(t[3]) < 0.9999 for t in turns), "a human bone rests at identity"
+    assert len(set(turns)) == len(turns)
+
+
+def test_the_rigs_rest_pose_is_the_humanoids_body(rig, model):
+    # Same world joint positions, and each inverse bind matrix undoes its joint's world matrix: the mesh rests as drawn.
+    gltf, binary = rig
+    hum, _ = model
+    rw, hw = world_matrices(gltf), world_matrices(hum)
+    names = {n["name"]: i for i, n in enumerate(hum["nodes"])}
+    for i, n in enumerate(gltf["nodes"]):
+        if n["name"] in names:
+            for k in range(3):
+                assert abs(rw[i][k][3] - hw[names[n["name"]]][k][3]) < 1e-4, n["name"]
+    skin = gltf["skins"][0]
+    for joint, ibm in zip(skin["joints"], read(gltf, binary, skin["inverseBindMatrices"])):
+        inv = [[ibm[c * 4 + r] for c in range(4)] for r in range(4)]  # column-major
+        prod = [[sum(inv[r][k] * rw[joint][k][c] for k in range(4)) for c in range(4)] for r in range(4)]
+        for r in range(4):
+            for c in range(4):
+                assert abs(prod[r][c] - (1 if r == c else 0)) < 1e-4, gltf["nodes"][joint]["name"]
+
+
+def test_the_rig_has_all_18_presets_and_loose_springs(rig, model):
+    gltf, _ = rig
+    preset = gltf["extensions"]["VRMC_vrm"]["expressions"]["preset"]
+    assert sorted(preset) == sorted(PRESETS)
+    for name in ("lookUp", "lookDown", "lookLeft", "lookRight", "neutral"):
+        assert preset[name]["morphTargetBinds"] == []
+    for name in set(PRESETS) - {"lookUp", "lookDown", "lookLeft", "lookRight", "neutral"}:
+        assert preset[name]["morphTargetBinds"], name
+    stiff = [j["stiffness"] for s in gltf["extensions"]["VRMC_springBone"]["springs"] for j in s["joints"]]
+    placeholder = [j["stiffness"] for s in model[0]["extensions"]["VRMC_springBone"]["springs"] for j in s["joints"]]
+    assert max(stiff) < min(placeholder)

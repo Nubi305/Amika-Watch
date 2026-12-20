@@ -8,7 +8,7 @@ import SIMDCompat
 // app puts them (Live3DPoseDriver: MotionRetarget, then the hips' offset, then the expressions), and the pose stream
 // measured over the recorded clip's 8 s: how far her upper arms hang from the model's bind pose and from an A-pose,
 // how far her chest pitches with her breath, how far her hips travel sideways, how far a wrist moves while she talks,
-// and the largest single mouth weight. The same code runs on Linux (springcheck's tests, on the VRoid sample) and in
+// and the largest single mouth weight. The same code runs on Linux (springcheck's tests, on the test rig) and in
 // the app's clip recorder (Live3DClip.swift), whose numbers Compile prints.
 
 /// MotionDirector's frames onto a VRM model: each humanoid bone turned from its rest about the model's axes, the hips

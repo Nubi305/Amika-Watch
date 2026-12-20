@@ -8,14 +8,15 @@ import SIMDCompat
 // The live 3D look's spring bones against MOTION_SPEC (docs/briefs/live-3d.md, step 3), on VRMKit 0.12.0's own springs:
 // bounded over 10 simulated minutes of MotionDirector drive with sharp head turns, settled within 2 s of the drive
 // stopping, and on the script-made placeholder the hair and skirt tips lag what moves them by 100-250 ms.
-// The pixiv VRoid sample (art/MODEL_SOURCES.md) must stay bounded and settle; its lag comes from its own stiffness and
-// is printed, not held to the bar. Both models are made-up test data: neither is her model (D-009).
+// The script-made test rig (TestRig.vrm: the same body made the way VRoid exports, every bone resting at its own turn,
+// all 18 expression presets) must stay bounded and settle; its lag comes from its own stiffness and is printed, not
+// held to the bar. Both models are made-up test data from make_test_humanoid.py: neither is her model (D-009).
 
 let dt = 1.0 / 60
 let live3d = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
 let testHumanoid = live3d.appendingPathComponent("TestHumanoid.vrm").path
-let twistSample = live3d.appendingPathComponent("VRM1_Constraint_Twist_Sample.vrm").path
+let testRig = live3d.appendingPathComponent("TestRig.vrm").path
 
 func load(_ path: String) async throws -> (VRMInstance, VRM1) {
     let vrm = try VRM(withURL: URL(fileURLWithPath: path))
@@ -242,13 +243,13 @@ func report(_ label: String, _ rs: [Response]) {
     }
 }
 
-@Suite("Spring bones and expressions: pixiv's VRoid sample") struct TwistSampleSprings {
+@Suite("Spring bones and expressions: the script-made test rig") struct TestRigSprings {
     @Test func boundedOverTenSimulatedMinutes() async throws {
-        let (inst, v1) = try await load(twistSample)
+        let (inst, v1) = try await load(testRig)
         let rig = Rig(inst, v1)
-        #expect(rig.tips.count >= 10)
+        #expect(rig.tips.count == 7)  // three hair locks and four skirt panels
         let b = drive(rig)
-        print("Twist sample 10 min: stretch \(b.stretch), fastest tip per minute \(b.minuteSpeed)")
+        print("Test rig 10 min: stretch \(b.stretch), fastest tip per minute \(b.minuteSpeed)")
         #expect(b.finite)
         // Minute one holds the snap out of the T-pose; from then on no growth.
         let early = b.minuteSpeed[1..<5].max()!, late = b.minuteSpeed[5...].max()!
@@ -257,14 +258,14 @@ func report(_ label: String, _ rs: [Response]) {
     }
 
     @Test func hairAndClothesSettleWithin2s() async throws {
-        let hair = try await hairStep(twistSample), clothes = try await skirtStep(twistSample)
-        report("Twist sample hair", hair)
-        report("Twist sample clothes", clothes)
+        let hair = try await hairStep(testRig), clothes = try await skirtStep(testRig)
+        report("Test rig hair", hair)
+        report("Test rig clothes", clothes)
         for r in hair + clothes { #expect(r.settle < 2, "\(r.name): \(r.settle) s") }
     }
 
     @Test func all18PresetExpressionsAreThereAndMoveTheFace() async throws {
-        let (inst, v1) = try await load(twistSample)
+        let (inst, v1) = try await load(testRig)
         let presets = Set(inst.availableExpressions.compactMap(\.preset))
         #expect(presets == Set(ExpressionPreset.allCases), "missing \(Set(ExpressionPreset.allCases).subtracting(presets))")
         let nodes = 0..<inst.asset.document.gltf.nodes.count
@@ -289,15 +290,15 @@ func report(_ label: String, _ rs: [Response]) {
     }
 
     @Test func theEyesFollowAGazeTarget() async throws {
-        let (inst, _) = try await load(twistSample)
+        let (inst, _) = try await load(testRig)
         let eye = try #require(inst.node(for: .leftEye))
         let rest = inst.pose.localTransform(ofNode: eye).rotation
         inst.lookAtTarget = .angles(yaw: 20, pitch: 10)
         for _ in 0..<10 { inst.update(deltaTime: dt) }
         let turned = inst.pose.localTransform(ofNode: eye).rotation
-        // The sample's range maps turn the eye a few degrees for this target (2.5 measured): more than 1 is a turn.
+        // The rig's range maps turn the eye a few degrees for this target: more than 1 is a turn.
         let degrees = 2 * acos(min(1, abs(simd_dot(rest.vector, turned.vector)))) * 180 / .pi
-        print("Twist sample: the left eye turned \(degrees) degrees")
+        print("Test rig: the left eye turned \(degrees) degrees")
         #expect(degrees > 1, "the left eye did not turn")
     }
 }

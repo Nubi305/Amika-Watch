@@ -40,14 +40,14 @@ final class Live3DUITests: XCTestCase {
     }
 
     /// docs/briefs/live-3d.md round 3, item 3, something for the person to see: the app records its own 3D look
-    /// offscreen (Live3DClip, `-AmikaLive3DClip`), 30 frames a second for 8 s, on a fixed clock: the VRoid sample
+    /// offscreen (Live3DClip, `-AmikaLive3DClip`), 30 frames a second for 8 s, on a fixed clock: the script-made test rig
     /// (tuned springs) idling for 4 s, then saying a line (the mouth from the system voice's plan, silent). Each frame is
     /// her body beside her face at 2x. The frames go to the app's Documents/live3d-clip; Compile prints them
     /// (compile.yml). Prints LIVE3D-CLIP with the recorder's counts. Device: not measured.
     func testRecordsHerIdlingThenTalkingAsFrames() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-amika.look3D.enabled", "YES",
-                               "-AmikaHour", "14", "-AmikaLive3DModel", "twist", "-AmikaLive3DClip"]
+                               "-AmikaHour", "14", "-AmikaLive3DModel", "rig", "-AmikaLive3DClip"]
         app.launch()
         let clip = app.staticTexts["live3DClip"].firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: 600), "no clip recorder on Home")

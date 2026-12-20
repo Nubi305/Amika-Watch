@@ -4,7 +4,7 @@
 // the default until the person has seen and approved this one.
 //
 // The model is a placeholder (tools/live3d/TestHumanoid.vrm, tools/live3d/make_test_humanoid.py; in Debug builds
-// also pixiv's VRoid sample, art/MODEL_SOURCES.md). Her own model is private (D-009): it will be read at run time from
+// also the script-made test rig, TestRig.vrm). Her own model is private (D-009): it will be read at run time from
 // the art pack the person imports, never bundled.
 //
 // MotionDirector (AmikaCore) moves her: each frame it gives a pose (angles for 22 humanoid bones and the hips' offset)
@@ -33,11 +33,11 @@ enum Look3DSwitch {
 
 enum Live3DModel {
     static let placeholderName = "TestHumanoid"
-    /// pixiv's VRM 1.0 sample (VRoid), Debug builds only: `-AmikaLive3DModel twist`. Its springs are tuned by the
-    /// stored choices (tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json, SpringTuner.apply): the repository keeps
-    /// no tuned copy (review-52).
-    static let vroidSampleName = "VRM1_Constraint_Twist_Sample"
-    static let vroidTuningName = "VRM1_Constraint_Twist_Sample_tuning"
+    /// The script-made test rig (tools/live3d/make_test_humanoid.py --rig: bones resting turned as VRoid's do, all 18
+    /// expression presets), Debug builds only: `-AmikaLive3DModel rig`. Its springs are tuned by the stored choices
+    /// (tools/live3d/TestRig_tuning.json, SpringTuner.apply): the repository keeps no tuned copy (review-52).
+    static let testRigName = "TestRig"
+    static let testRigTuningName = "TestRig_tuning"
 
     /// The model to load: hers when the person imported one (Live3DImport.swift), else a bundled one.
     static func url(_ bundle: Bundle = .main) -> URL? {
@@ -45,30 +45,32 @@ enum Live3DModel {
         return bundled(bundle)
     }
 
-    /// A bundled model, never hers: the placeholder, or in Debug builds the tuned VRoid sample when asked. The clip
+    /// A bundled model, never hers: the placeholder, or in Debug builds the tuned test rig when asked. The clip
     /// recorder loads only this (Live3DClip.swift).
     static func bundled(_ bundle: Bundle = .main) -> URL? {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
-        if let k = args.firstIndex(of: "-AmikaLive3DModel"), k + 1 < args.count, args[k + 1] == "twist" {
-            return tunedSample(bundle)
+        if let k = args.firstIndex(of: "-AmikaLive3DModel"), k + 1 < args.count, args[k + 1] == "rig" {
+            return tunedRig(bundle)
         }
         #endif
         return bundle.url(forResource: placeholderName, withExtension: "vrm")
     }
 
-    /// The tuned sample's file name in Caches starts with this (Her3DModelFiles.deleteAll removes them).
-    static let tunedSamplePrefix = "vroid-sample-tuned-"
+    /// The tuned rig's file name in Caches starts with this (Her3DModelFiles.deleteAll removes them, and the earlier
+    /// builds' tuned sample files, which started with the second).
+    static let tunedRigPrefix = "test-rig-tuned-"
+    static let earlierTunedPrefix = "vroid-sample-tuned-"
 
     #if DEBUG
-    /// The VRoid sample with the stored tuning applied, written once to Caches (rebuilt when the tuning changes).
-    static func tunedSample(_ bundle: Bundle) -> URL? {
-        guard let source = bundle.url(forResource: vroidSampleName, withExtension: "vrm"),
-              let tuningURL = bundle.url(forResource: vroidTuningName, withExtension: "json"),
+    /// The test rig with the stored tuning applied, written once to Caches (rebuilt when the tuning changes).
+    static func tunedRig(_ bundle: Bundle) -> URL? {
+        guard let source = bundle.url(forResource: testRigName, withExtension: "vrm"),
+              let tuningURL = bundle.url(forResource: testRigTuningName, withExtension: "json"),
               let tuningData = try? Data(contentsOf: tuningURL),
               let tuning = try? JSONDecoder().decode(SpringTuner.Tuning.self, from: tuningData),
               let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let out = caches.appendingPathComponent("\(tunedSamplePrefix)\(tuning.sha256.prefix(12)).vrm")
+        let out = caches.appendingPathComponent("\(tunedRigPrefix)\(tuning.sha256.prefix(12)).vrm")
         if FileManager.default.fileExists(atPath: out.path) { return out }
         guard let data = try? Data(contentsOf: source),
               let tuned = try? SpringTuner.apply(tuning.choices, to: data),

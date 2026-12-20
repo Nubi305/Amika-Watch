@@ -118,8 +118,8 @@ public enum SpringTuner {
     }
 
     /// A tune written down: the choices, and the SHA-256 (hex) of the file they make from the source on Linux.
-    /// tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json holds the VRoid sample's, so the repository keeps 1 KB
-    /// in place of a second 10.8 MB copy (review-52).
+    /// tools/live3d/TestRig_tuning.json holds the test rig's, so the repository keeps its choices in place of a
+    /// second, tuned copy (review-52).
     public struct Tuning: Sendable, Equatable, Codable {
         public let choices: [Choice]
         public let sha256: String

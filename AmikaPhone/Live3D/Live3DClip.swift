@@ -7,7 +7,7 @@
 // fast a UI test can take screenshots. Each frame is one PNG: her whole body on the left, her face on the right at 2x
 // the pixels (a 0.3 m close-up), so the mouth can be seen moving. Files go to Documents/live3d-clip, named with no "."
 // but the extension ("clip3d-f000-t00000ms.png"); Compile prints them (compile.yml). They are renders of the
-// placeholder or the VRoid sample, never her imported model: the recorder loads Live3DModel.bundled() by name. Delete All removes
+// placeholder or the test rig, never her imported model: the recorder loads Live3DModel.bundled() by name. Delete All removes
 // the folder with her model's (DeleteAll.Store.her3DModel).
 //
 // Round 4: the recorder also measures the pose stream (Live3DMotionMeasure, Live3DTune: her upper arms against the

@@ -6,7 +6,7 @@ import Live3DTune
 import SIMDCompat
 
 // The lead's research recipe 6: hair and skirt swing in a space tied to her chest and hips (Live3DSpringCenter), so a
-// weight shift does not whip them. On the tuned VRoid sample (made-up test data, not her model; D-009): the hips slide
+// weight shift does not whip them. On the tuned test rig (made-up test data, not her model; D-009): the hips slide
 // 4 cm sideways over half a second, as a quick weight shift does, and every spring tip's largest distance from where
 // it would be if it moved rigidly with her is compared with and without the centers.
 
@@ -14,7 +14,7 @@ import SIMDCompat
 struct SpringCenterTests {
     /// The largest distance of any long spring's tip from the rigid follow, metres, while the hips slide.
     private func whip(centered: Bool) async throws -> (whip: Float, tied: Int) {
-        let (instance, v1) = try await load(tunedSample)
+        let (instance, v1) = try await load(tunedRig)
         let tied = centered ? Live3DSpringCenter.apply(v1, to: instance) : 0
         let pose = instance.pose
         guard let hips = instance.node(for: .hips) else { return (0, tied) }

@@ -477,3 +477,36 @@ The full gate (`bash .github/scripts/check_all.sh` with `export PATH=/opt/swift/
 App Store Connect refused TestFlight builds 15-21 with ITMS-90626 because an App Intent description said "iPhone". The lead's lint `.github/scripts/lint_intent_text.py` now fails on Apple product names in App Intent text. Say "phone" and "watch" instead.
 
 <!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L6372 tool","a9a9b8c5:L6388 agent","a9a9b8c5:L6389 tool"],"by":["claude-code"]} -->
+
+## D-3434 Live-3d review-52 MUST 1: care keeps her body and face calm
+Decision: in a care turn MotionDirector drops a tagged happy or surprised face, word-driven beats, nods, the reaction and tone cues (gated on `care` at MotionDirector.swift:138-140, 166-169, 176).
+Why: crisis audit 2026-12-20 hole 13 and review-52: a `[face:happy]` tag smiled during a care hold.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6490 agent","a9a9b8c5:L6502 tool","a9a9b8c5:L6520 agent","a9a9b8c5:L6521 tool","a9a9b8c5:L6472 tool"],"by":["claude-code"]} -->
+
+## D-3435 Live-3d review-52 MUST 2: stream care hold is set when the care event arrives
+Decision: StreamRelay gets a take-once `takeCareHold()`; a crisis-kind care event arms it and the hold is set on arrival, not at the stream's end. A medical note does not arm it; one hold per turn.
+Why: crisis audit hole 13: her body gestured from her words on a streamed Mac turn until the hold was set at the stream's end (StreamingRelay.swift:156, PhoneModel.swift:1545).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6570 agent","a9a9b8c5:L6575 agent","a9a9b8c5:L6580 agent","a9a9b8c5:L6585 tool","a9a9b8c5:L6596 agent"],"by":["claude-code"]} -->
+
+## D-3436 Live-3d review-52 MUST 3: the pixiv VRoid sample is replaced by a generated test rig
+Decision: `tools/live3d/make_test_humanoid.py` gets a `--rig` mode writing `TestRig.vrm`, to replace the pixiv sample `VRM1_Constraint_Twist_Sample.vrm` in the springcheck tests, the Debug `-AmikaLive3DModel twist` path and ci.yml. `TestHumanoid.vrm` stays byte-identical.
+Why: the lead's MUST 3: 'The pixiv sample model is still in the springcheck tests and the Debug build ... replace it with a generated test rig, or drop it.'
+Rejected: not stated. Status: in progress, uncommitted.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6615 agent","a9a9b8c5:L6656 agent","a9a9b8c5:L6666 agent","a9a9b8c5:L6621 agent","a9a9b8c5:L6607 tool"],"by":["claude-code"]} -->
+
+## F-build-3404 A mutating call inside #expect does not compile in Swift tests
+Tried: #expect(!relay.takeCareHold()) (unverified) on a mutating method of StreamRelay. Error: `cannot use mutating member on immutable value: '$0' is immutable` (macro expansion #expect). Worked: assign the result first (let took = relay.takeCareHold(); #expect(!took) (unverified)).
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6576 tool","a9a9b8c5:L6580 agent","a9a9b8c5:L6585 tool"],"by":["claude-code"]} -->
+
+## F-live-3d-3428 Review-52 MUSTs 1-3: care calm face, stream care hold, generated TestRig replaces pixiv sample
+MUST 1: MotionDirector gates the [face:] tag, beats, nods and reactions on !care (inCare); CareCalmTests (3) failed before, pass after.
+MUST 2: StreamRelay.takeCareHold() is true once when the stream's care event shows a card; StreamingRelay calls SpeaksFirstPhone.turnRead(.flagged) right then, not at the stream's end. StreamCareHoldTests failed to compile first, then passed.
+MUST 3: pixiv's VRM1_Constraint_Twist_Sample.vrm and its tuning were removed (D-009: not made-up). In their place, make_test_humanoid.py --rig writes tools/live3d/TestRig.vrm (108,296 bytes): the TestHumanoid body with every human bone resting at its own skewed rotation, full inverse bind matrices, colliders in node space, loose springs (hair 0.35/0.08, skirt 0.5/0.12) and all 18 presets (looks + neutral bind nothing). TestHumanoid.vrm bytes are unchanged. TestRig_tuning.json comes from springcheck --tune (7 choices). Measured on Linux: untuned 0/21 checks pass, tuned 12/21 (hair 5/9, skirt 7/12); the full re-tune takes 83 s in debug. springcheck: 19/19 pass with LIVE3D_FULL_TUNE=1. LIVE3D-MOTION linux on the tuned rig: wrist talking 81.1 cm (76.5 on the sample), other numbers the same. Debug app flag: -AmikaLive3DModel rig; the caches prefix is test-rig-tuned- (deleteAll also removes the old vroid-sample-tuned- files).
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

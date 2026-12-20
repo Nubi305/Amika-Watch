@@ -62,13 +62,13 @@ targets:
       # comes from the art pack the person imports (D-009).
       - path: tools/live3d/TestHumanoid.vrm
         buildPhase: resources
-      # The second placeholder (pixiv's VRoid sample, art/MODEL_SOURCES.md): Debug builds only, for tests and for
-      # looking at MToon, springs and expressions on a real VRoid model, with its springs as the spring tuner left them
-      # (tools/live3d/springcheck --tune): the app applies the stored tuning to the untuned file at load
-      # (Live3DModel.tunedSample). Release excludes both (settings below).
-      - path: tools/live3d/VRM1_Constraint_Twist_Sample.vrm
+      # The test rig (make_test_humanoid.py --rig: bones resting turned as VRoid's do, all 18 expressions): Debug
+      # builds only, for tests and the clip, with its springs as the spring tuner left them (tools/live3d/springcheck
+      # --tune): the app applies the stored tuning to the untuned file at load (Live3DModel.tunedRig). Release excludes
+      # both (settings below). Made-up test data, not her model (D-009).
+      - path: tools/live3d/TestRig.vrm
         buildPhase: resources
-      - path: tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json
+      - path: tools/live3d/TestRig_tuning.json
         buildPhase: resources
     dependencies:
       - package: AmikaCore
@@ -100,8 +100,8 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaPhone.entitlements
       configs:
         Release:
-          # The VRoid sample (10.8 MB) and its tuning are for Debug builds and tests only.
-          EXCLUDED_SOURCE_FILE_NAMES: VRM1_Constraint_Twist_Sample.vrm VRM1_Constraint_Twist_Sample_tuning.json
+          # The test rig and its tuning are for Debug builds and tests only.
+          EXCLUDED_SOURCE_FILE_NAMES: TestRig.vrm TestRig_tuning.json
   AmikaWatch:
     type: application
     platform: watchOS

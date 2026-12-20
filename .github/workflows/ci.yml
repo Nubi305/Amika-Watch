@@ -129,9 +129,9 @@ jobs:
         if: matrix.shard == 'rest'
         timeout-minutes: 15
         run: .github/scripts/swift_test_watch.sh
-      # Her live 3D look's spring bones and the VRoid sample's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
-      # LIVE3D_FULL_TUNE: here only, the spring tuner runs its whole grid on the VRoid sample again and must choose
-      # what tools/live3d/VRM1_Constraint_Twist_Sample_tuning.json holds (check_all skips it: minutes, review-52).
+      # Her live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
+      # LIVE3D_FULL_TUNE: here only, the spring tuner runs its whole grid on the test rig again and must choose
+      # what tools/live3d/TestRig_tuning.json holds (check_all skips it to keep the gate short, review-52).
       - name: live3d springcheck
         if: matrix.shard == 'rest'
         timeout-minutes: 20

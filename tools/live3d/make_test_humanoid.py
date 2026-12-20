@@ -15,9 +15,16 @@ What it holds, so the runtime has everything to drive:
   - spring chains for hair (back, left, right) and skirt (front, back, left, right), with colliders on the legs,
     hips and chest (VRMC_springBone 1.0).
 
-Deterministic: the same script writes the same bytes (test_make_test_humanoid.py checks the committed file).
+With --rig it writes the test rig instead (TestRig.vrm): the same body made the way VRoid exports models, for the
+tests and Debug builds that need one (it replaces pixiv's sample, which was not made-up test data; review-52, D-009):
+every human bone rests at its own skewed local rotation (not normalized), the springs are loose until the spring tuner
+tunes them, and all 18 VRM 1.0 expression presets are there (the four look presets bind nothing: it looks with its eye
+bones).
+
+Deterministic: the same script writes the same bytes (test_make_test_humanoid.py checks both committed files).
 
     python3 tools/live3d/make_test_humanoid.py tools/live3d/TestHumanoid.vrm
+    python3 tools/live3d/make_test_humanoid.py --rig tools/live3d/TestRig.vrm
 """
 from __future__ import annotations
 
@@ -86,6 +93,36 @@ MATERIALS = {
 
 # Expression presets -> morph target names on the face mesh.
 EXPRESSIONS = ["blink", "aa", "ih", "ou", "ee", "oh", "happy", "sad", "surprised", "relaxed"]
+# The rig's extra morph targets; with these and the five that bind nothing (neutral and the four looks), all 18 presets.
+RIG_EXTRA = ["angry", "blinkLeft", "blinkRight"]
+RIG_UNBOUND = ["neutral", "lookUp", "lookDown", "lookLeft", "lookRight"]
+
+
+def q_mul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+
+
+def q_conj(q):
+    return (-q[0], -q[1], -q[2], q[3])
+
+
+def q_rotate(q, v):
+    x, y, z, _ = q_mul(q_mul(q, (v[0], v[1], v[2], 0.0)), q_conj(q))
+    return (x, y, z)
+
+
+def q_axis(axis, degrees):
+    a = norm(axis)
+    h = math.radians(degrees) / 2
+    return (a[0] * math.sin(h), a[1] * math.sin(h), a[2] * math.sin(h), math.cos(h))
+
+
+def rig_rest(i):
+    """The rig's world rest rotation for the i-th human bone: skewed, as VRoid's J_Bip bones are, each its own."""
+    return q_axis((math.sin(1.3 * i + 0.4), math.cos(0.7 * i + 1.1), math.sin(0.5 * i + 2.0)), 12 + (i * 29) % 47)
 
 
 def sub(a, b):
@@ -177,23 +214,27 @@ class Part:
                 self.idx += [a, d, c, a, c, b]
 
 
-def build():
+def build(rig=False):
     """Returns the glTF JSON and its binary chunk."""
     nodes: list[dict] = []
     index: dict[str, int] = {}
     world: dict[str, tuple] = {}
+    turn: dict[str, tuple] = {}  # each node's world rest rotation (the identity but in the rig)
 
-    def node(name, parent, pos):
-        local = pos if parent is None else sub(pos, world[parent])
+    def node(name, parent, pos, rest=(0.0, 0.0, 0.0, 1.0)):
+        local = pos if parent is None else q_rotate(q_conj(turn[parent]), sub(pos, world[parent]))
         index[name] = len(nodes)
         world[name] = pos
+        turn[name] = rest
         nodes.append({"name": name, "translation": list(r6(local))})
+        if rig and parent is not None:
+            nodes[-1]["rotation"] = list(r6(q_mul(q_conj(turn[parent]), rest)))
         if parent is not None:
             nodes[index[parent]].setdefault("children", []).append(index[name])
 
     node("Root", None, (0.0, 0.0, 0.0))
-    for name, parent, pos in JOINTS:
-        node(name, parent or "Root", pos)
+    for i, (name, parent, pos) in enumerate(JOINTS):
+        node(name, parent or "Root", pos, rig_rest(i) if rig else (0.0, 0.0, 0.0, 1.0))
     chain_joints: dict[str, list[str]] = {}
     for chains in (HAIR_CHAINS, SKIRT_CHAINS):
         for chain, (parent, points) in chains.items():
@@ -239,8 +280,8 @@ def build():
                across=(1.0, 0.0, 0.0) if chain == "hairBack" else (0.0, 0.0, 1.0))
     skirt(parts["dress"], w, chain_joints, J)
 
-    face = face_part(w, J("head"))
-    return assemble(nodes, index, skin_joints, parts, face, chain_joints)
+    face = face_part(w, J("head"), rig)
+    return assemble(nodes, index, skin_joints, parts, face, chain_joints, rig, turn, world)
 
 
 def lerp(a, b, t):
@@ -297,10 +338,11 @@ def skirt(part: Part, w, chain_joints, J):
             part.idx += [a, b, cc, a, cc, d]
 
 
-def face_part(w, head_joint):
+def face_part(w, head_joint, rig=False):
     """Eyes and mouth as flat shapes just in front of the face, with one morph target per expression."""
     part = Part()
-    targets: dict[str, dict[int, tuple]] = {e: {} for e in EXPRESSIONS}
+    names = EXPRESSIONS + (RIG_EXTRA if rig else [])
+    targets: dict[str, dict[int, tuple]] = {e: {} for e in names}
     head = w["head"]
     fz = head[2] + 0.099
     forward = (0.0, 0.0, 1.0)
@@ -325,6 +367,10 @@ def face_part(w, head_joint):
             targets["relaxed"][vi] = (0.0, -dy * 0.4 - 0.002, 0.0)
             targets["surprised"][vi] = ((x - ex) * 0.25, dy * 0.3, 0.0)
             targets["sad"][vi] = (0.0, -dy * 0.2 - abs(x - ex) * 0.15 * (1 if (x - ex) * ex > 0 else 0), 0.0)
+            if rig:
+                # One eye shut (her left is +X), and angry: the inner corners pulled down.
+                targets["blinkLeft" if ex > 0 else "blinkRight"][vi] = targets["blink"][vi]
+                targets["angry"][vi] = (0.0, -dy * 0.35 - abs(x - ex) * 0.2 * (1 if (x - ex) * ex < 0 else 0), 0.0)
     # Mouth: closed it is a thin dark line; each vowel opens and shapes it.
     my = head[1] + 0.035
     centre, ring = disc(0.0, my, 0.02, 0.003, n=16)
@@ -342,7 +388,9 @@ def face_part(w, head_joint):
         targets["happy"][vi] = add(targets["happy"].get(vi, (0.0, 0.0, 0.0)), (dx * 0.25, 0.006 * corner, 0.0))
         targets["sad"][vi] = add(targets["sad"].get(vi, (0.0, 0.0, 0.0)), (0.0, -0.005 * corner, 0.0))
         targets["relaxed"][vi] = add(targets["relaxed"].get(vi, (0.0, 0.0, 0.0)), (0.0, 0.002 * corner, 0.0))
-    dense = {e: [r6(targets[e].get(i, (0.0, 0.0, 0.0))) for i in range(len(part.pos))] for e in EXPRESSIONS}
+        if rig:
+            targets["angry"][vi] = add(targets["angry"].get(vi, (0.0, 0.0, 0.0)), (dx * -0.15, -0.006 * corner, 0.0))
+    dense = {e: [r6(targets[e].get(i, (0.0, 0.0, 0.0))) for i in range(len(part.pos))] for e in names}
     return part, dense
 
 
@@ -386,7 +434,8 @@ def primitive(b: Bin, part: Part, material: int, targets=None):
     return prim
 
 
-def assemble(nodes, index, skin_joints, parts, face, chain_joints):
+def assemble(nodes, index, skin_joints, parts, face, chain_joints, rig=False, turn=None, rest_world=None):
+    names = EXPRESSIONS + (RIG_EXTRA if rig else [])
     b = Bin()
     mat_names = list(MATERIALS)
     materials = []
@@ -418,17 +467,25 @@ def assemble(nodes, index, skin_joints, parts, face, chain_joints):
     ibm = []
     for n in skin_joints:
         p = world[n]
-        ibm.append((1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
-                    round(-p[0], 6), round(-p[1], 6), round(-p[2], 6), 1.0))
+        if not rig:
+            ibm.append((1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+                        round(-p[0], 6), round(-p[1], 6), round(-p[2], 6), 1.0))
+            continue
+        # The rig's bones rest turned: the inverse of the joint's world matrix, R^T and -R^T p, column-major.
+        p = rest_world[n]
+        inv = q_conj(turn[n])
+        cols = [q_rotate(inv, (1.0, 0.0, 0.0)), q_rotate(inv, (0.0, 1.0, 0.0)), q_rotate(inv, (0.0, 0.0, 1.0)),
+                scale(q_rotate(inv, p), -1.0)]
+        ibm.append(tuple(round(v, 6) for c in cols for v in (*c, 0.0))[:15] + (1.0,))
     ibm_acc = b.add("f", ibm, "MAT4", FLOAT)
 
     body_prims = [primitive(b, parts[m], mat_names.index(m)) for m in ("skin", "dress", "hair", "shoes")]
     face_part, face_targets = face
-    face_prim = primitive(b, face_part, mat_names.index("face"), [face_targets[e] for e in EXPRESSIONS])
+    face_prim = primitive(b, face_part, mat_names.index("face"), [face_targets[e] for e in names])
     meshes = [
         {"name": "Body", "primitives": body_prims},
-        {"name": "Face", "primitives": [face_prim], "weights": [0.0] * len(EXPRESSIONS),
-         "extras": {"targetNames": EXPRESSIONS}},
+        {"name": "Face", "primitives": [face_prim], "weights": [0.0] * len(names),
+         "extras": {"targetNames": names}},
     ]
     body_node = len(nodes)
     nodes.append({"name": "Body", "mesh": 0, "skin": 0})
@@ -439,13 +496,18 @@ def assemble(nodes, index, skin_joints, parts, face, chain_joints):
     # Spring bones: hair and skirt; colliders on the legs, hips and chest keep the skirt and hair out of her body.
     colliders, groups = [], []
 
+    def local(node_name, v):
+        # A collider's offsets are in its node's space: turned back by the rig's rest.
+        return q_rotate(q_conj(turn[node_name]), v) if rig else v
+
     def capsule(node_name, tail, radius):
         colliders.append({"node": index[node_name], "shape": {"capsule": {"offset": [0.0, 0.0, 0.0], "radius": radius,
-                                                                          "tail": list(r6(tail))}}})
+                                                                          "tail": list(r6(local(node_name, tail)))}}})
         return len(colliders) - 1
 
     def sphere(node_name, offset, radius):
-        colliders.append({"node": index[node_name], "shape": {"sphere": {"offset": list(r6(offset)), "radius": radius}}})
+        colliders.append({"node": index[node_name],
+                          "shape": {"sphere": {"offset": list(r6(local(node_name, offset))), "radius": radius}}})
         return len(colliders) - 1
 
     legs = []
@@ -458,26 +520,31 @@ def assemble(nodes, index, skin_joints, parts, face, chain_joints):
     groups.append({"name": "legs", "colliders": legs + [hips]})
     groups.append({"name": "body", "colliders": body})
     springs = []
-    for chain, names in chain_joints.items():
+    for chain, chain_names in chain_joints.items():
         hair = chain.startswith("hair")
         # The back hair is the longest chain: stiffer, so its tip lags the head 100-250 ms like the others (MOTION_SPEC,
         # measured with VRMKit's spring bones in tools/live3d/springcheck).
         stiffness = (1.3 if chain == "hairBack" else 0.9) if hair else 1.0
+        drag = 0.4 if hair else 0.5
+        if rig:
+            # Loose, as a model straight out of VRoid is: the spring tuner's work (SpringTuner).
+            stiffness, drag = (0.35, 0.08) if hair else (0.5, 0.12)
         joints = [{"node": index[n], "hitRadius": 0.02, "stiffness": stiffness, "gravityPower": 0.4 if hair else 0.6,
-                   "gravityDir": [0.0, -1.0, 0.0], "dragForce": 0.4 if hair else 0.5} for n in names]
+                   "gravityDir": [0.0, -1.0, 0.0], "dragForce": drag} for n in chain_names]
         springs.append({"name": chain, "joints": joints, "colliderGroups": [1] if hair else [0], "center": index["Root"]})
 
     def bind(name):
-        return {"morphTargetBinds": [{"node": face_node, "index": EXPRESSIONS.index(name), "weight": 1.0}],
+        binds = [{"node": face_node, "index": names.index(name), "weight": 1.0}] if name in names else []
+        return {"morphTargetBinds": binds,
                 "isBinary": False, "overrideBlink": "none", "overrideLookAt": "none", "overrideMouth": "none"}
 
-    presets = {e: bind(e) for e in EXPRESSIONS}
+    presets = {e: bind(e) for e in names + (RIG_UNBOUND if rig else [])}
     for e in ("happy", "sad", "surprised", "relaxed"):
         presets[e]["overrideMouth"] = "blend"
     vrm = {
         "specVersion": "1.0",
         "meta": {
-            "name": "Amika test humanoid (placeholder)",
+            "name": "Amika test rig (generated)" if rig else "Amika test humanoid (placeholder)",
             "version": "1",
             "authors": ["Amika-Watch project (generated by tools/live3d/make_test_humanoid.py)"],
             "licenseUrl": LICENSE_URL,
@@ -493,7 +560,8 @@ def assemble(nodes, index, skin_joints, parts, face, chain_joints):
         },
         "humanoid": {"humanBones": {n: {"node": index[n]} for n in HUMAN_BONES}},
         "lookAt": {
-            "offsetFromHeadBone": [0.0, 0.085, 0.08], "type": "bone",
+            "offsetFromHeadBone": list(r6(local("head", (0.0, 0.085, 0.08)))) if rig else [0.0, 0.085, 0.08],
+            "type": "bone",
             "rangeMapHorizontalInner": {"inputMaxValue": 90.0, "outputScale": 10.0},
             "rangeMapHorizontalOuter": {"inputMaxValue": 90.0, "outputScale": 10.0},
             "rangeMapVerticalDown": {"inputMaxValue": 90.0, "outputScale": 10.0},
@@ -529,17 +597,19 @@ def glb(gltf: dict, binary: bytes) -> bytes:
     return struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body
 
 
-def make() -> bytes:
-    return glb(*build())
+def make(rig: bool = False) -> bytes:
+    return glb(*build(rig))
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
-        print(__doc__.strip().splitlines()[-1].strip())
+    rig = "--rig" in argv[1:]
+    args = [a for a in argv[1:] if a != "--rig"]
+    if len(args) != 1:
+        print("\n".join(line.strip() for line in __doc__.strip().splitlines()[-2:]))
         return 2
-    out = Path(argv[1])
+    out = Path(args[0])
     out.parent.mkdir(parents=True, exist_ok=True)
-    data = make()
+    data = make(rig)
     out.write_bytes(data)
     print(f"{out}: {len(data)} bytes")
     return 0
