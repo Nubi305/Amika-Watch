@@ -28,3 +28,50 @@ The pinned URL https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d09762
 Compile 50577062735 (claude/v15-first-day-qa): setup walks to Home with no Mac (test01 passed). On the simulator (no Apple Intelligence, no mind file): setup's 'Say hi' shows 'Lite: I can't answer just now. Try me again in a moment.' because OnboardingScreens.swift:113 takes the fallback line as a reply, so the better line at :123 never shows. Chat's 'hi' gets the same line (PhoneModel.swift liteUnavailable ~1160, TalkFlow.swift:14). A typed crisis line gets that error line in front of the crisis card (card and numbers do show). Reminder and timer asks work with no Mac.
 
 <!-- librarian {"since":"2026-12-20","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-82501 First-day QA puts the keyboard away with return, not a drag on Chat
+Decision: the first-day QA test puts the keyboard away with the return key on an empty field, not with a drag on the conversation.
+Why: probe 2 (Compile 50583291756) showed the test's drag on Chat pulled it to refresh and scrolled the conversation away.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L990 agent","baf4e155:L1006 agent"],"by":["claude-code"]} -->
+
+## D-82502 First-day QA is a test-only file; findings print as AUDIT-FIRSTDAY lines
+Decision: the first-day QA walk is a tester's test file, AmikaPhoneUITests/FirstDayUITests.swift. Findings print as AUDIT-FIRSTDAY FAIL lines; the app code is not changed by the QA.
+Why: not stated; the commit message calls it a tester's file and says nothing in the app is changed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L592 agent"],"by":["claude-code"]} -->
+
+## F-art-82500 Import Her Art is in Her Mind settings, not Appearance
+The Import Her Art row is in the Her Mind settings group (AmikaArtSettingsSection holds ArtPackRow), not in Settings → Appearance. Probe 4 (Compile 50596453632) printed 'FAIL [her look] expected: an Import Her Art button in Settings → Appearance | actual: none reachable'; the test was moved to the Her Mind row in the next step.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L1284 tool","baf4e155:L1293 tool","baf4e155:L1313 agent"],"by":["claude-code"]} -->
+
+## F-build-82500 A test helper name clashing with a local breaks the iOS test build
+In FirstDayUITests.swift a helper named `seen` clashed with a local of the same name in one test. Compile 50604550893 (apple job) failed with 'error: cannot infer contextual base in reference to member 'staticText'' at FirstDayUITests.swift:1049:147. Fix: the helper renamed `onScreen`; Compile 50608037457 then compiled.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L1396 tool","baf4e155:L1406 agent","baf4e155:L1407 agent","baf4e155:L1412 agent"],"by":["claude-code"]} -->
+
+## F-ci-82500 check_guards refuses a snapshot read outside the main actor in a test file
+check_guards.py failed in the full gate on a snapshot read outside the main actor in FirstDayUITests.swift (gate exit 1: 'FAILED: check_guards scripts pytest'). After the fix, check_guards reported 18 guards with no problems, and the scripts pytest step passed (708 passed, 1 skipped); lint_test_waits exited 0.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L820 tool","baf4e155:L827 agent","baf4e155:L832 tool","baf4e155:L849 tool"],"by":["claude-code"]} -->
+
+## F-install-82501 Her mind download sits at 0% in the probe
+In probe 5 (Compile 50608037457) the mind download wait ran 600 s at 'Downloading her mind: 0% of 2.5 GB' with no Pause button. The cause has not been checked; the test05 failure at FirstDayUITests.swift:785 is also in that run.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L1479 agent","baf4e155:L1484 tool"],"by":["claude-code"]} -->
+
+## F-tests-82501 Reading .label of a gone XCUIElement ends the test
+Reading `.label` of an XCUIElement that has disappeared ends the test. In Compile 50577062735, first-day QA test04 failed (gh error: Process completed with exit code 65) while the audit read elements one by one. Fix: read each element from one snapshot, and leave out any element that went away between the count and the read.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L658 tool","baf4e155:L664 agent","baf4e155:L827 agent"],"by":["claude-code"]} -->
+
+## F-tools-82500 A gate Bash call cut off by a container restart
+A quick gate run was killed mid-run with 'Exit code 137' while Claude Code shut down. The uncommitted test edits and the probe request line in docs/compile/REQUEST.md survived; re-running the quick gate passed (ALL PASSED, exit 0).
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L1026 tool","baf4e155:L1043 agent","baf4e155:L1045 tool","baf4e155:L1056 agent","baf4e155:L1076 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-82500 Chat does not follow new lines below the keyboard
+In Chat with some history, new lines land below the keyboard and the conversation does not follow them. Seen in probe 3 (Compile 50590291919): the typed 'hi' got her line after 4 s, but the screenshots show it under the keyboard.
+
+<!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L1151 tool","baf4e155:L1159 agent","baf4e155:L1164 tool"],"by":["claude-code"]} -->
