@@ -284,9 +284,10 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
         if content.categoryIdentifier == WatchQuickReply.reminderCategory {
             // everywhere step 4: Done ends her reminder, Later books it again in an hour
             let action = response.actionIdentifier
+            let text = content.userInfo[WatchQuickReply.textKey] as? String  // a String crosses to the main actor; content can't
             let done = UncheckedCompletion(completionHandler)
             Task { @MainActor in
-                WatchSurfaces.answered(action, content: content)
+                WatchSurfaces.answered(action, text: text)
                 done.call()
             }
             return

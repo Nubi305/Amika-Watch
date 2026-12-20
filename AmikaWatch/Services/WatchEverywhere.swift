@@ -52,9 +52,8 @@ enum WatchSurfaces {
     }
 
     /// A quick reply on a reminder booked on this Watch: Done ends it; Later books it again in an hour.
-    static func answered(_ identifier: String, content: UNNotificationContent, now: Date = Date()) {
-        guard let reply = WatchQuickReply(identifier: identifier), reply == .later,
-              let text = content.userInfo[WatchQuickReply.textKey] as? String else { return }
+    static func answered(_ identifier: String, text: String?, now: Date = Date()) {
+        guard let reply = WatchQuickReply(identifier: identifier), reply == .later, let text else { return }
         let push = ReminderPush(id: "later-" + UUID().uuidString, fireAt: now.addingTimeInterval(WatchQuickReply.laterBy).timeIntervalSince1970,
                                 text: text, timestamp: now.timeIntervalSince1970)
         ReminderBooking.book(push, now: now)
