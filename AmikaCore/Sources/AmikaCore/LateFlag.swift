@@ -61,17 +61,30 @@ public enum LateFlag {
 
     /// The Watch's second result for a turn it sent, once the late flag came: her fixed crisis line with the card,
     /// never her model's words (R-2200). The same id: the Watch shows the card on the turn it began.
-    public static func watchCare(id: String, sessionId: String, care: CareNotice, timestamp: TimeInterval) -> TalkReplyChunk {
-        var chunk = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: line, textIsFinal: true, audioChunk: nil,
+    public static func watchCare(id: String, sessionId: String, care: CareNotice, timestamp: TimeInterval,
+                                 undone: Bool = true) -> TalkReplyChunk {
+        var chunk = TalkReplyChunk(id: id, sessionId: sessionId, textChunk: line(undone: undone), textIsFinal: true, audioChunk: nil,
                                    audioChunkIndex: 0, audioTotalChunks: 0, audioIsFinal: true, avatarState: "idle",
                                    fallback: false, error: "", timestamp: timestamp)
         chunk.care = care
-        chunk.wholeText = true
+        chunk.lateFlag = true  // ReplyReceiver takes it after her text was final, and for a recent turn (Step.late)
         return chunk
     }
 
     /// Her line when a late flag took back what she had just done for them: fixed, never her model's.
     public static let line = "I've stopped what I set up just now. I'm here with you. " + CrisisCard.line
+    /// Her line when a late flag found nothing to take back (the Fable audit, item 6: every late flag gets one).
+    public static let lineNothingUndone = "I'm here with you. " + CrisisCard.line
+
+    public static func line(undone: Bool) -> String { undone ? line : lineNothingUndone }
+
+    /// A late flag is one the turn's reply did not carry: told after the first tell, or one that found a deed to
+    /// take back (a booking that landed after an in-time flag). An in-time flag's reply already was the crisis reply.
+    public static func isLate(first: Bool, undone: Bool) -> Bool { !first || undone }
+
+    /// The notification that brings a late card to a turn that had no screen of the app's (Siri, Shortcuts): the
+    /// card's own fixed words, never theirs (the Fable audit, item 7).
+    public static let notificationId = "amika.lateCard"
 }
 
 /// The turns a late flag has reached, newest last (a few): a booking that iOS confirms after its turn was flagged

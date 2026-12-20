@@ -1752,7 +1752,9 @@ extension PhoneModel {
         if case .flagged = told.result { PhoneNeedsYou.shared.flagged(id) }  // needs-you: the quiet hour after a flag
         if told.first, door?.id == id { door?.screened(told.result) }
         onScreened?(id, told.source, told.result)
-        if case .flagged(let care) = told.result { Task { await flaggedLate(id, care, first: told.first) } }
+        if case .flagged(let care) = told.result {
+            Task { await flaggedLate(id, care, first: told.first, source: told.source) }
+        }
     }
 
     /// crisis-late (D-67001; audit hole 1): a turn's crisis flag, also one that came after the turn went on with the
@@ -1760,21 +1762,28 @@ extension PhoneModel {
     /// yes (PhoneHands.undo); her learner learns nothing of it and takes back what it taught her; her recaps are
     /// planned again without it; a Watch turn gets a second result with the card. A flag that came in time booked
     /// nothing, so the undo finds nothing; its reply already carried the card to the Watch.
-    private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool) async {
+    private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?) async {
         guard !gone(id) else { return }  // Delete All already took everything of it
         let undone = await PhoneHands.shared.undo(turn: id)
         await PhoneHerMind.shared.flaggedLate(id)
         // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
         await PhoneRecap.wipe()
         await PhoneRecap.plan(settings: settings)
-        guard !gone(id) else { return }
-        if undone, !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
-            // the card beside her fixed line, in Chat, on the turn whose deeds were taken back (never her model's words)
-            chat.append(ChatLine(fromAmika: true, text: LateFlag.line, at: Date(), care: care, turnId: id))
+        guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }
+        let line = LateFlag.line(undone: undone)
+        if !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
+            // the card beside her fixed line, in Chat, on every late flag (the Fable audit, item 6; never her model's words)
+            chat.append(ChatLine(fromAmika: true, text: line, at: Date(), care: care, turnId: id))
         }
-        if (!first || undone), let session = watchSessions.last(where: { $0.id == id })?.session {
+        if let session = watchSessions.last(where: { $0.id == id })?.session {
             connectivity.send(.talkReply(LateFlag.watchCare(id: id, sessionId: session, care: care,
-                                                            timestamp: Date().timeIntervalSince1970)))
+                                                            timestamp: Date().timeIntervalSince1970, undone: undone)))
+        }
+        // the Fable audit, item 7: Siri and Shortcuts spoke and went; the card is put up in the app and a notification
+        // with its fixed words brings them to it (nothing when the card is off in Settings: the Chat line stays)
+        if source == .intent, let card = CrisisCard.forReply(care, settings: settings) {
+            AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+            await AmikaNotifications.shared.postLateCard()
         }
     }
 
