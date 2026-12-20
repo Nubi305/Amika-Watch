@@ -54,6 +54,19 @@ public enum PhoneHomeLayout {
         return ((face - width) / 2, 0, width, height)
     }
 
+    /// Her 3D body in her square (docs/briefs/live-3d.md): from `body3DTop` to `body3DBottom` of it, so Home's words,
+    /// which start at `wordsStart`, never cover her feet. Returns how tall a slice of the scene the camera must see
+    /// (metres, at her depth) and how far below her middle it must aim, for a body `bodyHeight` metres tall.
+    public static let body3DTop = 0.03
+    public static let body3DBottom = wordsStart - 0.03
+    public static func body3DCamera(bodyHeight: Double) -> (visibleHeight: Double, aimBelowCenter: Double) {
+        let share = body3DBottom - body3DTop
+        let visible = max(bodyHeight, 0.1) / share
+        // Her middle sits at the middle of her band, above the square's middle.
+        let middle = (body3DTop + body3DBottom) / 2
+        return (visible, (0.5 - middle) * visible)
+    }
+
     /// Her whole figure on Home (the full body; the lead's round of 2026-12-19): head to shoes in the space between the
     /// greeting and the message bar, with a margin, and her words never over her. They go beside her when the screen
     /// has room for a readable column, else above her (over her shoulder line, never on her), at most `aboveShare` of

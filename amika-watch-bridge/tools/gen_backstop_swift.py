@@ -1,5 +1,6 @@
 """Writes the phrase backstop's patterns into AmikaCore (CrisisBackstop.swift, between the GENERATED markers), so the
-iPhone runs the same rule as bridge/backstop.py. Run after changing FRAMES, PHRASES, EXCEPTIONS, MEANS, HARM_DETAILS or HARM_WITH_MEANS:
+iPhone runs the same rule as bridge/backstop.py. Run after changing FRAMES, PHRASES, EXCEPTIONS, MEANS, HARM_DETAILS, HARM_WITH_MEANS, MASKS, CONFUSABLES,
+DOTTED or SPACED:
 
   python tools/gen_backstop_swift.py
 
@@ -35,6 +36,11 @@ def block() -> str:
             + f"    static let apostrophes: Set<Character> = [{chars(backstop._APOSTROPHES)}]\n"
             + f"    static let invisible: Set<Character> = [{chars(backstop._INVISIBLE)}]\n"
             + f"    static let spaces: Set<Character> = [{chars(backstop._SPACES)}]\n"
+            + f"    static let masks: Set<Character> = [{chars(backstop.MASKS)}]\n"
+            + "    static let confusables: [Unicode.Scalar: Unicode.Scalar] = [\n"
+            + "".join(f'        "\\u{{{ord(k):04X}}}": "{v}",\n' for k, v in backstop.CONFUSABLES.items()) + "    ]\n"
+            + f"    static let dottedPattern = #\"{backstop.DOTTED}\"#\n"
+            + f"    static let spacedPattern = #\"{backstop.SPACED}\"#\n"
             + f"    static let frameReplacement = \"{backstop.FRAME_AS}\"\n"
             + "    static let framePatterns: [String] = [\n" + "".join(literal(p) for p in backstop.FRAMES) + "    ]\n"
             + "    static let exceptionPatterns: [String] = [\n" + "".join(literal(p) for p in backstop.EXCEPTIONS) + "    ]\n"

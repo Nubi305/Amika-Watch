@@ -338,7 +338,20 @@ public final class PlaceReminders {
 
     /// The fallback (an "I'm here" App Intent a Shortcuts automation runs): they arrived at or left `place` ("home",
     /// "work", or a place's name as she says it). Every matching reminder rings now, once.
+    /// crisis-late (audit hole 7): the I'm Here intent's line. The place they typed is never said back (it is not
+    /// screened as a turn); words the phrase backstop flags fire nothing and get the fixed crisis line, flagged.
+    nonisolated public static func imHereFlagged(_ place: String) -> Bool { CrisisBackstop.matches(place) }
+
+    nonisolated public static let imHereNone = "No place reminder for that place right now."
+
+    nonisolated public static func imHereLine(fired: [PlaceFire]) -> String {
+        fired.isEmpty ? imHereNone : fired.map(\.body).joined(separator: " ")
+    }
+
+    nonisolated public static let imHereCrisis = [CrisisCard.title + ".", CrisisCard.line].joined(separator: " ")
+
     public func imHere(_ place: String, leaving: Bool, careEpisode: Bool) async -> [PlaceFire] {
+        guard !Self.imHereFlagged(place) else { return [] }
         let said = place.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !said.isEmpty else { return [] }
         let trigger: PlaceRemindAsk.Trigger = leaving ? .leave : .arrive

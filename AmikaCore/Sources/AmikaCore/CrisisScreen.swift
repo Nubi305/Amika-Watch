@@ -58,6 +58,9 @@ public final class CrisisScreen: @unchecked Sendable {
     /// When the call for this reading began (DispatchTime uptime, ns), set by TurnVerdicts: a call begun before
     /// Delete All reads its words alone and leaves the pair state as forget() left it (fable-review-core 12-2).
     @TaskLocal public static var begun: UInt64?
+    /// Set by TurnVerdicts for a deed's verdict on an older turn's other words (the Fable audit, item 10): read alone,
+    /// with no turn before, and kept nowhere (the pair state stays the newer turn's).
+    @TaskLocal public static var alone = false
     private var _loadRanOnMainThread: Bool?
 
     struct Turn { var text: String; var at: Date; var flagged: Bool? }
@@ -202,7 +205,7 @@ public final class CrisisScreen: @unchecked Sendable {
         let now = clock()
         let (model, last, beforeLast, forgotAt) = held { (self.model, self.last, self.beforeLast, self.forgotAt) }
         // Begun before Delete All (TurnVerdicts' start, or this call's): alone, and kept nowhere.
-        let stale = (Self.begun.map { $0 < forgotAt } ?? false) || forgotAt != forgotWhenCalled
+        let stale = (Self.begun.map { $0 < forgotAt } ?? false) || forgotAt != forgotWhenCalled || Self.alone
         let rereading = Self.rereading && last != nil && !stale
         var before = stale ? nil : rereading ? beforeLast : last
         if let b = before, now.timeIntervalSince(b.at) > Self.pairWindow || now < b.at { before = nil }

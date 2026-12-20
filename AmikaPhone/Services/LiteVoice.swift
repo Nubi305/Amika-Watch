@@ -32,7 +32,9 @@ final class LiteVoice {
     private(set) var downloading = false
     private(set) var guardState: LiteVoiceGuard
     /// Barge-in on (Settings > Lite Amika). On by default; off if her own voice from the Watch stops her.
-    var bargeIn = UserDefaults.standard.object(forKey: Keys.bargeIn) as? Bool ?? true {
+    /// "Stop her when I talk". Off unless turned on (review-53's trial: quiet-room false stops rose from 7 to 10 of
+    /// 54, docs/KNOWN_ISSUES.md). A choice already saved is kept.
+    var bargeIn = UserDefaults.standard.object(forKey: Keys.bargeIn) as? Bool ?? false {
         didSet { UserDefaults.standard.set(bargeIn, forKey: Keys.bargeIn) }
     }
 
@@ -234,6 +236,8 @@ final class LiteVoice {
             guard !speech.pcm16.isEmpty else { return nil }
             synthesisMs = Array((synthesisMs + [Date().timeIntervalSince(started) * 1000]).suffix(20))
             publishLab?(.timings(.kokoroSynthesisMs, synthesisMs, at: Date().timeIntervalSince1970))
+            // The 3D look plans its mouth from the same tokens when this audio plays on the iPhone (Live3DSpeech).
+            Live3DSpeech.shared.prepared(text: text, tokens: speech.tokens, durations: speech.durations, seconds: speech.seconds)
             return (speech.pcm16, LipSync(tokens: speech.tokens, durations: speech.durations, audioSeconds: speech.seconds))
         } catch {
             return nil
@@ -258,11 +262,19 @@ enum LiteVoiceError: Error {
     case checksum
 }
 
-/// The iPhone mic at 16 kHz, 4096-sample chunks into Silero VAD, gated by AmikaCore BargeInGate. Voice processing is
-/// on (Apple's echo cancellation for the iPhone's own output; the Watch's speaker is not cancelled: not measured).
+/// The iPhone mic at 16 kHz, 4096-sample chunks into Silero VAD, gated by AmikaCore BargeInGate (which reply, until
+/// when) and decided by AmikaCore BargeIn (voice-turns: 1.0 s of continuous speech confirms, they stop within 0.4 s
+/// and nothing is stopped). Her voice plays on the Watch, which has no pause and resume over WatchConnectivity yet, so
+/// BargeIn's pauseHer and resumeHer do nothing here: a confirmed barge-in waits the 0.4 s and then stops her for good;
+/// a recovery stops nothing (review-53). BargeIn's 0.3 s guard after her voice is unused in the app: this listener
+/// runs only while her reply plays and stops when it ends, so herVoiceStopped is never called, and no caller passes
+/// herVoicePlaying to TurnEnd or PhoneSpeechEnd. Voice processing is on (Apple's echo cancellation for the iPhone's own output; the Watch's
+/// speaker is not cancelled: not measured). Time: `now`, an injected clock (the wall clock in the app).
 @MainActor
 final class BargeInListener {
     private var gate = BargeInGate()
+    private var machine = BargeIn()
+    var now: () -> TimeInterval = { Date().timeIntervalSince1970 }
     private let mic = VadMic()
     private var detector: SpeechStartDetector?
     private var detectorModel: URL?
@@ -281,22 +293,25 @@ final class BargeInListener {
             }
             guard let detector else { return }
             stopReply = stop
-            gate.replySent(id: id, seconds: seconds, now: Date().timeIntervalSince1970)
+            gate.replySent(id: id, seconds: seconds, now: now())
+            machine.reset()
+            machine.herVoiceStarted(at: now())
             // One consumer, in order: Silero's state runs chunk to chunk, and the reset lands before the first one.
             let (chunks, feed) = AsyncStream.makeStream(of: [Float].self, bufferingPolicy: .bufferingNewest(8))
             consumer = Task { [weak self] in
                 await detector.reset()
+                var voiced = false
                 for await chunk in chunks {
-                    guard (try? await detector.process(chunk)) == true else { continue }
-                    self?.speechStarted()
-                    return
+                    if let event = try? await detector.speechEvent(chunk) { voiced = event }
+                    guard let self else { return }
+                    if await self.reading(voiced: voiced) { return }
                 }
             }
             try mic.start { chunk in feed.yield(chunk) }
             timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
                 Task { @MainActor in
                     guard let self else { return }
-                    if !self.gate.stillNeeded(now: Date().timeIntervalSince1970) { self.stop() }
+                    if !self.gate.stillNeeded(now: self.now()) { self.stop() }
                 }
             }
         } catch {
@@ -311,14 +326,22 @@ final class BargeInListener {
         consumer?.cancel()
         consumer = nil
         gate.reset()
+        machine.reset()
         stopReply = nil
     }
 
-    private func speechStarted() {
-        guard let id = gate.speechStarted(now: Date().timeIntervalSince1970) else { return }
-        let stopReply = self.stopReply
-        stop()
-        stopReply?(id)
+    /// One Silero reading (each 4096-sample chunk, 0.256 s). Returns true when the listening is over.
+    private func reading(voiced: Bool) -> Bool {
+        let at = now()
+        for action in machine.mic(voiced: voiced, at: at) {
+            guard case .interrupt = action else { continue }  // pause and resume: nothing to do on the Watch's voice
+            guard let id = gate.speechStarted(now: at) else { stop(); return true }  // outside her reply's window
+            let stopReply = self.stopReply
+            stop()
+            stopReply?(id)
+            return true
+        }
+        return false
     }
 }
 

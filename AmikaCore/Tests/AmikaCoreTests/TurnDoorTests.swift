@@ -537,7 +537,7 @@ struct TurnDoorTests {
     @Test func theDoorReadsTheWordsBeforeItsWait() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: "turn", in: model)
-        let early = try #require(body.range(of: "if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {")).lowerBound
+        let early = try #require(body.range(of: "if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard, carried: carried) {")).lowerBound
         let wait = try #require(body.range(of: "waiting: while true {")).lowerBound
         #expect(early < wait)
         #expect(body.contains("onScreened(told.result)\n            self.onScreened?(id, told.source, told.result)"))

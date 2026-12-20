@@ -23,6 +23,9 @@ enum PhoneMemoryAccess {
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedMemory") {
             try? MemoryScreenSeed.seed(store, now: Date().timeIntervalSince1970)
         }
+        if ProcessInfo.processInfo.arguments.contains("-AmikaSeedPromise") {  // memory-time: one made-up promise of hers
+            try? MemoryScreenSeed.seedPromise(store, now: Date().timeIntervalSince1970)
+        }
         seeded = store
         return store
     }
@@ -51,6 +54,7 @@ enum PhoneMemoryAccess {
 final class MemoryScreenModel {
     private(set) var entries: [MemoryEntry] = []
     private(set) var limits: MemoryLimits?
+    private(set) var promises: [MemoryPromise] = []
     private(set) var loaded = false
     /// Her memory could not be opened (before the first unlock since the phone started).
     private(set) var unavailable = false
@@ -84,6 +88,7 @@ final class MemoryScreenModel {
         unavailable = false
         entries = (try? store.entries()) ?? []
         limits = try? store.limits()
+        promises = ((try? store.promises()) ?? []).reversed()  // memory-time: newest first
         loaded = true
     }
 
@@ -284,12 +289,13 @@ final class MemoryFixFlow {
     /// Fixed from the sheet: the fact's screen goes once the sheet has (two dismissals at once can leave one undone).
     private(set) var leaveAfterSheet = false
 
-    private enum Step: Sendable { case nothing, ask(FixPlan, changed: Bool), done }
+    private enum Step: Sendable { case nothing, ask(FixPlan, changed: Bool), done, flagged(CareNotice?) }
 
     nonisolated private static func apply(_ store: MemoryStore, key: String, plan: FixPlan, also: Set<String>) -> Step {
         switch try? store.fix(key: key, text: plan.text, shown: plan, also: also) {
         case .fixed?: return .done
         case .changed(let now?)?: return .ask(now, changed: true)
+        case .flagged?: return .flagged(CrisisBackstop.care(forUserText: plan.text))  // crisis-late: nothing saved
         default: return .done
         }
     }
@@ -298,6 +304,18 @@ final class MemoryFixFlow {
         guard !working, let store = PhoneMemoryAccess.store() else { return }
         working = true
         let key = entry.key
+        // crisis-late (audit hole 11): the turn's full screen reads their typed words before the Fix (the store's
+        // backstop is the phrase screen only); flagged, nothing is saved and the card shows
+        Task { @MainActor [weak self] in
+            if let care = await PhoneIntentDoor.model?.intentScreen(text), care.showsCard {
+                self?.landed(.flagged(care), entry: entry, model: model)
+                return
+            }
+            self?.fixNow(store, key: key, text: text, entry: entry, model: model)
+        }
+    }
+
+    private func fixNow(_ store: MemoryStore, key: String, text: String, entry: MemoryEntry, model: MemoryScreenModel) {
         MemoryPlanLoad.start({ () -> Step in
             guard let plan = try? store.fixPlan(key: key, text: text) else { return .nothing }
             if plan.reachesBeyond { return .ask(plan, changed: false) }
@@ -329,6 +347,14 @@ final class MemoryFixFlow {
         case .done:
             model.fixedOne(left: left)
             if fixing == nil { leaveNow = true } else { leaveAfterSheet = true; fixing = nil }
+        case .flagged(let care):
+            // crisis-late (audit hole 11): their words were not saved; her care follows as after a flagged turn
+            fixing = nil
+            SpeaksFirstPhone.turnRead(.flagged)
+            PhoneNeedsYou.shared.flagged("memory-fix-" + UUID().uuidString)
+            if let care, let settings = PhoneIntentDoor.model?.settings, let card = CrisisCard.forReply(care, settings: settings) {
+                AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+            }
         }
     }
 
@@ -459,6 +485,37 @@ struct MemoryView: View {
             }
             // errands step 2: their lists (facts of kind `list`), apart from her memories of them.
             MemoryListsSection()
+            // memory-time: what she said she would do, and what became of it
+            if !memory.promises.isEmpty {
+                Section {
+                    ForEach(memory.promises, id: \.self) { promise in
+                        let day = Date(timeIntervalSince1970: promise.saidAt).formatted(date: .abbreviated, time: .omitted)
+                        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                            Text(promise.text)
+                                .amikaFont(AmikaType.phoneBody)
+                                .foregroundStyle(colors.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(MemoryWhyText.promiseState(promise) + " \u{00B7} " + day)
+                                .amikaFont(AmikaType.phoneCaption)
+                                .foregroundStyle(colors.textSecondary)
+                        }
+                        .padding(.vertical, AmikaSpacing.xs)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(MemoryWhyText.promiseLabel(promise, day: day))
+                        .listRowBackground(Color(palette.surface))
+                    }
+                } header: {
+                    Text(MemoryWhyText.promisesTitle)
+                        .amikaFont(AmikaType.phoneHeadline)
+                        .foregroundStyle(colors.text)
+                        .accessibilityAddTraits(.isHeader)
+                } footer: {
+                    Text(MemoryWhyText.promisesFooter)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(colors.textSecondary)
+                }
+                .accessibilityIdentifier("memoryPromises")
+            }
             if !memory.loaded {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             } else if memory.unavailable || memory.entries.isEmpty {
@@ -548,6 +605,7 @@ struct MemoryFactView: View {
     let entry: MemoryEntry
     let group: MemoryEntry.Group
     @State private var text = ""
+    @State private var why: [String] = []
     @State private var forget = MemoryForgetFlow()
     @State private var fix = MemoryFixFlow()
     @Environment(\.dismiss) private var dismiss
@@ -559,6 +617,24 @@ struct MemoryFactView: View {
             Section {
                 MemoryFactRow(entry: entry, group: group)
                     .listRowBackground(Color(palette.surface))
+            }
+            // memory-time: when it became true, how often she used it, how sure she is, what it said before
+            if !why.isEmpty {
+                Section {
+                    ForEach(why, id: \.self) { line in
+                        Text(line)
+                            .amikaFont(AmikaType.phoneCallout)
+                            .foregroundStyle(colors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .listRowBackground(Color(palette.surface))
+                    }
+                } header: {
+                    Text(MemoryWhyText.title)
+                        .amikaFont(AmikaType.phoneHeadline)
+                        .foregroundStyle(colors.text)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .accessibilityIdentifier("memoryWhy")
             }
             Section {
                 TextField(MemoryScreenText.fixTitle, text: $text, axis: .vertical)
@@ -605,7 +681,12 @@ struct MemoryFactView: View {
         .amikaScreenBackground()
         .navigationTitle(MemoryScreenText.groupTitle(group))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { text = entry.text }
+        .onAppear {
+            text = entry.text
+            if let found = try? PhoneMemoryAccess.store()?.why(key: entry.key) {
+                why = MemoryWhyText.lines(found) { Date(timeIntervalSince1970: $0).formatted(date: .abbreviated, time: .omitted) }
+            }
+        }
         // the fact's screen goes once the sheet has (two dismissals at once can leave one undone)
         .sheet(item: $forget.asking, onDismiss: {
             // what changed since the sheet comes back in it; forgotten, the fact's screen goes once the sheet has

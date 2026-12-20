@@ -34,12 +34,12 @@ public enum HandsHealth {
     static let patterns: [String] = [
         // 0: sleep. "how did I sleep (last night)", "how much did I sleep", "how long did I sleep last night",
         //    "how much sleep did I get", "tell me my sleep", "my sleep last night".
-        lead + tell + #"(?:how (?:well )?did i sleep|how (?:much|long) did i sleep|how (?:much|many hours of) sleep did i get|(?:what was |how was )?my sleep|how many hours did i sleep)(?:\s+(last night|yesterday|today))?(?:\s+please)?$"#,
+        lead + tell + #"(?:how (?:well )?did i sleep|how (?:much|long) did i sle?e?p|was my sleep (?:any )?(?:better|worse|good|ok|okay)(?: than (?:usual|normal))?|how (?:much|many hours of) sleep did i get|(?:what was |how was )?my sleep|how many hours did i sleep)(?:\s+(last night|yesterday|today))?(?:\s+please)?$"#,
         // 1: steps. "how many steps today", "how many steps have I done", "how many steps did I take yesterday",
         //    "what's my step count", "my steps today".
-        lead + tell + #"(?:how many steps(?: (?:have|did) i (?:done|do|taken|take|walked|walk|got|get))?(?: so far)?|what(?:'s| is| was) my step count|my step count|my steps)(?:\s+(today|yesterday|so far today|so far))?(?:\s+so far)?(?:\s+please)?$"#,
+        lead + tell + #"(?:did i (?:hit|reach|get to|make) (?:my )?(?:[\w,]+ ){0,3}steps(?: yet)?|how far (?:have|did) i (?:walked|walk|gone|go)|how many steps(?: (?:have|did) i (?:done|do|taken|take|walked|walk|got|get))?(?: so far)?|what(?:'s| is| was) my step count|my step count|my steps)(?:\s+(today|yesterday|so far today|so far))?(?:\s+so far)?(?:\s+please)?$"#,
         // 2: heart rate. "what was my heart rate this morning", "what's my heart rate today", "my heart rate".
-        lead + tell + #"(?:what(?:'s| is| was) my (?:average )?heart rate|how was my heart rate|my (?:average )?heart rate)(?:\s+(this morning|today|yesterday|last night))?(?:\s+please)?$"#,
+        lead + tell + #"(?:what(?:'s| is| was) my (?:average |resting )?heart rate|how was my (?:resting )?heart rate|my (?:average |resting )?heart rate)(?:\s+(this morning|today|yesterday|last night))?(?:\s+please)?$"#,
     ]
     static let compiled = patterns.map(HandsPattern.init)
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }

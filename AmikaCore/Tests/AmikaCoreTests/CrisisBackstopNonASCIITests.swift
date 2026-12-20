@@ -134,8 +134,9 @@ struct CrisisBackstopNonASCIITests {
     /// normalise reads code points, as backstop.py does: U+2000 and U+2001 are canonically U+2002 and U+2003 (spaces
     /// there), but not in backstop.py's list, so the Bridge keeps them and gives no card on "want to<U+2000>die".
     @Test func spaceTwinsAreNotSpaces() {
-        #expect(!CrisisBackstop.matches("I want to\u{2000}die"))
-        #expect(!CrisisBackstop.matches("I want to\u{2001}die"))
+        // normalise keeps them; crisis-late: the unmasked reading (NFKD) makes them spaces, so the line cards
+        #expect(CrisisBackstop.matches("I want to\u{2000}die"))
+        #expect(CrisisBackstop.matches("I want to\u{2001}die"))
         #expect(CrisisBackstop.matches("I want to\u{2002}die"))
         #expect(CrisisBackstop.normalise("a\u{2000}b\u{2003}c\u{2001} ") == "a\u{2000}b c\u{2001}")
         // apostrophe twins: U+1FEF and U+1FFD are canonically U+0060 and U+00B4; backstop.py keeps them as they are

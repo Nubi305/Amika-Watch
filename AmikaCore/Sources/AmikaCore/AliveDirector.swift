@@ -137,6 +137,13 @@ public struct AliveRandom: Sendable, Equatable {
     public mutating func uniform(_ range: ClosedRange<Double>) -> Double {
         range.lowerBound + unit() * (range.upperBound - range.lowerBound)
     }
+
+    /// The mean of `n` uniform draws over `range` (a Bates distribution): inside the range, bunched at its middle.
+    public mutating func bates(_ range: ClosedRange<Double>, n: Int = 5) -> Double {
+        var sum = 0.0
+        for _ in 0..<max(1, n) { sum += unit() }
+        return range.lowerBound + sum / Double(max(1, n)) * (range.upperBound - range.lowerBound)
+    }
 }
 
 /// When she blinks (MOTION_SPEC "Eyes and head"): about 17 a minute at rest and 26 while she talks (Bentivoglio 1997),

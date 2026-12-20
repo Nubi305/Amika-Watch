@@ -118,6 +118,8 @@ final class PhoneModel {
     /// Watch turns under way (round 32-4), by id: the door waits for them as for the iPhone's own. Every exit of a
     /// Watch turn ends its hold (a `defer`); Delete All clears them; a hold past TurnDoor.Holds.limit is not waited on.
     @ObservationIgnored private var watchTurns = TurnDoor.Holds()
+    /// crisis-late (D-67001): the Watch's recent turns and their sessions, so a late crisis flag reaches the wrist.
+    @ObservationIgnored private var watchSessions: [(id: String, session: String)] = []
 
     /// Every person's turn tells its screen once (TurnDoor.Reports): begun where the turn starts (phoneTurn, the
     /// Watch's answerText and answerAudio), told by the first screen that ran, ended with the turn.
@@ -168,6 +170,8 @@ final class PhoneModel {
         self.connectivity = connectivity
         connectivity.onMessage = { [weak self] in self?.handle($0) }
         PhoneNeedsYou.shared.attach(self)  // needs-you: Chat's lines (what they told her since) and macPaired
+        // crisis-late (D-67001): a deed that cannot be taken back waits for the turn's own verdict, with no limit
+        PhoneHands.shared.fullVerdict = { [weak self] id, text in await self?.turnVerdict(id, text, deed: true) }
         connectivity.onWatchReachability = { [weak self] in self?.watchReachable = $0 }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
@@ -476,8 +480,14 @@ final class PhoneModel {
         for (item, photo) in items {
             chat.append(ChatLine(fromAmika: false, text: ShareInbox.sharedLine(item), at: Date(), turnId: "share-" + item.id))
             guard item.kind == .photo, let photo else {
-                chat.append(ChatLine(fromAmika: true, text: ShareInbox.herLine(item), at: Date(), turnId: "share-" + item.id))
-                if ShareInbox.readsAsCrisis(item) { sharedReadsAsCrisis(item) }
+                // crisis-late (audit hole 12): the turn's full screen reads the shared words before her line, and a
+                // flag keeps them out of her context
+                let screened = item.kind == .photo ? nil : await turnVerdict("share-" + item.id, item.text ?? "")
+                guard !watchDoor.refusesTurns else { return }  // Delete All ran while the screen read
+                if screened?.showsCard == true { PhoneShare.shared.markFlagged(item.id) }
+                let her = ShareInbox.herLine(item, screened: screened)
+                chat.append(ChatLine(fromAmika: true, text: her, at: Date(), turnId: "share-" + item.id))
+                if ShareInbox.readsAsCrisis(item, screened: screened) { sharedReadsAsCrisis(item, screened: screened) }
                 continue
             }
             let seen = await lookAtShared(photo)
@@ -489,10 +499,10 @@ final class PhoneModel {
     /// Shared words the phrase backstop flags (the review of hands-more 007cc07): her care follows as after a flagged
     /// turn of theirs. A backup flag for her care (SpeaksFirstPhone.turnRead: the hold, the episode, its check-in), the
     /// quiet hour for needs-you, and the card when it is on in Settings.
-    private func sharedReadsAsCrisis(_ item: SharedItem) {
+    private func sharedReadsAsCrisis(_ item: SharedItem, screened: CareNotice? = nil) {
         SpeaksFirstPhone.turnRead(.flagged)
         PhoneNeedsYou.shared.flagged("share-" + item.id)
-        guard let care = ShareInbox.care(item, cardEnabled: settings.crisisCard),
+        guard let care = ShareInbox.care(item, cardEnabled: settings.crisisCard, screened: screened),
               let card = CrisisCard.forReply(care, settings: settings) else { return }
         AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
     }
@@ -537,11 +547,21 @@ final class PhoneModel {
                 if chunk.isFinal {
                     speechEnds[chunk.id] = nil
                 } else {
-                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
-                    if end.add(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate) {
-                        connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                    // voice-turns: with Smart Turn on this phone the end is judged by meaning (TurnEnd), with voice
+                    // heard by Silero and two thresholds (SpeechHysteresis); else 1.5 s of quiet by the peak rule
+                    let judged = PhoneTurnJudge.shared.isReady
+                    let speech = judged ? PhoneTurnJudge.shared.speech : nil  // loaded off main (warmUp)
+                    // review-53 MUST 1: the Watch keeps its 1.5 s end unless told, once per turn, that this phone judges
+                    if judged, speechEnds[chunk.id] == nil {
+                        connectivity.send(.turnJudged(id: chunk.id, timestamp: Date().timeIntervalSince1970))
                     }
+                    // review-53 option (c): unjudged, the words at each pause decide 1.5 s or 2.0 s (ThoughtEnd)
+                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd.forTurn(judged: judged, hearsSpeech: speech != nil,
+                                                                             hearsWords: !judged)
+                    let steps = end.steps(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate,
+                                          speech: speech)
                     speechEnds[chunk.id] = end
+                    speechEndSteps(steps, chunk: chunk)
                 }
                 if chunk.isFinal { lab.talkMark(chunk.id, "received") }
                 petAudioArrived()
@@ -658,6 +678,53 @@ final class PhoneModel {
         }
     }
 
+    /// voice-turns: what the iPhone's end of turn asked for. An ask goes to Smart Turn off the main actor; its answer
+    /// comes back here, and a yes (or the cap) tells the Watch to stop (`speech_ended`). A yes also starts her ears on
+    /// the clip so far (listen-ahead's SpeculativeTurn.turnEnded), sooner than the 0.5 s guess.
+    private func speechEndSteps(_ steps: [PhoneSpeechEnd.Step], chunk: TalkChunk) {
+        for step in steps {
+            switch step {
+            case .announce(let byMeaning):
+                connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                if byMeaning, var turn = speculative[chunk.id] {
+                    let actions = turn.turnEnded()
+                    speculative[chunk.id] = turn
+                    runListenAhead(actions, chunk: chunk)
+                }
+            case .ask(let pause, let pcm, let rate):
+                let id = chunk.id
+                Task { [weak self] in
+                    let p = await PhoneTurnJudge.shared.probability(pcm16: pcm, sampleRate: rate)
+                    await MainActor.run {
+                        guard let self, var end = self.speechEnds[id] else { return }
+                        guard let p else {
+                            end.noVerdict(pause: pause)
+                            self.speechEnds[id] = end
+                            return
+                        }
+                        let next = end.verdict(pause: pause, probability: p)
+                        self.speechEnds[id] = end
+                        self.speechEndSteps(next, chunk: chunk)
+                    }
+                }
+            case .hear(let pause, let pcm, let rate):
+                // review-53 option (c): the words so far, on this iPhone (SpeechAnalyzer only: no prompt, nothing
+                // counted), within 1 s; mid-thought words hold this pause here and on the Watch (`pause_held`). Late
+                // or none: the pause keeps 1.5 s, as before.
+                let id = chunk.id
+                Task { [weak self] in
+                    let words = try? await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: rate, timeout: ThoughtEnd.hearWithin)
+                    await MainActor.run {
+                        guard let self, var end = self.speechEnds[id] else { return }
+                        let held = end.words(pause: pause, heard: words?.first)
+                        self.speechEnds[id] = end
+                        if held { self.connectivity.send(.pauseHeld(id: id, timestamp: Date().timeIntervalSince1970)) }
+                    }
+                }
+            }
+        }
+    }
+
     /// Listen-ahead: at his pause the clip so far goes to the Mac as a provisional turn (held there); when he goes on it
     /// is closed unread, and at the Watch's confirmed end it is the one that answers (`answerAudio`).
     private func listenAhead(_ chunk: TalkChunk) {
@@ -666,6 +733,11 @@ final class PhoneModel {
         let actions = turn.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal,
                                sampleRate: chunk.sampleRate)
         speculative[chunk.id] = turn.finished ? nil : turn
+        runListenAhead(actions, chunk: chunk)
+        if turn.finished { speculativeChunks[chunk.id] = nil }
+    }
+
+    private func runListenAhead(_ actions: [SpeculativeTurn.Action], chunk: TalkChunk) {
         for action in actions {
             switch action {
             case .start(let attempt, let count):
@@ -680,7 +752,6 @@ final class PhoneModel {
                 heldTalks.removeValue(forKey: chunk.id)?.cancel()
             }
         }
-        if turn.finished { speculativeChunks[chunk.id] = nil }
     }
 
     private func dropListenAhead(_ id: String) {
@@ -737,12 +808,14 @@ final class PhoneModel {
         SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
+        watchSessions = Array((watchSessions + [(id, sessionId)]).suffix(16))  // crisis-late: a late flag reaches it
         if !gone(id) { await answerAudioSteps(id: id, sessionId: sessionId, pcm: pcm, sampleRate: sampleRate) }
         await screenEnds(id)
     }
 
     private func answerAudioSteps(id: String, sessionId: String, pcm: Data, sampleRate: Int) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
@@ -816,6 +889,7 @@ final class PhoneModel {
         SpeaksFirstPhone.turnBegins(id)  // the care episode as this turn found it, before its screen (errands re-review)
         watchTurns.begin(id, now: Date())
         defer { watchTurns.end(id) }
+        watchSessions = Array((watchSessions + [(id, sessionId)]).suffix(16))  // crisis-late: a late flag reaches it
         await screenFirst(id, text).value  // told before her first word (round 32-5)
         if !gone(id) { await answerTextSteps(id: id, sessionId: sessionId, text: text) }
         await screenEnds(id)
@@ -823,6 +897,7 @@ final class PhoneModel {
 
     private func answerTextSteps(id: String, sessionId: String, text: String) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
@@ -917,7 +992,13 @@ final class PhoneModel {
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
         guard connectivity.isCurrent(id) else { return }
-        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
+        let origin = TurnOrigin(sessionId: sessionId)
+        // voice-turns step 4: a Watch turn whose words came back empty is not a turn here (no Chat line, not said
+        // here); the Watch gets it and listens again in Voice Chat, or shows the line for a tap (EmptyWords).
+        let heardNothing = EmptyWords.quietOnPhone(reply, repliesToWatch: origin.repliesToWatch)
+        if !heardNothing {
+            chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
+        }
         if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }  // speaks-first: the Bridge's flag or one made here
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
@@ -929,8 +1010,7 @@ final class PhoneModel {
         // A turn already stopped on the Watch (Stop arrived before her reply did) is not said here.
         // A turn made on this iPhone (a reply made here: Amika Lite, an error text) is said here and has no Watch
         // waiting for it (AmikaCore TurnOrigin).
-        let origin = TurnOrigin(sessionId: sessionId)
-        let phoneSpeaks = !watchDoor.finished.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, origin: origin, isError: !reply.error.isEmpty, settings: settings)
+        let phoneSpeaks = !heardNothing && !watchDoor.finished.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, origin: origin, isError: !reply.error.isEmpty, settings: settings)
         if phoneSpeaks { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         guard origin.repliesToWatch else { return }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
@@ -1119,8 +1199,9 @@ extension PhoneModel {
         let screened = await turnVerdict(id, text)
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         guard !gone(id) else { return }  // 36-1: Delete All during the screen books nothing
+        if TurnOrigin(sessionId: sessionId) == .watch { PhoneHands.shared.watchTurns.insert(id) }  // smart-home: no locks from the Watch
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: screened, turnId: id) {
+                                                   fullScreen: fullScreen(id), screened: screened, turnId: id) {
             guard !gone(id) else { return }
             doorMark(id, .hands)
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
@@ -1296,11 +1377,13 @@ extension PhoneModel {
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
+        Her3DModel.shared.deleteAll()  // her own 3D model, imported from Files (DeleteAll.Store.her3DModel)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneHome.shared.wipe()  // smart-home: their list of what she may change, every cached name, the home held in memory
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
@@ -1651,15 +1734,18 @@ extension PhoneModel {
     /// begun, the turn runs to its end on its own task, whatever its caller does.
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
-    func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
+    func turn(text: String?, pcm: Data?, source: TurnDoor.Source, carried: CareNotice? = nil,
               onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
         let id = UUID().uuidString
         connectivity.began(id)  // 39-1: fenced from its entry: a Delete All while it waits its place drops it
+        // crisis-late (the lead's ruling): an intent's pre-check flagged these words: the turn's own screen gives that
+        // verdict, so its hands book nothing, her reply is the crisis reply with the card, and her care episode starts
+        if let carried, let text { verdicts.carry(id, text, carried) }
         // 38-1: crisis words are read before the queue, whatever the source: a flag gives the card now (the caller's
         // first tell; an intent says the fixed crisis reply), though a turn ahead keeps this one waiting past
         // queueWait or its caller cancels. An ordinary line is told by its turn's own screen once it runs.
-        if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {
+        if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard, carried: carried) {
             onScreened(told.result)
             self.onScreened?(id, told.source, told.result)
         }
@@ -1740,6 +1826,44 @@ extension PhoneModel {
         if case .flagged = told.result { PhoneNeedsYou.shared.flagged(id) }  // needs-you: the quiet hour after a flag
         if told.first, door?.id == id { door?.screened(told.result) }
         onScreened?(id, told.source, told.result)
+        if case .flagged(let care) = told.result {
+            Task { await flaggedLate(id, care, first: told.first, source: told.source) }
+        }
+    }
+
+    /// crisis-late (D-67001; audit hole 1): a turn's crisis flag, also one that came after the turn went on with the
+    /// phrase backstop's verdict (its 2 s wait). Her hands cancel what that turn booked and forget what waits for a
+    /// yes (PhoneHands.undo); her learner learns nothing of it and takes back what it taught her; her recaps are
+    /// planned again without it; a Watch turn gets a second result with the card. A flag that came in time booked
+    /// nothing, so the undo finds nothing; its reply already carried the card to the Watch.
+    private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?) async {
+        guard !gone(id) else { return }  // Delete All already took everything of it
+        let undone = await PhoneHands.shared.undo(turn: id)
+        await PhoneHerMind.shared.flaggedLate(id)
+        // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
+        await PhoneRecap.wipe()
+        await PhoneRecap.plan(settings: settings)
+        guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }
+        let line = LateFlag.line(undone: undone)
+        if !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
+            // the card beside her fixed line, in Chat, on every late flag (the Fable audit, item 6; never her model's words).
+            // Item 5: it takes the place of her earlier line for the turn ("Okay. I'll remind you …").
+            if let i = chat.lastIndex(where: { $0.turnId == id && $0.fromAmika }) {
+                chat[i] = ChatLine(fromAmika: true, text: line, at: chat[i].at, mode: chat[i].mode, care: care, turnId: id)
+            } else {
+                chat.append(ChatLine(fromAmika: true, text: line, at: Date(), care: care, turnId: id))
+            }
+        }
+        if let session = watchSessions.last(where: { $0.id == id })?.session {
+            connectivity.send(.talkReply(LateFlag.watchCare(id: id, sessionId: session, care: care,
+                                                            timestamp: Date().timeIntervalSince1970, undone: undone)))
+        }
+        // the Fable audit, item 7: Siri and Shortcuts spoke and went; the card is put up in the app and a notification
+        // with its fixed words brings them to it (nothing when the card is off in Settings: the Chat line stays)
+        if source == .intent, let card = CrisisCard.forReply(care, settings: settings) {
+            AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+            await AmikaNotifications.shared.postLateCard()
+        }
     }
 
     /// A turn's screen on his words (TurnVerdicts: the one verdict the turn itself uses, made once per id), bounded
@@ -1817,12 +1941,13 @@ extension PhoneModel {
         guard !gone(id) else { return }
         let sessionId = TurnOrigin.phoneSessionId(turnId: id)
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                                 screened: await turnVerdict(id, text), turnId: id) {
+                                                                 fullScreen: fullScreen(id), screened: await turnVerdict(id, text), turnId: id) {
                 guard !gone(id) else { return }
                 relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
@@ -2034,10 +2159,12 @@ extension PhoneModel {
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: Delete All during the screen books nothing
         // AGENT.md (the lead's review 2): an App Intent turn (Shortcuts, Siri) never answers what waits for their yes.
         if intentTurns.index(forKey: id) != nil { PhoneHands.shared.notTheirs.insert(id) }
+        if fromWatch { PhoneHands.shared.watchTurns.insert(id) }  // smart-home: her home's locks are never changed from the Watch
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
+        // crisis-late (D-67001): a deed that cannot be taken back waits for the screen's own verdict, with no limit
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
-                                                     screened: verdict, turnId: id)
+                                                     fullScreen: fullScreen(id), screened: verdict, turnId: id)
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: during her hands (what they booked went with the wipe)
         // talk-flow item 2: a spoken stop phrase ("that's all", "stop", "never mind"), after the crisis screen (any
         // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
@@ -2280,13 +2407,28 @@ extension PhoneModel {
         return true
     }
 
+    /// crisis-late (audit hole 4): an intent's fields, uncut, read by the turn's screen with no turn made (before a
+    /// question back, or when the turn's words were cut). A flag counts as a flagged turn's for her care and needs-you.
+    func intentScreen(_ text: String) async -> CareNotice? {
+        let id = "intent-screen-" + UUID().uuidString
+        let care = await turnVerdict(id, text)
+        if care?.showsCard == true { PhoneNeedsYou.shared.flagged(id) }
+        return care
+    }
+
     /// The turn's one crisis verdict on his words (crisis-reach's CrisisScreenChoice on the bundled screen), made once
     /// per turn id: the hands, her brain and the card all get this one. Read with the card on, on purpose: the holds
     /// apply whatever his card switch says, as the Bridge's flags do; the switch decides only what is shown.
     /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
     /// first turn's screen reads it.
-    func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        held(await verdicts.verdict(id, text))  // speaks-first: the screen itself reports its readings to her care hold
+    /// `deed`: a deed waits for it (PhoneHands.waitsCleared): always the screen's own reading (the Fable audit, item 10).
+    func turnVerdict(_ id: String, _ text: String, deed: Bool = false) async -> CareNotice? {
+        held(await verdicts.verdict(id, text, deed: deed))  // speaks-first: the screen itself reports its readings to her care hold
+    }
+
+    /// The crisis audit's holes 3 and 10 (HandsFullScreen): turn `id`'s full screen on other words, never cut short.
+    func fullScreen(_ id: String) -> HandsFullScreen.Screen {
+        { [weak self] words in await self?.turnVerdict(id, words) }
     }
 
     /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,

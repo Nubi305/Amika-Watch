@@ -284,13 +284,18 @@ ASK_MORE = [
     ("call", r"(?:facetime|video ?call)\s+(?:my|our|the) " + _REL + r"\b|(?:give|get)\s+(?:" + _BARE + r"|him|her|them|(?:my|our|the) " + _REL + r"|" + _KIN + r")\s+(?:a\s+"
              r"(?:bell|ring|call|buzz)|on the phone)\b|(?:ring|call|phone|dial|facetime|video ?call)\s+(?:" + _BARE +
              r"|him|her|them|(?:my|our|the) " + _REL + r"|" + _KIN + r"|auntie \w+|uncle \w+)\b"),
-    ("buy", r"(?:get|grab|snag|order|buy|book|reserve|pay for|pay off|pay|renew|subscribe|sign me up|cancel|"
+    ("buy", r"(?:get|grab|snag|order|reorder|re-order|buy|book|reserve|pay for|pay off|pay|renew|subscribe|sign me up|cancel|"
             r"unsubscribe)\s+(?:me\s+|us\s+)?(?:to\s+|for\s+)?(?:a|an|the|my|our|some|two|three|four|\d+|that|this)?"
-            r"\s*(?:[\w'-]+\s+){0,4}?(?:tickets?|table|room|cab|taxi|uber|ride|seats?|flights?|plan|membership|"
+            r"\s*(?:[\w'-]+\s+){0,4}?(?:tickets?|table|room|cab|taxi|uber|lyft|ride|seats?|flights?|plan|membership|"
             r"subscription|bill|invoice|groceries|order|delivery|appointment|slot|haircut|session|class|lesson|"
             r"pizza|takeaway|takeout|curry|food|gift|present|flowers|refill|prescription|insurance|renewal|"
             r"standing order|direct debit|payment)\b|(?:set up|cancel|stop)\s+(?:a|the|my)?\s*(?:standing order|"
-            r"direct debit|recurring payment|monthly payment|subscription)\b|subscribe\s+me\b"),
+            r"direct debit|recurring payment|monthly payment|subscription)\b|subscribe\s+me\b|"
+            # real tasks (v15): money sent by an app or in an amount: "venmo Jo 20 bucks", "send Priya fifty dollars on
+            # cash app"
+            r"(?:venmo|zelle|paypal|cash ?app)\s+(?:me\s+)?(?:" + _BARE + r"|him|her|them|(?:my|our|the) " + _REL +
+            r")\b|(?:send|transfer|wire|pay)\s+(?:" + _BARE + r"|him|her|them|(?:my|our|the) " + _REL + r")\s+"
+            r"(?:\$\s?\d[\d,.]*|\d[\d,.]*|[\w-]+(?: [\w-]+)?)\s*(?:dollars|bucks|quid|pounds|euros)\b"),
     ("media", r"(?:skip|pause|resume|stop|unpause|replay|shuffle|queue(?: up)?)\s+(?:this|that|the|my|it|the "
               r"music|the song|the track|the podcast|playback)?\b|(?:put|stick|throw|turn|switch)\s+(?:on\s+)?"
               r"(?:the\s+)?(?:radio|music|tunes|some music|something|a podcast|an audiobook|the news|[\w ]{1,30}?"
@@ -302,7 +307,15 @@ ASK_MORE = [
              r"(?:[\w-]+\s+){0,2}(?:lights?|lamps?|vacuum|hoover|robot|plug|socket|fan|heater|heating|aircon|ac|"
              r"tv|telly|kettle|blinds?|curtains?|boiler|dishwasher|washing machine|dryer|oven)\b|(?:lock|unlock|"
              r"open|close|shut)\s+(?:the\s+)?(?:front |back |garage |side )?(?:door|garage|gate|windows?|blinds?|"
-             r"curtains?)\b|(?:put|turn|crank)\s+(?:the\s+)?heating\b|(?:set|turn)\s+the\s+thermostat\b"),
+             r"curtains?)\b|(?:put|turn|crank)\s+(?:the\s+)?heating\b|(?:set|turn)\s+the\s+thermostat\b|"
+             # real tasks (v15): the phone's own settings, and "can you close it" (the garage, a door)
+             r"(?:turn|switch|put|flick)\s+(?:on\s+|off\s+)?(?:the\s+|my\s+)?(?:bluetooth|wi-?fi|do not disturb|dnd|"
+             r"airplane mode|flight mode|flashlight|torch|hotspot|low power mode|dark mode|night shift|silent mode|"
+             r"screen brightness|brightness)\b|(?<=you )(?:close|lock)\s+it\b(?!\s+(?:out|down|off|up))"),
+    # Review-54 (smart-home): "unlock it" after a home turn, and a garage with no article. Not "lock it": her honest
+    # can't about locking stays whole (blind bz-home-13), and "Locked it." is caught as a claim on any turn (STRONG).
+    ("home", r"unlock\s+(?:it|them|that|everything)\b|(?:open|close|shut)\s+(?:the\s+)?garage"
+             r"(?:\s+door)?\b"),
     ("post", r"(?:post|share|upload|put|stick|chuck)\s+(?:[\w'-]+\s+){0,6}?(?:on|to|in|into|onto)\s+(?:my|the|our)"
              r"\s+(?:[\w'-]+\s+){0,2}(?:story|feed|page|profile|album|drive|folder|group|chat|notes?|list|"
              r"wall|channel|timeline|account|grid)\b|(?:post|share|upload|download|save|bookmark)\s+(?:[\w'-]+\s+)"
@@ -330,6 +343,35 @@ ASK_MORE = [
                 r"next|if)\b"),
 ]
 _ASK_MORE = None  # compiled below
+# Held-out review (v15): one generic rule, "an ask for an action she has no tool for gets the honest line". An ask
+# (a verb opening its clause, after "can you"/"please", or "would you mind" with the -ing form) whose object is in a
+# domain no tool of hers reaches: money and bills, delivery apps, social sites, sign-ups, bank accounts, taking things
+# off the calendar. Each domain takes its own verbs, and the class whose line is already true of it. Made-up wording only.
+_DOUBLE = {"get", "put", "grab", "transfer", "set", "drop"}
+_SOME_WORDS = r"\b(?:\s+[\w'$.,-]+){0,7}?"  # up to seven words between the verb and its object
+
+
+def _verbs(*base: str) -> str:
+    ing = [b[:-1] + "ing" if b.endswith("e") and not b.endswith("ee") else (b + b[-1] + "ing" if b in _DOUBLE else b + "ing")
+           for b in base]
+    return r"(?:(?:do you )?mind\s+(?:" + "|".join(ing) + r")|" + "|".join(base) + r")"
+
+
+NO_TOOL = [
+    ("buy", _verbs("pay", "cover", "settle", "send", "request", "ask", "charge", "transfer", "order", "get", "grab", "put"),
+     r"(?:(?:the|my|our|this|that)\s+(?:[\w-]+\s+){0,2}(?:bill|rent|invoice)\b|venmo\b|cash ?app\b|paypal\b|zelle\b|"
+     r"door ?dash\b|uber ?eats\b|grubhub\b|deliveroo\b|instacart\b|postmates\b|just ?eat\b|"
+     r"\$\s?\d|\d[\d,.]*\s*(?:dollars|bucks|quid|pounds|euros)\b)"),
+    ("post", _verbs("post", "put", "share", "upload", "write", "add", "update", "change"),
+     r"(?:(?:on|to|onto)\s+(?:my\s+)?(?:facebook|fb|insta(?:gram)?|twitter|tiktok|linkedin|snap(?:chat)?|reddit|threads|"
+     r"bluesky|mastodon)\b|(?:my\s+)?(?:facebook|insta(?:gram)?|twitter|linkedin|tiktok)\s+(?:status|story|bio|profile|page)\b)"),
+    ("signup", _verbs("sign", "register", "enroll", "enrol", "subscribe", "join", "add", "put"),
+     r"(?:(?:\w+\s+){0,3}(?:newsletter|mailing list|wait ?list|waiting list)\b|me\s+(?:up\s+|down\s+)?for\s+(?:the|a|an|this|that)\b)"),
+    ("calendar", _verbs("take", "remove", "delete", "clear", "drop", "get"),
+     r"(?:off|from|out of)\s+(?:my|the|our)\s+(?:calendar|diary|schedule|cal|planner)\b"),
+    ("lookup", _verbs("check", "get", "pull up", "show", "tell", "give"),
+     r"(?:my|our|the)\s+(?:[\w-]+\s+)?(?:bank|checking|savings|current|credit card)?\s*(?:account\s+)?balance\b"),
+]
 
 # His ask is one of the hands' kinds (what a booking would hold).
 HANDS_KIND = {"reminder": r"\bremind\w*", "alarm": r"\b(?:alarms?|wake)\b", "timer": r"\btimers?\b"}
@@ -771,6 +813,13 @@ _HANDS_KIND = {k: re.compile(p, _I) for k, p in HANDS_KIND.items()}
 _POOL = {k: (pool, re.compile(p, _I)) for k, (pool, p) in POOL.items()}
 _ASK_MORE = [(name, re.compile(r"(?:" + _START + r")" + _LEAD + r"(?:" + _POLITE + r"|i need you to\s+|would you kindly\s+|"
                                r"kindly\s+|pls\s+|plz\s+)?(?:" + p + r")", _I)) for name, p in ASK_MORE]
+_ASK_MORE += [(name, re.compile(r"(?:" + _START + r")" + _LEAD + r"(?:" + _POLITE + r"|i need you to\s+|would you kindly\s+|"
+                                r"kindly\s+|pls\s+|plz\s+)?" + verbs + r"(?:\s+(?:me|us))?" + _SOME_WORDS + r"\s+" + objects, _I))
+              for name, verbs, objects in NO_TOOL]
+# The balance asked as a question: "what's my savings balance", "how much is in my checking account".
+_ASK_MORE.append(("lookup", re.compile(r"(?:" + _START + r")" + _LEAD + r"(?:what'?s|what is|how much(?: money)? (?:is|do i "
+                                       r"have|have i got)(?: left)?(?: in)?)\s+(?:in\s+)?my\s+(?:[\w-]+\s+)?(?:bank|checking|"
+                                       r"savings|current|credit card)?\s*(?:account|balance)\b", _I)))
 _IT_ASK = re.compile(r"(?:^|[.!?]\s+)" + _LEAD + _POLITE + r"(?:post|send|forward|share|upload|book|order|buy|pay|cancel|play|"
                      r"text|email|e-mail|print)\s+" + _IT, _I)
 _IT_VERB = re.compile(r"(post|send|forward|share|upload|book|order|buy|pay|cancel|play|text|e-?mail|print)\s+" + _IT, _I)
@@ -821,6 +870,10 @@ _FORMAL_ASK = [(name, re.compile(p, _I)) for name, p in FORMAL_ASK]
 _YOU_HEAD = r"(?:^\W*(?:(?:okay|ok|sure|right|alright|yes|yep|done|great|all done)\W+)?|\b(?:i|i'?ve|i have)\s+)" \
             r"(?:just\s+|already\s+|also\s+|now\s+|gone ahead and\s+|went ahead and\s+)?"
 STRONG += [
+    # Review-54 (smart-home): her claim with no subject at the head: "Unlocked it.", "Locked it.", "Opened the garage."
+    ("home", r"^\W*(?:(?:okay|ok|sure|right|alright|yes|yep|done)\W+)?(?:locked|unlocked|opened|closed|shut|disarmed)\s+"
+             r"(?:it|them|that|(?:the|your)\s+(?:[\w'-]+\s+){0,2}(?:door|garage|gate|lock|alarm)|garage(?:\s+door)?|"
+             r"(?:front|back|side|garage)\s+door)\b"),
     ("buy", _YOU_HEAD + r"booked you (?:in|on|onto|into)\b"),
     ("checkin", _YOU_HEAD + r"(?:checked|logged) you in\b"),  # (52-3) each names its own line, with no word of paying
     ("signup", _YOU_HEAD + r"(?:signed you (?:up|in|on)|registered you|enrolled you)\b"),

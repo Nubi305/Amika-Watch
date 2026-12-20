@@ -1137,3 +1137,13 @@ def test_field_classes_the_three_field_lines_through_the_brain(start, clients, h
     words = " ".join(spoken_words(say(clients(url), his, "t1")))
     assert any(words.split() == line.split() for line in said), (size, words)
     assert brain.deed_fired >= 1
+
+
+# Review-54 (smart-home): "unlock it", "lock them", "open garage" open the home gate, and her claim with no subject
+# or no article ("Unlocked it.", "Opened garage.") is caught; "lock it in" and "locked out" are not a home ask.
+HOME54 = json.loads((Path(__file__).parent / "deed" / "home54.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", HOME54, ids=lambda c: c["id"])
+def test_review_54_her_claim_of_an_unlock_after_a_short_home_ask(case):
+    assert fired(case) == (case["expect"] == "fire"), (case["his"], case["hers"])

@@ -36,6 +36,9 @@ headless. The likeness is weaker.
 
 ## The placeholder model for the public repository
 
+(Superseded 2026-12-20, review-52: the pixiv sample below was removed; the repository holds only models its own
+script makes, TestHumanoid.vrm and TestRig.vrm. See art/MODEL_SOURCES.md.)
+
 `VRM1_Constraint_Twist_Sample` (pixiv, made in VRoid) from `vrm-c/vrm-specification/samples`. Its embedded meta
 allows company commercial use, modification and redistribution, with no credit needed (read from the file).
 Seed-san (VirtualCast) requires credit and has a robot-arm design.

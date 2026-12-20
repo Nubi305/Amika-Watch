@@ -101,8 +101,10 @@ struct AddToAmikaListIntent: AppIntent {
     static var description: IntentDescription { IntentDescription("Adds one thing to one of your lists in Amika.") }
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
-    @Parameter(title: "Item", requestValueDialog: "What should Amika add to your list?")
-    var item: String
+    /// crisis-late (audit hole 4): optional, so perform() always runs first and the list's name is screened before
+    /// she asks for the item (a required item let Siri ask before any screen). Siri's prompt order: a device check owed.
+    @Parameter(title: "Item")
+    var item: String?
 
     /// The list's name, one or two words ("shopping"); empty: the list she asks about, as "add milk to my list" does.
     @Parameter(title: "List")
@@ -110,7 +112,7 @@ struct AddToAmikaListIntent: AppIntent {
 
     init() {}
 
-    init(item: String, list: String? = nil) { (self.item, self.list) = (item, list) }
+    init(item: String?, list: String? = nil) { (self.item, self.list) = (item, list) }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
@@ -147,7 +149,13 @@ struct AmikaPhoneShortcuts: AppShortcutsProvider {
                     phrases: ["Talk to \(.applicationName)", "Open \(.applicationName) and listen", "Start talking to \(.applicationName)"],
                     shortTitle: "Talk to Amika", systemImageName: "mic.fill")
         AppShortcut(intent: AskAmikaIntent(),
-                    phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) something", "I have a question for \(.applicationName)"],
+                    // Real tasks step 4: an errand straight in. Siri asks "What would you like to ask Amika?" and their
+                    // words ("remind me to water the plants at 6") go through the one door to her hands, as Ask's do.
+                    // A phrase cannot carry free words (App Shortcuts take only entity and enum parameters), so the
+                    // errand comes in Siri's follow-up. Whether Siri keeps words said after the phrase: not measured.
+                    phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) something", "I have a question for \(.applicationName)",
+                              "Ask \(.applicationName) to do something", "Ask \(.applicationName) to do something for me",
+                              "Have \(.applicationName) do something"],
                     shortTitle: "Ask Amika", systemImageName: "bubble.left.fill")
         AppShortcut(intent: TellAmikaIntent(),
                     phrases: ["Tell \(.applicationName)", "Tell \(.applicationName) something", "Note for \(.applicationName)"],

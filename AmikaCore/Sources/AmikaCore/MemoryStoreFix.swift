@@ -33,6 +33,9 @@ public enum FixOutcome: Sendable, Equatable {
     case fixed
     /// Nothing was changed: what it would change changed since the sheet (nil: nothing is held under it any more).
     case changed(FixPlan?)
+    /// crisis-late (audit hole 11): the typed words read as crisis (the phrase backstop): nothing was saved; the app
+    /// shows the card.
+    case flagged
 }
 
 extension MemoryStore {
@@ -61,6 +64,8 @@ extension MemoryStore {
     }
 
     private func fixShown(key: String, text: String, shown: FixPlan, also: Set<String>) throws -> FixOutcome {
+        // crisis-late (audit hole 11): the backstop reads their typed words before anything is written
+        if CrisisBackstop.matches(text) { return .flagged }
         // nothing changed since the sheet: its plan is what the tap changes, not worked out again
         if !shown.fingerprint.isEmpty, shown.text == text, shown.fingerprint == (try fingerprint()) {
             guard let ticked = Self.ticked(also, of: shown.maybe) else { return .changed(shown) }
@@ -152,8 +157,9 @@ extension MemoryStore {
                    let day = MemoryRules.eventDay(text, said: self.day(said)) { eventOn = .text(day.iso) }
                 // A fact already under the new key says the same words (the key is their stems): the fixed one takes its place.
                 for k in Set([key, newKey]) { try write("DELETE FROM facts WHERE key = ?", [.text(k)]) }
-                try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL)",
-                          [.text(newKey), row[0], .text(text), .real(at), eventOn, row[3]])
+                // Their own typed words: a new window, confirmed (the old words were wrong, not true once: no history).
+                try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec, valid_from, sure) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'confirmed')",
+                          [.text(newKey), row[0], .text(text), .real(at), eventOn, row[3], .real(at)])
                 // Her open question on it stays, in the new words and on the new day.
                 if let thread {
                     for k in Set([key, newKey]) { try write("DELETE FROM threads WHERE key = ?", [.text(k)]) }

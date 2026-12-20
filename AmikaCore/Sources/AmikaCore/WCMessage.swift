@@ -40,6 +40,12 @@ public enum WCMessage: Sendable, Equatable {
     case deleteAll(id: String, timestamp: TimeInterval)
     /// iPhone -> Watch: speech has ended in this Talk turn's audio (VoiceCapture.swift PhoneSpeechEnd).
     case speechEnded(id: String, timestamp: TimeInterval)
+    /// voice-turns (review-53 MUST 1): the iPhone judges this turn's end by meaning (Smart Turn ready), so the Watch's
+    /// own end for it waits TurnEnd.silenceCap; without this message the Watch keeps VoiceActivity.silenceToEnd.
+    case turnJudged(id: String, timestamp: TimeInterval)
+    /// review-53 option (c) (ThoughtEnd): the words heard at this pause stop mid-thought, so the Watch holds the pause
+    /// now under way to 2.0 s; voice since, or no such message, leaves its 1.5 s.
+    case pauseHeld(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -84,6 +90,8 @@ public enum WCMessage: Sendable, Equatable {
         case .quickIdeaAck: "quick_idea_ack"
         case .deleteAll: "delete_all"
         case .speechEnded: "speech_ended"
+        case .turnJudged: "turn_judged"
+        case .pauseHeld: "pause_held"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -223,6 +231,10 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// watch-real: this part's voice was not resent (older than ReplyLedger.voiceMaxAge, already played before a
     /// relaunch, or not kept): `audioChunk` is empty and only holds its place (key "voice_dropped").
     public var voiceDropped = false
+    /// crisis-late (D-67001): a crisis flag reached this turn after her reply went out (key "late_flag"). `textChunk`
+    /// is her fixed line in place of what she said, `care` the card: the Watch takes it after the turn is over, and
+    /// for a recent turn while another is on screen (ReplyReceiver.Step.late). Absent: false.
+    public var lateFlag = false
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -458,6 +470,7 @@ extension WCMessage {
             if m.lastPart { d["last_part"] = true }
             if m.wholeText { d["whole_text"] = true }
             if m.voiceDropped { d["voice_dropped"] = true }
+            if m.lateFlag { d["late_flag"] = true }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -506,7 +519,8 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp):
+        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp),
+             .turnJudged(let id, let timestamp), .pauseHeld(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
@@ -597,6 +611,10 @@ extension WCMessage {
                 reply.stopPhrase = stop
                 self = .talkReply(reply)
             }
+            if case .talkReply(var reply) = self, r.bool("late_flag") == true {
+                reply.lateFlag = true
+                self = .talkReply(reply)
+            }
             if case .talkReply(var reply) = self, let part = r.int("part"), part >= 0 {
                 reply.part = part
                 reply.lastPart = r.bool("last_part") ?? false
@@ -668,6 +686,12 @@ extension WCMessage {
         case "speech_ended":
             guard !id.isEmpty else { return nil }
             self = .speechEnded(id: id, timestamp: ts)
+        case "turn_judged":
+            guard !id.isEmpty else { return nil }
+            self = .turnJudged(id: id, timestamp: ts)
+        case "pause_held":
+            guard !id.isEmpty else { return nil }
+            self = .pauseHeld(id: id, timestamp: ts)
         case "calendar_push":
             guard let push = CalendarPush(d) else { return nil }
             self = .calendarPush(push)

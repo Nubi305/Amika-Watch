@@ -1,0 +1,47 @@
+{
+  "choices" : [
+    {
+      "dragForce" : 0.18,
+      "name" : "hairBack",
+      "spring" : 0,
+      "stiffnessScale" : 1.3
+    },
+    {
+      "dragForce" : 0.24,
+      "name" : "hairLeft",
+      "spring" : 1,
+      "stiffnessScale" : 0.4
+    },
+    {
+      "dragForce" : 0.24,
+      "name" : "hairRight",
+      "spring" : 2,
+      "stiffnessScale" : 0.4
+    },
+    {
+      "dragForce" : 0.24,
+      "name" : "skirtFront",
+      "spring" : 3,
+      "stiffnessScale" : 1.3
+    },
+    {
+      "dragForce" : 0.12,
+      "name" : "skirtBack",
+      "spring" : 4,
+      "stiffnessScale" : 0.15
+    },
+    {
+      "dragForce" : 0.18,
+      "name" : "skirtLeft",
+      "spring" : 5,
+      "stiffnessScale" : 0.6
+    },
+    {
+      "dragForce" : 0.12,
+      "name" : "skirtRight",
+      "spring" : 6,
+      "stiffnessScale" : 0.3
+    }
+  ],
+  "sha256" : "a5ddf280e98f8b070cc200cd8fc8fa586e6266aea52fa11a2476c2bf51c83e79"
+}
