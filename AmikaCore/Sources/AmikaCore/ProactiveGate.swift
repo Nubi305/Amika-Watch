@@ -1,0 +1,325 @@
+import Foundation
+
+// The one proactive gate (docs/research/REPO_SWEEP_2026-12.md idea #4; ideas from OpenClaw, Omi and Kai, rebuilt here,
+// R-017). Everything she says first passes it in code, never in her model: the morning line, follow-ups, the "Did you
+// …?" ask, leave-time nudges, and any later kind (recaps, birthdays). It holds a line for a named reason, waits a
+// one-shot that falls due when it may not ring, skips a recurring one, and picks the iOS interruption level from need.
+//
+// - Quiet window: QuietHours' [start, end), overnight allowed, read on the local wall clock (so a clock change moves
+//   nothing). A one-shot due inside it waits until the window's end; a recurring one is skipped.
+// - Daily budget per LOCAL calendar day (Omi counted by UTC, which let 18 through in one Los Angeles day).
+// - Repeats: a per-topic cooldown, and a fingerprint of the words so nothing unchanged is said twice.
+// - A call or CarPlay: the card stays, her voice is silent and the spoken part is deferred.
+// - A new line replaces an unread one of its kind instead of stacking.
+// - R-2200: the fixed check-in after a flagged turn is never held by the gate (it is counted, as the day's 2 count it).
+// - Ruling D-66001 (review 52 re-check): ONE budget, this one: 2 unprompted lines a local day, for speaks-first, the
+//   errands ask and follow-ups (SpeaksFirstPlan.dailyCap reads it, and its plan counts from this ledger). What they
+//   switched on themselves (the recaps, the dates) is asked for: not counted, still held by quiet hours, care and
+//   repeats. A one-shot held until a time is booked at that time (`settle`), not dropped.
+// - Reserve, then commit or release (review 52 re-check, MUST 3): a line that passes is reserved (it counts at once,
+//   so two bookings cannot both take the last place); it is committed once iOS has taken it, and released when iOS
+//   refused it or did not answer in time. A reservation left by a booking that never finished stops counting after
+//   `reservationLasts`.
+// The person's own reminders, timers and alarms are theirs, not hers: they never pass here.
+
+/// What she would say first.
+public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
+    case morning, followUp, asked, howItWent, leave, recap, birthday, checkIn
+
+    /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
+    /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap and a
+    /// date's reminder are asked for (they switched them on themselves): not counted either.
+    public var counted: Bool {
+        switch self {
+        case .leave, .recap, .birthday: false
+        case .morning, .followUp, .asked, .howItWent, .checkIn: true
+        }
+    }
+    /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
+    /// rings plain, as their own reminders do.
+    /// Review 52, MUST 2 (ruling D-65701): leave nudges are extras, held in care like the rest. The reminders the person
+    /// set never pass this gate and still ring.
+    public var heldInCare: Bool { self != .checkIn }
+}
+
+/// How much a line needs them now (the iOS interruption level follows).
+public enum ProactiveNeed: String, Codable, Sendable {
+    /// Nice to know: the Notification Summary may hold it (passive).
+    case low
+    /// Hers, at its time (active).
+    case normal
+    /// Late is useless: leave now (time-sensitive). Never critical.
+    case timely
+
+    public var interruption: NotificationInterruption {
+        switch self {
+        case .low: .passive
+        case .normal: .active
+        case .timely: .timeSensitive
+        }
+    }
+}
+
+public struct ProactiveItem: Sendable, Equatable {
+    public var id: String
+    public var kind: ProactiveKind
+    /// What it is about ("remind:b1", a memory thread key, "leave-…", "morning"): the cooldown's key.
+    public var topic: String
+    /// Her words as they would show: the fingerprint's source.
+    public var text: String
+    /// When it would ring.
+    public var at: Date
+    /// A check that comes round again (the evening recap, the hourly): skipped, not waited, when held by time.
+    public var recurring: Bool
+    public var need: ProactiveNeed
+
+    public init(id: String, kind: ProactiveKind, topic: String, text: String, at: Date, recurring: Bool = false,
+                need: ProactiveNeed = .normal) {
+        (self.id, self.kind, self.topic, self.text, self.at, self.recurring, self.need) = (id, kind, topic, text, at, recurring, need)
+    }
+
+    /// The words without case, spacing or punctuation, hashed (FNV-1a, stable across launches and platforms).
+    public var fingerprint: String { ProactiveGate.fingerprint(text) }
+}
+
+/// Why a line was held: one code each, counted for the lab and the tests.
+public enum ProactiveHold: String, Codable, Sendable {
+    case quietHours = "quiet_hours"
+    case duplicate
+    case budget
+    case snoozed
+    case careEpisode = "care_episode"
+    case cooldown
+}
+
+public struct ProactiveVerdict: Sendable, Equatable {
+    public enum Decision: Sendable, Equatable {
+        /// It may ring at `at`, at this level. `voice` false: a call or CarPlay, the card only (her voice deferred).
+        case pass(at: Date, interruption: NotificationInterruption, voice: Bool)
+        /// A one-shot held until `until` (then checked again), for `reason`.
+        case wait(until: Date, reason: ProactiveHold)
+        /// Not said, for `reason`.
+        case skip(ProactiveHold)
+    }
+
+    public var decision: Decision
+    /// Unread lines of the same kind this one replaces (their notifications go when it is booked).
+    public var replaces: [String]
+
+    public var passes: Bool { if case .pass = decision { return true } else { return false } }
+    public var reason: ProactiveHold? {
+        switch decision {
+        case .pass: nil
+        case .wait(_, let r): r
+        case .skip(let r): r
+        }
+    }
+}
+
+/// What the gate has let through, kept on the device (cleared by Delete All).
+public struct ProactiveLedger: Codable, Sendable, Equatable {
+    public struct Entry: Codable, Sendable, Equatable {
+        public var id: String
+        public var kind: ProactiveKind
+        public var topic: String
+        public var fingerprint: String
+        public var at: Date
+        public var read: Bool
+        /// When it was reserved and not yet committed (nil: committed; an older ledger's entries read as committed).
+        public var reservedAt: Date?
+    }
+
+    public var entries: [Entry] = []
+    /// A committed entry a reservation under the same id stands over (a line written again): back on its release.
+    public var reservedOver: [String: Entry]? = nil
+    /// "Snooze her" (1 h, 4 h, 8 h, until 9 AM): nothing of hers rings before this, the check-in excepted.
+    public var snoozedUntil: Date?
+    /// Holds by reason, for the lab (no words).
+    public var holds: [String: Int] = [:]
+
+    public init() {}
+
+    /// A line was booked: it counts from its ring time. Entries older than `ProactiveGate.kept` go.
+    public mutating func record(_ item: ProactiveItem, now: Date) {
+        entries.removeAll { $0.id == item.id || now.timeIntervalSince($0.at) > ProactiveGate.kept }
+        entries.append(Entry(id: item.id, kind: item.kind, topic: item.topic, fingerprint: item.fingerprint, at: item.at, read: false))
+    }
+
+    /// A line passed the gate and is being booked: it counts from now (`live`), until it is committed or released.
+    public mutating func reserve(_ item: ProactiveItem, now: Date) {
+        if let old = entries.first(where: { $0.id == item.id && $0.reservedAt == nil }) {
+            var over = reservedOver ?? [:]
+            over[item.id] = old
+            reservedOver = over
+        }
+        record(item, now: now)
+        entries[entries.count - 1].reservedAt = now
+    }
+
+    /// iOS took the booking: it counts for good.
+    public mutating func commit(_ id: String) {
+        for i in entries.indices where entries[i].id == id { entries[i].reservedAt = nil }
+        reservedOver?[id] = nil
+    }
+
+    /// iOS refused it or did not answer in time: it does not count; a committed line it was to replace stands again.
+    public mutating func release(_ id: String) {
+        guard entries.contains(where: { $0.id == id && $0.reservedAt != nil }) else { return }
+        entries.removeAll { $0.id == id && $0.reservedAt != nil }
+        if let old = reservedOver?[id] { entries.append(old) }
+        reservedOver?[id] = nil
+    }
+
+    /// What counts at `now`: the committed lines, and the reservations still within `ProactiveGate.reservationLasts`.
+    public func live(now: Date) -> [Entry] {
+        entries.filter { e in e.reservedAt.map { now.timeIntervalSince($0) <= ProactiveGate.reservationLasts } ?? true }
+    }
+
+    /// Ruling D-66001: the one budget's count for the local day of `date` (what SpeaksFirstPlan plans against).
+    public func spent(on date: Date, calendar: Calendar, now: Date) -> Int {
+        let day = HourlyMute.dayKey(date, calendar: calendar)
+        return live(now: now).filter { $0.kind.counted && HourlyMute.dayKey($0.at, calendar: calendar) == day }.count
+    }
+
+    /// A line was taken back before it rang: it no longer counts.
+    public mutating func forget(_ id: String) { entries.removeAll { $0.id == id } }
+
+    /// They opened or saw these lines.
+    public mutating func read(_ ids: [String]) {
+        for i in entries.indices where ids.contains(entries[i].id) { entries[i].read = true }
+    }
+
+    public mutating func held(_ reason: ProactiveHold) { holds[reason.rawValue, default: 0] += 1 }
+}
+
+/// What is going on around them now.
+public struct ProactivePresence: Sendable, Equatable {
+    public var onCall: Bool
+    public var carPlay: Bool
+    public init(onCall: Bool = false, carPlay: Bool = false) { (self.onCall, self.carPlay) = (onCall, carPlay) }
+    public static let free = ProactivePresence()
+}
+
+public struct ProactiveGate: Sendable {
+    /// Her lines a local calendar day (the steal list's 2, Omi's epic default).
+    public static let dailyBudget = 2
+    /// The same topic again no sooner than this.
+    public static let cooldown: TimeInterval = 4 * 3600
+    /// The same words again no sooner than this (in effect never: the ledger keeps a week).
+    public static let repeatWindow: TimeInterval = 7 * 86400
+    /// How long the ledger keeps an entry.
+    public static let kept: TimeInterval = 8 * 86400
+    /// A reservation never committed nor released (the app was stopped mid-booking) stops counting after this.
+    public static let reservationLasts: TimeInterval = 5 * 60
+    /// The snooze presets.
+    public enum Snooze: String, CaseIterable, Sendable { case hour1, hours4, hours8, until9 }
+
+    public var quiet: QuietHours
+    public var budget: Int
+    public var calendar: Calendar
+
+    public init(quiet: QuietHours, calendar: Calendar, budget: Int = dailyBudget) {
+        (self.quiet, self.calendar, self.budget) = (quiet, calendar, budget)
+    }
+
+    /// The gate's answer for `item`. `careEpisode`: the speaks-first ledger's (a flagged turn's episode or hold).
+    public func check(_ item: ProactiveItem, ledger: ProactiveLedger, now: Date, careEpisode: Bool,
+                      presence: ProactivePresence = .free) -> ProactiveVerdict {
+        let live = ledger.live(now: now)
+        let replaces = live.filter { $0.kind == item.kind && !$0.read && $0.id != item.id && $0.at <= now }.map(\.id)
+        func held(_ reason: ProactiveHold, until: Date?) -> ProactiveVerdict {
+            if let until, !item.recurring { return ProactiveVerdict(decision: .wait(until: until, reason: reason), replaces: []) }
+            return ProactiveVerdict(decision: .skip(reason), replaces: [])
+        }
+        // R-2200: the check-in passes, whatever the window, the budget or a snooze.
+        if item.kind == .checkIn {
+            return ProactiveVerdict(decision: .pass(at: item.at, interruption: .active, voice: false), replaces: [])
+        }
+        if careEpisode && item.kind.heldInCare { return held(.careEpisode, until: nil) }
+        let others = live.filter { $0.id != item.id }
+        if others.contains(where: { $0.fingerprint == item.fingerprint && abs(item.at.timeIntervalSince($0.at)) < Self.repeatWindow }) {
+            return held(.duplicate, until: nil)
+        }
+        if let until = ledger.snoozedUntil, item.at < until { return held(.snoozed, until: until) }
+        if quiet.contains(item.at, calendar: calendar) { return held(.quietHours, until: windowEnd(after: item.at)) }
+        if let last = others.filter({ $0.topic == item.topic }).map(\.at).filter({ $0 <= item.at }).max(),
+           item.at.timeIntervalSince(last) < Self.cooldown {
+            return held(.cooldown, until: last.addingTimeInterval(Self.cooldown))
+        }
+        if item.kind.counted {
+            let day = HourlyMute.dayKey(item.at, calendar: calendar)
+            let spent = others.filter { $0.kind.counted && HourlyMute.dayKey($0.at, calendar: calendar) == day }.count
+            if spent >= budget { return held(.budget, until: nextDay(after: item.at)) }
+        }
+        let interruption = item.need.interruption
+        return ProactiveVerdict(decision: .pass(at: item.at, interruption: interruption, voice: !(presence.onCall || presence.carPlay)),
+                                replaces: replaces)
+    }
+
+    /// Ruling D-66001: a one-shot held until a time is booked at that time, not dropped. The wait is followed (checked
+    /// again at its `until`, a few times at most: a budget's next day may fall in the quiet window) to the first time
+    /// it may ring, no later than `latest` (past it the line no longer means anything: it is skipped for the reason
+    /// that held it). The pass's `at` is when to book it.
+    public func settle(_ item: ProactiveItem, ledger: ProactiveLedger, now: Date, careEpisode: Bool,
+                       presence: ProactivePresence = .free, latest: Date?) -> ProactiveVerdict {
+        var at = item
+        var verdict = check(at, ledger: ledger, now: now, careEpisode: careEpisode, presence: presence)
+        for _ in 0..<4 {
+            guard case .wait(let until, let reason) = verdict.decision else { return verdict }
+            if let latest, until > latest { return ProactiveVerdict(decision: .skip(reason), replaces: []) }
+            at.at = until
+            verdict = check(at, ledger: ledger, now: now, careEpisode: careEpisode, presence: presence)
+        }
+        if case .wait(_, let reason) = verdict.decision { return ProactiveVerdict(decision: .skip(reason), replaces: []) }
+        return verdict
+    }
+
+    /// The first moment after `date` that the quiet window is over (its end on the local wall clock; a clock change
+    /// that skips that minute gives the next one that exists).
+    public func windowEnd(after date: Date) -> Date? {
+        calendar.nextDate(after: date, matching: DateComponents(hour: quiet.end.hour, minute: quiet.end.minute, second: 0),
+                          matchingPolicy: .nextTime)
+    }
+
+    /// The start of the local day after `date`.
+    public func nextDay(after date: Date) -> Date? {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))
+    }
+
+    /// When a snooze preset ends, from `now`.
+    public func snoozeEnd(_ snooze: Snooze, now: Date) -> Date? {
+        switch snooze {
+        case .hour1: now.addingTimeInterval(3600)
+        case .hours4: now.addingTimeInterval(4 * 3600)
+        case .hours8: now.addingTimeInterval(8 * 3600)
+        case .until9: calendar.nextDate(after: now, matching: DateComponents(hour: 9, minute: 0, second: 0), matchingPolicy: .nextTime)
+        }
+    }
+
+    public static func fingerprint(_ text: String) -> String {
+        let plain = text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+        var h: UInt64 = 14_695_981_039_346_656_037
+        for b in String(String.UnicodeScalarView(plain)).utf8 { h = (h ^ UInt64(b)) &* 1_099_511_628_211 }
+        return String(h, radix: 16)
+    }
+}
+
+extension ProactiveItem {
+    /// A speaks-first line as the gate sees it: its kind (a "Did you …?" ask is its own), its thread or kind as the
+    /// topic, her words, its ring time. Speaks-first lines are one-shots at their slot.
+    public static func speaksFirst(_ slot: SpeaksFirstSlot, text: String) -> ProactiveItem {
+        let kind: ProactiveKind
+        switch slot.kind {
+        case .morning: kind = .morning
+        case .followUp: kind = .followUp
+        case .checkIn: kind = .checkIn
+        case .asked: kind = HowItWent.isOurs(slot.identifier) ? .howItWent : .asked
+        }
+        return ProactiveItem(id: slot.identifier, kind: kind, topic: slot.thread?.key ?? kind.rawValue, text: text, at: slot.fireDate)
+    }
+
+    /// A leave-time nudge: time-sensitive, its event as the topic.
+    public static func leave(_ nudge: LeaveNudge, text: String) -> ProactiveItem {
+        ProactiveItem(id: nudge.identifier, kind: .leave, topic: "leave-" + nudge.key, text: text, at: nudge.fireAt, need: .timely)
+    }
+}

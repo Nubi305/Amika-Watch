@@ -423,9 +423,16 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     public var name: String?
     /// A timer's length as they set it, in seconds (round 24-c: "the 10 minute one"). nil for alarms and reminders.
     public var lasts: TimeInterval?
+    /// A reminder's strength (research idea #3), read from their words; nil: gentle (and an older ledger reads as before).
+    public var strength: ReminderStrength?
+    /// A persistent reminder's interval, from their "every N minutes"; nil: ReminderStrength.every.
+    public var every: TimeInterval?
 
-    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil) {
+    public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil,
+                strength: ReminderStrength? = nil, every: TimeInterval? = nil) {
         self.lasts = lasts
+        self.strength = strength == .gentle ? nil : strength
+        self.every = every
         self.id = id
         self.kind = kind
         self.fireAt = fireAt
@@ -703,13 +710,20 @@ extension Hands {
         }
         switch intent {
         case .reminder:
-            guard let answer = HandsReminder.answer(HandsNames.labelledReminder(text) ?? text, clock: clock, id: id) else {
+            // research idea #3: the strength their words ask for ("keep reminding me", "make it an alarm") is read and
+            // taken out first, so the time and the thing read as before.
+            let (strength, plain) = ReminderStrength.read(text)
+            let every = strength == .persistent ? ReminderStrength.every(in: text) : nil
+            let words = plain.isEmpty ? text : plain
+            guard let answer = HandsReminder.answer(HandsNames.labelledReminder(words) ?? words, clock: clock, id: id) else {
                 // A bare "remind me": the hands ask when (the one-turn slot, HandsSlot).
                 return HandsSlot.bareOrder(text) == .reminder ? HandsReply(text: HandsReminder.cannotSet) : nil
             }
             guard let r = answer.reminder, let at = r.fireDate else { return HandsReply(text: answer.text) }
-            let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text)
-            return HandsReply(text: answer.text, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
+            let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text,
+                                       strength: strength, every: every)
+            let said = [answer.text, strength.confirmation].compactMap { $0 }.joined(separator: " ")
+            return HandsReply(text: said, actions: [.book(booking)], ifBookingFails: HandsLine.notAllowed)
         case .listReminders:
             return HandsReply(text: HandsTimer.list(ledger.pending(.reminder, now: clock.now), clock: clock))
         case .cancelReminders:

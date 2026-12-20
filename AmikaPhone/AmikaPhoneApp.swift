@@ -21,6 +21,8 @@ struct AmikaPhoneApp: App {
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        // research idea #3: a Done or Snooze tapped on the Lock Screen countdown, answered here once it is saved
+        ReminderTapStore.answer = { await PhoneReminderCountdown.answerTaps() }
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
         model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
         AliveCareSource.reading = { SpeaksFirstPhone.careHolds }  // her face and body keep care while the hold is on
@@ -88,6 +90,15 @@ struct AmikaPhoneApp: App {
                     await AlertsFetcher.shared.fetch()
                 }
                 Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
+                Task { await PhoneLeaveTime.refresh(settings: model.settings) }  // remind-me item 3: leave-time nudges
+                Task {  // research idea #7: her recaps written for their next ring; last night's sleep moves the morning
+                    await PhoneMorningTrigger.checkSleep(settings: model.settings)
+                    await PhoneRecap.plan(settings: model.settings)
+                }
+                Task {  // research idea #3: Lock Screen taps answered, firm countdowns now within reach started
+                    await PhoneReminderCountdown.answerTaps()
+                    PhoneReminderCountdown.catchUp()
+                }
                 Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
                     await SpeaksFirstPhone.fileRung(model: model)
                     await SpeaksFirstPhone.writeAhead(model: model)
@@ -97,6 +108,9 @@ struct AmikaPhoneApp: App {
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {
             await HourlyClipRenderer.shared.backgroundRefresh()
             await AlertsFetcher.shared.fetch()  // v1.5 alerts: the hourly wake fetches queued alerts too
+            // research idea #7: the sleep data that arrived meanwhile moves the morning; the recaps are written again
+            await PhoneMorningTrigger.checkSleep(settings: model.settings)
+            await PhoneRecap.plan(settings: model.settings)
         }
         // Her mind's download finished or stopped while the app was not running (ModelDownloads.swift).
         .backgroundTask(.urlSession(BackgroundModelTransport.wifiSessionID)) {

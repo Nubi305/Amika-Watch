@@ -403,8 +403,8 @@ struct ErrandsMeansCareTests {
         try Self.inOrder(["careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()))",
                           "if held.episodeHeld { return HandsVet.heldLine }",
                           "if let reply = held.reply {"], in: try Self.body(of: "line", in: hands), "the yes path")
-        #expect(hands.contains("SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }"))
-        #expect(hands.contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
+        #expect(hands.contains("SpeaksFirstPhone.book.onFlagged { [weak self] in\n            Task { @MainActor in\n                self?.agentHeld.forget()"))
+        #expect(hands.contains("func turnBegins() { slot.began(); after.began(); agentHeld.began(); remindContext.began() }"))
     }
 
     // MARK: a shortcut in an episode (the review of hands-more 007cc07, MUST 1)

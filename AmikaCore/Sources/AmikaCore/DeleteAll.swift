@@ -279,6 +279,8 @@ public enum DeleteAll {
         "AmikaPhone/Interaction/WatchThreadRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/HeartRelay.swift center.add(": .notifications,
+        // research idea #7: her morning moved to their waking (the same request, a new trigger)
+        "AmikaPhone/Services/PhoneProactive.swift center.add(": .notifications,  // every line the gate passed
         "AmikaWatch/Services/MomentsWatch.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift center.add(": .notifications,
         "AmikaPhone/Interaction/IdeaRelay.swift .add(UNNotificationRequest": .notifications,

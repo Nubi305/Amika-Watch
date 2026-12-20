@@ -267,7 +267,7 @@ import Testing
             let found = try #require(hands.range(of: step, range: at..<hands.endIndex), "PhoneHands.line: \(step)")
             at = found.upperBound
         }
-        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began(); agentHeld.began() }"))
+        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began(); agentHeld.began(); remindContext.began() }"))
         #expect(try Self.body(of: "act", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
             .contains("defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }"))
         // And the mirror's own, from the same functions.
