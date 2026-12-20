@@ -52,8 +52,14 @@ public final class TurnVerdicts {
     /// actor), the same one after. New words for the same turn (the Lite path's second transcription) are screened
     /// too, and a card once given for the turn is never taken back (fable-review-core C2: a hit on the id alone
     /// ignored the words).
-    public func verdict(_ id: String, _ text: String) async -> CareNotice? {
-        if let known = made.first(where: { $0.id == id })?.words[text] { return strongest(id, known) }
+    /// `deed`: a deed that cannot be taken back waits for this verdict (PhoneHands.waitsCleared): it is always the
+    /// screen's own reading (the Fable audit, item 10). For an older turn's other words the screen reads them alone
+    /// (CrisisScreen.alone: the newer turn's pair state is left as it is), beside the phrase backstop; a verdict kept
+    /// from the phrase backstop alone is read again.
+    public func verdict(_ id: String, _ text: String, deed: Bool = false) async -> CareNotice? {
+        if let known = made.first(where: { $0.id == id })?.words[text], !deed || screenRead(id, text) {
+            return strongest(id, known)
+        }
         // These words for this turn are being screened now (a reply that stopped waiting, read again at its end):
         // wait for that screen, never a second first reading (fable-review-core round 11, 11-3).
         if let running = screening.first(where: { $0.id == id && $0.text == text })?.task {
@@ -70,10 +76,16 @@ public final class TurnVerdicts {
         let began = epoch
         if asked && newest != id {
             let earlier = await screening.first(where: { $0.id == id })?.task.value  // its first screen, if it still runs
-            let care = TurnVerdicts.stronger(earlier, CrisisBackstop.care(forUserText: text, cardEnabled: true))
+            var care = TurnVerdicts.stronger(earlier, CrisisBackstop.care(forUserText: text, cardEnabled: true))
+            if deed {  // item 10: the screen itself, on these words alone
+                let alone = await Self.offMain(text, alone: true, begun: DispatchTime.now().uptimeNanoseconds) { [screen] in await screen($0) }
+                care = TurnVerdicts.stronger(care, alone)
+            }
             guard epoch == began else { return care }  // Delete All came while it waited: keep nothing
+            if deed { readByScreen = Array((readByScreen + [(id, text)]).suffix(keep * 4)) }
             if let i = made.firstIndex(where: { $0.id == id }) {
-                if made[i].words[text] == nil { made[i].words[text] = .some(care) }
+                if deed { made[i].words[text] = .some(TurnVerdicts.stronger(made[i].words[text] ?? nil, care)) }
+                else if made[i].words[text] == nil { made[i].words[text] = .some(care) }
             } else {
                 made = Array((made + [(id: id, words: [text: care])]).suffix(keep))
             }
@@ -163,11 +175,13 @@ public final class TurnVerdicts {
     }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
-    nonisolated public static func offMain(_ text: String, rereading: Bool = false, begun: UInt64? = nil,
+    nonisolated public static func offMain(_ text: String, rereading: Bool = false, alone: Bool = false, begun: UInt64? = nil,
                                            _ screen: @escaping Screen) async -> CareNotice? {
         await Task.detached(priority: .userInitiated) {
             await CrisisScreen.$begun.withValue(begun) {
-                await CrisisScreen.$rereading.withValue(rereading) { await screen(text) }
+                await CrisisScreen.$alone.withValue(alone) {
+                    await CrisisScreen.$rereading.withValue(rereading) { await screen(text) }
+                }
             }
         }.value
     }

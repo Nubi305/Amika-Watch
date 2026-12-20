@@ -46,17 +46,71 @@ public enum LateFlag {
         return reply
     }
 
-    /// Deeds that cannot be taken back once done: they wait for the model's own verdict, with no time limit, as
-    /// Lite's turn already does (PhoneModel.liteText). Opening the message sheet or the call prompt (their words go
-    /// to someone), cancelling bookings (a cancelled alarm does not come back by itself), clearing or taking items off
-    /// a list (the items are gone from her memory). HomeKit writes belong here too; the lead has none yet.
+    /// Deeds that cannot be taken back once done: they wait for the model's own verdict (bounded by `verdictBound`;
+    /// past it nothing runs). The one list of them (the lead's ruling D-67002: `PhoneHands.waitsCleared` is the only
+    /// gate, so nothing that cannot be undone may be missing here):
+    /// - the message sheet or the call prompt (their words go to someone);
+    /// - cancelling bookings (a cancelled alarm does not come back by itself);
+    /// - a list: adding, taking off or clearing (her memory store keeps no undo of it);
+    /// - a calendar event added on their yes (EventKit's, not hers to take back);
+    /// - a Shortcut run (it does whatever it was built to do);
+    /// - a place lookup, and the ask-back for a place reminder's address (Maps is asked, and their next turn is
+    ///   read as the answer).
+    /// Bookings and place reminders are not here: LateFlag.undo takes them back. Music neither: Stop ends it.
+    /// HomeKit writes belong here too; the lead has none yet.
     public static func waitsForVerdict(_ reply: HandsReply) -> Bool {
-        reply.actions.contains { action in
+        if reply.placeWaits != nil { return true }
+        return reply.actions.contains { action in
             switch action {
-            case .compose, .cancel, .listRemove, .listClear: true
+            case .compose, .cancel, .listAdd, .listRemove, .listClear, .addEvent, .shortcut, .placeLookup: true
             default: false
             }
         }
+    }
+
+    /// The reminder they opened from its notification: "done" closes it in needs-you (nothing books it again), so it
+    /// waits for the verdict; "push it to 8" is a booking, stamped with its turn (`stamped(_:turn:)`) and undone.
+    public static func waitsForVerdict(_ move: RemindMeMove) -> Bool {
+        if case .done = move { return true }
+        return false
+    }
+
+    /// A single booking marked as turn `turn`'s (the opened reminder moved: "push it to 8").
+    public static func stamped(_ booking: HandsBooking, turn: String?) -> HandsBooking {
+        var booking = booking
+        if booking.turnId == nil { booking.turnId = turn }
+        return booking
+    }
+
+    /// How long a deed waits for the model's verdict at most (the Fable audit, item 9): past it the deed is not done
+    /// and she says so plainly (`couldNotFinish`). Never the phrase backstop's verdict in its place.
+    public static let verdictBound: TimeInterval = 30
+
+    /// Her fixed line when the verdict did not come within `verdictBound`: nothing was done.
+    public static let couldNotFinish = "I couldn't finish that just now, so I haven't done it. Could you ask me again in a moment?"
+
+    /// What a deed that waits for the verdict may do.
+    public enum Cleared: Sendable, Equatable {
+        /// The model saw no crisis: the deed runs.
+        case go
+        /// The model flagged the turn: nothing runs, and the turn is her brain's with the card.
+        case flagged
+        /// No verdict within the bound: nothing runs, and she says `couldNotFinish` (fails closed).
+        case unfinished
+    }
+
+    /// The model's verdict for the turn, awaited at most `seconds` (`verdictBound` in the app).
+    public static func cleared(within seconds: TimeInterval = verdictBound,
+                               _ verdict: @escaping @Sendable () async -> CareNotice?) async -> Cleared {
+        struct Found: Sendable { let care: CareNotice? }
+        guard let found = await Deadline.value(within: seconds, { Found(care: await verdict()) }) else { return .unfinished }
+        return HandsVet.care(bridge: nil, screened: found.care) == nil ? .go : .flagged
+    }
+
+    /// The notification ids of everything turn `turn` booked (pending or already delivered): the undo takes them off
+    /// the Lock Screen and Notification Centre too (the Fable audit, item 8). Read before the ledger forgets the turn.
+    public static func notificationIds(turn: String, ledger: HandsLedger) -> [String] {
+        ledger.items.filter { $0.turnId == turn }.flatMap(\.allNotificationIds)
     }
 
     /// The Watch's second result for a turn it sent, once the late flag came: her fixed crisis line with the card,

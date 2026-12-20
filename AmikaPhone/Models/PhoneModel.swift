@@ -171,7 +171,7 @@ final class PhoneModel {
         connectivity.onMessage = { [weak self] in self?.handle($0) }
         PhoneNeedsYou.shared.attach(self)  // needs-you: Chat's lines (what they told her since) and macPaired
         // crisis-late (D-67001): a deed that cannot be taken back waits for the turn's own verdict, with no limit
-        PhoneHands.shared.fullVerdict = { [weak self] id, text in await self?.turnVerdict(id, text) }
+        PhoneHands.shared.fullVerdict = { [weak self] id, text in await self?.turnVerdict(id, text, deed: true) }
         connectivity.onWatchReachability = { [weak self] in self?.watchReachable = $0 }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
@@ -1772,8 +1772,13 @@ extension PhoneModel {
         guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }
         let line = LateFlag.line(undone: undone)
         if !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
-            // the card beside her fixed line, in Chat, on every late flag (the Fable audit, item 6; never her model's words)
-            chat.append(ChatLine(fromAmika: true, text: line, at: Date(), care: care, turnId: id))
+            // the card beside her fixed line, in Chat, on every late flag (the Fable audit, item 6; never her model's words).
+            // Item 5: it takes the place of her earlier line for the turn ("Okay. I'll remind you …").
+            if let i = chat.lastIndex(where: { $0.turnId == id && $0.fromAmika }) {
+                chat[i] = ChatLine(fromAmika: true, text: line, at: chat[i].at, mode: chat[i].mode, care: care, turnId: id)
+            } else {
+                chat.append(ChatLine(fromAmika: true, text: line, at: Date(), care: care, turnId: id))
+            }
         }
         if let session = watchSessions.last(where: { $0.id == id })?.session {
             connectivity.send(.talkReply(LateFlag.watchCare(id: id, sessionId: session, care: care,
@@ -2340,8 +2345,9 @@ extension PhoneModel {
     /// apply whatever his card switch says, as the Bridge's flags do; the switch decides only what is shown.
     /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
     /// first turn's screen reads it.
-    func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        held(await verdicts.verdict(id, text))  // speaks-first: the screen itself reports its readings to her care hold
+    /// `deed`: a deed waits for it (PhoneHands.waitsCleared): always the screen's own reading (the Fable audit, item 10).
+    func turnVerdict(_ id: String, _ text: String, deed: Bool = false) async -> CareNotice? {
+        held(await verdicts.verdict(id, text, deed: deed))  // speaks-first: the screen itself reports its readings to her care hold
     }
 
     /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,
