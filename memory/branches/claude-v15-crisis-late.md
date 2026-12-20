@@ -33,3 +33,25 @@ A late crisis verdict reaches only needs-you and `onScreened` (`PhoneModel.deliv
 The real crisis-screen model is built in CI and is not in the repo, so Linux probes can only exercise the phrase screen. Anything the model adds is not measured on Linux.
 
 <!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L48 tool"],"by":["claude-code"]} -->
+
+## D-57102 Crisis-late fixes on claude/v15-crisis-late: a late flag undoes the turn (D-67001)
+Decision: a crisis flag that lands after the reply wait undoes what its turn did (D-67001). PhoneHands.undo cancels the turn's bookings and place reminders, forgets what waits for a yes, and her learner takes back what the turn taught. The Watch gets the card with a fixed line. Messages, cancels and list clears wait for the full verdict with no time limit. Intents screen every field before any question back or a cut turn. Shared text waits for the full screen. A flagged turn's reminders leave the recap and the asks. A memory Fix whose typed words are flagged is not saved.
+Why: the lead's audit holes 1, 4, 6, 7, 11 and 12 (the lead's list is not in this transcript).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1048 agent","18cd707e:L1155 agent","18cd707e:L1278 agent","18cd707e:L1316 agent","18cd707e:L1319 agent"],"by":["claude-code"]} -->
+
+## F-build-57101 A throwing call inside #require does not compile
+#require(try store.facts().first { ... }, ...) (unverified) fails with `macro expansion #require:1:181: error: call can throw, but it is executed in a non-throwing autoclosure`. Bind the throwing call to a let first (`let facts = try store.facts()`), then call #require on the result.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1212 tool","18cd707e:L1217 tool","18cd707e:L1221 agent"],"by":["claude-code"]} -->
+
+## F-build-57102 Shadowing an if-let name with let compiles on the Linux toolchain
+On the Linux Swift toolchain, if let r = o { let r = r + 1 ... } (unverified) compiles and runs (a probe printed 2). A stamped copy can therefore shadow a pinned binding inside the block, but the pinned source text still changes, so the pins must be updated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L992 agent","18cd707e:L994 tool","18cd707e:L1003 tool"],"by":["claude-code"]} -->
+
+## F-crisis-57102 The crisis-late ruling is D-67001; D-27801 is cited in notes but does not exist
+Some notes cite the crisis-late ruling as D-27801, which does not exist. The ruling is D-67001 (brief ruling).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1319 agent"],"by":["claude-code"]} -->
