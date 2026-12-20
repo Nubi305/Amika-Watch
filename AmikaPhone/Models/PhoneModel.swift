@@ -1248,6 +1248,7 @@ extension PhoneModel {
         })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         if let handsKept { outcome.line += " " + handsKept }  // round 30b (33-7): shown, not dropped
+        if let spotlight = ReminderIndex.notClearedLine { outcome.line += " " + spotlight }  // re-review SHOULD 9
         return outcome
     }
 
@@ -1305,7 +1306,7 @@ extension PhoneModel {
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhoneWristErrands.shared.wipe()  // ways-in: an errand recording that arrived from the Watch and waits here
-        await ReminderIndex.wipe()  // review-53 MUST 5: Spotlight's copy of her reminders
+        await ReminderIndex.wipe()  // review-53 MUST 5: Spotlight's copy of her reminders (a failure is said: notClearedLine)
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)

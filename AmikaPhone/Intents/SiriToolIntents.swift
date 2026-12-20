@@ -150,7 +150,7 @@ struct ReminderEntity: IndexedEntity {
 
     @MainActor
     static var upcoming: [ReminderEntity] {
-        SiriToolRun.upcoming(PhoneHands.shared.ledger.items).map(ReminderEntity.init)
+        SiriToolRun.upcoming(PhoneHands.shared.ledger.items, now: Date().timeIntervalSince1970).map(ReminderEntity.init)
     }
 }
 
@@ -170,36 +170,71 @@ struct ReminderQuery: EntityQuery {
 /// The app indexes nothing else. The changes run one after another, in the order asked.
 @MainActor
 enum ReminderIndex {
-    private static var indexed: Set<String> = []
-    private static var clearedThisLaunch = false
-    private static var last: Task<Void, Never>?
+    /// What the index holds, as far as a change that succeeded says (AmikaCore ReminderIndexState): the first change
+    /// of a launch, and the first after one failed, clears the whole index.
+    private static var state = ReminderIndexState()
+    private static var last: Task<Bool, Never>?
+    /// Wakes when the soonest reminder rings, so a rung one leaves Spotlight while the app runs (re-review SHOULD 9).
+    private static var nextRing: Task<Void, Never>?
 
     static func refresh() {
-        let now = ReminderEntity.upcoming
-        let gone = indexed.subtracting(now.map(\.id))
-        let clearFirst = !clearedThisLaunch
-        clearedThisLaunch = true
-        indexed = Set(now.map(\.id))
         chain {
+            let now = ReminderEntity.upcoming
+            let plan = state.plan(upcoming: now.map(\.id))
             let index = CSSearchableIndex.default()
-            if clearFirst { try await index.deleteAllSearchableItems() }
-            else if !gone.isEmpty { try await index.deleteAppEntities(identifiedBy: Array(gone), ofType: ReminderEntity.self) }
-            if !now.isEmpty { try await index.indexAppEntities(now) }
+            do {
+                if plan.clearAll { try await index.deleteAllSearchableItems() }
+                if !plan.remove.isEmpty { try await index.deleteAppEntities(identifiedBy: plan.remove, ofType: ReminderEntity.self) }
+                if !now.isEmpty { try await index.indexAppEntities(now) }
+                state.ran(plan, ok: true)
+            } catch {
+                state.ran(plan, ok: false)
+                AmikaLog.app.info("reminder index: not updated")
+            }
+            wakeAtNextRing()
+            return state.known
         }
     }
 
-    /// Delete All: every reminder of hers out of Spotlight. Awaited, after whatever change was asked before it.
-    static func wipe() async {
-        indexed = []
-        chain { try await CSSearchableIndex.default().deleteAllSearchableItems() }
-        await last?.value
+    /// Delete All: every reminder of hers out of Spotlight, after whatever change was asked before it. False when the
+    /// clear failed: Delete All says so (ReminderIndexState.notCleared), never that it is done.
+    @discardableResult
+    static func wipe() async -> Bool {
+        nextRing?.cancel()
+        chain {
+            do {
+                try await CSSearchableIndex.default().deleteAllSearchableItems()
+                state.wiped(ok: true)
+            } catch {
+                state.wiped(ok: false)
+                AmikaLog.app.info("reminder index: not cleared")
+            }
+            return state.known
+        }
+        let cleared = await last?.value ?? false
+        notClearedLine = cleared ? nil : ReminderIndexState.notCleared
+        return cleared
     }
 
-    private static func chain(_ work: @escaping @MainActor () async throws -> Void) {
+    /// The last Delete All's clear failed: the line its outcome adds (never "done" for what was not removed).
+    private(set) static var notClearedLine: String?
+
+    private static func wakeAtNextRing() {
+        nextRing?.cancel()
+        guard let soonest = ReminderEntity.upcoming.compactMap({ ReminderEntity.booking($0.id)?.fireAt }).min() else { return }
+        let wait = max(1, soonest - Date().timeIntervalSince1970 + 1)
+        nextRing = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            refresh()
+        }
+    }
+
+    private static func chain(_ work: @escaping @MainActor () async -> Bool) {
         let before = last
         last = Task { @MainActor in
-            await before?.value
-            do { try await work() } catch { AmikaLog.app.info("reminder index: not updated") }
+            _ = await before?.value
+            return await work()
         }
     }
 }

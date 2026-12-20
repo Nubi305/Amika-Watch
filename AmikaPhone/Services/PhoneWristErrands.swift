@@ -73,7 +73,8 @@ final class PhoneWristErrands {
         let turn = done.map { ErrandRouting.Turn(line: $0.line.text, kind: $0.kind, hands: $0.hands) }
         var card: CrisisCard?
         if case .flagged(let care) = screen { card = CrisisCard.forReply(care, settings: model.settings) }
-        let push = ErrandRouting.result(id: capture.id, heard: done != nil || screen != nil, screen: screen, turn: turn,
+        // Heard: the recording held sound. A door that took no turn says so (ErrandRouting.noTurn), never "no words".
+        let push = ErrandRouting.result(id: capture.id, heard: !pcm.isEmpty, screen: screen, turn: turn,
                                         card: card, choices: choices, now: now())
         inbox.settle(push)
         model.errandToWatch(push)

@@ -36,7 +36,8 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   as soon as the iPhone has answered, after a day if the iPhone never got it, or by Delete All. It is never backed up.
   The iPhone keeps each errand's result (where it stands, and Amika's one line, which may repeat what you asked; never
   your audio) for a day, so a recording the Watch sends again gets the same answer and is deleted there; Delete All
-  removes them. <!-- AmikaWatch/Interaction/WristErrandWatch.swift; AmikaPhone/Services/PhoneWristErrands.swift -->
+  removes them. Errand > Turn Off Errands, and Delete All, turn errands off and delete any recording still waiting on
+  the Watch. <!-- AmikaWatch/Interaction/WristErrandWatch.swift; AmikaPhone/Services/PhoneWristErrands.swift -->
 - **Location:** read only when you ask her about the weather or places near you, or with a Mac paired and Weather on (off by default),
   and only once iOS allows it: one reduced-accuracy fix, rounded to about 1 km. When you ask, the iPhone sends that
   rounded location, and nothing else of yours, straight to Open-Meteo and keeps neither it nor the forecast. With

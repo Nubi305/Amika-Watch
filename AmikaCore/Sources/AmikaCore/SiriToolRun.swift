@@ -59,8 +59,9 @@ public enum SiriToolRun {
     }
 
     /// Her reminders still waiting, soonest first (Siri's suggestions and Spotlight's copy).
-    public static func upcoming(_ ledger: [HandsBooking]) -> [HandsBooking] {
-        ledger.filter { $0.kind == .reminder }.sorted { $0.fireAt < $1.fireAt }
+    /// `now`: one that has rung (its time passed) is no longer waiting (re-review SHOULD 9: it leaves Spotlight).
+    public static func upcoming(_ ledger: [HandsBooking], now: TimeInterval? = nil) -> [HandsBooking] {
+        ledger.filter { booking in booking.kind == .reminder && (now.map { booking.fireAt > $0 } ?? true) }.sorted { $0.fireAt < $1.fireAt }
     }
 
     /// The door's arguments for a tool, or the answer when it never reaches the door (a reminder no longer held).
@@ -121,4 +122,42 @@ public enum SiriToolRun {
             return false
         }
     }
+}
+
+/// Spotlight's copy of her reminders (the app's ReminderIndex), as a plan the app runs (re-review SHOULD 9): what is in
+/// the index is only what a change that succeeded put there. Until one has, and after any that failed, the next change
+/// clears the whole index first, so nothing a failed delete left behind stays.
+public struct ReminderIndexState: Equatable, Sendable {
+    /// The reminders' ids the index holds, as far as a change that succeeded says.
+    public private(set) var indexed: Set<String> = []
+    /// The index holds exactly `indexed` (a clear or a change succeeded since launch, and none failed since).
+    public private(set) var known = false
+
+    public struct Plan: Equatable, Sendable {
+        public var clearAll: Bool
+        public var remove: [String]
+        public var add: [String]
+    }
+
+    public init() {}
+
+    /// The change that makes the index hold `upcoming` (their ids, soonest first).
+    public func plan(upcoming: [String]) -> Plan {
+        guard known else { return Plan(clearAll: true, remove: [], add: upcoming) }
+        return Plan(clearAll: false, remove: indexed.subtracting(upcoming).sorted(), add: upcoming)
+    }
+
+    /// A plan ran: `ok`, every step succeeded.
+    public mutating func ran(_ plan: Plan, ok: Bool) {
+        if ok { (indexed, known) = (Set(plan.add), true) } else { known = false }
+    }
+
+    /// Delete All's clear ran: `ok`, the index is empty.
+    public mutating func wiped(ok: Bool) {
+        indexed = []
+        known = ok
+    }
+
+    /// Said with Delete All's outcome when Spotlight's copy could not be cleared.
+    public static let notCleared = "Spotlight may still show her reminders until it next updates."
 }

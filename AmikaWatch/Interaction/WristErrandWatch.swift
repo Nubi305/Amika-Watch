@@ -75,6 +75,15 @@ final class ErrandStore {
         defaults.set(true, forKey: Self.enabledKey)
     }
 
+    /// The off switch (re-review SHOULD 4): no more errands, and every recording still waiting is deleted, unsent.
+    func turnOff() {
+        stopAndDeleteAll()
+        enabled = false
+        defaults.set(false, forKey: Self.enabledKey)
+    }
+
+    static let offLine = "Turning errands off deletes any recording still waiting on this Watch."
+
     var isRecording: Bool { recording != nil }
 
     // MARK: Recording
@@ -194,7 +203,8 @@ final class ErrandStore {
         show(push.stage, id: push.id)
         line = push.line
         choices = push.choices
-        choicesAt = push.choices.isEmpty ? nil : Date()
+        let arrived = Date().timeIntervalSince1970  // re-review SHOULD 6: timed from when the iPhone asked
+        choicesAt = push.choices.isEmpty ? nil : Date(timeIntervalSince1970: ErrandChoices.askedAt(pushed: push.timestamp, arrived: arrived))
         careNotice = push.careNotice
         Haptics.play(push.care ? .alert : (push.outcome ?? .failed).haptic.kind)
     }
@@ -208,8 +218,14 @@ final class ErrandStore {
             return
         }
         self.choicesAt = nil
-        show(.thinking, id: current ?? UUID().uuidString)
-        model.sendTyped(choice.reply)
+        // re-review SHOULD 7: the screen settles at once; her answer comes as any typed turn's does, in Talk.
+        if model.sendTyped(choice.reply) {
+            stage = nil
+            line = ErrandChoices.sent
+        } else {
+            stage = .blocked
+            line = ErrandChoices.notSent
+        }
     }
 
     private func show(_ stage: ErrandStage, id: String) {
@@ -222,8 +238,15 @@ final class ErrandStore {
         self.stage = stage
     }
 
-    /// Delete All on this Watch: every waiting recording and its file, and the screen.
+    /// Delete All on this Watch: every waiting recording and its file, the screen, and their yes (re-review SHOULD 4:
+    /// errands are off until they turn them on again, in memory as in the defaults the sweep empties).
     func wipe() {
+        stopAndDeleteAll()
+        enabled = false
+        defaults.removeObject(forKey: Self.enabledKey)
+    }
+
+    private func stopAndDeleteAll() {
         meter?.cancel()
         recorder?.stop()
         recorder = nil
@@ -347,6 +370,10 @@ struct ErrandView: View {
                     if store.droppedOldest {
                         Text("Too many errands waiting: the oldest was removed").font(.footnote).foregroundStyle(.orange)
                     }
+                    Button("Turn Off Errands", role: .destructive) { store.turnOff() }
+                        .accessibilityHint(ErrandStore.offLine)
+                        .accessibilityIdentifier("errandTurnOff")
+                    Text(ErrandStore.offLine).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .padding(8)

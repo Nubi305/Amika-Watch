@@ -1280,12 +1280,14 @@ extension WatchViewModel {
 
     // MARK: typed fallback when the mic is denied (spec 16.10)
 
-    func sendTyped(_ draft: String) {
-        guard let text = TypedTalk.cleaned(draft), TypedTalk.canSend(during: talk.state) else { return }
+    /// True when the words went to the iPhone (an errand's choice says so: WristErrandWatch).
+    @discardableResult
+    func sendTyped(_ draft: String) -> Bool {
+        guard let text = TypedTalk.cleaned(draft), TypedTalk.canSend(during: talk.state) else { return false }
         guard connectivity.isReachable || uiTestMode else {
             event(.tapTalk(reachable: false, micAllowed: true))  // "iPhone not connected - check Bluetooth" + Retry
             Haptics.play(.failure, enabled: settings.haptics)
-            return
+            return false
         }
         streaming.reset()
         if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }
@@ -1301,7 +1303,7 @@ extension WatchViewModel {
         replay.clear()
         event(.typedSent)
         Haptics.play(.success, enabled: settings.haptics)
-        guard !uiTestMode else { return }
+        guard !uiTestMode else { return true }
         player.reset()
         receiver.begin(talkId, at: now)
         holdTalk()  // her answer is heard (watch-real: off the main thread, let go at the turn's end)
@@ -1314,6 +1316,7 @@ extension WatchViewModel {
                 self?.banner = "iPhone not reachable - Open iPhone app"
             }
         }
+        return true
     }
 
     // MARK: Retry on the banner (spec 19.4, 16.10)

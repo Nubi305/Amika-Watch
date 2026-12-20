@@ -255,7 +255,8 @@ public struct ErrandResultPush: Codable, Sendable, Equatable {
         self.stage = stage
         self.outcome = outcome
         self.careNotice = care
-        self.line = care?.showsCard == true ? line : ErrandRouting.oneLine(line)
+        // A crisis reply is never cut; nor is a question with choices (re-review SHOULD 3: "1.", "2." name what it lists).
+        self.line = care?.showsCard == true ? line : choices.isEmpty ? ErrandRouting.oneLine(line) : ErrandRouting.flat(line)
         self.choices = care?.showsCard == true ? [] : Array(choices.prefix(ErrandChoices.most))
         self.timestamp = timestamp
     }
@@ -308,6 +309,18 @@ public enum ErrandChoices {
         guard count >= 2 else { return [] }
         return (0..<min(count, most)).map { ErrandChoice(label: "\($0 + 1).", reply: "the \(ordinals[$0]) one") }
     }
+
+    /// When the question was asked, for `freshFor` (re-review SHOULD 6): the push's own time (the iPhone's, when it
+    /// sent the result), never later than its arrival; a push with no time counts from its arrival.
+    public static func askedAt(pushed: TimeInterval, arrived: TimeInterval) -> TimeInterval {
+        pushed > 0 ? min(pushed, arrived) : arrived
+    }
+
+    /// A tapped choice once sent as their answer (re-review SHOULD 7: the screen leaves "Thinking"; her answer comes
+    /// as any typed turn's, in Talk).
+    public static let sent = "Sent. Amika answers in Talk."
+    /// A tapped choice that could not be sent (the iPhone is not reachable).
+    public static let notSent = "Your iPhone isn't connected, so your answer wasn't sent."
 
     public static let yesNo = [ErrandChoice(label: "1. Yes", reply: "yes"), ErrandChoice(label: "2. No", reply: "no")]
 
@@ -377,6 +390,11 @@ public enum ErrandRouting {
     /// `unknown`, the late verdict when it came (a late flag puts the card on the wrist, a late clear lets her line).
     public static func screen(first: TurnDoor.Screened?, late: TurnDoor.Screened?) -> TurnDoor.Screened? {
         first == .unknown ? (late ?? first) : first
+    }
+
+    /// One line, whitespace made single spaces, never cut.
+    public static func flat(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// One line: whitespace made single spaces, cut at a word past `ErrandResultPush.maxLine`, with an ellipsis.
