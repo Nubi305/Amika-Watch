@@ -223,16 +223,23 @@ final class WorkingUITests: XCTestCase {
             return !AuditRules.movement(from: before, to: after).moved
         }
         XCTAssertTrue(still, "\(screen): the content never held still")
-        // Apple's audit can stop with "Audit failed to complete in time" (code -56; Compile 50621431459, amber at the
-        // largest size): it measured nothing, so it runs once more; any other error, or a second timeout, fails.
-        let outcome: AuditRules.Outcome
+        // Apple's audit can stop with "Audit failed to complete in time" (code -56; Compiles 50621431459 and 50628380047,
+        // at different places on this long screen): it measured nothing. It then runs again in two shorter halves,
+        // contrast alone and every other type, and every failure of either fails the test; a timeout there fails too.
+        var outcome: AuditRules.Outcome
         do {
             outcome = try AuditRules.steadyAudit(app, prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
                                                  evidence: "working-\(screen)", failNow: false)
         } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
-            print("AUDIT-WORKING-RETRY [\(screen)] the audit did not complete in time; once more")
-            outcome = try AuditRules.steadyAudit(app, prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
-                                                 evidence: "working-\(screen)-again", failNow: false)
+            print("AUDIT-WORKING-RETRY [\(screen)] the audit did not complete in time; contrast, then the other types")
+            let contrast = try AuditRules.steadyAudit(app, for: .contrast, prefix: "AUDIT-WORKING", screen: screen,
+                                                      tabBar: tabBar, in: self, evidence: "working-\(screen)-contrast", failNow: false)
+            let rest = try AuditRules.steadyAudit(app, for: XCUIAccessibilityAuditType.all.subtracting(.contrast),
+                                                  prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
+                                                  evidence: "working-\(screen)-rest", failNow: false)
+            outcome = rest
+            outcome.failures = contrast.failures + rest.failures
+            if contrast.steadiness == .moving { outcome.steadiness = .moving }
         }
         print("AUDIT-WORKING-STEADY [\(screen)] \(outcome.steadiness.rawValue), \(outcome.failures.count) failure(s)")
         outcome.failures.forEach { XCTFail("\(screen): \($0)") }
