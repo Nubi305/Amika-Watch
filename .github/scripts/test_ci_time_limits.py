@@ -122,3 +122,8 @@ def test_her_phone_memory_is_held_to_python_in_a_release_build_on_linux():
     assert '-c release --filter "MemoryStoreTests|MemoryParity"' in step["run"]
     assert step.get("shell") == "bash" and step["timeout-minutes"] < job["timeout-minutes"]
     assert any("libsqlite3-dev" in (s.get("run") or "") for s in job["steps"])
+    # ci-green (run 50568450737): the release build ran past the test step's 25 minutes and no test ran. The build is
+    # its own step, the tests run on it (--skip-build), and both fit in the job.
+    build = next(s for s in job["steps"] if "swift build -c release --build-tests -Xswiftc -enable-testing" in (s.get("run") or ""))
+    assert job["steps"].index(build) < job["steps"].index(step) and "--skip-build" in step["run"]
+    assert build["timeout-minutes"] + step["timeout-minutes"] < job["timeout-minutes"]

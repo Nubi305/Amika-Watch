@@ -808,7 +808,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   testUndoOnHerLineTakesTheBookingBack (failed once in 50477846239 on "You have one reminder": what she booked
   outlives a launch, so another test's reminder could be listed; the check now names the ferns); PhoneHomeUITests.testEverythingReachableAndNothingClippedAtTheLargestTextSize
   (both tries in 50428334251, five elements "not reachable at accessibilityXXXL"); PhoneHomeUITests.
-  testTypingOnHomeFillsTheComposer; DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL; AliveBodyUITests.
+  testTypingOnHomeFillsTheComposer; DynamicTypeUITests.testKeyTextsAtAccessibilityXXXL (on the lead's run 50568450737 an element-less "Text clipped" at
+  Pair (top) while 'Scan the code' crossed the nav bar, both tries; it failed the first and passed the second: the
+  F-ci-111 kind, not fixed (D-210)); AliveBodyUITests.
   testAccessibilityAuditWithHerFullBody (the audit threw "Invalid target app", -902, in every run to 50428334251;
   passed in 50445764852 and 50462183383); JournalUITests (both tests, "Timed out while evaluating UI query", only in
   50462183383, right after 97 minutes of EasySetupUITests on that simulator).

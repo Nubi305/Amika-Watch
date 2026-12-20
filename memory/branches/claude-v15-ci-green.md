@@ -189,3 +189,46 @@ Why: not stated in the lead's message beyond the TestFlight upload context.
 Lead: App Store Connect dropped TestFlight builds 15-21 because an App Intent description said "iPhone" (ITMS-90626). The lint `.github/scripts/lint_intent_text.py` fails on Apple product names in App Intent text: say "phone" and "watch".
 
 <!-- librarian {"since":"2026-12-19","evidence":["ffbb743a:L2974 tool"],"by":["claude-code"]} -->
+
+## F-ci-3515 phone-memory slow mode: same work, 2-3x user CPU; no kernel, faults or switches (local, merged lead 4c259e679)
+Local release run on the merged tree (2026-12-20): recall p95 CPU per pass 20.77, 13.28, 17.95, 16.18, 10.80 ms (best 10.80, median 16.18); the reference loop held 0.70-0.90 ms. MEMORY-SLOW: the slowest tenth of each pass cost 11-22 ms, all user CPU (kernel 0.01-0.37 ms, 0-1 faults, 0-0.1 involuntary switches); the rest 6-8 ms. Each pass times the same 8 messages 25 times each on a store that only grows, and the last pass was the fastest. So the slow mode is the same work costing more user CPU in some passes: not allocation faults, a lock or thread start-up; consistent with cache or memory contention on a shared machine. No hardware counters here: its exact cause is not measured. The gate's best-of-5 bar (D-27800) holds it. Also: lead run 50568450737's phone-memory never ran a test: the release build ran past the 25-minute step (green runs took 17-21 min); ci.yml now builds in a 45-minute step (swift build -c release --build-tests -Xswiftc -enable-testing; local 1469 s) and runs the tests with --skip-build in a 10-minute step.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3511 phone-memory: build with tests, then run the tests with --skip-build, as two steps
+Decision: the phone-memory job builds the test target in its own step (`swift build -c release --build-tests -Xswiftc -enable-testing`, own timeout), then runs `swift test -c release --filter "MemoryStoreTests|MemoryParity" --skip-build` in a 10-minute step. test_ci_time_limits.py asserts this split and that the two timeouts fit the job timeout.
+Why: the single step timed out at 25 min on run 50568450737 with no test output; the release build alone took 1469 s locally, so the test run was never reached.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3303 tool","ffbb743a:L3335 agent","ffbb743a:L3132 agent","ffbb743a:L3146 agent"],"by":["claude-code"]} -->
+
+## F-build-3501 swift build -c release --build-tests fails with 'not compiled for testing' without -Xswiftc -enable-testing
+Running `swift build -c release --build-tests` in AmikaCore/ failed on AmikaSimTests: "/home/user/Amika-Watch/AmikaCore/Tests/AmikaSimTests/LinkAndRelayTests.swift:4:18: error: module 'AmikaSimKit' was not compiled for testing". Then `swift test -c release --skip-build` found no `AmikaCorePackageTests.xctest` ("doesn't exist in file system"). `--enable-testable-imports` is listed only by `swift test --help`, not `swift build`. Fix that worked: add `-Xswiftc -enable-testing` to the build command (`swift build -c release --build-tests -Xswiftc -enable-testing`), which then built in 1469 s and the tests ran with --skip-build.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3239 tool","ffbb743a:L3259 tool","ffbb743a:L3281 tool","ffbb743a:L3303 tool"],"by":["claude-code"]} -->
+
+## F-ci-3516 phone-memory release step timed out at 25 min on run 50568450737
+On run 50568450737 (lead 4c259e6) the phone-memory step `MemoryStore parity and speed, release` (`swift test -c release --filter "MemoryStoreTests|MemoryParity"`, timeout-minutes 25) timed out with no test output: "The action 'MemoryStore parity and speed, release' has timed out after 25 minutes." Earlier green runs of the same step took 17 to 21 min (runs 50428334251, 50445764852, 50462183383, 50477846239, 50518864115). Locally on this Linux PC, the release build of the test target alone took 1469 s.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3106 agent","ffbb743a:L3121 tool","ffbb743a:L3303 tool"],"by":["claude-code"]} -->
+
+## F-tools-3500 Chained sleeps: some are refused by the Bash tool, others run
+Replaces F-tools-2503.
+
+Some Bash calls that chain a sleep with other commands are refused, and others run normally. Refused: `sleep 400; tail -5 <task output file>` ("Blocked: sleep 400 followed by: tail -5 ..."), `sleep 240` followed by `tail -2` ("Blocked: sleep 240 followed by: tail -2"), and `sleep 30` followed by pgrep ("Blocked: sleep 30 followed by:"). Ran normally: `sleep 15; gh api ...`, sleep 420; cat ... | tail -3; tail -3 ... (unverified) (2026-12-20), and sleep 595; tail ... ; grep -c ... (unverified) (2026-12-20). No rule separating the two has been found. Safe method: a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3231 tool","ffbb743a:L3280 tool","ffbb743a:L14762","ffbb743a:L14088","ffbb743a:L10700"],"by":["claude-code"]} -->
+
+## F-tools-3501 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2502.
+
+**Retired 2026-12-20:** Duplicate of F-tools-2503 (same wording and the same self-check notes); the corrected body is kept on F-tools-2503.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["claude-code"]} -->
+
+## F-tools-3502 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+**Retired 2026-12-20:** Duplicate of F-tools-2503 (same wording and the same self-check notes); the corrected body is kept on F-tools-2503.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["claude-code"]} -->

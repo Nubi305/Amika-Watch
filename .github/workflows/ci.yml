@@ -701,15 +701,26 @@ jobs:
     if: needs.changes.outputs.apple == 'true'
     runs-on: ubuntu-24.04
     container: swift:6.2-noble
-    timeout-minutes: 30
+    # The release build alone took 17 to 21 minutes of a 25-minute step in every green run from 50428334251 to
+    # 50518864115, and ran past it in 50568450737 once AmikaCore grew (the tests never started: no numbers). So the
+    # build is a step of its own with room, and the tests' step is timed alone; the bars are unchanged (D-27800).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: SQLite (the system library MemoryStore links)
         run: apt-get update -qq && apt-get install -y -qq libsqlite3-dev > /dev/null
+      - name: MemoryStore release build (tests included)
+        timeout-minutes: 45
+        shell: bash
+        run: |
+          cd AmikaCore
+          start=$(date +%s)
+          swift build -c release --build-tests -Xswiftc -enable-testing 2>&1 | tail -20
+          echo "MEMORY-BUILD release build with tests: $(( $(date +%s) - start )) s"
       - name: MemoryStore parity and speed, release
-        timeout-minutes: 25
+        timeout-minutes: 10
         shell: bash  # -eo pipefail: the tests' own failure fails the step through the tee
         run: |
           cd AmikaCore
-          swift test -c release --filter "MemoryStoreTests|MemoryParity" 2>&1 | tee /tmp/memory.log | tail -40
-          grep -E "MEMORY-(SPEED|PARITY|PROTECTION)" /tmp/memory.log
+          swift test -c release --filter "MemoryStoreTests|MemoryParity" --skip-build 2>&1 | tee /tmp/memory.log | tail -40
+          grep -E "MEMORY-(SPEED|SPREAD|SLOW|PARITY|PROTECTION)|::warning" /tmp/memory.log
