@@ -55,7 +55,7 @@ final class GovernorModel: TurnModel, @unchecked Sendable {
     init(governor: MindGovernor, prefixCount: Int, options: [String: JSON]) throws {
         _ = try GovernorMind.sampling(seed: 0, options: options)  // refused now, not at the first turn
         let box = Box()
-        inner = BrainMindModel(governor, prefixCount: prefixCount) { messages, prefix in
+        inner = BrainMindModel(governor, prefixCount: prefixCount) { @Sendable messages, prefix in
             MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
                         sampling: MindSampling.her(seed: UInt32(truncatingIfNeeded: box.seed)))
         }

@@ -157,7 +157,7 @@ final class PhoneHerMind {
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
         self.mind = mind
         PhonePocket.shared.attachMind(mind.governor)
-        let model = BrainMindModel(mind.governor, prefixCount: persona.prefixMessages) { messages, prefix in
+        let model = BrainMindModel(mind.governor, prefixCount: persona.prefixMessages) { @Sendable messages, prefix in
             MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix,
                         sampling: .her(seed: UInt32.random(in: 0...UInt32.max)))
         }
