@@ -120,3 +120,37 @@ Rejected: adopting whichever live transfer is found (the old loop).
 Merging the lead's 55521d888 into claude/v15-first-run failed with: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. Aborting". Fix: commit the memory/ changes first (notes [skip ci]), then merge. The merge then conflicted in docs/compile/REQUEST.md at lines 126 to 145; the markers were removed with sed and the merge committed as b81ff58.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2243 tool","fe57f5e4:L2247 agent","fe57f5e4:L2248 tool","fe57f5e4:L2256 tool","fe57f5e4:L2261 agent","fe57f5e4:L2262 tool"],"by":["claude-code"]} -->
+
+## D-12210 First-run review 56 M1: cellular after a relaunch cancels the surviving Wi-Fi transfer
+Decision: with cellular allowed, a Wi-Fi-only transfer that survived a relaunch (or an older build) is cancelled with its resume data, and its bytes go on in the cellular session. Nothing is kept for a cancelled transfer nobody waits for.
+Why: the lead's review 56 M1 ("Download on cellular" after a relaunch), recorded in docs/briefs/first-run.md. Commit f532c22.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2449 agent","fe57f5e4:L2450 tool","fe57f5e4:L2459 tool","fe57f5e4:L2464 agent","fe57f5e4:L2839 agent"],"by":["claude-code"]} -->
+
+## D-12211 Is she working?: 'through your Mac' and 'Meanwhile' only when they are true
+Decision: 'through your Mac' is said only when the Mac is reachable now. 'Meanwhile' is said only when her mind or Apple Intelligence can answer on the iPhone. Otherwise the line says "She can't answer yet: wake your Mac, or turn on Apple Intelligence, or let her mind download."
+Why: the lead's review 56 M2 (commit f532c22: "no Mac said to answer when it can't").
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2633 agent","fe57f5e4:L3240 agent"],"by":["claude-code"]} -->
+
+## D-12212 No Mac paired: Lite and her mind's instructions name no Mac and use they/them
+Decision: when no Mac is paired, the Lite and phone prompts drop the Mac and use they/them (LiteContext macPaired; PhoneModel passes macPaired). With a Mac paired the wording is unchanged, and tests pin both.
+Why: review 56 M2 (no Mac said to answer when it can't).
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2621 agent","fe57f5e4:L2634 agent","fe57f5e4:L3240 agent"],"by":["claude-code"]} -->
+
+## D-12213 Watch install step gives TestFlight first
+Decision: the Watch install step lists the TestFlight way first, then the Watch app's Available Apps way. The TestFlight wording is marked as a device check.
+Why: the code comment in SetupStatus.swift: "a TestFlight build is not in the Watch's App Store Purchased list."
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2650 agent","fe57f5e4:L2655 tool"],"by":["claude-code"]} -->
+
+## F-ci-12202 Apple's accessibility audit times out (Code -56) on the Working screen at the default size
+Tried: WorkingUITests testTheScreenPassesTheAuditAtEverySizeLightAndDark runs Apple's audit on the "Is she working?" screen (amber state). Error: `Error Domain=com.apple.xcode.xctest.accessibilityAudit Code=-56 "Audit failed to complete in time"`. It stopped at different points on Compiles 50621431459, 50628380047 and 50636694102 and measured nothing. Splitting the audit into contrast and other types did not stop it (50636694102). The same audit passed at 48e32d4 (Compile 50593450133). Cause not found; nothing on the screen changes while the test runs.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3042 tool","fe57f5e4:L3123 agent","fe57f5e4:L3212 tool","fe57f5e4:L3240 agent"],"by":["claude-code"]} -->
+
+## F-ui-probes-12202 Home card audit: scrolling to the card leaves the message field under the Demo Mode banner
+After reveal() scrolls to herLookCard on Home, the message field was held half under the Demo Mode banner, and the audit measured it at 1.16:1. Fix: a slow drag takes the header fully under the banner first (clearTheTop in FirstRunUITests.swift), then the card is checked. Compile 50621431459 showed it again before the fix; 50628380047 passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3055 agent","fe57f5e4:L3240 agent"],"by":["claude-code"]} -->
