@@ -6,6 +6,99 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her evening and weekly recap (docs/research/REPO_SWEEP_2026-12.md, idea #7)
+- An evening recap at 20:30 and a weekly one on Sundays at 18:00 (local wall clock), each switchable in Settings >
+  Moments, built from sections they switch on and off: tomorrow's calendar (the next week's, weekly), their
+  reminders done and still waiting, a health summary (off until they turn it on, and only with AGENT.md's
+  health.read set to run: a recap never asks iOS for access) and tomorrow's weather. A section whose source failed
+  is left out and the rest still go; with nothing to say there is no recap. Each health number names its source
+  ("8,214 steps today (iPhone)"). Fixed templates, no model. Through the proactive gate, passive (no sound).
+- Her morning line moves earlier when they are up: when last night's sleep data has arrived (read on the next return
+  to the front or background refresh), or when a Shortcuts automation on waking or a Focus ending runs "I'm Up".
+  Only earlier on the same day, never before 4 a.m., and through the gate again.
+- Not measured: when iOS runs the background refresh or the automation, the recap and the moved morning on a real
+  iPhone, and HealthKit's source names on a device.
+
+### Reminders that land: four strengths (docs/research/REPO_SWEEP_2026-12.md, idea #3)
+- A reminder's strength comes from the person's own words, and the strength words are taken out of what she reminds
+  them of. Gentle (plain words): her notification with Done and the snoozes. Firm ("with a countdown"): a Live
+  Activity counts down on the Lock Screen and in the Dynamic Island from 15 minutes before, with Done and Snooze 10 min
+  as interactive App Intents. Urgent, only when they ask for it ("make it an alarm", "even if I'm on silent"): an
+  AlarmKit alarm that rings through Silent and Focus. Persistent ("keep reminding me until I do it", "every 20
+  minutes"): her notification comes back every 5–30 minutes (10 by default), at most 6 times, until it is marked done;
+  Done, a snooze, a move or their answer to her ask takes the rest back. Her "Okay" says how it will land.
+- A tap on the countdown is saved in the App Group first, then answered through her needs-you list; a Done is never
+  rolled back (a reminder marked done before it was due stays done when it comes due).
+- The Watch's outbox: her needs-you list and reminders set on the wrist that cannot reach the Watch wait (the newest
+  50, up to 24 hours; a newer list replaces an older one) and go when the Watch is back in reach. Delete All empties it.
+- Not measured: the countdown, the taps from a locked phone, the alarm through Silent and Focus and the outbox's
+  delivery on a real iPhone and Watch. A firm countdown further off than 15 minutes starts when the app is next in
+  front (ActivityKit starts one only then); the Home Screen widget has no Done button yet.
+
+### One gate for everything she says first (docs/research/REPO_SWEEP_2026-12.md, idea #4)
+- Her morning line, follow-ups, the "Did you …?" ask and leave-time nudges all pass one gate in code before they are
+  booked. Quiet hours are start-inclusive and end-exclusive, overnight, on the local wall clock (both clock changes
+  tested): a one-shot waits for the window's end, a recurring check is skipped. Her daily budget of 2 is counted by
+  the local calendar day, not UTC (tested in Los Angeles across the UTC midnight). The same topic rests 4 hours, and
+  the same words are never said twice. A snooze (1 h, 4 h, 8 h, until 9 AM) holds her. A care episode holds every
+  line but the fixed check-in, which the gate never holds (R-2200). On a call or in the car the card stays and her
+  voice waits. A new line replaces an unread one of its kind. The iOS level comes from need: passive, active or
+  time-sensitive, never critical. Every hold has a reason code, counted with no words; Delete All clears the ledger.
+- Leave-time nudges are not counted in the budget (their time is the point). In a care episode they are extras
+  (ruling D-65701): none is booked, and those already booked are withdrawn when it begins. The person's own
+  reminders, timers and alarms never pass the gate and still ring.
+- Review 52: rewriting a pending reminder (a care episode began, the Lock Screen switch changed) can no longer delete
+  it. The new line goes under the reminder's other id and the old one is removed only once iOS confirms the new; a
+  refusal or no answer in time leaves the one they set pending, as her list says. A Lock Screen Snooze before the
+  time goes the same way.
+- Review 52, the rest: her "Did you …?" about a reminder is planned after her own lines, so it only takes room the
+  day still has and never her morning line's place. Closing a reminder from her chat ("done", "push it to 8") takes
+  a booked ask about it back at once. A Delete All that starts while reminders are rewritten or leave nudges are
+  planned stops that pass, and what it booked meanwhile goes. Her morning line adds the day's weather and events
+  only when it rings within 24 hours; a line booked further ahead says only her greeting, gets the day's facts
+  when the app is next open within 24 hours (and again when they are 6 hours old), and, if nothing rewrote it,
+  speaks the day as read when it is opened.
+- Review 52 re-check: a persistent reminder's "Still waiting" follow-ups are written again with the reminder when a
+  care episode begins or the Lock Screen switch changes (also after it first rang), each the same safe way: the new one
+  first, the old one only once iOS takes it. The Watch's outbox keeps each entry until the Watch answers it; a send that
+  fails leaves it for next time. One budget for what she says unasked: 2 a day, counted by the gate; a line iOS refuses
+  or never confirms gives its place back. The recaps and dates they switched on are not counted but still keep quiet
+  hours, care and "Keep her words off". A line held until later (the quiet window's end) is booked then, within its
+  day, instead of being dropped.
+- Not built: the snooze presets have no button yet; the Watch's own first words do not pass this gate.
+
+### Her reminders, in her words (docs/briefs/remind-me.md, item 1)
+- A reminder she booked on the iPhone comes due as hers: "Amika", her line written at booking from fixed templates
+  ("It's 5. You wanted to call the dentist."), and her picture when the person imported an art pack. No model runs
+  at fire time. Time-sensitive, never critical.
+- Its buttons are Done, In 10 minutes, Tonight and Tomorrow morning (they were Done and Later (1 hour)). A tap opens
+  her chat with the reminder in context: "push it to 8", "in 20 minutes", "tomorrow" move it; "done" closes it. A
+  done, a snooze or a move is recorded, so she does not ask about it again.
+- In a care episode her lines are plain, and pending ones are rewritten plain; they still ring.
+- Settings > Moments: "Her reminders on the Lock Screen: show the words", defaulting to iOS's Show Previews. Hidden,
+  the line says only the time and that it is a reminder.
+- Tested in AmikaCore with made-up reminders, snoozes across both clock changes included. Not measured: delivery
+  timing on a real iPhone, the Watch's mirror of the notification and its buttons.
+
+### Her morning, in one line (docs/briefs/remind-me.md, item 2)
+- Her morning line now carries the day after it, built by rules with no words added to her prompt: the day's events
+  ("Today: the dentist at 9:30 and team lunch at 1, and 2 more."), how many reminders are due, the weather only when
+  it matters (rain, snow, freezing, hot) and list items. Under 30 words in all. Only from the tools the person turned
+  on (calendar, reminders, weather with location already allowed). Nothing extra in a care episode.
+
+### Time to leave (docs/briefs/remind-me.md, item 3)
+- For a calendar event with a place in the next 3 hours, a nudge at travel time plus 10 minutes ("Leave in 10 to be at
+  the dentist by 3."), from MapKit's ETA, re-checked once 30 minutes before it rings. Only with the calendar, places
+  and location all on. Tested with a made-up ETA source. Not measured: live MapKit ETAs; the re-check runs only when
+  the app comes to the front.
+
+### She asks how it went (docs/briefs/remind-me.md, item 4)
+- For a reminder to do something that rang and that they never closed, she may ask once at her evening slot, at least
+  2 hours after it rang: "Did you get milk?". A fixed line, no model. At most one a day, within the day's cap of 2 and
+  never displacing a line. Never in a care episode or after they asked for space, never about anything they closed
+  (Done, a snooze, a move) or cancelled. A close before it rings takes it back; their next turn after it rang answers
+  it and closes the reminder. Its own switch in Settings > Moments, "She asks how your errands went", on by default;
+  turning it off takes back an ask already booked.
 ### Safer Import Her Art (review 49)
 - A crafted clip video can no longer crash the import; a PNG or video too large to draw is refused with a plain
   sentence; zips made with Finder's Compress (with `__MACOSX/`, `.DS_Store` or a folder around `layers/`) import;

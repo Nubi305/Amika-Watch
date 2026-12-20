@@ -1299,7 +1299,12 @@ extension PhoneModel {
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
+        await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
+        PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
+        Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
+        PhoneLeaveTime.wipe()  // remind-me: the leave-time nudges kept (their notifications go below)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)

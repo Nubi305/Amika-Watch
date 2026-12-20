@@ -56,6 +56,19 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   Mac is told only that you shared something, and she never opens a link. Her reply about it stays in her turn
   history on the iPhone (her conversation, kept as any of her replies), which Delete All clears. Off in What Amika may do (`share.receive`): deleted unread. Delete All deletes what waits.
   <!-- AmikaShare/ShareViewController.swift; AmikaPhone/Services/PhoneShare.swift; AmikaCore/Sources/AmikaCore/ShareInbox.swift -->
+- **Place reminders:** when you ask her to remind you as you arrive at or leave a place ("when I get home", "next
+  time I'm at the store"), the iPhone watches a circle of at least 150 m around that place, and only that place,
+  until the reminder rings once. It keeps no location history: only the places you asked about (and home and work,
+  once you set them), with your words for what to remind you of, in a private file on the iPhone that is left out of
+  backups. A named place is looked up with Apple Maps (the words and the area, as a Maps search); nothing else
+  leaves the iPhone. iOS's "Always" location is asked for only when you set a place reminder, once: when you first
+  set one, or, if you gave "While Using", once more as iOS's own upgrade. If Precise Location is off for Amika, iOS
+  is asked to turn it on for now, for this, and she tells you where to keep it on in Settings; the rest of Amika
+  still uses your location rounded to about 1 km. Turning it off in What Amika may do (`places.remind`, ask first
+  until you change it) stops every watch at once and drops the place reminders (home and work stay until you clear
+  them or Delete All); while it is off nothing is watched, no location is asked of iOS, and the app does not open
+  iOS's place monitor at launch. Delete All stops every watch the iPhone keeps for Amika and deletes the file.
+  <!-- AmikaCore/Sources/AmikaCore/PlaceReminders.swift; AmikaCore/Sources/AmikaCore/HandsPlaceRemind.swift -->
 - **Sleep, steps and heart rate:** when you ask her how you slept, your steps or your heart rate, and you say yes (ask
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
   numbers once. They never leave the iPhone and are not kept in her history or her memory; the line she said stays in

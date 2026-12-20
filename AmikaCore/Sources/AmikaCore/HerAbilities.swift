@@ -10,6 +10,7 @@ import Foundation
 //   A calendar.add that was off becomes "ask first", never "on" without the read-back.
 // - shortcuts.run is AgentPolicy.warnOn: Settings asks before it is set to on, so a bulk switch does not skip that
 //   question. It stays as it is, and the screen says why.
+// - places.remind stays as it is: it needs location, which is asked for on its own (review-48, the lead's ruling).
 // - compose goes on: a message or call still opens the system sheet, and iOS needs their tap to send.
 // - The care episode's holds (HandsVet.episodeHeld) are code, not switches: no AGENT.md value reaches them.
 
@@ -35,6 +36,7 @@ public enum HerAbilities {
         case "health.read": return "Reads your sleep, steps and heart rate, never writes them."
         case "contacts.read": return "Finds a person in your contacts when you name them."
         case "share.receive": return "Takes what you share to her from other apps."
+        case "places.remind": return "Reminds you when you arrive at or leave a place you set, like home or work."
         default: return AgentPolicy.tools.first { $0.id == id }?.label ?? id
         }
     }
@@ -44,15 +46,20 @@ public enum HerAbilities {
         switch id {
         case "calendar.add": return "Stays ask first: she reads the event back and adds it only on your yes."
         case "shortcuts.run": return "Set this one yourself: she warns you first, because a Shortcut can do anything it was built to do."
+        case "places.remind": return "Set this one yourself: it needs your location, so it is asked for on its own."
         default: return nil
         }
     }
+
+    /// Tools "Turn on everything" leaves as they are because they need a permission asked for on its own (review-48,
+    /// the lead's ruling): place reminders need location, and that is asked when they are set up, not in a bulk walk.
+    public static let askedAlone: Set<String> = ["places.remind"]
 
     /// The value "Turn on everything" gives `id`, from its value now.
     public static func everythingValue(_ id: String, now value: String) -> String {
         switch id {
         case "calendar.add": return AgentPolicy.ask
-        case _ where AgentPolicy.warnOn.contains(id): return value
+        case _ where AgentPolicy.warnOn.contains(id) || askedAlone.contains(id): return value
         default: return AgentPolicy.on
         }
     }

@@ -41,13 +41,23 @@ struct HandsSpokenFormsTests {
                       "the timer is broken", "time flies", "Remind me to go easy on myself", "remind me to breathe",
                       "Please remind me to slow down when it gets like this", "Remind me to stretch every two hours.",
                       "Grandma always used to remind me to stand up straight.", "remind me to not wake up",
-                      "remind me to never answer her calls again", "remind me to call mum when I get home"])
+                      "remind me to never answer her calls again"])
     func talkIsNotTaken(_ said: String) {
         var slot = HandsSlot()
         let r = slot.turn(said, now: t0)
         #expect(booked(reply(r)).isEmpty, "\(said)")
         #expect(r == nil, "\(said)")
         #expect(slot.asked == nil, "\(said)")
+    }
+
+    /// review-48 (after the lead's place-remind merge): "when I get home" is a place reminder now, not talk; it books
+    /// no clock reminder and the slot asks no time.
+    @Test func aWhenIGetHomeReminderIsAPlaceReminder() {
+        var slot = HandsSlot()
+        let r = slot.turn("remind me to call mum when I get home", now: t0)
+        #expect(r?.intent == .placeReminder)
+        #expect(booked(reply(r)).isEmpty)
+        #expect(slot.asked == nil)
     }
 
     @Test(arguments: [("remind me to water the plants", "at 5pm", "2026-12-01 17:00", "water the plants"),
