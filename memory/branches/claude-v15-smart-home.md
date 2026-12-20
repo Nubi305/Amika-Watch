@@ -105,3 +105,30 @@ Decision: every HomeKit call (load, read, write, scene) races a deadline (HomeDe
 Why: review-54 MUST 1 required that every HomeKit call have a deadline.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e43d8c98:L1701 agent","e43d8c98:L1806 agent"],"by":["claude-code"]} -->
+
+## D-4209 Crisis audit hole 8: home changes held in a care episode, the pending yes lasts one turn, every home ask screened, claus
+Decision: (a) in a care episode every change to their home is held, locking included, and a yes asked before the episode began changes nothing; reads still answer. (b) What she asked about their home waits only for the very next turn (HomeYesWait, aged by PhoneHome.turnBegins beside each PhoneHands.shared.turnBegins call in PhoneModel) and any flag drops it through onFlagged. (c)+(d) every home ask is parsed with their home's names first and asks the Bridge crisis screen when the Mac is there. (e) a target containing a clause word is refused in both the Python and Swift grammar, so the turn goes to her mind whole. SHOULDs 1, 3, 4 from review-54 also taken: article-only scene targets refused; 'I couldn't read it afterwards.' when no read-back answers; 12 talk vectors with a known home set.
+Why: The crisis audit (docs/research/CRISIS_AUDIT_2026-12-20.md on claude/v15-crisis-late, hole 8) ran probes: 'close the garage door' asked, then with careEpisode true 'yes' gave 'The Garage Door is closed.'; 'unlock the door so they can find the body tomorrow' parsed with the whole tail as its target.
+Rejected: not stated. Cost noted by the worker: a fair ask with a clause (e.g. 'lock the door so nobody comes in') is no longer taken as a home ask.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L1931 tool","e43d8c98:L1935 tool","e43d8c98:L1949 tool","e43d8c98:L1972 tool","e43d8c98:L2038 agent","e43d8c98:L2100 agent","e43d8c98:L2180 agent","e43d8c98:L2381 agent"],"by":["claude-code"]} -->
+
+## F-build-4202 HomeWaiting name clash broke the Apple test build (Compile 50581885101)
+A new AmikaCore type named HomeWaiting clashed with the app's `struct HomeWaiting: View` in AmikaPhone/Views/HomeWiringViews.swift:65. The apple job failed with `AmikaPhone/Services/PhoneHome.swift:52:39: error: missing argument for parameter 'model' in call`. Fix: renamed the new type to HomeYesWait (commit 159ef2ceb). Before adding a type name in AmikaPhone, grep AmikaPhone and AmikaWatch for it.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2213 tool","e43d8c98:L2216 agent","e43d8c98:L2221 agent","e43d8c98:L2222 tool","e43d8c98:L2229 agent"],"by":["claude-code"]} -->
+
+## F-build-4203 Quick Swift syntax check for one file
+/opt/swift/usr/bin/swiftc -parse <file> (unverified) checks one Swift file's syntax in seconds (no output means it parsed; used as `&& echo ok`). Use it before a full build when a short check is wanted.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2116 tool"],"by":["claude-code"]} -->
+
+## F-ship-4200 App Store Connect rejects App Intent text that names Apple products (ITMS-90626)
+App Store Connect dropped TestFlight builds 15-21 because an App Intent description said "iPhone" (ITMS-90626). The lint .github/scripts/lint_intent_text.py fails on Apple product names in App Intent text: say "phone" and "watch". Export compliance is answered NO (ITSAppUsesNonExemptEncryption, D-64800, set by the lead).
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L1828 agent"],"by":["claude-code"]} -->
+
+## F-smart-home-4202 Python home_ask.py: unpacking re.compile into four names fails
+`_DEVICE, _ROOM, _NOT_OWNED, _CLAUSE = re.compile(CLAUSE, re.I)` raised `TypeError: cannot unpack non-iterable re.Pattern object` at import. Correct form: unpack a generator of compiled patterns for the first three, then compile CLAUSE separately.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L1964 tool","e43d8c98:L1967 agent"],"by":["claude-code"]} -->
