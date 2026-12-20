@@ -25,6 +25,8 @@
 !bodyrig.py
 !test_bodyrig.py
 !test_full_body.py
+!buddies.py
+!test_buddies.py
 # Belt and braces: never these, even if a rule above is changed.
 private/
 out/

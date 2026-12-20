@@ -73,6 +73,10 @@ targets:
         buildPhase: resources
       - path: tools/live3d/TestRig_tuning.json
         buildPhase: resources
+      # The buddies (docs/briefs/buddies.md): original art that ships, 512 px WebP (art/buddies.py), at Amika.app/Buddies.
+      - path: BuddyArt/phone/Buddies
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaCore
@@ -116,6 +120,10 @@ targets:
       - Shared
       # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
       - path: Config/Privacy/AmikaWatch/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # The buddies at 224 px (art/buddies.py).
+      - path: BuddyArt/watch/Buddies
+        type: folder
         buildPhase: resources
     dependencies:
       - package: AmikaCore
@@ -180,6 +188,10 @@ targets:
       # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
       - path: Config/Privacy/AmikaComplication/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # The buddies at 96 px (art/buddies.py).
+      - path: BuddyArt/complication/Buddies
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
@@ -200,6 +212,10 @@ targets:
       - AmikaPhone/Intents/PhoneTalkIntent.swift  # the Talk control's OpenIntent, in the app and here (TalkControlPhone.swift)
       # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
       - path: Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # The buddies at 256 px (art/buddies.py).
+      - path: BuddyArt/widgets/Buddies
+        type: folder
         buildPhase: resources
     dependencies:
       - package: AmikaCore
@@ -258,6 +274,10 @@ targets:
       - Shared/LipSyncClock.swift
       - Shared/PetStore.swift
       - Shared/CrisisCardView.swift
+      # The buddies at 512 px, the iPhone's set (art/buddies.py): the desk walks the chosen one.
+      - path: BuddyArt/phone/Buddies
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
     settings:

@@ -23,6 +23,8 @@ It fails (exit 1, one line per problem) unless the .ipa has:
 - with --models: every bundled model file of the manifest at Payload/<name>.app/PhoneModels/voice/<local>, its size
   and SHA-256 as pinned (phone_models.py fetched or build_crisis_screen.sh built it; checked again here, in the .ipa).
 - the iPhone app's parts: her voice and VAD, the crisis screen, llama.framework and the rest, compressed and installed.
+- the buddies' art (every bundle's Buddies/*.webp: art/buddies.py, docs/briefs/buddies.md) at most 6 MB as compressed
+  in the .ipa, counted over the iPhone app, the widgets, the Watch app and the complication together.
 It prints the .ipa's size, the iPhone and Watch apps' sizes (compressed and as installed) and, with --models, the
 per-asset table. Standard library only.
 """
@@ -45,6 +47,10 @@ PRIVATE = re.compile(r"(^|/)(PrivateAssets[^/]*|\.env|[^/]*\.mobileprovision)(/|
 # TestFlight upload); an unsigned .ipa (ipa.yml, the rehearsal) must carry none, and any other profile is refused.
 SIGNED_PROFILE = re.compile(r"^Payload/(?:[^/]+/)*[^/]+\.(?:app|appex)/embedded\.mobileprovision$")
 UNFILLED = re.compile(r"\$\([A-Z_]+\)")
+# The buddies' pictures in every bundle (project.yml copies BuddyArt/<bundle>/Buddies), and their budget: art/buddies.py
+# BUDGET_BYTES is the same number.
+BUDDY_ART = re.compile(r"^Payload/.*/Buddies/[^/]+\.webp$")
+BUDDY_BUDGET = 6 * 1000 * 1000
 
 
 def read_plist(archive: zipfile.ZipFile, name: str) -> dict | None:
@@ -141,6 +147,16 @@ def parts(archive: zipfile.ZipFile, app: str) -> list[str]:
     packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
     lines.append(f"  the rest of the iPhone app: {mb(packed - counted[0])} compressed, {mb(unpacked - counted[1])} installed")
     return lines
+
+
+def buddy_art(archive: zipfile.ZipFile, problems: list[str]) -> str:
+    """The buddies' art in the .ipa, compressed, every bundle's together; a problem when over the budget."""
+    infos = [i for i in archive.infolist() if BUDDY_ART.match(i.filename)]
+    packed = sum(i.compress_size for i in infos)
+    if packed > BUDDY_BUDGET:
+        problems.append(f"the buddies' art is {mb(packed)} in the .ipa, over its {mb(BUDDY_BUDGET)} budget "
+                        "(art/buddies.py)")
+    return f"buddies' art: {packed / 1e6:.2f} MB compressed in {len(infos)} files (budget {mb(BUDDY_BUDGET)})"
 
 
 def mb(n: int) -> str:
@@ -245,6 +261,7 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES,
             summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
                            f"{mb(unpacked)} installed")
             summary.extend(parts(archive, app))
+            summary.append(buddy_art(archive, problems))
         for appex in check_extensions(archive, names, app, "iPhone app", problems, phone_id):
             summary.append(f"  extension {appex}")
         watches = bundles(names, f"{app}/Watch", ".app")

@@ -417,3 +417,40 @@ def test_only_the_testflight_upload_checks_as_signed():
     upload = flow[flow.index("Archive, sign in the cloud"):]
     assert "check_ipa.py build/check.ipa --models PhoneModels/phone_models.json --signed" in upload
     assert "--signed" not in (ROOT / ".github/workflows/ipa.yml").read_text()
+
+
+def test_the_buddies_art_is_counted_over_every_bundle_and_held_to_6_mb(tmp_path):
+    files = good()
+    files[f"{APP}/Buddies/fox_neutral.webp"] = b"p" * 1000
+    files[f"{APP}/PlugIns/AmikaWidgets.appex/Buddies/fox_neutral.webp"] = b"w" * 500
+    files[f"{WATCH}/Buddies/fox_neutral.webp"] = b"a" * 400
+    files[f"{WATCH}/PlugIns/AmikaComplication.appex/Buddies/fox_neutral.webp"] = b"c" * 100
+    found, summary = check_ipa.check_ipa(ipa(tmp_path, files))
+    assert found == []
+    assert "buddies' art: 0.00 MB compressed in 4 files (budget 6.0 MB)" in "\n".join(summary)
+
+
+def test_buddies_art_over_its_budget_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(check_ipa, "BUDDY_BUDGET", 1500)
+    files = good()
+    files[f"{APP}/Buddies/fox_neutral.webp"] = bytes(range(256)) * 4
+    files[f"{WATCH}/Buddies/fox_neutral.webp"] = bytes(range(256)) * 4
+    assert any("buddies' art" in p and "over its" in p for p in problems(tmp_path, files))
+
+
+def test_the_budget_is_art_buddies_own():
+    text = (ROOT / "art/buddies.py").read_text()
+    assert re.search(r"^BUDGET_BYTES = 6 \* 1000 \* 1000$", text, re.M)
+    assert check_ipa.BUDDY_BUDGET == 6 * 1000 * 1000
+
+
+def test_project_copies_each_bundles_buddies_folder():
+    import yaml
+    targets = yaml.safe_load((ROOT / "project.yml").read_text())["targets"]
+    want = {"AmikaPhone": "phone", "AmikaWidgets": "widgets", "AmikaWatch": "watch",
+            "AmikaComplication": "complication", "AmikaMac": "phone"}
+    for target, bundle in want.items():
+        folders = [s for s in targets[target]["sources"] if isinstance(s, dict)
+                   and s.get("path") == f"BuddyArt/{bundle}/Buddies"]
+        assert folders and folders[0].get("type") == "folder" and folders[0].get("buildPhase") == "resources", target
+        assert (ROOT / f"BuddyArt/{bundle}/Buddies").is_dir()
