@@ -127,3 +127,41 @@ Why: Lead's review-53 rule: fewest held-out cuts with no finished Talk cut and v
 The 'cuts 25 -> 4' result for Smart Turn v3.2 at P(done) above 0.982 came from the 2 s cap, not from Smart Turn. The cap alone (`PAUSE_SET_DONE_ABOVE=1.01`, the judge never says yes) gives 0 cuts on the main set, with the same ears and her voice about 0.5 s later. Smart Turn cut finished Talks at every threshold tried: main P above 0.95 gives 12 cuts with 4 finished; P above 0.98 gives 2 cuts with 1 finished; held-out P above 0.98 gives 4 cuts with 1 finished. Its P(done) peaked near 0.9897 over 428 calls, so 0.982 sits close to the ceiling. ONNX Runtime 1.32 against 1.23 alone moved the cuts from 4 to 2 (the reviewer's run; this container has 1.23.2). All Linux, on made-up Kokoro voices; not measured on the phone's Core ML build.
 
 <!-- librarian {"since":"2026-12-19","evidence":["e1102fb4:L2893 agent","e1102fb4:L2898 tool","e1102fb4:L2888 tool","e1102fb4:L3043 agent"],"by":["claude-code"]} -->
+
+## D-4008 Empty-words replies that carry the crisis card are never quiet
+Decision: EmptyWords.quietOnPhone and EmptyWords.listensAgain return false when care?.showsCard is true, on both devices; the Watch also checks the care it kept from earlier chunks of the turn (receiver.care). A flagged reply keeps its Chat line and card, and the Watch does not reopen the mic over it.
+Why: crisis audit hole 9, from the lead's audit: 'a Bridge flag on an "empty words" reply is dropped'. The reply had no Chat line, so no card showed, and the Watch listened again.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3109 tool","e1102fb4:L3151 agent","e1102fb4:L3162 agent","e1102fb4:L3176 agent"],"by":["claude-code"]} -->
+
+## D-4009 Voice barge-in ships off by default behind its switch
+Decision: the 'Stop her when I talk' switch (Lite Amika, LiteVoice.bargeIn) defaults to off; a choice the user already saved is kept. The footer says it is off at first, and docs/KNOWN_ISSUES.md gives the numbers, marked as the reviewer's run.
+Why: the lead's second option. The review-53 trial's false stops rose from 7 to 10 of 54 in a quiet room, and its trial set is not in the repo, any branch or the notes, so the agent could not rerun it to show 7 or fewer.
+Rejected: rerunning the trial to bring false stops to 7 or fewer (no trial set available).
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3220 agent","e1102fb4:L3226 agent","e1102fb4:L3257 agent","e1102fb4:L3351 agent"],"by":["claude-code"]} -->
+
+## F-crisis-4000 Bridge empty-words replies carry no care; the iPhone's do
+The Bridge's empty-words replies (amika-watch-bridge/bridge/app.py:263 and bridge/streaming.py:593, stt_empty) never carry care. The iPhone's empty-words reply (AmikaPhone/Models/PhoneModel.swift:1178, the lite path) does, because CrisisBackstop.screened(original:) copies the Bridge's care from the original reply. So a flagged Bridge reply followed by an empty transcript could hide its card; fixed in 8286ffe.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3184 tool","e1102fb4:L3194 tool","e1102fb4:L3199 tool"],"by":["claude-code"]} -->
+
+## F-docs-4000 KNOWN_ISSUES lives at docs/KNOWN_ISSUES.md, not the repo root
+Tried: head -30 KNOWN_ISSUES.md from the repo root. Error: 'head: cannot open 'KNOWN_ISSUES.md' for reading: No such file or directory'. The file is docs/KNOWN_ISSUES.md.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3232 tool","e1102fb4:L3236 tool"],"by":["claude-code"]} -->
+
+## F-merge-4000 Merging the lead fails when memory/.records.jsonl has local edits
+Tried: git merge --no-edit origin/claude/epic-brown-wgr4lg with a local change to memory/.records.jsonl. Error: 'Aborting' then 'Merge with strategy ort failed.' What worked: git stash -q, git merge -q --ff-only origin/claude/v15-voice-turns, git merge --no-edit origin/claude/epic-brown-wgr4lg, then git stash pop.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3109 tool","e1102fb4:L3115 agent","e1102fb4:L3116 tool"],"by":["claude-code"]} -->
+
+## F-ship-4000 App Intent text must not name Apple products (ITMS-90626)
+App Store Connect dropped TestFlight builds 15 to 21 because an App Intent description said 'iPhone' (ITMS-90626). The lint `lint_intent_text.py` fails on Apple product names in App Intent text; write 'phone' and 'watch' instead. Export compliance: `ITSAppUsesNonExemptEncryption` is NO (D-64800), per the lead.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3072 tool"],"by":["claude-code"]} -->
+
+## F-voice-turns-4007 The review-53 barge-in trial set (7 to 10 of 54) is not in any branch or note
+Searched for '10 of 54' and '10/54' across all remote branches (git grep) and with the context-librarian search for barge-in false stops. No note or branch holds the trial set, so the 7 to 10 of 54 result cannot be rerun from the repo.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e1102fb4:L3205 tool","e1102fb4:L3214 agent","e1102fb4:L3216 tool"],"by":["claude-code"]} -->
