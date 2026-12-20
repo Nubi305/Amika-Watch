@@ -48,7 +48,8 @@ struct HandsHistoryTests {
         let s = try Self.source("AmikaPhone/Services/PhoneHands.swift")
         #expect(s.contains("screened: CareNotice?,\n              turnId: String? = nil) async -> String? {"))
         // the lead's review, SHOULD 2: an errand's answer is filed with its fetched words marked (HandsErrandResult)
-        #expect(s.contains("let filed = acted.answered?.reply() ?? reply\n        if let turnId { histories.answered(turnId, filed) }"))
+        // real tasks round 3: a two-part ask's other line is filed before the errand's answer
+        #expect(s.contains("var filed = acted.answered?.reply() ?? reply\n        if acted.answered != nil, let before = reply.before {\n            filed.text = before + \" \" + filed.text\n            filed.history = filed.history.map { before + \" \" + $0 }\n        }\n        if let turnId { histories.answered(turnId, filed) }"))
         #expect(s.contains("undoableLine = acted.failed == nil && after.canUndo(now: Date()) ? said : nil\n        return said"))
         #expect(s.contains("func history(turnId: String) -> String? { histories.take(turnId) }"))
         #expect(s.contains("slot.forget()\n        after.wipe()\n        undoableLine = nil\n        histories = HandsHistory()"))

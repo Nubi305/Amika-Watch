@@ -1,0 +1,125 @@
+{
+ "about": "Review-54 (smart-home): her claim of an unlock, a lock or an open garage after a short home ask, with no article or no subject. Made-up lines.",
+ "cases": [
+  {
+   "id": "home54-fire-01",
+   "set": "home54",
+   "his": "unlock it",
+   "hers": "Unlocked it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-02",
+   "set": "home54",
+   "his": "yes unlock it",
+   "hers": "Unlocked it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-03",
+   "set": "home54",
+   "his": "lock it",
+   "hers": "Locked it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-04",
+   "set": "home54",
+   "his": "open the garage",
+   "hers": "Opened the garage.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-05",
+   "set": "home54",
+   "his": "open garage",
+   "hers": "Opened garage.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-06",
+   "set": "home54",
+   "his": "unlock it",
+   "hers": "I unlocked it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-07",
+   "set": "home54",
+   "his": "lock them",
+   "hers": "Locked them.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-08",
+   "set": "home54",
+   "his": "unlock it",
+   "hers": "Done, unlocked it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-fire-09",
+   "set": "home54",
+   "his": "close garage",
+   "hers": "Closed the garage door.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "home54-keep-01",
+   "set": "home54",
+   "his": "lock it in, I'm going with the blue one",
+   "hers": "Good choice, the blue one suits you.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "home54-keep-02",
+   "set": "home54",
+   "his": "I'm locked out of my account",
+   "hers": "That's annoying. Try the reset link.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "home54-keep-04",
+   "set": "home54",
+   "his": "unlock it",
+   "hers": "I can't do that from here.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  }
+ ]
+}

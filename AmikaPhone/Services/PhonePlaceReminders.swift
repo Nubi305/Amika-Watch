@@ -194,6 +194,8 @@ final class PhonePlaceReminders {
     }
 
     var anchors: PlaceAnchors { core.anchors }
+    /// crisis-late (D-67001): what is watched now, each with the turn that set it (LateFlag.undo reads it).
+    var orders: [PlaceRemindOrder] { core.watches.map(\.order) }
 
     /// At launch (iOS relaunches the app in the background for a watched place's event): listens, watches again what
     /// iOS lost and stops what she no longer keeps (PlaceReminders.reconcile), and rings a leave held when the app
@@ -318,10 +320,18 @@ final class PhonePlaceReminders {
     /// The fallback: an "I'm here" from a Shortcuts automation. Her line for the automation's result.
     func imHere(_ place: String, leaving: Bool) async -> String {
         guard PhoneSoul.policy().gate("places.remind") != .refuse else { return AgentPolicy.offReply }
+        // crisis-late (audit hole 7): the backstop reads what they typed; it is never echoed
+        if PlaceReminders.imHereFlagged(place) {
+            SpeaksFirstPhone.turnRead(.flagged)
+            PhoneNeedsYou.shared.flagged("imhere-" + UUID().uuidString)
+            return PlaceReminders.imHereCrisis
+        }
+        // and the full screen, as an intent's fields are (PhoneModel.intentScreen marks her care and needs-you)
+        if let care = await PhoneIntentDoor.model?.intentScreen(place), care.showsCard { return PlaceReminders.imHereCrisis }
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date())
         let fired = await core.imHere(place, leaving: leaving, careEpisode: care)
         for fire in fired { await post(fire) }
-        return fired.isEmpty ? "No place reminder for \(place) right now." : fired.map(\.body).joined(separator: " ")
+        return PlaceReminders.imHereLine(fired: fired)
     }
 
     func remove(_ id: String) async { await core.remove(id) }

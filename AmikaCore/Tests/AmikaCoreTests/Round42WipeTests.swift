@@ -235,6 +235,6 @@ import Testing
         #expect(on != nil)
         #expect(ChatQueue.screen(Self.crisisWords, cardEnabled: false) == nil)
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: "turn", in: PhoneHandsTurnBeginsWiringTests.phoneModel())
-        #expect(body.contains("reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard)"))
+        #expect(body.contains("reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard, carried: carried)"))
     }
 }

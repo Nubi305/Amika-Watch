@@ -304,7 +304,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
                          "tell", "summarize", "summarise", "go through", "search", "google", "look up", "look for", "play",
                          "put on", "translate", "browse", "approve", "deny", "reject", "decline", "schedule", "book",
                          "add", "cancel", "move", "set up", "turn on", "turn off", "switch on", "switch off", "dim", "get me",
-                         "pull up", "list", "give me", "set the", "set a", "set an", "set my"]
+                         "pull up", "list", "give me", "set the", "set a", "set an", "set my", "mark"]
     /// Orders that are talk with the words after them: "tell me the truth about the meeting", "find the words".
     static let talkOrders = ["tell me the truth", "tell me something", "tell me i'm", "tell me it's", "tell me a story",
                              "find the words", "find the courage", "find the strength", "find the time", "find the energy",
@@ -322,11 +322,15 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     static let questionStarts = ["do i have", "did i get", "have i got", "did i", "is there", "are there", "any", "anything",
                                  "what's", "whats", "what is", "what did", "what does", "what do", "what was", "what were",
                                  "when is", "when's", "when does", "who sent", "who wrote", "who emailed", "who texted",
-                                 "who's", "how's", "how is", "did", "has", "have"]
+                                 "who's", "how's", "how is", "did", "has", "have",
+                                 // Real tasks step 2: "I wonder if Ken ever emailed me back" asks too.
+                                 "i wonder if", "i wonder whether", "i was wondering if"]
     /// Questions that are talk: "do I have to answer the email from my ex", "any news is bad news".
     static let talkQuestions = ["do i have to", "have i got to", "did i miss the point", "any news is", "any news was",
                                 "any new is", "how do i", "what's the point", "what is the point", "what if", "did i ever",
-                                "have i ever", "did i do", "did i say", "did i mess", "did i make", "have i been"]
+                                "have i ever", "did i do", "did i say", "did i mess", "did i make", "have i been",
+                                // Real tasks step 2: wondering about someone, themselves or a feeling is talk; a name asks.
+                                "i wonder if i", "i wonder if he", "i wonder if she", "i wonder if they", "i wonder if we", "i wonder if you", "i wonder if it", "i wonder if my", "i wonder if his", "i wonder if her", "i wonder if their", "i wonder whether i", "i wonder whether he", "i wonder whether she", "i wonder whether they", "i wonder whether we", "i wonder whether you", "i wonder whether it", "i wonder whether my", "i wonder whether his", "i wonder whether her", "i wonder whether their", "i was wondering if i", "i was wondering if he", "i was wondering if she", "i was wondering if they", "i was wondering if we", "i was wondering if you", "i was wondering if it", "i was wondering if my", "i was wondering if his", "i was wondering if her", "i was wondering if their"]
 
     /// The clauses of his words that ask her: an order at the start, an ask anywhere (from the ask on), or his question.
     static func requestClauses(_ text: String) -> [RequestClause] {
@@ -372,7 +376,12 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
 
     static let lookWords = ["camera", "take a photo", "take a picture", "take a look", "look at this", "look at that", "look at my",
                             "look at what", "what do you see", "can you see", "do you see", "selfie", "what am i holding",
-                            "what am i wearing", "what's this", "what is this", "in front of me"]
+                            "what am i wearing", "what's this", "what is this", "in front of me",
+                            // Real tasks step 2: a label or a screen to read, a living thing to name.
+                            "read this label", "read the label", "what does this label say", "what does this say",
+                            "what's on my screen", "whats on my screen", "what is on my screen", "read my screen",
+                            "plant is this", "flower is this", "bug is this", "insect is this", "bird is this", "tree is this",
+                            "mushroom is this", "breed is this", "spider is this", "snake is this"]
     /// Orders that are mail by themselves: "forward that photo to my wife", "send the meeting notes to Chris".
     /// Verbs that are mail by themselves: "text my brother", "email Maria", "message Dana".
     static let mailVerbs = ["email", "e-mail", "text", "message", "dm"]
@@ -401,7 +410,7 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     static let mailThings = ["note", "notes", "invite", "invitation", "inbox", "gmail", "outlook", "mail", "mails", "email",
                              "emails", "e-mail", "e-mails", "message", "messages", "text", "texts", "texted", "emailed",
                              "newsletter", "newsletters", "sender", "unread", "replied", "reply", "voicemail", "voicemails",
-                             "dm", "dms", "wrote", "written", "write back", "answered"]
+                             "dm", "dms", "wrote", "written", "write back", "answered", "msg", "msgs"]
     static let approvalVerbs = ["approve", "deny", "reject", "decline"]
     static let approvalThings = ["approve", "approval", "approvals", "approved", "permission", "pending"]
     /// Orders that are her tools by themselves: "search the web…", "look up when the pharmacy closes", "play…".
@@ -411,7 +420,9 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
     static let calendarThings = ["timer", "alarm", "calendar", "schedule", "meeting", "meetings", "appointment", "appointments"]
     static let toolThings = ["weather", "forecast", "umbrella", "search", "news", "lights", "thermostat", "website", "web",
                              "online", "internet", "download", "stocks", "price", "tasks", "todo", "to-do", "music", "song",
-                             "songs", "playlist", "podcast", "listen", "note that", "list"]
+                             "songs", "playlist", "podcast", "listen", "note that", "list",
+                             // Real tasks step 2: what is using the Mac ("what's using all my cpu").
+                             "cpu", "ram", "disk space"]
 }
 
 

@@ -47,7 +47,12 @@ public enum HandsPlaces {
 
     static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"#
     static let what = #"([a-z][a-z'&-]*(?:\s+[a-z][a-z'&-]*){0,3})"#
-    static let here = #"(?:near me|nearby|near here|around here|close by|close to me|in the area|around me)"#
+    static let here = #"(?:near me|nearby|near here|around here|close by|close to me|in the area|around me|(?:that's|that is|thats|which is) (?:close|close by|nearby|near me))"#
+    /// Real tasks round 5: the kinds of place a short order names with no "near me" ("find me a coffee shop", "nearest
+    /// atm", "directions to the hospital"). A closed list: "find me a boyfriend", "how far is the moon", "how do I get
+    /// to the next level" are not places.
+    static let kinds = #"(?:coffee shop|coffee place|cafe|café|pharmacy|drugstore|atm|cash machine|gas station|petrol station|parking garage|parking lot|car park|restaurant|supermarket|grocery store|bank|hospital|urgent care|hotel|gym|bakery|post office|laundromat|library|train station|bus station|bus stop|subway station|charging station|ev charger|car wash|hardware store|vet|restroom|public toilet|mall|shopping center|shopping centre|airport|museum|zoo|police station)"#
+    static let kindPlace = #"((?:the\s+|a\s+|an\s+)?(?:nearest\s+|closest\s+)?"# + kinds + ")"
     static let place = #"([a-z0-9][a-z0-9' .&,-]{1,60})"#
 
     static let patterns: [String] = [
@@ -59,6 +64,11 @@ public enum HandsPlaces {
         #"^"# + what + #"\s+(?:near me|nearby|near here|around here)$"#,
         // 3: "how long to drive to the airport", "how long does it take to walk to Union Square", "how far is it to Boston".
         lead + #"(?:how long (?:will it take |does it take |would it take |is it )?(?:to )?(drive|get|walk) to|how far (?:is it )?to (?:drive to |walk to )?|how far is it to|how long is the (drive|walk) to|what's the (drive|walk) (?:time )?to|tell me how long (?:it takes )?to (drive|walk|get) to)\s+"# + place + #"(?:\s+(?:from here|by car|on foot|walking|driving))?$"#,
+        // 4 (real tasks round 5): a route to a kind of place: "how do I get to the train station", "directions to the
+        // hospital", "how long to the airport", "how far is the mall". Group 1: the place.
+        lead + #"(?:how do i get to|how can i get to|(?:give me |get me |gimme |i need )?directions to|navigate to|take me to|how long (?:is it |does it take )?to|how far (?:away )?is)\s+"# + kindPlace + #"(?:\s+(?:from here|please))?$"#,
+        // 5: a kind of place with no "near me": "find me a coffee shop", "nearest atm please". Group 1: the kind.
+        lead + #"(?:(?:find(?: me)?|look for|search for|show me|i need|i'm looking for|im looking for)\s+(?:an?\s+|some\s+|the\s+)?(?:good\s+|nearby\s+|open\s+)?|(?:the\s+)?(?:nearest|closest)\s+)"# + "(" + kinds + ")" + #"(?:\s+please)?$"#,
     ]
     static let compiled = patterns.map(HandsPattern.init)
     static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) }
@@ -99,6 +109,9 @@ public enum HandsPlaces {
             if i == 2, let first = thing.split(separator: " ").first, bareNot.contains(String(first)) { return nil }
             return .ask(PlaceAsk(kind: .near, what: thing))
         }
+        // Real tasks round 5: a kind of place from the closed list, named with no "near me", or a route to one.
+        if let m = compiled[5].search(s), let kind = m.group(1) { return .ask(PlaceAsk(kind: .near, what: kind)) }
+        if let m = compiled[4].search(s), let target = m.group(1) { return .ask(PlaceAsk(kind: .route, what: target)) }
         if let m = compiled[3].search(s) {
             let verb = (1...4).compactMap { m.group($0) }.first ?? "drive"
             guard var target = m.group(5)?.trimmingCharacters(in: CharacterSet(charactersIn: " ,.")) else { return nil }

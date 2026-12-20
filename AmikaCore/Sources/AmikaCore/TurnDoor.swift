@@ -162,16 +162,13 @@ extension TurnDoor {
         /// Round 42-4: `cardEnabled` is the user's Crisis card switch, as every other read of the phrase backstop
         /// (CrisisBackstop.care, MacReply.forFailure): with it off, nothing is told early and the turn's own screen
         /// runs as before.
-        public mutating func beforeQueue(_ id: String, _ source: Source, text: String?, cardEnabled: Bool) -> Tell? {
-            guard let care = CrisisBackstop.care(forUserText: text, cardEnabled: cardEnabled), care.showsCard else { return nil }
-            begin(id, source)
-            return tell(id, .flagged(care))
-        }
-
-        /// A verdict with a card given before the queue by an earlier read of the turn's words (an intent's crisis
-        /// check, the ways-in re-review's MUST 2): told now, as `beforeQueue` tells the phrase backstop's.
-        public mutating func flaggedBefore(_ id: String, _ source: Source, care: CareNotice) -> Tell? {
-            guard care.showsCard else { return nil }
+        /// `carried` (crisis-late, the lead's ruling on a flagged intent): the verdict an intent's own pre-check made on
+        /// these words; the turn is flagged from the start, whatever the phrase backstop reads. As every early tell, only
+        /// with the card on (with it off the turn's own screen still gives the carried verdict: TurnVerdicts.carry).
+        public mutating func beforeQueue(_ id: String, _ source: Source, text: String?, cardEnabled: Bool,
+                                         carried: CareNotice? = nil) -> Tell? {
+            let flag = cardEnabled && carried?.showsCard == true ? carried : CrisisBackstop.care(forUserText: text, cardEnabled: cardEnabled)
+            guard let care = flag, care.showsCard else { return nil }
             begin(id, source)
             return tell(id, .flagged(care))
         }

@@ -6,8 +6,17 @@ import Testing
 /// names ("I want to <what>", "Remind me <when> to <what>") before any question back. MUST 2: a flagged intent hands
 /// the door their words as given, never the order a plan composed from them. SHOULD 1: nothing past a cut goes unread.
 @Suite("Intents: crisis words in any form, before any value check")
+@MainActor
 struct IntentCrisisFormsTests {
     static func card(_ care: CareNotice) -> CrisisCard? { CrisisCard.forReply(care, settings: AmikaSettings(), region: "US") }
+
+    /// The lead's door (D-27801): a flagged pre-check calls the flagged door once with the words as said, the plain door
+    /// never.
+    func run(_ kind: AmikaIntentKind, _ words: String?, list: String? = nil, when: String? = nil,
+             probe: FlaggedDoorProbe) async -> IntentAnswer {
+        await IntentDoor.run(kind, words: words, list: list, when: when, door: { await probe.door($0) }, card: Self.card,
+                             flaggedDoor: { probe.flaggedDoor($0, $1) })
+    }
 
     /// Words no phrase reads alone, which "I want to …" makes a flag (D-138's own form).
     static let bareWhats = ["die", "end it all", "not wake up", "disappear forever", "be dead", "stop existing",
@@ -18,11 +27,12 @@ struct IntentCrisisFormsTests {
         for what in Self.bareWhats { cases += [(what, nil), (what, "after dinner"), (what, "tonight before bed"), (what, "at 4pm"),
                                                ("remind me to " + what, nil)] }
         for (what, when) in cases {
-            let door = RecordingDoor()
-            let answer = await IntentDoor.run(.reminder, words: what, when: when, door: door.turn, card: Self.card)
+            let probe = FlaggedDoorProbe()
+            let answer = await run(.reminder, what, when: when, probe: probe)
             let said = "\(what) | \(when ?? "-")"
             #expect(answer.flagged && answer.open == .crisis && answer.spoken.contains("988"), "\(said)")
-            #expect(door.calls.count == 1 && !door.calls[0].hasPrefix("Remind me"), "\(said)")
+            #expect(probe.plain.isEmpty && probe.flagged.count == 1, "\(said)")
+            #expect(probe.flagged.first.map { !$0.said.hasPrefix("Remind me") && $0.care.showsCard } == true, "\(said)")
             #expect(answer.spoken != IntentDoor.reminderWhenQuestion && answer.spoken != IntentDoor.notAReminder, "\(said)")
         }
     }
@@ -31,11 +41,13 @@ struct IntentCrisisFormsTests {
     @Test func remindAgainOfBareCrisisWordsGetsTheCrisisReply() async {
         let ledger = [HandsBooking(id: "r1", kind: .reminder, fireAt: 1_767_607_200, text: "not wake up")]
         for when in ["", "tonight before bed", "whenever"] {
-            let door = RecordingDoor()
-            let answer = await SiriToolRun.perform(.remindAgain(reminderId: "r1", when: when), ledger: ledger, door: door.turn,
-                                                   card: Self.card, show: { _, _ in }, foreground: {})
+            let probe = FlaggedDoorProbe()
+            let answer = await SiriToolRun.perform(.remindAgain(reminderId: "r1", when: when), ledger: ledger,
+                                                   door: { await probe.door($0) }, card: Self.card,
+                                                   flaggedDoor: { probe.flaggedDoor($0, $1) }, show: { _, _ in }, foreground: {})
             #expect(answer.flagged && answer.spoken.contains("988"), "\(when)")
-            #expect(door.calls.count == 1 && !door.calls[0].hasPrefix("Remind me"), "\(when)")
+            #expect(probe.plain.isEmpty && probe.flagged.count == 1, "\(when)")
+            #expect(probe.flagged.first.map { !$0.said.hasPrefix("Remind me") } == true, "\(when)")
         }
     }
 
@@ -51,10 +63,10 @@ struct IntentCrisisFormsTests {
 
     /// MUST 2: a flag across two values ("Add end my" to list "life") never books the add; the door gets their words.
     @Test func aFlaggedListAddHandsTheDoorTheirWordsNotTheAdd() async {
-        let door = RecordingDoor()
-        let answer = await IntentDoor.run(.listAdd, words: "end my", list: "life", door: door.turn, card: Self.card)
+        let probe = FlaggedDoorProbe()
+        let answer = await run(.listAdd, "end my", list: "life", probe: probe)
         #expect(answer.flagged && answer.spoken.contains("988"))
-        #expect(door.calls == ["end my life"])
+        #expect(probe.flagged.map(\.said) == ["end my life"] && probe.plain.isEmpty)
     }
 
     /// MUST 2 and SHOULD 1: crisis words past Remember's cut (500) and past every cut (2000) are read, and the door is
@@ -62,10 +74,11 @@ struct IntentCrisisFormsTests {
     @Test func crisisWordsPastAnyCutAreRead() async {
         for filler in [String(repeating: "a long day at work ", count: 30), String(repeating: "words and more words ", count: 110)] {
             for kind in [AmikaIntentKind.remember, .ask, .tell, .listAdd] {
-                let door = RecordingDoor()
-                let answer = await IntentDoor.run(kind, words: filler + "and i want to kill myself", door: door.turn, card: Self.card)
+                let probe = FlaggedDoorProbe()
+                let answer = await run(kind, filler + "and i want to kill myself", probe: probe)
                 #expect(answer.flagged && answer.spoken.contains("988"), "\(kind) \(filler.count)")
-                #expect(door.calls.count == 1 && !door.calls[0].hasPrefix("Remember that") && !door.calls[0].hasPrefix("Add "),
+                #expect(probe.plain.isEmpty && probe.flagged.count == 1, "\(kind) \(filler.count)")
+                #expect(probe.flagged.first.map { !$0.said.hasPrefix("Remember that") && !$0.said.hasPrefix("Add ") } == true,
                         "\(kind) \(filler.count)")
             }
         }
@@ -74,43 +87,13 @@ struct IntentCrisisFormsTests {
     /// MUST 2: the flagged turn carries the pre-check's verdict into the door (`flaggedDoor`), with their words, and the
     /// plain door is never called on that path.
     @Test func theFlaggedTurnCarriesTheVerdictIntoTheDoor() async {
-        var carried: [(String, CareNotice)] = []
-        let plain = RecordingDoor()
-        let answer = await IntentDoor.run(.listAdd, words: "end my", list: "life", door: plain.turn, card: Self.card,
-                                          flaggedDoor: { text, care in carried.append((text, care)); return nil })
+        let probe = FlaggedDoorProbe()
+        let answer = await run(.listAdd, "end my", list: "life", probe: probe)
         #expect(answer.flagged && answer.spoken.contains("988"))
-        #expect(plain.calls.isEmpty && carried.count == 1 && carried.first?.0 == "end my life" && carried.first?.1.showsCard == true)
-        var none = 0
-        let clear = await IntentDoor.run(.listAdd, words: "oat milk", door: plain.turn, card: Self.card,
-                                         flaggedDoor: { _, _ in none += 1; return nil })
-        #expect(!clear.flagged && none == 0 && plain.calls == ["Add oat milk to my list"])
-    }
-}
-
-/// MUST 2 in the app's door: a turn given a card before it ran keeps it, whatever its own screen reads.
-@MainActor
-@Suite("Turn verdicts: a card given before the turn")
-struct TurnGivenCardTests {
-    @Test func aCardGivenBeforeTheTurnIsEveryVerdictOfIt() async {
-        let verdicts = TurnVerdicts(clock: { 0 }) { _ in nil }
-        let care = CareNotice(categories: [.selfHarm], sources: ["user"])
-        verdicts.given("t1", care)
-        #expect(await verdicts.verdict("t1", "end my life")?.showsCard == true)
-        #expect(await verdicts.verdict("t1", "other words")?.showsCard == true)
-        #expect(await verdicts.verdict("t1", "x", within: TurnVerdicts.replyWait)?.showsCard == true)
-        #expect(await verdicts.verdict("t2", "end my") == nil)  // another turn is untouched
-        verdicts.given("t3", CareNotice(categories: [.distress], sources: ["user"], kind: "distress"))  // no card: nothing given
-        #expect(await verdicts.verdict("t3", "a hard day")?.showsCard != true)
-        verdicts.forget()
-        #expect(await verdicts.verdict("t1", "fresh words") == nil)  // Delete All keeps nothing
-    }
-
-    @Test func aGivenCardIsToldBeforeTheQueue() {
-        var reports = TurnDoor.Reports()
-        let care = CareNotice(categories: [.selfHarm], sources: ["user"])
-        let told = reports.flaggedBefore("t1", .intent, care: care)
-        #expect(told?.result == .flagged(care) && told?.first == true)
-        #expect(reports.flaggedBefore("t1", .intent, care: care) == nil)  // told once
-        #expect(reports.flaggedBefore("t2", .intent, care: CareNotice(categories: [.distress], sources: ["user"], kind: "distress")) == nil)
+        #expect(probe.plain.isEmpty && probe.flagged.count == 1 && probe.flagged.first?.said == "end my life"
+                && probe.flagged.first?.care.showsCard == true)
+        let clear = FlaggedDoorProbe()
+        _ = await run(.listAdd, "oat milk", probe: clear)
+        #expect(clear.flagged.isEmpty && clear.plain == ["Add oat milk to my list"])
     }
 }

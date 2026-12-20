@@ -257,3 +257,10 @@ Rejected: not stated.
 Compile 50600814830 on claude/v15-ways-in at cef81a7: apple and core-mac both completed success; all 10 AmikaPhoneUITests SiriToolsUITests passed, including testAFlaggedReminderGetsTheCrisisReply.
 
 <!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3676 tool"],"by":["claude-code"]} -->
+
+## D-2447 Ways-in merge keeps the lead's flagged-intent mechanism, not its own duplicate
+Decision: when merging lead `7cbec9104` (crisis-late) into `claude/v15-ways-in`, the worker keeps the lead's flagged-intent mechanism (TurnVerdicts.carry (unverified), the `carried:` parameter on `PhoneModel.turn`, the lead's `flaggedDoor` closure in `PhoneIntentDoor`) and drops its own duplicate version. Its review-53 MUST fixes and crisis-first reading sit on top of it.
+Why: the lead's message: "Keep your own fixes for review-53's MUSTs on top of that." and "Every Siri and Shortcuts intent still goes through `PhoneIntentDoor.run` with both `screen` and `flaggedDoor`."
+Rejected: the worker's own duplicate carry mechanism (replaced with the lead's `TurnVerdicts.swift`).
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3839 tool","93275b4f:L3900 agent","93275b4f:L3916 agent"],"by":["claude-code"]} -->

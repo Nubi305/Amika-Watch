@@ -463,15 +463,51 @@ public struct ReplyReceiver: Sendable, Equatable {
         /// The reply's care came, or grew stronger, with this step (a part after her text was already complete may
         /// bring it, even one seen before): show the card now if her text is already shown.
         public var careArrived: CareNotice?
+        /// crisis-late (D-67001): a late crisis flag for this turn or a recent one: show `line` in place of what she
+        /// said for `turnId` (`current`: the turn on screen) and the card on whatever screen is up.
+        public var late: Late?
+
+        public struct Late: Sendable, Equatable {
+            public var turnId: String
+            public var line: String
+            public var care: CareNotice?
+            public var current: Bool
+        }
 
         public init() {}
     }
 
-    /// A new turn begins on the Watch: the last turn's parts are forgotten.
+    /// A new turn begins on the Watch: the last turn's parts are forgotten (its id is kept among the recent ones).
     public mutating func begin(_ id: String, at now: TimeInterval = 0) {
+        let recent = Array((recentTurns + (turnId.isEmpty ? [] : [turnId])).suffix(Self.recentKept))
         self = ReplyReceiver()
         turnId = id
         startedAt = now
+        recentTurns = recent
+    }
+
+    /// crisis-late: the turns before this one whose late crisis flag still reaches the Watch (Step.late).
+    public private(set) var recentTurns: [String] = []
+    public static let recentKept = 8
+
+    /// crisis-late (D-67001): a late flag's message, taken whatever state the turn is in (its text final, settled,
+    /// or another turn begun), for this turn or a recent one. Never a part: nothing is asked for or confirmed.
+    private mutating func receiveLate(_ chunk: TalkReplyChunk) -> Step {
+        var step = Step()
+        let current = !turnId.isEmpty && chunk.id == turnId
+        guard current || recentTurns.contains(chunk.id) else {
+            step.otherTurn = true
+            return step
+        }
+        if current {
+            step.careArrived = note(chunk)
+            shownText = chunk.textChunk
+            textDone = true
+        } else {
+            step.otherTurn = true  // not a part of the turn on screen; only its line and card are taken
+        }
+        step.late = Step.Late(turnId: chunk.id, line: chunk.textChunk, care: chunk.care, current: current)
+        return step
     }
 
     // MARK: - across a Watch relaunch: the turn's id and numbers, never words
@@ -503,6 +539,7 @@ public struct ReplyReceiver: Sendable, Equatable {
     // MARK: - parts
 
     public mutating func receive(_ chunk: TalkReplyChunk, at now: TimeInterval) -> Step {
+        if chunk.lateFlag { return receiveLate(chunk) }
         var step = Step()
         guard chunk.id == turnId, !turnId.isEmpty else {
             step.otherTurn = true

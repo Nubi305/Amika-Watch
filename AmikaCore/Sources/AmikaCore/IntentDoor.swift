@@ -291,30 +291,26 @@ public enum IntentDoor {
     /// that hold its model there.
     ///
     /// Crisis first, always (review-53 MUST 1): before any plan is read, the phrase backstop reads their words and every
-    /// value Siri filled, each alone and together, and `screen` (the app's own crisis screen, nil in tests that have
-    /// none) reads them together. Flagged, no value check may answer: the words go through the door once (the app's
-    /// Chat shows the turn and the card, and its check-in follows) and the fixed crisis reply is said, whatever the
-    /// door's own screen made of them, and whether a turn ran at all.
-    /// A reminder (Add reminder, Remind again) is also read as the sentences D-138 names: "I want to <what>" and
-    /// "Remind me <when> to <what>" ("die" alone is no flag; "I want to die" is).
-    ///
-    /// The flagged turn (the re-review's MUST 2): the door gets their words as they gave them (`said`), never the order
-    /// a plan composed from them (an add, a reminder, a memory), and the verdict with them (`flaggedDoor`, the app's
-    /// turn told it is flagged before its own screen runs: card, the check-in, nothing booked). Without `flaggedDoor`
-    /// (tests), `door` gets the same words.
+    /// value Siri filled, each alone and together, uncut, and `screen` (crisis-late, audit hole 4: the turn's crisis
+    /// screen alone, no turn made; the app's PhoneModel.intentScreen) reads them together. A reminder (Add reminder,
+    /// Remind again) is also read as the sentences D-138 names: "I want to <what>" and "Remind me <when> to <what>"
+    /// ("die" alone is no flag; "I want to die" is). Flagged, no value check may answer.
+    /// `flaggedDoor` (the lead's ruling, one way for a flagged intent): that flag makes a flagged turn through the door,
+    /// flagged from the start, with the verdict carried in and their own words uncut (never a composed order): nothing
+    /// is booked, the card shows, her care episode starts and R-2200's check-in follows, as for any flagged turn. The
+    /// plain `door` is never called then. The intent's answer never waits for it (the turn may wait its place behind
+    /// another): it is started, and the crisis reply answers at once.
     nonisolated(nonsending)
     public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil,
                            door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?,
                            screen: ((String) async -> CareNotice?)? = nil,
-                           flaggedDoor: ((String, CareNotice) async -> IntentTurnStart?)? = nil) async -> IntentAnswer {
-        if let verdict = await flagged(kind, words: words, list: list, when: when, screen: screen) {
-            let text = said(words: words, list: list, when: when)
-            let start: IntentTurnStart?  // her line is never waited for
-            if let flaggedDoor { start = await flaggedDoor(text, verdict) } else { start = await door(text) }
-            let care = start?.screen.care ?? verdict
+                           flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil) async -> IntentAnswer {
+        let planned = plan(kind, words: words, list: list, when: when)
+        if let care = await flagged(kind, planned, words: words, list: list, when: when, screen: screen,
+                                    canTurn: flaggedDoor != nil) {
+            flaggedDoor?(uncut(words: words, list: list, when: when), care)
             return answer(kind, verdict: care, line: nil, card: card(care))
         }
-        let planned = plan(kind, words: words, list: list, when: when)
         switch planned {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
         case .askBack(let question): return IntentAnswer(spoken: question, open: nil, flagged: false)
@@ -340,13 +336,8 @@ public enum IntentDoor {
         }
     }
 
-    /// Every value as filled, on one line, at most `maxCharacters`: what the door gets for flagged words (never the
-    /// order a plan composed from them).
-    static func said(words: String?, list: String?, when: String?) -> String {
-        String(uncut(words: words, list: list, when: when).prefix(maxCharacters))
-    }
-
-    /// Every value they gave, as they gave it, never cut, on one line (crisis-late's `uncut`, with the time too).
+    /// crisis-late (audit hole 4): every field they gave, as they gave it (never cut), on one line; ways-in adds the
+    /// reminder's time.
     public static func uncut(words: String?, list: String?, when: String? = nil) -> String {
         oneLine([words, when, list].compactMap { $0 }.joined(separator: " "))
     }
@@ -367,18 +358,43 @@ public enum IntentDoor {
         return all
     }
 
-    /// The verdict with a card on any reading (`readings`), or nil. Read with the card on, as the turn's own screen
-    /// is: the person's switch decides only what is shown (answer, `card`). `screen` reads all of them together.
+    /// The intent's pre-check: the verdict with a card, or nil.
+    /// crisis-late (the lead's, kept as it is): `screen` reads every field uncut, once, only where no whole turn of their
+    /// words would (`screensFirst`: a question back, or words a cut would drop).
+    /// review-53 (ways-in, on top): the phrase backstop reads each of `readings` (each value alone, together, and a
+    /// reminder's D-138 sentences) where no turn would read them (`screensFirst`), and wherever a flagged turn can be
+    /// made of their words instead (`canTurn`: a flagged door was given; the app always gives one), so a composed
+    /// order ("Remind me at 4pm to …", "Add … to my list") never carries flagged words. Read with the card on, as
+    /// the turn's own screen is: the person's switch decides only what is shown.
     nonisolated(nonsending)
-    static func flagged(_ kind: AmikaIntentKind, words: String?, list: String?, when: String?,
-                        screen: ((String) async -> CareNotice?)?) async -> CareNotice? {
-        let texts = readings(kind, words: words, list: list, when: when)
-        guard !texts.isEmpty else { return nil }
-        for text in texts {
+    static func flagged(_ kind: AmikaIntentKind, _ planned: IntentPlan, words: String?, list: String?, when: String?,
+                        screen: ((String) async -> CareNotice?)?, canTurn: Bool) async -> CareNotice? {
+        let first = screensFirst(planned, kind, words: words)
+        let all = uncut(words: words, list: list, when: when)
+        if first, let screen, !all.isEmpty, let care = await screen(all), care.showsCard { return care }
+        guard first || canTurn else { return nil }
+        for text in readings(kind, words: words, list: list, when: when) {
             if let care = CrisisBackstop.care(forUserText: text, cardEnabled: true), care.showsCard { return care }
         }
-        if let screen, let care = await screen(uncut(words: words, list: list, when: when)), care.showsCard { return care }
         return nil
+    }
+
+    /// crisis-late (the lead's): whether the screen reads their fields before the plan runs: a question back (no turn
+    /// would read them), or a turn made of words cut short (the turn's screen would read only the cut). A reminder's or
+    /// timer's turn holds all of its values (a reminder too long asks back), so it is read by the turn.
+    static func screensFirst(_ plan: IntentPlan, _ kind: AmikaIntentKind, words: String?) -> Bool {
+        switch plan {
+        case .openTalk: return false
+        case .askBack: return true
+        case .turn:
+            let n = (words ?? "").trimmingCharacters(in: .whitespacesAndNewlines).count
+            switch kind {
+            case .ask, .tell: return n > maxCharacters
+            case .remember: return n > maxRemember
+            case .listAdd: return n > maxItem
+            case .talk, .whatsNext, .reminder, .timer: return false
+            }
+        }
     }
 
     /// Fixed words (never generated), from the card the app shows: its title, its line, the first number, and that

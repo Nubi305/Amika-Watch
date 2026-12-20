@@ -22,8 +22,10 @@ enum PhoneIntentDoor {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
         return await IntentDoor.run(kind, words: words, list: list, when: when, door: { await model.intentTurn($0) },
                                     card: { CrisisCard.forReply($0, settings: model.settings) },
-                                    screen: { await model.intentScreen($0) },
-                                    flaggedDoor: { await model.intentTurn($0, known: $1) })
+                                    screen: { await model.intentScreen($0) },  // crisis-late: uncut, before any ask back
+                                    flaggedDoor: { said, care in  // the lead: a flagged turn from the start, not waited for
+                                        Task { _ = await model.intentTurn(said, carried: care) }
+                                    })
     }
 
     /// An App Intent's whole perform() (ways-in take 4: AmikaCore SiriToolRun, tested there with no app): its values
@@ -40,7 +42,9 @@ enum PhoneIntentDoor {
         return await SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items, door: { await model.intentTurn($0) },
                                          card: { CrisisCard.forReply($0, settings: model.settings) },
                                          screen: { await model.intentScreen($0) },
-                                         flaggedDoor: { await model.intentTurn($0, known: $1) }, show: show, foreground: { try await front(foreground) })
+                                         flaggedDoor: { said, care in  // the lead: a flagged turn from the start, not waited for
+                                             Task { _ = await model.intentTurn(said, carried: care) }
+                                         }, show: show, foreground: { try await front(foreground) })
     }
 
     /// The system's continueInForeground, logged when it does not bring the app.
@@ -107,32 +111,22 @@ extension PhoneModel {
     /// intent on a real iPhone.
     static let intentTurnWait: Duration = .seconds(25)
 
-    /// The turn's own crisis screen on an intent's words before any of its values is checked (review-53 MUST 1:
-    /// IntentDoor.run reads the phrase backstop first, then this), bounded as a reply waits (TurnVerdicts.replyWait):
-    /// a screen still running then adds nothing, and the backstop's verdict stands.
-    func intentScreen(_ text: String) async -> CareNotice? {
-        struct Found: Sendable { let care: CareNotice? }
-        let id = "intent-screen-" + UUID().uuidString
-        let found = await Deadline.value(within: TurnVerdicts.replyWait) { [weak self] in
-            Found(care: await self?.turnVerdict(id, text))
-        }
-        return found?.care
-    }
-
     /// Needs the turn door (TurnDoor.swift and PhoneModel.turn, phone-turn's), which the lead brings onto its branch.
     /// One turn through the iPhone's one door (`turn(text:pcm:source:onScreened:)`: the steps the Talk button and Send
     /// take), source `.intent`. The turn's crisis screen comes back as soon as it has run, before her mind answers; her
     /// line (this turn's own, by ChatLine.turnId) and its kind come after. IntentDoor waits for her line only on `clear`.
     /// nil when the door took no turn (it returned nil before any screen, as for a caller past its time): the intent
     /// says so once and never retries. The intent's cancellation reaches the turn's task.
-    /// `known` (the re-review's MUST 2): the intent's own crisis check flagged their words before the turn: the turn is
-    /// told flagged at once and every verdict of it carries that card (TurnVerdicts.given), so nothing is booked.
-    func intentTurn(_ text: String, known: CareNotice? = nil) async -> IntentTurnStart? {
+    /// `carried` (crisis-late, the lead's ruling): the intent's own pre-check flagged these words: the turn is flagged
+    /// from the start with that verdict (TurnDoor.Reports.beforeQueue, TurnVerdicts.carry).
+    func intentTurn(_ text: String, carried: CareNotice? = nil) async -> IntentTurnStart? {
         guard let words = ChatQueue.clean(text) else { return nil }
         let box = IntentTurnBox()
         let task = Task { @MainActor [weak self] in
-            let done = await self?.turn(text: words, pcm: nil, source: .intent, known: known, onScreened: { box.screened($0) },
-                                        onLate: { box.late($0) })
+            // onLate (review-53): the screen's own late verdict, as the trailing closure.
+            let done = await self?.turn(text: words, pcm: nil, source: .intent, carried: carried, onScreened: { box.screened($0) }) {
+                box.late($0)
+            }
             box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
                                                    kept: $0.kind == .kept) })
         }

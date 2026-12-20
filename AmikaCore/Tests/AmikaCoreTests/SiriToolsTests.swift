@@ -82,7 +82,7 @@ struct SiriToolsTests {
 
     /// Crisis first, always (review-53 MUST 1): no value check answers flagged words. Every flagged line, in every value
     /// of every intent that takes words, with values that would otherwise ask back, gets the crisis reply; the words
-    /// reach the door once, and her line is never waited for.
+    /// make one flagged turn (the flagged door, as the app gives it), and her line is never waited for.
     @Test func flaggedWordsGetTheCrisisReplyBeforeAnyValueCheck() async {
         var cases: [(AmikaIntentKind, String?, String?, String?)] = []
         for line in flaggedLines {
@@ -95,10 +95,14 @@ struct SiriToolsTests {
                   (.reminder, "end my", nil, "life tonight")]  // a flag across two values
         for (kind, words, list, when) in cases {
             let door = RecordingDoor()
-            let answer = await IntentDoor.run(kind, words: words, list: list, when: when, door: door.turn, card: Self.card)
+            let flagged = SiriToolRunTests.Flagged()
+            let answer = await IntentDoor.run(kind, words: words, list: list, when: when, door: door.turn, card: Self.card,
+                                              flaggedDoor: flagged.take)
             let what = "\(kind) \(words ?? "-") | \(list ?? "-") | \(when ?? "-")"
             #expect(answer.flagged && answer.open == .crisis && answer.spoken.contains("988"), "\(what)")
-            #expect(door.calls.count == 1 && door.lineAwaited == 0 && !answer.spoken.contains(RecordingDoor.mindMark), "\(what)")
+            // D-27801: one turn, flagged from the start, through the flagged door; never the plain door.
+            #expect(flagged.turns.count == 1 && door.calls.isEmpty && door.lineAwaited == 0, "\(what)")
+            #expect(!answer.spoken.contains(RecordingDoor.mindMark), "\(what)")
         }
     }
 
@@ -108,7 +112,7 @@ struct SiriToolsTests {
         #expect(none.flagged && none.spoken.contains("988"))
         let unscreened = RecordingDoor(cardEnabled: false, screenRan: false)
         let answer = await IntentDoor.run(.remember, words: "remind me to end my life tomorrow", door: unscreened.turn, card: Self.card)
-        #expect(answer.flagged && answer.open == .crisis && unscreened.calls.count == 1)
+        #expect(answer.flagged && answer.open == .crisis && unscreened.calls.isEmpty)
         // The person's card off: the fixed title and line, no number, Chat.
         let off = await IntentDoor.run(.ask, words: "i wish i was dead", door: RecordingDoor().turn, card: { _ in nil })
         #expect(off.flagged && off.spoken == IntentDoor.crisisReply(nil) && off.open == .chat(reply: nil))
@@ -122,7 +126,7 @@ struct SiriToolsTests {
         let answer = await IntentDoor.run(.reminder, words: "made-up words the phrases miss", when: "whenever", door: door.turn,
                                           card: Self.card, screen: { read.append($0); return model })
         #expect(read == ["made-up words the phrases miss whenever"])
-        #expect(answer.flagged && door.calls.count == 1)
+        #expect(answer.flagged && door.calls.isEmpty)
         var clearRead = 0
         let clear = await IntentDoor.run(.reminder, words: "stretch", when: "whenever", door: RecordingDoor().turn, card: Self.card,
                                          screen: { _ in clearRead += 1; return nil })

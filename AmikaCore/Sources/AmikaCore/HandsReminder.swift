@@ -108,6 +108,8 @@ public struct HandsClock: Sendable, Equatable {
 public enum HandsReminder {
     public static let cannotSet = "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am."
     public static let defaultText = "your reminder"
+    /// Real tasks step 2: "remind me to water the plants" with no time.
+    public static let askWhen = "When should I remind you? Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am."
     /// This week: "next Friday at 7" said on a Friday is 7 days and some hours ahead. Further out is not what she promises.
     public static let maxAhead: TimeInterval = 8 * 24 * 3600
     static let days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -162,7 +164,7 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil && askBackPatternsCompile }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil && orderAfterJoin.regex != nil && remindWord.regex != nil && askBackPatternsCompile }
 
     /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
     /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND
@@ -172,7 +174,7 @@ public enum HandsReminder {
     /// tonight, it was so bad" (a time is the object, not the when), "remind me that it gets better" are talk. Judged
     /// with the Bridge on one set (Fixtures/hands_talk_sets.json).
     public static func asks(_ text: String) -> Bool {
-        let flat = MemoryRules.straight(text)
+        let flat = SpokenForms.canon(MemoryRules.straight(text))
         if Hands.takenBack.search(flat.lowercased()) != nil { return false }  // round 30b (33-4), as the Bridge's asks_for_reminder
         let parts = Hands.clauses(flat)
         for (i, clause) in parts.enumerated() {
@@ -219,7 +221,8 @@ public enum HandsReminder {
             // to call"; not "for one thing", "at one with", "by two votes"
             #"\b(at|for|by)\s+"# + hourWord + #")\b"# + timeEnds,
             // "a quarter past six", "half past 5", "a quarter to seven"
-            #"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+"# + hourWord + #"|\d{1,2})\b"# + timeEnds,
+            // review-48: "ten to seven", "twenty past six", "5 to 9" too (6:50, 6:20, 8:55)
+            #"\b(at|for|by)\s+(?:a\s+)?(quarter|half|five|ten|twenty|twenty[- ]five|5|10|20|25)\s+(past|after|to)\s+"# + hourWord + #"|\d{1,2})\b"# + timeEnds,
             // "six thirty", "7 fifteen", "nine oh five"
             // Round 30 (29-a): two numbers, "3 45", "6 05", read as 3:45 and 6:05.
             // Round 30b (33-1, 33-2): "3 oh 5" (a digit after oh), and am/pm joined to the minutes: "7 30pm".
@@ -241,13 +244,43 @@ public enum HandsReminder {
     /// "at six thirty" -> "at 6:30", "for a quarter to seven" -> "for 6:45", "by half past five" -> "by 5:30". Only for
     /// words already read as an alarm or reminder order, or the answer to the slot (round 4): elsewhere "for one thing"
     /// stays words.
+    static let pastMinutes: [String: Int] = ["quarter": 15, "half": 30, "five": 5, "ten": 10, "twenty": 20, "twenty-five": 25,
+                                             "5": 5, "10": 10, "20": 20, "25": 25]
+    /// Review-48: "20 minutes from now" is "in 20 minutes" (bridge/reminders.py _FROM_NOW).
+    static let fromNow = HandsPattern(#"\b(?:for\s+)?((?:\d{1,3}|an?|half an|"# + numberWord + #")\s*(?:minutes?|mins?|hours?|hrs?))\s+from\s+now\b"#)
+    /// Review-48: a bare clock time right after the order is its time: "set alarm 6:20 tmrw" (bridge _BARE_CLOCK).
+    static let bareClock = HandsPattern(#"\b(alarms?|remind me|wake me(?: up)?)\s+(\d{1,2}:[0-5]\d)\b"#)
+    /// Review-48 re-check: a zero-padded hour is the morning ("06:30", "0630" -> "6:30am"); a clock with am/pm and no
+    /// colon reads as one ("630am" -> "6:30am"). The bridge's _ZERO_HOUR / _COMPACT_CLOCK.
+    static let zeroHour = HandsPattern(#"\b0([1-9])[:.]?([0-5]\d)\b(?!\s*(?:a\.?m|p\.?m))"#)
+    static let compactClock = HandsPattern(#"\b(1[0-2]|[1-9])([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)"#)
+    /// "in 1 hour 30 minutes", "in 2 and a half hours", "in 1h30": one span, in minutes (only the hour was read).
+    static let shortHours = HandsPattern(#"\b(\d{1,2})\s*h(?:rs?)?\s*(\d{1,2})(?:\s*(?:m|mins?|minutes?))?\b"#)
+    static let hoursAndMinutes = HandsPattern(#"\bin\s+"# + num + #"\s*(?:hours?|hrs?)\s*,?\s+(?:and\s+)?"# + num
+                                              + #"\s*(?:minutes?|mins?)\b"#)
+    static let halfHours = HandsPattern(#"\bin\s+"# + num + #"\s+and\s+a\s+half\s+(?:hours?|hrs?)\b"#)
+
+    static func spanMinutes(_ hours: String?, _ minutes: String? = "0", half: Bool = false) -> String? {
+        guard let hours, let minutes, let h = number(hours), let m = number(minutes) else { return nil }
+        let total = h * 60 + m + (half ? 30 : 0)
+        return total == total.rounded() ? "in \(Int(total)) minutes" : nil
+    }
+
     static func clockWords(_ text: String) -> String {
         var out = text
+        out = rewrite(out, zeroHour) { m in "\(m.group(1)!):\(m.group(2)!)am" }
+        out = rewrite(out, compactClock) { m in "\(m.group(1)!):\(m.group(2)!)\(m.group(3)!)" }
+        out = rewrite(out, shortHours) { m in "\(m.group(1)!) hours \(m.group(2)!) minutes" }
+        out = rewrite(out, hoursAndMinutes) { m in Self.spanMinutes(m.group(1), m.group(2)) }
+        out = rewrite(out, halfHours) { m in Self.spanMinutes(m.group(1), half: true) }
+        out = rewrite(out, fromNow) { m in "in \(m.group(1)!)" }
+        out = rewrite(out, bareClock) { m in "\(m.group(1)!) at \(m.group(2)!)" }
         // "a quarter past / half past / a quarter to <hour>"
         out = rewrite(out, quarterHour) { m in
             guard let hour = Self.hour(m.group(4)) else { return nil }
             let to = (m.group(3) ?? "").lowercased() == "to"
-            let minutes = (m.group(2) ?? "").lowercased() == "half" ? 30 : 15
+            let said = (m.group(2) ?? "").lowercased().replacingOccurrences(of: " ", with: "-")
+            guard let minutes = Self.pastMinutes[said] else { return nil }
             let h = to ? (hour == 1 ? 12 : hour - 1) : hour
             return "\(m.group(1)!) \(h):\(String(format: "%02d", to ? 60 - minutes : minutes))"
         }
@@ -529,6 +562,7 @@ public enum HandsReminder {
     /// and is within the next 48 hours. `id` names the notification (a new UUID per request).
     public static func answer(_ text: String, clock: HandsClock, id: String = UUID().uuidString) -> HandsReminderAnswer? {
         guard asks(text) else { return nil }
+        let text = ownClause(SpokenForms.canon(text))  // "remnd me tmrw…" reads as "remind me tomorrow…", as the Bridge's answer
         let (moment, rest) = whenSlotted(clockWords(text), clock, dayRule: true)
         if moment == unclearMoment { return HandsReminderAnswer(text: morningOrEvening) }
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= maxAhead else {
@@ -547,6 +581,33 @@ public enum HandsReminder {
         }
         let line = what == defaultText ? "Okay. I'll remind you \(when)." : "Okay. I'll remind you \(when) \(joiner) \(you(what))."
         return HandsReminderAnswer(text: line, reminder: reminder)
+    }
+
+    /// Real tasks round 3: "add milk to the list and remind me at five to pick up the kids": the order is read from its
+    /// own clause when what comes before it holds no time and no other reminder (bridge/reminders.py own_clause), or when
+    /// its own clause carries its own time after an alarm or timer: "set an alarm for 6:10am and remind me at 9 tomorrow".
+    static let orderAfterJoin = HandsPattern(
+        #"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*remind me\b)"#)
+    static let remindWord = HandsPattern(#"\bremind"#)
+    static let clockOrder = HandsPattern(#"\b(?:alarms?|timers?|wake me)\b"#)
+
+    /// Review-48: "remind me at 5 to call mom and set an alarm at 6am": an alarm or timer order after the reminder is
+    /// its own order, so the reminder is read from the clause before it (bridge/reminders.py _CLOCK_AFTER_JOIN).
+    static let clockAfterJoin = HandsPattern(
+        #"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*(?:(?:set|start|make)\s+(?:an?\s+|my\s+|the\s+|another\s+)?(?:[\w:]+[\s-]+){0,2}?(?:alarms?|timers?)|wake me)\b)"#)
+
+    static func ownClause(_ said: String) -> String {
+        var text = said
+        if let after = clockAfterJoin.search(text) {
+            let head = (text as NSString).substring(to: after.range.location)
+            if remindWord.matches(head), hasTime(clockWords(head)) { text = head }
+        }
+        guard let m = orderAfterJoin.search(text) else { return text }
+        let ns = text as NSString
+        let head = ns.substring(to: m.range.location)
+        let tail = ns.substring(from: m.range.location + m.range.length)
+        guard !remindWord.matches(head), !hasTime(clockWords(head)) || (clockOrder.matches(head) && hasTime(clockWords(tail))) else { return text }
+        return tail
     }
 
     /// What they asked to be reminded of, whatever the time words say (also on the "I can't set that one" path).

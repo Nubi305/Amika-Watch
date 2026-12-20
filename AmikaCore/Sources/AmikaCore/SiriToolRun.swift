@@ -94,7 +94,7 @@ public enum SiriToolRun {
     public static func perform(_ tool: SiriTool, ledger: [HandsBooking] = [],
                                door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?,
                                screen: ((String) async -> CareNotice?)? = nil,
-                               flaggedDoor: ((String, CareNotice) async -> IntentTurnStart?)? = nil, show: (AmikaLink, CareNotice?) -> Void, foreground: () async throws -> Void) async -> IntentAnswer {
+                               flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil, show: (AmikaLink, CareNotice?) -> Void, foreground: () async throws -> Void) async -> IntentAnswer {
         let answer: IntentAnswer
         switch request(tool, ledger: ledger) {
         case .answered(let early): answer = early

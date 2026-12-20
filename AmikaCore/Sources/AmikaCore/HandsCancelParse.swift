@@ -218,9 +218,17 @@ enum HandsCancelParse {
             }
             if let part, !part.range.contains(h) { return false }
             if !names.isEmpty, !names.contains(where: { HandsCancelParse.nameWords($0) == HandsCancelParse.nameWords(b.name ?? "") }) { return false }
-            if let text, HandsCancelParse.nameWords(b.text) != HandsCancelParse.nameWords(text) { return false }
+            if let text, !HandsCancelParse.textFits(text, b.text) { return false }
             return true
         }
+    }
+
+    /// Real tasks step 2: what they said it is for picks a reminder when each of its words is one of the reminder's:
+    /// "the reminder for the car" is "move the car", "the one about Rosa" is "call Rosa". Every word, so "call mom"
+    /// never picks "call mom's doctor".
+    static func textFits(_ said: String, _ booked: String) -> Bool {
+        let want = nameWords(said), have = nameWords(booked)
+        return want == have || (!want.isEmpty && want.allSatisfy(have.contains))
     }
 
     /// A name's words for equality: "the Gym" and "gym" are one name; "gym class" is another.

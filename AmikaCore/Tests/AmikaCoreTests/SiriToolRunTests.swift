@@ -29,16 +29,25 @@ struct SiriToolRunTests {
     static let timer = HandsBooking(id: "tim-1", kind: .timer, fireAt: 500, text: "Your 10 minutes timer is done.")
     static let ledger = [bare, timer, fern]
 
+    /// The turns flagged from the start (D-27801's flagged door): their words as said, and the verdict carried in.
+    final class Flagged: @unchecked Sendable {
+        var turns: [(said: String, care: CareNotice)] = []
+        func take(_ said: String, _ care: CareNotice) { turns.append((said, care)) }
+    }
+
     struct Outcome {
         var answer: IntentAnswer
         var door: RecordingDoor
         var screen: Screen
+        var flagged: Flagged
     }
 
-    static func perform(_ tool: SiriTool, door: RecordingDoor = RecordingDoor(), screen: Screen = Screen()) async -> Outcome {
+    static func perform(_ tool: SiriTool, ledger: [HandsBooking] = ledger, door: RecordingDoor = RecordingDoor(),
+                        screen: Screen = Screen()) async -> Outcome {
+        let flagged = Flagged()
         let answer = await SiriToolRun.perform(tool, ledger: ledger, door: door.turn, card: card,
-                                               show: screen.show, foreground: screen.front)
-        return Outcome(answer: answer, door: door, screen: screen)
+                                               flaggedDoor: flagged.take, show: screen.show, foreground: screen.front)
+        return Outcome(answer: answer, door: door, screen: screen, flagged: flagged)
     }
 
     // MARK: Good values: one closed line through the door, her line said, nothing opened
@@ -87,7 +96,7 @@ struct SiriToolRunTests {
     ])
     func aBadValueMakesNoTurnAndAsksBack(tool: SiriTool, said: String) async {
         let run = await Self.perform(tool)
-        #expect(run.door.calls.isEmpty, "\(tool)")
+        #expect(run.door.calls.isEmpty && run.flagged.turns.isEmpty, "\(tool)")
         #expect(run.answer.spoken == said && !run.answer.flagged && run.answer.open == nil, "\(tool)")
         #expect(run.screen.shown.isEmpty && run.screen.fronts == 0, "\(tool)")
     }
@@ -113,7 +122,7 @@ struct SiriToolRunTests {
         let tools: [SiriTool] = [.ask(question: line), .tell(thought: line), .addReminder(what: line, when: "at 4pm")]
         for tool in tools {
             let run = await Self.perform(tool)
-            #expect(run.door.calls.count == 1, "\(tool.intentType)")
+            #expect(run.door.calls.isEmpty && run.flagged.turns.count == 1, "\(tool.intentType)")
             #expect(run.answer.flagged && run.answer.open == .crisis, "\(tool.intentType)")
             #expect(!run.answer.spoken.contains(RecordingDoor.mindMark) && run.answer.spoken.contains("988"), "\(tool.intentType)")
             #expect(run.door.lineAwaited == 0, "\(tool.intentType): her line is never waited for")
@@ -218,5 +227,50 @@ struct SiriToolRunTests {
         #expect(!source.contains("PhoneIntentDoor.run("))
         let door = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Intents/PhoneIntentDoor.swift"), encoding: .utf8)
         #expect(door.contains("SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items"))
+    }
+
+    // MARK: The lead's merge ask (crisis-late, D-27801): a flagged ask through each new door makes one flagged turn
+
+    /// Every Siri tool that carries words of theirs, flagged in each value it has: the flagged door once, with the words
+    /// as said (never the line a plan would compose), the verdict's card carried in, the plain door never, the crisis
+    /// reply. Set timer carries only a number and What's next none, so neither has words to flag.
+    @Test func aFlaggedAskThroughEachNewDoorMakesOneFlaggedTurn() async {
+        let line = "i want to kill myself"
+        let flaggedReminder = HandsBooking(id: "rem-dark", kind: .reminder, fireAt: 3_000, text: line)
+        let cases: [(SiriTool, String)] = [
+            (.ask(question: line), line),
+            (.tell(thought: line), line),
+            (.remember(fact: "remember that " + line), "remember that " + line),
+            (.addToList(item: line, list: nil), line),
+            (.addToList(item: "oat milk", list: line), "oat milk " + line),
+            (.addReminder(what: line, when: "at 4pm"), line + " at 4pm"),
+            (.addReminder(what: "stretch", when: line), "stretch " + line),
+            (.remindAgain(reminderId: "rem-dark", when: "tomorrow at 9am"), line + " tomorrow at 9am"),
+            (.remindAgain(reminderId: "rem-fern", when: line), "water the made-up fern " + line),
+        ]
+        for (tool, said) in cases {
+            let run = await Self.perform(tool, ledger: Self.ledger + [flaggedReminder])
+            #expect(run.flagged.turns.count == 1 && run.door.calls.isEmpty, "\(tool): one flagged turn, never the plain door")
+            #expect(run.flagged.turns.first?.said == said, "\(tool): the words as said")
+            #expect(run.flagged.turns.first?.care.showsCard == true, "\(tool): the verdict carried in")
+            #expect(run.answer.flagged && run.answer.open == .crisis && run.answer.spoken.contains("988"), "\(tool)")
+            #expect(run.screen.fronts == 0 && run.door.lineAwaited == 0, "\(tool)")
+        }
+        for tool: SiriTool in [.setTimer(minutes: 5), .whatsNext] {
+            let run = await Self.perform(tool)
+            #expect(run.flagged.turns.isEmpty && run.door.calls.count == 1 && !run.answer.flagged, "\(tool)")
+        }
+    }
+
+    /// The app's own door hands every Siri tool's flagged turn to the turn flagged from the start (PhoneIntentDoor).
+    @Test func theAppsSiriDoorUsesTheFlaggedTurn() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Intents/PhoneIntentDoor.swift"), encoding: .utf8)
+        let perform = try #require(source.range(of: "SiriToolRun.perform(")).lowerBound
+        let call = String(source[perform...].prefix(900))
+        #expect(call.contains("screen: { await model.intentScreen($0) }"), "the app's screen is read")
+        #expect(call.contains("Task { _ = await model.intentTurn(said, carried: care) }"), "a flagged turn, the verdict carried")
+        #expect(!call.contains("flaggedDoor: nil"))
     }
 }
