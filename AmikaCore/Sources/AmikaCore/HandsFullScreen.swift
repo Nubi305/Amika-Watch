@@ -22,15 +22,9 @@ public enum HandsFullScreen {
         Soul.normalise(heard) == Soul.normalise(said) ? nil : said
     }
 
-    /// Hole 10: whether the reply holds an act a late flag can't take back (a compose sheet, a cancel).
-    public static func irreversible(_ reply: HandsReply) -> Bool {
-        reply.actions.contains { action in
-            switch action {
-            case .compose, .cancel: return true
-            default: return false
-            }
-        }
-    }
+    /// Hole 10: whether the reply holds an act a late flag can't take back. The one list (the lead's ruling D-67002):
+    /// LateFlag.waitsForVerdict, which PhoneHands.waitsCleared waits on.
+    public static func irreversible(_ reply: HandsReply) -> Bool { LateFlag.waitsForVerdict(reply) }
 
     /// The turn's care before Hands.reply: the verdict made for the turn (`care`), and for an order the slot composed
     /// from an earlier turn, the full screen's verdict on that order (and on it said as their own wish, as HandsVet
@@ -46,13 +40,14 @@ public enum HandsFullScreen {
         return care
     }
 
-    /// Hole 10: true when the reply must not run: it holds a compose or a cancel, and the full screen's verdict on the
-    /// turn's words (and on the order the slot composed, if any) is a crisis. Waits for that verdict with no time limit.
-    public static func holds(_ reply: HandsReply, heard: String, said: String?, screen: Screen) async -> Bool {
+    /// Hole 10: true when the reply must not run: it holds a deed a late flag can't take back, and the full screen's
+    /// verdict on the turn's words (and on the order the slot composed, if any) is a crisis, or did not come within
+    /// LateFlag.verdictBound (fails closed). The same wait as PhoneHands.waitsCleared (LateFlag.cleared, D-67002).
+    /// `within`: the bound (LateFlag.verdictBound in the app; a test that checks the verdict, not the bound, gives the
+    /// 600 s of R-97200, so a busy test pool never reads as a verdict that did not come).
+    public static func holds(_ reply: HandsReply, heard: String, said: String?, within: TimeInterval = LateFlag.verdictBound,
+                             screen: @escaping Screen) async -> Bool {
         guard irreversible(reply) else { return false }
-        if HandsVet.care(bridge: nil, screened: await screen(heard)) != nil { return true }
-        if let said, let order = composed(heard: heard, said: said),
-           HandsVet.care(bridge: nil, screened: await screen(order)) != nil { return true }
-        return false
+        return await LateFlag.cleared(LateFlag.words(heard: heard, said: said), within: within, screen) != .go
     }
 }

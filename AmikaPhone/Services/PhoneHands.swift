@@ -277,6 +277,17 @@ final class PhoneHands {
                 let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
                 flagged = HandsVet.care(bridge: screen?.screened == true ? screen?.care : nil, screened: screened) != nil
             }
+            // crisis-late (D-67002): a turn that may change their home waits for the model's own verdict, never the
+            // 2 s fallback (bounded, failing closed: nothing is written)
+            let full = fullVerdict
+            let homeWaits = LateFlag.homeWaits(ask: PhoneHome.shared.ask(text), awaitsYes: PhoneHome.shared.awaitsYes)
+            switch await LateFlag.homeFlag(flagged: flagged, waits: homeWaits && turnId != nil && full != nil, { [turnId] in
+                await full?(turnId ?? "", text)
+            }) {
+            case .go: break
+            case .flagged: flagged = true
+            case .unfinished: PhoneHome.shared.forgetPending(); return unfinished(turnId)
+            }
             if let home = await PhoneHome.shared.turn(text, flagged: flagged,
                                                       source: source,
                                                       careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
@@ -333,12 +344,6 @@ final class PhoneHands {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
         }
-        // The crisis audit's hole 10: a compose sheet or a cancel can't be taken back by a late flag: it waits for the
-        // full screen's verdict on the turn, unbounded, and a crisis holds the whole reply (every part of a two-part ask).
-        if await HandsFullScreen.holds(reply, heard: text, said: read?.1, screen: fullScreen) {
-            slot.forget(); after.forget()
-            return nil
-        }
         // A lookup held for the episode is not flagged again: that would cancel the episode's pending check-in and
         // could book it 8 h or more later (D-443). Nothing is looked up; the episode itself keeps the hold.
         // AGENT.md (AgentHands): off books and reads nothing; ask first holds the reply for their yes
@@ -352,9 +357,11 @@ final class PhoneHands {
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
         defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
-        // crisis-late: what cannot be taken back waits for the turn's own verdict, however long it takes
+        // crisis-late: what cannot be taken back waits for the turn's own verdict (bounded, failing closed). D-67002:
+        // the one wait, real-tasks' hole 10 with it: the order the slot composed is read too (hole 3), and a flag
+        // holds the whole reply (every part of a two-part ask).
         reply = LateFlag.stamped(reply, turn: turnId)  // each booking and place reminder carries its turn (LateFlag.undo)
-        switch await waitsCleared(reply, turnId: turnId, text: text) {
+        switch await waitsCleared(reply, turnId: turnId, text: text, said: read?.1) {
         case .go: break
         case .flagged: slot.forget(); after.forget(); return nil
         case .unfinished: slot.forget(); after.forget(); return unfinished(turnId)
@@ -604,6 +611,7 @@ final class PhoneHands {
         agentHeld.forget()
         remindContext.forget()
         placeWait.forget()
+        PhoneHome.shared.forgetPending()  // smart-home: a question of hers about their home waits for no yes (HomeYesWait)
         let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
         // item 8: what already rang leaves Notification Centre and the Lock Screen too
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger))
@@ -624,14 +632,14 @@ final class PhoneHands {
     /// The turn's own screen, with no time limit (PhoneModel.turnVerdict: once per turn id), set by the model at launch.
     var fullVerdict: (@MainActor (_ turnId: String, _ text: String) async -> CareNotice?)?
 
-    private func waitsCleared(_ reply: HandsReply, turnId: String?, text: String) async -> LateFlag.Cleared {
-        await verdictClears(LateFlag.waitsForVerdict(reply), turnId: turnId, text: text)
+    private func waitsCleared(_ reply: HandsReply, turnId: String?, text: String, said: String? = nil) async -> LateFlag.Cleared {
+        await verdictClears(LateFlag.waitsForVerdict(reply), turnId: turnId, text: text, said: said)
     }
 
     /// The Fable audit, item 9: the wait is bounded (LateFlag.verdictBound) and fails closed.
-    private func verdictClears(_ waits: Bool, turnId: String?, text: String) async -> LateFlag.Cleared {
+    private func verdictClears(_ waits: Bool, turnId: String?, text: String, said: String? = nil) async -> LateFlag.Cleared {
         guard waits, let turnId, let fullVerdict else { return .go }
-        return await LateFlag.cleared { await fullVerdict(turnId, text) }
+        return await LateFlag.cleared(LateFlag.words(heard: text, said: said)) { await fullVerdict(turnId, $0) }
     }
 
     /// No verdict within the bound: nothing was done, and she says so plainly (filed as a refusal).

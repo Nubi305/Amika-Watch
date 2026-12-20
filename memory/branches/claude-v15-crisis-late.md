@@ -104,4 +104,36 @@ The normaliser (commit 5cd6182, Swift and Python) over all crisis sets (997 line
 ## F-tests-57100 Source-pin tests break when the pinned line changes
 After step 6 changed the act line in PhoneHands.swift, the gate failed `theAppPassesTheIntentTurnToTheGate()` in HandsMoreReviewTests.swift:66 with "Expectation failed". Fix: repoint the pin to `return finish(acted, reply, intent: nil, turnId: turnId)`; the filtered run then passed 14 tests in 2 suites.
 
-<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2186 tool","18cd707e:L2195 agent","18cd707e:L2209 agent","18cd707e:L2210 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2186 tool","18cd707e:L2195 agent","18cd707e:L2209 agent","18cd707e:L2210 tool"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
+
+## D-57107 Flagged Siri or intent pre-check makes a flagged turn from the start
+Decision: A flagged Siri or intent pre-check makes a flagged turn through the one turn door from the start: the verdict is carried in, their words go to the door uncut (never the composed order), nothing is booked, and the card, care episode and R-2200 check-in follow. The crisis reply still answers at once and never waits for the turn's place in the queue. With the crisis card switched off, the turn is not flagged early (as for other early flags); its own screen still flags it.
+Why: the lead's ruling on hole 4: "a flagged intent makes a flagged turn from the start (verdict carried, raw said(...) text, nothing booked, card, care episode, R-2200 check-in)". Before this, a flagged pre-check gave the crisis reply but made no turn.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2435 tool","18cd707e:L2512 agent","18cd707e:L2625 tool"],"by":["claude-code"]} -->
+
+## F-ci-57101 Undo button can be gone before a UI test taps it
+Compile `50619205091` on `127ae03` failed one UI test: the 10 s Undo button was gone before the tap. Compile `50622461835` on the same sha passed that test. Treat as a timing flake on the Undo window, not a logic failure, unless it repeats.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2426 agent","18cd707e:L2429 agent"],"by":["claude-code"]} -->
+
+## F-crisis-57104 CareNotice showsCard depends on its kind
+A CareNotice with categories [] and the default kind "crisis" shows a card. For a non-card notice in tests, build it with kind: "distress" (`CareNotice(categories: [], kind: "distress")`).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2537 agent","18cd707e:L2547 agent","18cd707e:L2553 agent"],"by":["claude-code"]} -->
+
+## D-57108 PhoneHands merge conflict: keep both Delete All lines; REPORT.md takes this branch's copy
+Decision: when merging lead batch55 (7c642c7), keep both sides in PhoneHands.swift (`lateFlagged.forget()`/`undoneBookings = []` and `watchTurns = []`), and take this branch's copy of the librarian's memory/REPORT.md.
+Why: the agent said the PhoneHands conflict was two Delete All lines added on each side; REPORT.md is a generated weekly report, so its newer copy on this branch was taken.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2706 agent","18cd707e:L2712 agent","18cd707e:L2713 agent","18cd707e:L2714 tool"],"by":["claude-code"]} -->
+
+## F-tests-57101 Full gate fails two crisis-late tests that pass in a filtered run; SlowModel uses a fixed 2.5 s sleep
+The full `check_all.sh` run (4309 tests in 769 suites, 403.279 s) failed `realTasksListAndHoldAreTheOneWait()` (CrisisLateHomeTests.swift:93:9) and `anOrdinaryMessageStillOpensItsSheet()` (HandsFullScreenTests.swift:111:9: `Expectation failed: !(await HandsFullScreen.holds(r, heard: said, said: said, screen: SlowModel(delay: .zero).screen))`). Both passed in the filtered run of 137 tests. The default `SlowModel` delay in HandsFullScreenTests is `.milliseconds(2_500)`, a fixed sleep that R-97200 forbids. Fixed in HandsFullScreen.holds (L2865); 58 filtered tests then pass.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2842 tool","18cd707e:L2849 tool","18cd707e:L2774 tool","18cd707e:L2856 agent","18cd707e:L2865 agent","18cd707e:L2867 tool"],"by":["claude-code"]} -->
+
+## F-tools-57101 Librarian weekly report: notes are mostly near-duplicates
+memory/REPORT.md for 2026-12-13 to 2026-12-20: the librarian filed 177 times ($18.69); agents looked things up 210 times; 4 problems were flagged; agents went against a note 28 times; 89 self-corrections. Near-duplicates are the weakest part: 1,680 of 3,190 notes look like another note, where under 5% is good.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2686 agent"],"by":["claude-code"]} -->

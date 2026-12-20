@@ -107,6 +107,39 @@ public enum LateFlag {
         return HandsVet.care(bridge: nil, screened: found.care) == nil ? .go : .flagged
     }
 
+    /// The turn's words and, when the slot composed the order from an earlier turn, that order too (real-tasks' hole
+    /// 3, HandsFullScreen.composed): every one is read by the model before a deed runs.
+    public static func words(heard: String, said: String?) -> [String] {
+        [heard] + (said.flatMap { HandsFullScreen.composed(heard: heard, said: $0) }.map { [$0] } ?? [])
+    }
+
+    /// `cleared` on several words of the turn, within one bound: flagged when any of them is.
+    public static func cleared(_ words: [String], within seconds: TimeInterval = verdictBound,
+                               _ verdict: @escaping @Sendable (String) async -> CareNotice?) async -> Cleared {
+        await cleared(within: seconds) {
+            for word in words {
+                if let care = await verdict(word), HandsVet.care(bridge: nil, screened: care) != nil { return care }
+            }
+            return nil
+        }
+    }
+
+    /// smart-home (the lead, D-67002): a home turn that may change their home waits for the model's own verdict,
+    /// never the 2 s fallback: a control ask (lights, plugs, the thermostat, scenes, locks, doors, the alarm), or their
+    /// answer to a question of hers (their yes writes). A read does not wait.
+    public static func homeWaits(ask: HomeAsk?, awaitsYes: Bool) -> Bool {
+        awaitsYes || (ask.map { !$0.isRead } ?? false)
+    }
+
+    /// The home turn's verdict: flagged by the turn's 2 s verdict already, or, for a turn that may write, by the model
+    /// within `verdictBound` (past it, nothing is written: `.unfinished`).
+    public static func homeFlag(flagged: Bool, waits: Bool, within seconds: TimeInterval = verdictBound,
+                                _ verdict: @escaping @Sendable () async -> CareNotice?) async -> Cleared {
+        if flagged { return .flagged }
+        guard waits else { return .go }
+        return await cleared(within: seconds, verdict)
+    }
+
     /// The notification ids of everything turn `turn` booked (pending or already delivered): the undo takes them off
     /// the Lock Screen and Notification Centre too (the Fable audit, item 8). Read before the ledger forgets the turn.
     public static func notificationIds(turn: String, ledger: HandsLedger) -> [String] {
