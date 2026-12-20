@@ -349,7 +349,7 @@ struct ArtPackRow: View {
                 .accessibilityIdentifier("artPackProblem")
         }
         // Her art with no Mac: a pack zip (layers/<target>/manifest.json and its PNGs) from Files.
-        Button("Import Her Art") { picking = true }
+        Button(WorkingCheck.lookButton) { picking = true }  // "Import Her Art", named by "Is she working?" too
             .disabled(sync.syncing)
             .accessibilityIdentifier("artPackImport")
             .herLookPicker(isPresented: $picking)  // the one picker and import (HerLookViews.swift)

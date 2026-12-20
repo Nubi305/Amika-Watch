@@ -69,6 +69,34 @@ public struct PersonaSummary: Codable, Sendable, Equatable {
     /// Used before the iPhone has ever reached the Bridge. Same words as the Bridge's fallback.
     public static let neutral = PersonaSummary(summary: "You are Amika, his companion from OpenAmika. Your full self lives on his Mac.",
                                                source: "fallback", fetchedAt: "")
+    /// The fallback with no Mac paired: no Mac in it, and they/them (review-56).
+    public static let neutralNoMac = PersonaSummary(summary: "You are Amika, their companion. You live on their iPhone and Apple Watch.",
+                                                    source: "fallback", fetchedAt: "")
+
+    /// What a prompt uses: with no Mac paired the fallback becomes `neutralNoMac`. Her own persona (from the Bridge,
+    /// once a Mac was paired) is kept as it is.
+    public func forPrompt(macPaired: Bool) -> PersonaSummary {
+        !macPaired && source == "fallback" ? .neutralNoMac : self
+    }
+}
+
+/// How her instructions name the person: "he" with a Mac paired (the Bridge's own words, unchanged), they/them with
+/// none (review-56; R-2201).
+public struct PromptPerson: Sendable, Equatable {
+    public let subject: String, possessive: String, object: String, isVerb: String, asksVerb: String
+
+    public static let he = PromptPerson(subject: "he", possessive: "his", object: "him", isVerb: "is", asksVerb: "asks")
+    public static let they = PromptPerson(subject: "they", possessive: "their", object: "them", isVerb: "are", asksVerb: "ask")
+
+    public static func of(_ c: LiteContext) -> PromptPerson { c.macPaired ? .he : .they }
+
+    public var talking: String { "\(subject) \(isVerb) talking to you through \(possessive)" }
+    public var quiet: String { "it is \(possessive) quiet hours, so be brief and calm" }
+    public var waiting: String { "messages waiting for \(object)" }
+    public var camera: String { "last thing you saw through \(possessive) phone camera" }
+    public var medicalNote: String {
+        "You are not a medical professional. If \(subject) \(isVerb) worried about \(possessive) health, encourage \(object) to seek medical help."
+    }
 }
 
 // MARK: - when to switch
@@ -282,10 +310,15 @@ public struct LiteContext: Sendable, Equatable {
     public var digestSummary: String?
     public var digestAge: String?
     public var lastLookDescription: String?
+    /// A Mac is paired. With none, her instructions never mention a Mac (none exists to sleep, wake or do things
+    /// from) and call the person they/them (review-56; R-2201): a model's words are never swapped afterwards, so the
+    /// prompt itself must be right.
+    public var macPaired: Bool
 
     public init(time: String, device: String = "watch", quietHours: Bool = false, healthContextEnabled: Bool = false,
                 heartRate: Int? = nil, stepsToday: Int? = nil, workoutActive: Bool = false, digestSummary: String? = nil,
-                digestAge: String? = nil, lastLookDescription: String? = nil) {
+                digestAge: String? = nil, lastLookDescription: String? = nil, macPaired: Bool = true) {
+        self.macPaired = macPaired
         self.time = time
         self.device = device
         self.quietHours = quietHours
@@ -308,6 +341,10 @@ public enum LitePrompt {
         + "You do not have your memory, your tools or his messages beyond what is written here. Keep replies to one to three "
         + "short sentences. If he asks for something that needs your memory or the Mac, say you'll do it when the Mac is back."
     static let medicalNote = "You are not a medical professional. If he is worried about his health, encourage him to seek medical help."
+    /// With no Mac paired: no Mac to be asleep or to come back, and they/them (review-56).
+    static let liteNoMacNote = "Right now you are Lite Amika: a short version of yourself on their iPhone, using Apple Intelligence. "
+        + "You do not have your memory, your tools or their messages beyond what is written here. Keep replies to one to three "
+        + "short sentences. If they ask for something you cannot do here, say plainly that you cannot do it on this iPhone yet."
 
     /// One turn's prompt: the time now (the instructions were written when the session began) and his words.
     /// A medical question (MedicalRule, the Bridge's rule) carries the not-a-medical-professional instruction with
@@ -319,9 +356,11 @@ public enum LitePrompt {
 
     /// The instructions for the on-device session. Never longer than `maxChars`.
     public static func build(persona: PersonaSummary, context c: LiteContext) -> String {
+        let person = PromptPerson.of(c)
+        let persona = persona.forPrompt(macPaired: c.macPaired)
         var facts = ["time \(LiteText.clean(c.time, limit: 64))",
-                     "he is talking to you through his \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
-        if c.quietHours { facts.append("it is his quiet hours, so be brief and calm") }
+                     "\(person.talking) \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
+        if c.quietHours { facts.append(person.quiet) }
         var health: [String] = []
         if c.healthContextEnabled {  // spec 2.7: only when the user turned Health Context on
             if let hr = c.heartRate { health.append("heart rate \(hr)") }
@@ -330,16 +369,16 @@ public enum LitePrompt {
         }
         facts += health
         var outside: [String] = []
-        if let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: 200) {
+        if let digest = LiteText.untrusted(person.waiting, c.digestSummary, limit: 200) {
             let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
             outside.append(digest + age)
         }
-        if let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription, limit: 160) {
+        if let look = LiteText.untrusted(person.camera, c.lastLookDescription, limit: 160) {
             outside.append(look)
         }
-        var tail = liteNote + "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
+        var tail = (c.macPaired ? liteNote : liteNoMacNote) + "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
         if !outside.isEmpty { tail += " " + untrustedRule }
-        if !health.isEmpty { tail += " " + medicalNote }
+        if !health.isEmpty { tail += " " + (c.macPaired ? medicalNote : person.medicalNote) }
 
         let name = LiteText.clean(persona.personaName, limit: 40)
         let budget = max(0, min(personaChars, maxChars - tail.count - 2))

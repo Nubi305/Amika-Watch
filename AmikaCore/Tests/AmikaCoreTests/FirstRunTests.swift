@@ -300,7 +300,11 @@ struct WatchInstallPathTests {
         let noApp = WatchLink(supported: true, activated: true, paired: true, appInstalled: false, reachable: false)
         let row = SetupStatus.watchRow(SetupInputs(mind: .ready, watch: noApp))
         #expect(row.action == .installOnWatch && row.state == .needsAction)
-        #expect(row.line.contains("On your Watch: open the App Store, then Purchased"))
+        // TestFlight first (review-56): a TestFlight build is not in the Watch's App Store Purchased list.
+        #expect(SetupWatchInstall.ways.first?.hasPrefix("In TestFlight on your iPhone") == true)
+        #expect(row.line.contains("In TestFlight on your iPhone: open Amika, then install it on your Apple Watch."))
+        #expect(!row.line.contains("Purchased"))
+        #expect(SetupWatchInstall.deviceCheck.contains("TestFlight"), "marked as a device check")
         #expect(row.line.contains("My Watch \u{2192} Available Apps \u{2192} Amika \u{2192} Install"))
         let installed = WatchLink(supported: true, activated: true, paired: true, appInstalled: true, reachable: true)
         let next = SetupStatus.watchRow(SetupInputs(mind: .ready, watch: installed, hello: .answered(at: Date(timeIntervalSince1970: 0))))

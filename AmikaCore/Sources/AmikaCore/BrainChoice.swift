@@ -753,15 +753,24 @@ public enum PhonePrompt {
         + "not there. Here you cannot see through the camera, read his mail or messages, or use your tools: if he asks for "
         + "one of those, say you will do it from the Mac. Keep replies to one to three short spoken sentences, no lists, no "
         + "emoji, no stage directions."
+    /// With no Mac paired: no Mac to be quicker than or to do things from, and they/them (review-56).
+    static let phoneNoMacNote = "Right now you are answering on their iPhone. You are yourself. "
+        + "Under their message you may find what you remember about them: use it naturally, and do not invent memories that "
+        + "are not there. Here you cannot see through the camera, read their mail or messages, or use your tools: if they ask "
+        + "for one of those, say plainly that you cannot do it on this iPhone yet. Keep replies to one to three short spoken "
+        + "sentences, no lists, no emoji, no stage directions."
     static let honestyNote = "You are an AI. If he sincerely asks whether you are an AI or a real person, say that you are an AI."
+    static let honestyNoMacNote = "You are an AI. If they sincerely ask whether you are an AI or a real person, say that you are an AI."
     static let quietNote = "it is his quiet hours, so be brief and calm"
 
     /// The instructions for the on-device session: her persona excerpts (verbatim, from the Bridge), the note above,
     /// her rules, and what the iPhone knows right now. Never longer than `maxChars`; the persona part shrinks first.
     public static func build(persona: PersonaSummary, context c: LiteContext) -> String {
+        let person = PromptPerson.of(c)
+        let persona = persona.forPrompt(macPaired: c.macPaired)
         var facts = ["time \(LiteText.clean(c.time, limit: 64))",
-                     "he is talking to you through his \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
-        if c.quietHours { facts.append(quietNote) }
+                     "\(person.talking) \(c.device == "watch" ? "Apple Watch" : "iPhone")"]
+        if c.quietHours { facts.append(c.macPaired ? quietNote : person.quiet) }
         if c.healthContextEnabled {  // spec 2.7: only when the user turned Health Context on
             if let hr = c.heartRate { facts.append("heart rate \(hr)") }
             if let steps = c.stepsToday { facts.append("steps today \(steps)") }
@@ -769,14 +778,16 @@ public enum PhonePrompt {
         }
         var outside: [String] = []
         // D-59: only the digest's own summary line, as Lite gets it; no subject or body of any mail reaches this prompt.
-        if let digest = LiteText.untrusted("messages waiting for him", c.digestSummary, limit: 200) {
+        if let digest = LiteText.untrusted(person.waiting, c.digestSummary, limit: 200) {
             let age = c.digestAge.map { " (\(LiteText.clean($0, limit: 40)))" } ?? ""
             outside.append(digest + age)
         }
-        if let look = LiteText.untrusted("last thing you saw through his phone camera", c.lastLookDescription, limit: 160) {
+        if let look = LiteText.untrusted(person.camera, c.lastLookDescription, limit: 160) {
             outside.append(look)
         }
-        var tail = phoneNote + " " + honestyNote + " " + LitePrompt.medicalNote
+        var tail = c.macPaired
+            ? phoneNote + " " + honestyNote + " " + LitePrompt.medicalNote
+            : phoneNoMacNote + " " + honestyNoMacNote + " " + person.medicalNote
         tail += "\n[Context: " + (facts + outside).joined(separator: "; ") + "]"
         if !outside.isEmpty { tail += " " + LitePrompt.untrustedRule }
         let name = LiteText.clean(persona.personaName, limit: 40)

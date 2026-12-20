@@ -63,6 +63,24 @@ her real look is one tap away.
    private: states, percentages, the version and the build only (AmikaCore `WorkingCheck`; the app's
    WorkingViews.swift). UI tests with made-up states: `-AmikaUITestWorking green | amber | firstMinute`.
 
+### Review 56 (the lead, on 48e32d4)
+
+- **M1** "Download on cellular" after a relaunch: a Wi-Fi-only transfer that survived the app (or an older build) is
+  cancelled with its resume data and the bytes go on in the cellular session (AmikaCore `SurvivingTransfer`, the
+  app's BackgroundModelTransport). Tested on the fake transport, including an update over an older build with a
+  Wi-Fi task still alive. Not measured on a device: a real relaunch, iOS's resume data across the two sessions.
+- **M2** "Is she working?" says "through your Mac" only for a Mac that answers now, and "meanwhile" only when her mind
+  or Apple Intelligence answers on the iPhone.
+- The fixes name the real buttons: "Import Her Art" in Settings → Appearance (where the app has it; not Her Mind),
+  and her mind's own buttons ("Download on cellular (2.5 GB)") on Settings → Her Mind → Her mind on this iPhone.
+- With no Mac paired, Lite's and her mind's instructions name no Mac and call the person they/them
+  (`LiteContext.macPaired`, `PromptPerson`, `PersonaSummary.neutralNoMac`); with a Mac the words are unchanged.
+- The Watch step gives TestFlight first, then the Watch app's Available Apps. Device check: TestFlight's exact words.
+- Microphone & speech checks `supportsOnDeviceRecognition`; the top line counts only lines with something to do
+  ("Nothing to do" lines are shown, not counted); a build with no mind says so in both lines.
+- Audits: every look for amber and green, the lower rows at each size, after the content holds still; the setup sheet
+  and the Watch step's install ways (`-AmikaUITestWatchNoApp`, made-up) in every look.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

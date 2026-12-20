@@ -108,3 +108,15 @@ Tried: changing `var macAway = liteSwitch.mode == .lite || (herReady && presence
 Tried: a python3 heredoc that sliced AmikaPhone/Views/WorkingViews.swift between two markers and inserted new text. The result was broken: `wc -c` printed `7814399 AmikaPhone/Views/WorkingViews.swift` (the file had grown to about 7.8 MB) and the Label block was duplicated. Worked: `rm` the file, then Write the whole file from scratch.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1973 agent","fe57f5e4:L1977 tool","fe57f5e4:L1981 agent","fe57f5e4:L1982 agent","fe57f5e4:L1988 tool","fe57f5e4:L1992 agent"],"by":["claude-code"]} -->
+
+## D-12209 Once cellular is allowed, a live Wi-Fi-only download is cancelled and its bytes continue in the cellular session
+Decision: when the person allows cellular for her mind's download, a transfer still alive in the Wi-Fi-only session is cancelled, and its bytes go on in the cellular session (AmikaCore SurvivingTransfer.swift; the transport in AmikaPhone/Services/ModelDownloads.swift). The old code adopted any live transfer in either session, and the test file asserts that loop is gone.
+Why: review-56 M1. A session's network rules are fixed when it is made (D-291), so a Wi-Fi-only transfer that survives a relaunch can never use 5G once cellular is allowed.
+Rejected: adopting whichever live transfer is found (the old loop).
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2276 agent","fe57f5e4:L2281 agent","fe57f5e4:L2298 agent","fe57f5e4:L2307 agent","fe57f5e4:L2308 tool","fe57f5e4:L2318 agent","fe57f5e4:L2344 agent"],"by":["claude-code"]} -->
+
+## F-merge-12200 git merge of a lead commit aborts while memory/.records.jsonl has local edits; conflict markers are in docs/compile/REQU
+Merging the lead's 55521d888 into claude/v15-first-run failed with: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. Aborting". Fix: commit the memory/ changes first (notes [skip ci]), then merge. The merge then conflicted in docs/compile/REQUEST.md at lines 126 to 145; the markers were removed with sed and the merge committed as b81ff58.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2243 tool","fe57f5e4:L2247 agent","fe57f5e4:L2248 tool","fe57f5e4:L2256 tool","fe57f5e4:L2261 agent","fe57f5e4:L2262 tool"],"by":["claude-code"]} -->

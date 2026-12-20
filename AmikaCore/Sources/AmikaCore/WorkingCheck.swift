@@ -37,6 +37,9 @@ public struct WorkingInputs: Sendable, Equatable {
     public var crisis: CrisisScreen.Status
     public var microphone: WorkingPermission
     public var speech: WorkingPermission
+    /// Speech recognition can run on this iPhone for its language (SFSpeechRecognizer.supportsOnDeviceRecognition):
+    /// Lite listens on-device only, so "allowed" alone is not enough (review-56).
+    public var onDeviceSpeech: Bool
     public var notifications: WorkingPermission
     public var watch: WatchLink
     public var mac: SetupMac
@@ -47,9 +50,9 @@ public struct WorkingInputs: Sendable, Equatable {
 
     public init(mind: MindDownloadState, lite: LiteAvailability, voice: WorkingVoice, crisis: CrisisScreen.Status,
                 microphone: WorkingPermission, speech: WorkingPermission, notifications: WorkingPermission, watch: WatchLink,
-                mac: SetupMac, packKept: Bool, version: String, build: String) {
+                mac: SetupMac, packKept: Bool, version: String, build: String, onDeviceSpeech: Bool = true) {
         (self.mind, self.lite, self.voice, self.crisis) = (mind, lite, voice, crisis)
-        (self.microphone, self.speech, self.notifications) = (microphone, speech, notifications)
+        (self.microphone, self.speech, self.notifications, self.onDeviceSpeech) = (microphone, speech, notifications, onDeviceSpeech)
         (self.watch, self.mac, self.packKept, self.version, self.build) = (watch, mac, packKept, version, build)
     }
 }
@@ -111,10 +114,20 @@ public struct WorkingLine: Sendable, Equatable {
     /// What to do, in plain words; nil when nothing is needed.
     public var fix: String?
     public var action: WorkingAction?
+    /// Amber with something for the person to do. False for an amber line that goes on by itself or has nothing to do
+    /// (a download under way, the crisis model loading, no mind in this build): the top line does not count it
+    /// (review-56).
+    public var needsYou: Bool
 
-    public init(_ item: WorkingItem, _ tone: WorkingTone, _ state: String, fix: String? = nil, action: WorkingAction? = nil) {
+    public init(_ item: WorkingItem, _ tone: WorkingTone, _ state: String, fix: String? = nil, action: WorkingAction? = nil,
+                needsYou: Bool? = nil) {
         (self.item, self.tone, self.state, self.fix, self.action) = (item, tone, state, fix, action)
+        self.needsYou = needsYou ?? (tone == .amber)
     }
+
+    /// The word after the title: OK, Check, or Nothing to do (words, not color alone, spec 16.9).
+    public var word: String { tone == .green ? WorkingTone.green.word : needsYou ? WorkingTone.amber.word : WorkingLine.nothingToDo }
+    public static let nothingToDo = "Nothing to do"
 }
 
 public enum WorkingCheck {
@@ -133,31 +146,53 @@ public enum WorkingCheck {
     }
 
     /// The top line: all green, or how many need a look and which, so the screenshot's first line says it.
+    /// Amber lines with nothing to do are not counted (review-56): only what the person can act on.
     public static func summary(_ lines: [WorkingLine]) -> String {
-        let amber = lines.filter { $0.tone == .amber }
-        if amber.isEmpty { return "Everything is working." }
+        let amber = lines.filter { $0.tone == .amber && $0.needsYou }
+        if amber.isEmpty {
+            return lines.allSatisfy { $0.tone == .green } ? "Everything is working." : "Nothing to check now."
+        }
         let names = amber.map(\.item.title).joined(separator: ", ")
         return amber.count == 1 ? "1 thing to check: \(names)." : "\(amber.count) things to check: \(names)."
     }
 
-    /// Whether she can answer on this iPhone now, from the lines: her mind, or Apple Intelligence (Lite), or a Mac.
+    /// Her mind or Apple Intelligence (Lite) can answer on this iPhone now, with no Mac.
+    public static func phoneCanAnswer(_ inputs: WorkingInputs) -> Bool { inputs.mind == .ready || inputs.lite.isAvailable }
+
+    /// Whether she can answer now: her mind, or Apple Intelligence (Lite), or a Mac that answers now. A paired Mac that
+    /// is asleep or not yet checked is never said to answer (review-56 M2); a build with no mind never says "until her
+    /// mind has downloaded".
     public static func answerLine(_ inputs: WorkingInputs) -> String {
+        let offered = inputs.mind != .notOffered
+        let until = offered ? " until her mind has downloaded" : ""
         if inputs.mind == .ready { return "She answers with her own mind on this iPhone." }
-        if inputs.lite.isAvailable { return "She answers with Apple Intelligence until her mind has downloaded." }
-        if case .paired = inputs.mac { return "She answers through your Mac until her mind has downloaded." }
-        return "She can't answer yet: turn on Apple Intelligence, or let her mind download."
+        if inputs.lite.isAvailable { return "She answers with Apple Intelligence\(until)." }
+        if inputs.mac == .paired(reachable: true) { return "She answers through your Mac\(until)." }
+        var ways: [String] = []
+        if case .paired = inputs.mac { ways.append("wake your Mac") }
+        switch inputs.lite {
+        case .available, .deviceNotEligible: break
+        case .appleIntelligenceNotEnabled: ways.append("turn on Apple Intelligence")
+        case .modelNotReady: ways.append("let Apple Intelligence finish getting ready")
+        case .unsupportedLanguage, .unknown: ways.append("check Apple Intelligence")
+        }
+        if offered { ways.append("let her mind download") }
+        if ways.isEmpty {
+            return "She can't answer on this iPhone: this build has no mind to download, and Apple Intelligence isn't on this iPhone."
+        }
+        return "She can't answer yet: " + ways.joined(separator: ", or ") + "."
     }
 
     public static func line(_ item: WorkingItem, _ i: WorkingInputs) -> WorkingLine {
         switch item {
-        case .mind: return mind(i.mind)
-        case .lite: return lite(i.lite, mindReady: i.mind == .ready)
+        case .mind: return mind(i.mind, liteAvailable: i.lite.isAvailable)
+        case .lite: return lite(i.lite, mindReady: i.mind == .ready, mindOffered: i.mind != .notOffered)
         case .voice: return voice(i.voice)
         case .crisis: return crisis(i.crisis)
-        case .listening: return listening(microphone: i.microphone, speech: i.speech)
+        case .listening: return listening(microphone: i.microphone, speech: i.speech, onDevice: i.onDeviceSpeech)
         case .notifications: return notifications(i.notifications)
         case .watch: return watch(i.watch)
-        case .mac: return mac(i.mac)
+        case .mac: return mac(i.mac, phoneCanAnswer: phoneCanAnswer(i))
         case .look: return look(packKept: i.packKept)
         case .build: return WorkingLine(.build, .green, "Version \(i.version) (build \(i.build))")
         }
@@ -165,70 +200,88 @@ public enum WorkingCheck {
 
     // MARK: - each line
 
-    static func mind(_ state: MindDownloadState) -> WorkingLine {
-        let herMind = inAmika("Her Mind")
+    /// Where her mind's buttons are: Amika's Settings, the Her Mind group, its "Her mind on this iPhone" screen.
+    static let mindPage = inAmika("Her Mind") + arrow + MindDownloadText.title
+
+    /// "In Amika: ... , tap <the button's own title>": the button named as that screen shows it (review-56).
+    static func tap(_ action: MindDownloadAction, total: Int64) -> String {
+        "\(mindPage), tap \(MindDownloadStateText.button(action, total: total))"
+    }
+
+    static func mind(_ state: MindDownloadState, liteAvailable: Bool = true) -> WorkingLine {
         switch state {
         case .ready:
             return WorkingLine(.mind, .green, "Downloaded and checked")
         case .notOffered:
-            return WorkingLine(.mind, .amber, "Not in this build",
-                               fix: "Nothing to do here: she answers with Apple Intelligence, or a later build brings her mind.")
+            // No mind to download in this build: with Apple Intelligence on, nothing to do; without it, she has nothing
+            // on this iPhone to answer with, and the line says so rather than "nothing to do".
+            return liteAvailable
+                ? WorkingLine(.mind, .amber, "Not in this build",
+                              fix: "Nothing to do: she answers with Apple Intelligence. A later build brings her own mind.",
+                              needsYou: false)
+                : WorkingLine(.mind, .amber, "Not in this build",
+                              fix: "This build has no mind to download, so on this iPhone she needs Apple Intelligence: see its line below.")
         case .ask(let bytes, _):
-            return WorkingLine(.mind, .amber, "Not downloaded",
-                               fix: "\(herMind), tap Download (\(SetupBytes.text(bytes))). Wi-Fi is best.")
+            return WorkingLine(.mind, .amber, "Not downloaded", fix: "\(tap(.download, total: bytes)). Wi-Fi is best.")
         case .waitingForWiFi(let done, let total):
             return WorkingLine(.mind, .amber, "Waiting for Wi-Fi (\(SetupBytes.percent(done: done, of: total))%)",
-                               fix: "Join Wi-Fi, or \(herMind) and tap Use cellular.")
+                               fix: "Join Wi-Fi, or \(tap(.useCellular, total: total)).")
         case .downloading(let done, let total, _, _, let stalled):
             let percent = "\(SetupBytes.percent(done: done, of: total))%"
             return stalled
                 ? WorkingLine(.mind, .amber, "Downloading, stuck at \(percent)",
                               fix: "Check the connection. It goes on by itself when the connection allows.")
                 : WorkingLine(.mind, .amber, "Downloading: \(percent)",
-                              fix: "Nothing to do: it goes on by itself. Keep Amika open on Wi-Fi to finish sooner.")
+                              fix: "Nothing to do: it goes on by itself. Keep Amika open on Wi-Fi to finish sooner.", needsYou: false)
         case .paused(let done, let total, let why):
             let percent = "\(SetupBytes.percent(done: done, of: total))%"
             switch why {
             case .lowDataMode:
                 return WorkingLine(.mind, .amber, "Paused at \(percent): Low Data Mode",
-                                   fix: "Turn off Low Data Mode, or \(herMind) and tap Download anyway.")
+                                   fix: "Turn off Low Data Mode, or \(tap(.downloadAnyway, total: total)).")
             case .lowPowerMode:
                 return WorkingLine(.mind, .amber, "Paused at \(percent): Low Power Mode",
                                    fix: "Charge this iPhone or turn off Low Power Mode; it goes on by itself.")
             case .stopped:
-                return WorkingLine(.mind, .amber, "Paused at \(percent)", fix: "\(herMind), tap Resume.")
+                return WorkingLine(.mind, .amber, "Paused at \(percent)", fix: "\(tap(.resume, total: total)).")
             }
         case .offline(let done, let total):
             return WorkingLine(.mind, .amber, "Offline (\(SetupBytes.percent(done: done, of: total))%)",
                                fix: "Connect this iPhone to the internet; it goes on by itself.")
-        case .noSpace(_, let shortBy):
+        case .noSpace(let needed, let shortBy):
             return WorkingLine(.mind, .amber, "Not enough space",
-                               fix: "Free \(SetupBytes.text(shortBy)) on this iPhone, then \(herMind) and tap Check again.")
+                               fix: "Free \(SetupBytes.text(shortBy)) on this iPhone, then \(tap(.checkSpace, total: needed)).")
         case .failed:
-            return WorkingLine(.mind, .amber, "Download stopped", fix: "\(herMind), tap Try again.")
+            return WorkingLine(.mind, .amber, "Download stopped", fix: "\(tap(.retry, total: 0)).")
         }
     }
 
-    static func lite(_ lite: LiteAvailability, mindReady: Bool) -> WorkingLine {
+    static func lite(_ lite: LiteAvailability, mindReady: Bool, mindOffered: Bool = true) -> WorkingLine {
         let page = iOS("Apple Intelligence & Siri")
-        // With her own mind ready she does not need it: still shown as it is, its fix says so.
+        // With her own mind ready she does not need it: still shown as it is, its fix says so, and it is not counted.
         let unless = mindReady ? " Not needed while her mind is downloaded." : ""
+        let needed = !mindReady
         switch lite {
         case .available:
             return WorkingLine(.lite, .green, "On, model ready")
         case .appleIntelligenceNotEnabled:
-            return WorkingLine(.lite, .amber, "Off", fix: "Turn it on in \(page).\(unless)")
+            return WorkingLine(.lite, .amber, "Off", fix: "Turn it on in \(page).\(unless)", needsYou: needed)
         case .modelNotReady:
             return WorkingLine(.lite, .amber, "On, model not ready yet",
-                               fix: "iOS is downloading it: keep this iPhone on Wi-Fi and charging. See \(page).\(unless)")
+                               fix: "iOS is downloading it: keep this iPhone on Wi-Fi and charging. See \(page).\(unless)",
+                               needsYou: needed)
         case .deviceNotEligible:
-            return WorkingLine(.lite, .amber, "Not on this iPhone",
-                               fix: "Nothing to turn on: she answers with her own mind once it has downloaded.")
+            return mindOffered
+                ? WorkingLine(.lite, .amber, "Not on this iPhone",
+                              fix: "Nothing to turn on: she answers with her own mind once it has downloaded.", needsYou: false)
+                : WorkingLine(.lite, .amber, "Not on this iPhone",
+                              fix: "Nothing to turn on here, and this build has no mind to download: she answers only through a Mac.",
+                              needsYou: false)
         case .unsupportedLanguage:
             return WorkingLine(.lite, .amber, "Language not supported",
-                               fix: "Choose a supported language in \(page).\(unless)")
+                               fix: "Choose a supported language in \(page).\(unless)", needsYou: needed)
         case .unknown:
-            return WorkingLine(.lite, .amber, "Not available right now", fix: "Check \(page).\(unless)")
+            return WorkingLine(.lite, .amber, "Not available right now", fix: "Check \(page).\(unless)", needsYou: needed)
         }
     }
 
@@ -241,7 +294,7 @@ public enum WorkingCheck {
             return WorkingLine(.voice, .amber, "Not downloaded",
                                fix: "\(lite), tap Download the Kokoro voice. Until then she speaks with the iPhone's voice.")
         case .downloading:
-            return WorkingLine(.voice, .amber, "Downloading", fix: "Nothing to do: it goes on by itself.")
+            return WorkingLine(.voice, .amber, "Downloading", fix: "Nothing to do: it goes on by itself.", needsYou: false)
         case .failed:
             return WorkingLine(.voice, .amber, "Download stopped", fix: "\(lite), tap Download the Kokoro voice again.")
         case .stoppedOnce:
@@ -255,7 +308,8 @@ public enum WorkingCheck {
         case .on: return WorkingLine(.crisis, .green, "On (model loaded)")
         case .notLoaded:
             return WorkingLine(.crisis, .amber, "Loading",
-                               fix: "Nothing to do: it loads by itself. Until then the phrase check runs on every message.")
+                               fix: "Nothing to do: it loads by itself. Until then the phrase check runs on every message.",
+                               needsYou: false)
         case .missing, .bad, .error:
             let why = status == .missing ? "file missing" : status == .bad ? "file not the pinned one" : "file not read"
             return WorkingLine(.crisis, .amber, "Phrases only (\(why))",
@@ -263,7 +317,7 @@ public enum WorkingCheck {
         }
     }
 
-    static func listening(microphone: WorkingPermission, speech: WorkingPermission) -> WorkingLine {
+    static func listening(microphone: WorkingPermission, speech: WorkingPermission, onDevice: Bool = true) -> WorkingLine {
         let page = iOS("Apps", "Amika")
         func off(_ p: WorkingPermission) -> Bool { p == .denied }
         func unasked(_ p: WorkingPermission) -> Bool { p == .notAsked }
@@ -277,6 +331,10 @@ public enum WorkingCheck {
             return WorkingLine(.listening, .amber, "Not asked yet",
                                fix: "Tap Ask now and allow the microphone and speech recognition. Typing still works.",
                                action: .askListening)
+        }
+        if !onDevice {
+            return WorkingLine(.listening, .amber, "Allowed, but speech isn't on this iPhone yet",
+                               fix: "Speech recognition for this iPhone's language isn't on the device yet: keep it on Wi-Fi so iOS can download it, or check \(iOS("General", "Language & Region")). Typing still works.")
         }
         return WorkingLine(.listening, .green, "Allowed")
     }
@@ -312,21 +370,29 @@ public enum WorkingCheck {
             : WorkingLine(.watch, .green, "Installed (reachable when open on the Watch)")
     }
 
-    static func mac(_ mac: SetupMac) -> WorkingLine {
+    /// `phoneCanAnswer`: her mind or Apple Intelligence answers on this iPhone now. Only then is "meanwhile" said
+    /// (review-56 M2).
+    static func mac(_ mac: SetupMac, phoneCanAnswer: Bool = true) -> WorkingLine {
         switch mac {
         case .notPaired: return WorkingLine(.mac, .green, "Not set up (optional: not needed)")
         case .paired(reachable: true): return WorkingLine(.mac, .green, "Paired and reachable")
         case .paired(reachable: nil): return WorkingLine(.mac, .green, "Paired (not checked yet)")
         case .paired(reachable: false):
             return WorkingLine(.mac, .amber, "Paired, not reachable now",
-                               fix: "Optional: wake the Mac and keep it on the same network. She answers on this iPhone meanwhile.")
+                               fix: phoneCanAnswer
+                                   ? "Optional: wake the Mac and keep it on the same network. She answers on this iPhone meanwhile."
+                                   : "Wake the Mac and keep it on the same network: until it answers, or her mind or Apple Intelligence is ready, she can't answer.")
         }
     }
+
+    /// The import button's own title in Settings → Appearance (ArtPackRow in the app).
+    public static let lookButton = "Import Her Art"
 
     static func look(packKept: Bool) -> WorkingLine {
         packKept
             ? WorkingLine(.look, .green, "Her art pack is kept")
-            : WorkingLine(.look, .amber, "The stand-in look", fix: "\(inAmika("Appearance")), tap Add her look and choose her art pack.")
+            : WorkingLine(.look, .amber, "The stand-in look",
+                          fix: "\(inAmika("Appearance")), tap \(lookButton) and choose her art pack (.zip).")
     }
 }
 

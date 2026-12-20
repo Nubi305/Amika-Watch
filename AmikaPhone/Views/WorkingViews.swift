@@ -40,8 +40,11 @@ enum WorkingRead {
                              notifications: await notifications(), watch: setup.link, mac: setup.mac,
                              packKept: !ArtPackSync.shared.keptTargets.isEmpty,
                              version: info?["CFBundleShortVersionString"] as? String ?? "-",
-                             build: info?["CFBundleVersion"] as? String ?? "-")
+                             build: info?["CFBundleVersion"] as? String ?? "-", onDeviceSpeech: onDeviceSpeech())
     }
+
+    /// Lite listens on this iPhone only (LiteAmika.transcribeWithSFSpeech): its language's recognizer must run here.
+    static func onDeviceSpeech() -> Bool { SFSpeechRecognizer()?.supportsOnDeviceRecognition == true }
 
     static func microphone() -> WorkingPermission {
         switch AVAudioApplication.shared.recordPermission {
@@ -149,11 +152,12 @@ private struct WorkingLineView: View {
         VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
             // A plain row, not a Label: a Label is one element and would hide the title's identifier from the tests.
             HStack(alignment: .firstTextBaseline, spacing: AmikaSpacing.xs) {
-                Image(systemName: line.tone == .green ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(line.tone == .green ? Color.green : Color.orange)
+                Image(systemName: line.tone == .green ? "checkmark.circle.fill"
+                                  : line.needsYou ? "exclamationmark.triangle.fill" : "hourglass")
+                    .foregroundStyle(line.tone == .green ? Color.green : line.needsYou ? Color.orange : palette.colors.text)
                     .accessibilityHidden(true)
-                // Words, not color alone (spec 16.9): OK or Check beside the title, and a different symbol.
-                Text("\(line.item.title): \(line.tone.word)")
+                // Words, not color alone (spec 16.9): OK, Check or Nothing to do beside the title, and a different symbol.
+                Text("\(line.item.title): \(line.word)")
                     .amikaFont(AmikaType.phoneHeadline)
                     .foregroundStyle(palette.colors.text)
                     .fixedSize(horizontal: false, vertical: true)

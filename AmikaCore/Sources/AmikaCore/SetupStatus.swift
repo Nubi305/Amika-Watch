@@ -469,11 +469,15 @@ public struct SetupStatus: Sendable, Equatable {
 /// updates itself: PhoneSetup reads WCSession.isWatchAppInstalled every second, and the hello follows once it is.
 public enum SetupWatchInstall {
     public static let line = "Amika is not on your Watch yet."
-    /// The two ways, one short paragraph each.
+    /// The two ways, one short paragraph each. TestFlight first (review-56): a TestFlight build is not in the Watch's
+    /// App Store Purchased list. DEVICE CHECK: TestFlight's exact words for the Watch install, and that Available Apps
+    /// lists a TestFlight build, are not measured on a device here (`deviceCheck`).
     public static let ways = [
-        "On your Watch: open the App Store, then Purchased, and install Amika.",
+        "In TestFlight on your iPhone: open Amika, then install it on your Apple Watch.",
         "Or in the Watch app on your iPhone: My Watch \u{2192} Available Apps \u{2192} Amika \u{2192} Install.",
     ]
+    /// What a device has to confirm about `ways` (the report's "not measured" list).
+    public static let deviceCheck = "TestFlight's wording for installing on Apple Watch, and Available Apps listing a TestFlight build"
     /// The Setup card's row: the line and both ways.
     public static var rowLine: String { ([line] + ways).joined(separator: " ") }
     /// The button: the iPhone's Watch app. iOS documents no link to a page inside it, so it opens on My Watch; that

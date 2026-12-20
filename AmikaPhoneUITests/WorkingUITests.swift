@@ -31,7 +31,7 @@ final class WorkingUITests: XCTestCase {
                 let id = line.item.identifier
                 let tone = element(app, "\(id).tone")
                 XCTAssertTrue(Reach.element(tone, in: app), "\(state): no \(line.item.title) line")
-                XCTAssertEqual(tone.label, "\(line.item.title): \(line.tone.word)", "\(state) \(id)")
+                XCTAssertEqual(tone.label, "\(line.item.title): \(line.word)", "\(state) \(id)")
                 XCTAssertEqual(element(app, "\(id).state").label, line.state, "\(state) \(id)")
                 let fix = element(app, "\(id).fix")
                 if let words = line.fix {
@@ -53,19 +53,51 @@ final class WorkingUITests: XCTestCase {
         }
     }
 
-    /// Apple's audit on the screen: every line amber (the longest), and all green, at both sizes, light and dark.
+    /// The four looks: default and largest size, light and dark.
+    private static let looks: [(size: String?, scheme: String?)] = [(nil, nil), (largest, nil), (nil, "dark"), (largest, "dark")]
+    private static func lookName(_ look: (size: String?, scheme: String?)) -> String {
+        "\(look.size == nil ? "default" : "ax")-\(look.scheme ?? "light")"
+    }
+
+    /// Apple's audit on the screen: every line amber (the longest), and all green, in all four looks (review-56). Each
+    /// look is audited at the top and again with the lowest line (This build) on screen, so the lower rows are judged
+    /// where they sit at the default size too; each audit waits for the content to hold still first.
     func testTheScreenPassesTheAuditAtEverySizeLightAndDark() throws {
-        let runs: [(state: String, size: String?, scheme: String?)] = [
-            ("amber", nil, nil), ("amber", Self.largest, nil), ("amber", nil, "dark"), ("amber", Self.largest, "dark"),
-            ("green", nil, nil), ("green", Self.largest, "dark"),
-        ]
-        for run in runs {
-            let app = launch(["-AmikaUITestWorking", run.state], size: run.size, scheme: run.scheme)
-            openFromSettings(app)
-            XCTAssertTrue(element(app, "workingSummary").waitForExistence(timeout: Self.limit))
-            let name = "\(run.state)-\(run.size == nil ? "default" : "ax")-\(run.scheme ?? "light")"
-            shot(app, name)
-            try audit(app, name, tabBar: AuditRules.tabBarFrame(app))
+        for state in ["amber", "green"] {
+            for look in Self.looks {
+                let app = launch(["-AmikaUITestWorking", state], size: look.size, scheme: look.scheme)
+                openFromSettings(app)
+                XCTAssertTrue(element(app, "workingSummary").waitForExistence(timeout: Self.limit))
+                let name = "\(state)-\(Self.lookName(look))"
+                shot(app, name)
+                try audit(app, name, tabBar: AuditRules.tabBarFrame(app))
+                let last = element(app, "\(WorkingItem.build.identifier).tone")
+                XCTAssertTrue(Reach.element(last, in: app), "\(name): the lowest line")
+                shot(app, "\(name)-lower")
+                try audit(app, "\(name)-lower", tabBar: AuditRules.tabBarFrame(app))
+                app.terminate()
+            }
+        }
+    }
+
+    /// Setup's sheet and the Watch step's install ways (a made-up Watch with Amika not installed), audited in all four
+    /// looks (review-56).
+    func testTheSetupSheetAndTheWatchStepPassTheAuditInEveryLook() throws {
+        for look in Self.looks {
+            let name = Self.lookName(look)
+            let app = launch(["-AmikaResetOnboarding", "-AmikaUITestWorking", "firstMinute", "-AmikaUITestWatchNoApp"],
+                             size: look.size, scheme: look.scheme)
+            toDefaults(app) {
+                let way = self.element(app, "onboardingWatchWay.0")
+                XCTAssertTrue(way.waitForExistence(timeout: Self.limit), "\(name): the Watch step's install ways")
+                XCTAssertEqual(way.label, SetupWatchInstall.ways[0], "TestFlight first")
+                self.shot(app, "watch-step-\(name)")
+                try? self.audit(app, "watch-step-\(name)", tabBar: .zero)
+            }
+            tap(app, "onboardingWorking")
+            XCTAssertTrue(element(app, "workingSummary").waitForExistence(timeout: Self.limit), "\(name): the sheet")
+            shot(app, "setup-sheet-\(name)")
+            try audit(app, "setup-sheet-\(name)", tabBar: .zero)
             app.terminate()
         }
     }
@@ -116,7 +148,8 @@ final class WorkingUITests: XCTestCase {
     }
 
     /// The first run to its last step: Later on her look (when offered) and her mind, just the iPhone, no country.
-    private func toDefaults(_ app: XCUIApplication) {
+    /// `atWatch` runs on the Watch step, before Next.
+    private func toDefaults(_ app: XCUIApplication, atWatch: () -> Void = {}) {
         waitForTitle(app, "Meet Amika on your wrist")
         tap(app, "onboardingNext")
         let look = title(app, "Her look"), next = title(app, "Before we start")
@@ -131,6 +164,7 @@ final class WorkingUITests: XCTestCase {
         waitForTitle(app, "Microphone")
         tap(app, "onboardingAllow")
         waitForTitle(app, "Your Apple Watch")
+        atWatch()
         tap(app, "onboardingNext")
         waitForTitle(app, "Your Mac (optional)")
         tap(app, "onboardingJustPhone")
@@ -177,10 +211,21 @@ final class WorkingUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Waits until the content holds still (two reads of every label's frame half a second apart agree), then audits.
+    /// Bounded at 600 s (R-97200); the audit's own steadiness is printed with each run (AUDIT-STEADY).
     private func audit(_ app: XCUIApplication, _ screen: String, tabBar: CGRect) throws {
         AuditRules.settle(app)
-        try AuditRules.steadyAudit(app, prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
-                                   evidence: "working-\(screen)", failNow: false).failures
-            .forEach { XCTFail("\(screen): \($0)") }
+        var before = AuditRules.frames(app)
+        let still = poll {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            let after = AuditRules.frames(app)
+            defer { before = after }
+            return !AuditRules.movement(from: before, to: after).moved
+        }
+        XCTAssertTrue(still, "\(screen): the content never held still")
+        let outcome = try AuditRules.steadyAudit(app, prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
+                                                 evidence: "working-\(screen)", failNow: false)
+        print("AUDIT-WORKING-STEADY [\(screen)] \(outcome.steadiness.rawValue), \(outcome.failures.count) failure(s)")
+        outcome.failures.forEach { XCTFail("\(screen): \($0)") }
     }
 }

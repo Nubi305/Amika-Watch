@@ -1161,7 +1161,8 @@ extension PhoneModel {
         return LiteContext(time: talk.time, device: talk.device, quietHours: talk.quietHours,
                            healthContextEnabled: settings.healthContext,  // spec 2.7: no health values unless this is on
                            digestSummary: digest?.summary, digestAge: digest.map { "as of \($0.timestamp)" },
-                           lastLookDescription: lastLook?.text)
+                           lastLookDescription: lastLook?.text,
+                           macPaired: macPaired)  // no Mac: her instructions name none (review-56)
     }
 
     fileprivate func liteAudio(id: String, sessionId: String, pcm: Data, why: LiteReason, original: TalkResponse? = nil,

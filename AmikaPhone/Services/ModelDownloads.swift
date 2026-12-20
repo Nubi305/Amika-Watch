@@ -73,7 +73,7 @@ struct CryptoHasher: ModelHasher {
 /// One transfer at a time. Every finished file is moved into PhoneModels/landed with a record on disk inside the
 /// delegate callback (AmikaCore LandedTransferStore, fable-review-app item 9), so one that ends while no one waits (the
 /// app was relaunched, or ended before start()) is handed to the next `transfer` call, even after the app ended.
-final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownloadDelegate, @unchecked Sendable {
+final class BackgroundModelTransport: NSObject, ModelTransport, MindSessions, URLSessionDownloadDelegate, @unchecked Sendable {
     /// Two background sessions: a session's network rules are fixed when it is made, and resume data can't carry
     /// new ones. Wi-Fi only (the default), and one that may use cellular once he allowed it.
     static let wifiSessionID = "amika.models.download"
@@ -83,6 +83,9 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
     private let lock = NSLock()
     private var waiting: [Int: (continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)] = [:]
     private var resumedTasks: Set<Int> = []  // started from resume data (ModelTransportError.ended reads a refusal)
+    /// Wi-Fi-only transfers cancelled for cellular (SurvivingTransfer): their resume data went on in the cellular
+    /// session, so their ending is not kept as one to resume. Under `lock`.
+    private var discarded: Set<Int> = []
     private var finishEvents: [String: () -> Void] = [:]
     /// Sessions whose events ended before handleEvents was waiting for them (swiftui-pro round 2). Under `lock`.
     private var eventsEndedEarly: Set<String> = []
@@ -142,22 +145,24 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
             case .failure: break
             }
         }
-        // iOS kept the transfer going while the app was gone (it does unless he force-quit it): wait for that one.
-        for session in [wifiSession!, cellularSession!] {
-            if let running = await session.allTasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) {
-                return try await withCheckedThrowingContinuation { continuation in
-                    // It may have ended between the look above and now, with no one waiting (swiftui-pro round 2: this then
-                    // waited forever). Its file is recorded under the same lock, so either it is here or its callback finds us.
-                    let early = lock.withLock { () -> Result<ModelTransfer, ModelTransportError>? in
-                        if let landedMeanwhile = landed.take() { return landedMeanwhile }
-                        guard running.state == .running || running.state == .suspended else { return .failure(.network) }
-                        waiting[running.taskIdentifier] = (continuation, 0, progress)
-                        return nil
-                    }
-                    if let early { continuation.resume(with: early.mapError { $0 as Error }) }
+        // iOS kept the transfer going while the app was gone (it does unless he force-quit it): wait for that one. Once
+        // cellular is allowed, a Wi-Fi-only one left alive (a relaunch, or an older build's) is cancelled and the bytes
+        // go on in the cellular session (AmikaCore SurvivingTransfer, review-56 M1).
+        let plan = await SurvivingTransfer.plan(request, allowsCellular: allowsCellular, sessions: self)
+        if let adopt = plan.adopt, let running = await liveTask(adopt) {
+            return try await withCheckedThrowingContinuation { continuation in
+                // It may have ended between the look above and now, with no one waiting (swiftui-pro round 2: this then
+                // waited forever). Its file is recorded under the same lock, so either it is here or its callback finds us.
+                let early = lock.withLock { () -> Result<ModelTransfer, ModelTransportError>? in
+                    if let landedMeanwhile = landed.take() { return landedMeanwhile }
+                    guard running.state == .running || running.state == .suspended else { return .failure(.network) }
+                    waiting[running.taskIdentifier] = (continuation, 0, progress)
+                    return nil
                 }
+                if let early { continuation.resume(with: early.mapError { $0 as Error }) }
             }
         }
+        let request = plan.request
         let task: URLSessionDownloadTask
         var startsAt = 0
         switch request {
@@ -200,6 +205,30 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
         }
     }
 
+    // MARK: MindSessions (AmikaCore SurvivingTransfer)
+
+    private func urlSession(_ kind: MindSession) -> URLSession { kind == .wifi ? wifiSession : cellularSession }
+
+    private func liveTask(_ kind: MindSession) async -> URLSessionDownloadTask? {
+        await urlSession(kind).allTasks.compactMap { $0 as? URLSessionDownloadTask }
+            .first { $0.state == .running || $0.state == .suspended }
+    }
+
+    func hasLiveTask(_ session: MindSession) async -> Bool { await liveTask(session) != nil }
+
+    /// Cancels the session's live transfers; the first one's resume data. No one waits on them (this run never
+    /// started them), so their completion hands nothing on.
+    func cancelLive(_ session: MindSession) async -> Data? {
+        let tasks = await urlSession(session).allTasks.compactMap { $0 as? URLSessionDownloadTask }
+            .filter { $0.state == .running || $0.state == .suspended }
+        guard let first = tasks.first else { return nil }
+        lock.withLock { for task in tasks { discarded.insert(task.taskIdentifier) } }
+        for other in tasks.dropFirst() { other.cancel() }
+        return await withCheckedContinuation { (done: CheckedContinuation<Data?, Never>) in
+            first.cancel(byProducingResumeData: { @Sendable data in done.resume(returning: data) })
+        }
+    }
+
     // MARK: URLSessionDownloadDelegate
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
@@ -236,9 +265,12 @@ final class BackgroundModelTransport: NSObject, ModelTransport, URLSessionDownlo
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let error else { return }  // success was handled in didFinishDownloadingTo
-        let (entry, resumed) = lock.withLock { () -> ((continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?, Bool) in
-            (waiting.removeValue(forKey: task.taskIdentifier), resumedTasks.remove(task.taskIdentifier) != nil)
+        let (entry, resumed, dropped) = lock.withLock { () -> ((continuation: CheckedContinuation<ModelTransfer, Error>, startsAt: Int, progress: @Sendable (Int) -> Void)?, Bool, Bool) in
+            (waiting.removeValue(forKey: task.taskIdentifier), resumedTasks.remove(task.taskIdentifier) != nil,
+             discarded.remove(task.taskIdentifier) != nil)
         }
+        // Cancelled for cellular with no one waiting: its bytes went on in the cellular session, so nothing is kept.
+        if dropped && entry == nil { return }
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let cancelled = nsError.domain == NSURLErrorDomain && nsError.code == URLError.Code.cancelled.rawValue

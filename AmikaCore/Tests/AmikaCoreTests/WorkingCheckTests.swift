@@ -47,6 +47,7 @@ enum WorkingFixture {
         for w in watches { add { $0.watch = w } }
         for mac in macs { add { $0.mac = mac } }
         for kept in [false, true] { add { $0.packKept = kept } }
+        add { $0.onDeviceSpeech = false }
         return out
     }
 }
@@ -80,11 +81,40 @@ struct WorkingCheckTests {
         #expect(l(.downloading(done: 1, total: 4, bytesPerSecond: nil, secondsLeft: nil, stalled: false)).state == "Downloading: 25%")
         let wifi = l(.waitingForWiFi(done: 1, total: 2))
         #expect(wifi.state == "Waiting for Wi-Fi (50%)" && wifi.tone == .amber)
-        #expect(wifi.fix?.contains("Use cellular") == true && wifi.fix?.contains("In Amika: Settings \u{2192} Her Mind") == true)
+        // The real button and screen, as the app names them (review-56): "Her mind on this iPhone", "Download on cellular (size)".
+        #expect(wifi.fix == "Join Wi-Fi, or In Amika: Settings \u{2192} Her Mind \u{2192} Her mind on this iPhone, tap "
+                + MindDownloadStateText.button(.useCellular, total: 2) + ".")
+        let big = l(.waitingForWiFi(done: 420_000_000, total: 2_500_000_000))
+        #expect(big.fix?.contains("tap Download on cellular (2.5 GB)") == true, "\(big.fix ?? "")")
+        #expect(l(.ask(bytes: 2_500_000_000, licence: "x")).fix?.contains("tap Download (2.5 GB)") == true)
+        #expect(l(.paused(done: 1, total: 2_500_000_000, why: .lowDataMode)).fix?.contains("tap Download anyway (2.5 GB)") == true)
+        #expect(l(.paused(done: 1, total: 2, why: .stopped)).fix?.hasSuffix("Her mind on this iPhone, tap Resume.") == true)
         #expect(l(.paused(done: 1, total: 2, why: .lowDataMode)).fix?.contains("Low Data Mode") == true)
         #expect(l(.noSpace(needed: 2_000_000_000, shortBy: 500_000_000)).fix?.contains("Check again") == true)
         #expect(l(.failed(.checksum)).fix?.contains("Try again") == true)
         for m in WorkingFixture.minds where m != .ready { #expect(l(m).tone == .amber, "\(m)") }
+        for m in WorkingFixture.minds where m != .ready && m != .notOffered {
+            #expect(l(m).fix?.contains("Use cellular") != true && l(m).fix?.contains("Settings \u{2192} Her Mind,") != true,
+                    "no made-up button or half path: \(m)")
+        }
+    }
+
+    /// A build that offers no mind (review-56): "nothing to do" only while Apple Intelligence answers.
+    @Test func aBuildWithNoMind() {
+        var i = WorkingFixture.green
+        i.mind = .notOffered
+        let withLite = WorkingCheck.line(.mind, i)
+        #expect(withLite.needsYou == false && withLite.fix?.hasPrefix("Nothing to do") == true)
+        #expect(WorkingCheck.answerLine(i) == "She answers with Apple Intelligence.", "no \"until her mind has downloaded\"")
+        i.lite = .appleIntelligenceNotEnabled
+        let without = WorkingCheck.line(.mind, i)
+        #expect(without.needsYou && without.fix?.hasPrefix("Nothing to do") == false)
+        #expect(WorkingCheck.answerLine(i) == "She can't answer yet: turn on Apple Intelligence.")
+        i.lite = .deviceNotEligible
+        #expect(WorkingCheck.answerLine(i).hasPrefix("She can't answer on this iPhone: this build has no mind"))
+        #expect(WorkingCheck.line(.lite, i).fix?.contains("her own mind once it has downloaded") == false)
+        i.mac = .paired(reachable: true)
+        #expect(WorkingCheck.answerLine(i) == "She answers through your Mac.")
     }
 
     @Test func appleIntelligence() {
@@ -103,6 +133,12 @@ struct WorkingCheckTests {
     @Test func permissions() {
         let both = WorkingCheck.listening(microphone: .granted, speech: .granted)
         #expect(both.tone == .green && both.state == "Allowed")
+        // Allowed is not enough: Lite listens on this iPhone only (supportsOnDeviceRecognition, review-56).
+        let offDevice = WorkingCheck.listening(microphone: .granted, speech: .granted, onDevice: false)
+        #expect(offDevice.tone == .amber && offDevice.needsYou && offDevice.fix?.contains("Typing still works") == true)
+        var i = WorkingFixture.green
+        i.onDeviceSpeech = false
+        #expect(WorkingCheck.line(.listening, i) == offDevice)
         let mic = WorkingCheck.listening(microphone: .denied, speech: .granted)
         #expect(mic.state == "Microphone off" && mic.action == .openSettings)
         #expect(mic.fix == "Turn on Microphone in Settings \u{2192} Apps \u{2192} Amika. Typing still works.")
@@ -125,6 +161,35 @@ struct WorkingCheckTests {
         #expect(WorkingCheck.mac(.paired(reachable: false)).fix?.hasPrefix("Optional") == true)
     }
 
+    /// review-56 M2: "meanwhile" only when her mind or Apple Intelligence answers on this iPhone, and "through your Mac"
+    /// only for a Mac that answers now.
+    @Test func aPairedMacIsNeverSaidToAnswerWhenItCannot() {
+        var i = WorkingFixture.green
+        i.mind = .downloading(done: 1, total: 4, bytesPerSecond: nil, secondsLeft: nil, stalled: false)
+        i.lite = .appleIntelligenceNotEnabled
+        for reachable in [false, nil] as [Bool?] {
+            i.mac = .paired(reachable: reachable)
+            let answer = WorkingCheck.answerLine(i)
+            #expect(!answer.contains("through your Mac") && answer.hasPrefix("She can't answer yet"), "\(String(describing: reachable)): \(answer)")
+            #expect(answer.contains("wake your Mac"))
+            #expect(WorkingCheck.line(.mac, i).fix?.contains("meanwhile") != true)
+        }
+        i.mac = .paired(reachable: false)
+        #expect(WorkingCheck.line(.mac, i).needsYou, "the Mac is what she needs here")
+        i.mac = .paired(reachable: true)
+        #expect(WorkingCheck.answerLine(i) == "She answers through your Mac until her mind has downloaded.")
+        i.mac = .paired(reachable: false)
+        i.lite = .available
+        #expect(WorkingCheck.line(.mac, i).fix?.hasSuffix("She answers on this iPhone meanwhile.") == true)
+        i.lite = .appleIntelligenceNotEnabled
+        i.mind = .ready
+        #expect(WorkingCheck.line(.mac, i).fix?.hasSuffix("She answers on this iPhone meanwhile.") == true)
+        // The amber preset: a Mac paired and asleep, no mind, Apple Intelligence off.
+        let amber = WorkingInputs.uiTest("amber")!
+        #expect(!WorkingCheck.answerLine(amber).contains("through your Mac"))
+        #expect(WorkingCheck.line(.mac, amber).fix?.contains("meanwhile") == false)
+    }
+
     @Test func voiceCrisisLookAndBuild() {
         #expect(WorkingCheck.voice(.inApp).tone == .green && WorkingCheck.voice(.ready).tone == .green)
         for v in WorkingVoice.all where v != .inApp && v != .ready { #expect(WorkingCheck.voice(v).tone == .amber) }
@@ -132,7 +197,9 @@ struct WorkingCheckTests {
         for c in WorkingFixture.crises where c != .on {
             #expect(WorkingCheck.crisis(c).fix?.contains("phrase check") == true, "never silent: the phrases still run")
         }
-        #expect(WorkingCheck.look(packKept: false).fix?.contains(HerLookText.add) == true)
+        // The button Settings → Appearance really shows (ArtPackRow), not the setup step's "Add her look" (review-56).
+        #expect(WorkingCheck.look(packKept: false).fix == "In Amika: Settings \u{2192} Appearance, tap Import Her Art and choose her art pack (.zip).")
+        #expect(HerLookText.laterNote.contains("Settings > Appearance > \(WorkingCheck.lookButton)"))
         #expect(WorkingCheck.look(packKept: true).tone == .green)
         #expect(WorkingCheck.line(.build, WorkingFixture.green).state == "Version 1.5 (build 99)")
     }
@@ -148,6 +215,34 @@ struct WorkingCheckTests {
         #expect(WorkingCheck.summary(WorkingCheck.lines(one)) == "1 thing to check: Her look.")
     }
 
+    /// Lines with nothing to do are not counted (review-56): a download under way, the crisis model loading, the voice
+    /// downloading, no mind in a build where Apple Intelligence answers.
+    @Test func nothingToDoIsNotAThingToCheck() {
+        var i = WorkingFixture.green
+        i.mind = .downloading(done: 1, total: 4, bytesPerSecond: nil, secondsLeft: nil, stalled: false)
+        i.crisis = .notLoaded
+        i.voice = .downloading
+        let lines = WorkingCheck.lines(i)
+        #expect(lines.filter { $0.tone == .amber }.count == 3)
+        #expect(lines.allSatisfy { $0.tone == .green || !$0.needsYou })
+        #expect(WorkingCheck.summary(lines) == "Nothing to check now.")
+        #expect(lines.first?.word == "Nothing to do")
+        i.packKept = false
+        #expect(WorkingCheck.summary(WorkingCheck.lines(i)) == "1 thing to check: Her look.")
+        i.mind = .notOffered
+        #expect(WorkingCheck.summary(WorkingCheck.lines(i)) == "1 thing to check: Her look.")
+        i.mind = .downloading(done: 1, total: 4, bytesPerSecond: nil, secondsLeft: nil, stalled: true)
+        #expect(WorkingCheck.summary(WorkingCheck.lines(i)) == "2 things to check: Her mind, Her look.", "stuck is something to check")
+        // Every line whose fix starts "Nothing to" is not counted; Apple Intelligence is not counted while her mind answers.
+        for line in WorkingFixture.everyLine where line.tone == .amber && (line.fix ?? "").hasPrefix("Nothing to") {
+            #expect(!line.needsYou, "\(line.item): \(line.state)")
+        }
+        #expect(!WorkingCheck.lite(.appleIntelligenceNotEnabled, mindReady: true).needsYou)
+        #expect(WorkingCheck.lite(.appleIntelligenceNotEnabled, mindReady: false).needsYou)
+        let first = WorkingCheck.lines(WorkingInputs.uiTest("firstMinute")!)
+        #expect(WorkingCheck.summary(first) == "3 things to check: Microphone & speech, Notifications, Her look.")
+    }
+
     @Test func whetherSheAnswers() {
         var i = WorkingFixture.green
         #expect(WorkingCheck.answerLine(i).contains("her own mind"))
@@ -156,7 +251,7 @@ struct WorkingCheckTests {
         i.lite = .appleIntelligenceNotEnabled
         #expect(WorkingCheck.answerLine(i).hasPrefix("She can't answer yet"))
         i.mac = .paired(reachable: nil)
-        #expect(WorkingCheck.answerLine(i).contains("your Mac"))
+        #expect(WorkingCheck.answerLine(i).contains("wake your Mac") && !WorkingCheck.answerLine(i).contains("through"))
     }
 
     @Test func theUITestStates() {
