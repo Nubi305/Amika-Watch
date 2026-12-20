@@ -1,0 +1,41 @@
+# crash-storm: we try to break her every night, before the person can
+
+Branch `claude/v15-crash-storm`, from the lead. Opus builds; a Fable reviewer reads before the merge (R-013). Push with
+`[skip ci]`; dispatch runs only when at most one Compile run is in progress.
+
+## Why
+
+The person's TestFlight app crashed on every reply from her on-device mind (F-crash-27800). Every CI run was green
+because no test ran the real mind, in Release, on a real path. The person wants the app "amazing anti-crashing". This
+worker builds the testing that finds crashes before a build ships.
+
+## What to build (each a job in a new nightly workflow `stability.yml`, also runnable by hand, on GitHub's Macs)
+
+1. **Sanitizer runs.** The iPhone and Watch unit and UI tests once with Thread Sanitizer, once with Address Sanitizer
+   and Undefined Behaviour Sanitizer, with the Main Thread Checker on and Swift's runtime concurrency checks at their
+   strictest. AmikaCore's `swift test` the same on core-mac. Each finding printed as one `STORM-` line.
+2. **Real path, Release.** Building on crash-hunt's Release probe (`claude/v15-crash-hunt`, step 1): the Release app in
+   the simulator with a small real GGUF mind, the real crisis screen and the real voice, through 50 turns of made-up
+   chat: long, short, emoji, very fast, sent while she answers, Stop mid-reply, background and back mid-reply.
+3. **The monkey.** A seeded random UI walker (XCUITest) on the Release build: 20 minutes on the iPhone and 10 on the
+   Watch, tapping, typing, swiping, rotating and changing text size, plus background/foreground and memory-warning
+   simulation. A crash or a hang over 8 s fails the job and prints the seed, so the run can be replayed exactly.
+4. **Lifecycle chaos.** Scripted: the download cut off and resumed, airplane mode, low power, thermal pressure where the
+   simulator allows, Delete All mid-reply, art pack import mid-reply, the Mac paired and unpaired, the app killed and
+   relaunched 20 times in a row (no crash loop).
+5. **Soak.** 200 turns in one run with the small real mind: memory growth (footprint at turn 1, 50, 100, 200), no leak
+   over a set bound, no slowdown past a set bound, numbers printed.
+6. **Crash collection.** After every job, `crash_reports.py` prints any simulator crash report, symbolicated with the
+   build's own dSYM (keep the iPhone and Watch dSYMs apart: both apps are `Amika.app`, see F-crash-27800).
+7. **The ship gate.** testflight.yml's upload waits for the latest stability run on the same commit to pass (or runs
+   its short form first: sanitizers off, real path plus a 5-minute monkey). Land this gate only **after** the
+   crash-fix TestFlight build has shipped; say in the PR text when it turns on.
+
+## Done when
+
+`stability.yml` runs on the lead, every job prints its numbers and either passes or names a real crash with its
+symbolicated stack and seed. Crashes it finds go to the lead in your report (don't fix the app's code yourself; other
+workers own it). Gate exit 0 for the scripts you add, with tests (R-003). A Fable reviewer says MERGE.
+
+Rules: R-002, R-003, R-004, R-018 (Apple builds on GitHub's Macs), R-97200, R-024, D-009 (made-up art and made-up chat
+only), D-188. CI logs are public: no identifiers, no secrets. Push only to `claude/v15-crash-storm`.
