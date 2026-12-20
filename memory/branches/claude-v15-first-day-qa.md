@@ -23,3 +23,8 @@ The pinned URL https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/d09762
 `-AmikaUITest` answers the permission prompts without the system alerts and keeps the Bridge test off the network. `-AmikaUITestBridgeOK` makes the Bridge answer. `-AmikaResetOnboarding` is the fresh install: first-run is off in the simulator without it. Source: the header of AmikaPhoneUITests/OnboardingUITests.swift.
 
 <!-- librarian {"since":"2026-12-20","evidence":["baf4e155:L84 tool"],"by":["claude-code"]} -->
+
+## F-setup-82500 First-day QA probe 1 on the simulator with no Apple Intelligence and no mind file: Lite fallback text reaches the user
+Compile 50577062735 (claude/v15-first-day-qa): setup walks to Home with no Mac (test01 passed). On the simulator (no Apple Intelligence, no mind file): setup's 'Say hi' shows 'Lite: I can't answer just now. Try me again in a moment.' because OnboardingScreens.swift:113 takes the fallback line as a reply, so the better line at :123 never shows. Chat's 'hi' gets the same line (PhoneModel.swift liteUnavailable ~1160, TalkFlow.swift:14). A typed crisis line gets that error line in front of the crisis card (card and numbers do show). Reminder and timer asks work with no Mac.
+
+<!-- librarian {"since":"2026-12-20","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
