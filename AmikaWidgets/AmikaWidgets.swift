@@ -122,7 +122,9 @@ struct AmikaPetWidget: Widget {
 struct AmikaWidgetsBundle: WidgetBundle {
     var body: some Widget {
         AmikaPetWidget()
-        AmikaPetLiveActivity()
+        AmikaSurfaceWidget()  // everywhere step 2: Lock Screen and StandBy (SurfaceWidget.swift)
+        AmikaPetLiveActivity()  // an older build's activity still draws until it ends (PhoneHerActivity.start)
+        HerLiveActivity()  // everywhere step 3: the one activity while she does something (HerLiveActivity.swift)
         ReminderCountdownLiveActivity()
         TalkControlPhone()  // ways in: Control Center, the Lock Screen and the Action Button
     }

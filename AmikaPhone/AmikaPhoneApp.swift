@@ -33,6 +33,8 @@ struct AmikaPhoneApp: App {
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
+        PhoneSurfaces.start(model)  // everywhere step 2: her Lock Screen and StandBy widgets follow the app
+        PhoneHerActivity.start()  // everywhere step 3: her one Live Activity while she does something for them
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
         CrisisCardHook.listen(to: model)  // round 42-3: a flagged turn the door dropped still shows the card
@@ -43,6 +45,8 @@ struct AmikaPhoneApp: App {
         WindowGroup {
             if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
                 DesignShowcase().amikaTheme()
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaSurfaceShowcase") {
+                SurfaceShowcase().amikaTheme()  // everywhere: her Lock Screen, StandBy and Live Activity surfaces, for screenshots
             } else {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
                     .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink

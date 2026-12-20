@@ -476,6 +476,7 @@ final class PhoneHands {
     private func save() {
         // needs-you: the reminders that fired stay in the ledger 7 days, so an empty `items` no longer means no file.
         PhonePrivateFiles.write(PrivateFiles.hands, ledger.isEmpty ? nil : try? JSONEncoder().encode(ledger))
+        PhoneHerActivity.sourcesChanged()  // everywhere step 3: a timer of hers shows in the Dynamic Island
     }
 
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the

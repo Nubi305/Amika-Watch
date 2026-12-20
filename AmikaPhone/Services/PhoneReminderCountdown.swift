@@ -38,7 +38,7 @@ enum PhoneReminderCountdown {
         waiting.removeAll { $0.id == bookingId }
         for activity in Activity<ReminderCountdownAttributes>.activities where activity.attributes.bookingId == bookingId {
             let id = activity.id
-            Task { await live(id)?.end(nil, dismissalPolicy: .immediate) }
+            Task { await live(id)?.end(nil, dismissalPolicy: .immediate); await PhoneHerActivity.countdownChanged() }  // hers comes back
         }
     }
 
@@ -63,7 +63,7 @@ enum PhoneReminderCountdown {
         ReminderTapStore.wipe()
         for activity in Activity<ReminderCountdownAttributes>.activities {
             let id = activity.id
-            Task { await live(id)?.end(nil, dismissalPolicy: .immediate) }
+            Task { await live(id)?.end(nil, dismissalPolicy: .immediate); await PhoneHerActivity.countdownChanged() }  // hers comes back
         }
     }
 
@@ -77,6 +77,7 @@ enum PhoneReminderCountdown {
         do {
             _ = try Activity.request(attributes: ReminderCountdownAttributes(bookingId: booking.id, text: booking.text),
                                      content: ActivityContent(state: state, staleDate: fireAt.addingTimeInterval(10 * 60)))
+            PhoneHerActivity.countdownChanged()  // everywhere step 3: one at a time, the countdown wins
         } catch {
             AmikaLog.app.info("reminder countdown not started")  // Live Activities off or over the limit: her notification still rings
         }

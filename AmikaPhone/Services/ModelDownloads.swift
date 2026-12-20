@@ -304,6 +304,7 @@ final class MindDownload {
     func noteProgress(_ bytes: Int) {
         if let done, !MindProgressStep.moved(from: done, to: bytes, total: total) { return }
         done = bytes
+        if total > 0 { PhoneHerActivity.download(Double(bytes) / Double(total)) }  // everywhere step 3
     }
     private(set) var running = false
     private(set) var failure: ModelFetchFailure?
@@ -405,6 +406,7 @@ final class MindDownload {
         Task {
             let outcome = await fetcher.run()
             running = false
+            PhoneHerActivity.download(nil)  // done, paused or failed: her download activity ends (everywhere step 3)
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
             switch outcome {
             case .ready: ready = true; done = nil
@@ -452,6 +454,7 @@ final class MindDownload {
     func wipe() {
         wipes += 1
         pause()
+        PhoneHerActivity.download(nil)
         failure = nil
         consent = nil
         UserDefaults.standard.removeObject(forKey: Keys.consent)

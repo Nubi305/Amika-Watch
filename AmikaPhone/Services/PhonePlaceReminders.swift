@@ -268,6 +268,7 @@ final class PhonePlaceReminders {
         }
         let failed = await core.set(order, now: Date())
         if failed == nil { listen() }
+        PhoneHerActivity.sourcesChanged()  // everywhere step 3: an armed place reminder shows in the Dynamic Island
         return failed
     }
 
@@ -324,7 +325,10 @@ final class PhonePlaceReminders {
         return fired.isEmpty ? "No place reminder for \(place) right now." : fired.map(\.body).joined(separator: " ")
     }
 
-    func remove(_ id: String) async { await core.remove(id) }
+    func remove(_ id: String) async {
+        await core.remove(id)
+        PhoneHerActivity.sourcesChanged()
+    }
 
     func setAnchor(_ place: PlaceRemindAsk.Place, _ spot: PlaceSpot?) { core.setAnchor(place, spot) }
 

@@ -147,7 +147,9 @@ struct ErrandsMeansCareTests {
         let relay = try Self.source("AmikaPhone/Interaction/HeartRelay.swift")
         #expect(try Self.body(of: "screened", in: relay)
             .contains("book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))"))
-        #expect(relay.contains("static func turnBegins(_ turnId: String, now: Date = Date()) { book.turnBegins(turnId, at: now) }"))
+        // its first line records the turn in the book; everywhere step 3's Live Activity hears of it after
+        try Self.inOrder(["func turnBegins(_ turnId: String, now: Date = Date()) {", "book.turnBegins(turnId, at: now)",
+                          "PhoneHerActivity.turnBegan(turnId)"], in: try Self.body(of: "turnBegins", in: relay), "turnBegins")
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         let begins = "SpeaksFirstPhone.turnBegins(id)"
         // every turn the door opens is begun for the episode, right after it opens

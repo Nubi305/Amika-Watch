@@ -212,7 +212,10 @@ enum SpeaksFirstPhone {
 
     /// A turn of the person's begins (every reports.begin in PhoneModel), before its screen tells the door: the care
     /// episode as it stands is kept for that turn's lookups (SpeaksFirstBook.turnBegins; the lead's re-review of 5cc53ee).
-    static func turnBegins(_ turnId: String, now: Date = Date()) { book.turnBegins(turnId, at: now) }
+    static func turnBegins(_ turnId: String, now: Date = Date()) {
+        book.turnBegins(turnId, at: now)
+        PhoneHerActivity.turnBegan(turnId)  // everywhere step 3: her thinking activity belongs to this turn
+    }
 
     /// A reading of the person's words (PhoneModel's screen, or the Bridge's flag): a flag cancels every pending line
     /// of hers at once; a clear reading by the full screen lifts the hold; anything else leaves it.
@@ -235,6 +238,7 @@ enum SpeaksFirstPhone {
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
+        PhoneHerActivity.screened(turnId, screened)  // everywhere step 3: a flag, late or not, ends this turn's activity
     }
 
     /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).

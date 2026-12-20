@@ -240,10 +240,12 @@ final class DayContextRelay {
                                                                                    timestamp: now.timeIntervalSince1970,
                                                                                    events: events)))
             watchHasEvents = !events.isEmpty
+            PhoneSurfaces.calendarRead(events)  // everywhere step 2: what's next on her widgets
         }
     }
 
     private func clearWatch() {
+        PhoneSurfaces.calendarRead([])  // everywhere step 2: the calendar is off: no events on her widgets
         guard watchHasEvents else { return }
         PhoneConnectivityManager.shared.sendOrQueue(.calendarPush(CalendarPush(id: UUID().uuidString,
                                                                                timestamp: Date().timeIntervalSince1970,

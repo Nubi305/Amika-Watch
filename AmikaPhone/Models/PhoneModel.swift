@@ -1362,6 +1362,8 @@ extension PhoneModel {
         await PhoneHerMessages.wipe()  // everywhere 1: her message donations (Siri suggestions of her) and her drawn face
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
+        PhoneSurfaces.wipe()  // everywhere: her widgets forget her and their day (the group's keys go below too)
+        await PhoneHerActivity.wipe()  // everywhere 3: her Live Activity ends at once, and what she knew of her doings
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)

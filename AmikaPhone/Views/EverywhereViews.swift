@@ -7,16 +7,21 @@ import SwiftUI
 /// "Is she working?" check reads the same lines.
 struct EverywhereSettingsSection: View {
     @State private var lines: [String] = []
+    /// everywhere step 2: their words (an event's title, a reminder's text) on her widgets and the Watch face. Off by
+    /// default: "An event at 3pm". "Keep her words off the locked screen" keeps them off whatever this says.
+    @AppStorage(SurfaceSnapshot.previewsKey) private var showPreviews = false
 
     var body: some View {
         Section {
+            Toggle("Show previews on her widgets and Watch face", isOn: $showPreviews)
+                .accessibilityIdentifier("surfacePreviewsToggle")
             ForEach(lines, id: \.self) { line in
                 Text(line).foregroundStyle(.amikaText)
             }
         } header: {
             Text("Where she shows up")
         }
-        .accessibilityIdentifier("everywhereSection")
+        .onChange(of: showPreviews) { Task { await PhoneSurfaces.refresh() } }
         .task {
             lines = EverywhereSetup.lines(appGroupShared: EverywhereSetup.appGroupShared(PhoneDeviceDay.appGroup()),
                                           communicationEntitled: PhoneHerMessages.entitled)

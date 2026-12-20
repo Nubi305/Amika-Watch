@@ -1,5 +1,5 @@
 // Amika Pet on the iPhone: the Home stage's state, the iPhone widgets' snapshot, and the Live Activity that runs during
-// Talk and while helper jobs run (steal list #7, #19). When to start/update/end is AmikaCore PetActivityPlan (tested).
+// Talk and while helper jobs run (steal list #7, #19), now PhoneHerActivity's (everywhere step 3).
 import ActivityKit
 import Foundation
 import WidgetKit
@@ -67,52 +67,12 @@ extension PhoneModel {
         updateLiveActivity(now: now)
     }
 
-    nonisolated private static func liveActivity(_ id: String) -> Activity<AmikaPetAttributes>? {
-        Activity<AmikaPetAttributes>.activities.first { $0.id == id }
-    }
-
+    /// everywhere step 3: the Live Activity is hers now (PhoneHerActivity, AmikaCore HerActivityPlan): a turn in
+    /// progress is her thinking, running jobs and things waiting for them follow, one activity at a time with her
+    /// timer, place reminder and download, and a crisis flag ends it.
     private func updateLiveActivity(now: Date) {
-        guard PetDebug.forcedState == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        let action = PetActivityPlan.next(active: petActivityContent, talk: petTalk, jobs: petJobs, approvals: petApprovals,
-                                          quietHours: settings.quietHours.contains(now, calendar: .current),
-                                          lastOutcome: petOutcome, now: now)
-        switch action {
-        case .start(let content):
-            // ActivityKit refuses to start one from the background (ActivityAuthorizationError.visibility), which is
-            // where the iPhone usually is when Talk comes from the Watch. Start only in front; the app calls publishPet
-            // when it comes to the front, so a turn or job still running then gets its activity (review 1).
-            guard UIApplication.shared.applicationState == .active else { return }
-            do {
-                petActivity = try Activity.request(attributes: AmikaPetAttributes(startedAt: now),
-                                                   content: ActivityContent(state: content, staleDate: now.addingTimeInterval(15 * 60)))
-                petActivityContent = content
-            } catch {
-                petActivity = nil  // Live Activities off or over the system limit: the app works without one.
-            }
-        case .update(let content):
-            petActivityContent = content
-            guard let activity = petActivity else { return }
-            // Activity is not Sendable: pass its id and look it up inside the task (Swift 6 strict concurrency).
-            let id = activity.id
-            inOrder { await Self.liveActivity(id)?.update(ActivityContent(state: content, staleDate: Date().addingTimeInterval(15 * 60))) }
-        case .end(let content):
-            petActivityContent = nil
-            guard let activity = petActivity else { return }
-            petActivity = nil
-            let id = activity.id
-            inOrder { await Self.liveActivity(id)?.end(ActivityContent(state: content, staleDate: nil), dismissalPolicy: .immediate) }
-        case .nothing:
-            break
-        }
-    }
-
-    /// Each Live Activity change waits for the one before it. Two detached tasks could land out of order and leave the
-    /// Lock Screen on an older state, such as "talking" after the turn ended (swiftui-pro round 3, C8).
-    private func inOrder(_ change: @escaping @Sendable () async -> Void) {
-        let previous = petActivityChain
-        petActivityChain = Task.detached {
-            await previous?.value
-            await change()
-        }
+        guard PetDebug.forcedState == nil else { return }
+        PhoneHerActivity.pet(talking: petTalk != .none, jobsRunning: petJobs.running,
+                             needsYou: petJobs.needsYou + petApprovals)
     }
 }
