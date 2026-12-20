@@ -532,3 +532,9 @@ review-52 at 0988c827f: a happy tone cue from before a mid-reply care hold kept 
 Compile 50602618026 on 79dc23c53 (care clears every expression source within 0.12 s): success. Live3DUITests 2/2, LIVE3D-CLIP-FILES 240. LIVE3D-MOTION simulator: arms from bind 58.9 deg, from A-pose 23.4 deg, drop 65.3 deg; chest pitch 4.67 deg; hips 4.3 cm; wrist talking 81.1 cm; max viseme 0.59; bars met. Gate before push: AmikaCore 3844 tests (1 known issue), springcheck 19, Bridge 4314.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3437 Live-3d review-52: care suppresses sad tones too; take-3 test now expects neutral
+Decision: while care holds, MotionDirector takes no tone cue at all, sad included, and her face goes to neutral within 0.12 s of care arriving, from any source (tone cue, tagged face, her state's own face, reaction). The take-3 test that let sad show in care (aCareTurnShowsNoHappyOrSurprised) is replaced by aCareTurnShowsNoToneAtAll.
+Why: review-52 at 0988c827f: a happy tone cue from before a mid-reply care hold kept her at 0.7 for about 2.4 s. The lead's rule: within 0.15 s of care every expression is neutral and no new one starts while care holds.
+
+<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L7225 tool","a9a9b8c5:L7319 agent","a9a9b8c5:L7320 agent","a9a9b8c5:L7443 agent"],"by":["claude-code"]} -->
