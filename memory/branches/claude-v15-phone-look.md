@@ -72,3 +72,48 @@ tests/test_genie_voice.py::test_the_server_starts_with_her_genie_voice_and_check
 Compile 50679464021 on e458cd8, look job on an Apple M1 (Virtual) runner with the real Gemma 3 4B and a made-up meadow image: describe first token 83.5 s CPU / 119.3 s Metal (0.1 tok/s); reply first token 93.1 s CPU, Metal not measured; mind load 2.71 s CPU / 0.48 s Metal; projector load 2.24 s / 1.66 s; peak memory 3463 MB CPU / 3703 MB Metal. The 8 look tests passed. Linux, 4 cores, CPU: mind load 0.48 s, projector 0.48 s, first token 33.0 s (image encoding 26.1 s), peak memory 3.9 GB. Not measured: a real iPhone and the iPhone simulator.
 
 <!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1059 agent"],"by":["claude-code"]} -->
+
+## D-11602 phone-look: the missing projector is said first, before 'her mind is not loaded'
+Decision: MindLook checks for her eyes' projector file first and says so in its own error (projectorMissing), before the check that her mind is loaded.
+Why: the test aMissingProjectorSaysSoBeforeAnythingLoads failed with "expected error "her eyes (the projector) are not on this iPhone yet" of type MindLookError, but "her mind is not loaded" of type MindLookError was thrown instead". The projector is the one thing the person can fix by downloading it.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1487 tool","f8b42a70:L1497 agent"],"by":["claude-code"]} -->
+
+## D-11603 phone-look: her eyes live inside MindLlamaEngine under its own lock
+Decision: MindLook's projector state is kept inside MindLlamaEngine and guarded by the engine's own lock (`lock` made non-private; `vocab` private(set)).
+Why: "so a reload of her mind can never leave the projector pointing at a freed model."
+Rejected: a separate eyes object holding its own model pointer.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1399 agent","f8b42a70:L1415 agent","f8b42a70:L1425 agent"],"by":["claude-code"]} -->
+
+## D-11604 phone-look: a picture rides on the ordinary MindRequest
+Decision: the picture for her eyes is an optional field on MindRequest (AmikaCore Mind.swift), not a separate request type, so the governor's GPU/CPU, Stop and background rules cover a look unchanged.
+Why: the agent's stated reason (L1167): the picture rides on the existing mind request, so the governor's GPU/CPU, Stop and background rules cover a look unchanged.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1167 agent","f8b42a70:L1169 tool","f8b42a70:L1374 agent"],"by":["claude-code"]} -->
+
+## D-11605 phone-look: her eyes' download needs its own yes
+Decision: her eyes' projector download has its own consent (a key in MindDownload), given with her mind's at the ask or on its own later.
+Why: "They need their own yes if the person agreed to the download before eyes were part of it."
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1604 agent","f8b42a70:L1605 agent"],"by":["claude-code"]} -->
+
+## F-crash-11600 Swift 6 isolation trap crash; text only on the lead's crash-proof branch
+The person's app crashed on a Swift 6 isolation trap (F-crash-27800), per docs/briefs/crash-proof.md on branch claude/v15-crash-proof (commit dbabc0f: crash-proof step 1, crash lint gate exit 0 [skip ci]). Local `node .context-librarian/cli.mjs show F-crash-27800` returned `no entry F-crash-27800`; the entry was found only with git grep on origin/claude/v15-crash-proof. crash-hunt owns the isolation pattern; crash-shield owns the runtime guards.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1091 tool","f8b42a70:L1097 tool","f8b42a70:L1101 tool"],"by":["claude-code"]} -->
+
+## F-phone-look-11604 phone-look: Linux CPU timings for her look are not the phone's numbers
+With the real Gemma 3 4B and projector on Linux CPU, a look through the governor reported first token in 32536 ms and eyes made in 0.42 s. The 10 MindLook tests take about 150 s on this PC. The lead's rule: these are not the phone's number; the core-mac Compile log is the source.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1487 tool","f8b42a70:L1508 tool"],"by":["claude-code"]} -->
+
+## F-phone-look-11605 phone-look: no widget, Live Activity or complication carries her reply text
+Checked by grep: AmikaWidgets, AmikaComplication and the pet Live Activity content (PetActivityContent in AmikaCore/Sources/AmikaCore/Pet.swift) hold no reply text. The agent's reading: the one path to guard is the Watch's send-to-iPhone notification.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1527 agent","f8b42a70:L1531 agent","f8b42a70:L1540 agent"],"by":["claude-code"]} -->
+
+## R-11600 Phone-look timings come from the macOS runner's Compile log
+Lead (phone-look): print first-token time with an image, peak memory and projector load time from the macOS runner (core-mac) in the Compile log. The lead's words: "Linux CPU 33 s isn't the phone's number." Linux CPU timings are not reported as the phone's numbers.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1082 tool"],"by":["claude-code"]} -->
