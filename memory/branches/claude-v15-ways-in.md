@@ -225,9 +225,35 @@ ledger.filter { $0.kind == .reminder && (now.map { n in $0.fireAt > n } ?? true)
 ## F-merge-2400 A merge stops when memory notes are uncommitted
 `git merge --no-commit --no-ff origin/claude/epic-brown-wgr4lg` aborted with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl`. Fix that worked: commit the notes first (`git add memory && git commit`), then merge. The merge then conflicted in AmikaPhone/Models/PhoneModel.swift and docs/compile/REQUEST.md; both were resolved keeping both sides.
 
-<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3124 tool","93275b4f:L3128 agent","93275b4f:L3129 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3124 tool","93275b4f:L3128 agent","93275b4f:L3129 tool"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-2407 TurnDoorTests source check reads only 3400 characters of PhoneModel.turn
 The test theAppHasOneDoorAndFilesTheHandsLine (AmikaCore/Tests/AmikaCoreTests/TurnDoorTests.swift) reads `prefix(3400)` of the `func turn(` body in PhoneModel.swift. Adding lines past that point made it fail. Fix that worked: move the new code into a helper so the body of `turn` stays short.
 
 <!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3340 tool","93275b4f:L3355 tool","93275b4f:L3384 tool","93275b4f:L3393 agent","93275b4f:L3394 agent","93275b4f:L3399 tool"],"by":["claude-code"]} -->
+
+## D-2444 Flagged intent runs as a flagged turn; nothing is booked
+Decision: a flagged intent hands its turn the raw words as said, never the composed order; the verdict goes with the words; nothing is booked; Siri reads the fixed crisis reply.
+Why: the lead's ruling in a cross-session message ("hand it the raw said(...) text, never the composed order"; "nothing is booked"; "Siri reads the fixed crisis reply"). The agent confirmed ways-in 165391b already does this.
+Rejected: crisis-late's answer of no turn at all (73938b4c0), which the lead ruled out.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3705 tool","93275b4f:L3752 agent"],"by":["claude-code"]} -->
+
+## D-2445 Lead merge 55521d8 keeps both sides of each conflict
+Decision: in AmikaPhone/Views/MemoryViews.swift keep both her reminders section (MemoryRemindersSection, ways-in) and the memory-time promises section; in docs/compile/REQUEST.md keep both request lists.
+Why: both sides were separate features on the lead; nothing on either side was ruled out.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3715 tool","93275b4f:L3729 agent","93275b4f:L3752 agent"],"by":["claude-code"]} -->
+
+## D-2446 Reminder words that read as self-harm get the crisis reply
+Decision: 'die' with no time, 'end it all' after dinner, 'not wake up' tonight before bed, 'disappear forever', 'be dead', 'stop existing', 'self harm' and 'self-harm' in Add reminder or Remind Again get the crisis reply, not a question back. Plain reminders are unchanged.
+Why: MUST 1 of the re-review of 7b96b54.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3687 agent"],"by":["claude-code"]} -->
+
+## F-ci-2412 Compile 50600814830 on claude/v15-ways-in at cef81a7: 10 of 10 Siri tool UI tests passed
+Compile 50600814830 on claude/v15-ways-in at cef81a7: apple and core-mac both completed success; all 10 AmikaPhoneUITests SiriToolsUITests passed, including testAFlaggedReminderGetsTheCrisisReply.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3676 tool"],"by":["claude-code"]} -->
