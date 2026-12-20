@@ -97,7 +97,16 @@ public enum SiriToolRun {
                                flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil, show: (AmikaLink, CareNotice?) -> Void, foreground: () async throws -> Void) async -> IntentAnswer {
         let answer: IntentAnswer
         switch request(tool, ledger: ledger) {
-        case .answered(let early): answer = early
+        case .answered(let early):
+            // crisis-audit round 5 MUST: Remind again's `when` is words Siri filled from what was said: read through the
+            // door's pre-check (screen and phrases) before the reminder-gone line, as any question back is.
+            if case .remindAgain(_, let when) = tool,
+               let crisis = await IntentDoor.precheck(.reminder, .askBack(early.spoken), words: nil, list: nil, when: when,
+                                                      card: card, screen: screen, flaggedDoor: flaggedDoor) {
+                answer = crisis
+            } else {
+                answer = early
+            }
         case .door(let words, let list, let when):
             answer = await IntentDoor.run(tool.kind, words: words, list: list, when: when, door: door, card: card, screen: screen,
                                          flaggedDoor: flaggedDoor)

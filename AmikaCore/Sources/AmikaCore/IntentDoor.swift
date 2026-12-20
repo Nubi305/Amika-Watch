@@ -306,10 +306,9 @@ public enum IntentDoor {
                            screen: ((String) async -> CareNotice?)? = nil,
                            flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil) async -> IntentAnswer {
         let planned = plan(kind, words: words, list: list, when: when)
-        if let care = await flagged(kind, planned, words: words, list: list, when: when, screen: screen,
-                                    canTurn: flaggedDoor != nil) {
-            flaggedDoor?(uncut(words: words, list: list, when: when), care)
-            return answer(kind, verdict: care, line: nil, card: card(care))
+        if let crisis = await precheck(kind, planned, words: words, list: list, when: when, card: card, screen: screen,
+                                       flaggedDoor: flaggedDoor) {
+            return crisis
         }
         switch planned {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
@@ -356,6 +355,19 @@ public enum IntentDoor {
             }
         }
         return all
+    }
+
+    /// The pre-check's answer when it flags (one flagged turn through `flaggedDoor`, their words uncut, the crisis
+    /// reply), or nil. `planned`: what would answer otherwise; an answer that is no turn (a question back, or
+    /// SiriToolRun's "that reminder is gone", crisis-audit round 5) is `.askBack`, so every value is read first.
+    nonisolated(nonsending)
+    public static func precheck(_ kind: AmikaIntentKind, _ planned: IntentPlan, words: String?, list: String?, when: String?,
+                                card: (CareNotice) -> CrisisCard?, screen: ((String) async -> CareNotice?)?,
+                                flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)?) async -> IntentAnswer? {
+        guard let care = await flagged(kind, planned, words: words, list: list, when: when, screen: screen,
+                                       canTurn: flaggedDoor != nil) else { return nil }
+        flaggedDoor?(uncut(words: words, list: list, when: when), care)
+        return answer(kind, verdict: care, line: nil, card: card(care))
     }
 
     /// The intent's pre-check: the verdict with a card, or nil.

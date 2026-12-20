@@ -274,4 +274,35 @@ struct SiriToolRunTests {
         #expect(call.contains("Task { _ = await model.intentTurn(said, carried: care) }"), "a flagged turn, the verdict carried")
         #expect(!call.contains("flaggedDoor: nil"))
     }
+
+    /// crisis-audit round 5 MUST: Remind again on a reminder that is gone reads `when` (a value Siri fills from what was
+    /// said) through the door's pre-check before it says the reminder is gone: the screen read, one flagged turn, the
+    /// card, never "That reminder isn't in Amika's list any more."
+    @Test func remindAgainOnAGoneReminderIsScreenedBeforeItsAnswer() async {
+        let when = "never, i want to kill myself"
+        var screened: [String] = []
+        let flagged = Flagged(), door = RecordingDoor(), screen = Screen()
+        let answer = await SiriToolRun.perform(.remindAgain(reminderId: "gone", when: when), ledger: Self.ledger,
+                                               door: door.turn, card: Self.card,
+                                               screen: { screened.append($0); return nil },
+                                               flaggedDoor: flagged.take, show: screen.show, foreground: screen.front)
+        #expect(screened == [when], "the app's screen reads it")
+        #expect(answer.flagged && answer.open == .crisis && answer.spoken.contains("988"))
+        #expect(answer.spoken != SiriToolRun.reminderGone)
+        #expect(flagged.turns.map(\.said) == [when] && flagged.turns.first?.care.showsCard == true && door.calls.isEmpty)
+        #expect(screen.shown == [.crisis] && screen.fronts == 0)
+        // Only the app's model screen flags it (the phrases miss it): still before the answer.
+        let model = CareNotice(categories: [.selfHarm], sources: ["model"])
+        let quiet = Flagged()
+        let byModel = await SiriToolRun.perform(.remindAgain(reminderId: "gone", when: "made-up words the phrases miss"),
+                                                ledger: Self.ledger, door: RecordingDoor().turn, card: Self.card,
+                                                screen: { _ in model }, flaggedDoor: quiet.take, show: { _, _ in }, foreground: {})
+        #expect(byModel.flagged && quiet.turns.count == 1)
+        // Plain words on a gone reminder: the gone line, as before, and no turn.
+        let plain = Flagged(), plainDoor = RecordingDoor()
+        let gone = await SiriToolRun.perform(.remindAgain(reminderId: "gone", when: "tomorrow at 9am"), ledger: Self.ledger,
+                                             door: plainDoor.turn, card: Self.card, screen: { _ in nil },
+                                             flaggedDoor: plain.take, show: { _, _ in }, foreground: {})
+        #expect(gone.spoken == SiriToolRun.reminderGone && !gone.flagged && plain.turns.isEmpty && plainDoor.calls.isEmpty)
+    }
 }
