@@ -147,8 +147,8 @@ passed or failed with its screenshots, the typed turns with her replies and time
 the prompts answered, and what stays by hand. It never holds a phone identifier, the bundle id, or doctor's output
 (the walk keeps only doctor's check names and statuses). Mode 0600.
 
-**Exit codes:** 0 every step passed, 1 a step failed or the walk stopped, 2 something was not measured, 3 not set up
-(no iph, or no bundle id).
+**Exit codes:** 0 every step passed, 1 a step failed or the walk stopped (an `--iph` path with nothing there
+stops it too), 2 something was not measured, 3 not set up (no iph found, or no bundle id).
 
 **Screenshots** stay on the Mac, private and never uploaded, in `~/Amika-Private/device-walk/<date>/` (a second run
 that day is `<date>-2`):
