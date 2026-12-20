@@ -350,3 +350,26 @@ theIPhoneWaitsBoundedAndLeavesNothingBehind (AmikaCore/Tests/AmikaCoreTests/Cris
 The AmikaCore Swift test run reports Test run with 4363 tests in 772 suites passed with 1 known issue (unverified). The known issue is aCasualAskWithNoSubjectIsAKnownGap (SpeaksFirstCheckInSpaceTests.swift:45), recorded with a known-issue marker, so it does not fail the gate.
 
 <!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6387 tool","9c526a77:L6390 tool","9c526a77:L6440 tool"],"by":["claude-code"]} -->
+
+## D-3730 A promise counts as asked-for only when a sentence of theirs has a request aimed at her and a time phrase in it
+Decision: HerNotes.askedFor(userText:) (unverified) takes only the text. It counts as asked-for only when a sentence has a request aimed at her (remind me, can you ask me, check in) and a time phrase (whenRe) in the same sentence.
+Why: The reviewer's fourth check (review-53) found a MUST: a request aimed at her that is not about later was counted. `asked` already needs a time phrase to read a sentence, so the date argument was dropped.
+Rejected: keeping the `at:` date argument on `askedFor`, which was not needed once `asked` itself required a time phrase.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6540 agent","9c526a77:L6565 agent","9c526a77:L6570 agent","9c526a77:L6571 agent"],"by":["claude-code"]} -->
+
+## D-3731 Her promise line drops its time words so it rings on the day meant
+Decision: her promise line is built from her sentence with its time words removed (e.g. 'tomorrow'), so the reminder rings on the day she meant rather than a wrong day.
+Why: review-53 SHOULD: 'tomorrow' would be wrong once the line is raised on a later day.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6565 agent"],"by":["claude-code"]} -->
+
+## F-tools-3706 git stash with a pathspec on one Sources file ran without refusal for the fix-before-fix check
+To show the new tests fail before the fix, git stash -q -- AmikaCore/Sources/AmikaCore/HerNotes.swift (unverified) ran, then `swift build --build-tests` and `swift test --skip-build --filter HerNotes` showed the new tests failing (7 issues). `git stash pop -q` restored the fix. This did not hit the refusal in F-tools-2309, which was for a stash of the wider tree. Whether a stash on a single path is always allowed is not checked.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6580 agent","9c526a77:L6581 tool","9c526a77:L6585 agent","9c526a77:L6586 agent"],"by":["claude-code"]} -->
+
+## F-ui-audit-3700 Learned-card audit moves its labels during the audit on Compile 50687114529
+On Compile 50687114529 (claude/v15-remind-me @ 4be48aa8f) the apple job failed at Probe on `AmikaPhoneUITests.MemoryUITests testLearnedCardAccessibilityAudit` (142.865 s). The audit log shows `AUDIT-STEADY AUDIT [LearnedCard-light-other] still moving after 3 attempt(s), 1 failure(s)`, with labels shifted dy=-39 during the audit. Core-mac was green. Re-run of the failed jobs was dispatched. Not yet fixed on this branch.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6497 tool","9c526a77:L6501 tool","9c526a77:L6602 tool"],"by":["claude-code"]} -->
