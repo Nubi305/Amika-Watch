@@ -55,10 +55,12 @@
 	<array>
 		<string>audio</string>
 		<string>fetch</string>
+		<string>processing</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>amika-hourly-phone-refresh</string>
+		<string>amika-memory-night</string>
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
