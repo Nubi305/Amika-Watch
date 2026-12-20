@@ -1,0 +1,33 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// First-run step 8 (docs/briefs/first-run.md), from the Fable first-day QA: the app's wiring, read from its source on
+// Linux. The behaviour is proven on the macOS runner by FirstDayChatUITests; these keep the wiring from going away.
+@Suite("First-run step 8: the crisis card, Chat's scroll and keyboard, and a pull to refresh with no Mac")
+struct FirstDayChatSourceTests {
+    private let chat = EasySetupSourceTests.source("AmikaPhone/Views/PhoneViews.swift")
+    private let composer = EasySetupSourceTests.source("AmikaPhone/Views/ChatStatusBar.swift")
+    private let wiring = EasySetupSourceTests.source("AmikaPhone/Models/PhoneWiring.swift")
+
+    @Test func aFlaggedTurnPutsTheKeyboardAwayAndScrollsToTheCard() {
+        #expect(chat.contains("KeyboardAway.now()"))
+        #expect(chat.contains(".id(ChatScroll.cardID(line.id))"))
+        #expect(chat.contains("proxy.scrollTo(ChatScroll.cardID(line.id), anchor: .top)"))
+    }
+
+    @Test func chatFollowsUnlessScrolledUpAndTheKeyboardCanGo() {
+        #expect(chat.contains("} else if atNewest || !line.fromAmika {"))
+        #expect(chat.contains(".scrollDismissesKeyboard(.immediately)"))
+        #expect(composer.contains(".focused($typing)"))
+        #expect(composer.contains("\"chatKeyboardDone\""))
+    }
+
+    @Test func aPullToRefreshWithNoMacAsksNothingAndSaysNothing() {
+        #expect(wiring.contains("guard model.macPaired else { chatProblem = nil; return }"))
+        // The guard comes before the Bridge is asked.
+        let guardAt = wiring.range(of: "guard model.macPaired else")?.lowerBound
+        let askAt = wiring.range(of: "model.client().chatHistory")?.lowerBound
+        #expect(guardAt != nil && askAt != nil && guardAt! < askAt!)
+    }
+}

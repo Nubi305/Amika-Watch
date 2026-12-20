@@ -81,6 +81,22 @@ her real look is one tap away.
 - Audits: every look for amber and green, the lower rows at each size, after the content holds still; the setup sheet
   and the Watch step's install ways (`-AmikaUITestWatchNoApp`, made-up) in every look.
 
+### Step 8 (the lead, from the Fable first-day QA on a fresh install: no Mac, no mind file, no Apple Intelligence)
+
+1. **Crisis card.** On a flagged turn an app-made line (an error, "I can't answer just now", a Bridge line) never sits
+   in front of the card: the card's fixed care line takes its place (`CrisisBackstop.careLine`, fixed words, R-2200);
+   her model's words are never swapped, and with the card switched off the line stays. The keyboard goes away
+   (Home and Chat) and Chat scrolls the card into view from its top, its first number on screen.
+2. **Chat.** Chat follows new lines while the newest is in view (and always after their own); it stays where they
+   scrolled up to otherwise. A drag on the conversation puts the keyboard away, and so does Done beside the field.
+3. **No-Mac pull to refresh.** With no Mac paired, a pull to refresh does nothing and says nothing (no "Bridge offline
+   - Check Mac is on").
+
+UI tests: `FirstDayChatUITests` (made-up words, default and largest size); the QA's `FirstDayUITests` (from
+claude/v15-first-day-qa, unchanged) for its first reply, crisis line and mind download on this branch. Linux:
+`CrisisBackstopTests`, `FirstDayChatSourceTests`. Not measured on a device: the keyboard and scroll on a real iPhone,
+VoiceOver reading the card after the scroll.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

@@ -72,8 +72,11 @@ final class PhoneWiring {
     }
 
     /// GET /chat/history into Chat. Quiet when it fails, unless the user pulled to refresh.
+    /// First-run step 8 (the Fable first-day QA): with no Mac paired there is no history to load, and a pull to
+    /// refresh does nothing: it never says "Bridge offline - Check Mac is on" to a person who has no Mac.
     func loadChatHistory(userAsked: Bool = false) async {
         guard let model else { return }
+        guard model.macPaired else { chatProblem = nil; return }  // no Mac: nothing to ask, nothing to say about one
         let wipesBefore = wipes
         do {
             let history = try await model.client().chatHistory(limit: ChatCache.maxLines)

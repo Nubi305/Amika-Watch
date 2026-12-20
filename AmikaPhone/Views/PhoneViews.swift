@@ -37,6 +37,13 @@ struct PhoneRootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // First-run step 8 (the Fable first-day QA): a flagged turn puts the keyboard away on Home and in Chat, so the
+        // crisis card's numbers are not under it. Chat also scrolls the card into view (ChatView).
+        .onChange(of: model.chat.last?.id) {
+            guard let line = model.chat.last, line.fromAmika,
+                  CrisisCard.forReply(line.care, settings: model.settings) != nil else { return }
+            KeyboardAway.now()
+        }
         .amikaTheme()  // palette, tint and the user's theme (Shared/AmikaDesign.swift, steal list #38)
         // The Demo Mode banner sits above each tab's NavigationStack in a VStack (DemoModeBanner.swift), so the
         // navigation bar and title lay out below it. As a safe-area inset inside each stack it was drawn over the
@@ -183,12 +190,16 @@ struct HomeView: View {
 /// Screen 2 (spec 4.2). Bridge-held history arrives in M4 (/chat/history); until then the turns relayed this session.
 struct ChatView: View {
     @Bindable var model: PhoneModel
+    /// First-run step 8 (the Fable first-day QA): whether the newest line is in view. Chat follows new lines while it
+    /// is, and stays where they scrolled up to while it isn't.
+    @State private var atNewest = true
 
     var body: some View {
         // phone-wiring: the last 50 turns survive a relaunch, load from the Bridge, and can be searched.
         @Bindable var wiring = model.wiring
         let lines = wiring.visibleChat(model.chat)
         NavigationStack {
+            ScrollViewReader { proxy in  // step 8: following new lines, and the card brought into view
             ScrollView {
                 LazyVStack(spacing: AmikaSpacing.s) {
                     if !model.chat.isEmpty { ChatSearchField(text: $wiring.chatSearch) }
@@ -211,6 +222,7 @@ struct ChatView: View {
                         // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
                         if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
                             CrisisCardView(card: card, announceKey: line.id.uuidString)
+                                .id(ChatScroll.cardID(line.id))
                         }
                     }
                     if !model.liteDraft.isEmpty {
@@ -233,17 +245,46 @@ struct ChatView: View {
                        let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
                         Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
+                    Color.clear.frame(height: 1).accessibilityHidden(true).id(ChatScroll.end)
                 }
                 .padding(.horizontal, AmikaSpacing.l)
                 .padding(.vertical, AmikaSpacing.s)
             }
             .defaultScrollAnchor(model.chat.isEmpty ? .center : .bottom)
+            // Step 8: a drag on the conversation puts the keyboard away (and the composer's Done does too).
+            .scrollDismissesKeyboard(.immediately)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.visibleRect.maxY >= geometry.contentSize.height - ChatScroll.nearNewest
+            } action: { _, near in
+                atNewest = near
+            }
+            // Step 8: a new line is followed unless they scrolled up; one of theirs always is (they just sent it).
+            // A flagged turn puts the keyboard away and brings the card into view from its top, its numbers on
+            // screen, whatever was scrolled (the QA's crisis fail: the numbers sat under the keyboard).
+            .onChange(of: model.chat.last?.id) {
+                guard let line = model.chat.last else { return }
+                if line.fromAmika, CrisisCard.forReply(line.care, settings: model.settings) != nil {
+                    Task { @MainActor in
+                        await Task.yield()  // the card is laid out first
+                        withAnimation { proxy.scrollTo(ChatScroll.cardID(line.id), anchor: .top) }
+                    }
+                } else if atNewest || !line.fromAmika {
+                    Task { @MainActor in
+                        await Task.yield()
+                        withAnimation { proxy.scrollTo(ChatScroll.end, anchor: .bottom) }
+                    }
+                }
+            }
+            .onChange(of: model.liteDraft) {
+                if atNewest, !model.liteDraft.isEmpty { proxy.scrollTo(ChatScroll.end, anchor: .bottom) }
+            }
             .refreshable { await model.wiring.loadChatHistory(userAsked: true) }
             .task { await model.wiring.loadChatHistory() }
             // v1.5 streaming: status bar, queue, type or Talk. A safe-area bar (iOS 26), not a plain inset: the scroll
             // edge effect then reaches under the composer, so a bubble scrolled behind it is cut off instead of showing
             // through it (the audit failed the last bubble's time there, CI run 47009983251).
             .safeAreaBar(edge: .bottom) { ChatComposer(model: model) }
+            }  // ScrollViewReader
             .amikaScreenBackground()
             .navigationTitle("Chat")
             // With her voice off, VoiceOver hears her reply when it lands (swiftui-pro round 2): nothing else says she
@@ -254,6 +295,23 @@ struct ChatView: View {
                 Announce.queued("Amika: \(line.text)")
             }
         }
+    }
+}
+
+/// Chat's scroll targets (first-run step 8).
+enum ChatScroll {
+    /// The marker under the last line: following new lines scrolls to it.
+    static let end = "chatEnd"
+    /// How near the newest line still counts as at it, in points: a bubble's height, so a small scroll up is not lost.
+    static let nearNewest: CGFloat = 80
+    static func cardID(_ line: UUID) -> String { "crisisCard-\(line.uuidString)" }
+}
+
+/// Puts the keyboard away wherever it is (a flagged turn, first-run step 8). The same call as CrisisCardCover.
+@MainActor
+enum KeyboardAway {
+    static func now() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 

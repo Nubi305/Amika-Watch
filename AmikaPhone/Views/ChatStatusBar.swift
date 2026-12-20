@@ -57,6 +57,8 @@ struct ChatComposer: View {
     let model: PhoneModel
     @Environment(\.amikaPalette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// First-run step 8: the field's focus, so Done can put the keyboard away (the QA could not).
+    @FocusState private var typing: Bool
 
     var body: some View {
         @Bindable var streaming = model.streaming
@@ -110,6 +112,7 @@ struct ChatComposer: View {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Message Amika")
                     .accessibilityIdentifier("chatInput")
+                    .focused($typing)
                     .onSubmit { model.sendTyped() }
                 if ChatQueue.clean(streaming.input) == nil {
                     AmikaButton(streaming.recording ? "Listening" : "Talk", systemImage: streaming.recording ? "waveform" : "mic.fill",
@@ -119,6 +122,12 @@ struct ChatComposer: View {
                 } else {
                     AmikaButton("Send", systemImage: AmikaSymbol.send, kind: .primary, fullWidth: false) { model.sendTyped() }
                         .accessibilityIdentifier("chatSend")
+                }
+                // Step 8: the keyboard can always be put away (a drag on the conversation does it too).
+                if typing {
+                    AmikaButton("Done", systemImage: "keyboard.chevron.compact.down", kind: .secondary, fullWidth: false) { typing = false }
+                        .accessibilityHint("Puts the keyboard away")
+                        .accessibilityIdentifier("chatKeyboardDone")
                 }
             }
         }
