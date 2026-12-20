@@ -6,6 +6,8 @@ The apps' routes need X-API-Key (the paired iPhone and Watch apps' key):
   POST /hands/answer   {session, text, origin, flagged, hold, digest, turn_id}      -> outcome, or {"status": "none"}
   POST /hands/presence {device, app?, locked?, on_wrist?, raised?}                  -> {"on", "deliver_to"}
   GET  /hands/presence                                                               -> {"on", "deliver_to"}
+  POST /hands/desk     {sources, previews}       -> {"care", "sources"}: what is new for her desk bubbles on the Mac
+                       (bridge/hands/desk.py: reads AGENT.md has on, counts and Contacts names, no content)
 
 MCP over HTTP has a key of its own, X-MCP-Key (the file `hands-mcp.key` beside AGENT.md, made on first start, 0600),
 which reaches /mcp and nothing else, and X-API-Key does not reach /mcp:
@@ -63,6 +65,11 @@ class AnswerBody(BaseModel):
     hold: Optional[str] = Field(default=None, max_length=64)
     digest: Optional[str] = Field(default=None, max_length=64)
     turn_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class DeskBody(BaseModel):
+    sources: list[str] = Field(default_factory=list, max_length=8)
+    previews: bool = False
 
 
 class PresenceBody(BaseModel):
@@ -152,6 +159,12 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                     id=body.turn_id)
         outcome = await asyncio.to_thread(hands_of(ctx.state).answer, turn, body.hold, body.digest)
         return {"status": "none"} if outcome is None else _out(outcome)
+
+    @app.post("/hands/desk", dependencies=ctx.authed)
+    async def desk_check(body: DeskBody):
+        from . import desk
+        hands = hands_of(ctx.state)
+        return await asyncio.to_thread(desk.check, ctx.state, hands, body.sources, body.previews, ctx.now())
 
     @app.post("/hands/presence", dependencies=ctx.authed)
     async def presence(body: PresenceBody):

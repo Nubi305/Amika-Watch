@@ -362,6 +362,16 @@ private func run(_ life: inout DeskLife, from: TimeInterval, to: TimeInterval, s
         #expect(life.pending.count <= 60)
     }
 
+    @Test func aBubbleWaitsWhileTheyType() {
+        var life = DeskLife()
+        _ = life.tick(world(0))
+        life.arrive(glance("m", at: 0, names: ["Ana"]))
+        let typing = run(&life, from: 1, to: 120) { $0.secondsSinceKey = 0.5 }
+        #expect(typing.allSatisfy { $0.bubble == nil })
+        // Shown once they stop.
+        #expect(life.tick(world(121)).bubble?.glances.first?.id == "m")
+    }
+
     @Test func focusAndQuietUntilTomorrowHoldBubblesAndWanders() {
         for quiet in [{ (w: inout DeskWorld) in w.focus = true }, { (w: inout DeskWorld) in w.quietUntilTomorrow = true }] {
             var life = DeskLife(settings: { var s = DeskLifeSettings(); s.pace = .lively; return s }())

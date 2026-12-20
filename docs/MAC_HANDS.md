@@ -46,6 +46,7 @@ returns a `Result(text, data, untrusted)` or raises `PermissionMissing(permissio
 | `screen_capture` | capture.screen | ask first | `screencapture -x`, its bytes handed to her vision model and the file deleted at once |
 | `voice_memo_start`, `voice_memo_stop` | capture.audio | ask first | microphone to the Captures folder, stops by itself after 30 minutes (she says so); stop always runs |
 | `presence_where` | presence | on | "You're on your laptop." |
+| `reminders_due` | reminders | on | Reminders.app: open reminders due from an hour ago to 5 minutes ahead (name and seconds until due; a forged field count is skipped). For her desk bubbles (below); macOS asks once for Automation of Reminders |
 
 ## Floors (each tested)
 
@@ -120,8 +121,30 @@ keeps the latest per device, in RAM only, with no content. `on` is the device in
 (phone unlocked in the foreground; Watch raised in the last minute; Mac unlocked with under two minutes idle), else
 "away". `deliver_to` is where replies and reminders go: the device in use, else a Watch on the wrist, else the phone.
 
+## What is new, for her desk (docs/briefs/desk-life.md, R-27800)
+
+`POST /hands/desk {"sources": [...], "previews": false}` (bridge/hands/desk.py) is how the Mac app's desk window
+learns what is new. Each source runs through this host as a turn that is not the person's (origin `desk`), so only
+a read AGENT.md has **on** runs: "ask first" answers `{"status": "ask"}` and "off" `{"status": "off"}`, and nothing is
+read. The desk never asks. In a care episode nothing is read and the answer is `{"care": true, "sources": {}}`.
+
+| Source | Gate | What comes back |
+| --- | --- | --- |
+| mail | mail.read | unread among the latest 15 in Mail's inbox: a count, the senders' names in Contacts (contacts.read on; a sender's own display name is never used), how many are not in Contacts, and an id per mail |
+| messages | messages.read | conversations with unread messages: a count, the Contacts names, how many unnamed, an id per conversation; never their words |
+| calendar | calendar.read and the iPhone's Calendar switch | the next timed event starting within 15 minutes, from the list the iPhone sent: minutes until it starts |
+| reminders | reminders | `reminders_due`: how many are due now |
+| updates | none (the Mac's own switch, off by default) | `softwareupdate --list` at most once a day and only on power (`pmset -g batt`); kept in RAM for the day, forgotten by Delete All. App Store updates are not read |
+
+Ids are short hashes with no content in them; the Mac compares them to know what is new. With `previews` true (the
+Mac's "Show previews", off by default) a mail's subject, an event's title and a reminder's name come back, cleaned and
+at most 80 characters each. One source failing answers `{"status": "error"}` for it alone, with nothing it read.
+Nothing here is logged.
+
 ## Not yet (measured on a Mac before it is claimed)
 
+- The desk checks' Reminders script, `softwareupdate --list`'s output form and `pmset -g batt`'s power line are
+  exercised against stubs only.
 - No run on a real Mac yet: the AppleScript, `mdfind`, `shortcuts`, `screencapture`, ffmpeg and ioreg calls are
   exercised against stubs only. Mail's reply recipients (`to/cc/bcc recipients` of the built reply, closed unsaved),
   Mail's date parts, Messages' service choice (iMessage then SMS) and ffmpeg's

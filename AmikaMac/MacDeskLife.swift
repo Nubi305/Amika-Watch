@@ -30,6 +30,11 @@ final class MacDeskLife {
     @ObservationIgnored private var coveredByFullScreen = false
     @ObservationIgnored private var windowBounds: [Int: CGRect] = [:]
     @ObservationIgnored private var windowOverHer = false
+    /// What is new on the Mac (step 3): the ids seen per source, when each was last asked, one check at a time.
+    @ObservationIgnored private var inbox = DeskInbox()
+    @ObservationIgnored private var lastAsked: [DeskSource: Date] = [:]
+    @ObservationIgnored private var lastLook = Date.distantPast
+    @ObservationIgnored private var checking = false
     /// Set while this class moves the panel, so the window delegate does not take it for the person's drag.
     @ObservationIgnored private(set) var moving = false
 
@@ -92,6 +97,8 @@ final class MacDeskLife {
     /// Delete All: what desk life holds goes, and her switches go back to their defaults.
     func forgetAll() {
         life.forgetAll()
+        inbox.forget()
+        lastAsked = [:]
         let model = self.model
         update { $0 = Self.forTests(DeskLifeSettings(), model: model) }
         setHeight(DeskLife.heightShare)
@@ -118,7 +125,9 @@ final class MacDeskLife {
     @discardableResult
     private func step() -> Int? {
         guard let panel else { return nil }
-        let next = life.tick(read(panel))
+        let world = read(panel)
+        checkIfDue(world)
+        let next = life.tick(world)
         if next != frame { frame = next }
         apply(next, to: panel)
         return next.fps
@@ -136,6 +145,38 @@ final class MacDeskLife {
         let shouldShow = f.visible && model.onDesk
         if shouldShow, !panel.isVisible { panel.orderFrontRegardless() }
         if !shouldShow, panel.isVisible { panel.orderOut(nil) }
+    }
+
+    // MARK: What is new
+
+    /// Every few seconds: the sources that are on and due (DeskPolling) are asked of the Bridge in one POST /hands/desk.
+    /// Nothing is asked in care; a source turned off is forgotten. What comes back is only counts and names
+    /// (bridge/hands/desk.py), and nothing of it is logged or kept on disk.
+    private func checkIfDue(_ world: DeskWorld) {
+        let now = world.now
+        guard !checking, now.timeIntervalSince(lastLook) >= 5 || now < lastLook else { return }
+        lastLook = now
+        guard model.isPaired, !world.careHold else { return }
+        let on = DeskSource.allCases.filter { DeskChecks.isOn($0, desk: settings, shared: model.shared) }
+        for source in DeskSource.allCases where !on.contains(source) && lastAsked[source] != nil {
+            inbox.drop(source)
+            lastAsked[source] = nil
+        }
+        let due = DeskPolling.due(on, last: lastAsked, now: now)
+        guard !due.isEmpty else { return }
+        for source in due { lastAsked[source] = now }
+        checking = true
+        let request = DeskCheckRequest(sources: due, previews: settings.showPreviews)
+        Task { [weak self] in
+            let answer = await self?.model.deskCheck(request)
+            self?.checked(answer)
+        }
+    }
+
+    private func checked(_ answer: DeskCheckResponse?) {
+        checking = false
+        guard let answer else { return }
+        for glance in inbox.glances(from: answer, at: Date()) { life.arrive(glance) }
     }
 
     // MARK: Reading the world

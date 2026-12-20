@@ -92,10 +92,15 @@ public struct DeskGlance: Codable, Sendable, Equatable, Identifiable {
     public var names: [String]
     /// Minutes until it starts, for an event.
     public var minutesUntil: Int?
+    /// How many of them are from someone not in Contacts (never named).
+    public var unnamed: Int
+    /// With "Show previews" on only: a mail's subject, an event's title or a reminder's name, cleaned by the Bridge.
+    public var preview: String?
 
     public init(id: String, source: DeskSource, at: Date, expires: Date? = nil, count: Int = 1, names: [String] = [],
-                minutesUntil: Int? = nil) {
+                minutesUntil: Int? = nil, unnamed: Int = 0, preview: String? = nil) {
         (self.id, self.source, self.at, self.count, self.names, self.minutesUntil) = (id, source, at, count, names, minutesUntil)
+        (self.unnamed, self.preview) = (unnamed, preview)
         self.expires = expires ?? at.addingTimeInterval(DeskLife.glanceLasts)
     }
 }
@@ -420,8 +425,8 @@ public struct DeskLife: Sendable {
             }
         }
 
-        // Something new: a bubble, when quiet allows it and the hour's budget has room.
-        if bubble == nil, !quiet, let batch = readyBatch(now: now), shown.count < Self.glancesPerHour {
+        // Something new: a bubble, when quiet allows it, they are not typing, and the hour's budget has room.
+        if bubble == nil, !quiet, !busy, let batch = readyBatch(now: now), shown.count < Self.glancesPerHour {
             bubble = DeskBubble(glances: batch, shownAt: now)
             pending.removeAll { g in batch.contains { $0.id == g.id } }
             shown.append(now)

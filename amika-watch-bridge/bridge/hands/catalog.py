@@ -9,9 +9,9 @@ from typing import Iterable, Optional
 
 from .. import agent_gate
 from . import Hands, Registry, Tool, ToolContext
-from . import capture, imessage, macapps, mailapp, whereabouts
+from . import capture, desk, imessage, macapps, mailapp, whereabouts
 
-MAC_TOOLS: tuple[Tool, ...] = (*imessage.TOOLS, *mailapp.TOOLS, *macapps.TOOLS, *capture.TOOLS, *whereabouts.TOOLS)
+MAC_TOOLS: tuple[Tool, ...] = (*imessage.TOOLS, *mailapp.TOOLS, *macapps.TOOLS, *capture.TOOLS, *whereabouts.TOOLS, *desk.TOOLS)
 
 
 def mac_registry(extra: Iterable[Tool] = ()) -> Registry:
@@ -22,7 +22,8 @@ def build(state: dict, ctx: Optional[ToolContext] = None, extra: Iterable[Tool] 
     """The host for the Bridge: gated by AGENT.md as the Bridge reads it (agent_gate.gate on `state`)."""
     ctx = ctx or ToolContext()
     hooks = ctx.state.setdefault("on_forget", [])
-    hooks += [capture.forget, macapps.forget_found]  # Delete All: the recording, the captures, the last search
+    hooks += [capture.forget, macapps.forget_found, desk.forget]  # Delete All: the recording, the captures, the last
+    # search, the desk's kept update check
     ctx.state.setdefault("on_flag", []).append(capture.stop_memo)  # a flagged turn: a recording stops
     whereabouts.keeper(ctx)
     return Hands(mac_registry(extra), gate=lambda policy: agent_gate.gate(state, policy), ctx=ctx)

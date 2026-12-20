@@ -154,6 +154,9 @@ final class AmikaMacUITests: XCTestCase {
         let app = launch()
         let desk = deskWindow(app)
         XCTAssertTrue(desk.waitForExistence(timeout: 600), "she is not on the desk")
+        // The full window closed first: on the runner's small screen it and she overlap, and she goes behind it.
+        mainWindow(app).buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 600), "the full window did not close")
         desk.descendants(matching: .any)["amikaFace"].firstMatch.rightClick()
         // UI tests keep her still: the menu offers to start wandering.
         for title in ["Open Amika", "Size", "Wander", "Pace", "Quiet until tomorrow", "What she checks", "Take her off the desk"] {
@@ -173,6 +176,31 @@ final class AmikaMacUITests: XCTestCase {
         add(shot)
         app.typeKey(.escape, modifierFlags: [])
         app.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// Step 3: something new (the stub's made-up event in 10 minutes) comes as a silent bubble over her head, with no
+    /// content in it; a click offers Hear it, Open and Later (no Reply for an event), and Later puts it away.
+    @MainActor
+    func testSomethingNewComesAsASilentBubbleSheOffersToOpen() {
+        let app = launch(["-AmikaDeskGlance"])
+        let desk = deskWindow(app)
+        XCTAssertTrue(desk.waitForExistence(timeout: 600), "she is not on the desk")
+        mainWindow(app).buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 600), "the full window did not close")
+        let glance = desk.descendants(matching: .any)["deskGlance"].firstMatch
+        XCTAssertTrue(glance.waitForExistence(timeout: 600), "no bubble for what is new")
+        XCTAssertEqual(glance.label, "Your next event starts in 10 minutes")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "mac-desk-glance"
+        shot.lifetime = .keepAlways
+        add(shot)
+        glance.click()
+        for title in ["Hear it", "Open Calendar", "Later"] {
+            XCTAssertTrue(app.menuItems[title].waitForExistence(timeout: 600), "the bubble's menu has no \(title)")
+        }
+        XCTAssertFalse(app.menuItems["Reply"].exists, "an event offers Reply")
+        app.menuItems["Later"].click()
+        XCTAssertTrue(glance.waitForNonExistence(timeout: 600), "Later left the bubble up")
     }
 
     @MainActor

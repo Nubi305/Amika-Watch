@@ -116,6 +116,32 @@ final class MacDeskController: NSObject, NSWindowDelegate {
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 
+    /// A click on what is new: hear it (her voice, because they asked), reply (Mail and Messages), open the app, or
+    /// later. Each choice puts the bubble away.
+    func showGlance(_ bubble: DeskBubble) {
+        let menu = NSMenu(title: "What's new")
+        let line = bubble.glances.map(DeskBubbleText.line).joined(separator: ". ")
+        menu.addItem(MacMenuAction.item("Hear it") { [weak self] in
+            self?.life.dismissBubble()
+            Task { await self?.model.sayDeskLine(line) }
+        })
+        if let talk = bubble.glances.first(where: { $0.source == .messages || $0.source == .mail }) {
+            menu.addItem(MacMenuAction.item("Reply") { [weak self] in
+                self?.life.dismissBubble()
+                self?.model.replyFromDesk(to: talk.names.first)
+            })
+        }
+        var listed: Set<DeskSource> = []
+        for glance in bubble.glances where listed.insert(glance.source).inserted {
+            menu.addItem(MacMenuAction.item("Open " + MacDeskOpen.title(glance.source)) { [weak self] in
+                self?.life.dismissBubble()
+                if self?.model.isUITest == false { MacDeskOpen.open(glance.source) }
+            })
+        }
+        menu.addItem(MacMenuAction.item("Later") { [weak self] in self?.life.dismissBubble() })
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
     private static func submenu(_ title: String, _ menu: NSMenu) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.submenu = menu
@@ -125,7 +151,15 @@ final class MacDeskController: NSObject, NSWindowDelegate {
     /// She floats above other apps' windows, but not above her own full window while the user works in it: on a
     /// small screen the desk window would cover its buttons (the first Mac UI run, on a 1024x768 runner, could not
     /// click Delete All under her).
-    func setAboveOtherWindows(_ above: Bool) { panel.level = above ? .floating : .normal }
+    /// Now that she is a third of the display tall, the full window and she often overlap: while they work in it she
+    /// also goes behind it, so she never covers its text or takes its clicks (Mac UI run 50603124624: a right-click
+    /// meant for her and the crisis card's contrast both met the other window).
+    func setAboveOtherWindows(_ above: Bool) {
+        panel.level = above ? .floating : .normal
+        if !above, panel.isVisible, let key = NSApp.keyWindow, key !== panel {
+            panel.order(.below, relativeTo: key.windowNumber)
+        }
+    }
 
     private func saved() -> DeskRect? {
         guard let data = defaults.data(forKey: MacDefaults.deskFrame) else { return nil }
@@ -144,6 +178,30 @@ final class MacDeskController: NSObject, NSWindowDelegate {
         let frame = panel.frame
         life.placed(DeskRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height))
         save()
+    }
+}
+
+/// The app each desk source opens (by bundle id; Updates: Software Update in System Settings).
+enum MacDeskOpen {
+    static func title(_ source: DeskSource) -> String {
+        switch source {
+        case .mail: return "Mail"
+        case .messages: return "Messages"
+        case .calendar: return "Calendar"
+        case .reminders: return "Reminders"
+        case .updates: return "Software Update"
+        }
+    }
+
+    @MainActor
+    static func open(_ source: DeskSource) {
+        let ids: [DeskSource: String] = [.mail: "com.apple.mail", .messages: "com.apple.MobileSMS", .calendar: "com.apple.iCal",
+                                         .reminders: "com.apple.reminders"]
+        if let id = ids[source], let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
+        } else if source == .updates, let url = URL(string: "x-apple.systempreferences:com.apple.Software-Update-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
     }
 }
 
@@ -176,7 +234,18 @@ struct MacDeskView: View {
         let f = life.frame
         GeometryReader { geo in
             VStack(spacing: AmikaSpacing.xs) {
-                if !caption.isEmpty {
+                if let glance = f?.bubble {
+                    // What is new (step 3): silent; a click offers Hear it, Reply, Open and Later.
+                    Button {
+                        controller.showGlance(glance)
+                    } label: {
+                        MacDeskBubble(text: DeskBubbleText.text(glance))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(DeskBubbleText.text(glance))
+                    .accessibilityHint("Click to hear it, reply, open it or leave it for later.")
+                    .accessibilityIdentifier("deskGlance")
+                } else if !caption.isEmpty {
                     MacDeskBubble(text: caption)
                         .accessibilityIdentifier("deskCaption")
                 }

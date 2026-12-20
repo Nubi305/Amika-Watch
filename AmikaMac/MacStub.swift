@@ -15,13 +15,16 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
 
     private let careOnTalk: Bool
     private let art: Bool
+    private let deskGlance: Bool
 
     /// `careOnTalk`: what is said out loud comes back flagged. `art`: the Bridge serves a made-up art pack.
-    init(unpaired: Bool, bridgeDown: Bool, careOnTalk: Bool = false, art: Bool = false) {
+    /// `deskGlance`: the desk checks find a made-up event in 10 minutes (a glance bubble for the UI tests).
+    init(unpaired: Bool, bridgeDown: Bool, careOnTalk: Bool = false, art: Bool = false, deskGlance: Bool = false) {
         paired = !unpaired
         self.bridgeDown = bridgeDown
         self.careOnTalk = careOnTalk
         self.art = art
+        self.deskGlance = deskGlance
     }
 
     /// Made-up art: three flat-colour PNGs (a 64 x 64 base, an eyes patch, a mouth patch) and their manifest.
@@ -114,6 +117,10 @@ final class MacStubTransport: HTTPTransport, @unchecked Sendable {
             return HTTPResponse(status: 200, headers: ["Content-Type": "application/octet-stream"], body: file.data)
         case ("POST", "/audio"):
             return json(#"{"text":"I heard you.","audio_base64":null,"transcript":"Hello Amika"}"#)
+        case ("POST", "/hands/desk") where deskGlance && !wiped:
+            return json(#"{"care":false,"sources":{"calendar":{"status":"done","count":1,"names":[],"minutes":10,"items":[{"id":"ui-test-event"}]}}}"#)
+        case ("POST", "/hands/desk"):
+            return json(#"{"care":false,"sources":{}}"#)
         case ("DELETE", "/data"):
             wiped = true
             return json(#"{"deleted":true,"counts":{},"openamika_memory":"skipped_mock","error":""}"#)

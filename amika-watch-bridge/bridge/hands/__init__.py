@@ -56,7 +56,7 @@ from ..agent_gate import ASK_TTL, NO, OFF_REPLY, YES, normalise
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 TRUSTED_ORIGINS = frozenset({"voice", "typed"})
 # Every origin a turn can name; any other (and none: "unknown") is treated as untrusted too.
-UNTRUSTED_ORIGINS = frozenset({"message", "mail", "web", "app_intent", "listen_ahead", "tool", "mcp", "scheduled",
+UNTRUSTED_ORIGINS = frozenset({"message", "mail", "web", "app_intent", "listen_ahead", "tool", "mcp", "scheduled", "desk",
                                "unknown"})
 KINDS = ("read", "act", "send", "capture", "delete", "launch")
 CONFIRMED_KINDS = ("send", "capture", "delete", "launch")

@@ -98,7 +98,8 @@ final class MacModel {
         transport = uiTest ? MacStubTransport(unpaired: arguments.contains("-AmikaUITestUnpaired"),
                                                 bridgeDown: arguments.contains("-AmikaUITestBridgeDown"),
                                                 careOnTalk: arguments.contains("-AmikaUITestCareOnTalk"),
-                                                art: arguments.contains("-AmikaUITestArt")) : URLSessionTransport()
+                                                art: arguments.contains("-AmikaUITestArt"),
+                                                deskGlance: arguments.contains("-AmikaDeskGlance")) : URLSessionTransport()
         syncsArt = !uiTest || arguments.contains("-AmikaUITestArt")
         // UI tests start without kept art (a pack an earlier test downloaded would change every screenshot).
         if uiTest { ArtPackFiles.deleteAll() }
@@ -284,6 +285,28 @@ final class MacModel {
         await player.play(wav: wav) { [weak self] level in self?.mouth = level }
         if phase == .talking { phase = .idle }
         mouth = 0
+    }
+
+    // MARK: Desk life
+
+    /// POST /hands/desk for desk life's checks; nil when not paired or the Bridge did not answer.
+    func deskCheck(_ request: DeskCheckRequest) async -> DeskCheckResponse? {
+        guard let client else { return nil }
+        return try? await client.deskCheck(request)
+    }
+
+    /// "Hear it" on a desk bubble: its line in her voice, because they clicked it (she never says these on her own).
+    func sayDeskLine(_ line: String) async {
+        guard phase == .idle, !line.isEmpty else { return }
+        lastLine = line
+        await sayHour(line, at: Date())
+    }
+
+    /// "Reply" on a desk bubble: the full window, with the typed box started for them; they finish and send it, and a
+    /// message she sends still waits for their yes (messages_send, docs/MAC_HANDS.md).
+    func replyFromDesk(to name: String?) {
+        typed = name.map { "Reply to \($0): " } ?? ""
+        showMain?(.home)
     }
 
     func quietUntilTomorrow() {

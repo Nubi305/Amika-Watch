@@ -59,6 +59,18 @@ the world each frame and draws what it answers (`AmikaMac/MacDeskLife.swift`).
   raises on her own shows: no bubble, and what waited is dropped (`DeskCareHold`: the care episode's hour, and until a
   later turn of theirs comes back clear, R-2200). A flagged reply said on the desk still opens the full window with
   the card. The hold is kept across a relaunch; Delete All clears it, her switches and her size.
+- What is new (step 3): every few seconds the sources that are on and due (Calendar and Reminders every minute,
+  Messages every 2, Mail every 5, Updates hourly, which the Bridge answers from a check kept for the day) are asked
+  of the Bridge in one `POST /hands/desk` (docs/MAC_HANDS.md): only reads AGENT.md has **on**, counts and Contacts
+  names, no content unless "Show previews" is on. `DeskInbox` (AmikaCore) keeps the ids seen and makes a glance only
+  for something new; what was unread when she started is not brought. Glances wait 20 s to be batched (3 at most),
+  then come as one silent bubble over her head, at most 4 an hour, not while they type, not in quiet hours or
+  "Quiet until tomorrow", never in care. The bubble says who and how many ("2 new messages from Robin and someone
+  else", "Your next event starts in 10 minutes"); clicking it offers **Hear it** (the line in her voice, because they
+  asked), **Reply** (Mail and Messages: the full window with "Reply to Robin: " typed for them; a message she sends
+  still waits for their yes), **Open** the app, and **Later**. Nothing about these is said on its own (D-27803). Mail,
+  Messages and Updates are off until turned on (her menu, What she checks); Calendar follows the iPhone's Calendar
+  switch and Reminders what she may do. Nothing of it is logged or kept on disk; Delete All forgets what was seen.
 
 ## Talking
 
