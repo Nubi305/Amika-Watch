@@ -32,3 +32,46 @@ Rejected: not stated.
 ModelDownloads.swift allows cellular only when the `cellular` switch is on. On the build 23 TestFlight install (2026-12-19) her mind sat at "Downloading her mind: 0% of 2.5 GB" on 5G and never moved; the screen did not say it was waiting for Wi-Fi.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L33 tool","fe57f5e4:L66 tool"],"by":["claude-code"]} -->
+
+## D-12203 Network kind for her mind's download comes from the interfaces NWPathMonitor reports
+Decision: the download's network kind is read from the interfaces NWPathMonitor reports, not from the expensive flag, so 5G that iOS does not mark as expensive is no longer counted as Wi-Fi.
+Why: likely cause of build 23's '0% of 2.5 GB': 5G was counted as Wi-Fi, so the download sat waiting for Wi-Fi. Not confirmed on a device; not measured on the iPhone 17 Pro Max.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1360 agent"],"by":["claude-code"]} -->
+
+## D-12204 Her look is an optional first-run step; Home card repeats it until a pack is kept
+Decision: the first run offers her look once, after the greeting, only when no art pack is kept. Later skips it; 'Add her look' opens the Files picker filtered to .zip and goes through ArtPackSync.importPack. Home shows a stand-in card with Add her look and Don't show again; it goes away once a pack is kept. Import Her Art lives under Settings > Appearance.
+Why: docs/briefs/first-run.md step 1 and step 2 (the first-run brief). Not further stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1360 agent"],"by":["claude-code"]} -->
+
+## D-12205 Cellular download always asks first, with its size
+Decision: 'Download on cellular (2.5 GB)' always asks first, with the size. Accepting turns the cellular switch on for this download only; a running Wi-Fi-only transfer resumes on the cellular session.
+Why: not stated for this exact rule; the existing file header cites App Review 4.2.3(ii) and says Settings asks before it starts.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L563 tool","fe57f5e4:L1360 agent"],"by":["claude-code"]} -->
+
+## F-ci-12200 compile_probe.py refuses a probe line with more than 6 names
+`python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` returned `probe refused: a probe runs at most 6 names, this one has 7`. Split the line into two probe lines of at most 6 names each.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L943 tool","fe57f5e4:L947 agent"],"by":["claude-code"]} -->
+
+## F-tests-12200 A made-up art pack left on the simulator removes the look step from later walks
+`-AmikaUITestFullBodyPack` (used by FirstRunUITests and HomeFullBodyUITests) leaves a made-up pack on the simulator. Once a pack is kept, the first-run walks do not show her look step; the walks now take that step only when it is offered. Probe run 50578625704 failed with `XCTAssertTrue failed - the step 'Her look' did not show`. Run the look-step UI tests before any test that installs that pack.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1199 agent","fe57f5e4:L1201 tool","fe57f5e4:L1209 agent","fe57f5e4:L1260 agent"],"by":["claude-code"]} -->
+
+## F-tests-12201 art/test_layers_pose.py:465 speed margin test failed once on an unrelated change
+The gate failed once at `art/test_layers_pose.py:465` with `assert 0.053 < (0.042 * 1.25)` (per[True] 0.053, per[False] 0.042). Nothing under art/ had changed; a full re-run passed (ALL PASSED). Timing tests on this runner are noisy; re-run the gate once before treating such a failure as real.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1100 tool","fe57f5e4:L1103 agent","fe57f5e4:L1132 tool"],"by":["claude-code"]} -->
+
+## F-ui-probes-12200 Accessibility identifier on a stack is copied to every child
+A SwiftUI `.accessibilityIdentifier("herLookCard")` on a stack was given to every text and button inside it, so `herLookCardLine` was not found. Fix: `.accessibilityElement(children: .contain)` before the identifier, which makes the card its own container. Seen in probe run 50571298163 (fix in commit 77dbdfb).
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1038 agent","fe57f5e4:L1040 tool","fe57f5e4:L1045 agent"],"by":["claude-code"]} -->
+
+## F-ui-probes-12201 iOS 26's file picker closes with an X, not Cancel
+In the Files picker opened by 'Add her look' (iOS 26), the close control is an X, not a Cancel button. UI tests close it by tapping Cancel if present, else `Close`, else a swipe down. Seen in probe run 50571298163.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1077 agent","fe57f5e4:L1078 agent"],"by":["claude-code"]} -->
