@@ -45,9 +45,13 @@ public enum Viseme: String, Sendable, CaseIterable {
         switch c {
         case "m", "b", "p": return .mbp
         case "f", "v": return .fv
-        case "a", "ɑ", "ɐ", "æ", "ʌ", "ə", "ɚ", "ɜ", "I", "W": return .ai
-        case "e", "ɛ", "A": return .e
-        case "i", "ɪ": return .i
+        // ə (schwa) is the reduced vowel: half-open, E, as HeadTTS has it (take sheet live-3d take 1), not AI's wide aa.
+        case "a", "ɑ", "ɐ", "æ", "ʌ", "ɚ", "ɜ", "I", "W": return .ai
+        case "e", "ɛ", "A", "ə": return .e
+        // ᵻ (the reduced i of "roses") and j (the y of "yes") shape as i. ᵊ, a faint schwa, and the stress and length
+        // marks are modifier letters (Character.isLetter is true for them): no mouth of their own.
+        case "i", "ɪ", "ᵻ", "j": return .i
+        case "ᵊ", "ˈ", "ˌ", "ː": return .rest
         case "o", "ɔ", "O", "Y": return .o
         case "u", "ʊ": return .u
         case "w": return .wq

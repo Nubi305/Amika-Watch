@@ -21,13 +21,13 @@ public enum HandsShortcuts {
     public static let maxName = 40
 
     static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"#
-    static let verb = #"(?:run|start|launch|open|trigger|do|play)"#
+    static let verb = #"(?:run|start|launch|open|trigger|do|play|kick\s+off|fire\s+up|fire\s+off|activate)"#
     /// A name: letters and digits, with spaces, apostrophes, hyphens, ampersands; at most 40 characters.
     static let name = #"([\p{L}0-9][\p{L}0-9' &-]{0,39}?)"#
     static let tail = #"(?:\s+(?:please|for me|now|on my phone))*$"#
     static let patterns: [String] = [
         // 0: "run my Morning shortcut", "start the Driving Home shortcut".
-        lead + verb + #"\s+(?:my|the)\s+"# + name + #"\s+shortcut"# + tail,
+        lead + verb + #"\s+(?:my|the)\s+['"]?"# + name + #"['"]?\s+shortcut"# + tail,
         // 1: "run the shortcut Morning", "run my shortcut called Driving Home", "run shortcut Morning".
         lead + verb + #"\s+(?:(?:my|the)\s+)?shortcut\s+(?:(?:called|named)\s+)?"# + name + tail,
     ]

@@ -98,13 +98,16 @@ public enum Hands {
         #"\b(calendar|agenda|schedule|meetings?|appointments?|events?|plans)\b"#,
         #"\b(add|book|create|move|reschedule|invite|put|set up|accept|decline|rsvp)\b|^\W*(?:please\s+)?schedule\b|\b(?:you|please|to|and)\s+schedule\b"#,
         // A question about it: "what's on my calendar", "do I have any meetings", "when is my next appointment".
-        #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything))"#,
+        #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything)|what(?:'s|s| is) next (?:on|in) my|am i double[- ]?booked)"#,
         // Their day asked about with no calendar word.
-        #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday) look(?:ing)?)\b"#
+        #"\b(am i (?:free|busy|double[- ]?booked)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday) look(?:ing)?)\b"#
+            // Real tasks round 2: "is my afternoon clear", "is my Friday free".
+            + #"|^\W*is my (?:day|morning|afternoon|evening|night|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: (?:morning|afternoon|evening|night))? (?:clear|free|open|busy|full|packed|booked)\W*$"#
             // "What do I have on Friday", "what's on tonight", "what have I got today", "do I have anything tomorrow
             // morning": a question that opens the clause and names a day or a time (plainAsk keeps "what's on my
             // heart today is my dad" talk).
-            + #"|^\W*(?:what (?:do i have|have i got|am i doing)|what(?:'s|s| is) (?:on|happening)|(?:do i have|have i got|is there) anything)\b"#
+            // Real tasks round 2: "could you tell me what I've got on Friday", "anything this morning".
+            + #"|^\W*(?:(?:can|could|would) you (?:please )?)?(?:tell me )?(?:what (?:do i have|have i got|i've got|i have|am i doing)|what(?:'s|s| is) (?:on|happening)|(?:do i have|have i got|is there) anything|anything)\b"#
             + #"(?=.*\b(?:today|tonight|tomorrow|morning|afternoon|evening|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|at \d|\d\s*(?:am|pm)))"#
             // "How many meetings do I have today", "what time is my first meeting".
             + #"|\bhow many (?:meetings|appointments|events|calls)\b|\bwhat time(?:'s| is| are) my\b"#,
@@ -137,6 +140,10 @@ public enum Hands {
     /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
     /// that lists or reads their things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
+        // Real tasks step 2: shorthand, order-word typos, fractions and indirect reminder orders (SpokenForms).
+        let text = HandsSaidOrders.order(SpokenForms.canon(text))
+        // Real tasks step 2, changes: "move my alarm to 7:30" starts as a cancel of that kind (HandsChange).
+        if let change = HandsChange.intent(text), !HandsCancelParse.isQuestion(text) { return change }
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
         // one verb list, one set of openers and tails (HandsCancelParse.verbs, openers, politeTail).
         let whole: HandsIntent? = HandsCancelParse.wholeOrder(text).map {
@@ -375,6 +382,7 @@ public enum Hands {
         the a an any anything else more there there's on in at for to from with this these those that it it's next first \
         last today tomorrow tonight morning afternoon evening night week weekend day days month year now still left plate happening going on much \
         many long remaining calendar calendars agenda schedule schedules meeting meetings appointment appointments event \
+        clear open full packed booked double i've \
         events plan plans call calls free busy look looking looks time times check read tell show list give let know \
         please can could would will you amika hey hi um uh oh well alright also ok okay so just reminder reminders timer timers alarm alarms set running \
         up anywhere be to go going o'clock am pm noon midday midnight half quarter past monday tuesday wednesday \
@@ -587,6 +595,17 @@ public struct HandsReply: Sendable, Equatable {
     public var proposesClear: String?
     /// errands step 2: the list she just read or changed: a whole "clear it" on the next turn means this one.
     public var listShown: String?
+    /// Real tasks round 3: a two-part ask with one errand in it ("set a timer for 10 minutes and play some jazz"): her
+    /// line for the other part, said before the errand's answer (which takes the place of `text`, PhoneHands.finish).
+    public var before: String?
+    /// Review-48 re-check: a two-part ask whose alarm or timer half said no time ("remind me at 5 to call Sam and set an
+    /// alarm for tomorrow"): the other half is booked and she asks the time; their next turn answers it (HandsSlot.askedTime).
+    public var asksTime: HandsAsked.Kind?
+    /// The day that half named ("tomorrow"), carried to their answer.
+    public var asksDay: String?
+    /// Real tasks step 2, changes (HandsChange): the reply books the new one, then cancels the old one; PhoneHands
+    /// cancels the old one only when the system took the new one.
+    public var moves = false
     /// place-remind: she asked for home's or work's address, or read a place reminder back; their next turn answers
     /// it (PlaceRemindWait). Nothing is watched on this turn.
     public var placeWaits: PlaceRemindWait.Pending?
@@ -692,6 +711,113 @@ public enum HandsLine {
 }
 
 extension Hands {
+    /// Real tasks round 3: where a turn may hold two orders ("and", "and then", "then", "also", "plus", a semicolon).
+    static let joiner = HandsPattern(#"\s*[,;]?\s+(?:and then|and also|and|then|also|plus)\s+|\s*;\s*"#)
+    /// The tools a half may be: what acts at once. A calendar read or add, a list read, a cancel each have their own
+    /// question or permission flow, so a turn with one in it is not split.
+    static let splitTools: Set<HandsIntent> = [.reminder, .timer, .alarm, .listAdd, .weather, .places, .music, .facts, .compose]
+
+    /// The two orders of a two-part ask, or nil: each half alone is an order the rules take, of the tools above, and
+    /// nothing at the end takes the turn back.
+    public static func twoParts(_ text: String) -> (first: String, firstIntent: HandsIntent, second: String, secondIntent: HandsIntent)? {
+        let flat = SpokenForms.canon(MemoryRules.straight(text))
+        guard let regex = joiner.regex, takenBack.search(flat.lowercased()) == nil else { return nil }
+        let ns = flat as NSString
+        for m in regex.matches(in: flat, range: NSRange(location: 0, length: ns.length)) {
+            let a = ns.substring(to: m.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
+            let b = ns.substring(from: m.range.location + m.range.length).trimmingCharacters(in: .whitespacesAndNewlines)
+            // Review-48 re-check: a bare alarm or timer order ("…and set a timer") is a half too: she asks its time.
+            func read(_ half: String) -> HandsIntent? {
+                if let found = intent(half) { return found }
+                switch HandsSlot.bareOrder(half) {
+                case .alarm: return .alarm
+                case .timer: return .timer
+                default: return nil
+                }
+            }
+            guard !a.isEmpty, !b.isEmpty, let ia = read(a), let ib = read(b), splitTools.contains(ia), splitTools.contains(ib) else { continue }
+            return (a, ia, b, ib)
+        }
+        return nil
+    }
+
+    static let dayWord = HandsPattern(#"\b(?:today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"#)
+    static func dayCarried(from first: String, to second: String) -> String {
+        guard !dayWord.matches(second), let day = dayWord.search(first)?.group(0)?.lowercased() else { return second }
+        var s = second
+        while let last = s.last, "?.!".contains(last) { s.removeLast() }
+        return s + " " + day
+    }
+
+    static func errand(_ a: HandsReply.Action) -> Bool {
+        switch a {
+        case .weather, .places, .music, .facts, .compose: true
+        default: false
+        }
+    }
+
+    /// One reply for both halves, or nil (not split): each half acts at once (no question back, no confirm, no
+    /// read-back), at most one is an errand (its answer is said last), and a half held for the care episode holds both.
+    static func both(_ a: HandsReply?, _ b: HandsReply?) -> HandsReply? {
+        guard let a, let b else { return nil }
+        if a.careHeld || b.careHeld {
+            var held = HandsReply(text: HandsVet.heldLine)
+            held.careHeld = true
+            return held
+        }
+        for r in [a, b] {
+            guard !r.actions.isEmpty, r.asksWhich == nil, r.confirms.isEmpty, r.proposes == nil, r.proposesClear == nil,
+                  !r.actions.contains(.askCalendar) else { return nil }
+        }
+        let aErrand = a.actions.contains(where: errand), bErrand = b.actions.contains(where: errand)
+        guard !(aErrand && bErrand) else { return nil }
+        let (lead, last) = aErrand ? (b, a) : (a, b)
+        var out = HandsReply(text: lead.text + " " + last.text, actions: lead.actions + last.actions,
+                             ifBookingFails: lead.ifBookingFails ?? last.ifBookingFails, undoable: lead.undoable && last.undoable)
+        if aErrand || bErrand { out.before = lead.text }
+        out.listShown = lead.listShown ?? last.listShown
+        return out
+    }
+
+    /// Review-48 re-check: one half books at once and the other is an alarm or a timer that said no time or length at
+    /// all ("…and set an alarm for tomorrow"): the booking stands and she asks the missing time, never drops it.
+    static func bookAndAsk(_ x: (String, HandsIntent, HandsReply?), _ y: (String, HandsIntent, HandsReply?)) -> HandsReply? {
+        for (booker, asker) in [(x, y), (y, x)] {
+            guard let done = booker.2, let left = asker.2, left.actions.isEmpty, !left.careHeld, !done.careHeld,
+                  !done.actions.isEmpty, done.actions.allSatisfy({ if case .book = $0 { true } else { false } }),
+                  done.asksWhich == nil, done.confirms.isEmpty, done.proposes == nil else { continue }
+            let words = asker.0
+            let day = dayWord.search(words)?.group(0)?.lowercased()
+            let ask: String
+            var asks: HandsAsked.Kind?
+            switch asker.1 {
+            case .alarm:
+                let clockless = dayWord.sub("", words)
+                if !HandsReminder.hasTime(HandsReminder.clockWords(clockless)), !HandsTimer.repeats.matches(words),
+                   !HandsTimer.otherDay.matches(words), HandsNames.labelled(words) == nil {
+                    ask = day.map { "What time should the alarm go off \($0)?" } ?? "What time should the alarm go off?"
+                    asks = .alarm
+                } else {
+                    ask = left.text  // one she cannot set ("next week", a repeating one): she says so, never silence
+                }
+            case .timer:
+                if HandsTimer.seconds(in: words) == nil, HandsNames.labelled(words) == nil {
+                    ask = "How long should the timer run?"
+                    asks = .timer
+                } else {
+                    ask = left.text
+                }
+            default: continue
+            }
+            var out = HandsReply(text: done.text + " " + ask, actions: done.actions, ifBookingFails: done.ifBookingFails,
+                                 undoable: done.undoable)
+            out.asksTime = asks
+            out.asksDay = asks == .alarm ? day : nil
+            return out
+        }
+        return nil
+    }
+
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
@@ -700,10 +826,27 @@ extension Hands {
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
                              places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
+        // The vet read their own words; the rules read them in the forms they know (SpokenForms, real tasks step 2).
+        let text = HandsSaidOrders.order(SpokenForms.canon(text))
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
             held.careHeld = true
             return held
+        }
+        // Real tasks round 3: two orders in one turn, each one the rules take on its own, each through these same
+        // gates. Anything less is not split: the whole is read as before, and her mind takes it when no rule does.
+        if among == nil, let two = twoParts(text) {
+            func half(_ words: String, _ i: HandsIntent, _ n: Int) -> HandsReply? {
+                reply(to: words, intent: i, clock: clock, ledger: ledger, lists: lists, careEpisode: careEpisode,
+                      calendar: calendar, screen: screen, bridge: bridge, id: "\(id)-\(n)")
+            }
+            // "wake me up at 6:30 tomorrow and lmk if it's gonna rain": a weather half with no day of its own asks about
+            // the day the other half named.
+            let second = two.secondIntent == .weather ? Self.dayCarried(from: two.first, to: two.second) : two.second
+            let (a, b) = (half(two.first, two.firstIntent, 1), half(second, two.secondIntent, 2))
+            if let both = Self.both(a, b) { return both }
+            if let asks = Self.bookAndAsk((two.first, two.firstIntent, a), (second, two.secondIntent, b)) { return asks }
+            if Self.intent(text) == nil { return nil }
         }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).
@@ -721,6 +864,10 @@ extension Hands {
         if intent == .reminder || intent == .alarm, HandsReminder.unreadableMinutes(text) {
             return HandsReply(text: HandsLine.unreadableMinutes)
         }
+        // Real tasks step 2, changes: "move the pills reminder to 10pm" books the new one and cancels the old one.
+        if [.cancelReminders, .cancelAlarm, .cancelTimer].contains(intent), among == nil, let change = HandsChange.read(text) {
+            return HandsChange.reply(change, pending: pending(change.kind), clock: clock, id: id)
+        }
         switch intent {
         case .reminder:
             // research idea #3: the strength their words ask for ("keep reminding me", "make it an alarm") is read and
@@ -730,7 +877,9 @@ extension Hands {
             let words = plain.isEmpty ? text : plain
             guard let answer = HandsReminder.answer(HandsNames.labelledReminder(words) ?? words, clock: clock, id: id) else {
                 // A bare "remind me": the hands ask when (the one-turn slot, HandsSlot).
-                return HandsSlot.bareOrder(text) == .reminder ? HandsReply(text: HandsReminder.cannotSet) : nil
+                if HandsSlot.bareOrder(text) == .reminder { return HandsReply(text: HandsReminder.cannotSet) }
+                // Real tasks step 2: an errand with no time ("remind me to water the plants"): she asks when.
+                return HandsSlot.untimedThing(text) != nil ? HandsReply(text: HandsReminder.askWhen) : nil
             }
             guard let r = answer.reminder, let at = r.fireDate else { return HandsReply(text: answer.text) }
             let booking = HandsBooking(id: id, kind: .reminder, fireAt: at.timeIntervalSince1970, text: r.text,

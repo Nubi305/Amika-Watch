@@ -94,3 +94,26 @@ public enum BridgeStatusReport {
         return .bridgeStatus(BridgeStatus(id: id, timestamp: at, bridgeConnected: bridgeUp, openAmikaConnected: brainUp))
     }
 }
+
+/// voice-turns, the lead's step 4: a turn whose words came back empty (the iPhone's or the Bridge's speech-to-text
+/// heard nothing: error "stt_empty", the didNotHear line as its text) is not an answer. In an open Voice Chat the
+/// Watch listens again, quietly: no line, no voice, no transcript entry, nothing booked; the empty listens in a row
+/// still end the talk at `TalkModeController.emptyListensToEnd` (`TalkInput.heardNothing`, as for a listen the
+/// Watch's own VAD found empty). Tap and hold keep the line: nobody is listening for a next turn there.
+public enum EmptyWords {
+    public static let error = "stt_empty"
+
+    /// The Watch: the end of this turn means "listen again" rather than a line to show. Never for a reply that carries
+    /// the crisis card (crisis audit hole 9): its line and card are shown, whatever its error says.
+    public static func listensAgain(after chunk: TalkReplyChunk, mode: TalkMode, conversationActive: Bool) -> Bool {
+        chunk.care?.showsCard != true && chunk.error == error && chunk.textIsFinal && mode == .voiceChat
+            && conversationActive
+    }
+
+    /// The iPhone: a Watch turn that heard nothing is not a turn (no Chat line, not said here); the Watch still gets
+    /// the reply and decides by its mode. A turn made on the iPhone keeps its line: someone there is looking. A reply
+    /// that carries the crisis card is never quiet (crisis audit hole 9): its Chat line and card are kept.
+    public static func quietOnPhone(_ reply: TalkResponse, repliesToWatch: Bool) -> Bool {
+        reply.care?.showsCard != true && reply.error == error && repliesToWatch
+    }
+}

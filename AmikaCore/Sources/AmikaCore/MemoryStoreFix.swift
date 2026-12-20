@@ -152,8 +152,9 @@ extension MemoryStore {
                    let day = MemoryRules.eventDay(text, said: self.day(said)) { eventOn = .text(day.iso) }
                 // A fact already under the new key says the same words (the key is their stems): the fixed one takes its place.
                 for k in Set([key, newKey]) { try write("DELETE FROM facts WHERE key = ?", [.text(k)]) }
-                try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL)",
-                          [.text(newKey), row[0], .text(text), .real(at), eventOn, row[3]])
+                // Their own typed words: a new window, confirmed (the old words were wrong, not true once: no history).
+                try write("INSERT INTO facts (key, kind, text, at, event_on, person, vec, valid_from, sure) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'confirmed')",
+                          [.text(newKey), row[0], .text(text), .real(at), eventOn, row[3], .real(at)])
                 // Her open question on it stays, in the new words and on the new day.
                 if let thread {
                     for k in Set([key, newKey]) { try write("DELETE FROM threads WHERE key = ?", [.text(k)]) }

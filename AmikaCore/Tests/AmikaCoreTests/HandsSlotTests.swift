@@ -135,7 +135,10 @@ struct HandsSlotTests {
         var slot = HandsSlot()
         _ = slot.turn("Could you set a timer for me please", now: t0)
         let asked = Mirror(reflecting: slot.asked as Any).children.first.map { Mirror(reflecting: $0.value) }
-        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain", "kept"])  // among: booking ids she listed (round 18-a), never their words; askedAgain: round 22; kept: round 26
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked"])  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c)
+        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain", "kept", "thing"])  // among: booking ids she listed (round 18-a), never their words; askedAgain: round 22; kept: round 26; thing: real tasks round 1, below
+        // Real tasks round 1 (D-3605): only an untimed errand reminder ("remind me to water the plants") holds
+        // what to remind them of, for the slot's 2 minutes; a bare order holds no words.
+        #expect(slot.asked?.thing == nil)
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked", "calendarFollow"])  // calendarFollow: the day word she read and when (real tasks round 2)  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c)
     }
 }

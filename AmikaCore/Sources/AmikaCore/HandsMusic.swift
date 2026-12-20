@@ -26,7 +26,15 @@ public enum HandsMusic {
         "calm": ["classical", "ambient", "new age", "jazz", "acoustic", "easy listening", "singer/songwriter", "piano", "lo-fi", "chill"],
         "upbeat": ["pop", "dance", "electronic", "disco", "funk", "house", "hip-hop", "rock", "latin", "k-pop"],
         "focus": ["classical", "ambient", "instrumental", "soundtrack", "piano", "lo-fi", "electronic", "new age"],
+        // Real tasks round 7: a genre asked by name plays that genre ("play some jazz").
+        "jazz": ["jazz"], "rock": ["rock"], "hip hop": ["hip-hop", "hip hop", "rap"], "classical": ["classical"],
+        "country": ["country"], "pop": ["pop"], "blues": ["blues"], "reggae": ["reggae"], "folk": ["folk"],
+        "soul": ["soul", "r&b"], "r&b": ["r&b", "soul"], "metal": ["metal"], "punk": ["punk"], "disco": ["disco"],
+        "lo-fi": ["lo-fi"], "gospel": ["gospel"], "latin": ["latin"], "k-pop": ["k-pop"], "funk": ["funk"],
     ]
+    /// The moods that are genres: her line says "some jazz", not "something jazz".
+    static let genres: Set<String> = ["jazz", "rock", "hip hop", "classical", "country", "pop", "blues", "reggae", "folk",
+                                      "soul", "r&b", "metal", "punk", "disco", "lo-fi", "gospel", "latin", "k-pop", "funk"]
     static let moodWords: [String: String] = [
         "calm": "calm", "relaxing": "calm", "chill": "calm", "peaceful": "calm", "quiet": "calm", "soft": "calm",
         "mellow": "calm", "soothing": "calm", "gentle": "calm", "slow": "calm",
@@ -34,6 +42,10 @@ public enum HandsMusic {
         "cheerful": "upbeat", "lively": "upbeat",
         "focus": "focus", "study": "focus", "studying": "focus", "work": "focus", "working": "focus", "concentration": "focus",
         "instrumental": "focus",
+        "jazz": "jazz", "rock": "rock", "hip hop": "hip hop", "hip-hop": "hip hop", "hiphop": "hip hop", "rap": "hip hop",
+        "classical": "classical", "country": "country", "pop": "pop", "blues": "blues", "reggae": "reggae", "folk": "folk",
+        "soul": "soul", "r&b": "r&b", "rnb": "r&b", "metal": "metal", "punk": "punk", "disco": "disco", "lo-fi": "lo-fi",
+        "lofi": "lo-fi", "gospel": "gospel", "latin": "latin", "k-pop": "k-pop", "kpop": "k-pop", "funk": "funk",
     ]
 
     static let lead = #"^(?:(?:hey|hi|ok|okay)\s+)?(?:amika[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"#
@@ -43,7 +55,7 @@ public enum HandsMusic {
     static var patterns: [String] {
         [
             // 0: "play something calm", "put on some relaxing music", "play calm music", "play me something upbeat".
-            lead + #"(?:play|put on|start)(?: me)?\s+(?:some(?:thing)?\s+|a little\s+|a bit of\s+)?(?:nice\s+)?("# + moodAlternatives + #")(?:\s+(?:music|songs|tunes|playlist|stuff))?"# + tail,
+            lead + #"(?:play|put on|start)(?: me)?\s+(?:some(?:thing|thin'?)?\s+|sum\s+|a little\s+|a bit of\s+)?(?:nice\s+)?("# + moodAlternatives + #")(?:\s+(?:music|songs|tunes|playlist|stuff))?"# + tail,
             // 1: "play some music", "play my music", "put on music", "play something".
             lead + #"(?:play|put on|start)(?: me)?\s+(?:some music|my music|music|some songs|something|some tunes|a song|the music)"# + tail,
             // 2: "play music by Nina Simone", "play songs by The Made-Up Band".
@@ -56,6 +68,11 @@ public enum HandsMusic {
             lead + #"(?:next|skip)\s+(?:song|track)|skip\s+(?:this|the)\s+(?:song|track|one)|(?:play|go to)\s+the\s+next\s+(?:song|track)"# + tail,
             // 6: previous.
             lead + #"(?:previous|last)\s+(?:song|track)|(?:go back|back up)\s+(?:a|one)\s+(?:song|track)|play\s+the\s+(?:previous|last)\s+(?:song|track)(?:\s+again)?"# + tail,
+            // 7 (real tasks round 7): "I need something upbeat for my run": a mood with music words or a run, a drive.
+            lead + #"(?:i need|i want|i'd like|give me)\s+(?:some(?:thing)?\s+)?("# + moodAlternatives + #")\s+(?:music|songs|tunes|to listen to|for (?:my|the|a) (?:run|workout|drive|walk|commute|gym|jog))"# + tail,
+            // 8 (real tasks round 7): a bare "unpause" or "resume", "play it again" (group 1: resume); "go back to the
+            // last song" (group 2: previous). The bare stop words ("pause", "skip", "next") stay the stop rule's.
+            lead + #"(?:(unpause|resume|play it again)|(go back to the (?:previous|last) (?:song|track)))"# + tail,
         ]
     }
     static let compiled = patterns.map(HandsPattern.init)
@@ -80,6 +97,8 @@ public enum HandsMusic {
         if compiled[4].matches(s) { return .resume }
         if compiled[5].matches(s) { return .next }
         if compiled[6].matches(s) { return .previous }
+        if let m = compiled[7].search(s), let word = m.group(1), let mood = moodWords[word] { return .play(mood: mood, artist: nil) }
+        if let m = compiled[8].search(s) { return m.group(1) != nil ? .resume : .previous }
         return nil
     }
 
@@ -108,12 +127,14 @@ public enum HandsMusic {
         case .nothingPlaying: return nothingPlaying
         case .nothingFound:
             switch order {
+            case .play(let mood?, _) where genres.contains(mood): return "I couldn't find any \(mood) in your library."
             case .play(let mood?, _): return "I couldn't find \(mood) music in your library."
             case .play(_, let artist?): return "I couldn't find music by \(artist.capitalized) in your library."
             default: return "I couldn't find any music in your library."
             }
         case .playing, .done:
             switch order {
+            case .play(let mood?, _) where genres.contains(mood): return "Playing some \(mood) from your library."
             case .play(let mood?, _): return "Playing something \(mood) from your library."
             case .play(_, let artist?): return "Playing \(artist.capitalized) from your library."
             case .play: return "Playing your music, shuffled."

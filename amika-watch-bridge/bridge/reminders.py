@@ -26,6 +26,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel
 
+from . import spoken_forms
+
 from . import backstop
 
 if TYPE_CHECKING:  # bridge/schemas.py imports Reminder from here
@@ -173,7 +175,9 @@ _TIME_ENDS = (r"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow
               r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b|every\b|each\b|daily\b|for\b))")
 _HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
-_QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
+# Review-48: "ten to seven", "twenty past six", "5 to 9" read like "a quarter to seven" (6:50, 6:20, 8:55).
+_QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half|five|ten|twenty|twenty[- ]five|5|10|20|25)\s+(past|after|to)\s+"
+                           + _HOUR_WORD + r"|\d{1,2})\b"
                            + _TIME_ENDS, re.I)
 # Round 30 (29-a): two numbers, "3 45", "6 05", read as 3:45 and 6:05.
 # Round 30b (33-1, 33-2): "3 oh 5" (a digit after oh), and am/pm joined to the minutes: "7 30pm".
@@ -189,12 +193,38 @@ def _hour(word: Optional[str]) -> Optional[int]:
     return int(word) if word.isdigit() and 1 <= int(word) <= 12 else None
 
 
+_PAST_MINUTES = {"quarter": 15, "half": 30, "five": 5, "ten": 10, "twenty": 20, "twenty-five": 25, "twenty five": 25,
+                 "5": 5, "10": 10, "20": 20, "25": 25}
+# Review-48: "20 minutes from now" is "in 20 minutes" ("set an alarm for 20 minutes from now" was 8pm).
+_FROM_NOW = re.compile(r"\b(?:for\s+)?((?:\d{1,3}|an?|half an|" + _NUMBER_WORD + r")\s*(?:minutes?|mins?|hours?|hrs?))\s+from\s+now\b", re.I)
+# Review-48: a bare clock time right after the order is its time: "set alarm 6:20 tmrw", "remind me 6:20 to".
+_BARE_CLOCK = re.compile(r"\b(alarms?|remind me|wake me(?: up)?)\s+(\d{1,2}:[0-5]\d)\b", re.I)
+# Review-48 re-check: a zero-padded hour is the morning ("06:30", "0630", "07:00" -> "6:30am"), and a clock with am/pm
+# and no colon reads as one ("630am" -> "6:30am"). HandsReminder.zeroHour / compactClock.
+_ZERO_HOUR = re.compile(r"\b0([1-9])[:.]?([0-5]\d)\b(?!\s*(?:a\.?m|p\.?m))", re.I)
+_COMPACT_CLOCK = re.compile(r"\b(1[0-2]|[1-9])([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)", re.I)
+# "in 1 hour 30 minutes", "in an hour and 15 minutes", "in 2 and a half hours", "in 1h30": one span, in minutes
+# (only the hour was read: 14:05 for 13:05 + 1h30). HandsReminder.hoursAndMinutes / halfHours / shortHours.
+_SHORT_HOURS = re.compile(r"\b(\d{1,2})\s*h(?:rs?)?\s*(\d{1,2})(?:\s*(?:m|mins?|minutes?))?\b", re.I)
+_HOURS_AND_MINUTES = re.compile(r"\bin\s+" + _NUM + r"\s*(?:hours?|hrs?)\s*,?\s+(?:and\s+)?" + _NUM
+                                + r"\s*(?:minutes?|mins?)\b", re.I)
+_HALF_HOURS = re.compile(r"\bin\s+" + _NUM + r"\s+and\s+a\s+half\s+(?:hours?|hrs?)\b", re.I)
+
+
+def _span_minutes(hours: str, minutes: str = "0", half: bool = False) -> Optional[str]:
+    h, m = _number(hours), _number(minutes)
+    if h is None or m is None:
+        return None
+    total = h * 60 + m + (30 if half else 0)
+    return f"in {int(total)} minutes" if total == int(total) else None
+
+
 def _quarter(m) -> str:
     hour = _hour(m.group(4))
     if hour is None:
         return m.group(0)
     to = m.group(3).lower() == "to"
-    minutes = 30 if m.group(2).lower() == "half" else 15
+    minutes = _PAST_MINUTES[m.group(2).lower().replace("-", " ").replace("twenty five", "twenty-five")]
     h = (12 if hour == 1 else hour - 1) if to else hour
     return f"{m.group(1)} {h}:{(60 - minutes if to else minutes):02d}"
 
@@ -213,6 +243,13 @@ def _hour_minutes(m) -> str:
 def clock_words(text: str) -> str:
     """A spelled-out clock time after at/for/by as digits, where the time ends ("at nine tonight" -> "at 9 tonight",
     "at six thirty" -> "at 6:30", "a quarter to seven" -> "6:45"), for a reminder order only (HandsReminder.clockWords)."""
+    text = _ZERO_HOUR.sub(lambda m: f"{m.group(1)}:{m.group(2)}am", text)
+    text = _COMPACT_CLOCK.sub(lambda m: f"{m.group(1)}:{m.group(2)}{m.group(3)}", text)
+    text = _SHORT_HOURS.sub(lambda m: f"{m.group(1)} hours {m.group(2)} minutes", text)
+    text = _HOURS_AND_MINUTES.sub(lambda m: _span_minutes(m.group(1), m.group(2)) or m.group(0), text)
+    text = _HALF_HOURS.sub(lambda m: _span_minutes(m.group(1), half=True) or m.group(0), text)
+    text = _FROM_NOW.sub(lambda m: "in " + m.group(1), text)
+    text = _BARE_CLOCK.sub(lambda m: f"{m.group(1)} at {m.group(2)}", text)
     text = _QUARTER_HOUR.sub(_quarter, text)
     text = _HOUR_MINUTES.sub(_hour_minutes, text)
     text = _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
@@ -293,8 +330,42 @@ def _has_time(text: str) -> bool:
     return any(p.search(text) for p in (_AT, _BARE, _NAMED, _TOMORROW, _TONIGHT, _WEEKDAY, _IN_PHRASE))
 
 
+# Real tasks round 3: "add milk to the list and remind me at five to pick up the kids": the order is read from its own
+# clause when what comes before it holds no time and no other reminder (AmikaCore HandsReminder.ownClause). Held-out
+# review: "set an alarm for 6:10am and remind me at 9 tomorrow to call the plumber": the order's own clause carries its
+# own time and the order before it is an alarm or timer, so that time is the alarm's and the reminder is read from its
+# clause all the same ("call the vet tomorrow and remind me at 4" still keeps the day said before it).
+_ORDER_AFTER_JOIN = re.compile(
+    r"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*remind me\b)",
+    re.I)
+
+
+_CLOCK_ORDER = re.compile(r"\b(?:alarms?|timers?|wake me)\b", re.I)
+
+
+# Review-48: "remind me at 5 to call mom and set an alarm at 6am": an alarm or timer order after the reminder is its own
+# order (the iPhone books it apart), so the reminder is read from the clause before it (HandsReminder.ownClause).
+_CLOCK_AFTER_JOIN = re.compile(
+    r"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*"
+    r"(?:(?:set|start|make)\s+(?:an?\s+|my\s+|the\s+|another\s+)?(?:[\w:]+[\s-]+){0,2}?(?:alarms?|timers?)|wake me)\b)",
+    re.I)
+
+
+def own_clause(text: str) -> str:
+    after = _CLOCK_AFTER_JOIN.search(text)
+    if after and re.search(r"\bremind", text[:after.start()], re.I) and _has_time(clock_words(text[:after.start()])):
+        text = text[:after.start()]
+    m = _ORDER_AFTER_JOIN.search(text)
+    if m is None or re.search(r"\bremind", text[:m.start()], re.I):
+        return text
+    head, tail = text[:m.start()], text[m.end():]
+    if not _has_time(clock_words(head)) or (_CLOCK_ORDER.search(head) and _has_time(clock_words(tail))):
+        return text[m.end():]
+    return text
+
+
 def asks_for_reminder(text: str) -> bool:
-    flat = (text or "").replace("’", "'")
+    flat = spoken_forms.canon((text or "").replace("’", "'"))
     if _TAKEN_BACK.search(flat):
         return False
     parts = clauses(flat)
@@ -534,6 +605,7 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     the time could be read and is within the next 48 hours."""
     if not asks_for_reminder(text):
         return None
+    text = own_clause(spoken_forms.canon(text.replace("’", "'")))  # "remnd me tmrw…" reads as "remind me tomorrow…"
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
     moment, rest = _when_slotted(clock_words(text), local_now, day_rule=True)
     if moment is _UNCLEAR:

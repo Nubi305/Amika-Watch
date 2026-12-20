@@ -27,6 +27,15 @@ packages:
   # tools/mind/fetch_llama_xcframework.sh (run it before xcodegen; CI caches it).
   MindLlama:
     path: AmikaCore/MindLlama
+  # Her live 3D look (D-605, docs/briefs/live-3d.md): VRMKit 0.12.0 (MIT, Tatsuya Tanaka) loads a VRM model and renders
+  # it in RealityKit with MToon materials and spring bones. Pinned; used as a package, none of its code copied (R-017).
+  # It resolves swift-simd-compat 0.1.2 (MIT, THIRD_PARTY_NOTICES.md).
+  VRMKit:
+    url: https://github.com/tattn/VRMKit.git
+    exactVersion: 0.12.0
+  # The spring tuner (tools/live3d/springcheck, library Live3DTune): run on her own model when the person imports it.
+  Live3DTune:
+    path: tools/live3d/springcheck
 targets:
   AmikaPhone:
     type: application
@@ -49,6 +58,21 @@ targets:
         buildPhase: resources
       - path: THIRD_PARTY_NOTICES.md  # Settings > About > Licenses (check_ipa.py fails a build without it)
         buildPhase: resources
+      # Silero VAD (MIT), the Watch's 32 ms Core ML conversion (tools/silero_vad), compiled into this app too: the
+      # iPhone hears the end of a judged Watch turn with it (voice-turns take 3, AmikaCore SpeechHysteresis). 1.3 MB.
+      - path: AmikaWatch/Models/SileroVAD.mlpackage
+      # The 3D look's placeholder model (tools/live3d/make_test_humanoid.py), never her own: hers stays private and
+      # comes from the art pack the person imports (D-009).
+      - path: tools/live3d/TestHumanoid.vrm
+        buildPhase: resources
+      # The test rig (make_test_humanoid.py --rig: bones resting turned as VRoid's do, all 18 expressions): Debug
+      # builds only, for tests and the clip, with its springs as the spring tuner left them (tools/live3d/springcheck
+      # --tune): the app applies the stored tuning to the untuned file at load (Live3DModel.tunedRig). Release excludes
+      # both (settings below). Made-up test data, not her model (D-009).
+      - path: tools/live3d/TestRig.vrm
+        buildPhase: resources
+      - path: tools/live3d/TestRig_tuning.json
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - package: AmikaCore
@@ -56,6 +80,12 @@ targets:
       - package: AmikaVoiceKit
       - package: MindLlama
         product: MindLlama
+      - package: VRMKit
+        product: VRMKit
+      - package: VRMKit
+        product: VRMRealityKit
+      - package: Live3DTune
+        product: Live3DTune
       - target: AmikaWatch
         embed: true
       - target: AmikaWidgets
@@ -71,6 +101,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaPhone.entitlements
+        # smart-home: YES only in a TestFlight build made with the workflow's `homekit` switch on, which also adds the
+        # HomeKit entitlement on the runner (.github/workflows/testflight.yml). NO: she never asks iOS for their home.
+        AMIKA_HOMEKIT: "NO"
+      configs:
+        Release:
+          # The test rig and its tuning are for Debug builds and tests only.
+          EXCLUDED_SOURCE_FILE_NAMES: TestRig.vrm TestRig_tuning.json
   AmikaWatch:
     type: application
     platform: watchOS

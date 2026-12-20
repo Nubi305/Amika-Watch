@@ -62,6 +62,19 @@ public struct StreamRelay: Sendable {
         screened = TurnVerdicts.stronger(screened, later)
     }
 
+    /// A crisis care event came and its hold was not taken yet (`takeCareHold`).
+    private var holdDue = false
+    private var holdTaken = false
+
+    /// True once, when the stream's care event flags a crisis: the app sets her care hold then (her face and body calm
+    /// from that frame), not at the stream's end (crisis audit 2026-12-20, hole 13). A medical note holds nothing.
+    public mutating func takeCareHold() -> Bool {
+        guard holdDue else { return false }
+        holdDue = false
+        holdTaken = true
+        return true
+    }
+
     /// The turn ends with no care event from the stream: what `rescreened` is for.
     public var endsWithoutCare: Bool { care == nil }
 
@@ -123,6 +136,7 @@ public struct StreamRelay: Sendable {
             return []
         case .care(let care):
             self.care = care
+            if care.notice.showsCard, !holdTaken { holdDue = true }
             return []
         case .text(let delta):
             guard !delta.isEmpty else { return [] }

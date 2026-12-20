@@ -1,5 +1,6 @@
 import AmikaCore
 import SwiftUI
+import UIKit
 
 /// Settings > Her Mind: her soul (SOUL.md) and what she may do (AGENT.md), both the person's (docs/briefs/soul.md).
 /// A soul change is always a proposal first, shown before and after; nothing is written until Save. Undo puts back
@@ -12,8 +13,10 @@ struct SoulSettingsSection: View {
         Section {
             NavigationLink("Her soul") { SoulScreen(model: model) }
                 .accessibilityIdentifier("settings.soul")
-            NavigationLink("What she may do") { AgentToolsScreen() }
+            NavigationLink("What she can do") { AgentToolsScreen() }
                 .accessibilityIdentifier("settings.agentTools")
+            NavigationLink("Her home") { HomeSettingsScreen() }
+                .accessibilityIdentifier("settings.home")
         } header: {
             Text("Her soul").foregroundStyle(.amikaText)
         } footer: {
@@ -180,24 +183,63 @@ struct SoulScreen: View {
     }
 }
 
-/// AGENT.md: each of her tools on, ask first or off. Enforced where each tool is called (AgentHands, the Bridge).
+/// Settings > What she can do (real tasks step 3, docs/briefs/real-tasks.md): AGENT.md's phone tools, each with its
+/// switch and one plain sentence (AmikaCore HerAbilities), and "Turn on everything": the switches (HerAbilities.
+/// everythingOn: calendar.add keeps its read-back, Shortcuts keeps its warning) and then the iOS permissions in a row,
+/// each with its why and its result; a refused one gets Open Settings. Enforced where each tool is called (AgentHands).
 struct AgentToolsScreen: View {
     @State private var policy = AgentPolicy()
     /// A WARN_ON tool the person is setting to on (AgentPolicy.warning): applied only after they confirm.
     @State private var warned: (id: String, text: String)?
+    @State private var walk = PermissionWalk()
+    @State private var walking = false
+    /// The permission iOS is asking now (its sheet is up).
+    @State private var asking: PhonePermission?
+    /// Easy setup's row opens this screen and starts the walk at once.
+    var startsWalk = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Form {
             Section {
+                // The app's own button (its colours pass the audit in light and dark); `.borderedProminent` failed
+                // contrast in dark (Compile 50505447884).
+                AmikaButton(walking ? "Turning on everything…" : "Turn on everything") {
+                    Task { await turnOnEverything() }
+                }
+                .disabled(walking)
+                .accessibilityIdentifier("abilities.turnOnEverything")
+                ForEach(PhonePermission.allCases) { permission in
+                    if walking || walk.answers[permission] != nil { permissionRow(permission) }
+                }
+                if let summary = walk.summary {
+                    Text(summary).foregroundStyle(.amikaText).accessibilityIdentifier("abilities.summary")
+                }
+            } footer: {
+                Text("Turns on each tool below, then asks iOS for what they need, one at a time. Adding to your calendar still reads back first, and messages and calls still wait for your tap to send.")
+                    .foregroundStyle(.amikaText)
+            }
+            Section {
                 // Only the tools the phone enforces in code (the lead's review): a switch shown is a switch obeyed.
-                ForEach(AgentPolicy.tools.filter { AgentPolicy.enforcedPhone.contains($0.id) }, id: \.id) { tool in
-                    Picker(tool.label, selection: binding(tool.id)) {
-                        Text("On").tag(AgentPolicy.on)
-                        // no "ask first" where there is no turn of theirs to ask in (it would work as off)
-                        if !AgentPolicy.askAsOffPhone.contains(tool.id) { Text("Ask first").tag(AgentPolicy.ask) }
-                        Text("Off").tag(AgentPolicy.off)
+                ForEach(HerAbilities.shown, id: \.id) { tool in
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                        Picker(tool.label, selection: binding(tool.id)) {
+                            Text("On").tag(AgentPolicy.on)
+                            // no "ask first" where there is no turn of theirs to ask in (it would work as off)
+                            if !AgentPolicy.askAsOffPhone.contains(tool.id) { Text("Ask first").tag(AgentPolicy.ask) }
+                            Text("Off").tag(AgentPolicy.off)
+                        }
+                        .accessibilityIdentifier("agent.\(tool.id)")
+                        Text(HerAbilities.sentence(tool.id))
+                            .font(.footnote)
+                            .foregroundStyle(.amikaText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("agent.\(tool.id).sentence")
+                        if let kept = HerAbilities.keptLine(tool.id) {
+                            Text(kept).font(.footnote).foregroundStyle(.amikaText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
-                    .accessibilityIdentifier("agent.\(tool.id)")
                 }
             } footer: {
                 Text("Off: she never uses it. Ask first: she asks and does it only when you say yes. Your Mac keeps its own list.")
@@ -219,9 +261,53 @@ struct AgentToolsScreen: View {
             Button("Cancel", role: .cancel) { warned = nil }
         }
         .amikaScreenBackground()
-        .navigationTitle("What she may do")
+        .navigationTitle("What she can do")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { policy = PhoneSoul.policy() }
+        .onAppear {
+            policy = PhoneSoul.policy()
+            if startsWalk && !walking && walk.answers.isEmpty { Task { await turnOnEverything() } }
+        }
+    }
+
+    /// One permission: its title and why, then its result (or that iOS is asking now), and Open Settings if refused.
+    @ViewBuilder private func permissionRow(_ permission: PhonePermission) -> some View {
+        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+            Text(permission.title).font(.headline)
+            Text(permission.why).font(.footnote).foregroundStyle(.amikaText)
+                .fixedSize(horizontal: false, vertical: true)
+            if let answer = walk.answers[permission] {
+                Text(answer.line(permission))
+                    .fixedSize(horizontal: false, vertical: true)
+                    // "Allowed." alone was "not human-readable" to the audit (Compile 50505447884): it says whose.
+                    .accessibilityLabel("\(permission.title): \(answer.line(permission))")
+                    .accessibilityIdentifier("abilities.result.\(permission.rawValue)")
+                if answer.opensSettings {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .accessibilityIdentifier("abilities.openSettings.\(permission.rawValue)")
+                }
+            } else if asking == permission {
+                Text("Asking now…").foregroundStyle(.amikaText)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// The switches first (one write of AGENT.md), then each permission in turn.
+    private func turnOnEverything() async {
+        walking = true
+        walk = PermissionWalk()
+        let next = HerAbilities.everythingOn(PhoneSoul.policy())
+        next.policy.write(home: PhoneSoul.home())
+        policy = PhoneSoul.policy()
+        while let permission = walk.next {
+            asking = permission
+            walk.record(await PhonePermissions.ask(permission), for: permission)
+        }
+        asking = nil
+        walking = false
+        PhoneSetup.shared.abilitiesWalked = true
     }
 
     private func binding(_ id: String) -> Binding<String> {

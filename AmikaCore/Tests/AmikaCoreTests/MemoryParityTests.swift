@@ -104,10 +104,20 @@ struct MemoryParityTests {
         .object(["key": .string(t.key), "text": .string(t.text), "said_at": .number(t.saidAt), "event_on": json(t.eventOn),
                  "state": .string(t.state), "asked_at": json(t.askedAt), "settled_at": json(t.settledAt)])
     }
+    static func json(_ p: MemoryPromise) -> MemoryJSON {
+        .object(["turn_id": .string(p.turnId), "n": .number(Double(p.n)), "text": .string(p.text), "said_at": .number(p.saidAt),
+                 "state": .string(p.state), "at": json(p.at)])
+    }
+    static func promise(_ j: MemoryJSON) -> MemoryPromise? {
+        guard case .object(let o) = j else { return nil }
+        func num(_ k: String) -> Double? { if case .number(let d)? = o[k] { return d }; return nil }
+        return MemoryPromise(turnId: o["turn_id"]?.string ?? "", n: Int(num("n") ?? 0), text: o["text"]?.string ?? "",
+                             saidAt: num("said_at") ?? 0, state: o["state"]?.string ?? "", at: num("at"))
+    }
     static func json(_ day: MemoryDay?) -> MemoryJSON { day.map { .object(["date": .string($0.iso)]) } ?? .null }
     static func json(_ r: MemoryRecall) -> MemoryJSON {
         .object(["facts": .array(r.facts.map { .string($0) }), "moments": .array(r.moments.map { .string($0) }),
-                 "follow_up": .string(r.followUp), "block": .string(r.block())])
+                 "follow_up": .string(r.followUp), "check": .string(r.check), "block": .string(r.block())])
     }
     static func strings(_ list: [String]) -> MemoryJSON { .array(list.map { .string($0) }) }
 
@@ -180,15 +190,23 @@ struct MemoryParityTests {
             })
         case "learn":
             return .bool(try store.learn(key: a.str("key") ?? "", kind: a.str("kind") ?? "", text: a.str("text") ?? "", at: a.num("at"),
-                                         eventOn: a.str("event_on"), person: a.str("person")))
+                                         eventOn: a.str("event_on"), person: a.str("person"), turnId: a.str("turn_id")))
+        case "why":
+            guard let w = try store.why(key: a.str("key") ?? "") else { return .null }
+            return .object(["key": .string(w.key), "kind": .string(w.kind), "text": .string(w.text), "said_at": .number(w.saidAt),
+                            "valid_from": .number(w.validFrom), "turn_id": json(w.turnId), "turn": json(w.turn),
+                            "seen": .number(Double(w.seen)), "used": .number(Double(w.used)), "used_at": json(w.usedAt),
+                            "sure": .string(w.sure), "event_on": json(w.eventOn),
+                            "before": .array(w.before.map { .object(["text": .string($0.text), "valid_from": .number($0.validFrom),
+                                                                     "valid_until": .number($0.validUntil), "why": .string($0.why)]) })])
         case "retire":
-            return .bool(try store.retire(key: a.str("key") ?? "", at: a.num("at")))
+            return .bool(try store.retire(key: a.str("key") ?? "", at: a.num("at"), why: a.str("why") ?? "retired"))
         case "history":
             return .array(try store.history().map { json(MemoryFact(key: $0.key, kind: $0.kind, text: $0.text, at: $0.at)) })
         case "people":
             return .object(Dictionary(try store.people().map { ($0.name, MemoryJSON.string($0.relation)) }, uniquingKeysWith: { $1 }))
         case "learn_from":
-            return .number(Double(try store.learnFrom(a.str("user_text") ?? "", at: a.num("at"))))
+            return .number(Double(try store.learnFrom(a.str("user_text") ?? "", at: a.num("at"), turnId: a.str("turn_id"))))
         case "threads":
             return .array(try store.threads().map(json))
         case "forget_thread":
@@ -198,9 +216,19 @@ struct MemoryParityTests {
         case "mark_asked":
             try store.markAsked(key: a.str("key") ?? "", at: a.num("at"))
             return .null
+        case "nightly":
+            let n = try store.nightly(at: a.num("at"))
+            return .object(["expired": .number(Double(n.expired)), "settled": .number(Double(n.settled)),
+                            "merged": .number(Double(n.merged)), "marks": .number(Double(n.marks))])
+        case "promises":
+            return .array(try store.promises(at: a.num("at")).map(json))
+        case "due_promise":
+            return try store.duePromise(at: a.num("at")).map(json) ?? .null
+        case "mark_promise":
+            return .bool(try store.markPromise(turnId: a.str("turn_id") ?? "", n: a.int("n") ?? 0, state: a.str("state") ?? "", at: a.num("at")))
         case "learn_inferred":
             guard case .array(let items)? = a["sentences"] else { return .number(0) }
-            return .number(Double(try store.learnInferred(items, at: a.num("at"), said: a.str("said"))))
+            return .number(Double(try store.learnInferred(items, at: a.num("at"), said: a.str("said"), turnId: a.str("turn_id"))))
         case "facts":
             return .array(try store.facts().map(json))
         case "recall":
@@ -210,9 +238,9 @@ struct MemoryParityTests {
             let moments = a.int("max_moments") ?? 2, budget = a.int("budget_tokens"), note = a.bool("note") ?? false
             let all = try store.facts().enumerated().map { MemoryProposal(key: $0.element.key, closeness: Float(($0.offset * 7919) % 101) / 100) }
             let proposed = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
-                                            note: note, mark: false, proposed: all)
+                                            note: note, mark: false, calm: a.bool("calm") ?? true, proposed: all)
             let found = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
-                                         note: note, mark: a.bool("mark") ?? true, proposed: [])  // none: memory.py's recall
+                                         note: note, mark: a.bool("mark") ?? true, calm: a.bool("calm") ?? true, proposed: [])  // none: memory.py's recall
             Self.proposals.withLock {
                 $0.calls += 1
                 $0.added += proposed.facts.count - found.facts.count
@@ -241,9 +269,11 @@ struct MemoryParityTests {
     static let signatures: [String: [String]] = [
         "add_turn": ["turn_id", "user_text", "reply_text", "reply_raw", "kind", "at"],
         "cut_turn": ["turn_id", "reply_text", "reply_raw"], "drop_turn": ["turn_id"], "recent_turns": ["count"],
-        "learn": ["key", "kind", "text", "at", "event_on", "person"], "retire": ["key", "at"], "learn_from": ["user_text", "at"],
-        "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "learn_inferred": ["sentences", "at", "said"],
-        "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark"], "fill_vectors": ["limit"],
+        "learn": ["key", "kind", "text", "at", "event_on", "person", "turn_id"], "retire": ["key", "at", "why"],
+        "learn_from": ["user_text", "at", "turn_id"], "why": ["key"],
+        "forget_thread": ["at"], "due_thread": ["today"], "mark_asked": ["key", "at"], "promises": ["at"], "nightly": ["at"], "due_promise": ["at"], "mark_promise": ["turn_id", "n", "state", "at"],
+        "promises_in": ["reply_text"], "promise_line": ["promise"], "learn_inferred": ["sentences", "at", "said", "turn_id"],
+        "recall": ["message", "skip_recent", "max_facts", "max_moments", "budget_tokens", "note", "mark", "calm"], "fill_vectors": ["limit"],
         // module functions
         "stem": ["word"], "stems": ["text"], "words": ["text"], "one_line": ["text", "limit"], "tokens": ["text"],
         "event_date": ["text", "said"], "event_day": ["text", "said"], "when_label": ["day", "today"], "is_diet": ["text"],
@@ -279,6 +309,10 @@ struct MemoryParityTests {
             guard let said = day(a["said_on"]) else { return nil }
             return R.threadOf(a.str("chunk") ?? "", saidOn: said).map { .array([json($0.day), .string($0.why.rawValue)]) } ?? .null
         case "opens_with_greeting": return .bool(R.opensWithGreeting(a.str("message") ?? ""))
+        case "promises_in": return strings(R.promisesIn(a.str("reply_text") ?? ""))
+        case "promise_line":
+            guard let p = a["promise"].flatMap(promise) else { return nil }
+            return .string(R.promiseLine(p))
         case "follow_up_moment": return R.followUpMoment(a.str("message") ?? "").map { .string($0.rawValue) } ?? .null
         case "thread_due":
             guard let t = a["thread"].flatMap(thread), let today = day(a["today"]) else { return nil }
