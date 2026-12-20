@@ -1944,7 +1944,7 @@ extension PhoneModel {
         PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
-        if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+        if ReleaseProbe.seededTurn() {  // the Release probe (simulator only) takes the real path below
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
                                                                  fullScreen: fullScreen(id), screened: await turnVerdict(id, text), turnId: id) {
@@ -2087,7 +2087,7 @@ extension PhoneModel {
 
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
                                     fromWatch: Bool) async -> Bool {
-        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
+        guard !ReleaseProbe.seededTurn() else { return false }
         let brain = PhoneBrain.shared
         let herMind = PhoneHerMind.shared
         await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)
