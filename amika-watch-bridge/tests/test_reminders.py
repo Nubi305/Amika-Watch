@@ -286,3 +286,22 @@ def test_a_reminder_after_a_timed_order_keeps_its_own_time(said, day, at, what):
     a = reminders.answer(said, now.isoformat(), "UTC", now=now)
     assert a is not None and a.reminder is not None, said
     assert (a.reminder.day, a.reminder.at, a.reminder.text) == (day, at, what)
+
+
+# Review-48 (made-up lines): an alarm after the reminder is its own order (the iPhone books it apart), minutes to or
+# past the hour, "from now", and a bare clock time after the order. Each was refused or wrong before.
+@pytest.mark.parametrize("said, day, at, what", [
+    ("remind me at 5 to call mom and set an alarm at 6am", "2026-12-01", "17:00", "call mom"),
+    ("remind me at 5pm to stretch and set an alarm for 6am tomorrow", "2026-12-01", "17:00", "stretch"),
+    ("remind me at ten to seven to call Jo", "2026-12-01", "18:50", "call Jo"),
+    ("remind me at twenty past six to stretch", "2026-12-01", "18:20", "stretch"),
+    ("remind me at ten to call Jo", "2026-12-01", "22:00", "call Jo"),
+    ("remind me 20 minutes from now to stir", "2026-12-01", "13:25", "stir"),
+    ("remind me 6:20pm tmrw to call Jo", "2026-12-02", "18:20", "call Jo"),
+])
+def test_review_48_reminders(said, day, at, what):
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 1, 13, 5, tzinfo=timezone.utc)
+    a = reminders.answer(said, now.isoformat(), "UTC", now=now)
+    assert a is not None and a.reminder is not None, said
+    assert (a.reminder.day, a.reminder.at, a.reminder.text) == (day, at, what)

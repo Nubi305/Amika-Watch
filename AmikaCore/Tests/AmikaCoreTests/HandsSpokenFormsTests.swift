@@ -740,3 +740,37 @@ struct HandsErrandFollowTests {
 
     @Test func skipAloneStaysTalk() { var slot = HandsSlot(); #expect(slot.turn("skip", now: t0) == nil) }
 }
+
+// Review-48 (made-up words): the three alarm readings the held-out half showed wrong, and the reminder the Bridge
+// would not take with an alarm after it. Each booked the wrong time, or nothing, before.
+@Suite("Hands: minutes to the hour, \"from now\" and a bare clock time (review-48)")
+struct HandsClockWordsReview48Tests {
+    @Test(arguments: [("set an alarm for 20 minutes from now", "2026-12-01 13:25"),  // was 8pm
+                      ("wake me up 20 minutes from now", "2026-12-01 13:25"),
+                      ("wake me up at ten to seven", "2026-12-02 06:50"),          // was 10am
+                      ("set alarm 6:20 tmrw", "2026-12-02 06:20"),                 // was nothing
+                      ("set alarm 6:20 tomorrow", "2026-12-02 06:20"),
+                      ("remind me at ten to seven to call Jo", "2026-12-01 18:50"),  // was 10pm, "seven to call Jo"
+                      ("remind me at twenty past six to stretch", "2026-12-01 18:20"),
+                      ("remind me 20 minutes from now to stir", "2026-12-01 13:25")])
+    func itBooksTheTimeSaid(_ said: String, _ at: String) throws {
+        var slot = HandsSlot()
+        let turn = slot.turn(said, now: t0)
+        let b = try #require(booked(reply(turn)).first, "\(said)")
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        #expect(f.string(from: Date(timeIntervalSince1970: b.fireAt)) == at, "\(said)")
+    }
+
+    @Test func aReminderBeforeAnAlarmKeepsItsOwnClause() throws {
+        var slot = HandsSlot()
+        let turn = slot.turn("remind me at 5 to call mom and set an alarm at 6am", now: t0)
+        let all = booked(reply(turn))
+        let r = try #require(all.first { $0.kind == .reminder })
+        #expect(r.text == "call mom")
+        #expect(all.contains { $0.kind == .alarm })
+        // "ten to" with no hour after it stays a time and its errand
+        #expect(HandsReminder.clockWords("remind me at ten to call Jo") == "remind me at 10 to call Jo")
+    }
+}

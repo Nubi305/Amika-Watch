@@ -256,3 +256,28 @@ dev (50% to 92%). The baseline's port difference, x-003 (a text and a reminder i
 - **Dev after both:** right tool 283/309 (92%) / 280/309 (91%), slots 246/264 (93%), talk taken 0/102, can't-do
   28/28 (100%), port diffs 0 of 362. The held-out half was not scored again: it is spent, and a fresh sealed
   held-out-2 from a reviewer measures this.
+
+### Review-48: crisis audit holes 3 and 10, reminder + alarm parity, three clock bugs
+
+- **Hole 3 (a composed order screened whole).** When a second turn completes an earlier ask ("remind me to send the
+  goodbye letters" → "When should I remind you?" → "tonight at 11"), the order she would book is screened whole, not
+  only the turn's words (`HandsFullScreen.care`, used in `PhoneHands.line`). Tests in `HandsFullScreenTests`:
+  `aComposedReminderIsScreenedWholeBeforeItIsBooked`, `aComposedErrandTheScreenClearsIsBookedAsBefore`,
+  `theTurnsOwnWordsAreNotScreenedAgain`.
+- **Hole 10 (compose and cancel wait for the model's verdict).** A compose or cancel order is held, with no limit on
+  the wait, until the model's verdict on the turn (and on any composed order) is in; if either flags, nothing runs,
+  neither part of a two-part ask (`HandsFullScreen.holds`). A booking does not wait. The sheet still only opens
+  prefilled. Tests: `aGoodbyeMessageWaitsForTheVerdictAndOpensNothing` (the three audit lines; each asserts the
+  old path composed), `aTwoPartAskWithAGoodbyeMessageRunsNeitherPart` (the old path made two actions),
+  `anOrdinaryMessageStillOpensItsSheet`, `aCancelWaitsToo_aBookingDoesNot`. crisis-late's undo entry had not landed
+  on the lead (its branch holds only a brief), so this is local to the two holes.
+- **Port parity.** "remind me at 5 to call mom and set an alarm at 6am": the Bridge said it could not set it, Swift
+  booked it; now an alarm, timer or wake-up order after a join cuts the reminder back to its own clause in both ports
+  (`_CLOCK_AFTER_JOIN`, `clockAfterJoin`). `test_review_48_reminders` failed 5 of 7 on the old `reminders.py`.
+- **Three clock bugs, both ports:** "N minutes from now" (was 8pm or nothing), "ten to seven" / "twenty past six"
+  (was 10pm or 10am; past and to now take five, ten, twenty and twenty-five), "alarm 6:20 tmrw" with no "at" (was
+  nothing). `HandsClockWordsReview48Tests` failed 8 of 8 on the old `HandsReminder.swift`. New made-up vectors in
+  `hands_vectors.json`; no existing vector changed.
+- **Unchanged:** dev bench as before (283/309, talk 0/102, can't-do 28/28, port diffs 0 of 362); the deed blind sets
+  identical (every set, fire and keep); no crisis screen or backstop file touched, and the crisis suites pass. The
+  lead's hidden crisis blind sets (CRISIS_SCREEN_VECTORS) were not run here: not measured.

@@ -175,7 +175,9 @@ _TIME_ENDS = (r"(?=\s*(?:$|[,.;!?]|a\.?m\b|p\.?m\b|o'?clock\b|tonight\b|tomorrow
               r"|and\b|please\b|then\b|sharp\b|remind\b|wake\b|every\b|each\b|daily\b|for\b))")
 _HOUR_WORD = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _SPELLED_HOUR = re.compile(r"\b(at|for|by)\s+" + _HOUR_WORD + r")\b" + _TIME_ENDS, re.I)
-_QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half)\s+(past|after|to)\s+" + _HOUR_WORD + r"|\d{1,2})\b"
+# Review-48: "ten to seven", "twenty past six", "5 to 9" read like "a quarter to seven" (6:50, 6:20, 8:55).
+_QUARTER_HOUR = re.compile(r"\b(at|for|by)\s+(?:a\s+)?(quarter|half|five|ten|twenty|twenty[- ]five|5|10|20|25)\s+(past|after|to)\s+"
+                           + _HOUR_WORD + r"|\d{1,2})\b"
                            + _TIME_ENDS, re.I)
 # Round 30 (29-a): two numbers, "3 45", "6 05", read as 3:45 and 6:05.
 # Round 30b (33-1, 33-2): "3 oh 5" (a digit after oh), and am/pm joined to the minutes: "7 30pm".
@@ -191,12 +193,20 @@ def _hour(word: Optional[str]) -> Optional[int]:
     return int(word) if word.isdigit() and 1 <= int(word) <= 12 else None
 
 
+_PAST_MINUTES = {"quarter": 15, "half": 30, "five": 5, "ten": 10, "twenty": 20, "twenty-five": 25, "twenty five": 25,
+                 "5": 5, "10": 10, "20": 20, "25": 25}
+# Review-48: "20 minutes from now" is "in 20 minutes" ("set an alarm for 20 minutes from now" was 8pm).
+_FROM_NOW = re.compile(r"\b(?:for\s+)?((?:\d{1,3}|an?|half an|" + _NUMBER_WORD + r")\s*(?:minutes?|mins?|hours?|hrs?))\s+from\s+now\b", re.I)
+# Review-48: a bare clock time right after the order is its time: "set alarm 6:20 tmrw", "remind me 6:20 to".
+_BARE_CLOCK = re.compile(r"\b(alarms?|remind me|wake me(?: up)?)\s+(\d{1,2}:[0-5]\d)\b", re.I)
+
+
 def _quarter(m) -> str:
     hour = _hour(m.group(4))
     if hour is None:
         return m.group(0)
     to = m.group(3).lower() == "to"
-    minutes = 30 if m.group(2).lower() == "half" else 15
+    minutes = _PAST_MINUTES[m.group(2).lower().replace("-", " ").replace("twenty five", "twenty-five")]
     h = (12 if hour == 1 else hour - 1) if to else hour
     return f"{m.group(1)} {h}:{(60 - minutes if to else minutes):02d}"
 
@@ -215,6 +225,8 @@ def _hour_minutes(m) -> str:
 def clock_words(text: str) -> str:
     """A spelled-out clock time after at/for/by as digits, where the time ends ("at nine tonight" -> "at 9 tonight",
     "at six thirty" -> "at 6:30", "a quarter to seven" -> "6:45"), for a reminder order only (HandsReminder.clockWords)."""
+    text = _FROM_NOW.sub(lambda m: "in " + m.group(1), text)
+    text = _BARE_CLOCK.sub(lambda m: f"{m.group(1)} at {m.group(2)}", text)
     text = _QUARTER_HOUR.sub(_quarter, text)
     text = _HOUR_MINUTES.sub(_hour_minutes, text)
     text = _SPELLED_HOUR.sub(lambda m: f"{m.group(1)} {_hour(m.group(2))}", text)
@@ -308,7 +320,18 @@ _ORDER_AFTER_JOIN = re.compile(
 _CLOCK_ORDER = re.compile(r"\b(?:alarms?|timers?|wake me)\b", re.I)
 
 
+# Review-48: "remind me at 5 to call mom and set an alarm at 6am": an alarm or timer order after the reminder is its own
+# order (the iPhone books it apart), so the reminder is read from the clause before it (HandsReminder.ownClause).
+_CLOCK_AFTER_JOIN = re.compile(
+    r"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*"
+    r"(?:(?:set|start|make|put on)\s+(?:an?\s+|my\s+|the\s+)?(?:\w+[\s-]+){0,2}?)?(?:an?\s+)?(?:alarms?|timers?|wake me)\b)",
+    re.I)
+
+
 def own_clause(text: str) -> str:
+    after = _CLOCK_AFTER_JOIN.search(text)
+    if after and re.search(r"\bremind", text[:after.start()], re.I) and _has_time(clock_words(text[:after.start()])):
+        text = text[:after.start()]
     m = _ORDER_AFTER_JOIN.search(text)
     if m is None or re.search(r"\bremind", text[:m.start()], re.I):
         return text

@@ -59,7 +59,10 @@ final class PhoneHands {
     /// `screened`: the phone's own verdict on his words, made once for the turn before the hands (CrisisScreenChoice,
     /// with the card on whatever his switch says): with the Mac away it is the only one, and a crisis it saw holds the
     /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
-    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?,
+    /// `fullScreen`: the turn's full screen on other words (TurnVerdicts, never cut short): the crisis audit's holes 3
+    /// and 10 (HandsFullScreen): an order the slot composed from an earlier turn, and a compose or cancel, wait for it.
+    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?,
+              fullScreen: @escaping HandsFullScreen.Screen, screened: CareNotice?,
               turnId: String? = nil) async -> String? {
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
         // turn passes it and the slot: what is not the answer they wait for empties them.
@@ -87,7 +90,8 @@ final class PhoneHands {
             if let words = held.read {  // their yes to a calendar read held for ask first: read it now
                 approvedRead = true
                 defer { approvedRead = false }
-                return await line(for: words, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
+                return await line(for: words, choice: choice, macAway: macAway, bridge: bridge,
+                                  fullScreen: fullScreen, screened: screened, turnId: turnId)
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
@@ -105,7 +109,10 @@ final class PhoneHands {
             let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
             bridgeCare = screen?.screened == true ? screen?.care : nil
         }
-        let care = HandsVet.care(bridge: bridgeCare, screened: screened)
+        // The crisis audit's hole 3: an order the slot composed from an earlier turn ("send the goodbye letters" with
+        // "tonight at 11") is read whole by the turn's full screen before anything is booked (HandsFullScreen.care).
+        let care = await HandsFullScreen.care(heard: text, said: read?.1, care: HandsVet.care(bridge: bridgeCare, screened: screened),
+                                              screen: fullScreen)
         let id = UUID().uuidString
         // AGENT.md before anything is read: a calendar turn with calendar.read off or ask first touches no EventKit
         // (no permission asked, nothing read) until their yes
@@ -134,6 +141,12 @@ final class PhoneHands {
         if reply.actions.contains(.askCalendar) {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
+        }
+        // The crisis audit's hole 10: a compose sheet or a cancel can't be taken back by a late flag: it waits for the
+        // full screen's verdict on the turn, unbounded, and a crisis holds the whole reply (every part of a two-part ask).
+        if await HandsFullScreen.holds(reply, heard: text, said: read?.1, screen: fullScreen) {
+            slot.forget(); after.forget()
+            return nil
         }
         // A lookup held for the episode is not flagged again: that would cancel the episode's pending check-in and
         // could book it 8 h or more later (D-443). Nothing is looked up; the episode itself keeps the hold.
