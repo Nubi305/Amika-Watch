@@ -132,3 +132,8 @@ App Store Connect dropped TestFlight builds 15-21 because an App Intent descript
 `_DEVICE, _ROOM, _NOT_OWNED, _CLAUSE = re.compile(CLAUSE, re.I)` raised `TypeError: cannot unpack non-iterable re.Pattern object` at import. Correct form: unpack a generator of compiled patterns for the first three, then compile CLAUSE separately.
 
 <!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L1964 tool","e43d8c98:L1967 agent"],"by":["claude-code"]} -->
+
+## F-smart-home-4203 Home clause filter refuses real device names
+The clause filter (HomeAsk.swift:74 and CLAUSE in home_ask.py) refuses real device names: 'turn off the can lights' returns nil although 'Can Lights' is a device, and "Will's Lamp" would be refused too. A target that exactly matches one of the home's names must pass. Reviewer's SHOULD on 159ef2c; vectors needed in both ports. Not yet fixed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2415 tool"],"by":["claude-code"]} -->
