@@ -110,13 +110,29 @@ public struct MindSpeed: Sendable, Equatable {
 
 // MARK: - The state
 
-public enum MindPause: String, Sendable, Equatable {
+public enum MindPause: Sendable, Equatable {
     /// Low Data Mode is on: the Wi-Fi-only session does not use a constrained network.
     case lowDataMode
     /// Low Power Mode is on and nothing has come for a while: iOS may be holding the transfer.
     case lowPowerMode
-    /// Stopped part-way (Pause, or cut off): Resume.
+    /// Stopped by their Pause (or by iOS cancelling it): Resume.
     case stopped
+    /// First-run step 8 (the Fable first-day QA: "0% of 2.5 GB" with Resume and no reason): the transfer ended before it
+    /// finished and nobody paused it. The connection dropped: it goes on when the connection is back, or Resume.
+    case connectionLost
+    /// Cut off for another reason: URLSession's error code (NSURLErrorDomain), nil when it gave none. Resume.
+    case cutOff(code: Int?)
+
+    /// How a transfer that ended early is read. `code`: the NSURLErrorDomain code of its error (nil: not a URL error);
+    /// `pausedByPerson`: their Pause came first. Cancelled (-999) is a pause: Pause and iOS both cancel.
+    public static func ended(urlErrorCode code: Int?, pausedByPerson: Bool) -> MindPause {
+        if pausedByPerson || code == -999 { return .stopped }
+        if let code, connectionCodes.contains(code) { return .connectionLost }
+        return .cutOff(code: code)
+    }
+
+    /// Timed out, can't find or reach the host, connection lost, DNS, not connected, roaming off, data not allowed.
+    static let connectionCodes: Set<Int> = [-1001, -1003, -1004, -1005, -1006, -1009, -1018, -1020]
 }
 
 public enum MindDownloadState: Sendable, Equatable {
@@ -138,7 +154,7 @@ public enum MindDownloadState: Sendable, Equatable {
     /// Where it stands. `spaceShortBy`: MindSpace.shortBy for what is still to come (nil: it fits, or not known).
     public static func of(gate: MindDownloadGate, network: MindNetwork, lowPower: Bool, ready: Bool, running: Bool,
                           done: Int64?, total: Int64, failed: ModelFetchFailure?, spaceShortBy: Int64?,
-                          speed: MindSpeed, now: TimeInterval) -> MindDownloadState {
+                          speed: MindSpeed, now: TimeInterval, cut: MindPause? = nil) -> MindDownloadState {
         if ready { return .ready }
         let soFar = done ?? 0
         let needed = max(0, total - soFar) + MindSpace.margin
@@ -159,7 +175,7 @@ public enum MindDownloadState: Sendable, Equatable {
                 : .waitingForWiFi(done: soFar, total: total)
         case .go:
             if let short = spaceShortBy { return .noSpace(needed: needed, shortBy: short) }
-            guard running else { return .paused(done: soFar, total: total, why: .stopped) }
+            guard running else { return .paused(done: soFar, total: total, why: cut ?? .stopped) }
             let stalled = speed.stalled(at: now)
             if lowPower, stalled { return .paused(done: soFar, total: total, why: .lowPowerMode) }
             return .downloading(done: soFar, total: total, bytesPerSecond: stalled ? nil : speed.bytesPerSecond,
@@ -178,7 +194,7 @@ public enum MindDownloadState: Sendable, Equatable {
             switch why {
             case .lowDataMode: .downloadAnyway
             case .lowPowerMode: nil  // iOS holds it; it goes on by itself (the line says when)
-            case .stopped: .resume
+            case .stopped, .connectionLost, .cutOff: .resume
             }
         case .noSpace: .checkSpace
         case .failed: .retry
@@ -223,6 +239,11 @@ public enum MindDownloadStateText {
                     + soFar(done, total)
             case .stopped:
                 return "Paused at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total))."
+            case .connectionLost:
+                return "Stopped at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total)): the connection dropped. It goes on when this iPhone is back online, or tap Resume."
+            case .cutOff(let code):
+                return "Stopped at \(SetupBytes.percent(done: done, of: total))% of \(SetupBytes.text(total)): the download was cut off"
+                    + (code.map { " (error \($0))" } ?? "") + ". Tap Resume to try again."
             }
         case .offline(let done, let total):
             return "Offline. Her mind downloads when this iPhone is back online." + soFar(done, total)

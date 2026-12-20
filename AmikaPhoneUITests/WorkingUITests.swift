@@ -84,9 +84,15 @@ final class WorkingUITests: XCTestCase {
                 shot(app, name)
                 try audit(app, name, tabBar: AuditRules.tabBarFrame(app))
                 guard let lastRow = rows.last else { XCTFail("\(name): no rows"); continue }
-                let last = element(app, "\(lastRow.item.identifier).tone")
+                let last = element(app, "\(lastRow.item.identifier).state")
                 if !Reach.inBand(last, app) {
-                    XCTAssertTrue(Reach.element(last, in: app), "\(name): the half's last line")
+                    // Short held drags down the list, each waiting for stillness: at the largest size a half is several
+                    // screens, and Reach.element's search missed it there (Compile 50668553187).
+                    for _ in 0..<40 where !Reach.inBand(last, app) {
+                        Reach.drag(app, up: true)
+                        AuditRules.waitStill(app)
+                    }
+                    XCTAssertTrue(Reach.inBand(last, app), "\(name): the half's last line")
                     shot(app, "\(name)-lower")
                     try audit(app, "\(name)-lower", tabBar: AuditRules.tabBarFrame(app))
                 }
@@ -226,10 +232,40 @@ final class WorkingUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Moves the content so no line is cut by the top bar or sits in the last `edge` points above the tab bar, where
+    /// iOS 26's scroll edge effect fades it (Compile 50668553187, once the halves let the audit finish: workingAnswer
+    /// at y 155...219 under a top bar ending at 186, and a row's state at y 770...790 over a tab bar at 791). A line is
+    /// moved wholly past the edge, up first, and down when the list is at its end; at most four short held drags.
+    private func clearEdges(_ app: XCUIApplication, _ screen: String) {
+        let edge: CGFloat = 24
+        var up = true
+        for _ in 0..<4 {
+            let band = Reach.band(app)
+            let frames = app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.compactMap { Reach.frame(of: $0) }
+            let cutAtTop = frames.filter { $0.minY < band.top - 1 && $0.maxY > band.top + 1 }.max { $0.maxY < $1.maxY }
+            let fadedAtBottom = frames.filter { $0.maxY > band.bottom - edge && $0.minY < band.bottom - 1 }.min { $0.minY < $1.minY }
+            guard let line = cutAtTop ?? fadedAtBottom else { return }
+            let atTop = cutAtTop != nil
+            // Up: the line goes wholly under the top bar, or wholly above the faded band. Down: wholly below the top
+            // bar, or wholly under the tab bar (the audit's own rule for a line there, D-25).
+            let dy: CGFloat = up
+                ? -(atTop ? line.maxY - band.top + 6 : line.maxY - (band.bottom - edge) + 6)
+                : (atTop ? band.top - line.minY + 6 : band.bottom - line.minY + 6)
+            print("AUDIT-WORKING-EDGE [\(screen)] line at y \(Int(line.minY))...\(Int(line.maxY)), band \(Int(band.top))...\(Int(band.bottom)): drag \(Int(dy))")
+            let before = AuditRules.frames(app)
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy > 0 ? 0.35 : 0.7))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)),
+                        withVelocity: .slow, thenHoldForDuration: 0.5)
+            AuditRules.waitStill(app)
+            if !AuditRules.movement(from: before, to: AuditRules.frames(app)).moved { up.toggle() }  // at the list's end
+        }
+    }
+
     /// Waits until the content holds still (two reads of every label's frame half a second apart agree), then audits.
     /// Bounded at 600 s (R-97200); the audit's own steadiness is printed with each run (AUDIT-STEADY).
     private func audit(_ app: XCUIApplication, _ screen: String, tabBar: CGRect) throws {
         AuditRules.settle(app)
+        if !tabBar.isEmpty { clearEdges(app, screen) }
         var before = AuditRules.frames(app)
         let still = poll {
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))

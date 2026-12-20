@@ -90,6 +90,10 @@ final class BackgroundModelTransport: NSObject, ModelTransport, MindSessions, UR
     /// Sessions whose events ended before handleEvents was waiting for them (swiftui-pro round 2). Under `lock`.
     private var eventsEndedEarly: Set<String> = []
     private var _allowsCellular = false
+    /// The NSURLErrorDomain code of the last transfer that ended in error (nil: not a URL error), so the line can say
+    /// why it stopped (first-run step 8, MindPause.ended). A code only: no URL, no message. Under `lock`.
+    private var _lastEndCode: Int?
+    var lastEndCode: Int? { lock.withLock { _lastEndCode } }
     var allowsCellular: Bool {
         get { lock.withLock { _allowsCellular } }
         set { lock.withLock { _allowsCellular = newValue } }
@@ -274,6 +278,7 @@ final class BackgroundModelTransport: NSObject, ModelTransport, MindSessions, UR
         let nsError = error as NSError
         let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         let cancelled = nsError.domain == NSURLErrorDomain && nsError.code == URLError.Code.cancelled.rawValue
+        lock.withLock { _lastEndCode = nsError.domain == NSURLErrorDomain ? nsError.code : nil }
         finish(entry, .failure(.ended(resumed: resumed, resumeData: resumeData, cancelled: cancelled)))
     }
 
@@ -362,7 +367,7 @@ final class MindDownload {
     func state(spaceShortBy: Int64?) -> MindDownloadState {
         MindDownloadState.of(gate: gate, network: path, lowPower: lowPower, ready: ready, running: running,
                              done: done.map(Int64.init), total: Int64(total), failed: failure,
-                             spaceShortBy: spaceShortBy, speed: speed, now: now())
+                             spaceShortBy: spaceShortBy, speed: speed, now: now(), cut: cut)
     }
 
     /// PhoneSetup's tick: Low Power Mode and whether the running download has stalled, written only on a change.
@@ -375,6 +380,10 @@ final class MindDownload {
     }
     private(set) var running = false
     private(set) var failure: ModelFetchFailure?
+    /// Why the last transfer stopped before it finished (their Pause, the connection, or another cut with its code):
+    /// "Paused" only when they paused it (first-run step 8). nil while running or before any stop.
+    private(set) var cut: MindPause?
+    @ObservationIgnored private var pausedByPerson = false
     private(set) var ready = false
     /// The launch's check of her file (refreshReady): `readyChecked` waits for it.
     @ObservationIgnored private var firstCheck: Task<Void, Never>?
@@ -524,6 +533,8 @@ final class MindDownload {
               let file = mind.files.first else { return }
         running = true
         failure = nil
+        cut = nil
+        pausedByPerson = false
         stalled = false
         speed.started(at: now())
         BackgroundModelTransport.shared.allowsCellular = cellular
@@ -546,13 +557,17 @@ final class MindDownload {
             restartAfterStop = false
             switch outcome {
             case .ready: ready = true; done = nil
-            case .interrupted: break  // resumes when the network allows (networkChanged) or he taps Resume
+            case .interrupted:  // resumes when the network allows (networkChanged) or they tap Resume
+                cut = MindPause.ended(urlErrorCode: BackgroundModelTransport.shared.lastEndCode, pausedByPerson: pausedByPerson)
             case .failed(let reason): failure = reason; done = nil
             }
         }
     }
 
-    func pause() { BackgroundModelTransport.shared.pause() }
+    func pause() {
+        pausedByPerson = true
+        BackgroundModelTransport.shared.pause()
+    }
 
     #if DEBUG
     /// -AmikaSeedMindDownload fakehost (easy-setup's UI test): the made-up mind "downloads" from FakeModelHost in
@@ -593,6 +608,7 @@ final class MindDownload {
         speed.reset()
         pause()
         failure = nil
+        cut = nil
         consent = nil
         UserDefaults.standard.removeObject(forKey: Keys.consent)
         guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }

@@ -221,7 +221,7 @@ struct ChatView: View {
                         if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                         // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
                         if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {
-                            CrisisCardView(card: card, announceKey: line.id.uuidString)
+                            CrisisCardView(card: card, announceKey: line.id.uuidString, firstRowID: ChatScroll.numbersID(line.id))
                                 .id(ChatScroll.cardID(line.id))
                         }
                     }
@@ -264,15 +264,13 @@ struct ChatView: View {
             .onChange(of: model.chat.last?.id) {
                 guard let line = model.chat.last else { return }
                 if line.fromAmika, CrisisCard.forReply(line.care, settings: model.settings) != nil {
-                    Task { @MainActor in
-                        await Task.yield()  // the card is laid out first
-                        withAnimation { proxy.scrollTo(ChatScroll.cardID(line.id), anchor: .top) }
-                    }
+                    // The card first (a lazy row is made once it is near), then its first number a quarter down:
+                    // the title above it at the default size, the numbers first at the largest (Compile 50668553187:
+                    // with the card's top at the top, the first number sat at y 1828 at accessibilityXXXL).
+                    ChatScroll.settle(proxy, to: ChatScroll.cardID(line.id), anchor: .top,
+                                      then: ChatScroll.numbersID(line.id), anchor: ChatScroll.numbersAnchor)
                 } else if atNewest || !line.fromAmika {
-                    Task { @MainActor in
-                        await Task.yield()
-                        withAnimation { proxy.scrollTo(ChatScroll.end, anchor: .bottom) }
-                    }
+                    ChatScroll.settle(proxy, to: ChatScroll.end, anchor: .bottom)
                 }
             }
             .onChange(of: model.liteDraft) {
@@ -305,6 +303,34 @@ enum ChatScroll {
     /// How near the newest line still counts as at it, in points: a bubble's height, so a small scroll up is not lost.
     static let nearNewest: CGFloat = 80
     static func cardID(_ line: UUID) -> String { "crisisCard-\(line.uuidString)" }
+    static func numbersID(_ line: UUID) -> String { "crisisNumbers-\(line.uuidString)" }
+    /// Where the card's first number goes: a quarter of the way down.
+    static let numbersAnchor = UnitPoint(x: 0.5, y: 0.25)
+
+    /// Scrolls to `id`, then (if given) to `next`, and does it again once the new row is laid out and the keyboard
+    /// has moved: one scroll right after the change landed short (Compile 50668553187: her line 2 ended 32 pt under
+    /// the keyboard's top). The same spot each time, so the later scrolls only finish the first.
+    @MainActor
+    static func settle(_ proxy: ScrollViewProxy, to id: String, anchor: UnitPoint, then next: String? = nil,
+                       anchor nextAnchor: UnitPoint = .top) {
+        Task { @MainActor in
+            for (index, pause) in [30, 200, 450].enumerated() {
+                try? await Task.sleep(for: .milliseconds(pause))
+                if index == 0 {
+                    withAnimation { proxy.scrollTo(id, anchor: anchor) }
+                } else {
+                    proxy.scrollTo(next ?? id, anchor: next == nil ? anchor : nextAnchor)
+                }
+            }
+        }
+    }
+}
+
+/// Return on an empty message field (first-run step 8): the text is nothing but the new line(s) Return made.
+enum KeyboardReturn {
+    static func putsAway(_ text: String) -> Bool {
+        text.contains("\n") && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 }
 
 /// Puts the keyboard away wherever it is (a flagged turn, first-run step 8). The same call as CrisisCardCover.

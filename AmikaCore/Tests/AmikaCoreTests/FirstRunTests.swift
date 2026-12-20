@@ -158,10 +158,36 @@ struct MindDownloadStateTests {
 
     static func state(cellularAllowed: Bool? = false, _ network: MindNetwork = .wifi, lowPower: Bool = false,
                       running: Bool = true, done: Int64? = 0, failed: ModelFetchFailure? = nil, short: Int64? = nil,
-                      speed: MindSpeed = MindSpeed(), now: TimeInterval = 0, ready: Bool = false) -> MindDownloadState {
+                      speed: MindSpeed = MindSpeed(), now: TimeInterval = 0, ready: Bool = false,
+                      cut: MindPause? = nil) -> MindDownloadState {
         MindDownloadState.of(gate: gate(cellularAllowed: cellularAllowed, network), network: network, lowPower: lowPower,
                              ready: ready, running: running, done: done, total: total, failed: failed,
-                             spaceShortBy: short, speed: speed, now: now)
+                             spaceShortBy: short, speed: speed, now: now, cut: cut)
+    }
+
+    /// Step 8 (the Fable first-day QA: "Paused at 0% of 2.5 GB" with Resume, nobody having paused it): "Paused" only
+    /// after their Pause; a dropped connection or another cut says so, with Resume.
+    @Test func aStopNobodyAskedForSaysWhy() {
+        #expect(MindPause.ended(urlErrorCode: -999, pausedByPerson: false) == .stopped)
+        #expect(MindPause.ended(urlErrorCode: -1005, pausedByPerson: true) == .stopped)
+        #expect(MindPause.ended(urlErrorCode: -1009, pausedByPerson: false) == .connectionLost)
+        #expect(MindPause.ended(urlErrorCode: -1001, pausedByPerson: false) == .connectionLost)
+        #expect(MindPause.ended(urlErrorCode: -1, pausedByPerson: false) == .cutOff(code: -1))
+        #expect(MindPause.ended(urlErrorCode: nil, pausedByPerson: false) == .cutOff(code: nil))
+
+        let lost = Self.state(running: false, done: 0, cut: .connectionLost)
+        #expect(lost == .paused(done: 0, total: Self.total, why: .connectionLost) && lost.action == .resume)
+        #expect(MindDownloadStateText.line(lost).hasPrefix("Stopped at 0% of 2.5 GB: the connection dropped."))
+        let cut = Self.state(running: false, done: 0, cut: .cutOff(code: -1))
+        #expect(cut.action == .resume)
+        #expect(MindDownloadStateText.line(cut) == "Stopped at 0% of 2.5 GB: the download was cut off (error -1). Tap Resume to try again.")
+        for state in [lost, cut] {
+            #expect(!MindDownloadStateText.line(state).hasPrefix("Paused"))
+            #expect(WorkingCheck.mind(state).fix?.contains("tap Resume") == true)
+        }
+        // Their own Pause is still "Paused", and a running download ignores an old cut.
+        #expect(MindDownloadStateText.line(Self.state(running: false, done: 0, cut: .stopped)) == "Paused at 0% of 2.5 GB.")
+        if case .downloading = Self.state(running: true, done: 0, cut: .connectionLost) {} else { Issue.record("running reads as downloading") }
     }
 
     @Test func theNetworkFromThePath() {

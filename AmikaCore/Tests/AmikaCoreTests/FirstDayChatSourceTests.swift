@@ -13,7 +13,9 @@ struct FirstDayChatSourceTests {
     @Test func aFlaggedTurnPutsTheKeyboardAwayAndScrollsToTheCard() {
         #expect(chat.contains("KeyboardAway.now()"))
         #expect(chat.contains(".id(ChatScroll.cardID(line.id))"))
-        #expect(chat.contains("proxy.scrollTo(ChatScroll.cardID(line.id), anchor: .top)"))
+        #expect(chat.contains("ChatScroll.settle(proxy, to: ChatScroll.cardID(line.id), anchor: .top,"))
+        #expect(chat.contains("then: ChatScroll.numbersID(line.id), anchor: ChatScroll.numbersAnchor)"))
+        #expect(chat.contains("firstRowID: ChatScroll.numbersID(line.id)"))
     }
 
     @Test func chatFollowsUnlessScrolledUpAndTheKeyboardCanGo() {
@@ -21,6 +23,10 @@ struct FirstDayChatSourceTests {
         #expect(chat.contains(".scrollDismissesKeyboard(.immediately)"))
         #expect(composer.contains(".focused($typing)"))
         #expect(composer.contains("\"chatKeyboardDone\""))
+        // Return on the empty field puts the keyboard away (the QA's test02), in Chat and on Home.
+        #expect(composer.contains("if KeyboardReturn.putsAway(text) { streaming.input = \"\"; typing = false }"))
+        #expect(EasySetupSourceTests.source("AmikaPhone/Views/HomeStageViews.swift")
+            .contains("if KeyboardReturn.putsAway(text) { streaming.input = \"\"; focused = false }"))
     }
 
     @Test func aPullToRefreshWithNoMacAsksNothingAndSaysNothing() {

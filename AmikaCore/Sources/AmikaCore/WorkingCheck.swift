@@ -257,6 +257,12 @@ public enum WorkingCheck {
                                    fix: "Charge this iPhone or turn off Low Power Mode; it goes on by itself.")
             case .stopped:
                 return WorkingLine(.mind, .amber, "Paused at \(percent)", fix: "\(tap(.resume, total: total)).")
+            case .connectionLost:
+                return WorkingLine(.mind, .amber, "Stopped at \(percent): connection lost",
+                                   fix: "Check the connection; it goes on by itself, or \(tap(.resume, total: total)).")
+            case .cutOff(let code):
+                return WorkingLine(.mind, .amber, "Stopped at \(percent)" + (code.map { ": error \($0)" } ?? ""),
+                                   fix: "\(tap(.resume, total: total)) to try again.")
             }
         case .offline(let done, let total):
             return WorkingLine(.mind, .amber, "Offline (\(SetupBytes.percent(done: done, of: total))%)",

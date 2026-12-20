@@ -113,7 +113,12 @@ struct ChatComposer: View {
                     .accessibilityLabel("Message Amika")
                     .accessibilityIdentifier("chatInput")
                     .focused($typing)
-                    .onSubmit { model.sendTyped() }
+                    .onSubmit { if ChatQueue.clean(streaming.input) == nil { typing = false } else { model.sendTyped() } }
+                    // Step 8 (the QA's "return on the empty field"): Return with nothing typed puts the keyboard
+                    // away. The field is multi-line, so its Return can arrive as a new line rather than a submit.
+                    .onChange(of: streaming.input) { _, text in
+                        if KeyboardReturn.putsAway(text) { streaming.input = ""; typing = false }
+                    }
                 if ChatQueue.clean(streaming.input) == nil {
                     AmikaButton(streaming.recording ? "Listening" : "Talk", systemImage: streaming.recording ? "waveform" : "mic.fill",
                                 kind: .secondary, fullWidth: false) { model.phoneTalkTapped() }

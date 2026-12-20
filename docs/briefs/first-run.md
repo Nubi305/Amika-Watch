@@ -95,6 +95,13 @@ her real look is one tap away.
 3. **No-Mac pull to refresh.** With no Mac paired, a pull to refresh does nothing and says nothing (no "Bridge offline
    - Check Mac is on").
 
+After Compile 50668553187: the card's first number goes a quarter down the screen (at the largest size the card's
+top at the top left the numbers 1000 pt below); the scroll is made again once the row is laid out and the keyboard
+has moved; Return on an empty field puts the keyboard away (Chat and Home); her mind's download says "Paused" only
+after their Pause, and otherwise why it stopped: "the connection dropped", or "cut off (error N)" with URLSession's
+code (`MindPause.connectionLost`, `.cutOff`), Resume in each. The Working halves keep lines off the bars' edges
+before each audit (iOS 26's scroll edge effect faded a line there).
+
 UI tests: `FirstDayChatUITests` (made-up words, default and largest size); the QA's `FirstDayUITests` (from
 claude/v15-first-day-qa, unchanged) for its first reply, crisis line and mind download on this branch. Linux:
 `CrisisBackstopTests`, `FirstDayChatSourceTests`. Not measured on a device: the keyboard and scroll on a real iPhone,
