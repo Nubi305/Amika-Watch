@@ -124,6 +124,13 @@ public struct RouteMirror: Sendable, Equatable {
                         case .health:
                             // hands-more item 2: a read of Health; the mirror reads nothing.
                             actions.append("health")
+                        case .placeLookup:
+                            // place-remind: a map lookup read back for their yes; the mirror asks no maps.
+                            actions.append("place_lookup")
+                        case .placeRemind:
+                            // place-remind: the iPhone watches the place; the mirror watches nothing.
+                            acted = true
+                            actions.append("place_remind")
                         case .music(let order):
                             // errands step 5: the system player on the iPhone; the mirror plays nothing.
                             acted = true

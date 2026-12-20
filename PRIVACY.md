@@ -56,6 +56,19 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   Mac is told only that you shared something, and she never opens a link. Her reply about it stays in her turn
   history on the iPhone (her conversation, kept as any of her replies), which Delete All clears. Off in What Amika may do (`share.receive`): deleted unread. Delete All deletes what waits.
   <!-- AmikaShare/ShareViewController.swift; AmikaPhone/Services/PhoneShare.swift; AmikaCore/Sources/AmikaCore/ShareInbox.swift -->
+- **Place reminders:** when you ask her to remind you as you arrive at or leave a place ("when I get home", "next
+  time I'm at the store"), the iPhone watches a circle of at least 150 m around that place, and only that place,
+  until the reminder rings once. It keeps no location history: only the places you asked about (and home and work,
+  once you set them), with your words for what to remind you of, in a private file on the iPhone that is left out of
+  backups. A named place is looked up with Apple Maps (the words and the area, as a Maps search); nothing else
+  leaves the iPhone. iOS's "Always" location is asked for only when you set a place reminder, once: when you first
+  set one, or, if you gave "While Using", once more as iOS's own upgrade. If Precise Location is off for Amika, iOS
+  is asked to turn it on for now, for this, and she tells you where to keep it on in Settings; the rest of Amika
+  still uses your location rounded to about 1 km. Turning it off in What Amika may do (`places.remind`, ask first
+  until you change it) stops every watch at once and drops the place reminders (home and work stay until you clear
+  them or Delete All); while it is off nothing is watched, no location is asked of iOS, and the app does not open
+  iOS's place monitor at launch. Delete All stops every watch the iPhone keeps for Amika and deletes the file.
+  <!-- AmikaCore/Sources/AmikaCore/PlaceReminders.swift; AmikaCore/Sources/AmikaCore/HandsPlaceRemind.swift -->
 - **Sleep, steps and heart rate:** when you ask her how you slept, your steps or your heart rate, and you say yes (ask
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
   numbers once. They never leave the iPhone and are not kept in her history or her memory; the line she said stays in
@@ -69,6 +82,7 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
 | Data | Where it lives | How long | How to delete |
 |---|---|---|---|
 | Her memory of you: what you said and her replies (each cut at 4,000 characters), the facts she learned (including the ones she inferred from a conversation, kind "learned") and their history | iPhone: `Application Support/Memory/memory.sqlite3`, excluded from backups (not measured on a device), readable after the first unlock | The newest 5,000 turns and up to 2,000 facts, oldest first out | Delete All. Or bring in a memory file, which replaces it. | <!-- AmikaPhone/Services/PhoneHerMind.swift; AmikaCore/Sources/AmikaCore/MemoryStore.swift (keepTurns, maxFacts, addTurn); AmikaCore/Sources/AmikaCore/HerMemoryFiles.swift -->
+| How her memory keeps time (docs/MEMORY_TIME.md). For each fact: when it became true, the turn it came from (a link to that turn, not a copy of its words), how many times you said it, how many times she used it and when last, how sure she is (suspected, confirmed, established) and when she last checked it with you. For each closed fact (its history): from when to when it was true, its turn and why it closed. For each promise of hers: the turn's id, its number in her reply, raised or done, and a time, never her words. A closed fact can enter her prompt ("No longer true (until …)") when you ask how things were before, and only while she still holds the fact it was. A nightly pass on the iPhone, only while it is charging and with no network, merges facts you said twice, closes month-old follow-ups and settles what she drew about a home or work you changed; it writes only in this file. | iPhone: in her memory's file above | As long as the fact or the turn; a promise's mark until the nightly pass after its turn is gone | Forget of a fact removes its counts and its history. A promise's mark goes at the next nightly pass after its turn is gone. Delete All removes all of it. | <!-- AmikaCore/Sources/AmikaCore/MemoryStore.swift (why, promises, nightly, wasLines); AmikaCore/Sources/AmikaCore/MemoryNight.swift; AmikaPhone/Services/MemoryNightTask.swift; docs/MEMORY_TIME.md -->
 | Exchanges waiting for her to learn from them | iPhone: `learn-queue.json` beside her memory | At most 32, until learned | Delete All | <!-- AmikaCore/Sources/AmikaCore/LearnQueueFile.swift -->
 | Chat on the iPhone screen | iPhone: `Application Support/Private/chat-cache.json`, excluded from backups, readable after the first unlock | The newest 50 lines, at most 7 days | Delete All | <!-- AmikaCore/Sources/AmikaCore/PhoneWiring.swift (ChatCache); AmikaCore/Sources/AmikaCore/PrivateFiles.swift -->
 | Turns answered on the iPhone, waiting for a paired Mac | iPhone: `Application Support/Private/phone-brain-outbox.json` | At most 50, at most 7 days; sent when the Mac answers | Delete All | <!-- AmikaCore/Sources/AmikaCore/BrainChoice.swift; AmikaPhone/Services/PhoneBrain.swift -->

@@ -36,9 +36,27 @@ final class MicPipeline: @unchecked Sendable {
         lock.withLock {
             run = id
             pending = Data()
+            // voice-turns (review-53 MUST 1): 1.5 s of quiet ends the turn here, as before, unless the iPhone says
+            // for this turn that it judges the end by meaning (`turn_judged`, iPhoneJudges): then only the 2 s cap.
             activity = VoiceActivity(startedAt: Date().timeIntervalSince1970)
             watchdog = nil
             reportedFirstBuffer = false
+        }
+    }
+
+    /// voice-turns: the iPhone judges this run's end by meaning (`turn_judged` for the Talk this run records).
+    func iPhoneJudges(run id: Int) {
+        lock.withLock {
+            guard run == id else { return }
+            activity.iPhoneJudges()
+        }
+    }
+
+    /// review-53 option (c): the iPhone heard this pause's words stop mid-thought (`pause_held`).
+    func holdThisPause(run id: Int) {
+        lock.withLock {
+            guard run == id else { return }
+            activity.holdThisPause(at: Date().timeIntervalSince1970)
         }
     }
 
