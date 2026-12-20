@@ -129,17 +129,24 @@ def test_her_phone_memory_is_held_to_python_in_a_release_build_on_linux():
     assert build["timeout-minutes"] + step["timeout-minutes"] < job["timeout-minutes"]
 
 
-def test_amikacore_on_macos_has_room_for_the_suite_measured_on_batch55():
-    """Lead run 50629755956: AmikaCore's build (402 s) and 510 s of tests, unfinished, ran out of a 15-minute step.
-    Estimated 14-16 minutes now (ci-green); the step, the shard's other steps and the job must hold it."""
+
+def test_amikacore_on_macos_runs_in_two_parts_that_cover_the_suite_within_the_old_limit():
+    """Lead run 50629755956: the whole AmikaCore run outgrew its 15-minute step (947 s on macOS, Compile 50651509568).
+    It runs in two parts on two shards, each under the same 15 minutes, and Compile's core-mac measures each."""
+    import re
     job = macos_jobs()["apple"]
-    steps = {step.get("name"): step for step in job["steps"]}
-    core = steps["AmikaCore swift test"]
-    assert "swift_test_watch.sh" in core["run"] and core["if"] == "matrix.shard == 'rest'"
-    assert core["timeout-minutes"] >= 30
-    shard = core["timeout-minutes"] + steps["iOS build + UI tests"]["timeout-minutes"]
-    assert shard + 10 <= job["timeout-minutes"]  # AmikaCore and the iOS step at their limits, and checkout and export
-    compile_jobs = yaml.safe_load((CI.parent / "compile.yml").read_text(encoding="utf-8"))["jobs"]
-    core_mac = compile_jobs["core-mac"]
-    watched = [step for step in core_mac["steps"] if "swift_test_watch.sh" in (step.get("run") or "")][0]
-    assert watched["timeout-minutes"] >= core["timeout-minutes"] and watched["timeout-minutes"] < core_mac["timeout-minutes"]
+    core = next(step for step in job["steps"] if step.get("name") == "AmikaCore swift test")
+    assert core["timeout-minutes"] == 15 and job["timeout-minutes"] == 140
+    assert core["if"] == "matrix.shard == 'rest' || matrix.shard == 'extra'"
+    assert core["env"]["SWIFT_TEST_PART"] == "${{ matrix.shard == 'extra' && 'motion' || 'others' }}"
+    assert "extra" in job["strategy"]["matrix"]["shard"] and "rest" in job["strategy"]["matrix"]["shard"]
+    script = (CI.parents[1] / "scripts" / "swift_test_watch.sh").read_text(encoding="utf-8")
+    # One pattern: "motion" filters it and "others" skips it, so the two parts run the whole suite between them.
+    pattern = re.search(r"^MOTION='([^']+)'$", script, re.M)
+    assert pattern
+    assert 'motion) set -- --filter "$MOTION" "$@"' in script and 'others) set -- --skip "$MOTION" "$@"' in script
+    assert "all) ;;" in script and "exit 2" in script
+    compile_job = yaml.safe_load((CI.parent / "compile.yml").read_text(encoding="utf-8"))["jobs"]["core-mac"]
+    assert compile_job["strategy"]["matrix"]["part"] == ["others", "motion"]
+    watched = next(step for step in compile_job["steps"] if "swift_test_watch.sh" in (step.get("run") or ""))
+    assert watched["env"]["SWIFT_TEST_PART"] == "${{ matrix.part }}" and watched["timeout-minutes"] < compile_job["timeout-minutes"]

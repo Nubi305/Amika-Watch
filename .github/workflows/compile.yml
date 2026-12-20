@@ -215,10 +215,15 @@ jobs:
 
   # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.
-  # 30 for the tests, as ci.yml's step (ci-green: batch55's 4257 tests ran past 15 minutes on lead run 50629755956).
+  # In the two parts ci.yml runs on two shards (ci-green: batch55's tests ran past ci.yml's 15 minutes on lead run
+  # 50629755956), each measured on its own runner.
   core-mac:
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [others, motion]
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain (as ci.yml's apple job)
@@ -228,5 +233,7 @@ jobs:
           xcodebuild -version
           sysctl -n hw.ncpu
       - name: AmikaCore swift test (watched)
-        timeout-minutes: 30
+        timeout-minutes: 20
+        env:
+          SWIFT_TEST_PART: ${{ matrix.part }}
         run: .github/scripts/swift_test_watch.sh

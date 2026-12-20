@@ -101,9 +101,8 @@ jobs:
     # Tahoe) can run, so CI builds with the user's toolchain. These runners also start much sooner than macos-26.
     # This job: AmikaCore on macOS and the iPhone app with its UI tests (it builds the Watch app too: it is embedded).
     runs-on: macos-15
-    # 160: the iOS step is 115 (see there), AmikaCore's 30 (see there), plus about 15 for checkout, the springcheck and
-    # the screenshot export. Only the "rest" shard runs AmikaCore; it took 63 minutes in all in run 50477846239.
-    timeout-minutes: 160
+    # 140: the iOS step is 115 (see there), plus about 15 for checkout, AmikaCore and the screenshot export.
+    timeout-minutes: 140
     # Shards side by side (run 47474147288: the whole iPhone suite ran past its 115-minute step limit; the run
     # before took 110 minutes, 101 of them UI tests, 42 in DynamicTypeUITests alone, run 47457820967). The classes are
     # packed into five shards by their minutes in runs 50445764852 and 50462183383 (.github/scripts/phone_shards.py),
@@ -130,15 +129,16 @@ jobs:
           .github/scripts/metal_toolchain.sh
       # Watched (.github/scripts/swift_test_watch.sh): scheduled run 47668427792 went silent 78 s into the tests and
       # ran into this step's limit with nothing to read. A stall now prints a stack sample of the test process.
-      # 30 (ci-green): lead run 50629755956 (batch55, 4257 tests) ran out of the old 15 still printing, no stall: build
-      # 402 s, then 510 s of tests unfinished. The runs before took 506-624 s in all (build 276-402 s, tests 222-272 s,
-      # 3568-3869 tests). batch55's MotionDirectorTests simulate minutes of frames on five seeds: 160 s alone on Linux,
-      # and the whole run went from 161-169 s to 351-361 s there (4 cores). At the macOS runner's 1.5x of Linux, about
-      # 530-560 s of tests and 14-16 minutes in all; 30 leaves room to grow. One step, not a shard: each shard would
-      # build the package again (5-7 minutes) for a few minutes of tests.
+      # In two parts on two shards (ci-green): lead run 50629755956 (batch55) ran out of this 15-minute step still
+      # printing, and on macOS the whole run took 947 s (build 390 s, 4260 tests 557 s; Compile 50651509568).
+      # batch55's MotionDirector suites simulate minutes of frames: "motion" (38 tests, 169 s on Linux) runs on
+      # "extra", the shard with the fewest UI-test minutes; "others" (4271 tests, 200 s there) on "rest". Each part
+      # builds the package (about 390 s) and runs its half.
       - name: AmikaCore swift test
-        if: matrix.shard == 'rest'
-        timeout-minutes: 30
+        if: matrix.shard == 'rest' || matrix.shard == 'extra'
+        timeout-minutes: 15
+        env:
+          SWIFT_TEST_PART: ${{ matrix.shard == 'extra' && 'motion' || 'others' }}
         run: .github/scripts/swift_test_watch.sh
       # Her live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
       # LIVE3D_FULL_TUNE: here only, the spring tuner runs its whole grid on the test rig again and must choose
