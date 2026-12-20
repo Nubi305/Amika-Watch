@@ -360,3 +360,22 @@ Write evals/real_tasks/zz_probe.jsonl with one case per line (kind 'request', se
 A foreground wait loop (19 x `sleep 30`, timeout 600000) was cut off with `Exit code 137` ('it was killed while Claude Code was shutting down'). The container restarted mid-gate and the gate log stopped at 'Working copy of https://github.com/apple/swift-crypto.git resolved at 4.5.2' with no `gate rc=` line, and no process was running. Fix: amend the notes in, `rm -rf AmikaCore/.build`, and restart `check_all.sh` in the background; the re-run exited `gate rc=0` (AmikaCore 3957 tests, 1 known issue) after about 50 minutes.
 
 <!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6458 tool","47c2c803:L6474 agent","47c2c803:L6475 agent","47c2c803:L6480 agent","47c2c803:L6514 tool"],"by":["claude-code"]} -->
+
+## D-3624 Abilities UI test scrolls up to 40 drags, telling it the row is below
+Decision: AbilitiesUITests uses `Reach.element(link, in: app, drags: 40, below: { true })` for 'What she can do'.
+Why: the row sits in Her Mind's last section, below the fold of a lazy Form; 12 drags did not reach it (Compile 50604562556 failed).
+Rejected: leaving the default 12 drags (failed on 89c9a32).
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6691 agent","47c2c803:L6707 agent"],"by":["claude-code"]} -->
+
+## D-3625 Two-part reminder split only before set/start/make with an alarm or timer, or before 'wake me'
+Decision: a reminder in a two-part ask is cut from its alarm or timer half only before 'set', 'start' or 'make' with an alarm or timer, or before 'wake me'; applied in both the Swift and Python ports, with new vectors and no existing vector changed.
+Why: review-48 MUST 2 (the split was wrong in both ports).
+Also: 'Timer for 1:30' reads as 1 hour 30 minutes, and her line says it back so it is easy to correct. Why: the worker's reading; a minute and a half was the other possible reading, not stated further.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6754 agent","47c2c803:L6757 agent"],"by":["claude-code"]} -->
+
+## F-ci-3602 Abilities UI tests fail to reach 'What she can do' on the longer Her Mind page
+Compile 50604562556 on 89c9a32 failed the probe: AbilitiesUITests.swift:21 'Her Mind must have What she can do' and 'Failed to tap "settings.agentTools" Button: No matches found'. Her Mind's Form is lazy and the row is in its last section, below the fold; after the lead's merges (moments, place reminders) it was not reached in 12 drags. Fixed in 76d2e139e; Compile 50608261413 on 171aaec44 passed all six probed UI tests.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6626 tool","47c2c803:L6636 tool","47c2c803:L6691 agent","47c2c803:L6707 agent","47c2c803:L6747 tool"],"by":["claude-code"]} -->
