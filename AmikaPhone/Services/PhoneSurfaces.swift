@@ -7,7 +7,8 @@ import UIKit
 /// tested there): her mood, the next day's events (the calendar she let her read) and her reminders, whether a care
 /// episode is on (then nothing), and "Show previews". Written when the app comes to the front or goes, and when the
 /// calendar is read; the Done a widget queued is finished here, as the notification's Done does. Without the App
-/// Group nothing is written (SurfaceStore), and the widgets show the stand-in.
+/// Group nothing is written (SurfaceStore), and the widgets show the stand-in. Step 4: the same snapshot goes to the
+/// Watch (surface_push), App Group or not.
 @MainActor
 enum PhoneSurfaces {
     /// The next day's events, as the calendar relay last read them (nil: not read this launch, or the switch is off).
@@ -33,8 +34,8 @@ enum PhoneSurfaces {
     }
 
     static func refresh(now: Date = Date()) async {
-        guard SurfaceStore.shared, !PhoneIntentDoor.deleting else { return }
-        await finishDone(now: now)
+        guard !PhoneIntentDoor.deleting else { return }
+        if SurfaceStore.shared { await finishDone(now: now) }
         let hands = PhoneHands.shared
         let reminders = hands.ledger.pending(.reminder, now: now) + hands.firedReminders(now: now)
         let done = Set(reminders.map(\.id).filter(ReminderTapStore.isDone))
@@ -44,7 +45,22 @@ enum PhoneSurfaces {
                                             reminders: reminders, done: done,
                                             careEpisode: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now),
                                             showPreviews: previews, replyWaiting: false, now: now)
-        SurfaceStore.write(snapshot)
+        SurfaceStore.write(snapshot)  // without the App Group: nothing (the widgets show the stand-in)
+        sendToWatch(snapshot, now: now)
+    }
+
+    /// What the Watch was last sent, its time left out (a send only when something it shows changed).
+    private static var sent: (SurfaceSnapshot, Bool)?
+
+    /// everywhere step 4: the Watch's face, greeting and Always On follow the same snapshot (surface_push).
+    private static func sendToWatch(_ snapshot: SurfaceSnapshot, now: Date) {
+        var unstamped = snapshot
+        unstamped.updatedAt = .distantPast
+        let alwaysOn = UserDefaults.standard.object(forKey: SurfaceAlwaysOn.key) as? Bool ?? SurfaceAlwaysOn.defaultOn
+        if let sent, sent.0 == unstamped, sent.1 == alwaysOn { return }
+        sent = (unstamped, alwaysOn)
+        PhoneConnectivityManager.shared.sendOrQueue(.surfacePush(SurfacePush(id: UUID().uuidString, timestamp: now.timeIntervalSince1970,
+                                                                             snapshot: snapshot, alwaysOn: alwaysOn)))
     }
 
     /// Done on a widget: each queued reminder is closed through needs-you, as its notification's Done is.
@@ -60,6 +76,7 @@ enum PhoneSurfaces {
     /// Delete All: the widgets forget her and their day.
     static func wipe() {
         events = []
+        sent = nil  // the Watch's Delete All clears its copy; the next refresh sends anew
         SurfaceStore.clear()
     }
 }

@@ -53,7 +53,8 @@ final class HourlyScheduler: NSObject {
                                  options: action.opensApp ? [.foreground] : action == .muteToday ? [.destructive] : [])
         }
         center.setNotificationCategories([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
-                                                                 actions: actions, intentIdentifiers: [])])
+                                                                 actions: actions, intentIdentifiers: [])]
+                                         + WatchSurfaces.categories)  // everywhere step 4: Yes, Later, Done
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
         #if DEBUG
         uiTestMouth()
@@ -279,6 +280,16 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
         let content = response.notification.request.content
+        if content.categoryIdentifier == WatchQuickReply.reminderCategory {
+            // everywhere step 4: Done ends her reminder, Later books it again in an hour
+            let action = response.actionIdentifier
+            let done = UncheckedCompletion(completionHandler)
+            Task { @MainActor in
+                WatchSurfaces.answered(action, content: content)
+                done.call()
+            }
+            return
+        }
         guard content.categoryIdentifier == HourlyNotification.categoryIdentifier else {
             // Heart: a tapped notification with a moment link (amika://moment/bedtime, the wind-down mirrored from the
             // iPhone) opens the moment (AmikaCore MomentLink). Anything else: nothing to do here.
@@ -308,6 +319,11 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let content = notification.request.content
+        if content.categoryIdentifier == WatchQuickReply.reminderCategory || content.categoryIdentifier == WatchQuickReply.category {
+            Task { @MainActor in WatchSurfaces.nudgeHaptic() }  // everywhere step 4: her nudge's own tap, in front
+            completionHandler([.banner])
+            return
+        }
         guard content.categoryIdentifier == HourlyNotification.categoryIdentifier else { completionHandler([.banner, .sound]); return }
         let hour = Date(timeIntervalSince1970: content.userInfo["hour_start"] as? Double ?? Date().timeIntervalSince1970)
         let text = content.body

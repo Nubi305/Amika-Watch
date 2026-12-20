@@ -60,6 +60,8 @@ public enum WCMessage: Sendable, Equatable {
     case calendarPush(CalendarPush)
     /// Wrist part 4: iPhone -> Watch, a reminder to book as a local notification (Wrist.swift).
     case reminderSet(ReminderPush)
+    /// everywhere step 4: iPhone -> Watch, her surface snapshot and the Always-On switch (EverywhereWatch.swift).
+    case surfacePush(SurfacePush)
     /// watch-real: a reply's numbered parts, asked for again or confirmed (ReplyParts.swift).
     case replyLink(ReplyLinkMessage)
     /// needs-you (NeedsYouLink.swift): additive; an older build reads these as `.unknown` and ignores them.
@@ -103,6 +105,7 @@ public enum WCMessage: Sendable, Equatable {
         case .threadActionResult: "thread_action_result"
         case .calendarPush: "calendar_push"
         case .reminderSet: ReminderPush.type
+        case .surfacePush: SurfacePush.type
         case .replyLink(let m): m.type
         case .needsYou(let m): m.type
         case .unknown(let type): type
@@ -527,6 +530,8 @@ extension WCMessage {
             d += m.fields
         case .reminderSet(let m):
             d += m.fields
+        case .surfacePush(let m):
+            d += m.fields
         case .replyLink(let m):
             d += m.fields
         case .needsYou(let m):
@@ -689,6 +694,9 @@ extension WCMessage {
         case ReminderPush.type:
             guard let push = ReminderPush(d) else { return nil }
             self = .reminderSet(push)
+        case SurfacePush.type:
+            guard let push = SurfacePush(d) else { return nil }
+            self = .surfacePush(push)
         case _ where ReplyLinkMessage.types.contains(type):
             guard let m = ReplyLinkMessage(type: type, dictionary: d) else { return nil }
             self = .replyLink(m)

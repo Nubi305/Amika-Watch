@@ -10,7 +10,13 @@ enum ReminderBooking {
     /// Books the reminder on this device. The id is the reminder's, so a second copy replaces the first.
     static func book(_ push: ReminderPush, now: Date = Date()) {
         guard let note = ReminderPlan.notification(for: push, now: now) else { return }
+        #if os(watchOS)
+        // everywhere step 4: Done and Later on the wrist (WatchSurfaces.answered); its text kept for Later
+        let (content, trigger) = request(note, tag: (WatchQuickReply.reminderCategory, [WatchQuickReply.textKey: push.text]))
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger)) { @Sendable _ in }
+        #else
         book(note)
+        #endif
         AmikaLog.app.info("reminder booked")
     }
 

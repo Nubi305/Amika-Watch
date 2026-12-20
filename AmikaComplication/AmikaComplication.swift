@@ -135,5 +135,6 @@ struct AmikaComplicationBundle: WidgetBundle {
         AmikaPetComplication()
         TalkControl()
         AmikaNextEventComplication()  // docs/CONTEXT.md
+        AmikaSurfaceComplication()  // everywhere step 4: her face and her day on the Watch face (SurfaceComplication.swift)
     }
 }

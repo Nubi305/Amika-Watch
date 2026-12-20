@@ -772,6 +772,8 @@ final class WatchViewModel {
             ReminderBooking.book(push)  // wrist part 4: her reminder, on the wrist at its time
         case .calendarPush(let push):
             DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
+        case .surfacePush(let push):
+            WatchSurfaces.receive(push)  // everywhere step 4: her face and day on the Watch face, greeting, Always On
         case .needsYou(let m):
             NeedsYouWatchModel.shared.handle(m)  // needs-you's list from the iPhone (NeedsYouWatchView.swift)
         default:
@@ -851,6 +853,7 @@ final class WatchViewModel {
         MomentsWatch.shared.wipe()  // the moments ledger, disclaimer flag, asks still out and amika-moment-* notifications
         PetStore.clear()
         DayStore.clear()  // the next events (titles) and their complication (docs/CONTEXT.md)
+        WatchSurfaces.wipe()  // everywhere step 4: her Watch-face complication redraws as the stand-in
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         if let id = Bundle.main.bundleIdentifier, let domain = UserDefaults.standard.persistentDomain(forName: id) {
             for key in DeleteAll.keysToRemove(from: domain.keys) { UserDefaults.standard.removeObject(forKey: key) }

@@ -255,3 +255,118 @@ struct HerActivityTests {
         }
     }
 }
+
+@Suite("everywhere step 4: her face, greeting and quick replies on the Watch")
+struct EverywhereWatchTests {
+    let cal = newYork()
+    let quiet = QuietHours()  // 23:00-07:00
+
+    func snap(care: Date? = nil, previews: Bool = false) -> SurfaceSnapshot {
+        SurfaceSnapshot(mood: .idle,
+                        things: [SurfaceThing(id: "e1", kind: .event, title: "Lunch with made-up Sam", at: at(2026, 12, 21, 12),
+                                              ends: at(2026, 12, 21, 13))],
+                        careUntil: care, showPreviews: previews, replyWaiting: false, updatedAt: at(2026, 12, 21, 6))
+    }
+
+    @Test func theSurfacePushRoundTripsAndTheNewestWins() throws {
+        let push = SurfacePush(id: "p1", timestamp: 100, snapshot: snap(previews: true), alwaysOn: false)
+        let wire = WCMessage.surfacePush(push).dictionary()
+        #expect(wire["type"] as? String == "surface_push")
+        guard case .surfacePush(let back)? = WCMessage(dictionary: wire) else { Issue.record("not a surface_push"); return }
+        #expect(back.id == "p1" && back.timestamp == 100 && back.alwaysOn == false)
+        #expect(back.snapshot?.things.first?.title == "Lunch with made-up Sam" && back.snapshot?.showPreviews == true)
+        #expect(WCMessage.surfacePush(push).fitsInSendMessage())
+        // nil: forget it (Delete All, or nothing to show); the switch defaults on when an older phone leaves it out
+        let cleared = SurfacePush(id: "p2", timestamp: 101, snapshot: nil, alwaysOn: true)
+        guard case .surfacePush(let none)? = WCMessage(dictionary: WCMessage.surfacePush(cleared).dictionary()) else {
+            Issue.record("cleared push lost"); return
+        }
+        #expect(none.snapshot == nil && none.alwaysOn)
+        #expect(SurfacePush(["id": "p3", "timestamp": 1.0])?.alwaysOn == SurfaceAlwaysOn.defaultOn)
+        // broken: a snapshot that does not decode is dropped, not read as "forget it"
+        #expect(WCMessage(dictionary: ["type": "surface_push", "id": "x", "timestamp": 1.0, "snapshot": Data("junk".utf8)]) == nil)
+        #expect(WCMessage(dictionary: ["type": "surface_push", "id": "x"]) == nil)
+        // newest wins; one from before the Watch's last Delete All is dropped
+        #expect(push.isAccepted(storedAt: 99, wipedAt: nil))
+        #expect(!push.isAccepted(storedAt: 101, wipedAt: nil))
+        #expect(!push.isAccepted(storedAt: 0, wipedAt: 150))
+    }
+
+    @Test func theWristRaiseGreetsOncePerWakeByTheHourAndWhatsNext() {
+        var greeting = WristGreeting()
+        let morning = at(2026, 12, 21, 11, 40)
+        #expect(greeting.greet(wake: "w1", snapshot: snap(), quiet: quiet, now: morning, calendar: cal, clock: .twelve)
+                == "Good morning · 12pm · An event")
+        // the same wake: nothing again
+        #expect(greeting.greet(wake: "w1", snapshot: snap(), quiet: quiet, now: morning, calendar: cal, clock: .twelve) == nil)
+        // previews on: their title
+        #expect(greeting.greet(wake: "w2", snapshot: snap(previews: true), quiet: quiet, now: morning, calendar: cal, clock: .twelve)
+                == "Good morning · 12pm · Lunch with made-up Sam")
+        // later, nothing next: only the hello
+        #expect(greeting.greet(wake: "w3", snapshot: snap(), quiet: quiet, now: at(2026, 12, 21, 18), calendar: cal, clock: .twelve)
+                == "Good evening")
+        // no snapshot (no App Group, nothing from the phone yet): the hello and nothing of their day
+        #expect(greeting.greet(wake: "w4", snapshot: nil, quiet: quiet, now: at(2026, 12, 21, 14), calendar: cal, clock: .twelve)
+                == "Good afternoon")
+        // quiet hours: nothing
+        #expect(greeting.greet(wake: "w5", snapshot: snap(), quiet: quiet, now: at(2026, 12, 21, 23, 30), calendar: cal, clock: .twelve) == nil)
+        #expect(WristGreeting.hello(hour: 3) == "Hi")
+    }
+
+    @Test func inACareEpisodeTheWatchRaisesNothing() {
+        var greeting = WristGreeting()
+        let now = at(2026, 12, 21, 11, 40)
+        // the phone's hold, in its snapshot
+        #expect(greeting.greet(wake: "w1", snapshot: snap(care: at(2026, 12, 28, 11)), quiet: quiet, now: now, calendar: cal,
+                               clock: .twelve) == nil)
+        // the Watch's own reading, when the phone's snapshot is late
+        #expect(greeting.greet(wake: "w2", snapshot: snap(), quiet: quiet, now: now, calendar: cal, clock: .twelve, careHere: true) == nil)
+        // and its face: no next thing, no relevance in the Smart Stack
+        let entry = SurfaceTimeline.entry(at: now, snapshot: snap(care: at(2026, 12, 28, 11), previews: true), quiet: quiet,
+                                          calendar: cal, clock: .twelve)
+        #expect(entry.line == nil && entry.short == nil && entry.relevance == 0)
+        #expect(SurfaceAlwaysOn.show(on: true, entry: entry) == .face(.idle, next: nil))
+    }
+
+    @Test func theAlwaysOnSwitchIsTheirs() {
+        let now = at(2026, 12, 21, 11, 40)
+        let entry = SurfaceTimeline.entry(at: now, snapshot: snap(previews: true), quiet: quiet, calendar: cal, clock: .twelve)
+        // on: dimmed face and the short next thing, never their words
+        #expect(SurfaceAlwaysOn.show(on: true, entry: entry) == .face(.waitingForYou, next: "Next 12pm"))
+        #expect(SurfaceAlwaysOn.show(on: false, entry: entry) == .nameOnly)
+        let standIn = SurfaceTimeline.entry(at: now, snapshot: nil, quiet: quiet, calendar: cal, clock: .twelve)
+        #expect(SurfaceAlwaysOn.show(on: true, entry: standIn) == .nameOnly)
+        #expect(SurfaceAlwaysOn.defaultOn)
+    }
+
+    @Test func theSmartStackRaisesHerWhenSomethingIsNearOrWaits() {
+        let pills = SurfaceThing(id: "r1", kind: .reminder, title: "made-up pills", at: at(2026, 12, 21, 15))
+        let habit = SurfaceThing(id: "h1", kind: .habit, title: "made-up walk", at: at(2026, 12, 21, 17))
+        let s = SurfaceSnapshot(mood: .idle, things: [pills, habit], replyWaiting: false, updatedAt: at(2026, 12, 21, 6))
+        func relevance(_ d: Date, _ s: SurfaceSnapshot) -> Double {
+            SurfaceTimeline.entry(at: d, snapshot: s, quiet: quiet, calendar: cal, clock: .twelve).relevance
+        }
+        #expect(relevance(at(2026, 12, 21, 14, 35), s) == 1)  // a reminder within 30 min
+        #expect(relevance(at(2026, 12, 21, 15, 10), s) == 1)  // due, not done
+        #expect(relevance(at(2026, 12, 21, 16, 40), s) == 1)  // a habit check-in near
+        #expect(relevance(at(2026, 12, 21, 10), s) < 0.5)
+        var waiting = s
+        waiting.replyWaiting = true
+        #expect(relevance(at(2026, 12, 21, 10), waiting) == 0.8)  // a reply waiting
+    }
+
+    @Test func theQuickRepliesAreYesLaterDone() {
+        #expect(WatchQuickReply.allCases.map(\.title) == ["Yes", "Later", "Done"])
+        #expect(WatchQuickReply.offered(for: .reminder) == [.done, .later])
+        #expect(WatchQuickReply.offered(for: .habit) == [.done, .later])
+        #expect(WatchQuickReply.offered(for: nil) == [.yes, .later])
+        for reply in WatchQuickReply.allCases { #expect(WatchQuickReply(identifier: reply.identifier) == reply) }
+        #expect(WatchQuickReply(identifier: "amika.first.reply") == nil)
+        #expect(WatchQuickReply.category != WatchQuickReply.reminderCategory && WatchQuickReply.laterBy == 3600)
+    }
+
+    @Test func deleteAllClearsTheWatchCopies() {
+        let gone = Set(DeleteAll.keysToRemove(from: [SurfaceSnapshot.key, SurfaceAlwaysOn.key, SurfaceAlwaysOn.pushedAtKey, "unrelated.key"]))
+        #expect(gone.contains(SurfaceSnapshot.key) && gone.contains(SurfaceAlwaysOn.pushedAtKey))
+    }
+}

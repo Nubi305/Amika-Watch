@@ -45,8 +45,12 @@ struct AmikaWatchApp: App {
                 NavigationStack { BreathingView() }.amikaWatchStyle()  // heart: the shortened session (docs/MOMENTS.md)
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestMorning") {
                 NavigationStack { MorningView() }.amikaWatchStyle()
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaSurfaceShowcase") {
+                SurfaceShowcase(extra: AnyView(WatchEverywhereShowcase())).amikaWatchStyle()  // everywhere step 4
             } else {
                 WatchFirstRunGate { AmikaHomeView(model: model) }.amikaWatchStyle()
+                    // everywhere step 4: the wrist-raise greeting, and her face on the Always On display (its switch)
+                    .watchEverywhere(careHere: { [model] in model.lastCare != nil })
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }
