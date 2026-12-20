@@ -18,7 +18,12 @@ struct MacFace: View {
     @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
 
     var body: some View {
-        if fullBody {
+        if let buddy = HerLookStore.shared.look.buddy {
+            // A second look (docs/briefs/buddies.md): the buddy the person chose, breathing and bobbing on the desk,
+            // in the same margin her bust keeps for its moves.
+            BuddyFace(buddy: buddy, state: state, size: size * Self.fill)
+                .frame(width: size, height: size, alignment: .bottom)
+        } else if fullBody {
             // BodyFraming.full leaves room above her head for every move (AliveBodyTests), so she fills the box.
             AliveBodyView(state: state, framing: .full, height: size)
                 .frame(width: size, height: size, alignment: .top)

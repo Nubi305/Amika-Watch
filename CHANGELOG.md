@@ -6,6 +6,18 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### A second look: buddies (docs/briefs/buddies.md)
+- Settings > Appearance > Her look: "Amika" (her own look, the default) or "A buddy", then eleven original plush
+  buddies as big tiles with their names; the chosen one bounces (not under Reduce Motion). It shows on Home, the
+  widgets and the Live Activity, her reminder notifications, the Watch app and complication (sent with the
+  settings) and the Mac's desk (the Mac's own choice). Only her look changes: her name, voice and memory stay hers.
+- Buddies breathe (squash-and-stretch), bob, blink and open their mouth with her voice; their mood follows her state
+  (listening, thinking, excited then happy on good news, sleepy at night and asleep). Beside the crisis card or in
+  care a buddy is caring or neutral and still. Reduce Motion and Low Power: a still. Watch Always On: neutral, dimmed.
+- The art is WebP from ArtSource/buddies (art/buddies.py): 0.24 MB now, about 2.1 MB once every mood is drawn,
+  held under 6 MB by check_ipa.py. Moods not drawn yet show the neutral picture.
+- Not measured: the look on a real iPhone or Watch, the .ipa's buddy total (no IPA run yet), the Mac desk.
+
 ### Her evening and weekly recap (docs/research/REPO_SWEEP_2026-12.md, idea #7)
 - An evening recap at 20:30 and a weekly one on Sundays at 18:00 (local wall clock), each switchable in Settings >
   Moments, built from sections they switch on and off: tomorrow's calendar (the next week's, weekly), their

@@ -24,6 +24,13 @@ struct MacSettingsView: View {
                     Toggle(FullBodySwitch.title, isOn: $fullBody)
                         .accessibilityIdentifier("fullBodySwitch")
                 }
+                // A second look (docs/briefs/buddies.md): this Mac's own choice (the iPhone's goes to the Watch over
+                // their link; the Mac has none to it).
+                AmikaCard {
+                    AmikaSectionHeader(title: HerLookText.title, symbol: "pawprint")
+                    HerLookPicker(tile: 80)
+                    note(HerLookText.footer)
+                }
                 AmikaCard {
                     AmikaSectionHeader(title: "Talk hotkey", symbol: "keyboard")
                     HStack(spacing: AmikaSpacing.s) {

@@ -280,7 +280,10 @@ public enum DeleteAll {
         "AmikaWatch/Services/HourlyVoiceClips.swift .write(to:": .watchClips,
         "AmikaWatch/Services/HourlyScheduler.swift center.add(": .notifications,
         "AmikaWatch/Services/MomentsWatch.swift .add(UNNotificationRequest": .notifications,
-        "Shared/ReminderBooking.swift .add(UNNotificationRequest": .notifications,  // wrist parts 4-5: ReminderBooking.wipe
+        "Shared/ReminderBooking.swift .add(UNNotificationRequest": .notifications,
+        // buddies: a PNG copy of the chosen buddy's bundled picture (nothing of theirs) for UNNotificationAttachment,
+        // which moves it into the notification's store; the notification's wipe takes it.
+        "Shared/BuddyFace.swift .write(to:": .notifications,  // wrist parts 4-5: ReminderBooking.wipe
         "AmikaWatch/ViewModels/WatchViewModel.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/WatchThreadRelay.swift .add(UNNotificationRequest": .notifications,
         "AmikaPhone/Interaction/HeartRelay.swift .add(UNNotificationRequest": .notifications,

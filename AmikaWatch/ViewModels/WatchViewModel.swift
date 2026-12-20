@@ -750,6 +750,7 @@ final class WatchViewModel {
             WatchResilience.shared.linkChanged()  // resilience: the spec's words, with why the Bridge is out
         case .settings(let sync):
             settings = sync.settings
+            HerLookStore.shared.choose(sync.settings.look)  // the iPhone's buddy (docs/briefs/buddies.md), and the complication's
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
             voiceRoutesRefresh()  // voice at :00: switches and guards may have changed
