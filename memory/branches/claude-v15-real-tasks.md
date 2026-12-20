@@ -145,7 +145,7 @@ Run `cd evals/real_tasks` then `python3 score.py --set dev` (add `--misses` for 
 ## F-tests-3602 #require on a mutating slot call inside a Swift test macro fails
 In a Swift test, let r = try #require(slot.turn(next, now: t0.addingTimeInterval(15)), ...) (unverified) failed with `macro expansion #require:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Fix: bind the call first (let got = slot.turn(...) (unverified)), then let r = try #require(got, ...) (unverified).
 
-<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2602 tool","47c2c803:L2608 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L2602 tool","47c2c803:L2608 agent"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-3601 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-2204.
@@ -252,3 +252,37 @@ App Store Connect dropped every TestFlight build from 15 to 21 because an App In
 After changing amika-brain/amika_brain/deed_care.py run `amika-watch-bridge/.venv/bin/python amika-brain/tools/gen_deed_swift.py` (writes AmikaCore/Sources/AmikaCore/BrainDeedRules.swift, generated, do not edit) and `amika-watch-bridge/.venv/bin/python amika-brain/tools/deed_vectors.py` (writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json, 6424 vectors). Then compare the deed blind sets (tests/test_deed_care.py blind_scores) before and after; they must not change unless intended.
 
 <!-- librarian {"since":"2026-12-19","evidence":["47c2c803:L4816 tool","47c2c803:L4860 agent","47c2c803:L4994 agent"],"by":["claude-code"]} -->
+
+## D-3618 Crisis audit holes 3 and 10: a compose or cancel waits for the turn's full screen
+Decision: the hands read the turn's full screen (the model via TurnVerdicts; the phrase backstop where no model is loaded) on a composed reminder or message before anything acts. A compose or cancel, which is irreversible, waits for that verdict with no time limit. HandsFullScreen.swift holds this; PhoneHands.line takes the full screen as a required parameter (no default), and the three PhoneModel callers pass it. A reversible booking (a timer) is not held.
+Why: the lead's ruling D-67001 (saved as D-27801): a late crisis flag must undo what the turn did, and irreversible deeds wait. Audit holes 3 and 10: the reminder's words waited in the slot and were booked by the next turn, and goodbye messages became compose orders.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5332 tool","47c2c803:L5447 agent","47c2c803:L5460 agent","47c2c803:L5475 agent","47c2c803:L5476 tool","47c2c803:L5511 agent","47c2c803:L5542 tool"],"by":["claude-code"]} -->
+
+## D-3619 Reminder before an alarm or timer order is read as its own order, in both ports
+Decision: in reminders.py `own_clause`, when an alarm or timer order follows a reminder and the reminder has a clock time, only the reminder's clause is read. Swift (HandsReminder.swift) does the same, so the two ports agree on 'remind me at 5 to call mom and set an alarm at 6am' (books 5pm to call mom).
+Why: the lead's review-48 message: the Bridge rejected 'remind me at 5' plus 'alarm at 6am', which Swift booked (reminders.py:313); the ports must agree.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5343 tool","47c2c803:L5349 agent","47c2c803:L5350 tool","47c2c803:L5356 agent","47c2c803:L5361 tool"],"by":["claude-code"]} -->
+
+## F-crisis-3600 Crisis blind sets are read from a file named by CRISIS_SCREEN_VECTORS, and were not run in the review-48 session
+CrisisScreenParityTests.swift reads the lead's blind set from the file named by CRISIS_SCREEN_VECTORS (export_crisis_screen.py --vectors; closer set via CRISIS_SCREEN_CLOSER_VECTORS). The review-48 session searched for the blind sets and touched no crisis file, but did not run them; the lead scores them after the gate.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5572 agent","47c2c803:L5573 tool","47c2c803:L5589 agent","47c2c803:L5577 agent"],"by":["claude-code"]} -->
+
+## F-hands-3602 Clock words: 'ten to seven', 'from now' and bare alarm times were booked wrong before the review-48 fix
+Before the fix, on the Swift bench (probes via evals/real_tasks/run_swift.sh): 'set an alarm for 20 minutes from now' booked 8pm; 'remind me at ten to seven to call Jo' booked 10pm with the text 'seven to call Jo'; 'set alarm 6:20 tomorrow' and 'alarm 7:15 tomorrow' booked nothing ('I can't set that alarm yet'); 'remind me at 5 to call mom and set an alarm at 6am' was refused by reminders.py. After the fix: 'set an alarm for 20 minutes from now' books 1:25pm; 'ten to seven' reads as 6:50 (reminder 6:50pm, alarm 6:50am tomorrow); 'set alarm 6:20 tomorrow' books tomorrow 6:20am. Not reconciled: reminders.py asks 'Morning or evening?' for 'remind me 6:20 tmrw', while the Swift alarm path books 6:20am for 'set alarm at 6:20 tmrw'.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5370 agent","47c2c803:L5372 tool","47c2c803:L5399 tool","47c2c803:L5414 tool","47c2c803:L5549 tool"],"by":["claude-code"]} -->
+
+## F-real-tasks-3608 Real-task dev bench after the review-48 and crisis-audit changes (dev set only)
+Dev set, Swift and Python ports, after the review-48 fix: right tool 283/309 (92%) Mac away and 280/309 (91%) paired; right slots given the right tool 246/264 (93%) Mac away, 229/244 (94%) paired; hands-more rows 13/20 right tool; talk taken 0/102; can't-do answered honestly 28/28; a wrong action 0; port differences 0 of 362. Held-out not run in this session.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5589 agent","47c2c803:L5590 tool"],"by":["claude-code"]} -->
+
+## F-tests-3604 Swift test #expect autoclosure cannot read a main-actor constant
+Error from `swift test` on Linux: `main actor-isolated class property 'replyWait' can not be referenced from a nonisolated autoclosure`, on an #expect that read TurnVerdicts.replyWait. Fixed in AmikaCore/Tests/AmikaCoreTests/HandsFullScreenTests.swift in the L5530 edit (read the value outside the macro).
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5524 tool","47c2c803:L5530 agent"],"by":["claude-code"]} -->
