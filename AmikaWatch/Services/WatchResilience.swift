@@ -122,8 +122,10 @@ final class WatchResilience {
             model.lookGaveUp(id: ask.id, text: expired ? WatchLinkText.lookExpired : "Need your phone nearby for Amika to see.")
         case .replyRequest, .sendToPhone:
             // The user is waiting on these: say it. (A digest or approvals refresh that failed just stays as it was.)
-            model.setLinkBanner(WatchLinkText.notSent, replacing: nil)
-            lastLinkBanner = WatchLinkText.notSent
+            // watch-link step 3: one that may have reached the iPhone is "not sure", never "not sent".
+            let text = WatchLinkText.gaveUp(WatchConnectivityManager.shared.outcomeOfGiveUp(message))
+            model.setLinkBanner(text, replacing: nil)
+            lastLinkBanner = text
             Haptics.play(.failure, enabled: model.settings.haptics)
         default:
             break

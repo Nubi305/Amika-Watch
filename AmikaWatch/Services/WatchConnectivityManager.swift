@@ -34,6 +34,14 @@ final class WatchConnectivityManager: NSObject {
     /// What each acked message's caller is told when the link gives up on it (`LinkGaveUpError`).
     private var linkGiveUps: [String: @Sendable (Error) -> Void] = [:]
     private var linkWake: Task<Void, Never>?
+    /// Link ids of queued requests an earlier attempt may have delivered (a reply that never came).
+    private var mayHaveArrived: Set<String> = []
+
+    /// The honest outcome of a request given up on (watch-link step 3): `unknown` when an attempt may have arrived.
+    func outcomeOfGiveUp(_ message: WCMessage) -> ActionOutcome {
+        guard let id = LinkWire.linkId(of: message) else { return .notSent }
+        return mayHaveArrived.remove(id) != nil ? .unknown : .notSent
+    }
 
     /// Spec 22.1: activate on launch, before any UI.
     func activate() {
@@ -69,8 +77,14 @@ final class WatchConnectivityManager: NSObject {
     func sendOrQueue(_ message: WCMessage) -> Bool {
         let now = Date().timeIntervalSince1970
         if isReachable {
-            send(message) { [weak self] _ in
-                Task { @MainActor in self?.sendFailed(QueuedRequest(message: message, queuedAt: now, attempts: 1)) }
+            send(message) { [weak self] error in
+                // watch-link: one that may have arrived is sent again later all the same (the iPhone drops a repeat by
+                // its link id); if it is given up in the end, the Watch says it is not sure, never "not sent".
+                let unsure = (error as? LinkGaveUpError)?.why == .unknown
+                Task { @MainActor in
+                    if unsure, let id = LinkWire.linkId(of: message) { self?.mayHaveArrived.insert(id) }
+                    self?.sendFailed(QueuedRequest(message: message, queuedAt: now, attempts: 1))
+                }
             }
             return true
         }
@@ -85,6 +99,7 @@ final class WatchConnectivityManager: NSObject {
         saveQueue()
         link.removeAll()
         linkGiveUps = [:]
+        mayHaveArrived = []
         linkWake?.cancel()
         watchLinkSeen.removeAll()
         WCSession.default.outstandingUserInfoTransfers.forEach { $0.cancel() }
@@ -138,6 +153,7 @@ final class WatchConnectivityManager: NSObject {
 
     private func linkAcked(_ id: String) {
         link.acked(id)
+        mayHaveArrived.remove(id)  // it arrived: done
         linkGiveUps[id] = nil
         scheduleLinkWake()
     }
@@ -179,7 +195,13 @@ final class WatchConnectivityManager: NSObject {
         for item in due.expired { onGaveUp?(item.message, true) }
         for item in due.send {
             onRetrySent?(item.message)
-            send(item.message) { [weak self] _ in Task { @MainActor in self?.sendFailed(item) } }
+            send(item.message) { [weak self] error in
+                let unsure = (error as? LinkGaveUpError)?.why == .unknown  // watch-link step 3
+                Task { @MainActor in
+                    if unsure, let id = LinkWire.linkId(of: item.message) { self?.mayHaveArrived.insert(id) }
+                    self?.sendFailed(item)
+                }
+            }
         }
     }
 

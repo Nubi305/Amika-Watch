@@ -362,6 +362,11 @@ public enum WatchLinkText {
     public static let talkAgain = "iPhone is back - Tap Talk to say it again"
     /// A queued request that still failed on its one retry (spec 22.5).
     public static let notSent = "Not sent - Open iPhone app to reconnect"
+    /// watch-link step 3: a request that may have reached the iPhone (no answer came): never said as sent or not sent.
+    public static let unsure = ActionNote.unsure
+
+    /// The line for a request given up on, by its honest outcome.
+    public static func gaveUp(_ outcome: ActionOutcome) -> String { outcome == .unknown ? unsure : notSent }
     /// A Look asked for while the iPhone is away: one line, instead of a failure next to a "Queued" banner.
     public static let lookWaiting = "Amika will look when your iPhone is back"
     public static let lookExpired = "Look not taken - iPhone was away too long"
