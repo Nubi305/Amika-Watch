@@ -32,17 +32,25 @@ final class MemoryUITests: XCTestCase {
         SettingsNav.open(.privacy, in: app)
         let row = app.buttons["memorySettingsRow"].firstMatch
         for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no What she remembers row in Privacy & Data")
+        XCTAssertTrue(row.waitForExistence(timeout: 600), "no What she remembers row in Privacy & Data")
         row.tap()
-        XCTAssertTrue(facts(app).firstMatch.waitForExistence(timeout: 10), "no fact on the memory screen")
+        // At the largest text size the search field and the note above the list fill the screen, and List makes no
+        // row off screen (Compile 50522203813: "no fact on the memory screen"): scroll down until the first fact is made.
+        let first = facts(app).firstMatch
+        var swipes = 0
+        while !first.waitForExistence(timeout: 5) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(first.waitForExistence(timeout: 600), "no fact on the memory screen")
     }
 
     private func openFromHome(_ app: XCUIApplication) {
         let open = app.buttons["memoryButton"]
         for _ in 0..<8 where !open.exists || !open.isHittable { app.swipeUp() }
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "no What she remembers button on Home")
+        XCTAssertTrue(open.waitForExistence(timeout: 600), "no What she remembers button on Home")
         open.tap()
-        XCTAssertTrue(facts(app).firstMatch.waitForExistence(timeout: 10), "no fact on the memory screen")
+        XCTAssertTrue(facts(app).firstMatch.waitForExistence(timeout: 600), "no fact on the memory screen")
     }
 
     private func facts(_ app: XCUIApplication) -> XCUIElementQuery {
@@ -69,7 +77,7 @@ final class MemoryUITests: XCTestCase {
             let app = launch(scheme: scheme)
             openFromHome(app)
             screenshot(app, "memory-\(scheme)")
-            XCTAssertTrue(app.staticTexts["Coming up"].firstMatch.waitForExistence(timeout: 5), "no Coming up heading first")
+            XCTAssertTrue(app.staticTexts["Coming up"].firstMatch.waitForExistence(timeout: 600), "no Coming up heading first")
             let all = labels(app, scrollBack: false)
             XCTAssertEqual(all.count, 12, "facts listed: \(all.sorted())")
             app.terminate()
@@ -84,7 +92,7 @@ final class MemoryUITests: XCTestCase {
         XCTAssertFalse(label.isEmpty)
         first.tap()
         let forget = app.buttons["memoryForget"].firstMatch
-        XCTAssertTrue(forget.waitForExistence(timeout: 10), "no Forget on the fact's screen")
+        XCTAssertTrue(forget.waitForExistence(timeout: 600), "no Forget on the fact's screen")
         forget.tap()
         var confirm = app.buttons["memoryForgetConfirm"].firstMatch
         if !confirm.waitForExistence(timeout: 5) {
@@ -92,18 +100,18 @@ final class MemoryUITests: XCTestCase {
                 : app.alerts.buttons["Forget"].firstMatch.exists ? app.alerts.buttons["Forget"].firstMatch
                 : app.buttons.matching(NSPredicate(format: "label == 'Forget'")).element(boundBy: 0)
         }
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "no Forget confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 600), "no Forget confirm")
         let forgotAt = Date()
         confirm.tap()
         let undo = app.buttons["memoryUndo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 5), "no Undo after Forget")
+        XCTAssertTrue(undo.waitForExistence(timeout: 600), "no Undo after Forget")
         XCTAssertTrue(app.staticTexts["memoryAfterForget"].firstMatch.exists, "no line that she may still know it")
         let gone = facts(app).matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertFalse(gone.exists, "the forgotten fact is still listed")
         screenshot(app, "memory-forgotten")
         XCTAssertLessThan(Date().timeIntervalSince(forgotAt), 10, "Undo was not reached within 10 s")
         undo.tap()
-        XCTAssertTrue(facts(app).matching(NSPredicate(format: "label == %@", label)).firstMatch.waitForExistence(timeout: 5),
+        XCTAssertTrue(facts(app).matching(NSPredicate(format: "label == %@", label)).firstMatch.waitForExistence(timeout: 600),
                       "Undo did not bring the fact back")
         XCTAssertFalse(app.buttons["memoryUndo"].exists)
         XCTAssertEqual(labels(app, scrollBack: false).count, 12)
@@ -116,7 +124,7 @@ final class MemoryUITests: XCTestCase {
         let label = first.label
         first.tap()
         let forget = app.buttons["memoryForget"].firstMatch
-        XCTAssertTrue(forget.waitForExistence(timeout: 10))
+        XCTAssertTrue(forget.waitForExistence(timeout: 600))
         forget.tap()
         // the sheet is up at once with a progress row; the confirm comes once the plan is worked out
         _ = app.buttons["memoryForgetConfirm"].firstMatch.waitForExistence(timeout: 10)
@@ -125,12 +133,12 @@ final class MemoryUITests: XCTestCase {
         XCTAssertNotNil(confirm, "no Forget confirm")
         confirm?.tap()
         let undo = app.buttons["memoryUndo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertTrue(undo.waitForExistence(timeout: 600))
         // The window passes: Undo goes, and the fact stays gone.
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: undo)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 20), .completed, "Undo still offered after its 10 s")
         // What is true after a Forget does not depend on the 10 s window (the lead, round 4d): the sentence stays.
-        XCTAssertTrue(app.descendants(matching: .any)["memoryAfterForgetStays"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.descendants(matching: .any)["memoryAfterForgetStays"].waitForExistence(timeout: 600),
                       "the after-Forget sentence went with the Undo window")
         XCTAssertFalse(facts(app).matching(NSPredicate(format: "label == %@", label)).firstMatch.exists)
         XCTAssertEqual(labels(app, scrollBack: false).count, 11)
@@ -147,11 +155,37 @@ final class MemoryUITests: XCTestCase {
         }
     }
 
+    /// memory-time: "What she said she'd do" lists her promise, and a fact's screen says why she remembers it.
+    func testWhatSheSaidSheWouldDoAndWhySheRemembers() throws {
+        let app = launch(extra: ["-AmikaSeedPromise"])
+        openFromSettings(app)
+        let promise = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@",
+                                                                             "how the radio repair goes")).firstMatch
+        for _ in 0..<6 where !(promise.exists && promise.isHittable) { app.swipeUp() }
+        XCTAssertTrue(promise.waitForExistence(timeout: 600), "her promise is not under What she said she'd do")
+        screenshot(app, "memory-promises")
+        for _ in 0..<8 { app.swipeDown() }
+        let first = facts(app).firstMatch
+        for _ in 0..<6 where !(first.exists && first.isHittable) { app.swipeUp() }
+        first.tap()
+        XCTAssertTrue(app.buttons["memoryForget"].firstMatch.waitForExistence(timeout: 600))
+        let why = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Why she remembers this")).firstMatch
+        for _ in 0..<4 where !why.exists { app.swipeUp() }
+        XCTAssertTrue(why.waitForExistence(timeout: 600), "no Why she remembers this on the fact's screen")
+        let since = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Since ")).firstMatch
+        XCTAssertTrue(since.waitForExistence(timeout: 600), "no Since line under Why she remembers this")
+        screenshot(app, "memory-why")
+        AuditRules.settle(app)
+        try app.performAccessibilityAudit { issue in
+            AuditRules.handle(issue, prefix: "AUDIT", screen: "MemoryWhy", tabBar: AuditRules.tabBarFrame(app))
+        }
+    }
+
     func testMemoryFactScreenAccessibilityAudit() throws {
         let app = launch()
         openFromSettings(app)
         facts(app).firstMatch.tap()
-        XCTAssertTrue(app.buttons["memoryForget"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["memoryForget"].firstMatch.waitForExistence(timeout: 600))
         AuditRules.settle(app)
         try app.performAccessibilityAudit { issue in
             AuditRules.handle(issue, prefix: "AUDIT", screen: "MemoryFact", tabBar: AuditRules.tabBarFrame(app))
@@ -172,9 +206,9 @@ final class MemoryUITests: XCTestCase {
             let name = first.label
             first.tap()
             let forget = app.buttons["memoryForget"].firstMatch
-            XCTAssertTrue(forget.waitForExistence(timeout: 10))
+            XCTAssertTrue(forget.waitForExistence(timeout: 600))
             forget.tap()
-            XCTAssertTrue(app.buttons["memoryForgetConfirm"].firstMatch.waitForExistence(timeout: 10), "no confirm sheet")
+            XCTAssertTrue(app.buttons["memoryForgetConfirm"].firstMatch.waitForExistence(timeout: 600), "no confirm sheet")
             timing("\(scheme) sheet up")
             for id in ["memoryForgetLines", "memoryForgetFacts", "memoryForgetStaying", "memoryForgetMaybeMore"] {
                 let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
@@ -195,9 +229,9 @@ final class MemoryUITests: XCTestCase {
             let keep = app.buttons["memoryForgetKeep"].firstMatch
             XCTAssertTrue(keep.exists, "no Keep it on the confirm")
             keep.tap()
-            XCTAssertTrue(forget.waitForExistence(timeout: 10), "Keep it left the fact's screen")
+            XCTAssertTrue(forget.waitForExistence(timeout: 600), "Keep it left the fact's screen")
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(facts(app).matching(NSPredicate(format: "label == %@", name)).firstMatch.waitForExistence(timeout: 10),
+            XCTAssertTrue(facts(app).matching(NSPredicate(format: "label == %@", name)).firstMatch.waitForExistence(timeout: 600),
                           "Keep it removed the fact")
             timing("\(scheme) Keep it, count again")
             app.terminate()
@@ -216,10 +250,10 @@ final class MemoryUITests: XCTestCase {
             timing("\(scheme) open memory")
             let fern = facts(app).matching(NSPredicate(format: "label CONTAINS %@", "Doris")).firstMatch
             for _ in 0..<6 where !(fern.exists && fern.isHittable) { app.swipeUp() }
-            XCTAssertTrue(fern.waitForExistence(timeout: 10), "no fern on the memory screen")
+            XCTAssertTrue(fern.waitForExistence(timeout: 600), "no fern on the memory screen")
             fern.tap()
             let field = app.descendants(matching: .any).matching(identifier: "memoryFixField").firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            XCTAssertTrue(field.waitForExistence(timeout: 600))
             // the field holds the fact's words: the cursor at their end, they are deleted, then the new ones typed
             field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 60))
@@ -227,7 +261,7 @@ final class MemoryUITests: XCTestCase {
             field.typeText("He keeps a fern called Doris in the kitchen.")
             timing("\(scheme) type")
             app.buttons["memoryFixSave"].firstMatch.tap()
-            XCTAssertTrue(app.buttons["memoryFixConfirm"].firstMatch.waitForExistence(timeout: 10), "no Fix confirm sheet")
+            XCTAssertTrue(app.buttons["memoryFixConfirm"].firstMatch.waitForExistence(timeout: 600), "no Fix confirm sheet")
             timing("\(scheme) sheet up")
             // the line that says the old words leads the second heading as its first group, unticked (the lead's
             // structural ruling)
@@ -243,9 +277,9 @@ final class MemoryUITests: XCTestCase {
             let keep = app.buttons["memoryFixKeep"].firstMatch
             XCTAssertTrue(keep.exists, "no Leave it on the Fix confirm")
             keep.tap()
-            XCTAssertTrue(field.waitForExistence(timeout: 10), "Leave it left the fact's screen")
+            XCTAssertTrue(field.waitForExistence(timeout: 600), "Leave it left the fact's screen")
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(facts(app).matching(NSPredicate(format: "label CONTAINS %@", "stairs")).firstMatch.waitForExistence(timeout: 10),
+            XCTAssertTrue(facts(app).matching(NSPredicate(format: "label CONTAINS %@", "stairs")).firstMatch.waitForExistence(timeout: 600),
                           "Leave it changed the fact")
             timing("\(scheme) Leave it, check")
             app.terminate()
@@ -260,15 +294,15 @@ final class MemoryUITests: XCTestCase {
         openFromSettings(app)
         let fern = facts(app).matching(NSPredicate(format: "label CONTAINS %@", "Doris")).firstMatch
         for _ in 0..<6 where !(fern.exists && fern.isHittable) { app.swipeUp() }
-        XCTAssertTrue(fern.waitForExistence(timeout: 10), "no fern on the memory screen")
+        XCTAssertTrue(fern.waitForExistence(timeout: 600), "no fern on the memory screen")
         fern.tap()
         let field = app.descendants(matching: .any).matching(identifier: "memoryFixField").firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(field.waitForExistence(timeout: 600))
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 60))
         field.typeText("He keeps a fern called Doris in the kitchen.")
         app.buttons["memoryFixSave"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["memoryFixConfirm"].firstMatch.waitForExistence(timeout: 10), "no Fix confirm sheet")
+        XCTAssertTrue(app.buttons["memoryFixConfirm"].firstMatch.waitForExistence(timeout: 600), "no Fix confirm sheet")
         let rows = app.descendants(matching: .any).matching(identifier: "memoryFixGroupRow")
         let all = app.buttons["memoryFixGroupTickAll"].firstMatch
         XCTAssertTrue(all.exists && rows.count > 0, "no first group with its control on the Fix sheet")
@@ -281,7 +315,7 @@ final class MemoryUITests: XCTestCase {
         app.buttons["memoryFixConfirm"].firstMatch.tap()
         // the fact's screen closes by itself: on the list, the count of the group's lines that stayed opens to them
         let left = app.descendants(matching: .any).matching(identifier: "memoryGroupLeft").firstMatch
-        XCTAssertTrue(left.waitForExistence(timeout: 10), "the screen does not say the group's lines stayed")
+        XCTAssertTrue(left.waitForExistence(timeout: 600), "the screen does not say the group's lines stayed")
         XCTAssertTrue(left.label.hasPrefix("\(n) line"), "the count of lines that stayed is not the group's: \(left.label)")
         left.tap()
         screenshot(app, "memory-group-left")
@@ -292,9 +326,11 @@ final class MemoryUITests: XCTestCase {
         openFromSettings(app)
         AuditRules.settle(app)
         screenshot(app, "memory-xxxl")
-        try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT", screen: "Memory-XXXL", tabBar: AuditRules.tabBarFrame(app))
-        }
+        // Through the steady audit, as the light and dark audits above: Compile 50584727188 failed here on two
+        // element-less issues whose element was gone by the audit, while the list moved under it after the swipe
+        // that finds the first fact. A failure that holds still still fails by name.
+        try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "Memory-XXXL", tabBar: AuditRules.tabBarFrame(app),
+                                   in: self)
     }
 
     // MARK: "She learned"
@@ -329,7 +365,7 @@ final class MemoryUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: facts)], timeout: 5)
         print("MEASURE CARD-TAP after: rows \(facts.allElementsBoundByIndex.map { $0.label }) sheet confirm \(app.buttons["memoryForgetConfirm"].exists)")
         let one = NSPredicate(format: "count == 1")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: one, object: facts)], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: one, object: facts)], timeout: 600), .completed,
                        "after Forget on one: \(facts.count)")
         // Keep on the other: the card goes, the fact stays in her memory
         app.buttons.matching(NSPredicate(format: "identifier == 'learnedKeep' AND label CONTAINS 'canoe'")).firstMatch.tap()

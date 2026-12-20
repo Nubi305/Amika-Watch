@@ -55,10 +55,12 @@
 	<array>
 		<string>audio</string>
 		<string>fetch</string>
+		<string>processing</string>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>amika-hourly-phone-refresh</string>
+		<string>amika-memory-night</string>
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
@@ -78,8 +80,15 @@
 	<string>Only when you ask Amika to play music: she plays songs from your own library in the Music app's player. Nothing about your music leaves your iPhone.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Only when you ask Amika to text or call someone by name: she finds their number in your contacts on this iPhone and opens the message or call for you to send or confirm. Your contacts are never kept or sent anywhere.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Amika watches only the places you ask her to remind you at, so she can remind you when you arrive or leave. She keeps no record of where you go.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>PlaceReminders</key>
+		<string>A place reminder needs Precise Location to ring when you arrive or leave. Amika keeps no record of where you go.</string>
+	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID keeps your chats with Amika private when the lock is on in Settings.</string>
 	<key>CFBundleURLTypes</key>

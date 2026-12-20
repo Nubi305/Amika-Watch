@@ -57,7 +57,9 @@ DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mai
             # docs/briefs/hands-more.md: the iPhone's new doors; contacts.read is also the Mac's lookup (bridge/hands/imessage)
             "health.read": ASK, "contacts.read": ASK, "share.receive": ON,
             # docs/briefs/smart-home.md: their Apple Home, on the iPhone only; the Bridge never reads or changes a home
-            "home.read": ASK, "home.control": OFF}
+            "home.read": ASK, "home.control": OFF,
+            # docs/briefs/place-remind.md: watched on the iPhone only; the Bridge never books a place reminder
+            "places.remind": ASK}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
                 "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",

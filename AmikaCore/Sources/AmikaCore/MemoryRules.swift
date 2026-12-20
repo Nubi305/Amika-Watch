@@ -395,6 +395,18 @@ public enum MemoryRules {
     static let eventDaysBefore = 2, eventDaysAfter = 3
     public static let followUpMark = "ask him about it"
     public static let followUpPeek = "(follow-up check)"
+    // She checks a fact she is unsure of rather than stating it: what her mind drew and they never said again
+    // (suspected), or where they live or work when they last said it `staleDays` ago. Once in `checkAgainDays` a fact.
+    static let staleDays = 180.0
+    static let checkAgainDays = 30.0
+    public static let checkLine = "You are not sure this is still true, so if it comes up, check it lightly in your own words instead of "
+        + "stating it (like \"you're still ..., right?\"): {line}"
+    // A question about how things were before ("where did I live before?", "what was my old job?") reads the closed windows.
+    static let before = PyRegex(#"\b(?:before|used\s+to|previous(?:ly)?|formerly|former|(?:my|the)\s+old)\b"#, ignoreCase: true)
+    static let asking = PyRegex(#"\?\s*$|^\W*(?:where|what|who|which|when|how|did|was|were|do|does|is|are)\b"#, ignoreCase: true)
+    static let wasLine = "No longer true (until {day}): {text}"
+    static let maxWas = 2
+    static let beforeStems = stems("before used previous previously formerly former old")  // the asking words score nothing
     static let datedDaysAfter = 3
     static let undatedDays = (1, 2)
     static let maxThreads = 60
@@ -1164,6 +1176,36 @@ public enum MemoryRules {
     }
 
     /// The lines that ask her to raise it, in her own voice, once.
+    // What she said she would do ("I'll ask you how it went", "I'll check in tomorrow", "let me find out"), in her reply
+    // as they heard it: deed care has already taken out a deed her hands did not do. Not a question, not "remind you of".
+    static let promise = PyRegex(#"\b(?:i'?ll|i\s+will|i'?m\s+going\s+to|i'?m\s+gonna|let\s+me)\s+"#
+        + #"(?:(?:just|also|definitely|totally|be\s+sure\s+to|make\s+sure\s+to)\s+)?"#
+        + #"(?:remind\s+you\b(?!\s+(?:of|that)\b)|check\s+(?:in|back)\b|ask\s+(?:you\s+)?(?:about|how|what|whether|if)\b|"#
+        + #"follow\s+up\b|keep\s+an\s+eye\b|look\s+(?:it|that|this)\s+up\b|look\s+into\b|find\s+out\b|"#
+        + #"let\s+you\s+know\b|get\s+back\s+to\s+you\b|hold\s+you\s+to\b)"#, ignoreCase: true)
+    // The nightly pass (MemoryStore.nightly): a follow-up not settled in `followUpDays` is closed; what her mind drew
+    // about where they live or work, naming what a later word of theirs changed, is closed as settled.
+    public static let followUpDays = 30.0
+    static let topicStems: [String: Set<String>] = ["home": stems("live lives living home house flat apartment"),
+                                                    "work": stems("work works working job employed employer office")]
+    static let sureRank = ["suspected": 0, "confirmed": 1, "established": 2]
+    static let maxPromises = 2          // in one reply
+    public static let promiseDays = 30.0       // a promise older than this is no longer on her list
+    public static let promiseAfter = 43200.0   // she raises an open promise from half a day after she made it
+    static let promiseStates = ["raised", "done"]
+
+    /// The promises in one reply of hers, her sentences, at most `maxPromises` (memory.py `promises_in`).
+    public static func promisesIn(_ replyText: String) -> [String] {
+        let found = sentences(replyText).filter { !$0.hasSuffix("?") && promise.test($0) }
+        return found.prefix(maxPromises).map { oneLine($0, limit: 200) }
+    }
+
+    /// The line that asks her to bring up an unfinished promise, once (memory.py `promise_line`).
+    public static func promiseLine(_ promise: MemoryPromise) -> String {
+        "Earlier you told him: \"\(promise.text)\" You have not done it yet. If it fits, bring it up lightly, once, "
+            + "in your own words. Add nothing he did not tell you."
+    }
+
     public static func followUpLine(_ thread: MemoryThread, today: MemoryDay, zone: TimeZone) -> String {
         let said = MemoryDay.from(timestamp: thread.saidAt, zone: zone)
         let when = "on \(whenLabel(said, today: today)) he told you"

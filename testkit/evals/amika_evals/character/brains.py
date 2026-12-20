@@ -183,7 +183,8 @@ class PipeStore:
         self.pipe = pipe
         self.clock: Callable[[], float] = time.time  # the real time, as MemoryStore's default
 
-    def recall(self, message: str, skip_recent: int = 12, note: bool = False, mark: bool = True):
+    def recall(self, message: str, skip_recent: int = 12, note: bool = False, mark: bool = True, calm: bool = True):
+        # `calm` (memory.py): the Swift turn decides it from its own crisis screen; a flow's recall is never flagged
         block = self.pipe.call("recall", text=message, max_turns=skip_recent, note=note, mark=mark)["block"]
         return SimpleNamespace(block=lambda: block)
 

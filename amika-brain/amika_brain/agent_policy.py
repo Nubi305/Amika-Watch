@@ -76,6 +76,8 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     # control starts off and is only for what they put on their list.
     ("home.read", ASK, "Read your Apple Home"),
     ("home.control", OFF, "Change things in your Apple Home"),
+    # docs/briefs/place-remind.md: reminders that ring when they arrive or leave a place, watched on the iPhone only
+    ("places.remind", ASK, "Remind you when you arrive or leave a place"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
@@ -86,7 +88,7 @@ ENFORCED = {
             "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
             "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today", "contacts.read"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
-              "shortcuts.run", "health.read", "contacts.read", "share.receive", "home.read", "home.control"),
+              "shortcuts.run", "health.read", "contacts.read", "share.receive", "home.read", "home.control", "places.remind"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.

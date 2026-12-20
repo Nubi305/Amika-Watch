@@ -19,7 +19,8 @@ an empty one: no backup is kept (OpenAmika keeps one; here Delete All means dele
     the first to go when her memory is full.
   A correction replaces what it corrects: a fact with the same key replaces the older one, and a sentence that says
   something changed ("I quit Harbor Books", "they moved football to Thursday", "I moved to Leeds") retires the older
-  fact on the same topic. A replaced fact is kept only as history (`fact_history`), never in her prompt.
+  fact on the same topic. A replaced fact is kept only as history (`fact_history`): in her prompt only when they ask
+  how things were before (`_was`), and only while she holds the fact it was; forgetting that fact takes it.
 
 Recall (`recall`) picks what goes into her context for one message, within a fixed budget of about `budget_tokens`
 tokens (every token is read again at every Talk; on an Intel CPU 35 to 60 ms each): his core facts, then the facts
@@ -60,7 +61,7 @@ CREATE TABLE IF NOT EXISTS facts (
     text TEXT NOT NULL,
     at REAL NOT NULL
 );
-CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: never in her prompt; Delete All removes them
+CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: in her prompt only on a 'before' question; forget and Delete All remove them
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     key TEXT NOT NULL,
     kind TEXT NOT NULL,
@@ -70,6 +71,13 @@ CREATE TABLE IF NOT EXISTS fact_history (   -- facts a correction replaced: neve
 );
 CREATE INDEX IF NOT EXISTS fact_history_key ON fact_history (key);  -- the re-key and forget read it by key (round 17)
 CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS promise_marks (  -- what became of a promise of hers (`promises`): ids only, never words
+    turn_id TEXT NOT NULL,                  -- the turn whose reply made it
+    n INTEGER NOT NULL,                     -- which promise of that reply, from 0
+    state TEXT NOT NULL,                    -- raised (she brought it up, once) | done (it is done, or they let it go)
+    at REAL NOT NULL,
+    PRIMARY KEY (turn_id, n)
+);
 CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about later (docs/FOLLOW_UP.md); Delete All removes them
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     key TEXT NOT NULL UNIQUE,               -- the key of the `said` fact that holds his words
@@ -82,6 +90,41 @@ CREATE TABLE IF NOT EXISTS threads (        -- what a friend would ask about lat
 );
 """
 COLUMNS = {"event_on": "TEXT", "person": "TEXT", "vec": "BLOB"}  # added to facts by `_open` (older files lack them)
+# Facts that know their time (docs/briefs/memory-time.md), also added by `_open`, in this order (MemoryStore.swift
+# `addedColumns` holds the same): the turn their words came from, when these words became true (`valid_from`; `at` is
+# when they last said them), how sure she is (SURE), how often they have said them, and how often she used them in a reply.
+TIME_COLUMNS = {"turn_id": "TEXT", "valid_from": "REAL", "sure": "TEXT NOT NULL DEFAULT 'confirmed'",
+                "seen": "INTEGER NOT NULL DEFAULT 1", "used": "INTEGER NOT NULL DEFAULT 0", "used_at": "REAL",
+                "checked_at": "REAL"}
+# A closed window: a fact a correction, a contradiction or the nightly pass closed keeps when it became true, the turn
+# it came from and why it closed (CLOSED). `replaced_at` is its valid_until.
+HISTORY_COLUMNS = {"valid_from": "REAL", "turn_id": "TEXT", "why": "TEXT"}
+# How sure she is of a fact: what her mind drew from their words is suspected until it is drawn again from a later
+# exchange; their own words are confirmed; said again a day or more after they became true, established.
+SURE = ("suspected", "confirmed", "established")
+ESTABLISHED_AFTER = 86400.0
+CLOSED = ("changed", "retired", "merged", "settled")
+# The one write of a fact (memory.py and MemoryStore.swift run the same statement). Its parameters: key, kind, text,
+# at, event_on, person, turn_id, valid_from (at), sure (suspected for what her mind drew, else confirmed), and
+# ESTABLISHED_AFTER. Said again in the same words, a fact keeps its window, its turn, its uses and its check, counts
+# one more saying and climbs: suspected to confirmed (drawn again later by her mind, or said by them), confirmed to
+# established (their words again a day or more after they became true). New words start a new window.
+FACT_UPSERT = (
+    "INSERT INTO facts (key, kind, text, at, event_on, person, vec, turn_id, valid_from, sure, seen, used, used_at, checked_at) "
+    "VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7, ?8, ?9, 1, 0, NULL, NULL) "
+    "ON CONFLICT(key) DO UPDATE SET kind = excluded.kind, text = excluded.text, at = excluded.at, "
+    "event_on = excluded.event_on, person = excluded.person, "
+    "vec = CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END, "
+    "turn_id = CASE WHEN facts.text = excluded.text THEN COALESCE(facts.turn_id, excluded.turn_id) ELSE excluded.turn_id END, "
+    "valid_from = CASE WHEN facts.text = excluded.text THEN COALESCE(facts.valid_from, facts.at) ELSE excluded.valid_from END, "
+    "sure = CASE WHEN facts.text != excluded.text THEN excluded.sure "
+    "WHEN excluded.kind = 'learned' THEN CASE WHEN facts.sure = 'suspected' AND excluded.at > facts.at THEN 'confirmed' ELSE facts.sure END "
+    "WHEN facts.sure = 'suspected' THEN 'confirmed' "
+    "WHEN excluded.at - COALESCE(facts.valid_from, facts.at) >= ?10 THEN 'established' ELSE facts.sure END, "
+    "seen = CASE WHEN facts.text = excluded.text THEN facts.seen + 1 ELSE 1 END, "
+    "used = CASE WHEN facts.text = excluded.text THEN facts.used ELSE 0 END, "
+    "used_at = CASE WHEN facts.text = excluded.text THEN facts.used_at ELSE NULL END, "
+    "checked_at = CASE WHEN facts.text = excluded.text THEN facts.checked_at ELSE NULL END")
 MAX_FACT_CHARS = 240# The apostrophe marks keyboards and speech-to-text write in place of ' (the iPhone's Smart Punctuation types the curly
 # one): every rule reads his words with them straightened, so "I can’t eat gluten" is read as "I can't eat gluten".
 # What she keeps and shows stays as he wrote it: a rule's match gives his own characters back (each mark is one
@@ -442,6 +485,7 @@ class Recall:
     facts: tuple[str, ...]
     moments: tuple[str, ...]  # older exchanges that fit the message
     follow_up: str = ""       # the one open thread to ask him about now (`follow_up_line`), or ""
+    check: str = ""           # one fact she is unsure of, to check lightly instead of stating it (`CHECK_LINE`), or ""
 
     def block(self) -> str:
         """The lines that go into her context; empty when she remembers nothing that fits."""
@@ -454,7 +498,60 @@ class Recall:
             lines += [f"- {moment}" for moment in self.moments]
         if self.follow_up:
             lines.append(self.follow_up)
+        if self.check:
+            lines.append(self.check)
         return "\n".join(lines)
+
+
+@dataclass(frozen=True)
+class Window:
+    """A closed window of a fact: words that were true from `valid_from` until `valid_until`, and why they closed."""
+    text: str
+    valid_from: float
+    valid_until: float
+    why: str
+
+
+@dataclass(frozen=True)
+class FactWhy:
+    """Why she remembers a fact (the memory screen's "Why do you remember this?"): the turn their words came from (`turn`:
+    their words in it, while the turn is still kept), when they became true and when they last said them, how often they
+    said them and she used them, how sure she is, and the windows the same fact had before."""
+    key: str
+    kind: str
+    text: str
+    said_at: float
+    valid_from: float
+    turn_id: Optional[str]
+    turn: Optional[str]
+    seen: int
+    used: int
+    used_at: Optional[float]
+    sure: str
+    event_on: Optional[str]
+    before: tuple[Window, ...] = ()
+
+
+@dataclass(frozen=True)
+class Nightly:
+    """What the nightly pass did (`nightly`)."""
+    expired: int              # follow-ups older than FOLLOW_UP_DAYS closed
+    settled: int              # what her mind drew of where they lived or worked before they changed it, closed
+    merged: int               # duplicates folded into the fact they repeat
+    marks: int                # promise marks whose turn is gone, dropped
+
+
+@dataclass(frozen=True)
+class Promise:
+    """Something she said she would do (`promises`), read from her recorded reply: it lasts as long as that turn is
+    kept and PROMISE_DAYS at most, so forget, Delete All and a barge-in remove it with the turn; after words of crisis
+    she raises none (`due_promise`)."""
+    turn_id: str
+    n: int                    # which promise of that reply, from 0
+    text: str                 # her sentence
+    said_at: float
+    state: str                # open | raised | done
+    at: Optional[float]       # when it was raised or done
 
 
 @dataclass(frozen=True)
@@ -785,6 +882,18 @@ def _facts_read(user_text: str) -> list[tuple[str, str, str]]:
 # Thursday") or something going on in his life ("my mum's been ill", "the move"). She raises one at the right moment,
 # once: in the morning or brief note the Bridge gives her (its words carry FOLLOW_UP_MARK), in the Bridge's follow-up
 # note, or in a Talk he opens with a greeting. Then it is `asked`; his next words settle it.
+# She checks a fact she is unsure of rather than stating it: what her mind drew and they never said again (suspected), or
+# where they live or work when they last said it STALE_DAYS ago. Once in CHECK_AGAIN_DAYS a fact; never after words of crisis.
+STALE_DAYS = 180
+CHECK_AGAIN_DAYS = 30
+CHECK_LINE = ("You are not sure this is still true, so if it comes up, check it lightly in your own words instead of "
+              "stating it (like \"you're still ..., right?\"): {line}")
+# A question about how things were before ("where did I live before?", "what was my old job?") reads the closed windows.
+_BEFORE = _Rule(r"\b(?:before|used\s+to|previous(?:ly)?|formerly|former|(?:my|the)\s+old)\b", re.I)
+_ASKING = _Rule(r"\?\s*$|^\W*(?:where|what|who|which|when|how|did|was|were|do|does|is|are)\b", re.I)
+WAS_LINE = "No longer true (until {day}): {text}"
+MAX_WAS = 2
+_BEFORE_STEMS = stems("before used previous previously formerly former old")  # the asking words score nothing
 FOLLOW_UP_MARK = "ask him about it"  # in bridge/moments.py MORNING_NOTE, BRIEF_NOTE, AHEAD_NOTE and FOLLOW_UP_NOTE
 FOLLOW_UP_PEEK = "(follow-up check)"  # the Bridge's scheduler asks the recall route this: is one due? Nothing is marked.
 DATED_DAYS_AFTER = 3     # a dated one is raised from the day after its day, up to 3 days after
@@ -879,6 +988,39 @@ def thread_due(thread: Thread, today: date) -> bool:
         return 1 <= after <= DATED_DAYS_AFTER
     after = (today - date.fromtimestamp(thread.said_at)).days
     return UNDATED_DAYS[0] <= after <= UNDATED_DAYS[1]
+
+
+# What she said she would do ("I'll ask you how it went", "I'll check in tomorrow", "let me find out"), in her reply as
+# they heard it: deed care has already taken out a deed her hands did not do. Not a question, not "remind you of".
+_PROMISE = _Rule(r"\b(?:i'?ll|i\s+will|i'?m\s+going\s+to|i'?m\s+gonna|let\s+me)\s+"
+                 r"(?:(?:just|also|definitely|totally|be\s+sure\s+to|make\s+sure\s+to)\s+)?"
+                 r"(?:remind\s+you\b(?!\s+(?:of|that)\b)|check\s+(?:in|back)\b|ask\s+(?:you\s+)?(?:about|how|what|whether|if)\b|"
+                 r"follow\s+up\b|keep\s+an\s+eye\b|look\s+(?:it|that|this)\s+up\b|look\s+into\b|find\s+out\b|"
+                 r"let\s+you\s+know\b|get\s+back\s+to\s+you\b|hold\s+you\s+to\b)", re.I)
+MAX_PROMISES = 2          # in one reply
+PROMISE_DAYS = 30         # a promise older than this is no longer on her list
+PROMISE_AFTER = 43200.0   # she raises an open promise from half a day after she made it
+PROMISE_STATES = ("raised", "done")
+
+
+# The nightly pass (`nightly`): a follow-up not settled in FOLLOW_UP_DAYS is closed; what her mind drew about where they
+# live or work, naming what a later word of theirs changed, is closed as settled; two facts of the same words are one.
+FOLLOW_UP_DAYS = 30
+_TOPIC_STEMS = {"home": stems("live lives living home house flat apartment"),
+                "work": stems("work works working job employed employer office")}
+_SURE_RANK = {"suspected": 0, "confirmed": 1, "established": 2}
+
+
+def promises_in(reply_text: str) -> list[str]:
+    """The promises in one reply of hers, her sentences, at most MAX_PROMISES."""
+    found = [s for s in _sentences(reply_text) if not s.endswith("?") and _PROMISE.search(s)]
+    return [one_line(s, 200) for s in found[:MAX_PROMISES]]
+
+
+def promise_line(promise: Promise) -> str:
+    """The line that asks her to bring up an unfinished promise, once."""
+    return (f"Earlier you told him: \"{promise.text}\" You have not done it yet. If it fits, bring it up lightly, once, "
+            f"in your own words. Add nothing he did not tell you.")
 
 
 def follow_up_line(thread: Thread, today: date) -> str:
@@ -1200,9 +1342,16 @@ class MemoryStore:
         self.db.execute("PRAGMA secure_delete=ON")
         self.db.executescript(SCHEMA)
         have = {row[1] for row in self.db.execute("PRAGMA table_info(facts)")}
-        for column, kind in COLUMNS.items():
+        for column, kind in [*COLUMNS.items(), *TIME_COLUMNS.items()]:
             if column not in have:
                 self.db.execute(f"ALTER TABLE facts ADD COLUMN {column} {kind}")  # nosec B608: names from COLUMNS
+        if "sure" not in have:  # a file from before facts knew their time: each fact's window opens when last said
+            self.db.execute("UPDATE facts SET valid_from = at, sure = CASE kind WHEN 'learned' THEN 'suspected' "
+                            "ELSE 'confirmed' END")
+        have = {row[1] for row in self.db.execute("PRAGMA table_info(fact_history)")}
+        for column, kind in HISTORY_COLUMNS.items():
+            if column not in have:
+                self.db.execute(f"ALTER TABLE fact_history ADD COLUMN {column} {kind}")  # nosec B608: names above
         try:
             self.path.chmod(0o600)
         except OSError:
@@ -1254,13 +1403,13 @@ class MemoryStore:
                 db.execute(f"UPDATE {table} SET key = ? WHERE key = ?", (f"\x00rekey:{i}", old))
         for i, (_old, new) in enumerate(moves):
             old = f"\x00rekey:{i}"
-            mine = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (old,)).fetchone()
-            there = db.execute("SELECT id, kind, text, at FROM facts WHERE key = ?", (new,)).fetchone()
+            mine = db.execute("SELECT id, kind, text, at, valid_from, turn_id FROM facts WHERE key = ?", (old,)).fetchone()
+            there = db.execute("SELECT id, kind, text, at, valid_from, turn_id FROM facts WHERE key = ?", (new,)).fetchone()
             if mine and there:
                 newer, older = (mine, there) if mine[3] > there[3] else (there, mine)
                 if straight(older[2]) != straight(newer[2]):  # the same words in another mark are not history
-                    db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
-                               (new, older[1], older[2], older[3], newer[3]))
+                    db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at, valid_from, turn_id, why) "
+                               "VALUES (?, ?, ?, ?, ?, ?, ?, 'changed')", (new, older[1], older[2], older[3], newer[3], older[4], older[5]))
                 db.execute("DELETE FROM facts WHERE id = ?", (older[0],))
                 db.execute("UPDATE facts SET key = ? WHERE id = ?", (new, newer[0]))
             elif mine:
@@ -1330,31 +1479,30 @@ class MemoryStore:
 
     # --------------------------------------------------------------------------------------------- facts
     def learn(self, key: str, kind: str, text: str, at: Optional[float] = None, event_on: Optional[str] = None,
-              person: Optional[str] = None) -> bool:
+              person: Optional[str] = None, turn_id: Optional[str] = None) -> bool:
         """Keep a fact; one with the same key replaces the older one (which is kept as history only, when its words
-        differ). False when there was nothing to keep."""
+        differ: its window closes, `replaced_at`). False when there was nothing to keep. `turn_id`: the recorded turn
+        their words came from. The same words said again keep their window, their turn and their use, and climb SURE."""
         text = one_line(text)
         if not text or not key:
             return False
         at = self.clock() if at is None else at
         with self.lock:
             assert self.db is not None
-            old = self.db.execute("SELECT kind, text, at FROM facts WHERE key = ?", (key[:120],)).fetchone()
+            old = self.db.execute("SELECT kind, text, at, valid_from, turn_id FROM facts WHERE key = ?", (key[:120],)).fetchone()
             if old and old[1] != text:
-                self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
-                                (key[:120], old[0], old[1], old[2], at))
-            self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, ?, ?, NULL) "
-                            "ON CONFLICT(key) DO UPDATE SET kind = excluded.kind, text = excluded.text, at = excluded.at, "
-                            "event_on = excluded.event_on, person = excluded.person, "
-                            "vec = CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END",
-                            (key[:120], kind, text, at, event_on, person))
+                self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at, valid_from, turn_id, why) "
+                                "VALUES (?, ?, ?, ?, ?, ?, ?, 'changed')", (key[:120], old[0], old[1], old[2], at, old[3], old[4]))
+            self.db.execute(FACT_UPSERT, (key[:120], kind, text, at, event_on, person, None if turn_id is None else turn_id[:80],
+                                          at, "suspected" if kind == "learned" else "confirmed", ESTABLISHED_AFTER))
             if key == "work" and old and old[1] != text:  # a new job: the work people he named before are from the old one
                 for pkey, ptext, pat, name in self.db.execute(
                         "SELECT key, text, at, person FROM facts WHERE kind = 'person' AND person IS NOT NULL AND at < ?", (at,)).fetchall():
                     m = re.fullmatch(rf"{re.escape(name)} is his ({_WORK_PEOPLE})\.", ptext)
                     if m:
-                        self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, 'person', ?, ?, ?)",
-                                        (pkey, ptext, pat, at))
+                        self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at, valid_from, turn_id, why) "
+                                        "SELECT key, 'person', ?, ?, ?, valid_from, turn_id, 'changed' FROM facts WHERE key = ?",
+                                        (ptext, pat, at, pkey))
                         self.db.execute("UPDATE facts SET text = ?, vec = NULL WHERE key = ?", (_person_line(name, "old " + m.group(1)), pkey))
             # Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
             # people and events still to come stay.
@@ -1367,15 +1515,17 @@ class MemoryStore:
                                 "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", (today, extra))
         return True
 
-    def retire(self, key: str, at: Optional[float] = None) -> bool:
-        """Move a fact to history: it is no longer true, and never goes into her prompt again."""
+    def retire(self, key: str, at: Optional[float] = None, why: str = "retired") -> bool:
+        """Move a fact to history: it is no longer true, and never goes into her prompt again. Its window closes at
+        `at`; `why` says what closed it (CLOSED)."""
         with self.lock:
             assert self.db is not None
-            row = self.db.execute("SELECT kind, text, at FROM facts WHERE key = ?", (key,)).fetchone()
+            row = self.db.execute("SELECT kind, text, at, valid_from, turn_id FROM facts WHERE key = ?", (key,)).fetchone()
             if not row:
                 return False
-            self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at) VALUES (?, ?, ?, ?, ?)",
-                            (key, row[0], row[1], row[2], self.clock() if at is None else at))
+            self.db.execute("INSERT INTO fact_history (key, kind, text, at, replaced_at, valid_from, turn_id, why) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (key, row[0], row[1], row[2], self.clock() if at is None else at,
+                                                               row[3], row[4], why))
             self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
             # no longer true: nothing to ask him about ("how did the 10k go?" after he was out of it)
             self.db.execute("UPDATE threads SET state = 'settled', settled_at = ? WHERE key = ? AND state != 'settled'",
@@ -1383,11 +1533,29 @@ class MemoryStore:
         return True
 
     def history(self) -> list[Fact]:
-        """Facts a correction replaced, oldest first (never in her prompt)."""
+        """Facts a correction replaced, oldest first (in her prompt only through `_was`)."""
         with self.lock:
             assert self.db is not None
             rows = self.db.execute("SELECT key, kind, text, at FROM fact_history ORDER BY replaced_at, id").fetchall()
         return [Fact(*row) for row in rows]
+
+    def why(self, key: str) -> Optional[FactWhy]:
+        """Why she remembers the fact under `key` (None: she has no such fact)."""
+        with self.lock:
+            assert self.db is not None
+            row = self.db.execute("SELECT key, kind, text, at, COALESCE(valid_from, at), turn_id, seen, used, used_at, sure, "
+                                  "event_on FROM facts WHERE key = ?", (key,)).fetchone()
+            if row is None:
+                return None
+            turn = None
+            if row[5] is not None:
+                found = self.db.execute("SELECT user_text FROM turns WHERE turn_id = ? AND kind = 'talk' ORDER BY id LIMIT 1",
+                                        (row[5],)).fetchone()
+                turn = found[0] if found else None
+            before = self.db.execute("SELECT text, COALESCE(valid_from, at), replaced_at, COALESCE(why, 'changed') FROM fact_history "
+                                     "WHERE key = ? ORDER BY replaced_at, id", (key,)).fetchall()
+        return FactWhy(row[0], row[1], row[2], row[3], row[4], row[5], turn, row[6], row[7], row[8], row[9], row[10],
+                       tuple(Window(*w) for w in before))
 
     def people(self) -> dict[str, str]:
         """{name in lower case: relation} for the people in his life she knows of."""
@@ -1443,7 +1611,7 @@ class MemoryStore:
                 and old.event_on >= date.fromtimestamp(before).isoformat():
             self._move_event(old, day, before)
             return True
-        self.retire(old.key, before)
+        self.retire(old.key, before, why="changed")  # a contradiction closes the old window
         return False
 
     def _move_event(self, fact: Fact, day: date, at: float) -> None:
@@ -1461,9 +1629,11 @@ class MemoryStore:
             self.db.execute("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
                             (day.isoformat(), one_line(text), fact.key))
 
-    def learn_from(self, user_text: str, at: Optional[float] = None) -> int:
+    def learn_from(self, user_text: str, at: Optional[float] = None, turn_id: Optional[str] = None) -> int:
         """Everything the rules find in one message of his: the core facts and the older rules, the people, and what
-        he told her about his life (with the day of an event), corrections first retiring what they replace."""
+        they told her about their life (with the day of an event), corrections first retiring what they replace.
+        `turn_id`: the recorded turn their words are (each fact links to it). Only their words are read: her reply never
+        writes a fact."""
         at = self.clock() if at is None else at
         said_on = date.fromtimestamp(at)
         count = 0
@@ -1474,11 +1644,11 @@ class MemoryStore:
         known = self.people()
         for name, relation in people_from(user_text, known):
             key = f"person:{straight(name).lower()}"
-            count += self.learn(key, "person", _person_line(name, relation), at=at, person=name)
+            count += self.learn(key, "person", _person_line(name, relation), at=at, person=name, turn_id=turn_id)
             keys.add(key)
             known[straight(name).lower()] = relation
         for key, kind, text in facts_from(user_text):
-            count += self.learn(key, kind, text, at=at)
+            count += self.learn(key, kind, text, at=at, turn_id=turn_id)
             keys.add(key)
         ruled = [s for s in _sentences(user_text) if facts_from(s)]  # said once already, by its rule
         for chunk in chunks_from(user_text, skip=ruled):
@@ -1487,7 +1657,7 @@ class MemoryStore:
             for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
                 moved |= self._corrects(sentence, at, keys, day)
             key = _key_for(chunk, "life")
-            count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
+            count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None, turn_id=turn_id)
             keys.add(key)
             found = thread_of(chunk, said_on)
             if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
@@ -1610,13 +1780,13 @@ class MemoryStore:
             return
         self.db.execute("DELETE FROM facts WHERE key = ?", (key,))
         self.db.execute("DELETE FROM fact_history WHERE key = ? AND text IN (?, ?)", (key, text, row[1]))
-        before = self.db.execute("SELECT id, kind, text, at, replaced_at FROM fact_history WHERE key = ? "
+        before = self.db.execute("SELECT id, kind, text, at, replaced_at, valid_from, turn_id FROM fact_history WHERE key = ? "
                                  "ORDER BY id DESC LIMIT 1", (key,)).fetchone()
         if before is None:
             return
         self.db.execute("DELETE FROM fact_history WHERE id = ?", (before[0],))
-        self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec) VALUES (?, ?, ?, ?, NULL, NULL, NULL)",
-                        (key, before[1], before[2], before[3]))
+        self.db.execute("INSERT INTO facts (key, kind, text, at, event_on, person, vec, valid_from, turn_id) "
+                        "VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?)", (key, before[1], before[2], before[3], before[5], before[6]))
         if key == "work":  # the work people the new job relabelled ("old boss") are his again
             for hid, pkey, ptext in self.db.execute("SELECT id, key, text FROM fact_history WHERE kind = 'person' AND replaced_at = ?",
                                                     (before[4],)).fetchall():
@@ -1646,7 +1816,120 @@ class MemoryStore:
             self.db.execute("UPDATE threads SET state = 'asked', asked_at = ? WHERE key = ? AND state = 'open'",
                             (self.clock() if at is None else at, key))
 
-    def learn_inferred(self, sentences: Iterable[object], at: Optional[float] = None, said: Optional[str] = None) -> int:
+    # --------------------------------------------------------------------------------------------- nightly
+    def nightly(self, at: Optional[float] = None) -> Nightly:
+        """The pass the phone runs at night while charging: (1) close follow-ups said FOLLOW_UP_DAYS ago and not
+        settled (a dated one only once DATED_DAYS_AFTER days after its day have passed); (2) close as settled what her mind drew about their home or work naming what they changed later (their
+        core fact's closed window), drawn before that change; (3) fold facts of the same words (said or learned, the
+        same day if dated) into the first one they said, which keeps their counts; (4) drop promise marks whose turn
+        is gone. Every close keeps its window in history (why: settled, merged); nothing is deleted outright."""
+        now = self.clock() if at is None else at
+        with self.lock:
+            assert self.db is not None
+            # a dated one stays open until DATED_DAYS_AFTER days after its day, however long ago it was said
+            ended = (date.fromtimestamp(now) - timedelta(days=DATED_DAYS_AFTER)).isoformat()
+            expired = self.db.execute("UPDATE threads SET state = 'settled', settled_at = ? WHERE state != 'settled' AND "
+                                      "said_at <= ? AND (event_on IS NULL OR event_on < ?)",
+                                      (now, now - FOLLOW_UP_DAYS * 86400, ended)).rowcount
+            core = {k: (text, since) for k, text, since in self.db.execute(
+                "SELECT key, text, COALESCE(valid_from, at) FROM facts WHERE kind = 'core' AND key IN ('home', 'work')")}
+            closed = self.db.execute("SELECT key, text FROM fact_history WHERE kind = 'core' AND key IN ('home', 'work') "
+                                     "AND COALESCE(why, 'changed') = 'changed' ORDER BY id").fetchall()
+            learned = self.db.execute("SELECT key, text, at FROM facts WHERE kind = 'learned' ORDER BY id").fetchall()
+        settle: list[str] = []
+        for topic, old_text in closed:
+            if topic not in core:
+                continue
+            now_text, since = core[topic]
+            old = stems(_unwrapped(old_text)) - stems(_unwrapped(now_text)) - _TOPIC_STEMS[topic]
+            if not old:
+                continue
+            for key, text, said in learned:
+                words = stems(text)
+                if key not in settle and said < since and old <= words and words & _TOPIC_STEMS[topic]:
+                    settle.append(key)
+        for key in settle:
+            self.retire(key, now, why="settled")
+        merged = self._merge_repeats(now)
+        with self.lock:
+            assert self.db is not None
+            marks = self.db.execute("DELETE FROM promise_marks WHERE turn_id NOT IN (SELECT turn_id FROM turns)").rowcount
+            self.db.execute("INSERT INTO meta (name, value) VALUES ('nightly_at', ?) ON CONFLICT(name) DO UPDATE SET "
+                            "value = excluded.value", (str(int(now)),))
+        return Nightly(expired, len(settle), merged, marks)
+
+    def _merge_repeats(self, now: float) -> int:
+        """Facts (said or learned) of the same words, and the same day if dated: the first they said keeps them all."""
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT key, kind, text, event_on, seen, used, used_at, sure, COALESCE(valid_from, at) "
+                                   "FROM facts WHERE kind IN ('said', 'learned') ORDER BY kind != 'said', id").fetchall()
+        groups: dict[tuple[frozenset[str], str], list[tuple]] = {}
+        for row in rows:
+            words = stems(_unwrapped(row[2]))
+            if len(words) >= 2:
+                groups.setdefault((words, row[3] or ""), []).append(row)
+        merged = 0
+        for same in groups.values():
+            if len(same) < 2:
+                continue
+            keep, rest = same[0], same[1:]
+            seen = keep[4] + sum(r[4] for r in rest)
+            used = keep[5] + sum(r[5] for r in rest)
+            used_at = max((r[6] for r in same if r[6] is not None), default=None)
+            sure = max((r[7] for r in same), key=lambda v: _SURE_RANK.get(v, 1))
+            since = min(r[8] for r in same)
+            for r in rest:
+                self.retire(r[0], now, why="merged")
+                merged += 1
+            with self.lock:
+                assert self.db is not None
+                # the copy's window is kept under the fact it repeats: forgetting that fact takes the copy too
+                self.db.execute("UPDATE fact_history SET key = ? WHERE why = 'merged' AND replaced_at = ? AND key IN "
+                                f"({', '.join('?' * len(rest))})", (keep[0], now, *[r[0] for r in rest]))  # nosec B608: marks
+                self.db.execute("UPDATE facts SET seen = ?, used = ?, used_at = ?, sure = ?, valid_from = ? WHERE key = ?",
+                                (seen, used, used_at, sure, since, keep[0]))
+        return merged
+
+    # --------------------------------------------------------------------------------------------- her promises
+    def promises(self, at: Optional[float] = None) -> list[Promise]:
+        """What she said she would do in the last PROMISE_DAYS, oldest first, each with what became of it."""
+        now = self.clock() if at is None else at
+        with self.lock:
+            assert self.db is not None
+            rows = self.db.execute("SELECT turn_id, at, reply_text FROM turns WHERE at >= ? ORDER BY id",
+                                   (now - PROMISE_DAYS * 86400,)).fetchall()
+            marks = {(t, n): (state, when) for t, n, state, when in
+                     self.db.execute("SELECT turn_id, n, state, at FROM promise_marks").fetchall()}
+        out: list[Promise] = []
+        for turn_id, said_at, reply in rows:
+            for n, text in enumerate(promises_in(reply)):
+                state, when = marks.get((turn_id, n), ("open", None))
+                out.append(Promise(turn_id, n, text, said_at, state, when))
+        return out
+
+    def due_promise(self, at: Optional[float] = None) -> Optional[Promise]:
+        """The one promise to bring up now (the proactive gate asks): the oldest still open from PROMISE_AFTER ago.
+        None after words of crisis."""
+        now = self.clock() if at is None else at
+        due = [p for p in self.promises(now) if p.state == "open" and now - p.said_at >= PROMISE_AFTER]
+        if not due or self._low_lately(now):
+            return None
+        return due[0]
+
+    def mark_promise(self, turn_id: str, n: int, state: str, at: Optional[float] = None) -> bool:
+        """raised (she brought it up) or done; False for another state."""
+        if state not in PROMISE_STATES:
+            return False
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("INSERT INTO promise_marks (turn_id, n, state, at) VALUES (?, ?, ?, ?) "
+                            "ON CONFLICT(turn_id, n) DO UPDATE SET state = excluded.state, at = excluded.at",
+                            (turn_id[:80], int(n), state, self.clock() if at is None else at))
+        return True
+
+    def learn_inferred(self, sentences: Iterable[object], at: Optional[float] = None, said: Optional[str] = None,
+                       turn_id: Optional[str] = None) -> int:
         """What the mind drew from an exchange (the learn call, ollama.py `facts`): short sentences, or items
         {text, date?, person?, relation?, corrects?}. Kept as `learned` (the first to go when full); an item that
         corrects an older fact retires it, one with a date is an event, one with a person and relation adds them.
@@ -1678,11 +1961,11 @@ class MemoryStore:
                     and 0 < len(relation) <= 40 and name.split()[-1] not in _NOT_A_NAME \
                     and straight(name.strip()).lower() not in self.people():  # who someone is in his own words stays
                 count += self.learn(f"person:{straight(name.strip()).lower()}", "person", _person_line(name.strip(), one_line(relation, 40).lower()),
-                                    at=at, person=name.strip())
+                                    at=at, person=name.strip(), turn_id=turn_id)
             key = _key_for(text, "learned")
             if item.get("corrects") is True:
                 self._corrects(text, at, {key})  # only when the sentence itself says what changed
-            count += self.learn(key, "learned", text, at=at, event_on=day)
+            count += self.learn(key, "learned", text, at=at, event_on=day, turn_id=turn_id)
         return count
 
     def facts(self) -> list[Fact]:
@@ -1735,18 +2018,21 @@ class MemoryStore:
         return query
 
     def recall(self, message: str, skip_recent: int = 12, max_facts: int = 12, max_moments: int = 2,
-               budget_tokens: Optional[int] = None, note: bool = False, mark: bool = True) -> Recall:
+               budget_tokens: Optional[int] = None, note: bool = False, mark: bool = True, calm: bool = True) -> Recall:
         """What she should have in mind for `message`, within `budget_tokens`. `skip_recent`: the newest turns are
         already in her history. `note`: she speaks first (a note the Bridge injects): what he told her that is a thread
         comes up only through its follow-up line, at its time, as on a note that asks for one (the week run 47288326401's
         notes said "Halden's interview is tomorrow" and "you're running the 10k on Sunday" two days early). `mark`: False
         looks without marking the thread asked (an eval that records what she had in mind before her turn: the week
-        set's own look took the line from her, follow-ups 0/4 in runs 47324361290 and 47332527831)."""
+        set's own look took the line from her, follow-ups 0/4 in runs 47324361290 and 47332527831). `calm`: False on a
+        turn the crisis screen flagged; then, as on a message with words of crisis, no check line and no check or use
+        count is written (the review of d80df2d: the check line came before the crisis decision)."""
+        quiet = not calm or bool(_DISTRESS.search(message))
         budget = self.budget_tokens if budget_tokens is None else budget_tokens
         now = self.clock()
         today = date.fromtimestamp(now)
         moment = follow_up_moment(message)
-        thread = self.due_thread(today) if moment and not self._low_lately(now) else None
+        thread = self.due_thread(today) if moment and not quiet and not self._low_lately(now) else None
         if moment == "peek":  # the Bridge asks whether one is due: nothing else, nothing marked
             return Recall((), (), follow_up_line(thread, today) if thread else "")
         facts = self.facts()
@@ -1847,6 +2133,8 @@ class MemoryStore:
                 for name, person in people.items():  # who someone in a picked fact is
                     if person is not f and person not in picked and re.search(rf"\b{re.escape(person.person or '')}\b", f.text):
                         take(person)
+        was = self._was(message, query, budget - used)  # how it was before, for a question that asks
+        used += sum(tokens(w) + 1 for w in was)
         moments: list[str] = []
         if query and used < budget:
             with self.lock:
@@ -1880,7 +2168,67 @@ class MemoryStore:
             follow_up = follow_up_line(thread, today)
             if mark:
                 self.mark_asked(thread.key, now)  # once: whatever she makes of it, it is not raised again
-        return Recall(tuple(lines[f.key] for f in sorted(picked, key=lambda f: order[f.key])), tuple(moments), follow_up)
+        shown = sorted(picked, key=lambda f: order[f.key])
+        check = "" if follow_up or quiet else self._check(shown, lines, now, mark)
+        if mark and picked and not quiet:  # how often she used each fact (the memory screen's "Why do you remember this?")
+            with self.lock:
+                assert self.db is not None
+                self.db.execute(f"UPDATE facts SET used = used + 1, used_at = ? WHERE key IN ({', '.join('?' * len(picked))})",
+                                [now, *[f.key for f in picked]])  # nosec B608: marks only; one statement, one write
+        return Recall(tuple(lines[f.key] for f in shown) + tuple(was), tuple(moments), follow_up, check)
+
+    def _check(self, shown: list[Fact], lines: dict[str, str], now: float, mark: bool) -> str:
+        """The first fact in her lines she is unsure of (suspected, or where they live or work said STALE_DAYS ago),
+        not checked in CHECK_AGAIN_DAYS: a line asking her to check it lightly. Not after words of crisis."""
+        if not shown:
+            return ""
+        with self.lock:
+            assert self.db is not None
+            rows = {k: (sure, checked) for k, sure, checked in self.db.execute(
+                f"SELECT key, sure, checked_at FROM facts WHERE key IN ({', '.join('?' * len(shown))})",  # nosec B608: marks only
+                [f.key for f in shown]).fetchall()}
+        for f in shown:
+            sure, checked = rows.get(f.key, ("confirmed", None))
+            unsure = (f.kind == "learned" and sure == "suspected") or (f.key in ("work", "home") and now - f.at >= STALE_DAYS * 86400)
+            if not unsure or (checked is not None and now - checked < CHECK_AGAIN_DAYS * 86400):
+                continue
+            if self._low_lately(now):
+                return ""
+            if mark:
+                with self.lock:
+                    assert self.db is not None
+                    self.db.execute("UPDATE facts SET checked_at = ? WHERE key = ?", (now, f.key))
+            return CHECK_LINE.format(line=lines[f.key])
+        return ""
+
+    def _was(self, message: str, query: dict[str, float], room: int) -> list[str]:
+        """A question about how things were before: up to MAX_WAS closed windows of facts she still holds that share its words (a merged
+        duplicate is no window), the best fit first, then the latest closed, each as WAS_LINE, within `room` tokens."""
+        if not query or not _BEFORE.search(message) or not _ASKING.search(message):
+            return []
+        skip = _BEFORE_STEMS
+        with self.lock:
+            assert self.db is not None
+            # only a window of a fact she still holds: the memory screen shows it under that fact, and forgetting the
+            # fact takes it (the review of d80df2d); a window whose fact is gone reaches her prompt no more
+            rows = self.db.execute("SELECT id, text, replaced_at FROM fact_history WHERE COALESCE(why, 'changed') != 'merged' "
+                                   "AND key IN (SELECT key FROM facts) ORDER BY replaced_at DESC, id DESC LIMIT 200").fetchall()
+        scored = []
+        for row_id, text, until in rows:
+            found = stems(_unwrapped(text))
+            score = sum(round(weight * 10) for s, weight in query.items() if s in found and s not in skip)
+            if score >= 6:  # one of its words, or an everyday synonym ("job" for their "work")
+                scored.append((-score, -until, -row_id, text, until))
+        out: list[str] = []
+        for _s, _u, _i, text, until in sorted(scored):
+            line = WAS_LINE.format(day=date.fromtimestamp(until).isoformat(), text=text)
+            if line in out:  # the same window twice: the next one may still fit
+                continue
+            if len(out) >= MAX_WAS or tokens(line) + 1 > room:
+                break
+            out.append(line)
+            room -= tokens(line) + 1
+        return out
 
     def _add_meaning(self, message: str, rest: list[Fact], scores: dict[str, float]) -> None:
         """Adds how close each fact's meaning is to the message (cosine of the embeddings), when it is close."""

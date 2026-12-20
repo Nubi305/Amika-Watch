@@ -30,14 +30,43 @@ public struct VoiceActivity: Sendable, Equatable {
     public let startedAt: TimeInterval
     /// The provisional end's silence; `pauseToGuess` unless a measurement sets another.
     public let guessAfter: TimeInterval
+    /// The quiet that ends speech here; `silenceToEnd` unless another decides first. The Watch's recorder starts
+    /// every turn at `silenceToEnd` and waits TurnEnd.silenceCap only once the iPhone says, for that turn, that it
+    /// judges the end by meaning (`turn_judged`, `iPhoneJudges()`; review-53 MUST 1): a phone without Smart Turn never
+    /// makes the Watch slower.
+    public private(set) var endAfter: TimeInterval
     public private(set) var heardVoice = false
+    /// The end each pause starts from (endAfter returns to it with voice).
+    private var baseEnd: TimeInterval
     private var lastVoiceAt: TimeInterval
     private var guessedThisPause = false
 
-    public init(startedAt: TimeInterval, guessAfter: TimeInterval = VoiceActivity.pauseToGuess) {
+    public init(startedAt: TimeInterval, guessAfter: TimeInterval = VoiceActivity.pauseToGuess,
+                endAfter: TimeInterval = VoiceActivity.silenceToEnd) {
         self.startedAt = startedAt
         self.guessAfter = guessAfter
+        self.endAfter = endAfter
+        baseEnd = endAfter
         lastVoiceAt = startedAt
+    }
+
+    /// The iPhone judges this turn's end by meaning (`turn_judged`): the Watch's own end becomes only the cap, so it
+    /// never cuts a pause the iPhone kept open. Never shorter than the end already set.
+    public mutating func iPhoneJudges() {
+        baseEnd = max(baseEnd, TurnEnd.silenceCap)
+        endAfter = max(endAfter, baseEnd)
+    }
+
+    /// review-53 option (c): the iPhone heard this pause's words stop mid-thought (`pause_held`). Holds the pause now
+    /// under way to ThoughtEnd.midThoughtAfter; nothing when no pause is under way (voice since: it is over).
+    public mutating func holdThisPause(at time: TimeInterval) {
+        guard heardVoice, time - lastVoiceAt >= Self.pauseToGuess - 1e-9 else { return }
+        endAfter = max(endAfter, ThoughtEnd.midThoughtAfter)
+    }
+
+    /// review-53 option (c) (ThoughtEnd): the quiet that ends the pause now under way, from the words heard up to it.
+    public mutating func endThisPause(after seconds: TimeInterval) {
+        endAfter = seconds
     }
 
     public struct Reading: Sendable, Equatable {
@@ -64,6 +93,7 @@ public struct VoiceActivity: Sendable, Equatable {
         if peak > Self.voicePeak {
             heardVoice = true
             lastVoiceAt = time
+            endAfter = baseEnd  // a held pause is over
             guessedThisPause = false
             return Reading(level: level, speechEnded: false, voiced: true)
         }
@@ -72,7 +102,7 @@ public struct VoiceActivity: Sendable, Equatable {
             guessedThisPause = true
             guessed = true
         }
-        if heardVoice, time - lastVoiceAt >= Self.silenceToEnd {
+        if heardVoice, time - lastVoiceAt >= endAfter {
             heardVoice = false
             guessedThisPause = false
             return Reading(level: level, speechEnded: true, pauseGuessed: guessed)
@@ -97,37 +127,186 @@ public struct VoiceActivity: Sendable, Equatable {
 
 /// The iPhone's view of one Watch turn's audio: tells the Watch, once, that the speaker has stopped. Chunks are fed in
 /// index order (a gap waits for the missing chunk); time is audio time, so the answer doesn't depend on delivery speed.
+/// Unjudged (no end-of-turn model on this phone): after 1.5 s of quiet, as before. Judged (voice-turns): TurnEnd asks
+/// at each 0.2 s pause (`Step.ask` with the turn's last 8 s), and the answer (`verdict`) or the 2 s cap ends it.
+/// With a speech model (`listens` set and a model given to `steps`), voice is Silero's probability per 32 ms window
+/// through SpeechHysteresis instead of one peak threshold per 0.05 s slice (take 3 of the take sheets).
 public struct PhoneSpeechEnd: Sendable, Equatable {
     /// Audio time is cut into slices this long, so a 0.2 s WC chunk gives several readings.
     public static let slice: TimeInterval = 0.05
+    /// The judge hears at most this much of the turn, its end (Smart Turn's 8 s window).
+    public static let judgeWindow: TimeInterval = 8
 
-    private var activity = VoiceActivity(startedAt: 0)
+    public enum Step: Sendable, Equatable {
+        /// Ask the end-of-turn model about this audio (16-bit PCM at `sampleRate`, the turn's last 8 s), then call
+        /// `verdict(pause:probability:)`.
+        case ask(pause: Int, pcm: Data, sampleRate: Int)
+        /// Tell the Watch now (`speech_ended`); once per turn.
+        case announce(byMeaning: Bool)
+        /// review-53 option (c): transcribe this audio (the turn so far, its last `wordsWindow`), then call
+        /// `words(pause:heard:)`; a true answer means tell the Watch to hold this pause (`pause_held`).
+        case hear(pause: Int, pcm: Data, sampleRate: Int)
+    }
+
+    /// The words are heard from at most this much of the turn, its end.
+    public static let wordsWindow: TimeInterval = 30
+
+    private var turnEnd: TurnEnd
     private var nextIndex = 0
     private var waiting: [Int: Data] = [:]
     private var audioTime: TimeInterval = 0
+    /// The turn's audio so far, its last `judgeWindow` only (judged turns).
+    private var heard = Data()
     public private(set) var announced = false
+    /// Voice by speech probability (nil: the peak rule).
+    private var hysteresis: SpeechHysteresis?
+    private var sileroState = SileroState()
+    private var sileroContext = [Float](repeating: 0, count: SpeechGate.context)
+    /// Samples not yet in a whole 32 ms window.
+    private var unframed: [Int16] = []
+    /// Windows the model could not read (each fell back to the peak rule).
+    public private(set) var modelErrors = 0
 
-    public init() {}
+    /// The hysteresis for the iPhone's end of turn: Silero's preset, and a pause never ends speech by itself (the
+    /// turn's end is TurnEnd's: the judge or the cap).
+    public static let listening = SpeechHysteresis.Config(minSilence: nil)
+    /// With voice by Silero, the judge is asked after this much quiet: Silero hears speech end about 60 ms after the
+    /// peak rule does (pause set median), so the ask comes sooner. Chosen with `listeningDoneAbove` on am_michael and
+    /// am_adam only (the shortest ask, then the lowest threshold, with at most 2 cuts and no early start there), and
+    /// judged on bm_george and bf_emma (docs/research/VOICE_TURNS_2026-12.md).
+    public static let listeningAsksAfter: TimeInterval = 0.15
+    /// P(done) above this ends a turn heard through Silero.
+    public static let listeningDoneAbove: Double = 0.98
 
-    /// Returns true exactly once: when speech has ended in the audio received so far.
+    /// The iPhone's end of one Watch turn: by meaning when it has the end-of-turn model; with Silero too, voice by
+    /// its probability and the thresholds chosen for it. Silero without the judge would end turns about 60 ms later
+    /// than the peak rule, so it is used only with the judge.
+    /// `hearsWords` (unjudged only): option (c), the words at each pause set its end (ThoughtEnd).
+    public static func forTurn(judged: Bool, hearsSpeech: Bool, hearsWords: Bool = false) -> PhoneSpeechEnd {
+        guard judged, hearsSpeech else { return PhoneSpeechEnd(judged: judged, hearsWords: hearsWords) }
+        return PhoneSpeechEnd(judged: true, doneAbove: listeningDoneAbove, listens: listening, asksAfter: listeningAsksAfter)
+    }
+
+    public init(judged: Bool = false, doneAbove: Double = TurnEnd.doneAbove, listens: SpeechHysteresis.Config? = nil,
+                asksAfter: TimeInterval = TurnEnd.askAfter, hearsWords: Bool = false) {
+        turnEnd = TurnEnd(judged: judged, doneAbove: doneAbove, asksAfter: asksAfter, hearsWords: hearsWords)
+        hysteresis = listens.map { SpeechHysteresis(config: $0) }
+    }
+
+    public var judged: Bool { turnEnd.judged }
+
+    /// Returns true exactly once: when speech has ended in the audio received so far (the unjudged rule; a judged
+    /// turn's asks are dropped here, so use `steps`).
     public mutating func add(index: Int, data: Data, sampleRate: Int = AudioFormat.uploadSampleRate) -> Bool {
-        guard !announced, index >= nextIndex else { return false }
+        steps(index: index, data: data, sampleRate: sampleRate).contains { if case .announce = $0 { true } else { false } }
+    }
+
+    /// One Watch chunk (any order). `herVoicePlaying`: her voice is playing now, so nothing is asked. `speech`: Silero
+    /// (32 ms windows at 16 kHz), used when this turn `listens`; without it, or at another rate, the peak rule.
+    public mutating func steps(index: Int, data: Data, sampleRate: Int = AudioFormat.uploadSampleRate,
+                               herVoicePlaying: Bool = false, speech: (any SpeechProbabilityModel)? = nil) -> [Step] {
+        guard !announced, index >= nextIndex else { return [] }
         waiting[index] = data
+        var out: [Step] = []
+        let bytesPerSlice = Int(Double(sampleRate) * Self.slice) * 2
+        let useModel = hysteresis != nil && speech != nil && sampleRate == SpeechGate.sampleRate
         while let chunk = waiting.removeValue(forKey: nextIndex) {
             nextIndex += 1
-            let bytesPerSlice = Int(Double(sampleRate) * Self.slice) * 2
+            if useModel, let speech {
+                if hear(chunk, model: speech, sampleRate: sampleRate, herVoicePlaying: herVoicePlaying, into: &out) {
+                    return out
+                }
+                continue
+            }
             var offset = 0
             while offset < chunk.count {
                 let piece = chunk.subdata(in: offset..<min(chunk.count, offset + bytesPerSlice))
-                audioTime += Double(piece.count / 2) / Double(sampleRate)
                 offset += bytesPerSlice
-                if activity.feed(peak: VoiceActivity.peak(ofPCM16: piece), at: audioTime).speechEnded {
-                    announced = true
-                    return true
+                let voiced = VoiceActivity.peak(ofPCM16: piece) > VoiceActivity.voicePeak
+                if feed(piece, voiced: voiced, sampleRate: sampleRate, herVoicePlaying: herVoicePlaying, into: &out) {
+                    return out
                 }
             }
         }
+        return out
+    }
+
+    /// A chunk through Silero and the hysteresis, one 32 ms window at a time (a part window waits for the next
+    /// chunk). A window the model cannot read counts by the peak rule. True once the turn is announced.
+    private mutating func hear(_ chunk: Data, model: any SpeechProbabilityModel, sampleRate: Int, herVoicePlaying: Bool,
+                               into out: inout [Step]) -> Bool {
+        chunk.withUnsafeBytes { raw in
+            for i in 0..<raw.count / 2 {
+                unframed.append(Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)))
+            }
+        }
+        let size = SpeechGate.chunk
+        var used = 0
+        defer { unframed.removeFirst(used) }
+        while unframed.count - used >= size {
+            let samples = Array(unframed[used..<used + size])
+            used += size
+            let floats = samples.map { Float($0) / 32_768 }
+            let start = audioTime
+            let end = start + Double(size) / Double(sampleRate)
+            let p: Float
+            do {
+                p = try model.speechProbability(window: sileroContext + floats, state: &sileroState)
+            } catch {
+                modelErrors += 1
+                p = samples.reduce(Int32(0)) { max($0, abs(Int32($1))) } > VoiceActivity.voicePeak ? 1 : 0
+            }
+            sileroContext = Array(floats.suffix(SpeechGate.context))
+            _ = hysteresis?.feed(probability: p, start: start, end: end)
+            let piece = samples.withUnsafeBytes { Data($0) }
+            if feed(piece, voiced: hysteresis?.voiced ?? false, sampleRate: sampleRate, herVoicePlaying: herVoicePlaying,
+                    into: &out) {
+                return true
+            }
+        }
         return false
+    }
+
+    /// One piece of audio (a slice or a window), voice or not, through TurnEnd. True once the turn is announced.
+    private mutating func feed(_ piece: Data, voiced: Bool, sampleRate: Int, herVoicePlaying: Bool,
+                               into out: inout [Step]) -> Bool {
+        audioTime += Double(piece.count / 2) / Double(sampleRate)
+        if turnEnd.judged || turnEnd.hearsWords {
+            let keep = Int(Double(sampleRate) * (turnEnd.judged ? Self.judgeWindow : Self.wordsWindow)) * 2
+            heard.append(piece)
+            if heard.count > keep { heard = Data(heard.suffix(keep)) }
+        }
+        for action in turnEnd.feed(voiced: voiced, at: audioTime, herVoicePlaying: herVoicePlaying) {
+            switch action {
+            case .ask(let pause, _):
+                out.append(.ask(pause: pause, pcm: heard, sampleRate: sampleRate))
+            case .hear(let pause, _):
+                out.append(.hear(pause: pause, pcm: heard, sampleRate: sampleRate))
+            case .ended(let byMeaning):
+                announced = true
+                out.append(.announce(byMeaning: byMeaning))
+                return true
+            }
+        }
+        return false
+    }
+
+    /// The model's answer about `pause`. Returns `.announce` when it ends the turn (stale answers do nothing).
+    public mutating func verdict(pause: Int, probability: Double) -> [Step] {
+        guard !announced else { return [] }
+        guard turnEnd.verdict(pause: pause, probability: probability) == [.ended(byMeaning: true)] else { return [] }
+        announced = true
+        return [.announce(byMeaning: true)]
+    }
+
+    /// The model could not answer: the pause waits for the cap.
+    public mutating func noVerdict(pause: Int) { turnEnd.noVerdict(pause: pause) }
+
+    /// review-53 option (c): the words heard up to `pause` (nil: none could be heard). True: they stopped mid-thought,
+    /// this pause now ends at 2.0 s here, and the Watch is to hold it too (`pause_held`).
+    public mutating func words(pause: Int, heard: String?) -> Bool {
+        guard !announced else { return false }
+        return turnEnd.words(pause: pause, heard: heard)
     }
 }
 
@@ -195,6 +374,15 @@ public struct SpeculativeTurn: Sendable, Equatable {
             }
         }
         return actions
+    }
+
+    /// The iPhone ended the turn by meaning (TurnEnd, voice-turns) before any provisional start: her ears start now on
+    /// the clip so far, rather than waiting for the 0.5 s guess or the Watch's last chunk. A standing turn stays.
+    public mutating func turnEnded() -> [Action] {
+        guard !finished, standing == nil, nextIndex > 0 else { return [] }
+        attempts += 1
+        standing = attempts
+        return [.start(attempt: attempts, chunks: nextIndex)]
     }
 
     /// Provisional turn `attempt` failed (the Bridge or the network): it no longer stands. At the confirmed end the

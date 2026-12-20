@@ -49,6 +49,9 @@ targets:
         buildPhase: resources
       - path: THIRD_PARTY_NOTICES.md  # Settings > About > Licenses (check_ipa.py fails a build without it)
         buildPhase: resources
+      # Silero VAD (MIT), the Watch's 32 ms Core ML conversion (tools/silero_vad), compiled into this app too: the
+      # iPhone hears the end of a judged Watch turn with it (voice-turns take 3, AmikaCore SpeechHysteresis). 1.3 MB.
+      - path: AmikaWatch/Models/SileroVAD.mlpackage
     dependencies:
       - package: AmikaCore
       - package: AmikaCore

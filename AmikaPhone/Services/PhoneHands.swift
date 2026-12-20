@@ -39,6 +39,8 @@ final class PhoneHands {
     private var outcomes = HandsOutcomes()
     /// AGENT.md "ask first": a booking held for the person's next closed yes (AgentHands).
     private var agentHeld = AgentHeld()
+    /// place-remind: the address for home or work she asked for, or their yes to her read-back (PlaceRemindWait).
+    private var placeWait = PlaceRemindWait()
     /// This turn is the calendar read they said yes to (ask first): it is read now, and not asked again.
     private var approvedRead = false
     /// Turns not spoken or typed by them here (an App Intent's): their "yes" never runs what is held for ask first.
@@ -46,6 +48,9 @@ final class PhoneHands {
     /// smart-home: the turns said on the Watch (PhoneModel marks them before the hands): her home's locks and doors
     /// are never changed from there. Read once by `line`, as `notTheirs` is.
     var watchTurns: Set<String> = []
+    /// remind-me: the reminder they opened from its notification; their next turn may move it ("push it to 8") or
+    /// close it ("done").
+    private var remindContext = RemindMeContext()
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -53,9 +58,108 @@ final class PhoneHands {
             .flatMap { try? JSONDecoder().decode(HandsLedger.self, from: $0) } ?? HandsLedger()
         // the lead's re-review of 8a57bc9: a flagged turn on any path (a late screen, a Mac-answered turn that never
         // reaches line()) drops what is held for their yes, where the episode begins
-        SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }
+        SpeaksFirstPhone.book.onFlagged { [weak self] in
+            Task { @MainActor in
+                self?.agentHeld.forget()
+                self?.remindContext.forget()
+                self?.placeWait.forget()  // place-remind: an address or a yes she waits for
+                PhoneLeaveTime.careBegan()  // review 52, MUST 2: the leave nudges (extras) go; their reminders still ring
+                await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
+            }
+        }
         // crisis audit hole 8 (D-27801): and what waits for their yes in their home, on the same flag
         SpeaksFirstPhone.book.onFlagged { Task { @MainActor in PhoneHome.shared.forgetPending() } }
+    }
+
+    // MARK: - remind-me: her reminders, in her words
+
+    /// How her reminder's line is written now: plain in a care episode; without their words when the switch (or
+    /// "Keep her words off the locked screen", or iOS's Show Previews with the switch unset) hides them.
+    func herStyle(now: Date) async -> HerReminder.Style {
+        let defaults = UserDefaults.standard
+        let previews = await UNUserNotificationCenter.current().notificationSettings().showPreviewsSetting
+        let hide = HerReminder.hidesWords(setting: defaults.string(forKey: HerReminder.wordsKey),
+                                          iosShowsPreviews: previews == .never ? false : true,
+                                          keepOffAll: defaults.bool(forKey: LockScreenWords.keepOffKey))
+        return HerReminder.Style(plain: SpeaksFirstPhone.book.careEpisode(turn: nil, at: now), hideWords: hide)
+    }
+
+    /// Her pending reminders, written again with today's style (a care episode began, or the Lock Screen switch
+    /// changed): the same id replaces each, at the same time. What they booked still rings.
+    /// Review 52, MUST 1: its own path (AmikaCore ReminderRewrite), never `notify`: the new line goes under the
+    /// reminder's other id and the old one is removed only once iOS confirms the new; with no answer in time, or a
+    /// refusal, the reminder they set stays pending as it was, as the ledger says.
+    func rewritePending() async {
+        let now = Date()
+        let style = await herStyle(now: now)
+        // Review 52 re-check, MUST 1: a persistent reminder's follow-ups ("Still waiting: …") are written again too,
+        // also after it first rang (they go on until Done): none keeps her playful words or theirs in a care episode
+        // or once the Lock Screen switch hides them. Each by the same confirm-then-remove.
+        let reminders = ledger.items.filter { b in
+            b.kind == .reminder && !b.rings && (b.fireAt > now.timeIntervalSince1970 || !b.followUpIds.isEmpty)
+        }
+        for booking in reminders {
+            guard !PhoneIntentDoor.deleting else { return }  // review 52: Delete All races
+            let notes = ReminderRewrite.notes(booking, style: style, timeZone: .current)
+            guard let main = notes.first else { continue }
+            let tag = NeedsYouNotification.tag(booking)
+            var outcomes: [ReminderRewrite.Outcome] = []
+            outcomes += await ReminderRewrite.runAll([main], center: PhoneRewriteCenter(tag: tag, picture: PhoneHerPicture.copyForNotification()))
+            outcomes += await ReminderRewrite.runAll(Array(notes.dropFirst()), center: PhoneRewriteCenter(tag: tag, picture: nil))
+            if PhoneIntentDoor.deleting {
+                // Delete All began while iOS answered: whatever this pass booked goes with the rest
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.allNotificationIds)
+                return
+            }
+            if outcomes.contains(where: { if case .kept = $0 { true } else { false } }) {
+                AmikaLog.app.info("reminder rewrite not confirmed; the one set stays")
+            }
+        }
+    }
+
+    /// A tap on her reminder's notification (NotificationRouter .reminderOpened): she opens with it in context.
+    func reminderOpened(item: String) {
+        slot.forget()
+        remindContext.opened(item: item, now: Date())
+    }
+
+    /// Their turn with an opened reminder in context: her line for the move or the close, or nil (not about it; the
+    /// context is gone after this turn either way). The same crisis vet as every booking: a flagged turn books
+    /// nothing (D-138), and the context is dropped.
+    private func contextLine(_ text: String, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?, turnId: String?) async -> String? {
+        let now = Date()
+        guard remindContext.open(now: now),
+              let move = remindContext.reply(to: text, clock: HandsClock(now: now, timeZone: .current), fired: ledger.fired(now: now)) else {
+            return nil
+        }
+        let item = remindContext.item
+        remindContext.forget()
+        var bridgeCare: StreamCare?
+        if !macAway, let bridge {
+            let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
+            bridgeCare = screen?.screened == true ? screen?.care : nil
+        }
+        guard HandsVet.care(bridge: bridgeCare, screened: screened) == nil else { return nil }
+        let line: String
+        switch move {
+        case .done(let said):
+            if let item { PhoneNeedsYou.shared.closeReminder(item, now: now) }
+            line = said
+            outcomes.record(turnId, .acted)
+        case .move(let again, let said):
+            let result = await book(again)
+            if result == .booked {
+                if let item { PhoneNeedsYou.shared.closeReminder(item, now: now) }
+                line = said
+                outcomes.record(turnId, .acted)
+            } else {
+                line = HandsLine.acted([(again, result)], cancelRefused: [], cancelledToo: 0, ifNotAllowed: nil,
+                                       clock: HandsClock(now: Date(), timeZone: .current)) ?? HandsLine.notAllowed
+                outcomes.record(turnId, .refused)
+            }
+        }
+        if let turnId { histories.answered(turnId, HandsReply(text: line)) }
+        return line
     }
 
     /// Her fixed line for this turn, after booking or cancelling what it asks; nil when the hands do not take the
@@ -75,6 +179,10 @@ final class PhoneHands {
         // held booking's answer, another hands ask) ends it too; the home's own turn ends it itself.
         var homeRead = false
         defer { if !homeRead { PhoneHome.shared.forgetPending() } }
+        // remind-me: the reminder they just opened from its notification reads their turn first
+        if !notTheirsTurn, let said = await contextLine(text, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId) {
+            return said
+        }
         if agentHeld.waiting {
             // the lead's re-review of 8a57bc9: a held place or fact lookup is not run on a yes in a care episode
             let held = agentHeld.answer(text, now: Date(),
@@ -100,6 +208,23 @@ final class PhoneHands {
                 return await line(for: words, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
+        }
+        // place-remind: the address she asked for, or their yes to her read-back, is this turn's when it is one (never
+        // an App Intent's turn, never a flagged one). Gated by AGENT.md as any place reminder; a map lookup is held in
+        // a care episode as every place lookup is.
+        if placeWait.waiting != nil {
+            if notTheirsTurn { placeWait.forget() }
+            let flagged = HandsVet.care(bridge: nil, screened: screened) != nil
+            if !notTheirsTurn, let answered = placeWait.answer(text, now: Date(), flagged: flagged) {
+                slot.forget()
+                after.forget()
+                if let careHeld = AgentHands.episodeHeld(answered, careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+                    return finish((nil, nil), careHeld, intent: .placeReminder, turnId: turnId)
+                }
+                let gated = AgentHands.gate(answered, intent: .placeReminder, policy: PhoneSoul.policy())
+                if let held = gated.held { agentHeld.hold(held, now: Date()) }
+                return finish(await act(gated.now), gated.now, intent: .placeReminder, turnId: turnId)
+            }
         }
         // The re-review of c61a7a5: an App Intent's turn never answers what waits for their yes (a read-back, a confirm,
         // an undo, a "which one?"): what waited is gone, as after any turn that does not answer it.
@@ -161,7 +286,9 @@ final class PhoneHands {
             guard let (intent, said, among) = read else { return nil }
             return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
                         lists: lists, careEpisode: careEpisode,
-                        calendar: calendar, bridge: care, id: id, among: among)
+                        calendar: calendar, bridge: care, id: id, among: among,
+                        places: PhonePlaceReminders.shared.anchors,
+                        placeAskFirst: PhoneSoul.policy().gate("places.remind") != .run)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if reply.actions.contains(.askCalendar) {
@@ -177,6 +304,7 @@ final class PhoneHands {
         reply = gated.now
         // ...and never leaves anything waiting for their next turn (AgentHands.intentWaitsForNothing)
         if notTheirsTurn, let nothing = AgentHands.intentWaitsForNothing(reply) { reply = nothing }
+        if let waits = reply.placeWaits { placeWait.wait(waits, now: Date()) }  // place-remind: the address, or their yes
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
@@ -257,6 +385,16 @@ final class PhoneHands {
             case .health(let ask):
                 // hands-more item 2: a read of Health on this iPhone (PhoneHealth.swift); filed without the numbers.
                 errand = await PhoneHealth.result(ask)
+            case .placeLookup(let lookup):
+                // place-remind: the place found with Maps and read back; their yes (the next turn) watches it.
+                let (result, order) = await PhonePlaceReminders.shared.lookup(lookup)
+                errand = result
+                if let order { placeWait.wait(.confirm(order), now: Date()) }
+            case .placeRemind(let order):
+                // place-remind: watched (PhonePlaceReminders.swift), or her line for why not (also shown in Settings).
+                if let failed = await PhonePlaceReminders.shared.set(order) { addFailed = failed }
+                // review-53: Precise Location on only for now is said after her "okay" (PlaceReminders.takeNote).
+                else if let note = PhonePlaceReminders.shared.note() { errand = .answered("\(reply.text) \(note)") }
             }
         }
         let failed = HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
@@ -291,7 +429,8 @@ final class PhoneHands {
     /// .booked once it is booked: never her "Okay" for something that will not ring.
     private func book(_ booking: HandsBooking) async -> Booked {
         let booked: Booked
-        if booking.kind != .reminder, let alarms = PhoneHandsAlarms.available {
+        // research idea #3: an urgent reminder (they asked for alarm strength) rings through AlarmKit, like an alarm
+        if booking.rings, let alarms = PhoneHandsAlarms.available {
             switch await alarms.schedule(booking) {
             case true?: booked = .booked
             case false?: booked = .notAllowed
@@ -307,25 +446,45 @@ final class PhoneHands {
         return .booked
     }
 
-    private func notify(_ booking: HandsBooking) async -> Booked {
-        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return .notAllowed }
+    /// The notification for `booking` as it is written now, and her picture; nil when its time has passed.
+    private func draft(_ booking: HandsBooking) async -> (ReminderNotification, URL?)? {
         let push = ReminderPush(id: booking.id, fireAt: booking.fireAt, text: booking.text, timestamp: Date().timeIntervalSince1970)
-        guard var draft = ReminderPlan.notification(for: push, now: Date()) else { return .refused }
+        guard var draft = ReminderPlan.notification(for: push, now: Date()) else { return nil }
         draft.identifier = booking.notificationId
         if booking.kind != .reminder { draft.body = booking.lockScreenText }  // an alarm's label is his words: "Alarm"
-        let note = draft  // a constant: the closure below runs concurrently and may not capture a var
+        // remind-me item 1: a reminder's notification is hers: her name, her line written now, time-sensitive, and
+        // her picture from the imported art pack when there is one
+        let style = await herStyle(now: Date())
+        if booking.kind == .reminder, let hers = ReminderPlan.hers(booking, now: Date(), timeZone: .current, style: style) {
+            return (hers, PhoneHerPicture.copyForNotification())
+        }
+        return (draft, nil)
+    }
+
+    private func notify(_ booking: HandsBooking) async -> Booked {
+        guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return .notAllowed }
+        guard let drafted = await draft(booking) else { return .refused }
+        let (note, attach) = drafted
         // Round 28: iOS's own answer to the booking, awaited (bookWait at most). With no answer in time it is withdrawn,
         // and an answer that comes after withdraws what it booked: what rings is what is in her list.
         let wait = HandsWait()
         let id = note.identifier
         let tag = NeedsYouNotification.tag(booking)  // needs-you: a reminder's Done and Later (1 hour); nil for the rest
         let answer = await Deadline.value(within: Self.bookWait) { () async -> Bool? in
-            let took = await ReminderBooking.bookWaiting(note, tag: tag)
+            let took = await ReminderBooking.bookWaiting(note, tag: tag, picture: attach)
             if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
             return took
         }
         switch answer {
-        case true?: return .booked
+        case true?:
+            // a rewrite of an earlier booking under the same id may still be pending under the other id (ReminderRewrite)
+            if booking.kind == .reminder {
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [booking.rewriteNotificationId])
+            }
+            // research idea #3: a persistent reminder comes back until it is marked done (capped); Done takes them back
+            for again in booking.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: tag, picture: nil) }
+            if booking.strength == .firm { PhoneReminderCountdown.start(booking, now: Date()) }
+            return .booked
         case false?: return .refused
         case nil:
             wait.giveUp()
@@ -336,10 +495,11 @@ final class PhoneHands {
 
     /// Cancels them; returns those the system refused to cancel, which stay set and in her list (round 28).
     private func cancel(_ bookings: [HandsBooking]) async -> [HandsBooking] {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: bookings.map(\.notificationId))
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: bookings.flatMap(\.allNotificationIds))
+        for booking in bookings { PhoneReminderCountdown.end(booking.id) }
         var refused: [HandsBooking] = []
         if let alarms = PhoneHandsAlarms.available {
-            for booking in bookings where booking.kind != .reminder && !alarms.cancel(booking) { refused.append(booking) }
+            for booking in bookings where booking.rings && !alarms.cancel(booking) { refused.append(booking) }
         }
         ledger.remove(ids: Set(bookings.map(\.id)).subtracting(refused.map(\.id)))
         save()
@@ -354,7 +514,7 @@ final class PhoneHands {
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
     /// Mac's path takes (it never reaches `line`) still uses up the slot's one turn, and what AGENT.md holds for a yes
     /// (AgentHeld.began: only the next turn may answer it).
-    func turnBegins() { slot.began(); after.began(); agentHeld.began() }
+    func turnBegins() { slot.began(); after.began(); agentHeld.began(); remindContext.began(); placeWait.began() }
 
     /// The line to file in her history for `turnId` (titles quoted), once; nil when the hands did not answer it or
     /// `line` was called without the turn's id. The filing falls back to the spoken line.
@@ -376,8 +536,49 @@ final class PhoneHands {
         PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line, wipes: wipes)
     }
 
+    /// research idea #3: a persistent reminder they closed (Done, a snooze, a move, their answer to her ask) stops coming
+    /// back: its follow-ups go, pending and delivered. The close is saved first (NeedsYouList); this only takes back.
+    func stopFollowUps(closed: (String) -> Bool, now: Date = Date()) {
+        let ids = ledger.fired(now: now).filter { !$0.followUpIds.isEmpty && closed($0.id) }.flatMap(\.followUpIdsEither)
+        guard !ids.isEmpty else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+        PhoneReminderCountdown.endAll(closed: closed)
+    }
+
     /// needs-you: the reminders whose time passed, still in the ledger (HandsLedger.fired), read when the list is read.
-    func firedReminders(now: Date) -> [HandsBooking] { ledger.fired(now: now) }
+    /// research idea #3: one marked done on the Lock Screen before it was due stays done (a Done is never rolled back).
+    func firedReminders(now: Date) -> [HandsBooking] { ledger.fired(now: now).filter { !ReminderTapStore.isDone($0.id) } }
+
+    /// research idea #3: a Done or Snooze tapped on the Lock Screen countdown (saved first, ReminderTapStore). Due: it is
+    /// answered in her needs-you list, as from its notification. Not yet due: Done takes it back; Snooze moves it 10
+    /// minutes later through `book` (the same id replaces it; not taken by iOS, it stays as it was).
+    func tapped(_ tap: ReminderTap, now: Date = Date()) async {
+        if let fired = ledger.fired(now: now).last(where: { $0.id == tap.bookingId }) {
+            let item = NeedsYouList.reminderId(fired)
+            await PhoneNeedsYou.shared.answer(item, tap.action == .done ? .done : .later(.inTenMinutes), now: now)
+        } else if let booking = ledger.pending(now: now).first(where: { $0.id == tap.bookingId }) {
+            switch tap.action {
+            case .done:
+                _ = await cancel([booking])
+            case .snooze:
+                // Review 52, MUST 1: moved through the rewrite path, never `book` (which withdraws the original on no
+                // answer): the reminder they set stays as it was unless iOS confirms the later one.
+                var later = booking
+                later.fireAt = booking.fireAt + 10 * 60
+                guard let drafted = await draft(later) else { break }
+                let (note, picture) = drafted
+                let center = PhoneRewriteCenter(tag: NeedsYouNotification.tag(later), picture: picture)
+                guard case .replaced = await ReminderRewrite.run(booking, note: note, center: center) else { break }
+                ledger.add(later, now: now)
+                save()
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: booking.followUpIdsEither)
+                for again in later.followUps(of: note) { _ = await ReminderBooking.bookWaiting(again, tag: center.tag, picture: nil) }
+                if later.strength == .firm { PhoneReminderCountdown.start(later, now: now) }
+            }
+        }
+    }
 
     /// needs-you's Later: the fired reminder `source` booked again at `at`, through `book` and the ledger (the same
     /// path as any reminder she books). False when it is not among the fired ones or iOS did not take it.
@@ -398,7 +599,7 @@ final class PhoneHands {
     func wipe() -> String? {
         var kept: [HandsBooking] = []
         if let alarms = PhoneHandsAlarms.available {
-            for booking in ledger.items where booking.kind != .reminder && !alarms.cancel(booking) { kept.append(booking) }
+            for booking in ledger.items where booking.rings && !alarms.cancel(booking) { kept.append(booking) }
         }
         ledger = HandsLedger()
         for booking in kept { ledger.add(booking, now: Date()) }
@@ -409,11 +610,41 @@ final class PhoneHands {
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         watchTurns = []
+        remindContext.forget()  // remind-me: nor the reminder they opened
+        PhoneReminderCountdown.wipe()  // research idea #3: nor a countdown or a Lock Screen tap
+        placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All
         outcomes = HandsOutcomes()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
         guard !kept.isEmpty else { return nil }
         save()
         return HandsLine.notWiped(kept, clock: HandsClock(now: Date(), timeZone: .current))
+    }
+}
+
+/// Review 52, MUST 1: the center a rewrite books through (AmikaCore ReminderRewriteCenter). iOS's answer is awaited
+/// `PhoneHands.bookWait` at most; one that comes after withdraws what it booked, by the new id only.
+private struct PhoneRewriteCenter: ReminderRewriteCenter {
+    let tag: (category: String, userInfo: [String: String])?
+    let picture: URL?
+
+    func pendingIds() async -> Set<String> {
+        Set(await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier))
+    }
+
+    func book(_ note: ReminderNotification) async -> Bool? {
+        let wait = HandsWait()
+        let id = note.identifier, tag = tag, picture = picture
+        let answer = await Deadline.value(within: PhoneHands.bookWait) { () async -> Bool? in
+            let took = await ReminderBooking.bookWaiting(note, tag: tag, picture: picture)
+            if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
+            return took
+        }
+        if answer == nil { wait.giveUp() }
+        return answer
+    }
+
+    func remove(_ ids: [String]) async {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
     }
 }
