@@ -31,6 +31,8 @@ struct HerAbilitiesTests {
             case "shortcuts.run": #expect(value == before.settings["shortcuts.run"])
             // review-48 (the lead's ruling): place reminders need location, asked for on their own
             case "places.remind": #expect(value == before.settings["places.remind"])
+            // batch55 (the lead's ruling): her Apple Home is asked for on its own
+            case "home.read", "home.control": #expect(value == before.settings[tool.id], "\(tool.id)")
             default: #expect(value == AgentPolicy.on, "\(tool.id)")
             }
         }
@@ -48,7 +50,10 @@ struct HerAbilitiesTests {
         #expect(got.policy.settings["shortcuts.run"] == AgentPolicy.off, "set to on only through its warning")
         #expect(got.policy.settings["compose"] == AgentPolicy.on && got.policy.settings["share.receive"] == AgentPolicy.on)
         #expect(got.policy.settings["places.remind"] == AgentPolicy.off, "location is asked for on its own (review-48)")
-        #expect(Set(got.changed) == Set(HerAbilities.shown.map(\.id)).subtracting(["shortcuts.run", "places.remind"]))
+        #expect(got.policy.settings["home.read"] == AgentPolicy.off && got.policy.settings["home.control"] == AgentPolicy.off,
+                "her Apple Home is asked for on its own (batch55)")
+        #expect(Set(got.changed) == Set(HerAbilities.shown.map(\.id)).subtracting(["shortcuts.run", "places.remind", "home.read", "home.control"]))
+        #expect(HerAbilities.keptLine("home.control") != nil && HerAbilities.keptLine("home.read") != nil)
         #expect(HerAbilities.keptLine("places.remind") != nil)
         #expect(got.policy.settings["messages.send"] == AgentPolicy.off && got.policy.settings["home"] == AgentPolicy.off)
         // and the gate reads it: calendar.add still reads back first (its ask is the read-back, so it runs)

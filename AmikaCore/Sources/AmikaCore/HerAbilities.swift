@@ -37,6 +37,8 @@ public enum HerAbilities {
         case "contacts.read": return "Finds a person in your contacts when you name them."
         case "share.receive": return "Takes what you share to her from other apps."
         case "places.remind": return "Reminds you when you arrive at or leave a place you set, like home or work."
+        case "home.read": return "Tells you how the lights, locks and other things in your Apple Home are set."
+        case "home.control": return "Changes the Apple Home things on your list, and always asks before a lock or a door."
         default: return AgentPolicy.tools.first { $0.id == id }?.label ?? id
         }
     }
@@ -47,13 +49,15 @@ public enum HerAbilities {
         case "calendar.add": return "Stays ask first: she reads the event back and adds it only on your yes."
         case "shortcuts.run": return "Set this one yourself: she warns you first, because a Shortcut can do anything it was built to do."
         case "places.remind": return "Set this one yourself: it needs your location, so it is asked for on its own."
+        case "home.read", "home.control": return "Set this one yourself: it reaches your Apple Home, so it is asked for on its own."
         default: return nil
         }
     }
 
     /// Tools "Turn on everything" leaves as they are because they need a permission asked for on its own (review-48,
     /// the lead's ruling): place reminders need location, and that is asked when they are set up, not in a bulk walk.
-    public static let askedAlone: Set<String> = ["places.remind"]
+    /// Her Apple Home (smart-home, read-only by default) is asked for on its own too (batch55, the lead's ruling).
+    public static let askedAlone: Set<String> = ["places.remind", "home.read", "home.control"]
 
     /// The value "Turn on everything" gives `id`, from its value now.
     public static func everythingValue(_ id: String, now value: String) -> String {

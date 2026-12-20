@@ -74,7 +74,9 @@ public enum HandsFacts {
     ]
     static let general: [HandsPattern] = generalPatterns.map(HandsPattern.init)
     /// About them or theirs: never a general question.
-    static let theirs = HandsPattern(#"\b(?:i|i'm|i've|me|my|mine|myself|we|our|us|you|your|he|she|they|him|her|them|his|their|it|this|that|these|those|things|everything|everyone|life|home|work|office|commute|drive|trip|flight|meeting|appointment|shift|class|gym|school|house|apartment|wait|line|here|there|left|remaining|timer|timers|alarm|alarms|reminder|reminders|list|calendar|song|playlist|battery|phone|watch|break|lunch|dinner|day|week|weekend|night|today|tonight|tomorrow|yesterday|nearest|closest|mall|store|shop|shops|pharmacy|chemist|station|airport|restaurant|cafe|bank|hospital|park|supermarket|beach|library|post office|cinema|"# + Hands.relations + #")\b"#)
+    static let theirs = HandsPattern(#"\b(?:i|i'm|i've|me|my|mine|myself|we|our|us|you|your|he|she|they|him|her|them|his|their|it|this|that|these|those|things|everything|everyone|life|home|work|office|commute|drive|trip|flight|meeting|appointment|shift|class|gym|school|house|apartment|wait|line|here|there|left|remaining|timer|timers|alarm|alarms|reminder|reminders|list|calendar|song|playlist|battery|phone|watch|break|lunch|dinner|day|week|weekend|night|today|tonight|tomorrow|yesterday|nearest|closest|mall|store|shop|shops|pharmacy|chemist|station|airport|restaurant|cafe|bank|hospital|park|supermarket|beach|library|post office|cinema|"# +
+        // batch55: rooms and things of their home ("how cold is the nursery" is her Apple Home's, not a general fact)
+        #"nursery|kitchen|bedroom|bathroom|living room|lounge|hallway|basement|attic|garage|upstairs|downstairs|room|porch|fridge|freezer|"# + Hands.relations + #")\b"#)
 
     /// Taken by the round 4 forms above (not by "who is X" / "what is X").
     static func isGeneral(_ text: String) -> Bool { generalTopic(SpokenForms.canon(said(text))) != nil }
