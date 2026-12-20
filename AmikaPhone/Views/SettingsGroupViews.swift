@@ -381,6 +381,11 @@ struct CrashReportsSettingsSection: View {
 struct CrashReportsScreen: View {
     var body: some View {
         Form {
+            #if canImport(MindLlama)
+            if let note = PhoneMind.crashGuard.note {  // her mind stepped down after a crash on this build
+                Section { Text(note).foregroundStyle(.amikaText).accessibilityIdentifier("mindCrashNote") }
+            }
+            #endif
             DiagnosticsSection(diagnostics: DeviceDiagnostics.shared)
         }
         .scrollEdgeEffectHidden(true, for: .bottom)
