@@ -110,7 +110,7 @@ struct AddToAmikaListIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let said = await PhoneIntentDoor.perform(.addToList(item: item, list: list)) { try await continueInForeground(nil, alwaysConfirm: false) }.spoken
+        let said = await PhoneIntentDoor.perform(.addToList(item: item ?? "", list: list)) { try await continueInForeground(nil, alwaysConfirm: false) }.spoken
         return .result(value: said, dialog: "\(said)")
     }
 }

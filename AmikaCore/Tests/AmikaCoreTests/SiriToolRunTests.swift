@@ -213,7 +213,7 @@ struct SiriToolRunTests {
             (.ask(question: ""), "PhoneIntentDoor.perform(.ask(question: question))"),
             (.tell(thought: ""), "PhoneIntentDoor.perform(.tell(thought: thought))"),
             (.remember(fact: ""), "PhoneIntentDoor.perform(.remember(fact: fact))"),
-            (.addToList(item: "", list: nil), "PhoneIntentDoor.perform(.addToList(item: item, list: list))"),
+            (.addToList(item: "", list: nil), "PhoneIntentDoor.perform(.addToList(item: item ?? \"\", list: list))"),
             (.whatsNext, "PhoneIntentDoor.perform(.whatsNext)"),
             (.addReminder(what: "", when: ""), "PhoneIntentDoor.perform(.addReminder(what: what, when: when))"),
             (.setTimer(minutes: 0), "PhoneIntentDoor.perform(.setTimer(minutes: minutes))"),
@@ -243,6 +243,7 @@ struct SiriToolRunTests {
             (.remember(fact: "remember that " + line), "remember that " + line),
             (.addToList(item: line, list: nil), line),
             (.addToList(item: "oat milk", list: line), "oat milk " + line),
+            (.addToList(item: "", list: line), line),  // crisis-late: the item is optional, the list's name alone is read
             (.addReminder(what: line, when: "at 4pm"), line + " at 4pm"),
             (.addReminder(what: "stretch", when: line), "stretch " + line),
             (.remindAgain(reminderId: "rem-dark", when: "tomorrow at 9am"), line + " tomorrow at 9am"),
