@@ -84,6 +84,19 @@ struct LiteVoiceTests {
         #expect(WCMessage.talkReply(plain).dictionary()["mouth"] == nil)
     }
 
+    /// Voice barge-in ships off until its false stops are back to the earlier trial's (review-53): the switch stays,
+    /// a saved choice is kept, and the footer says it is off at first.
+    @Test func bargeInIsOffUnlessTurnedOn() throws {
+        let voice = try WatchRealSourceTests.source("AmikaPhone/Services/LiteVoice.swift")
+        #expect(voice.contains("var bargeIn = UserDefaults.standard.object(forKey: Keys.bargeIn) as? Bool ?? false {"))
+        #expect(voice.contains("guard bargeIn, vadReady, seconds > 0 else { return }"))
+        let view = try WatchRealSourceTests.source("AmikaPhone/Views/LiteViews.swift")
+        #expect(view.contains("Toggle(\"Stop her when I talk\", isOn: Bindable(voice).bargeIn)"))
+        #expect(view.contains("It is off at first"))
+        let known = try WatchRealSourceTests.source("docs/KNOWN_ISSUES.md")
+        #expect(known.contains("Voice barge-in is off by default"))
+    }
+
     @Test func bargeInStopsHerOnlyWhileHerReplyShouldBePlaying() {
         var gate = BargeInGate(grace: 0.4, tail: 1)
         let r1 = gate.speechStarted(now: 10)

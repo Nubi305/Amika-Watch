@@ -65,8 +65,15 @@ PENDING = [
     {"id": "mind", "name": "Her mind (GGUF; phone-bakeoff picks the file)", "role": "mind", "licence": "",
      "licence_url": "", "delivery": "downloaded", "owner": "phone-bakeoff", "pending": True,
      "files": [{"local": "mind/model.gguf", "url": "", "sha256": "", "size": 0}]},
+    # voice-turns: Smart Turn v3.2 (BSD-2-Clause), the end-of-turn judge (AmikaCore TurnEnd). Hugging Face has it as
+    # ONNX only (pipecat-ai/smart-turn-v3@f766f81d, smart-turn-v3.2-cpu.onnx, 8,679,182 bytes); the app runs Core ML,
+    # so its file is filled in with `set-file` once a Core ML build is on Hugging Face. Until then the iPhone ends a
+    # turn after 1.5 s of quiet, as before.
+    {"id": "smart_turn", "name": "Smart Turn v3.2 (end of turn; Core ML build pending)", "role": "turn",
+     "licence": "", "licence_url": "", "delivery": "downloaded", "owner": "voice-turns", "pending": True,
+     "files": [{"local": "turn/smart-turn-v3.2.mlmodelc.zip", "url": "", "sha256": "", "size": 0}]},
 ]
-ROLES = {"voice", "vad", "mind", "screen", "meaning"}
+ROLES = {"voice", "vad", "mind", "screen", "meaning", "turn"}
 
 
 def screen_pin(source: Path | None = None) -> dict:

@@ -571,14 +571,14 @@ extension MemoryStore {
 
     /// The columns Forget saves and Undo puts back, per table.
     static let forgetColumns: [(table: String, columns: String)] = [
-        ("facts", "id, key, kind, text, at, event_on, person, vec"),
-        ("fact_history", "id, key, kind, text, at, replaced_at"),
+        ("facts", "id, key, kind, text, at, event_on, person, vec, turn_id, valid_from, sure, seen, used, used_at, checked_at"),
+        ("fact_history", "id, key, kind, text, at, replaced_at, valid_from, turn_id, why"),
         ("threads", "id, key, text, said_at, event_on, state, asked_at, settled_at"),
         ("turns", "id, turn_id, at, kind, user_text, reply_text, reply_raw"),
         ("fact_source", "key, turn_id, source"),
         // Undo puts these back too: a turn's crisis take-back record and its owed mark (review finding 5).
         ("takeback", "wid, written_at, turn_id, source, recorded_at, tbl, key, existed, rid, kind, text, at, event_on, "
-            + "person, vec, state, asked_at, settled_at"),
+            + "person, vec, state, asked_at, settled_at, f_turn_id, valid_from, sure, seen, used, used_at, checked_at"),
         ("owed", "turn_id, at"),
     ]
 
