@@ -81,3 +81,9 @@ Build 23 (475cb1232) crashed with EXC_BREAKPOINT 4.9 s after launch: _dispatch_a
 Why: Found from the person's crash report; the fix and a lint for the pattern are with crash-hunt.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27806 Stability program: survive, report and fix crashes without a third-party SDK
+Five lanes: crash-hunt (F-crash-27800 fix, isolation lint, dSYM name clash, Release probe); crash-shield (breadcrumbs with no personal content, bad-ending detection, crash-loop Safe Mode with the crisis card always working, SubsystemGuard step-downs, hang watchdog, one-tap report shown before sending); crash-storm (nightly stability.yml: sanitizers, real-path Release turns, seeded monkey, lifecycle chaos, soak; TestFlight upload waits for it once the crash-fix build has shipped); crash-proof (every other crash class plus a crash lint in the gate, from a Fable audit); crash-intake (TestFlight crashes read every 6 h, symbolicated with each build's dSYMs, grouped by signature into public issues with nothing personal). D-188 stands: Apple's tools only, nothing sent without the person's tap.
+Why: The user, 2026-12-20, after the TestFlight crash: 'make this an amazing anti crashing and if it crashes we need a way to
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
