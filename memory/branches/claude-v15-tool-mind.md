@@ -176,3 +176,15 @@ PhoneHands.line notes a turn into routerMemory only when the setting is on, the 
 Why: review-55 MUST 4 and the lead's ruling D-67002 (one late-flag mechanism), after merging the lead at 7cbec9104.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3812 Merge conflict in PhoneHands.swift: keep crisis-late's wait, put the router's line after it
+Decision: on the merge of the lead 7cbec9104, keep the lead's `waitsCleared` wait and its `LateFlag.stamped` line, then the router's `routerActions = reply.actions` line. The router's own `composedCare` and `orderScreen` are removed; a router order goes through `HandsFullScreen.care` and `LateFlag.waitsForVerdict`.
+Why: the lead's ruling "One wait list (D-67002); no second mechanism."
+Rejected: keeping the router's own composedCare/orderScreen path.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3843 tool","aa0cd525:L3850 agent","aa0cd525:L3884 agent","aa0cd525:L3891 agent","aa0cd525:L3934 agent"],"by":["claude-code"]} -->
+
+## F-build-3804 A merge can leave a stale test build that fails to link; delete the two test build folders
+After merging the lead at 7cbec9104 into claude/v15-tool-mind, `swift test --filter` failed to link: "error: link command failed with exit code 1" with "undefined reference" to the HandsBooking initialiser in AmikaPhoneTurnTests/HandsRound29Tests.swift (lines 154, 155, 168, 186). What worked: `rm -rf .build/x86_64-unknown-linux-gnu/debug/AmikaPhoneTurnTests.build .build/x86_64-unknown-linux-gnu/debug/AmikaCoreTests.build`, then the same filter passed: 79 tests in 13 suites.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3896 tool","aa0cd525:L3904 agent","aa0cd525:L3905 agent","aa0cd525:L3906 tool"],"by":["claude-code"]} -->
