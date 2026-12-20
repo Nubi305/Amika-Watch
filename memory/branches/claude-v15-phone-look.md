@@ -19,3 +19,46 @@ Why: Measured on the pinned files in step 1 (e458cd8), so the next look work nee
 The phone-look worker pushed claude/v15-phone-look at step 1 e458cd8 (MindLook on mtmd, projector downloaded; Compile 50679464021 green with the look bench) and step 3 core 1df72af (LookOnPhone crisis order; Compile 50685608050 green). Still to do: step 2 (camera button and PhotosUI picker in Chat, share-extension image, 'Amika, look' by voice, wire LookOnPhone.prepare into PhoneModel's turn) and steps 4-5 (privacy: no image kept, nothing in notifications, PRIVACY.md; camera button states; projector in MindDownload).
 
 <!-- librarian {"since":"2026-12-20","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-11600 phone-look: her eyes' projector is a downloaded file, f16, never in the .ipa
+Decision: Gemma 3 4B's vision projector (`mmproj-model-f16.gguf`, 851251104 bytes, from ggml-org/gemma-3-4b-it-GGUF at revision d0976223747697cb51e056d85c532013931fe52e) is the manifest entry `eyes` in PhoneModels/phone_models.json, downloaded with her mind.
+Why: the .ipa must not grow (comment in .github/scripts/phone_models.py); f16 is the smallest projector published for this model (bf16 is the same size, f32 is twice it).
+Rejected: bundling the projector in the .ipa; the f32 projector (twice the size).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L288 agent","f8b42a70:L390 agent","f8b42a70:L283 tool"],"by":["claude-code"]} -->
+
+## D-11601 phone-look step 3: the crisis screen runs before her eyes' description reaches her reply
+Decision: LookOnPhone.prepare screens the person's words first, then her description; a crisis flag on either returns flagged and no answer is given; with no flag her reply is an ordinary turn, so the existing screen and late flag apply.
+Why: the brief's crisis-first order (docs/briefs/phone-look.md steps 3 and 4; D-27801 as cited in the code).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L516 agent","f8b42a70:L734 agent"],"by":["claude-code"]} -->
+
+## F-build-11600 Linux llama.cpp b13004 build needs `-DLLAMA_BUILD_MTMD=ON -DMTMD_VIDEO=OFF` to produce libmtmd
+The Linux build (tools/mind/build_llama_linux.sh, run into AmikaCore/MindLlama/.llama) did not produce mtmd until the script passed `-DLLAMA_BUILD_MTMD=ON -DMTMD_VIDEO=OFF`, copied mtmd-helper.h and mtmd.h, and added libmtmd.so to its .so check. Apple slices already carry mtmd, so only Linux needed the change. After the change the build exit 0 and the MindBench look command ran.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L112 agent","f8b42a70:L229 agent","f8b42a70:L300 tool"],"by":["claude-code"]} -->
+
+## F-build-11601 CareNotice's init takes categories before kind
+Building CareNotice(kind: ..., categories: ...) (unverified) fails: `error: argument 'categories' must precede argument 'kind'`. The init is CareNotice(categories:, sources:, kind:, version:, notes:) (unverified) in AmikaCore/Sources/AmikaCore/Crisis.swift; write test fixtures in that order.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L622 tool","f8b42a70:L626 agent"],"by":["claude-code"]} -->
+
+## F-ci-11600 Compile's `look` job runs only when docs/compile/REQUEST.md's last line says `look-bench`
+compile.yml's `look` job (macOS) runs her eyes' bench with the release XCFramework, her GGUF and the pinned projector, and takes about 20 minutes. It runs only when the request file's last line says `look-bench`, so other compile requests should end with a different line, as the phone-look step 3 request did.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L441 agent","f8b42a70:L762 agent"],"by":["claude-code"]} -->
+
+## F-phone-look-11602 phone-look: on the Mac runner her first token with an image takes over a minute, on CPU and Metal
+Compile 50679464021 (the `look` job on e458cd8) ran the bench on a Mac runner, Apple M1 Virtual, 3 vCPU. CPU: mind load 2.71 s, projector load 2.24 s, first token with an image 83.5 s, peak 3.46 GB. Metal: mind load 0.48 s, projector load 1.66 s, first token 119.3 s, peak 3.70 GB. The virtual GPU writes 0.1 words per second, so its Metal number is not a phone's. Linux numbers are in F-phone-look-11600. Not measured on a real iPhone or the iPhone simulator.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L748 agent","f8b42a70:L821 agent"],"by":["claude-code"]} -->
+
+## F-tests-11600 amika-brain test_genie_voice server test is a port collision flake in the full gate
+In the full check_all.sh run, `tests/test_genie_voice.py::test_the_server_starts_with_her_genie_voice_and_check_says_which_and_why` failed on a port collision (address already in use). Run alone in amika-brain/ with ../amika-watch-bridge/.venv/bin/python -m pytest, it passes (15 passed in 10.79s). The full gate's quick run also passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L524 tool","f8b42a70:L528 tool","f8b42a70:L534 tool"],"by":["claude-code"]} -->
+
+## F-build-11602 MindLlama's local Package.resolved is gitignored
+`swift build` in AmikaCore/MindLlama writes a local `Package.resolved` that was never tracked. It is now listed in AmikaCore/MindLlama/.gitignore (commit e7a663d, pushed with [skip ci]). AmikaCore's own Package.resolved is the one that pins the dependencies.
+
+<!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L835 agent","f8b42a70:L836 agent","f8b42a70:L837 tool"],"by":["claude-code"]} -->
