@@ -83,6 +83,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case shortcuts
     /// hands-more item 2 (HandsHealth): a read of their sleep, steps or heart rate from Health, said with its span.
     case health
+    /// place-remind (HandsPlaceRemind): "remind me to call Jo when I get home"; the iPhone watches the place.
+    case placeReminder
 }
 
 public enum Hands {
@@ -197,6 +199,8 @@ public enum Hands {
         // does not end a clause.
         let straight = MemoryRules.straight(text)
         let flat = HandsNames.spelledBeforeNoun(HandsNames.wakeOrder(straight) ?? straight)
+        // place-remind: "remind me to call Jo when I get home" is a place reminder, never a time one with no time.
+        if HandsPlaceRemind.asks(flat) { return .placeReminder }
         if HandsReminder.asks(flat) { return .reminder }
         let parts = clauses(flat)
         for (i, clause) in parts.enumerated() {
@@ -401,7 +405,8 @@ public enum Hands {
 
     /// hands-more: what only this iPhone can do (their Shortcuts, their Health), so its hands take it even with the
     /// Mac as her mind: the Bridge has no such tool, and her brain must never say it did one.
-    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health]
+    /// place-remind: only the iPhone knows where they are, so it watches places with the Mac as her mind too.
+    public static let phoneOnly: Set<HandsIntent> = [.shortcuts, .health, .placeReminder]
 
     /// Whether the iPhone's hands take a turn of this intent (`onPhone`, or one only the iPhone can do).
     public static func onPhone(_ choice: BrainChoice, macAway: Bool, intent: HandsIntent?) -> Bool {
@@ -548,6 +553,10 @@ public struct HandsReply: Sendable, Equatable {
         case shortcut(ShortcutOrder)
         /// hands-more item 2: read this from Health on the iPhone; her line is the numbers (HandsHealth), never filed.
         case health(HealthAsk)
+        /// place-remind: look this place up on the map; her line reads it back for their yes (HandsPlaceRemind.lookedUp).
+        case placeLookup(PlaceLookup)
+        /// place-remind: watch this place (PlaceReminders, CLMonitor on the iPhone); her line says it is set.
+        case placeRemind(PlaceRemindOrder)
     }
 
     public var text: String
@@ -578,6 +587,9 @@ public struct HandsReply: Sendable, Equatable {
     public var proposesClear: String?
     /// errands step 2: the list she just read or changed: a whole "clear it" on the next turn means this one.
     public var listShown: String?
+    /// place-remind: she asked for home's or work's address, or read a place reminder back; their next turn answers
+    /// it (PlaceRemindWait). Nothing is watched on this turn.
+    public var placeWaits: PlaceRemindWait.Pending?
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -685,7 +697,8 @@ extension Hands {
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
                              lists: (any HandsListSource)? = nil, careEpisode: Bool = false,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
-                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
+                             places: PlaceAnchors = PlaceAnchors(), placeAskFirst: Bool = true) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         if HandsVet.episodeHeld(intent: intent, careEpisode: careEpisode) {
             var held = HandsReply(text: HandsVet.heldLine(for: intent))
@@ -763,6 +776,9 @@ extension Hands {
             return HandsShortcuts.reply(text)
         case .health:
             return HandsHealth.reply(text)
+        case .placeReminder:
+            // place-remind: `places` is home and work as set; `placeAskFirst` is AGENT.md's places.remind on "ask first".
+            return HandsPlaceRemind.reply(text, anchors: places, askFirst: placeAskFirst, careEpisode: careEpisode, id: id)
         }
     }
 }
