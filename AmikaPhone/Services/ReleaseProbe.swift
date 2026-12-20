@@ -5,6 +5,7 @@
 // - `-AmikaProbeMind <path> <sha256>`: a real GGUF on the runner placed where her downloaded mind goes, checked
 //   against the SHA-256 given, and then ready as a finished download is.
 // Written on Linux; compiled and run by Compile's release-probe job (macOS).
+import AmikaCore
 import CryptoKit
 import Foundation
 
