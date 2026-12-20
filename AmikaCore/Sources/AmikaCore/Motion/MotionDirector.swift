@@ -41,6 +41,8 @@ public struct MotionDirector: Sendable, Equatable {
     /// Her reply's tone on her face (take 3), the last tone cue taken, and what showed last frame.
     private var emote = EmoteLayer()
     private var lastTone: MotionToneCue?
+    /// The last frame was in a care turn: listening cues are not acted on (as AliveConditions.care: no cues).
+    private var inCare = false
     private var shown = [Double](repeating: 0, count: MotionExpression.allCases.count)
     /// A blink the tone held shut-free: it stays at 0 to the end of its cycle, so no half-closed lid pops back.
     private var blinkMuted = false
@@ -67,6 +69,8 @@ public struct MotionDirector: Sendable, Equatable {
 
     /// What the person's voice did, at `t` (now or a moment ago).
     public mutating func cue(_ cue: MotionCue, at t: TimeInterval) {
+        // In a care turn she stays calm: no nod, no reaction (crisis audit 2026-12-20, hole 13).
+        if inCare { return }
         switch cue {
         case .lowPitchStretch:
             // One nod per stretch, and not on top of the last one.
@@ -98,6 +102,7 @@ public struct MotionDirector: Sendable, Equatable {
         last = max(last, t)
         let calm = input.conditions.reduceMotion
         let care = input.conditions.care
+        inCare = care
         let talking = speech.speaking(at: t)
         let phase: MotionPhase = talking ? .talking : MotionPhase(input.state)
 
@@ -135,9 +140,12 @@ public struct MotionDirector: Sendable, Equatable {
             // the idle's own pose, or her weight would cross twice as often as the spec allows.
             pose.add(WeightShiftLayer.pose(s, pop: pop))
             pose.add(fidget.pose(at: t, allowed: !care && phase != .talking))
-            pose.add(speech.beats(at: t))
-            pose.add(nodPose(at: t))
-            pose.add(reactionPose(at: t))
+            // Her words' beats, her nods and her reaction are not for a care turn (crisis audit 2026-12-20, hole 13).
+            if !care {
+                pose.add(speech.beats(at: t))
+                pose.add(nodPose(at: t))
+                pose.add(reactionPose(at: t))
+            }
         }
 
         // Her head follows her own voice's pitch and loudness (Munhall 2004).
@@ -172,8 +180,8 @@ public struct MotionDirector: Sendable, Equatable {
         }
         let toned = emote.update(at: t)
         var target = Self.emotion(for: input.state)
-        // A face her mind tagged in this turn holds while she speaks.
-        if talking, let face = speech.plan?.face { target = Self.emotion(face) }
+        // A face her mind tagged in this turn holds while she speaks; in a care turn, her state's own.
+        if talking, !care, let face = speech.plan?.face { target = Self.emotion(face) }
         var blending = false
         for e in Self.emotions {
             let i = e.rawValue, diff = target[i] - emotion[i]

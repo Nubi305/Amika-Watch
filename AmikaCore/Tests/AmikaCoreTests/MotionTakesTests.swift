@@ -358,3 +358,49 @@ struct StageFeedTests {
         }
     }
 }
+
+/// Crisis audit 2026-12-20 hole 13 and review-52: a care turn keeps her calm, so no tagged smile and no word-driven
+/// beats, nods or reaction.
+@Suite("Care keeps her 3D face and body calm")
+struct CareCalmTests {
+    func run(care: Bool, plan: SpeechPlan?, cues: [(MotionCue, Double)] = []) -> [(t: Double, frame: MotionFrame)] {
+        var director = MotionDirector(seed: 11, start: 9)
+        var out: [(Double, MotionFrame)] = []
+        var spoke = false
+        var pending = cues
+        for t in stride(from: 9.0, through: 14.0, by: 1.0 / 30) {
+            if let plan, !spoke, t >= 9.5 { director.speak(plan, now: t); spoke = true }
+            while let c = pending.first, t >= c.1 { director.cue(c.0, at: c.1); pending.removeFirst() }
+            out.append((t, director.frame(at: t, input: MotionInput(state: .idle, conditions: MotionConditions(care: care)))))
+        }
+        return out
+    }
+
+    func plan(face: MotionExpression?, stresses: [Double]) -> SpeechPlan {
+        SpeechPlan(start: 10, end: 12.5, stresses: stresses,
+                   visemes: [VisemeSpan(start: 10.2, end: 10.4, shape: .aa, weight: 0.6)], face: face)
+    }
+
+    @Test(arguments: [MotionExpression.happy, .surprised])
+    func aTaggedHappyOrSurprisedFaceDoesNotShowInCare(face: MotionExpression) {
+        let open = run(care: false, plan: plan(face: face, stresses: []))
+        #expect(open.contains { $0.frame[face] > 0.3 }, "without care the tag shows")
+        for (t, f) in run(care: true, plan: plan(face: face, stresses: [])) { #expect(f[face] == 0, "\(face) \(f[face]) at \(t)") }
+    }
+
+    @Test func herWordsBeatNothingInCare() {
+        let beats = run(care: true, plan: plan(face: nil, stresses: [10.5, 11.2, 11.9]))
+        let none = run(care: true, plan: plan(face: nil, stresses: []))
+        for ((t, a), (_, b)) in zip(beats, none) {
+            for bone in [MotionBone.rightUpperArm, .rightLowerArm, .rightHand, .leftLowerArm] {
+                #expect(a.pose[bone] == b.pose[bone], "\(bone) at \(t)")
+            }
+        }
+    }
+
+    @Test func listeningNodsAndTheReactionWaitOutCare() {
+        let cued = run(care: true, plan: nil, cues: [(.lowPitchStretch, 10), (.personFinished, 11), (.lowPitchStretch, 12)])
+        let quiet = run(care: true, plan: nil)
+        for ((t, a), (_, b)) in zip(cued, quiet) { #expect(a == b, "a cue moved her at \(t)") }
+    }
+}

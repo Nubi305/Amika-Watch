@@ -390,6 +390,9 @@ final class StreamingRelay {
                 default: break
                 }
                 let chunks = relay.consume(event, now: Date().timeIntervalSince1970)  // a transcript is kept first
+                // A crisis care event: her care hold now, so her face and body stay calm through the rest of the reply
+                // (it was set only at the stream's end; crisis audit 2026-12-20, hole 13).
+                if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged) }
                 if case .transcript(let heard) = event, divert?(heard) == true {
                     diverted = true
                     break
