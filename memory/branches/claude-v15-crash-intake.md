@@ -24,3 +24,27 @@ Shared TestFlight crashes come from GET /v1/apps/{id}/betaFeedbackCrashSubmissio
 Run the reader with gh api -X POST repos/Nubi305/Amika-Watch/actions/workflows/439136269/dispatches -f ref=<branch> -f 'inputs[mode]=crashes' -f 'inputs[crashes]=10' (unverified). Run 50669343849 completed success: gate and crashes jobs ran, upload, rehearsal and testers were skipped.
 
 <!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L60 tool","cd54363b:L63 agent","cd54363b:L64 tool","cd54363b:L71 agent","cd54363b:L174 agent","cd54363b:L183 tool","cd54363b:L188 tool"],"by":["claude-code"]} -->
+
+## D-40001 Crash symbols are read on Linux with llvm-symbolizer, not on a macOS runner
+Decision: `crash_symbols.py` symbolicates the app's own frames on Linux with `llvm-symbolizer` against the dSYM kept by the matching TestFlight run; `atos` is used only when it is present. A frame is named only when the dSYM's UUID matches the crashed image; otherwise the line says so.
+Why: the macOS runners are limited (R-011), so the agent did not add a macOS symbolication job; a tiny real dSYM plus a non-matching-UUID test shows it works end to end (agent's report).
+Rejected: `atos` on a GitHub macOS runner.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L309 agent","cd54363b:L382 tool","cd54363b:L501 agent"],"by":["claude-code"]} -->
+
+## D-40002 crash-watch dry-run only until someone approves opening issues
+Decision: the real run 50690081924 used testflight.yml mode `crashes` as a dry-run (`crash_watch.py --issues dry-run`); no `crash` GitHub issue was opened.
+Why: the agent's stated reason: opening public GitHub issues is a new outward step, so it asks first. A new workflow can only be started by hand once it is on the default branch (the agent's reading, not tested), which is why `crashes` mode carries the same code for now.
+Rejected: running crash-watch with issues=apply on the worker branch.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L420 agent","cd54363b:L469 agent","cd54363b:L501 agent"],"by":["claude-code"]} -->
+
+## F-crash-intake-40002 Making and reading a test dSYM on this Linux box
+`ld64.lld` is not on PATH here: `/bin/bash: line 1: ld64.lld: command not found`. It is at `/usr/lib/llvm-18/bin/ld64.lld`. Working recipe: clang -g -O0 -target arm64-apple-ios17 -c Amika.c (unverified), then /usr/lib/llvm-18/bin/ld64.lld -arch arm64 -platform_version ios 17.0 17.0 -o Amika Amika.o -e _main (unverified), then `dsymutil Amika -o Amika.dSYM`. llvm-symbolizer --obj=... <addr> (unverified) names the functions. A `dsymutil` run on a binary that ld64.lld did not link failed with `error: cannot parse the debug map for 'a.out': No such file or directory`. A real Swift dSYM has not been tried.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L296 tool","cd54363b:L299 agent","cd54363b:L300 tool","cd54363b:L311 tool","cd54363b:L375 tool"],"by":["claude-code"]} -->
+
+## F-crash-intake-40003 Dry-run 50690081924: two build 23 crashes with one signature
+TestFlight crashes shared on 2026-12-20, read by testflight.yml mode `crashes` (run 50690081924, completed success). Two crashes, both build 23, iPhone, OS 27.2.1, `EXC_BREAKPOINT (SIGTRAP)`, in PhoneHerMind.prepareIfReady (PhoneHerMind.swift:158, BrainMindModel.swift:42, BrainFittingModel.swift:45). Signature `17fe30940ec2` (count 2, builds 23:2). Apple's log says the run for build 23 kept no dSYM artifact, so no symbolication. Both carry a tester comment (not printed). The crash is the same one the lead tracks as F-crash-27800; crash-hunt is fixing it.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L470 tool","cd54363b:L480 tool"],"by":["claude-code"]} -->
