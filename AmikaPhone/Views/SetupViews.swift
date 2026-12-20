@@ -29,6 +29,8 @@ extension PhoneSetup {
             sheet = .mac
         case .renewInstall:
             sheet = .renew
+        case .turnOnEverything:
+            sheet = .abilities  // real tasks step 3: the same screen as Settings > What she can do, its walk started
         }
     }
 }
@@ -36,7 +38,7 @@ extension PhoneSetup {
 enum SetupSheet: String, Identifiable {
     /// `all`: Home's short card's Show all, the whole card (at accessibility text sizes). `memory`: Bring her memory
     /// from a file (KeepMemoryViews.swift), its file picker and passphrase inside.
-    case mind, mac, renew, all, memory
+    case mind, mac, renew, all, memory, abilities
     var id: String { rawValue }
 }
 
@@ -88,6 +90,7 @@ struct SetupCard: View {
                     case .renew: Form { SideloadExpiryWarning(); SideloadExpiryRow() }.amikaScreenBackground()
                     case .all: SetupScreen(model: model)  // its card shows no sheet of its own here (not the tab's)
                     case .memory: KeepMemoryImportScreen(opened: nil)
+                    case .abilities: AgentToolsScreen(startsWalk: true)
                     }
                 }
                 .toolbar {

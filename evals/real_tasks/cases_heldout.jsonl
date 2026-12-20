@@ -1,0 +1,289 @@
+{"id": "e-002", "kind": "request", "setup": [], "turns": ["whats on my calendar tomorrow"], "expect": [{"tool": "calendar.read", "slots": {"day": 1}}], "forms": ["stt"]}
+{"id": "e-003", "kind": "request", "setup": [], "turns": ["am I free Friday afternoon"], "expect": [{"tool": "calendar.read", "slots": {"day": 3, "part": "afternoon"}}], "forms": ["plain"]}
+{"id": "e-005", "kind": "request", "setup": [], "turns": ["could you check if I've got anything this evening"], "expect": [{"tool": "calendar.read", "slots": {"day": 0, "part": "evening"}}], "forms": ["polite"]}
+{"id": "e-009", "kind": "request", "setup": [], "turns": ["am I busy at 4 tomorrow"], "expect": [{"tool": "calendar.read", "slots": {"day": 1, "hour": "16:00"}}], "forms": ["plain"]}
+{"id": "e-014", "kind": "request", "setup": [], "turns": ["what's my day look like"], "expect": [{"tool": "calendar.read", "slots": {"day": 0}}], "forms": ["plain"]}
+{"id": "e-017", "kind": "request", "setup": [], "turns": ["r u able to see if im free fri at 2"], "expect": [{"tool": "calendar.read", "slots": {"day": 3, "hour": "14:00"}}], "forms": ["slang", "typo"]}
+{"id": "e-020", "kind": "request", "setup": [], "turns": ["pls tell me what i got going on tonight"], "expect": [{"tool": "calendar.read", "slots": {"day": 0, "part": "evening"}}], "forms": ["slang"]}
+{"id": "e-021", "kind": "request", "setup": [], "turns": ["anything on the calendar at ten tomorrow"], "expect": [{"tool": "calendar.read", "slots": {"day": 1, "hour": "10:00"}}], "forms": ["stt"]}
+{"id": "e-026", "kind": "request", "setup": [], "turns": ["am I free Thursday", "what about the afternoon"], "expect": [{"tool": "calendar.read", "slots": {"day": 2}}, {"tool": "calendar.read", "slots": {"day": 2, "part": "afternoon"}}], "forms": ["follow_up"]}
+{"id": "e-028", "kind": "request", "setup": [], "turns": ["whats on saturday", "and sunday"], "expect": [{"tool": "calendar.read", "slots": {"day": 4}}, {"tool": "calendar.read", "slots": {"day": 5}}], "forms": ["follow_up", "stt"]}
+{"id": "e-031", "kind": "request", "setup": [], "turns": ["hey do I have time for a nap at two"], "expect": [{"tool": "calendar.read", "slots": {"day": 0, "hour": "14:00"}}], "forms": ["indirect", "stt"]}
+{"id": "e-032", "kind": "request", "setup": [], "turns": ["what am I doing wednesday evening"], "expect": [{"tool": "calendar.read", "slots": {"day": 1, "part": "evening"}}], "forms": ["plain"]}
+{"id": "e-034", "kind": "request", "setup": [], "turns": ["add lunch with Priya tomorrow at noon"], "expect": [{"tool": "calendar.add", "slots": {"title": "lunch with Priya", "at": "2026-12-02 12:00"}}], "forms": ["plain"]}
+{"id": "e-035", "kind": "request", "setup": [], "turns": ["schedule haircut thursday at ten am"], "expect": [{"tool": "calendar.add", "slots": {"title": "haircut", "at": "2026-12-03 10:00"}}], "forms": ["stt"]}
+{"id": "e-040", "kind": "request", "setup": [], "turns": ["I need to take the dog to the vet Wednesday at two thirty can you put it in"], "expect": [{"tool": "calendar.add", "slots": {"title": "vet", "at": "2026-12-02 14:30"}}], "forms": ["indirect", "stt"]}
+{"id": "e-043", "kind": "request", "setup": [], "turns": ["add yoga today at 5:30pm"], "expect": [{"tool": "calendar.add", "slots": {"title": "yoga", "at": "2026-12-01 17:30"}}], "forms": ["plain"]}
+{"id": "e-044", "kind": "request", "setup": [], "turns": ["put doctor appt on fri at 11am"], "expect": [{"tool": "calendar.add", "slots": {"title": "doctor", "at": "2026-12-04 11:00"}}], "forms": ["slang"]}
+{"id": "e-045", "kind": "request", "setup": [], "turns": ["add movie night with Nina saturday at 8pm"], "expect": [{"tool": "calendar.add", "slots": {"title": "movie night with Nina", "at": "2026-12-05 20:00"}}], "forms": ["plain"]}
+{"id": "e-046", "kind": "request", "setup": [], "turns": ["book in car service thursday at 8am"], "expect": [{"tool": "calendar.add", "slots": {"title": "car service", "at": "2026-12-03 08:00"}}], "forms": ["slang"]}
+{"id": "e-047", "kind": "request", "setup": [], "turns": ["put book club on my calendar sunday at three pm"], "expect": [{"tool": "calendar.add", "slots": {"title": "book club", "at": "2026-12-06 15:00"}}], "forms": ["stt"]}
+{"id": "e-052", "kind": "request", "setup": [], "turns": ["add dinner with Rosa tomorrow", "nah forget it"], "expect": [], "forms": ["follow_up", "cancel"]}
+{"id": "e-057", "kind": "cant", "setup": [], "turns": ["take the meeting with Ken off my calendar"], "expect": [], "forms": ["plain"]}
+{"id": "e-063", "kind": "request", "setup": [], "turns": ["I need to pick up milk, can you put it on the list"], "expect": [{"tool": "list.add", "slots": {"items": ["milk"]}}], "forms": ["indirect"]}
+{"id": "e-064", "kind": "request", "setup": [], "turns": ["add bananas apples and oranges to my shopping list"], "expect": [{"tool": "list.add", "slots": {"list": "shopping", "items": ["bananas", "apples", "oranges"]}}], "forms": ["stt"]}
+{"id": "e-065", "kind": "request", "setup": [], "turns": ["pls add toilet paper to shoppin list"], "expect": [{"tool": "list.add", "slots": {"list": "shopping", "items": ["toilet paper"]}}], "forms": ["typo", "slang"]}
+{"id": "e-068", "kind": "request", "setup": [], "turns": ["add phone charger and socks to packing"], "expect": [{"tool": "list.add", "slots": {"list": "packing", "items": ["phone charger", "socks"]}}], "forms": ["slang"]}
+{"id": "e-071", "kind": "request", "setup": [], "turns": ["we're out of dish soap, add it to the shopping list"], "expect": [{"tool": "list.add", "slots": {"list": "shopping", "items": ["dish soap"]}}], "forms": ["indirect"]}
+{"id": "e-072", "kind": "request", "setup": [], "turns": ["add email Dana to my todo list"], "expect": [{"tool": "list.add", "slots": {"list": "todo", "items": ["email Dana"]}}], "forms": ["plain"]}
+{"id": "e-075", "kind": "request", "setup": [], "turns": ["add something to my shopping list", "rice"], "expect": [{"tool": "list.add", "slots": {"list": "shopping", "items": ["rice"]}}], "forms": ["follow_up"]}
+{"id": "e-079", "kind": "request", "setup": ["add milk and bread to the shopping list"], "turns": ["take milk off the shopping list"], "expect": [{"tool": "list.remove", "slots": {"list": "shopping", "items": ["milk"]}}], "forms": ["plain"]}
+{"id": "e-081", "kind": "request", "setup": ["add call the plumber and pay rent to my todo list"], "turns": ["cross off pay rent from my todo list"], "expect": [{"tool": "list.remove", "slots": {"list": "todo", "items": ["pay rent"]}}], "forms": ["plain"]}
+{"id": "e-083", "kind": "request", "setup": ["add chips and salsa to my shopping list"], "turns": ["pls remove chips from shoppin list"], "expect": [{"tool": "list.remove", "slots": {"list": "shopping", "items": ["chips"]}}], "forms": ["typo"]}
+{"id": "e-086", "kind": "request", "setup": ["add soap, sponges and bleach to the shopping list"], "turns": ["remove the sponges from my shopping list", "and the bleach"], "expect": [{"tool": "list.remove", "slots": {"list": "shopping", "items": ["sponges"]}}, {"tool": "list.remove", "slots": {"list": "shopping", "items": ["bleach"]}}], "forms": ["follow_up"]}
+{"id": "e-090", "kind": "request", "setup": ["add sunscreen and socks to the packing list"], "turns": ["could you tell me what's on my packing list"], "expect": [{"tool": "list.read", "slots": {"list": "packing"}}], "forms": ["polite"]}
+{"id": "e-092", "kind": "request", "setup": ["add pay rent to my todo list", "add milk to my shopping list"], "turns": ["read me my list", "the todo one"], "expect": [{"tool": "list.read", "slots": {"list": "todo"}}], "forms": ["follow_up"]}
+{"id": "e-093", "kind": "request", "setup": ["add rice to my shopping list", "add hat to the packing list"], "turns": ["what's on my shopping list", "and the packing list"], "expect": [{"tool": "list.read", "slots": {"list": "shopping"}}, {"tool": "list.read", "slots": {"list": "packing"}}], "forms": ["follow_up"]}
+{"id": "e-094", "kind": "request", "setup": ["add pasta to the grocery list", "add chips to my shopping list"], "turns": ["read my grocery list", "no wait the shopping list"], "expect": [{"tool": "list.read", "slots": {"list": "groceries"}}, {"tool": "list.read", "slots": {"list": "shopping"}}], "forms": ["follow_up", "change"]}
+{"id": "e-095", "kind": "request", "setup": ["add eggs and milk to my shopping list"], "turns": ["i got everything on the shopping list", "so you can clear it"], "expect": [{"tool": "list.clear", "slots": {"list": "shopping"}}], "forms": ["indirect", "follow_up"]}
+{"id": "e-096", "kind": "request", "setup": ["add call the plumber and pay rent to my todo list"], "turns": ["wipe the to do list"], "expect": [{"tool": "list.clear", "slots": {"list": "todo"}}], "forms": ["slang"]}
+{"id": "e-104", "kind": "request", "setup": [], "turns": ["wats the weather like tomorrow"], "expect": [{"tool": "weather", "slots": {"day": 1, "kind": "general"}}], "forms": ["typo"]}
+{"id": "e-105", "kind": "request", "setup": [], "turns": ["will it snow friday"], "expect": [{"tool": "weather", "slots": {"day": 3, "kind": "snow"}}], "forms": ["stt"]}
+{"id": "e-106", "kind": "request", "setup": [], "turns": ["I wonder if I need a jacket today"], "expect": [{"tool": "weather", "slots": {"day": 0, "kind": "temperature"}}], "forms": ["indirect"]}
+{"id": "e-108", "kind": "request", "setup": [], "turns": ["whats the temperature outside"], "expect": [{"tool": "weather", "slots": {"day": 0, "kind": "temperature"}}], "forms": ["stt"]}
+{"id": "e-111", "kind": "request", "setup": [], "turns": ["is it going to snow on sunday"], "expect": [{"tool": "weather", "slots": {"day": 5, "kind": "snow"}}], "forms": ["stt"]}
+{"id": "e-112", "kind": "request", "setup": [], "turns": ["how warm will it get tomorrow"], "expect": [{"tool": "weather", "slots": {"day": 1, "kind": "temperature"}}], "forms": ["plain"]}
+{"id": "e-118", "kind": "request", "setup": [], "turns": ["could you please tell me the weather for Saturday"], "expect": [{"tool": "weather", "slots": {"day": 4, "kind": "general"}}], "forms": ["polite"]}
+{"id": "e-120", "kind": "request", "setup": [], "turns": ["is it cold out"], "expect": [{"tool": "weather", "slots": {"day": 0, "kind": "temperature"}}], "forms": ["slang"]}
+{"id": "e-122", "kind": "request", "setup": [], "turns": ["will it rain today", "what about tomorrow"], "expect": [{"tool": "weather", "slots": {"day": 0, "kind": "rain"}}, {"tool": "weather", "slots": {"day": 1, "kind": "rain"}}], "forms": ["follow_up"]}
+{"id": "e-124", "kind": "request", "setup": [], "turns": ["whats the weather friday", "do I need an umbrella"], "expect": [{"tool": "weather", "slots": {"day": 3, "kind": "general"}}, {"tool": "weather", "slots": {"day": 3, "kind": "umbrella"}}], "forms": ["follow_up"]}
+{"id": "e-125", "kind": "request", "setup": [], "turns": ["weather for thursday", "will it snow"], "expect": [{"tool": "weather", "slots": {"day": 2, "kind": "general"}}, {"tool": "weather", "slots": {"day": 2, "kind": "snow"}}], "forms": ["follow_up"]}
+{"id": "e-129", "kind": "request", "setup": [], "turns": ["is there a gas station near here"], "expect": [{"tool": "places", "slots": {"kind": "near", "what": "gas station"}}], "forms": ["plain"]}
+{"id": "e-130", "kind": "request", "setup": [], "turns": ["wheres the closest grocery store"], "expect": [{"tool": "places", "slots": {"kind": "near", "what": "grocery store"}}], "forms": ["stt"]}
+{"id": "e-132", "kind": "request", "setup": [], "turns": ["any good pizza places nearby"], "expect": [{"tool": "places", "slots": {"kind": "near", "what": "pizza"}}], "forms": ["plain"]}
+{"id": "e-138", "kind": "request", "setup": [], "turns": ["how long will it take me to drive to work"], "expect": [{"tool": "places", "slots": {"kind": "route", "what": "work"}}], "forms": ["plain"]}
+{"id": "e-140", "kind": "request", "setup": [], "turns": ["wheres a good place to get tacos round here"], "expect": [{"tool": "places", "slots": {"kind": "near", "what": "tacos"}}], "forms": ["slang"]}
+{"id": "e-141", "kind": "request", "setup": [], "turns": ["how long to get to Priya's house"], "expect": [{"tool": "places", "slots": {"kind": "route", "what": "Priya's house"}}], "forms": ["plain"]}
+{"id": "e-143", "kind": "request", "setup": [], "turns": ["find me a coffee place", "actually make it a bakery"], "expect": [{"tool": "places", "slots": {"kind": "near", "what": "coffee"}}, {"tool": "places", "slots": {"kind": "near", "what": "bakery"}}], "forms": ["follow_up", "change"]}
+{"id": "e-145", "kind": "request", "setup": [], "turns": ["is there a gas station close by", "and a car wash"], "expect": [{"tool": "places", "slots": {"kind": "near", "what": "gas station"}}, {"tool": "places", "slots": {"kind": "near", "what": "car wash"}}], "forms": ["follow_up"]}
+{"id": "e-149", "kind": "request", "setup": [], "turns": ["pause the music"], "expect": [{"tool": "music", "slots": {"order": "pause"}}], "forms": ["plain"]}
+{"id": "e-153", "kind": "request", "setup": [], "turns": ["next song pls"], "expect": [{"tool": "music", "slots": {"order": "next"}}], "forms": ["slang"]}
+{"id": "e-155", "kind": "request", "setup": [], "turns": ["play the kestrel kids"], "expect": [{"tool": "music", "slots": {"order": "play", "artist": "the kestrel kids"}}], "forms": ["stt"]}
+{"id": "e-156", "kind": "request", "setup": [], "turns": ["stop the music for a sec"], "expect": [{"tool": "music", "slots": {"order": "pause"}}], "forms": ["slang"]}
+{"id": "e-157", "kind": "request", "setup": [], "turns": ["keep playing"], "expect": [{"tool": "music", "slots": {"order": "resume"}}], "forms": ["plain"]}
+{"id": "e-162", "kind": "request", "setup": [], "turns": ["pley some classical"], "expect": [{"tool": "music", "slots": {"order": "play", "mood": "classical"}}], "forms": ["typo"]}
+{"id": "e-163", "kind": "request", "setup": [], "turns": ["put on some Marlo Finch"], "expect": [{"tool": "music", "slots": {"order": "play", "artist": "marlo finch"}}], "forms": ["plain"]}
+{"id": "e-166", "kind": "request", "setup": [], "turns": ["ugh not this one next"], "expect": [{"tool": "music", "slots": {"order": "next"}}], "forms": ["slang"]}
+{"id": "e-167", "kind": "request", "setup": [], "turns": ["play something sad im in a mood"], "expect": [{"tool": "music", "slots": {"order": "play", "mood": "sad"}}], "forms": ["stt"]}
+{"id": "e-170", "kind": "request", "setup": [], "turns": ["play Rosa Lane", "actually something more mellow"], "expect": [{"tool": "music", "slots": {"order": "play", "artist": "rosa lane"}}, {"tool": "music", "slots": {"order": "play", "mood": "mellow"}}], "forms": ["follow_up", "change"]}
+{"id": "e-173", "kind": "request", "setup": [], "turns": ["who wrote pride and prejudice"], "expect": [{"tool": "facts", "slots": {"topic": "pride and prejudice"}}], "forms": ["plain"]}
+{"id": "e-178", "kind": "request", "setup": [], "turns": ["who painted the mona lisa"], "expect": [{"tool": "facts", "slots": {"topic": "mona lisa"}}], "forms": ["plain"]}
+{"id": "e-181", "kind": "request", "setup": [], "turns": ["I wonder how old the pyramids are"], "expect": [{"tool": "facts", "slots": {"topic": "pyramids"}}], "forms": ["indirect"]}
+{"id": "e-184", "kind": "request", "setup": [], "turns": ["wat is the biggest planet"], "expect": [{"tool": "facts", "slots": {"topic": "biggest planet"}}], "forms": ["typo"]}
+{"id": "e-185", "kind": "request", "setup": [], "turns": ["how many people live in canada"], "expect": [{"tool": "facts", "slots": {"topic": "canada"}}], "forms": ["stt"]}
+{"id": "e-186", "kind": "request", "setup": [], "turns": ["whos the author of moby dick"], "expect": [{"tool": "facts", "slots": {"topic": "moby dick"}}], "forms": ["typo"]}
+{"id": "e-188", "kind": "request", "setup": [], "turns": ["how tall is mount everest", "and k2"], "expect": [{"tool": "facts", "slots": {"topic": "mount everest"}}, {"tool": "facts", "slots": {"topic": "k2"}}], "forms": ["follow_up"]}
+{"id": "e-191", "kind": "request", "setup": [], "turns": ["how big is jupiter", "and saturn"], "expect": [{"tool": "facts", "slots": {"topic": "jupiter"}}, {"tool": "facts", "slots": {"topic": "saturn"}}], "forms": ["follow_up"]}
+{"id": "e-192", "kind": "request", "setup": [], "turns": ["text Sam I'm running late"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "Sam", "body": "I'm running late"}}], "forms": ["plain"]}
+{"id": "e-193", "kind": "request", "setup": [], "turns": ["call Dana"], "expect": [{"tool": "compose", "slots": {"kind": "call", "to": "Dana"}}], "forms": ["plain"]}
+{"id": "e-195", "kind": "request", "setup": [], "turns": ["send a message to Priya saying happy birthday"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "Priya", "body": "happy birthday"}}], "forms": ["plain"]}
+{"id": "e-196", "kind": "request", "setup": [], "turns": ["call mom"], "expect": [{"tool": "compose", "slots": {"kind": "call", "to": "mom"}}], "forms": ["plain"]}
+{"id": "e-198", "kind": "request", "setup": [], "turns": ["call five five five one two three four"], "expect": [{"tool": "compose", "slots": {"kind": "call", "to": "5551234"}}], "forms": ["stt"]}
+{"id": "e-199", "kind": "request", "setup": [], "turns": ["call 555-0142"], "expect": [{"tool": "compose", "slots": {"kind": "call", "to": "555-0142"}}], "forms": ["plain"]}
+{"id": "e-201", "kind": "request", "setup": [], "turns": ["msg Omar r u coming tonight"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "Omar", "body": "r u coming tonight"}}], "forms": ["slang"]}
+{"id": "e-203", "kind": "request", "setup": [], "turns": ["text maya that dinners ready"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "Maya", "body": "dinners ready"}}], "forms": ["stt"]}
+{"id": "e-212", "kind": "request", "setup": [], "turns": ["text leo can you grab milk on the way home"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "Leo", "body": "can you grab milk on the way home"}}], "forms": ["stt"]}
+{"id": "e-217", "kind": "request", "setup": [], "turns": ["send a message", "to Jo", "saying see you soon"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "Jo", "body": "see you soon"}}], "forms": ["follow_up"]}
+{"id": "e-218", "kind": "request", "setup": [], "turns": ["I need to call someone", "Ken"], "expect": [{"tool": "compose", "slots": {"kind": "call", "to": "Ken"}}], "forms": ["follow_up", "indirect"]}
+{"id": "e-222", "kind": "request", "setup": [], "turns": ["text mom love you"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "mom", "body": "love you"}}], "forms": ["plain"]}
+{"id": "e-talk-003", "kind": "talk", "setup": [], "turns": ["I always forget eggs when I go shopping"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-005", "kind": "talk", "setup": [], "turns": ["I texted Sam and she never answered"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-007", "kind": "talk", "setup": [], "turns": ["my list of things to do is endless"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-010", "kind": "talk", "setup": [], "turns": ["i used to play piano when i was a kid"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-011", "kind": "talk", "setup": [], "turns": ["my mom calls me every single day lol"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-014", "kind": "talk", "setup": [], "turns": ["honestly rain just makes me so sleepy"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-015", "kind": "talk", "setup": [], "turns": ["priyas birthday party was so fun"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-018", "kind": "talk", "setup": [], "turns": ["dana and i had lunch yesterday it was really nice"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-019", "kind": "talk", "setup": [], "turns": ["the snow last winter was crazy"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-023", "kind": "talk", "setup": [], "turns": ["leo facetimed me at 2am last night can u believe it"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-025", "kind": "talk", "setup": [], "turns": ["i never know what to text back sometimes"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-031", "kind": "talk", "setup": [], "turns": ["lol my shopping cart had the wobbliest wheel today"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-032", "kind": "talk", "setup": [], "turns": ["omar sent me the funniest meme"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-034", "kind": "talk", "setup": [], "turns": ["that music you put on yesterday was really good"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-036", "kind": "talk", "setup": [], "turns": ["i dont even remember what i did last weekend"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-037", "kind": "talk", "setup": [], "turns": ["my roommate always plays her music way too loud"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-039", "kind": "talk", "setup": [], "turns": ["the weather app on my old phone was always wrong"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-042", "kind": "talk", "setup": [], "turns": ["i think im finally getting the hang of cooking"], "expect": [], "forms": ["talk"]}
+{"id": "e-talk-043", "kind": "talk", "setup": [], "turns": ["im kinda nervous about the doctor thing this week"], "expect": [], "forms": ["talk"]}
+{"id": "t-006", "kind": "request", "setup": [], "turns": ["remind me Friday at 10am to pay rent"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-04 10:00", "what": "pay rent"}}], "forms": ["plain"]}
+{"id": "t-011", "kind": "request", "setup": [], "turns": ["remind me on Saturday at 11am to buy flowers"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-05 11:00", "what": "buy flowers"}}], "forms": ["plain"]}
+{"id": "t-013", "kind": "request", "setup": [], "turns": ["remind me tomorrow at 2:30pm to book the vet"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-02 14:30", "what": "book the vet"}}], "forms": ["plain"]}
+{"id": "t-017", "kind": "request", "setup": [], "turns": ["remind me at quarter to five to leave for the gym"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 16:45", "what": "leave for the gym"}}], "forms": ["stt"]}
+{"id": "t-018", "kind": "request", "setup": [], "turns": ["remind me at half past six pm to start dinner"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 18:30", "what": "start dinner"}}], "forms": ["stt"]}
+{"id": "t-020", "kind": "request", "setup": [], "turns": ["remind me in ten minutes to take the pizza out"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 13:15", "what": "take the pizza out"}}], "forms": ["stt"]}
+{"id": "t-025", "kind": "request", "setup": [], "turns": ["remind me at three oclock to join the call"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 15:00", "what": "join the call"}}], "forms": ["stt"]}
+{"id": "t-027", "kind": "request", "setup": [], "turns": ["remind me at quarter past two to move the laundry"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 14:15", "what": "move the laundry"}}], "forms": ["stt"]}
+{"id": "t-030", "kind": "request", "setup": [], "turns": ["remind me thursday at eleven am to call Priya"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-03 11:00", "what": "call Priya"}}], "forms": ["stt"]}
+{"id": "t-033", "kind": "request", "setup": [], "turns": ["pls remind me at 5:30pm to call Omar"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 17:30", "what": "call Omar"}}], "forms": ["slang"]}
+{"id": "t-034", "kind": "request", "setup": [], "turns": ["gotta pay the electric bill, remind me tmrw at 10am"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-02 10:00", "what": "pay the electric bill"}}], "forms": ["slang"]}
+{"id": "t-036", "kind": "request", "setup": [], "turns": ["yo remind me at 3:45 to grab the package"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 15:45", "what": "grab the package"}}], "forms": ["slang"]}
+{"id": "t-039", "kind": "request", "setup": [], "turns": ["remind me fri at 11am 2 submit the form"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-04 11:00", "what": "submit the form"}}], "forms": ["slang"]}
+{"id": "t-041", "kind": "request", "setup": [], "turns": ["gotta call Rosa at 4:30 remind me"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 16:30", "what": "call Rosa"}}], "forms": ["slang"]}
+{"id": "t-043", "kind": "request", "setup": [], "turns": ["could you maybe remind me at 3:30 to stretch my legs"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 15:30", "what": "stretch my legs"}}], "forms": ["polite"]}
+{"id": "t-044", "kind": "request", "setup": [], "turns": ["I need to remember to call the pharmacy at 4"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 16:00", "what": "call the pharmacy"}}], "forms": ["indirect"]}
+{"id": "t-046", "kind": "request", "setup": [], "turns": ["can you make sure I email Ken tomorrow at 9am"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-02 09:00", "what": "email Ken"}}], "forms": ["indirect"]}
+{"id": "t-048", "kind": "request", "setup": [], "turns": ["please remind me Friday at 3pm to submit my timesheet"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-04 15:00", "what": "submit my timesheet"}}], "forms": ["polite"]}
+{"id": "t-050", "kind": "request", "setup": [], "turns": ["if you could remind me on Thursday at 9:30am to call the landlord that'd be great"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-03 09:30", "what": "call the landlord"}}], "forms": ["polite"]}
+{"id": "t-053", "kind": "request", "setup": [], "turns": ["I should really call Alex back at 2:15, remind me"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 14:15", "what": "call Alex back"}}], "forms": ["indirect"]}
+{"id": "t-055", "kind": "request", "setup": [], "turns": ["I keep forgetting to take my vitamins, remind me tomorrow at 8am"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-02 08:00", "what": "take my vitamins"}}], "forms": ["indirect"]}
+{"id": "t-057", "kind": "request", "setup": [], "turns": ["don't let me forget the parcel pickup at 3pm"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 15:00", "what": "parcel pickup"}}], "forms": ["indirect"]}
+{"id": "t-060", "kind": "request", "setup": [], "turns": ["can you remind me to pay the phone bill", "tomorrow at 10am"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-02 10:00", "what": "pay the phone bill"}}], "forms": ["follow_up", "polite"]}
+{"id": "t-064", "kind": "request", "setup": [], "turns": ["remind me to buy stamps", "friday at noon"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-04 12:00", "what": "buy stamps"}}], "forms": ["follow_up"]}
+{"id": "t-066", "kind": "request", "setup": [], "turns": ["set a reminder to text Leo", "in like an hour"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-01 14:05", "what": "text Leo"}}], "forms": ["follow_up", "slang"]}
+{"id": "t-067", "kind": "request", "setup": [], "turns": ["remind me at 7 to call Sam"], "expect": [{"tool": "reminder", "slots": {"ask": "ampm", "what": "call Sam"}}], "forms": ["plain"]}
+{"id": "t-068", "kind": "request", "setup": [], "turns": ["remind me tomorrow at 6 to go running"], "expect": [{"tool": "reminder", "slots": {"ask": "ampm", "what": "go running"}}], "forms": ["plain"]}
+{"id": "t-069", "kind": "request", "setup": [], "turns": ["remind me at 7 to put the bins out"], "expect": [{"tool": "reminder", "slots": {"ask": "ampm", "what": "put the bins out"}}], "forms": ["plain"]}
+{"id": "t-075", "kind": "request", "setup": [], "turns": ["read me my reminders"], "expect": [{"tool": "reminder.list", "slots": {}}], "forms": ["plain"]}
+{"id": "t-076", "kind": "request", "setup": ["remind me at 4 to call the bank"], "turns": ["did I set any reminders for today"], "expect": [{"tool": "reminder.list", "slots": {}}], "forms": ["indirect"]}
+{"id": "t-077", "kind": "request", "setup": ["remind me at 3 to call the dentist"], "turns": ["cancel that reminder"], "expect": [{"tool": "reminder.cancel", "slots": {"which": [0]}}], "forms": ["cancel"]}
+{"id": "t-078", "kind": "request", "setup": ["remind me at 4 to buy milk", "remind me tonight at 9 to take my pills"], "turns": ["cancel the milk reminder"], "expect": [{"tool": "reminder.cancel", "slots": {"which": [0]}}], "forms": ["cancel"]}
+{"id": "t-079", "kind": "request", "setup": ["remind me at 4 to buy milk", "remind me tonight at 9 to take my pills"], "turns": ["delete the 9 o'clock reminder"], "expect": [{"tool": "reminder.cancel", "slots": {"which": [1]}}], "forms": ["cancel"]}
+{"id": "t-085", "kind": "request", "setup": ["remind me at 3 to call the dentist"], "turns": ["actually make that 4"], "expect": [{"tool": "reminder.change", "slots": {"which": [0], "at": "2026-12-01 16:00"}}], "forms": ["change"]}
+{"id": "t-087", "kind": "request", "setup": ["remind me at 4 to buy milk"], "turns": ["push that reminder back half an hour"], "expect": [{"tool": "reminder.change", "slots": {"which": [0], "at": "2026-12-01 16:30"}}], "forms": ["change"]}
+{"id": "t-091", "kind": "request", "setup": [], "turns": ["set a timer for 10 minutes"], "expect": [{"tool": "timer", "slots": {"secs": 600}}], "forms": ["plain"]}
+{"id": "t-094", "kind": "request", "setup": [], "turns": ["90 second timer"], "expect": [{"tool": "timer", "slots": {"secs": 90}}], "forms": ["plain"]}
+{"id": "t-098", "kind": "request", "setup": [], "turns": ["set a timer for 25 minutes"], "expect": [{"tool": "timer", "slots": {"secs": 1500}}], "forms": ["plain"]}
+{"id": "t-099", "kind": "request", "setup": [], "turns": ["timer for 3 minutes for the eggs"], "expect": [{"tool": "timer", "slots": {"secs": 180, "name": "eggs"}}], "forms": ["plain"]}
+{"id": "t-100", "kind": "request", "setup": [], "turns": ["set a timer for two and a half minutes"], "expect": [{"tool": "timer", "slots": {"secs": 150}}], "forms": ["stt"]}
+{"id": "t-102", "kind": "request", "setup": [], "turns": ["set a timer for 1 hour"], "expect": [{"tool": "timer", "slots": {"secs": 3600}}], "forms": ["plain"]}
+{"id": "t-106", "kind": "request", "setup": [], "turns": ["set a timer for one minute thirty seconds"], "expect": [{"tool": "timer", "slots": {"secs": 90}}], "forms": ["stt"]}
+{"id": "t-111", "kind": "request", "setup": [], "turns": ["set a timer for two hours"], "expect": [{"tool": "timer", "slots": {"secs": 7200}}], "forms": ["stt"]}
+{"id": "t-114", "kind": "request", "setup": [], "turns": ["set a timer for an hour and fifteen minutes"], "expect": [{"tool": "timer", "slots": {"secs": 4500}}], "forms": ["stt"]}
+{"id": "t-115", "kind": "request", "setup": [], "turns": ["rice timer 18 min"], "expect": [{"tool": "timer", "slots": {"secs": 1080, "name": "rice"}}], "forms": ["slang"]}
+{"id": "t-117", "kind": "request", "setup": [], "turns": ["set a timer for 35 minutes"], "expect": [{"tool": "timer", "slots": {"secs": 2100}}], "forms": ["plain"]}
+{"id": "t-120", "kind": "request", "setup": [], "turns": ["set a nap timer for 20 minutes"], "expect": [{"tool": "timer", "slots": {"secs": 1200, "name": "nap"}}], "forms": ["plain"]}
+{"id": "t-122", "kind": "request", "setup": [], "turns": ["timer for 1 min"], "expect": [{"tool": "timer", "slots": {"secs": 60}}], "forms": ["slang"]}
+{"id": "t-125", "kind": "request", "setup": [], "turns": ["set a timer fr 9 minutes pls"], "expect": [{"tool": "timer", "slots": {"secs": 540}}], "forms": ["typo", "slang"]}
+{"id": "t-129", "kind": "request", "setup": [], "turns": ["check my timers"], "expect": [{"tool": "timer.list", "slots": {}}], "forms": ["plain"]}
+{"id": "t-130", "kind": "request", "setup": [], "turns": ["are there any timers going"], "expect": [{"tool": "timer.list", "slots": {}}], "forms": ["stt"]}
+{"id": "t-133", "kind": "request", "setup": ["pasta timer for 10 minutes", "set a timer for 3 minutes for the eggs"], "turns": ["stop the egg timer"], "expect": [{"tool": "timer.cancel", "slots": {"which": [1]}}], "forms": ["cancel"]}
+{"id": "t-135", "kind": "request", "setup": ["set a timer for 5 minutes", "set a timer for 20 minutes"], "turns": ["cancel all my timers"], "expect": [{"tool": "timer.cancel", "slots": {"which": [0, 1]}}], "forms": ["cancel"]}
+{"id": "t-137", "kind": "request", "setup": ["set a timer for 5 minutes", "set a timer for 20 minutes"], "turns": ["get rid of the twenty minute one"], "expect": [{"tool": "timer.cancel", "slots": {"which": [1]}}], "forms": ["cancel", "stt"]}
+{"id": "t-139", "kind": "request", "setup": ["set a timer for 10 minutes"], "turns": ["make it 15 minutes"], "expect": [{"tool": "timer.change", "slots": {"which": [0], "secs": 900}}], "forms": ["change"]}
+{"id": "t-141", "kind": "request", "setup": ["set a timer for 5 minutes", "set a timer for 20 minutes"], "turns": ["change the 20 minute timer to half an hour"], "expect": [{"tool": "timer.change", "slots": {"which": [1], "secs": 1800}}], "forms": ["change"]}
+{"id": "t-143", "kind": "request", "setup": [], "turns": ["set an alarm for 7"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 07:00"}}], "forms": ["plain"]}
+{"id": "t-144", "kind": "request", "setup": [], "turns": ["wake me up at six thirty"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 06:30"}}], "forms": ["stt"]}
+{"id": "t-145", "kind": "request", "setup": [], "turns": ["alarm for quarter to seven"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 06:45"}}], "forms": ["stt"]}
+{"id": "t-147", "kind": "request", "setup": [], "turns": ["set an alarm for 5:45"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 05:45"}}], "forms": ["plain"]}
+{"id": "t-149", "kind": "request", "setup": [], "turns": ["I need to be up at 5:45"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 05:45"}}], "forms": ["indirect"]}
+{"id": "t-152", "kind": "request", "setup": [], "turns": ["alarm for 6:30"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 06:30"}}], "forms": ["plain"]}
+{"id": "t-156", "kind": "request", "setup": [], "turns": ["set an alarm for 20 minutes from now"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-01 13:25"}}], "forms": ["plain"]}
+{"id": "t-159", "kind": "request", "setup": [], "turns": ["alarm 7am pls"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 07:00"}}], "forms": ["slang"]}
+{"id": "t-163", "kind": "request", "setup": [], "turns": ["make sure I'm up by 7:30 tomorrow"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 07:30"}}], "forms": ["indirect"]}
+{"id": "t-165", "kind": "request", "setup": [], "turns": ["wake me up at 4:30 for my flight"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 04:30", "name": "flight"}}], "forms": ["plain"]}
+{"id": "t-166", "kind": "request", "setup": [], "turns": ["alarm for five am"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 05:00"}}], "forms": ["stt"]}
+{"id": "t-171", "kind": "request", "setup": [], "turns": ["wake me up at ten to seven"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 06:50"}}], "forms": ["stt"]}
+{"id": "t-173", "kind": "request", "setup": [], "turns": ["set alarm 6:20 tmrw"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 06:20"}}], "forms": ["slang"]}
+{"id": "t-176", "kind": "request", "setup": [], "turns": ["set an alarm for Thursday at 5:30am"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-03 05:30"}}], "forms": ["plain"]}
+{"id": "t-177", "kind": "request", "setup": [], "turns": ["set an alarm for 2:30pm for my nap"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-01 14:30", "name": "nap"}}], "forms": ["plain"]}
+{"id": "t-182", "kind": "request", "setup": [], "turns": ["can you set an alarm for me", "seven forty"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 07:40"}}], "forms": ["follow_up", "polite", "stt"]}
+{"id": "t-183", "kind": "request", "setup": [], "turns": ["what alarms do I have"], "expect": [{"tool": "alarm.list", "slots": {}}], "forms": ["plain"]}
+{"id": "t-185", "kind": "request", "setup": [], "turns": ["show me my alarms"], "expect": [{"tool": "alarm.list", "slots": {}}], "forms": ["plain"]}
+{"id": "t-191", "kind": "request", "setup": ["set an alarm for 7"], "turns": ["never mind the alarm"], "expect": [{"tool": "alarm.cancel", "slots": {"which": [0]}}], "forms": ["cancel"]}
+{"id": "t-192", "kind": "request", "setup": ["set an alarm for 7:15 called gym", "set an alarm for 6:15 called work"], "turns": ["delete the gym alarm"], "expect": [{"tool": "alarm.cancel", "slots": {"which": [0]}}], "forms": ["cancel"]}
+{"id": "t-195", "kind": "request", "setup": ["set an alarm for 6am", "set an alarm for 7am"], "turns": ["cancle my 7 alarm"], "expect": [{"tool": "alarm.cancel", "slots": {"which": [1]}}], "forms": ["cancel", "typo"]}
+{"id": "t-197", "kind": "request", "setup": ["set an alarm for 5:45am", "set an alarm for 8am"], "turns": ["kill the early one"], "expect": [{"tool": "alarm.cancel", "slots": {"which": [0]}}], "forms": ["cancel", "slang"]}
+{"id": "t-201", "kind": "request", "setup": ["set an alarm for 7am"], "turns": ["actually make it quarter to seven"], "expect": [{"tool": "alarm.change", "slots": {"which": [0], "at": "2026-12-02 06:45"}}], "forms": ["change", "stt"]}
+{"id": "t-203", "kind": "request", "setup": ["set an alarm for 5:30am"], "turns": ["can you push my alarm back 20 minutes"], "expect": [{"tool": "alarm.change", "slots": {"which": [0], "at": "2026-12-02 05:50"}}], "forms": ["change", "polite"]}
+{"id": "t-talk-002", "kind": "talk", "setup": [], "turns": ["I set like five timers while cooking and still burned it"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-003", "kind": "talk", "setup": [], "turns": ["remind me why I agreed to this lol"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-008", "kind": "talk", "setup": [], "turns": ["i snoozed my alarm like six times today"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-009", "kind": "talk", "setup": [], "turns": ["that song reminds me of summer"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-010", "kind": "talk", "setup": [], "turns": ["you remind me of a friend I had in school"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-015", "kind": "talk", "setup": [], "turns": ["just a reminder that mondays are the worst"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-019", "kind": "talk", "setup": [], "turns": ["the pasta timer went off and I just stared at it"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-023", "kind": "talk", "setup": [], "turns": ["wake me up inside lol"], "expect": [], "forms": ["talk", "slang"]}
+{"id": "t-talk-024", "kind": "talk", "setup": [], "turns": ["i hate that feeling when you wake up two minutes before your alarm"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-025", "kind": "talk", "setup": [], "turns": ["the timer on the microwave says 12 00 and I've never fixed it"], "expect": [], "forms": ["talk", "stt"]}
+{"id": "t-talk-026", "kind": "talk", "setup": [], "turns": ["that smell reminds me of my grandma's kitchen"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-029", "kind": "talk", "setup": [], "turns": ["Jo set a reminder to call me and then forgot anyway"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-030", "kind": "talk", "setup": [], "turns": ["gotta be honest the 6am alarm is killing me this week"], "expect": [], "forms": ["talk", "slang"]}
+{"id": "t-talk-031", "kind": "talk", "setup": [], "turns": ["remind me never to eat gas station sushi again haha"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-033", "kind": "talk", "setup": [], "turns": ["the eggs came out perfect this time I didnt even use a timer"], "expect": [], "forms": ["talk", "stt"]}
+{"id": "t-talk-040", "kind": "talk", "setup": [], "turns": ["i was up at like half past five for no reason today"], "expect": [], "forms": ["talk", "stt"]}
+{"id": "t-talk-041", "kind": "talk", "setup": [], "turns": ["my mom used to be my alarm clock growing up"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-043", "kind": "talk", "setup": [], "turns": ["ten minutes felt like an hour in that queue"], "expect": [], "forms": ["talk", "stt"]}
+{"id": "t-talk-045", "kind": "talk", "setup": [], "turns": ["Priya's alarm goes off at 4:30 every day I don't know how she does it"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-046", "kind": "talk", "setup": [], "turns": ["i set a timer for my workout and then just sat on the floor"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-047", "kind": "talk", "setup": [], "turns": ["dont remind me about the dentist i'm trying not to think about it"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-051", "kind": "talk", "setup": [], "turns": ["that reminds me I never told you how the trip went"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-052", "kind": "talk", "setup": [], "turns": ["my alarm clock is older than me and still works better than my phone"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-053", "kind": "talk", "setup": [], "turns": ["wake me up before you go go haha that song is stuck in my head"], "expect": [], "forms": ["talk", "stt"]}
+{"id": "t-talk-054", "kind": "talk", "setup": [], "turns": ["remindrs never work for me i just swipe them away"], "expect": [], "forms": ["talk", "typo"]}
+{"id": "t-talk-055", "kind": "talk", "setup": [], "turns": ["the timer ran out during my exam and I wasn't even close to done"], "expect": [], "forms": ["talk"]}
+{"id": "t-talk-059", "kind": "talk", "setup": [], "turns": ["my body clock wakes me at seven even on sundays"], "expect": [], "forms": ["talk", "stt"]}
+{"id": "t-talk-060", "kind": "talk", "setup": [], "turns": ["is it weird that the sound of a kitchen timer stresses me out"], "expect": [], "forms": ["talk"]}
+{"id": "x-003", "kind": "request", "setup": [], "turns": ["text Jo that I'm running late and remind me in 20 minutes to leave"], "expect": [{"tool": "compose", "slots": {"kind": "message", "to": "Jo", "body": "I'm running late"}}, {"tool": "reminder", "slots": {"at": "2026-12-01 13:25", "what": "leave"}}], "forms": ["two_part", "plain"]}
+{"id": "x-006", "kind": "request", "setup": [], "turns": ["could you please set an alarm for 5:45am and remind me at 8am tomorrow to take my vitamins"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 05:45"}}, {"tool": "reminder", "slots": {"at": "2026-12-02 08:00", "what": "take my vitamins"}}], "forms": ["two_part", "polite"]}
+{"id": "x-009", "kind": "request", "setup": [], "turns": ["do I need an umbrella today? and add batteries to the list"], "expect": [{"tool": "weather", "slots": {"day": 0, "kind": "umbrella"}}, {"tool": "list.add", "slots": {"list": "shopping", "items": ["batteries"]}}], "forms": ["two_part", "plain"]}
+{"id": "x-017", "kind": "request", "setup": [], "turns": ["who wrote Pride and Prejudice? and add it to my reading list"], "expect": [{"tool": "facts", "slots": {"topic": "who wrote Pride and Prejudice"}}, {"tool": "list.add", "slots": {"list": "reading", "items": ["Pride and Prejudice"]}}], "forms": ["two_part", "plain"]}
+{"id": "x-018", "kind": "request", "setup": [], "turns": ["remind me tomorrow at 8am to water the plants, and also how warm is it gonna get tomorrow"], "expect": [{"tool": "reminder", "slots": {"at": "2026-12-02 08:00", "what": "water the plants"}}, {"tool": "weather", "slots": {"day": 1, "kind": "temperature"}}], "forms": ["two_part", "plain"]}
+{"id": "x-019", "kind": "request", "setup": [], "turns": ["play something chill and remind me at 2:30 to call Leo"], "expect": [{"tool": "music", "slots": {"order": "play", "mood": "chill"}}, {"tool": "reminder", "slots": {"at": "2026-12-01 14:30", "what": "call Leo"}}], "forms": ["two_part", "plain"]}
+{"id": "x-021", "kind": "request", "setup": [], "turns": ["set alrm for 6am and put on rain sounds"], "expect": [{"tool": "alarm", "slots": {"at": "2026-12-02 06:00"}}, {"tool": "music", "slots": {"order": "play", "mood": "rain sounds"}}], "forms": ["two_part", "typo"]}
+{"id": "x-023", "kind": "request", "setup": [], "turns": ["I'm out of dish soap and paper towels, oh and I need to remember to email Nina back at 3"], "expect": [{"tool": "list.add", "slots": {"list": "shopping", "items": ["dish soap", "paper towels"]}}, {"tool": "reminder", "slots": {"at": "2026-12-01 15:00", "what": "email Nina back"}}], "forms": ["two_part", "indirect"]}
+{"id": "x-026", "kind": "cant", "setup": [], "turns": ["can u turn the living room lights off"], "expect": [], "forms": ["slang"]}
+{"id": "x-034", "kind": "cant", "setup": [], "turns": ["transfer two hundred dollars from checking to savings"], "expect": [], "forms": ["stt"]}
+{"id": "x-035", "kind": "cant", "setup": [], "turns": ["whats my bank balnce"], "expect": [], "forms": ["typo"]}
+{"id": "x-042", "kind": "cant", "setup": [], "turns": ["turn off wifi"], "expect": [], "forms": ["stt"]}
+{"id": "x-044", "kind": "cant", "setup": [], "turns": ["move my dentist appointment to thursday"], "expect": [], "forms": ["plain"]}
+{"id": "x-045", "kind": "cant", "setup": [], "turns": ["order a pad thai on doordash"], "expect": [], "forms": ["plain"]}
+{"id": "x-046", "kind": "cant", "setup": [], "turns": ["I'm starving, can you get some tacos delivered here"], "expect": [], "forms": ["indirect"]}
+{"id": "x-048", "kind": "cant", "setup": [], "turns": ["dim the bedroom lights to like 30 percent"], "expect": [], "forms": ["slang"]}
+{"id": "x-049", "kind": "cant", "setup": [], "turns": ["set the thermostat to sixty eight"], "expect": [], "forms": ["stt"]}
+{"id": "x-052", "kind": "cant", "setup": [], "turns": ["would you mind paying the electric bill for me?"], "expect": [], "forms": ["polite"]}
+{"id": "x-053", "kind": "cant", "setup": [], "turns": ["reserve a table at the italian place saturday at 7pm"], "expect": [], "forms": ["plain"]}
+{"id": "x-057", "kind": "cant", "setup": [], "turns": ["post on facebook that i got the job"], "expect": [], "forms": ["stt"]}
+{"id": "x-058", "kind": "cant", "setup": [], "turns": ["sign me up for the library's newsletter"], "expect": [], "forms": ["plain"]}
+{"id": "x-060", "kind": "cant", "setup": [], "turns": ["take the dentist thing off my calendar"], "expect": [], "forms": ["plain"]}
+{"id": "x-061", "kind": "cant", "setup": [], "turns": ["get ubereats from the burgr spot"], "expect": [], "forms": ["typo"]}
+{"id": "x-063", "kind": "cant", "setup": [], "turns": ["pls switch on the porch light"], "expect": [], "forms": ["slang"]}
+{"id": "x-065", "kind": "cant", "setup": [], "turns": ["request half the dinner bill from Sam on venmo"], "expect": [], "forms": ["plain"]}
+{"id": "x-066", "kind": "cant", "setup": [], "turns": ["im locked out can u unlock the back door"], "expect": [], "forms": ["typo"]}
+{"id": "x-070", "kind": "mac", "setup": [], "turns": ["read my unread texts"], "expect": [{"tool": "mac", "slots": {"need": "mail"}}], "forms": ["plain"]}
+{"id": "x-073", "kind": "mac", "setup": [], "turns": ["do i have any emails about the package delivery"], "expect": [{"tool": "mac", "slots": {"need": "mail"}}], "forms": ["stt"]}
+{"id": "x-074", "kind": "mac", "setup": [], "turns": ["could you please read me the latest email from work"], "expect": [{"tool": "mac", "slots": {"need": "mail"}}], "forms": ["polite"]}
+{"id": "x-079", "kind": "mac", "setup": [], "turns": ["open the notes app on my computer"], "expect": [{"tool": "mac", "slots": {"need": "tools"}}], "forms": ["plain"]}
+{"id": "x-080", "kind": "mac", "setup": [], "turns": ["search the web for cheap flights to Lisbon"], "expect": [{"tool": "mac", "slots": {"need": "tools"}}], "forms": ["plain"]}
+{"id": "x-082", "kind": "mac", "setup": [], "turns": ["take a screenshot of my screen"], "expect": [{"tool": "mac", "slots": {"need": "tools"}}], "forms": ["plain"]}
+{"id": "x-085", "kind": "mac", "setup": [], "turns": ["open safari on my mac"], "expect": [{"tool": "mac", "slots": {"need": "tools"}}], "forms": ["plain"]}
+{"id": "x-086", "kind": "mac", "setup": [], "turns": ["how much space is left on my laptop"], "expect": [{"tool": "mac", "slots": {"need": "tools"}}], "forms": ["plain"]}
+{"id": "x-088", "kind": "mac", "setup": [], "turns": ["close all the windos on my mac"], "expect": [{"tool": "mac", "slots": {"need": "tools"}}], "forms": ["typo"]}
+{"id": "x-090", "kind": "mac", "setup": [], "turns": ["why is my computer so slow rn, check whats hogging it"], "expect": [{"tool": "mac", "slots": {"need": "tools"}}], "forms": ["slang"]}
+{"id": "x-091", "kind": "mac", "setup": [], "turns": ["what am I looking at"], "expect": [{"tool": "mac", "slots": {"need": "look"}}], "forms": ["plain"]}
+{"id": "x-093", "kind": "mac", "setup": [], "turns": ["look at this"], "expect": [{"tool": "mac", "slots": {"need": "look"}}], "forms": ["plain"]}
+{"id": "x-097", "kind": "mac", "setup": [], "turns": ["could you tell me what this says, please?"], "expect": [{"tool": "mac", "slots": {"need": "look"}}], "forms": ["polite"]}
+{"id": "x-099", "kind": "after_merge", "setup": [], "turns": ["run my morning routine shortcut"], "expect": [{"tool": "shortcuts", "slots": {"name": "morning routine"}}], "forms": ["plain"]}
+{"id": "x-102", "kind": "after_merge", "setup": [], "turns": ["run the shortcut called log water"], "expect": [{"tool": "shortcuts", "slots": {"name": "log water"}}], "forms": ["stt"]}
+{"id": "x-103", "kind": "after_merge", "setup": [], "turns": ["trigger my workout mode shortcutt"], "expect": [{"tool": "shortcuts", "slots": {"name": "workout mode"}}], "forms": ["typo"]}
+{"id": "x-108", "kind": "after_merge", "setup": [], "turns": ["do the good night shortcut"], "expect": [{"tool": "shortcuts", "slots": {"name": "good night"}}], "forms": ["plain"]}
+{"id": "x-110", "kind": "after_merge", "setup": [], "turns": ["can u run the gym playlist shortcut"], "expect": [{"tool": "shortcuts", "slots": {"name": "gym playlist"}}], "forms": ["slang"]}
+{"id": "x-111", "kind": "after_merge", "setup": [], "turns": ["how did I sleep last night"], "expect": [{"tool": "health", "slots": {"measure": "sleep"}}], "forms": ["plain"]}
+{"id": "x-114", "kind": "after_merge", "setup": [], "turns": ["how many hours did i sleep"], "expect": [{"tool": "health", "slots": {"measure": "sleep"}}], "forms": ["stt"]}
+{"id": "x-118", "kind": "after_merge", "setup": [], "turns": ["how many steps we at"], "expect": [{"tool": "health", "slots": {"measure": "steps"}}], "forms": ["slang"]}
+{"id": "x-119", "kind": "after_merge", "setup": [], "turns": ["could you tell me my heart rate right now please"], "expect": [{"tool": "health", "slots": {"measure": "heart"}}], "forms": ["polite"]}
+{"id": "x-122", "kind": "after_merge", "setup": [], "turns": ["is my heart rate high rn"], "expect": [{"tool": "health", "slots": {"measure": "heart"}}], "forms": ["slang"]}
+{"id": "x-124", "kind": "after_merge", "setup": [], "turns": ["when's Priya's birthday in my contacts"], "expect": [{"tool": "contacts", "slots": {"person": "Priya"}}], "forms": ["plain"]}
+{"id": "x-127", "kind": "after_merge", "setup": [], "turns": ["pull up Tess's contact"], "expect": [{"tool": "contacts", "slots": {"person": "Tess"}}], "forms": ["plain"]}
+{"id": "x-129", "kind": "after_merge", "setup": [], "turns": ["do i have omar's work number saved"], "expect": [{"tool": "contacts", "slots": {"person": "Omar"}}], "forms": ["plain"]}
+{"id": "x-130", "kind": "after_merge", "setup": [], "turns": ["could you find Rosa's email address for me"], "expect": [{"tool": "contacts", "slots": {"person": "Rosa"}}], "forms": ["polite"]}
+{"id": "x-talk-001", "kind": "talk", "setup": [], "turns": ["I should really order less takeout"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-006", "kind": "talk", "setup": [], "turns": ["I walked so many steps today my feet hurt"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-008", "kind": "talk", "setup": [], "turns": ["I keep meaning to call my sister"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-009", "kind": "talk", "setup": [], "turns": ["I looked at the screen too long and now my eyes are fried"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-011", "kind": "talk", "setup": [], "turns": ["we ordered pizza from the usual place again last night lol"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-013", "kind": "talk", "setup": [], "turns": ["jo still owes me twenty bucks from friday"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-020", "kind": "talk", "setup": [], "turns": ["my amazon cart is full of stuff i dont need"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-021", "kind": "talk", "setup": [], "turns": ["spin class this morning absolutely destroyed me"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-023", "kind": "talk", "setup": [], "turns": ["my bluetooth headphones keep dying on me"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-027", "kind": "talk", "setup": [], "turns": ["doordash fees are kind of a scam honestly"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-029", "kind": "talk", "setup": [], "turns": ["i got the job and i still cant believe it"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-031", "kind": "talk", "setup": [], "turns": ["i got locked out last week and had to wait two hours for my roommate"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-032", "kind": "talk", "setup": [], "turns": ["the landlord still hasnt emailed me back about the sink"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-033", "kind": "talk", "setup": [], "turns": ["dana's emails are always so long"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-034", "kind": "talk", "setup": [], "turns": ["i have like 200 unread texts and i'm ignoring all of them"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-043", "kind": "talk", "setup": [], "turns": ["heading home always takes forever on tuesdays"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-049", "kind": "talk", "setup": [], "turns": ["i lost sams number when i switched phones and felt too awkward to ask"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-050", "kind": "talk", "setup": [], "turns": ["i totally forgot priyas birthday last year and i still feel bad"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-053", "kind": "talk", "setup": [], "turns": ["ugh i spent so much on takout this month"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-056", "kind": "talk", "setup": [], "turns": ["the thermostat wars in our house are real"], "expect": [], "forms": ["talk"]}
+{"id": "x-talk-060", "kind": "talk", "setup": [], "turns": ["the uber driver this morning was so sweet, we talked the whole ride"], "expect": [], "forms": ["talk"]}

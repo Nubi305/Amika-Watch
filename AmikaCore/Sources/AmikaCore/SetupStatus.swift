@@ -242,28 +242,32 @@ public struct SetupInputs: Sendable, Equatable {
     public var mac: SetupMac
     /// The sideloaded install's profile; `.unknown` in the simulator and for TestFlight / App Store builds.
     public var expiry: SideloadExpiry.Status
+    /// Real tasks step 3: "Turn on everything" has walked the iOS permissions once (the optional row is then done).
+    public var abilitiesWalked: Bool
 
     public init(mind: SetupMind, spaceShortBy: Int64? = nil, watch: WatchLink, hello: SetupHello.State = .idle,
-                mac: SetupMac = .notPaired, expiry: SideloadExpiry.Status = .unknown) {
+                mac: SetupMac = .notPaired, expiry: SideloadExpiry.Status = .unknown, abilitiesWalked: Bool = false) {
         self.mind = mind
         self.spaceShortBy = spaceShortBy
         self.watch = watch
         self.hello = hello
         self.mac = mac
         self.expiry = expiry
+        self.abilitiesWalked = abilitiesWalked
     }
 }
 
 // MARK: - The card
 
 public enum SetupRowID: String, Sendable, CaseIterable {
-    case mind, watch, mac, expiry
+    case mind, watch, mac, abilities, expiry
 
     public var title: String {
         switch self {
         case .mind: "Her mind"
         case .watch: "Apple Watch"
         case .mac: "Mac (optional)"
+        case .abilities: "What she can do (optional)"
         case .expiry: "This install"
         }
     }
@@ -288,6 +292,8 @@ public enum SetupAction: String, Sendable, CaseIterable {
     case addMac
     /// A sideloaded install near or past its expiry: how to install again.
     case renewInstall
+    /// Real tasks step 3: her tools on and the iOS permissions walked, in one step.
+    case turnOnEverything
 
     public var title: String {
         switch self {
@@ -301,6 +307,7 @@ public enum SetupAction: String, Sendable, CaseIterable {
         case .helloAgain: "Try again"
         case .addMac: "Add my Mac"
         case .renewInstall: "How to renew"
+        case .turnOnEverything: "Turn on everything"
         }
     }
 }
@@ -333,7 +340,7 @@ public struct SetupStatus: Sendable, Equatable {
     public var rows: [SetupRow]
 
     public init(_ inputs: SetupInputs, now: Date) {
-        var rows = [Self.mindRow(inputs), Self.watchRow(inputs), Self.macRow(inputs.mac)]
+        var rows = [Self.mindRow(inputs), Self.watchRow(inputs), Self.macRow(inputs.mac), Self.abilitiesRow(inputs.abilitiesWalked)]
         if let expiry = Self.expiryRow(inputs.expiry, now: now) { rows.append(expiry) }
         self.rows = rows
     }
@@ -374,6 +381,14 @@ public struct SetupStatus: Sendable, Equatable {
     }
 
     // MARK: rows
+
+    /// Real tasks step 3: optional, like the Mac; the card never waits for it.
+    static func abilitiesRow(_ walked: Bool) -> SetupRow {
+        walked ? SetupRow(id: .abilities, line: "Her tools are on and iOS has been asked. Settings > What she can do has each one.",
+                          state: .done, action: nil)
+            : SetupRow(id: .abilities, line: "Turn on her tools and allow what they need from iOS, in one step.",
+                       state: .optional, action: .turnOnEverything)
+    }
 
     static func mindRow(_ inputs: SetupInputs) -> SetupRow {
         func row(_ line: String, _ state: SetupRowState, _ action: SetupAction?) -> SetupRow {

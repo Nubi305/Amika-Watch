@@ -227,7 +227,9 @@ def test_she_is_warmed_when_ollama_and_the_model_arrive_after_her_brain(host):
         fake_ollama.models.append("gemma3:4b")            # ollama pull finished
         assert _until(lambda: mind.ready)
         assert [body["model"] for body in fake_ollama.loads] == ["gemma3:4b"] and len(fake_ollama.warms) == 1
-        assert any(line.startswith("persona read:") for line in said)
+        # "ready" is set before her one /api/show (can_see) and the "persona read" line: wait for the line, as for the
+        # rest (a gate under load read the log between the two).
+        assert _until(lambda: any(line.startswith("persona read:") for line in said))
         assert len([line for line in said if "not loaded yet" in line]) == 2  # each reason said once, not every retry
         # Ollama restarts under her (the model is gone long before keep_alive): warmed again, once
         fake_ollama.forgot = True  # until her brain loads it again (the fake clears it then: no race with this thread)

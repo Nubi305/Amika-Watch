@@ -179,6 +179,17 @@ public struct HandsAfter: Sendable, Equatable {
                                           ["go", "for", "it"], ["please", "do"], ["that's", "fine"], ["thats", "fine"],
                                           ["yes", "please"], ["sure", "go", "ahead"], ["add", "it"], ["yes", "add", "it"],
                                           ["that's", "right"], ["thats", "right"]]
+    /// Real tasks step 2: more yes to "Clear your grocery list?".
+    static let clearYesWords: [[String]] = [["all", "of", "it"], ["everything"], ["the", "whole", "thing"], ["the", "whole", "list"],
+                                            ["clear", "it"], ["clear", "it", "all"], ["all", "of", "them"], ["all"], ["the", "lot"]]
+    /// "the grocery list", "my grocery list", "grocery list", "groceries": the list she asked about, by its name.
+    static func named(_ name: String) -> [[String]] {
+        let n = HandsCancelParse.words(name)
+        var forms: [[String]] = [n + ["list"], ["the"] + n + ["list"], ["my"] + n + ["list"], ["yes", "the"] + n + ["list"]]
+        if name == "grocery" { forms += [["groceries"], ["the", "groceries"], ["my", "groceries"]] }
+        return forms
+    }
+
     /// errands step 2: "clear it" right after she read or changed a list (the whole turn).
     static let clearItWords: [[String]] = [["clear", "it"], ["clear", "that"], ["empty", "it"], ["clear", "it", "out"], ["wipe", "it"],
                                            ["clear", "the", "whole", "thing"], ["clear", "it", "all"], ["clear", "everything"]]
@@ -264,6 +275,9 @@ public struct HandsAfter: Sendable, Equatable {
         // errands step 1: only a whole yes adds the event she read back; a whole no drops it, and so does anything else.
         if let p = waitingProposal {
             if whole(Self.addYesWords, leads: Self.yesLeads) { return p.draft.map { .add($0) } ?? p.clear.map { .clear($0) } }
+            // Real tasks step 2: a clear she asked about is also yes to "all of it", or to the list's own name ("the
+            // grocery list"), the one she named.
+            if let name = p.clear, whole(Self.clearYesWords + Self.named(name), leads: Self.yesLeads) { return .clear(name) }
             if whole(Self.addNoWords, leads: Self.noLeads) { return p.draft != nil ? .addDeclined : .clearDeclined }
             return nil
         }

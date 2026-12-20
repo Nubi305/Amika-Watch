@@ -301,3 +301,20 @@ struct StreamRelayTests {
         #expect(!state.isInterrupted)
     }
 }
+
+/// Crisis audit 2026-12-20 hole 13: a streamed turn's care hold is set when its care event arrives, not at its end,
+/// so her body does not gesture from her words in between.
+@Suite("Stream care holds from its event")
+struct StreamCareHoldTests {
+    @Test func aCrisisCareEventAsksForTheHoldOnceAndAMedicalNoteDoesNot() {
+        var relay = StreamRelay(id: "t", sessionId: "s")
+        let none = relay.takeCareHold(); #expect(!none)
+        _ = relay.consume(.care(StreamCare(kind: "medical", notes: ["made-up note"])), now: 1)
+        let medical = relay.takeCareHold(); #expect(!medical)
+        _ = relay.consume(.care(StreamCare(kind: "crisis", categories: ["self_harm"])), now: 2)
+        let crisis = relay.takeCareHold(); #expect(crisis)
+        let again = relay.takeCareHold(); #expect(!again)
+        _ = relay.consume(.care(StreamCare(kind: "crisis")), now: 3)
+        let second = relay.takeCareHold(); #expect(!second, "one hold a turn")
+    }
+}
