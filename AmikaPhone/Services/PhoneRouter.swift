@@ -1,7 +1,7 @@
 // "Smarter requests (experimental)" (docs/briefs/tool-mind.md, D-66002): a free 1B model (IBM Granite 4.0 1B,
 // Apache-2.0) reads a turn her hands' word rules found nothing in and names the errand; AmikaCore HandsRouter turns
-// its call into an order the hands already read, so their own logic books, asks and confirms. Off by default; shown in
-// Settings while HandsRouter.settingShown (held-out talk taken at most 2%, D-66002). Its GGUF is downloaded only when the setting is on,
+// its call into an order the hands already read, so their own logic books, asks and confirms. Off by default, and shown
+// in Settings only while HandsRouter.settingShown, which is false now (review-55: must-card lines acted on). Its GGUF is downloaded only when the setting is on,
 // in front, over Wi-Fi, from its pinned Hugging Face URL (PhoneModels/phone_models.json, id "router"), checked by
 // AmikaCore ModelFetcher (SHA-256, resume). Turned off, its file goes. The model runs on the CPU, so her own mind
 // keeps the GPU. Written on Linux; compiled by the macOS CI. On an iPhone: not measured (read time, memory, battery).
@@ -92,7 +92,9 @@ final class RouterDownload {
     @ObservationIgnored private var turns = 0
 
     var entry: PhoneModelEntry? { PhoneModels.manifest?.router }
-    var on: Bool { UserDefaults.standard.bool(forKey: HandsRouter.defaultsKey) }
+    /// On only while the setting is shown: one turned on before it was hidden reads off (nothing downloads, nothing is
+    /// read or kept), since they could not turn it off themselves.
+    var on: Bool { HandsRouter.settingShown && UserDefaults.standard.bool(forKey: HandsRouter.defaultsKey) }
     /// The checked file, nil while the setting is off or the file is not here yet.
     var file: URL? { on && ready ? entry?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
     var sha256: String? { entry?.files.first?.sha256 }

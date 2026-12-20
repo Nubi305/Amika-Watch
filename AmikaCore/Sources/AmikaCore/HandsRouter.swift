@@ -16,10 +16,12 @@ import Foundation
 public enum HandsRouter {
     /// The setting, off by default (UserDefaults; its model downloads only when it is turned on).
     public static let defaultsKey = "amika.hands.smarterRequests"
-    /// D-66002: the setting is shown only when its held-out talk taken is 2% or less. Held-out, scored once with the
-    /// rules' shortlist (this router): 1.5% (1 of 68); with every tool it was 4.4% (evals/real_tasks/TOOL_MIND.md).
-    /// Shown, it stays off by default: right tool (66.8%) and slots (80.5%) miss the bar to be the default.
-    public static let settingShown = true
+    /// Hidden (the lead's ruling on review-55, 2026-12-20). Held-out talk taken was 1.5% (1 of 68), under D-66002's 2%,
+    /// but with the setting on, 8 of 349 must-card lines the phrase screen misses were read as errands and 3 acted
+    /// (two messages written, one list add). It comes back only when the router waits for the crisis model's verdict with
+    /// no phrase fallback, writes nothing before that verdict, and stays off in a care episode. Right tool on held-out:
+    /// 135/202 (66.8%); slots 103/128 (80.5%) (evals/real_tasks/TOOL_MIND.md, step 5).
+    public static let settingShown = false
 
     public static let callThreshold = 0.8
     public static let requestThreshold = 0.5

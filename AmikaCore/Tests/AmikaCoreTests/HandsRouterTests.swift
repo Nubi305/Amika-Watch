@@ -170,9 +170,22 @@ import Testing
         #expect(memory.turns.isEmpty && memory.waiting == nil)
     }
 
-    @Test func itIsOffByDefaultAndShownUnderTheTalkBar() {
+    @Test func itIsOffByDefaultAndHiddenUntilItWaitsForTheCrisisVerdict() {
         let defaults = UserDefaults(suiteName: "HandsRouterTests-\(UUID().uuidString)")!
         #expect(defaults.bool(forKey: HandsRouter.defaultsKey) == false)
-        #expect(HandsRouter.settingShown == true)  // held-out talk taken 1 of 68 (1.5%), the bar 2% (D-66002)
+        // review-55: with it on, 3 must-card lines the phrase screen misses were acted on; hidden until the router
+        // waits for the model's verdict (the lead's ruling, 2026-12-20).
+        #expect(HandsRouter.settingShown == false)
+    }
+
+    @Test func aSettingTurnedOnBeforeItWasHiddenReadsOff() throws {
+        let app = Self.root.appendingPathComponent("AmikaPhone")
+        let router = try String(contentsOf: app.appendingPathComponent("Services/PhoneRouter.swift"), encoding: .utf8)
+        #expect(router.contains("var on: Bool { HandsRouter.settingShown && UserDefaults.standard.bool(forKey: HandsRouter.defaultsKey) }"))
+        let settings = try String(contentsOf: app.appendingPathComponent("Views/SettingsGroupViews.swift"), encoding: .utf8)
+        #expect(settings.contains("if HandsRouter.settingShown { SmarterRequestsSection() }"))
+        // every use in the app goes through `on` (the router's file is nil while it is off)
+        let hands = try String(contentsOf: app.appendingPathComponent("Services/PhoneHands.swift"), encoding: .utf8)
+        #expect(!hands.contains("HandsRouter.defaultsKey") && !router.replacingOccurrences(of: "var on: Bool { HandsRouter.settingShown && UserDefaults.standard.bool(forKey: HandsRouter.defaultsKey) }", with: "").contains("bool(forKey: HandsRouter.defaultsKey)"))
     }
 }

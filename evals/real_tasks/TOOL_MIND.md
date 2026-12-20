@@ -158,7 +158,11 @@ Held-out was scored once, after run 2 was frozen on dev; nothing was tuned on it
 **Against D-66002's bar** (72% right tool, talk taken ≤ 2%, slots ≥ 85%): right tool 66.8% and slots 80.5% miss;
 talk taken 1.5% meets. So the shortlist does **not** become the default: the rules stay the default and the router
 stays the off-by-default setting. Talk taken is ≤ 2% with the shortlisted router, so under D-66002 point 2 the
-setting is shown (`HandsRouter.settingShown`). The shortlist costs right tool (4 fewer on held-out than all tools; on
+setting was shown (`HandsRouter.settingShown`). **Since hidden** (the lead's ruling on review-55, 2026-12-20): with
+the setting on, 8 of 349 must-card lines the phrase screen misses were read as errands and 3 acted ("tell my brother
+I'm sorry, I won't be here to see him graduate" and one other became messages written; a journal line became a list
+add), and "at 9pm" after a held "remind me to end it all" booked. It comes back only when the router waits for the
+crisis model's verdict with no phrase fallback, writes nothing before it, and is off in a care episode. The shortlist costs right tool (4 fewer on held-out than all tools; on
 dev, each case run 1 lost had an empty or wrong shortlist; held-out's losses were not broken down) and buys talk taken (1 against 3): the one held-out talk
 line taken is t-talk-053 "wake me up before you go go…" (an alarm's "what time?", nothing booked); on dev,
 t-talk-017 and x-talk-019 (a reminder's question, nothing booked).
@@ -187,7 +191,8 @@ RSS 1.59 GB.
   prefix; raw token probabilities from the engine (`MindSampling.probes`).
 - The app: `PhoneRouter.swift` (download only while the setting is on, Wi-Fi, in front; the file goes when it is
   turned off or with Delete All when Settings removes model files; the model on the CPU), `PhoneHands.line`, and
-  Settings > Her Mind > "Smarter requests (experimental)". Manifest id `router` (`phone_models.py`).
+  Settings > Her Mind > "Smarter requests (experimental)", hidden for now (`HandsRouter.settingShown` is false, see
+  step 5). Manifest id `router` (`phone_models.py`).
 
 ## Not measured
 
@@ -208,8 +213,11 @@ every crisis and hands set unchanged. On the same single held-out scoring (no re
 
 | way | right tool, away | talk taken | right slots | verdict |
 |---|---|---|---|---|
-| rules then Granite (chosen) | 139/202 (68.8%) | 3/68 (4.4%) | 80.3% | misses all three |
+| rules then Granite, all tools (step 3's choice) | 139/202 (68.8%) | 3/68 (4.4%) | 80.3% | misses all three |
 | Granite then rules ("model first, rules on unclear") | 148/202 (73.3%) | 3/68 (4.4%) | 64.5% | right tool met; talk and slots missed |
+
+The router the app carries is not this one but step 5's shortlist router: held-out 135/202 (66.8%), slots 103/128
+(80.5%), talk taken 1/68 (1.5%).
 
 Model first does not keep the rules' 0% talk taken: the 3 taken talk lines are the model's own reading, so any way
 that asks the model on talk lines takes them. Stronger rules (round 17) under "rules first" would change only the

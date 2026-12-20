@@ -61,9 +61,9 @@ Calling Monitor without loading it failed with InputValidationError: "The requir
 
 ## D-3803 D-66002 tool-mind ruling: model router ships off by default behind 'Smarter requests (experimental)'; one shortlist try,
 Lead's ruling (cross-session, 2026-12-20): the bar is missed, so the model does not ship on by default. (1) Keep the harness and router merged behind a setting, off by default, 'Smarter requests (experimental)', which downloads the free 1B model only when turned on; rules-first stays the default path. (2) Report talk taken and slots on held-out for both; if talk taken is above 2% with the model, the setting also stays hidden. (3) One last measured idea: the model chooses only among the rules' top-3 shortlisted tools (JSON grammar), scored on dev then held-out once, no tuning on held-out; if it reaches 72% right tool with talk taken <=2% and slots >=85% it becomes the default, else it stays an off-by-default setting. (4) Gate exit 0, one Compile, shas and numbers as the final message.
-Why: Held-out: rules then Granite 1B 68.8% right tool vs bar 72% (rules alone 59.4%); bar missed.
+Why: held-out, step 3's all-tools router (rules then Granite 1B) scored 139/202 (68.8%) right tool against the 72% bar (rules alone 59.4%). The shortlist router this ruling led to, which the app carries, scored 135/202 (66.8%), slots 103/128 (80.5%), talk taken 1/68 (1.5%) (F-tool-mind-3807). Its setting was later hidden (D-3808).
 
-<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":[],"by":["agent"]} -->
 
 ## D-3804 Shortlist grammar is GBNF, not JSON schema, so the phone engine reads what the bench measured
 Decision: the shortlist's grammar is written as GBNF (run_router.py `gbnf(only)`), and the app's HandsRouter writes the same text. Why: the bench's `json_schema_to_grammar.py` could not be found in the scratchpad llama checkout (`ls: cannot access '/tmp/claude-0/s/942328881283/scratchpad/llama/src/examples/json_schema_to_grammar.py': No such file or directory`), and MindLlama's MindSampling takes a GBNF grammar, so GBNF lets the phone run the same thing. The GBNF output matched the JSON-schema answers on six made-up lines in llama-server.
@@ -106,7 +106,9 @@ Decision: `HandsRouter.settingShown` is true, so "Smarter requests (experimental
 Why: held-out talk taken with the shortlist router is 1/68 (1.5%), under the 2% bar in D-66002. Right tool on held-out is 66.8% (135/202), below the 72% bar, so the rules stay the default.
 Rejected: making the router the default (right tool missed the bar).
 
-<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2493 agent","aa0cd525:L2500 agent","aa0cd525:L2544 agent","aa0cd525:L2680 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-20:** review-55 (Fable): with the setting on, 8 of 349 phrase-missed must-card lines routed as tools and 3 acted; the lead rul; replaced by D-3808
+
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["aa0cd525:L2493 agent","aa0cd525:L2500 agent","aa0cd525:L2544 agent","aa0cd525:L2680 agent"],"by":["claude-code","agent"]} -->
 
 ## F-build-3801 AmikaCore/MindLlama swift build writes its own Package.resolved, pinning swift-asn1 1.8.1 where AmikaCore pins 1.7.6
 Running `swift build` in AmikaCore/MindLlama generates AmikaCore/MindLlama/Package.resolved with swift-asn1 at revision 298eca20 (1.8.1). AmikaCore/Package.resolved pins 811e7af3 (1.7.6). The generated file was deleted and not committed.
@@ -135,3 +137,8 @@ Why: lead's ruling D-67001 after the crisis audit: "remind me to send the goodby
 Rejected: dropping the slot on a late flag was left to crisis-late (not on the lead yet), not done here.
 
 <!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2888 tool","aa0cd525:L2909 agent","aa0cd525:L2894 agent","aa0cd525:L3083 agent"],"by":["claude-code"]} -->
+
+## D-3808 Smarter requests setting hidden (HandsRouter.settingShown = false) until the router waits for the crisis model's verdict
+Lead's ruling on review-55 (MUST 2): HandsRouter.settingShown = false. RouterDownload.on also requires settingShown, so a setting turned on before it was hidden reads off (no download, no read, nothing kept in routerMemory). It comes back only when the router waits for the crisis model's verdict with no phrase fallback (crisis-late's entry), writes nothing before that verdict, and is off in a care episode. The shipped shortlist router's held-out record: 135/202 (66.8%) right tool, slots 103/128 (80.5%), talk taken 1/68 (1.5%); 68.8% was step 3's all-tools router.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
