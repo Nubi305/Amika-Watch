@@ -299,4 +299,16 @@ Run /opt/swift/usr/bin/swiftc -parse <file> (unverified) on each changed Swift f
 ## F-ci-3706 core-mac Compile can stall on live-3d's MotionDirectorTests (150 s no-output watchdog), passes on re-run
 Compile 50647224961 (claude/v15-remind-me at c2a4a7f93): core-mac's AmikaCore swift test step ended SWIFT-TEST-STALLED, with no output for 150 s while the MotionDirectorTests seed cases were busy in MotionTypes.swift (the sample shows computation, not a deadlock). Locally the 38 MotionDirector tests take about 165 s and print nothing in between. One rerun-failed-jobs of the same run passed. The lead's own Compile at 7c642c7a3 passed first time.
 
-<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-20","evidence":[],"missed":["2026-12-20 known_failure"],"by":["agent"]} -->
+
+## D-3726 Review-53 re-check: a promise the person asked for is not counted in the day's 2; one she inferred is counted
+Decision: a memory-time promise the person asked for (their words: 'remind me to…', 'check in with me…', 'ask me…', 'follow up with me…', 'don't let me forget…') books as kind herNoteAsked, which is not counted in the day's 2 unprompted lines. A promise only she inferred is counted. Both kinds stay held in quiet hours, care, the check-in window and a snooze. The origin is read from the person's own words in that turn (MemoryStore.userText). memory-time's own booking path is unchanged.
+Why: the lead's review-53 re-check MUST: "a promise only she inferred counts against the 2".
+Limit: only the fixed phrasings above count as asked for; other ways of asking count as inferred.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5927 tool","9c526a77:L5982 agent","9c526a77:L5994 agent","9c526a77:L6042 agent","9c526a77:L6046 agent"],"by":["claude-code"]} -->
+
+## F-tests-3703 MotionDirectorTests takes about 165 s on this Linux PC
+`swift test --skip-build --filter "MotionDirectorTests"` in AmikaCore/ on this Linux PC: 38 tests in 2 suites passed in 164.593 s and print nothing in between. This is why the core-mac Compile's 150 s no-output watchdog can trip on them (see F-ci-3706).
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6105 tool"],"by":["claude-code"]} -->
