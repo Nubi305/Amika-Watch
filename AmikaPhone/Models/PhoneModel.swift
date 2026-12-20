@@ -952,7 +952,7 @@ final class PhoneModel {
             SpeaksFirstPhone.turnRead(.flagged)
         }
         // talk-flow: never paired, never a Mac line, on lines the app made only (a model's words are never swapped)
-        let reply = NoMacText.shown(reply, original: original, paired: macPaired)
+        let reply = NoMacText.shown(reply, original: original, paired: macPaired, why: noAnswerWhy)
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -1930,6 +1930,19 @@ extension PhoneModel {
         await screenEnds(id)
     }
 
+    /// crash-hunt: why nothing on this iPhone answered (a person with no Mac then reads what is missing and what to do,
+    /// not "try again"): her mind off after a crash, not downloaded, downloading, or there but not ready this moment.
+    var noAnswerWhy: NoAnswerWhy {
+        let download = MindDownload.shared
+        #if canImport(MindLlama)
+        let mindOff = PhoneMind.crashGuard.rung == .off
+        #else
+        let mindOff = false
+        #endif
+        return NoAnswerWhy.of(mindReady: download.ready, downloading: download.running, done: download.done,
+                              total: download.total, mindOff: mindOff, lite: lite.availability)
+    }
+
     /// Delete All came after turn `id` began (round 36-1): nothing more of it is shown, booked, spoken, sent or kept.
     /// Checked after every await of a turn (its screen, her hands, her mind, the Mac, Lite) before its next step.
     /// The iPhone's own turns begin in phoneTurn, the Watch's when their message arrives (WatchReplyFence.heard).
@@ -2020,7 +2033,7 @@ extension PhoneModel {
         if CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: true)?.showsCard == true {
             SpeaksFirstPhone.turnRead(.flagged)
         }
-        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
+        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired, why: noAnswerWhy), at: Date(), care: care, turnId: turnId)
     }
 
     /// -AmikaUITest: a seeded stream (no Bridge), slow enough for a UI test to see the status bar and the cursor.
