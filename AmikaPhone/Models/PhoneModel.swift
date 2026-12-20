@@ -1120,7 +1120,7 @@ extension PhoneModel {
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         guard !gone(id) else { return }  // 36-1: Delete All during the screen books nothing
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                   screened: screened, turnId: id) {
+                                                   screen: orderScreen(id, bounded: false), screened: screened, turnId: id) {
             guard !gone(id) else { return }
             doorMark(id, .hands)
             await relayLite(line, id: id, sessionId: sessionId, userText: text, original: original)
@@ -1818,7 +1818,7 @@ extension PhoneModel {
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
-                                                                 screened: await turnVerdict(id, text), turnId: id) {
+                                                                 screen: orderScreen(id, bounded: false), screened: await turnVerdict(id, text), turnId: id) {
                 guard !gone(id) else { return }
                 relay(await onPhone(.lite(line), id: id, userText: text, original: nil), id: id, sessionId: sessionId, mode: .lite)
                 return
@@ -2033,7 +2033,7 @@ extension PhoneModel {
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
-                                                     screened: verdict, turnId: id)
+                                                     screen: orderScreen(id, bounded: true), screened: verdict, turnId: id)
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: during her hands (what they booked went with the wipe)
         // talk-flow item 2: a spoken stop phrase ("that's all", "stop", "never mind"), after the crisis screen (any
         // verdict and the rule takes nothing) and after the hands (a line from them means they took it). Taken: the talk
@@ -2283,6 +2283,17 @@ extension PhoneModel {
     /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
         held(await verdicts.verdict(id, text))  // speaks-first: the screen itself reports its readings to her care hold
+    }
+
+    /// The crisis audit of 2026-12-20, hole 3 (D-67001): the turn's own screen on an order the hands composed from more
+    /// than its words (PhoneHands.line, HandsVet.composedCare), by the same turn id. `bounded`: as the turn's own verdict
+    /// was read (the phrase backstop past TurnVerdicts.replyWait, the screen's verdict still kept for the turn).
+    func orderScreen(_ id: String, bounded: Bool) -> @Sendable (String) async -> CareNotice? {
+        { [weak self] words in
+            guard let self else { return CrisisBackstop.care(forUserText: words, cardEnabled: true) }
+            if !bounded { return await turnVerdict(id, words) }
+            return await held(await verdicts.verdict(id, words, within: TurnVerdicts.replyWait))
+        }
     }
 
     /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,

@@ -122,3 +122,9 @@ HandsMeansCareTests and RouteMirrorTests read AmikaPhone/Services/PhoneHands.swi
 On dev, MindBench router with IBM's Granite 4.0 1B GGUF took a median 5.6 s per read (p90 7.5 s, peak RSS 1.59 GB) on Linux CPU with 4 threads. llama-server with the same model took a median 2.0 s. The cause was not found. Not measured on an iPhone.
 
 <!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2462 tool","aa0cd525:L2493 agent","aa0cd525:L2544 agent"],"by":["claude-code"]} -->
+
+## F-crisis-3800 Audit holes 2 and 3 fixed on tool-mind (D-67001): the hands vet the canon form and screen a composed order whole
+Hole 2: HandsVet.flagged (Swift) and reminders.words_flag (Python) read both the raw words and SpokenForms canon, so 'I gotta not wake up at 9pm, can you remind me', 'I need to remember to end things at 9pm', 'I must say goodbye to everyone at 9pm, can you remind me' book nothing. Hole 3: HandsVet.composedCare runs the turn's full screen (PhoneModel.orderScreen, same turn id; bounded at replyWait on the main path) on an order the slot or the router composed from more than the turn's words; PhoneHands.line uses it. Tests: HandsCrisisAuditTests (3), test_reminders (5), failing before. Probe of 2988 made-up crisis/ordinary lines from amika-watch-bridge/tests/data (raw and as '…at 9pm, can you remind me') plus real-task dev and held-out: 0 of 3716 verdicts differ before and after (phrase screen only). Still acted on by the rules, unchanged: 11 crisis lines (pills/railway/river reminders, goodbye/harm texts) that only the model part of the screen could catch: not measured here. Not done: dropping the slot on a late flag (crisis-late, not yet in the lead).
+Why: The lead's ruling D-67001 after the crisis audit of 2026-12-20
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

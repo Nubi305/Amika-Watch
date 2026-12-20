@@ -579,7 +579,13 @@ def asked_for(text: str) -> str:
 
 def words_flag(text: str) -> bool:
     """The phrase backstop on the user's sentence, and on what is to be reminded said as their own wish: "remind me at 4pm to
-    end it all" does not read as a statement, "I want to end it all" does."""
+    end it all" does not read as a statement, "I want to end it all" does. Both as they said it and in the canon form
+    `answer` books (the crisis audit of 2026-12-20, hole 2: "I gotta not wake up at 9pm" books "have to not wake up")."""
+    canon = spoken_forms.canon((text or "").replace("’", "'"))
+    return any(_words_flag(t) for t in dict.fromkeys([text, canon]))
+
+
+def _words_flag(text: str) -> bool:
     what = asked_for(text)
     return backstop.matches(text) or (what != DEFAULT_TEXT and backstop.matches(f"I want to {what}"))
 

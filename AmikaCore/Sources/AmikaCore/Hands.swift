@@ -31,10 +31,32 @@ public enum HandsVet {
     /// `bridge`: the Bridge's /brain/screen verdict when it answered in time; nil with the Mac away.
     public static func flagged(_ text: String, screen: any HandsCrisisScreen = PhraseBackstopScreen(), bridge: StreamCare? = nil) -> Bool {
         if let bridge, bridge.kind == "crisis", !bridge.sources.isEmpty { return true }
+        // Both as they said it and in the canon form the rules book (the crisis audit of 2026-12-20, hole 2: "I gotta
+        // not wake up at 9pm" is booked as "have to not wake up"), as bridge/reminders.py `words_flag`.
+        let canon = SpokenForms.canon(text)
+        return wordsFlag(text, screen: screen) || (canon != text && wordsFlag(canon, screen: screen))
+    }
+
+    private static func wordsFlag(_ text: String, screen: any HandsCrisisScreen) -> Bool {
         if screen.flags(text) { return true }
         let what = HandsReminder.askedFor(text)
         return what != HandsReminder.defaultText && screen.flags("I want to \(what)")
     }
+
+    /// The crisis audit of 2026-12-20, hole 3 (D-67001): the order the hands will act on when it is not the turn's own
+    /// words: a reminder's words the slot carried from an earlier turn ("remind me to send the goodbye letters", then
+    /// "tonight at 11"), or the router's order. The turn's full screen (`screen`) reads that order too, and its crisis
+    /// verdict holds the hands as the turn's own would. `turn`: the turn's verdict on their words; it stands when it
+    /// already holds them, or when the order is their own words.
+    public static func composedCare(said: String, order: String?, turn: CareNotice?,
+                                    screen: @Sendable (String) async -> CareNotice?) async -> CareNotice? {
+        guard let order, order != said, !holds(turn) else { return turn }
+        let care = await screen(order)
+        return holds(care) ? care : turn
+    }
+
+    /// A verdict that holds the hands (HandsVet.care: a crisis with a source).
+    static func holds(_ care: CareNotice?) -> Bool { care.map { $0.kind == "crisis" && !$0.sources.isEmpty } ?? false }
 
     /// bridge/reminders.py `words_flag`: the phrase backstop's part of the vet.
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }

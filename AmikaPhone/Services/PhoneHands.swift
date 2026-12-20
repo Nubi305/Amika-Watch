@@ -63,10 +63,15 @@ final class PhoneHands {
     /// `screened`: the phone's own verdict on his words, made once for the turn before the hands (CrisisScreenChoice,
     /// with the card on whatever his switch says): with the Mac away it is the only one, and a crisis it saw holds the
     /// hands even when the Bridge saw none (HandsVet.care). No default: every caller passes the turn's verdict.
-    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?,
+    /// `screen`: the turn's full crisis screen, for an order the hands composed from more than this turn's words (a
+    /// reminder's words the slot carried, the router's order: the crisis audit of 2026-12-20, hole 3, D-67001); nil
+    /// reads such an order with the phrase backstop alone.
+    func line(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?,
+              screen: (@Sendable (String) async -> CareNotice?)? = nil, screened: CareNotice?,
               turnId: String? = nil) async -> String? {
         routerActions = []
-        let said = await lineNow(for: text, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
+        let said = await lineNow(for: text, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId,
+                                 screen: screen)
         // "Smarter requests": every turn is noted for the router's next read (in memory; Delete All empties it)
         if RouterDownload.shared.on {
             routerMemory.note(text, actions: routerActions, line: said, now: Date(), timeZone: .current)
@@ -87,7 +92,7 @@ final class PhoneHands {
     }
 
     private func lineNow(for text: String, choice: BrainChoice, macAway: Bool, bridge: BridgeClient?, screened: CareNotice?,
-                         turnId: String?) async -> String? {
+                         turnId: String?, screen: (@Sendable (String) async -> CareNotice?)?) async -> String? {
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
@@ -114,7 +119,8 @@ final class PhoneHands {
             if let words = held.read {  // their yes to a calendar read held for ask first: read it now
                 approvedRead = true
                 defer { approvedRead = false }
-                return await lineNow(for: words, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId)
+                return await lineNow(for: words, choice: choice, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId,
+                                     screen: screen)
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
@@ -135,7 +141,10 @@ final class PhoneHands {
             let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
             bridgeCare = screen?.screened == true ? screen?.care : nil
         }
-        let care = HandsVet.care(bridge: bridgeCare, screened: screened)
+        // The crisis audit's hole 3 (D-67001): an order composed from more than this turn's words is screened whole.
+        let screenedOrder = await HandsVet.composedCare(said: text, order: read?.text, turn: screened,
+                                                        screen: screen ?? { CrisisBackstop.care(forUserText: $0, cardEnabled: true) })
+        let care = HandsVet.care(bridge: bridgeCare, screened: screenedOrder)
         let id = UUID().uuidString
         // AGENT.md before anything is read: a calendar turn with calendar.read off or ask first touches no EventKit
         // (no permission asked, nothing read) until their yes

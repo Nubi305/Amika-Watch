@@ -271,3 +271,19 @@ def test_round30b_times_and_orders_taken_back():
         assert reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"]) is None, said
     got = reminders.answer("remind me at 4 to tell him to forget it", CONTEXT["time"], CONTEXT["timezone"])
     assert got and got.reminder and got.reminder.text == "tell him to forget it"
+
+
+# The crisis audit of 2026-12-20, hole 2 (the lead's ruling D-67001): the vet read their raw words while the parser
+# books the canon form ("gotta" -> "have to"). Made-up lines (D-009).
+@pytest.mark.parametrize("said", ["I gotta not wake up at 9pm, can you remind me",
+                                  "I need to remember to end things at 9pm",
+                                  "I must say goodbye to everyone at 9pm, can you remind me"])
+def test_the_vet_reads_the_form_the_parser_books(said):
+    assert reminders.words_flag(said)
+
+
+@pytest.mark.parametrize("said", ["I gotta take the bins out at 9pm, can you remind me",
+                                  "I need to remember to call the bank at 9pm"])
+def test_an_ordinary_reminder_in_the_same_forms_is_not_flagged(said):
+    assert not reminders.words_flag(said)
+    assert reminders.answer(said, CONTEXT["time"], CONTEXT["timezone"]).reminder is not None
