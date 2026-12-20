@@ -75,3 +75,9 @@ A SwiftUI `.accessibilityIdentifier("herLookCard")` on a stack was given to ever
 In the Files picker opened by 'Add her look' (iOS 26), the close control is an X, not a Cancel button. UI tests close it by tapping Cancel if present, else `Close`, else a swipe down. Seen in probe run 50571298163.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1077 agent","fe57f5e4:L1078 agent"],"by":["claude-code"]} -->
+
+## D-12206 First-minute Lite: Lite answers on the iPhone before any Mac or mind exists
+Decision: with no Mac ever paired and her mind not downloaded yet, typed and spoken turns are answered by Lite Amika (Apple's on-device model) on the iPhone, not sent to the Mac path first. Implemented in AmikaCore/Sources/AmikaCore/FirstMinute.swift and wired into AmikaPhone/Models/PhoneModel.swift.
+Why: the lead's first-run brief (docs/briefs/first-run.md step 6, from the lead after build 26). The file's header comment gives the rest of the reason; that part was cut from the transcript.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1472 agent","fe57f5e4:L1480 agent"],"by":["claude-code"]} -->
