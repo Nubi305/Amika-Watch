@@ -75,6 +75,10 @@ public enum Habits {
         public var minute: Int
         /// The time was said (else `defaultHour`).
         public var timed: Bool
+        /// Public: the Home card's Add sheet builds one (Compile 50592534808: the memberwise init is internal).
+        public init(name: String, hour: Int, minute: Int, timed: Bool) {
+            self.name = name; self.hour = hour; self.minute = minute; self.timed = timed
+        }
     }
 
     static let ask = PyRe(#"^\s*(?:(?:please|ok(?:ay)?|hey amika|amika)[\s,]+)*(?:(?:a\s+)?new\s+habit|add\s+(?:a\s+)?(?:new\s+)?habit|start\s+(?:a\s+)?(?:new\s+)?habit|track\s+(?:a\s+)?(?:new\s+)?habit|(?:help\s+me\s+|i\s+want\s+to\s+|i'd\s+like\s+to\s+|let's\s+)?(?:make|build|start|form)\s+(?:a\s+)?habit\s+(?:of|to))\s*(?::|-|,|to|of|called)?\s+(.+?)\s*[.!]*\s*$"#, [.i])
