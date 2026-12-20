@@ -61,14 +61,17 @@ public struct IntentTurnLine: Sendable, Equatable {
 
 /// What the door gives as soon as the turn's crisis screen has run: the screen (TurnDoor.Screened), then her line when
 /// it comes. Only `clear` lets an intent wait for her line and say it: `flagged` answers with the crisis reply at once,
-/// and `unknown` (the screen did not run, or did not answer in time) answers past nothing: the app opens on Chat, where
-/// the turn goes on with the app's own care rules, and Siri reads nothing of hers.
+/// and `unknown` (the screen did not run, or did not answer in time) waits for `late`, the screen's own late verdict
+/// (review-53: up to TurnDoor.lateWait; nil or `unknown` when none came): flagged, the crisis reply; clear, her line;
+/// none, the app opens on Chat, where the turn goes on with the app's own care rules, and Siri reads nothing of hers.
 public struct IntentTurnStart {
     public var screen: TurnDoor.Screened
     public var line: () async -> IntentTurnLine?
+    public var late: () async -> TurnDoor.Screened?
 
-    public init(screen: TurnDoor.Screened, line: @escaping () async -> IntentTurnLine?) {
-        (self.screen, self.line) = (screen, line)
+    public init(screen: TurnDoor.Screened, line: @escaping () async -> IntentTurnLine?,
+                late: @escaping () async -> TurnDoor.Screened? = { nil }) {
+        (self.screen, self.line, self.late) = (screen, line, late)
     }
 
     /// The flagged verdict, nil for clear and unknown.
@@ -107,9 +110,9 @@ public enum IntentDoor {
     /// No line of hers came back (the turn failed or was fenced): say so, and open Chat, where the turn's line is.
     public static let noReply = "I couldn't answer that just now. It's in Amika's chat."
     /// The screen did not clear the words (unknown): nothing of hers is read; the app opens on Chat, where the turn is.
-    public static let unscreenedReply = "I've opened Amika. Your words are in her chat."
+    public static let unscreenedReply = "Let's pick this up in Amika. I've opened your chat with her."
     /// The same when the system did not bring the app to the front: no claim that it opened.
-    public static let unscreenedNotOpened = "Your words are in Amika's chat."
+    public static let unscreenedNotOpened = "Let's pick this up in Amika. It's in your chat with her."
     /// The door took no turn (the intent ran out of time, or the app could not take it): said once, never retried.
     public static let noTurn = "Amika couldn't take that just now. Please try again in a moment."
     /// Text longer than this many characters is cut: a dictated paragraph is one turn, not a document.
@@ -177,8 +180,10 @@ public enum IntentDoor {
     /// "Remind me <when> to <what>", only when the hands read it back as a reminder of exactly `what`: a `what` that
     /// carries time words of its own, or a `when` that is not only a time, makes no turn. Whether the time can be set
     /// (this week, not past) is the hands' own answer on the turn, in her words.
+    /// A `what` longer than `maxReminderWhat` asks back rather than be cut mid-thought (review-53); a `when` the hands
+    /// read no moment from ("in 0 minutes", "at 13pm", "at 25:00") asks back before any turn.
     static func reminding(_ words: String?, when: String?) -> IntentPlan {
-        var what = String(oneLine(words ?? "").prefix(maxReminderWhat))
+        var what = oneLine(words ?? "")
         while let last = what.last, ".!?".contains(last) { what.removeLast() }
         what += " "  // so a bare "remind me to" loses its opener too
         for opener in ["remind me to ", "remind me ", "to "] where what.lowercased().hasPrefix(opener) {
@@ -186,15 +191,21 @@ public enum IntentDoor {
         }
         what = what.trimmingCharacters(in: .whitespaces)
         guard !what.isEmpty else { return .askBack(reminderQuestion) }
+        guard what.count <= maxReminderWhat else { return .askBack(notAReminder) }
         let time = oneLine(when ?? "").lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .,!?"))
         guard !time.isEmpty else { return .askBack(reminderWhenQuestion) }
         guard time.count <= maxReminderWhen, timeWords.matches(time) else { return .askBack(notAReminder) }
         let text = "Remind me \(time) to \(what)"
-        guard Hands.intent(text) == .reminder, HandsReminder.askedFor(text).lowercased() == what.lowercased() else {
+        guard Hands.intent(text) == .reminder, HandsReminder.askedFor(text).lowercased() == what.lowercased(),
+              HandsReminder.whenSlotted(HandsReminder.clockWords(text), readingClock, dayRule: true).0 != nil else {
             return .askBack(notAReminder)
         }
         return .turn(text)
     }
+
+    /// A made-up moment the time words are read against, only to know the hands read a moment from them at all (never
+    /// the real date: whether the time can be set is the hands' answer on the turn).
+    static let readingClock = HandsClock(now: Date(timeIntervalSince1970: 1_767_607_200), timeZone: TimeZone(secondsFromGMT: 0) ?? .current)
 
     /// "Set a timer for <length>", only for a whole number of minutes from 1 to `maxTimerMinutes`, read back by the hands as
     /// exactly that long.
@@ -299,7 +310,15 @@ public enum IntentDoor {
             case .flagged(let verdict):
                 return answer(kind, verdict: verdict, line: nil, card: card(verdict))  // her line is never waited for
             case .unknown:
-                return IntentAnswer(spoken: unscreenedReply, open: .chat(reply: nil), flagged: false)
+                switch await start.late() {
+                case .flagged(let verdict)?:
+                    return answer(kind, verdict: verdict, line: nil, card: card(verdict))  // her line is never waited for
+                case .clear?:
+                    let line = await start.line()
+                    return answer(kind, verdict: nil, line: line, card: line?.care.flatMap(card))
+                case .unknown?, nil:
+                    return IntentAnswer(spoken: unscreenedReply, open: .chat(reply: nil), flagged: false)
+                }
             case .clear:
                 let line = await start.line()
                 return answer(kind, verdict: nil, line: line, card: line?.care.flatMap(card))

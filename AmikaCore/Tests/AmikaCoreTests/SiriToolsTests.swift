@@ -40,6 +40,29 @@ struct SiriToolsTests {
         }
     }
 
+    /// review-53: time words the hands read no moment from ask back before any turn.
+    @Test func aTimeThatIsNoMomentMakesNoTurn() {
+        for when in ["in 0 minutes", "in 0 hours", "at 13pm", "25:00", "at 25:00", "at 12:75", "at 0pm"] {
+            #expect(IntentDoor.plan(.reminder, words: "stretch", when: when) == .askBack(IntentDoor.notAReminder), "\(when)")
+        }
+        for when in ["at 12pm", "at 12:59", "in 1 minute", "at 23:30", "at 9"] {
+            guard case .turn = IntentDoor.plan(.reminder, words: "stretch", when: when) else {
+                Issue.record("\(when) made no turn"); continue
+            }
+        }
+    }
+
+    /// review-53: a long `what` is never cut mid-thought: up to the most, it is whole; past it, she asks again.
+    @Test func aLongReminderAsksBackRatherThanCut() {
+        let most = String(repeating: "water the fern ", count: 20).prefix(IntentDoor.maxReminderWhat).trimmingCharacters(in: .whitespaces)
+        guard case .turn(let text) = IntentDoor.plan(.reminder, words: most, when: "at 4pm") else {
+            Issue.record("the longest reminder made no turn"); return
+        }
+        #expect(text.hasSuffix(most))
+        let long = String(repeating: "water the fern ", count: 20)
+        #expect(IntentDoor.plan(.reminder, words: long, when: "at 4pm") == .askBack(IntentDoor.notAReminder))
+    }
+
     @Test func whatToRememberWithATimeOfItsOwnMakesNoTurn() {
         // The time words in `what` would change when it rings: the read-back is not exactly `what`.
         for what in ["stretch at 6pm", "call Sam in 5 minutes", "stretch tomorrow"] {

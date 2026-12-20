@@ -1704,6 +1704,8 @@ extension PhoneModel {
         doorWaiters.removeAll { $0 == ticket }
         door = DoorTurn(id: id, screened: onScreened)
         await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value  // the caller's cancel does not cut it
+        // review-53: the turn closed and no late verdict is coming: its late ear hears `unknown` now, not after a wait.
+        if !reports.isOpen(id), let late = lateTells.removeValue(forKey: id) { late(.unknown) }
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
         let kind = door?.kind ?? .fallback
         // Round 30b (the lead): what the hands did with this turn (acted, asked, refused, nothing), read once here.

@@ -145,6 +145,28 @@ struct SiriToolRunTests {
         #expect(refused.screen.fronts == 1 && refused.answer.spoken == IntentDoor.unscreenedNotOpened)
     }
 
+    /// review-53: an unknown first screen waits for its late verdict: flagged, the crisis reply and never the front;
+    /// clear, her line; none (or the turn closed with none coming), the app opens on Chat.
+    @Test func anUnknownScreenWaitsForItsLateVerdict() async {
+        let care = CareNotice(categories: [.selfHarm], sources: ["model"], kind: "crisis")
+        func door(_ late: TurnDoor.Screened?) -> (String) async -> IntentTurnStart? {
+            { text in IntentTurnStart(screen: .unknown, line: { IntentTurnLine(text: "MIND-WORDS on \(text)", care: nil, kept: false) },
+                                      late: { late }) }
+        }
+        for (late, flagged, spoken) in [(TurnDoor.Screened.flagged(care), true, "988"), (.clear, false, "MIND-WORDS"),
+                                         (.unknown, false, IntentDoor.unscreenedReply)] {
+            let screen = Screen()
+            let answer = await SiriToolRun.perform(.ask(question: "what should I cook tonight"), door: door(late), card: Self.card,
+                                                   show: screen.show, foreground: screen.front)
+            #expect(answer.flagged == flagged && answer.spoken.contains(spoken), "\(late)")
+            #expect(screen.fronts == (late == .unknown ? 1 : 0), "\(late)")
+            #expect(!flagged || !answer.spoken.contains("MIND-WORDS"))
+        }
+        let none = await SiriToolRun.perform(.ask(question: "what should I cook tonight"), door: door(nil), card: Self.card,
+                                             show: { _, _ in }, foreground: {})
+        #expect(none.spoken == IntentDoor.unscreenedReply)
+    }
+
     @Test func noLineFromHerSaysItIsInChat() async {
         let run = await Self.perform(.setTimer(minutes: 10), door: RecordingDoor(mindAnswers: false))
         #expect(run.door.calls == ["Set a timer for 10 minutes"] && run.door.lineAwaited == 1)

@@ -122,17 +122,24 @@ extension PhoneModel {
         guard let words = ChatQueue.clean(text) else { return nil }
         let box = IntentTurnBox()
         let task = Task { @MainActor [weak self] in
-            let done = await self?.turn(text: words, pcm: nil, source: .intent, onScreened: { box.screened($0) })
+            let done = await self?.turn(text: words, pcm: nil, source: .intent, onScreened: { box.screened($0) },
+                                        onLate: { box.late($0) })
             box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
                                                    kept: $0.kind == .kept) })
         }
         let screened = await withTaskCancellationHandler { await box.firstScreen() } onCancel: { task.cancel() }
         guard let screened else { return nil }
-        return IntentTurnStart(screen: screened) {
+        return IntentTurnStart(screen: screened, line: {
             let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
             while !box.done, clock.now < deadline, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
             return box.line
-        }
+        }, late: {
+            // review-53: an unknown first screen waits for its late verdict (TurnDoor.lateWait at most); a turn that
+            // closed with none coming says so at once (PhoneModel.turn tells `unknown`).
+            let clock = ContinuousClock(), deadline = clock.now + .seconds(TurnDoor.lateWait)
+            while !box.lateTold, clock.now < deadline, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+            return box.lateResult
+        })
     }
 }
 
@@ -145,6 +152,14 @@ final class IntentTurnBox {
     private var waiting: CheckedContinuation<TurnDoor.Screened?, Never>?
     private(set) var done = false
     private(set) var line: IntentTurnLine?
+    private(set) var lateTold = false
+    private(set) var lateResult: TurnDoor.Screened?
+
+    /// The screen's late verdict after an `unknown`, or `unknown` when the turn closed with none coming.
+    func late(_ result: TurnDoor.Screened) {
+        guard !lateTold else { return }
+        (lateTold, lateResult) = (true, result)
+    }
 
     /// The first screen decides what the intent says. After `unknown` the door may tell once more (round 32: the screen
     /// finished late); the intent has already answered with the unscreened line, so nothing more is spoken: the app

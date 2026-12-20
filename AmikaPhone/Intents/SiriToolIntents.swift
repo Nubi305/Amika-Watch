@@ -74,7 +74,9 @@ struct SetTimerIntent: AppIntent {
 /// again at the new time, through the one door as Add a Reminder.
 struct RemindAgainIntent: AppIntent {
     static var title: LocalizedStringResource { "Remind Me About This Again" }
-    static var description: IntentDescription { IntentDescription("Asks Amika to remind you of one of her reminders again, at a new time.") }
+    static var description: IntentDescription {
+        IntentDescription("Books another reminder of the same thing at a new time. The first reminder still rings at its own time.")
+    }
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
