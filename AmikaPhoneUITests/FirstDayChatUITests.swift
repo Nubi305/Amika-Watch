@@ -11,7 +11,7 @@ import XCTest
 /// give up at 600 s (R-97200); a short look is marked with why.
 final class FirstDayChatUITests: XCTestCase {
     private static let largest = "UICTContentSizeCategoryAccessibilityXXXL"
-    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
     override func setUp() {
         continueAfterFailure = false
