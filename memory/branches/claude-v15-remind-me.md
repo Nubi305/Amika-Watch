@@ -260,3 +260,8 @@ ProactiveKind.birthday and .herNote count toward D-66001's 2 unprompted lines a 
 Why: Lead's round 3 (2026-12-20): marks once a year and her own notes go through the D-66001 gate (2 unprompted lines a day);
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-build-3706 A public struct's memberwise init is internal in AmikaCore: the app's use fails to compile on macOS
+Compile 50592534808 on claude/v15-remind-me at 9b9d129 failed on the apple job with `AmikaPhone/Views/HabitsHomeCard.swift:63:24: error: 'Habits.Order' initializer is inaccessible due to 'internal' protection level`. Cause: AmikaCore's public struct got no explicit `public init`, so its memberwise init is internal. The Linux gate (check_all.sh, swift test and swiftc -parse) passed without catching it, because only the macOS app build compiles the app's use. Fixed by adding an explicit `public init` to `Habits.Order` (0b119795b); Compile 50603723921 then completed success. Check every new public struct that the app constructs for an explicit public init.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5388 tool","9c526a77:L5396 agent","9c526a77:L5398 tool","9c526a77:L5425 agent","9c526a77:L5553 tool"],"by":["claude-code"]} -->
