@@ -150,3 +150,23 @@ Why: a setting turned on before it was hidden would otherwise stay on with no wa
 Rejected: leaving the stored setting active while hidden.
 
 <!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3243 agent","aa0cd525:L3268 agent","aa0cd525:L3352 tool"],"by":["claude-code"]} -->
+
+## D-3810 Crisis hole 3 goes through the lead's HandsFullScreen only
+Decision: the order the slot composed across turns is screened by the lead's `HandsFullScreen` (with `fullScreen:` required); tool-mind's `HandsVet.composedCare` and `orderScreen` are removed. Why: the lead's branch already had its own fix, and D-67002 allows only one such check. Rejected: keeping both mechanisms. Hole 2 (canon form in `words_flag`) stays in tool-mind, because the lead's branch does not fix it.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3546 agent","aa0cd525:L3547 agent","aa0cd525:L3551 agent","aa0cd525:L3563 agent"],"by":["claude-code"]} -->
+
+## F-build-3802 Swift switch over Hands actions must cover the lead's place actions
+After merging the lead at `7c642c7a3` (place-remind), `swift build --build-tests` in AmikaCore failed with `error: switch must be exhaustive` at `AmikaCore/Sources/AmikaCore/HandsRouter.swift:300`. The router's history switch needed cases for `.placeLookup` and `.placeRemind`; fixed by returning `"place lookup"` and `"place remind"`, the words RouteMirror uses.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3571 tool","aa0cd525:L3575 agent","aa0cd525:L3606 agent"],"by":["claude-code"]} -->
+
+## F-build-3803 Do not edit a Swift test file while swift build runs
+Editing `AmikaCore/Tests/AmikaCoreTests/HandsRouterTests.swift` during a background `swift build --build-tests` failed the build with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/HandsRouterTests.swift' was modified during the build`. The wrapper's `built` line still printed, so check the error text, not only the echo. Rerun the build after the edit has finished.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3636 tool","aa0cd525:L3642 agent"],"by":["claude-code"]} -->
+
+## F-tool-mind-3809 Switch-off bench comparison: run_swift.sh on the lead and the branch
+`bash evals/real_tasks/run_swift.sh cases_dev.jsonl,cases_heldout.jsonl` runs RealTaskBenchTests and writes `evals/real_tasks/out/swift.json` (728 cases). Comparing with the lead's `7c642c7a3` in a git worktree gave 0 of 728 cases differing with the setting off, after the merge. The comparison ignores the `routed` field.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3658 tool","aa0cd525:L3664 agent","aa0cd525:L3701 tool"],"by":["claude-code"]} -->
