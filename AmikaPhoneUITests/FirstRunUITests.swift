@@ -94,7 +94,7 @@ final class FirstRunUITests: XCTestCase {
             let card = element(app, "herLookCard")
             XCTAssertTrue(reveal(app, card), "the card on Home")
             clearTheTop(app)
-            XCTAssertTrue(card.exists && card.isHittable, "the card still on Home")
+            XCTAssertTrue(element(app, "herLookCardLine").isHittable, "the card still on Home")
             let name = "home-card-\(look.size == nil ? "default" : "ax")-\(look.scheme ?? "light")"
             shot(app, name)
             try audit(app, name, tabBar: AuditRules.tabBarFrame(app))
@@ -238,16 +238,27 @@ final class FirstRunUITests: XCTestCase {
     }
 
     /// Compile 50613051639: scrolling to the card left Home's header (the message field) half under the Demo Mode banner,
-    /// and the audit measured the clipped placeholder over the banner (1.16:1). A slow drag takes the header fully under
-    /// it, so every text audited is whole on screen. Nothing changes when the header is fully shown or fully gone.
+    /// and the audit measured the clipped placeholder over the banner (1.16:1); Compile 50621431459: taken fully under
+    /// the banner, the audit still flagged it there. So the header is brought fully below the banner, with the card's
+    /// line still on screen; where that can't be (the larger sizes), it goes well past the top of the screen. A slow drag
+    /// each time. Nothing changes when the header is fully shown or off the screen.
     private func clearTheTop(_ app: XCUIApplication) {
         let input = app.descendants(matching: .any)["homeInput"].firstMatch
         let banner = app.descendants(matching: .any)["demoModeBanner"].firstMatch
+        let line = app.descendants(matching: .any)["herLookCardLine"].firstMatch
         guard input.exists, banner.exists else { return }
         let top = banner.frame.maxY, field = input.frame
-        guard field.minY < top, field.maxY > top else { return }
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(field.maxY - top + 12))),
+        guard field.minY < top, field.maxY > 0 else { return }
+        let down = top - field.minY + 12
+        drag(app, by: down)
+        if line.exists && line.isHittable { return }
+        drag(app, by: -(down + field.maxY + 200))
+    }
+
+    /// Drags the content by `dy` points (positive: down), slowly, with a hold so it does not coast.
+    private func drag(_ app: XCUIApplication, by dy: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy > 0 ? 0.35 : 0.7))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)),
                     withVelocity: .slow, thenHoldForDuration: 0.5)
     }
 

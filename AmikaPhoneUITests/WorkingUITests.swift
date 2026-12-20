@@ -223,8 +223,17 @@ final class WorkingUITests: XCTestCase {
             return !AuditRules.movement(from: before, to: after).moved
         }
         XCTAssertTrue(still, "\(screen): the content never held still")
-        let outcome = try AuditRules.steadyAudit(app, prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
+        // Apple's audit can stop with "Audit failed to complete in time" (code -56; Compile 50621431459, amber at the
+        // largest size): it measured nothing, so it runs once more; any other error, or a second timeout, fails.
+        let outcome: AuditRules.Outcome
+        do {
+            outcome = try AuditRules.steadyAudit(app, prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
                                                  evidence: "working-\(screen)", failNow: false)
+        } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 {
+            print("AUDIT-WORKING-RETRY [\(screen)] the audit did not complete in time; once more")
+            outcome = try AuditRules.steadyAudit(app, prefix: "AUDIT-WORKING", screen: screen, tabBar: tabBar, in: self,
+                                                 evidence: "working-\(screen)-again", failNow: false)
+        }
         print("AUDIT-WORKING-STEADY [\(screen)] \(outcome.steadiness.rawValue), \(outcome.failures.count) failure(s)")
         outcome.failures.forEach { XCTFail("\(screen): \($0)") }
     }
