@@ -81,3 +81,30 @@ Decision: with no Mac ever paired and her mind not downloaded yet, typed and spo
 Why: the lead's first-run brief (docs/briefs/first-run.md step 6, from the lead after build 26). The file's header comment gives the rest of the reason; that part was cut from the transcript.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1472 agent","fe57f5e4:L1480 agent"],"by":["claude-code"]} -->
+
+## D-12207 First-run step 6: a Mac never paired counts as away before the turn, so Lite answers on the iPhone
+Decision: `PhoneOnlyTurn.macAway` (AmikaCore FirstMinute.swift) treats a Mac that was never paired as away before the turn starts. Lite then answers typed and spoken turns on the iPhone at once. With Apple Intelligence off or its model not ready, she says one line with the exact Settings path, never mentioning a Mac or Bridge. A paired Mac behaves as before. The crisis screen still runs first on every path.
+Why: the brief says "she isn't really working" (added by the lead after build 26). Before this, Auto with fewer than three Mac turns measured picked the Mac, the turn failed there, and only then reached Lite; with Apple Intelligence off it ended on "I can't answer just now".
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2024 agent","fe57f5e4:L1609 agent","fe57f5e4:L1618 tool","fe57f5e4:L1637 agent","fe57f5e4:L2212 agent"],"by":["claude-code"]} -->
+
+## D-12208 "Is she working?" status screen: one screen in Settings and from setup's last step
+Decision: one screen under Setup in Settings (`settingsWorking`), also opened in a sheet from setup's last step (`workingDone`). Ten lines, each OK (green) or Check (amber) with the fix in plain words; a line offers one button only where the app can do the fix itself. The top line names everything amber. Nothing private is an input: only the version and build, and tests enforce that. Made-up states are Debug-only. The Mac line is marked optional and is never amber just for not having one.
+Why: the file header states it for first-run step 7 (from the lead after build 26): "so one screenshot tells someone helping them what is wrong".
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1765 agent","fe57f5e4:L1798 agent","fe57f5e4:L1873 agent","fe57f5e4:L2000 agent","fe57f5e4:L2212 agent"],"by":["claude-code"]} -->
+
+## F-ci-12201 lint_isolation fails on a closure passed to requestAuthorization from @MainActor code unless it is @Sendable
+Tried: SFSpeechRecognizer.requestAuthorization { _ in done.resume() } (unverified) in an @MainActor view. The gate's test_lint_isolation.py failed with: "closure passed to requestAuthorization from @MainActor code is not @Sendable (docs/ISOLATION.md: mark it `{ @Sendable ... in` and hop inside, or add `// isolation: <reason>`)". Worked: `SFSpeechRecognizer.requestAuthorization { @Sendable _ in done.resume() }` (WorkingViews.swift). Linux gate caught it; the Compile did not need to.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2078 tool","fe57f5e4:L2088 agent","fe57f5e4:L2089 agent","fe57f5e4:L2091 tool","fe57f5e4:L2115 agent"],"by":["claude-code"]} -->
+
+## F-tests-12202 MacNeedTalkTests pins the exact text of PhoneModel.swift's macAway line; changing that line fails the gate
+Tried: changing `var macAway = liteSwitch.mode == .lite || (herReady && presence == .away)` in AmikaPhone/Models/PhoneModel.swift to a PhoneOnlyTurn call. The gate failed: "Expectation failed: (model → ...)" recorded at MacNeedTalkTests.swift:132:9, because theAppUsesIt checks the line by text. Worked: the source check was updated to the new line, and FirstMinuteTests asserts the old line is gone. Any change to that line needs the same update.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L2078 tool","fe57f5e4:L2080 agent","fe57f5e4:L2089 agent","fe57f5e4:L2091 tool"],"by":["claude-code"]} -->
+
+## F-tools-12200 A Python string replace on a Swift file in a heredoc mangled the file; rewrite the whole file with Write instead
+Tried: a python3 heredoc that sliced AmikaPhone/Views/WorkingViews.swift between two markers and inserted new text. The result was broken: `wc -c` printed `7814399 AmikaPhone/Views/WorkingViews.swift` (the file had grown to about 7.8 MB) and the Label block was duplicated. Worked: `rm` the file, then Write the whole file from scratch.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1973 agent","fe57f5e4:L1977 tool","fe57f5e4:L1981 agent","fe57f5e4:L1982 agent","fe57f5e4:L1988 tool","fe57f5e4:L1992 agent"],"by":["claude-code"]} -->
