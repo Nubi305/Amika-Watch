@@ -4,3 +4,5 @@
 .models/
 .build/
 Vendor/
+# Written by `swift build` here; the pins that count are AmikaCore's (its own Package.resolved).
+Package.resolved
