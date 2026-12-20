@@ -64,22 +64,31 @@ jobs:
         run: |
           set -uo pipefail
           APP=build/Amika.xcarchive/Products/Applications/Amika.app/Amika
-          DSYM=$(ls -d build/Amika.xcarchive/dSYMs/Amika.app.dSYM 2>/dev/null || true)
-          echo "SYMBOL-WANT-UUID 612B8B2C-2380-397B-86F0-B98729241053 (the crash report's)"
-          echo "SYMBOL-BUILT-UUID $(dwarfdump --uuid "$APP" | grep arm64)"
-          [ -n "$DSYM" ] && echo "SYMBOL-DSYM-UUID $(dwarfdump --uuid "$DSYM" | grep arm64)" || echo "SYMBOL-NO-DSYM $(ls build/Amika.xcarchive/dSYMs)"
-          DW="$DSYM/Contents/Resources/DWARF/Amika"
+          WANT=612B8B2C-2380-397B-86F0-B98729241053
+          BUILT=$(dwarfdump --uuid "$APP" | awk '/arm64/{print $2}')
+          echo "SYMBOL-WANT-UUID $WANT (the crash report's; its __TEXT image size 16990208)"
+          echo "SYMBOL-BUILT-UUID $BUILT"
+          otool -l "$APP" | awk '/segname __TEXT/{f=1} f&&/vmsize/{print "SYMBOL-BUILT-TEXT-VMSIZE " $2; exit}'
+          # The iPhone app and the Watch app are both Amika.app, so the archive keeps one Amika.app.dSYM: find the
+          # iPhone's (arm64, the built binary's UUID) wherever Xcode left it.
+          DW=""
+          for d in $(find build "$HOME/Library/Developer/Xcode/DerivedData" -name 'Amika.app.dSYM' -type d 2>/dev/null); do
+            u=$(dwarfdump --uuid "$d" | awk '/arm64\)/{print $2}')
+            echo "SYMBOL-DSYM-CANDIDATE $u $d"
+            [ "$u" = "$BUILT" ] && DW="$d/Contents/Resources/DWARF/Amika"
+          done
+          [ -n "$DW" ] || { echo "SYMBOL-NO-IPHONE-DSYM"; exit 0; }
+          mkdir -p build/iphone-dsym && cp -R "$(dirname "$(dirname "$(dirname "$DW")")")" build/iphone-dsym/
+          [ "$BUILT" = "$WANT" ] && echo "SYMBOL-MATCH exact" || echo "SYMBOL-MATCH no (layout may still agree; read the async-resume check below)"
           for a in 0x102cda03c 0x102fa8b14 0x102f9ae14 0x102ae10d1 0x102b159f1 0x102b16d3d; do
             echo "SYMBOL-FRAME $a"
             atos -arch arm64 -i -o "$DW" -l 0x102acc000 "$a" | sed 's/^/SYMBOL-  /'
-          done
-          # The same offsets read against the binary itself (exported and local symbols, no line numbers).
-          for o in 0x20e03c 0x4dcb14 0x4cee14 0x150d1 0x499f1 0x4ad3d; do
-            echo "SYMBOL-NM $o $(atos -arch arm64 -o "$APP" -l 0x100000000 $(printf '0x%x' $((0x100000000 + o))))"
           done
       - name: Keep the dSYM
         uses: actions/upload-artifact@v4
         with:
           name: amika-build23-dSYM
-          path: build/Amika.xcarchive/dSYMs
+          path: |
+            build/Amika.xcarchive/dSYMs
+            build/iphone-dsym
           retention-days: 30
