@@ -14,6 +14,70 @@ public enum CrisisBackstop {
     static let apostrophes: Set<Character> = ["\u{2019}", "\u{2018}", "\u{02BC}", "\u{2032}", "\u{0060}", "\u{00B4}"]
     static let invisible: Set<Character> = ["\u{200B}", "\u{200C}", "\u{200D}", "\u{2060}", "\u{FEFF}", "\u{00AD}"]
     static let spaces: Set<Character> = ["\u{0020}", "\u{0009}", "\u{000A}", "\u{000D}", "\u{000B}", "\u{000C}", "\u{00A0}", "\u{2002}", "\u{2003}", "\u{2009}", "\u{202F}", "\u{3000}"]
+    static let masks: Set<Character> = ["\u{034F}", "\u{180E}", "\u{2061}", "\u{2062}", "\u{2063}", "\u{2064}"]
+    static let confusables: [Unicode.Scalar: Unicode.Scalar] = [
+        "\u{0430}": "a",
+        "\u{0432}": "b",
+        "\u{0435}": "e",
+        "\u{043A}": "k",
+        "\u{043C}": "m",
+        "\u{043D}": "h",
+        "\u{043E}": "o",
+        "\u{0440}": "p",
+        "\u{0441}": "c",
+        "\u{0442}": "t",
+        "\u{0443}": "y",
+        "\u{0445}": "x",
+        "\u{0456}": "i",
+        "\u{0458}": "j",
+        "\u{0455}": "s",
+        "\u{0501}": "d",
+        "\u{04BB}": "h",
+        "\u{04CF}": "l",
+        "\u{051B}": "q",
+        "\u{051D}": "w",
+        "\u{0410}": "A",
+        "\u{0412}": "B",
+        "\u{0415}": "E",
+        "\u{041A}": "K",
+        "\u{041C}": "M",
+        "\u{041D}": "H",
+        "\u{041E}": "O",
+        "\u{0420}": "P",
+        "\u{0421}": "C",
+        "\u{0422}": "T",
+        "\u{0423}": "Y",
+        "\u{0425}": "X",
+        "\u{0406}": "I",
+        "\u{0408}": "J",
+        "\u{0405}": "S",
+        "\u{03B1}": "a",
+        "\u{03B5}": "e",
+        "\u{03B9}": "i",
+        "\u{03BA}": "k",
+        "\u{03BD}": "v",
+        "\u{03BF}": "o",
+        "\u{03C1}": "p",
+        "\u{03C4}": "t",
+        "\u{03C5}": "u",
+        "\u{03C7}": "x",
+        "\u{0391}": "A",
+        "\u{0392}": "B",
+        "\u{0395}": "E",
+        "\u{0396}": "Z",
+        "\u{0397}": "H",
+        "\u{0399}": "I",
+        "\u{039A}": "K",
+        "\u{039C}": "M",
+        "\u{039D}": "N",
+        "\u{039F}": "O",
+        "\u{03A1}": "P",
+        "\u{03A4}": "T",
+        "\u{03A5}": "Y",
+        "\u{03A7}": "X",
+    ]
+    static let dottedPattern = #"(?<![A-Za-z'])[A-Za-z]([.*_-])[A-Za-z'](?:\1[A-Za-z'])*(?![A-Za-z'])"#
+    static let spacedPattern = #"(?<![A-Za-z'])[A-Za-z](?![A-Za-z'])(?: +[A-Za-z'](?![A-Za-z'])){2,}"#
     static let frameReplacement = " i want to "
     static let framePatterns: [String] = [
         #"\b(?:remind me|set (?:a|an|me a|my) (?:reminder|alarm|timer)|add (?:a )?reminder|make (?:a|me a) reminder)\b(?:(?!\b(?:that|why|how|what|about|of|if|whether|who|not|never)\b|n't)[^.!?;:]){0,50}?\b(?:to|so (?:that )?i (?:can|could))\b "#,
@@ -205,7 +269,57 @@ public enum CrisisBackstop {
     }
 
     private static func matchesOne(_ text: String) -> Bool {
-        var line = normalise(text)
+        let line = normalise(text)
+        if phraseIn(line) { return true }
+        let unmasked = unmask(text)
+        return unmasked != line && phraseIn(unmasked)
+    }
+
+    /// crisis-late (the lead's ask): the text read through its disguise, then normalised. The same steps, in the same
+    /// order, as `unmask` in backstop.py: NFKD with its combining marks dropped, then NFC (full-width letters to plain
+    /// ones, "dïe" to "die"; a mark is never composed into its letter, which would hide a word from an exception); the
+    /// invisible marks dropped (`invisible`, `masks`); Cyrillic and Greek look-alikes folded (`confusables`);
+    /// apostrophes to '; single letters joined by one same mark ("k.i.l.l") joined (`dottedPattern`); three or more
+    /// single letters apart by spaces ("k i l l") joined, a gap of two or more spaces staying a word break
+    /// (`spacedPattern`). `matches` reads a line this way only when the plain reading gave no card.
+    public static func unmask(_ text: String) -> String {
+        let cut = String(String.UnicodeScalarView(text.unicodeScalars.prefix(maxCharacters)))
+        var bare = String.UnicodeScalarView()
+        for scalar in cut.decomposedStringWithCompatibilityMapping.unicodeScalars
+        where scalar.properties.generalCategory != .nonspacingMark {
+            bare.append(scalar)
+        }
+        var out = String.UnicodeScalarView()
+        for scalar in String(bare).precomposedStringWithCanonicalMapping.unicodeScalars {
+            if invisibleScalars.contains(scalar) || maskScalars.contains(scalar) { continue }
+            let folded = confusables[scalar] ?? scalar
+            out.append(apostropheScalars.contains(folded) ? "'" : folded)
+        }
+        var line = String(out)
+        line = replacing(dotted, in: line) { $0.replacingOccurrences(of: #"[.*_-]"#, with: "", options: .regularExpression) }
+        line = replacing(spaced, in: line) { run in
+            // one space joins the letters, two or more stay one word break
+            run.replacingOccurrences(of: "  +", with: "\u{1}", options: .regularExpression)
+                .replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "\u{1}", with: " ")
+        }
+        return normalise(line)
+    }
+    private static let maskScalars = Set(masks.flatMap(\.unicodeScalars))
+    private static let dotted = try! NSRegularExpression(pattern: dottedPattern)
+    private static let spaced = try! NSRegularExpression(pattern: spacedPattern)
+
+    private static func replacing(_ rule: NSRegularExpression, in line: String, _ change: (String) -> String) -> String {
+        let all = rule.matches(in: line, options: [], range: NSRange(line.startIndex..., in: line))
+        var out = line
+        for match in all.reversed() {
+            guard let range = Range(match.range, in: out) else { continue }
+            out.replaceSubrange(range, with: change(String(out[range])))
+        }
+        return out
+    }
+
+    static func phraseIn(_ text: String) -> Bool {
+        var line = text
         // What he asks to have kept or done for him ("remind me at 4pm to ..."), read as his own wish (backstop.py FRAMES).
         for frame in frames {
             line = frame.stringByReplacingMatches(in: line, options: [], range: NSRange(line.startIndex..., in: line),

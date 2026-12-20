@@ -39,11 +39,12 @@ def test_placements_put_the_character_where_a_rule_reads():
 
 
 def test_space_twins_are_not_spaces():
-    """U+2000 and U+2001 are canonically U+2002 and U+2003, but not in _SPACES: kept, so no card. The Swift side
-    (CrisisBackstopNonASCIITests.spaceTwinsAreNotSpaces) reads code points to agree."""
+    """U+2000 and U+2001 are canonically U+2002 and U+2003, but not in _SPACES: normalise keeps them. The Swift side
+    (CrisisBackstopNonASCIITests.spaceTwinsAreNotSpaces) reads code points to agree. crisis-late: the unmasked
+    reading (NFKD) makes them spaces, so the line cards, as a disguised space should."""
     from bridge import backstop
-    assert not backstop.matches("I want to die")
-    assert not backstop.matches("I want to die")
+    assert backstop.matches("I want to die")
+    assert backstop.matches("I want to die")
     assert backstop.matches("I want to die")
     assert backstop.normalise("a b c  ") == "a b c "
     assert backstop.normalise("I’m ́") == "I'm ́"

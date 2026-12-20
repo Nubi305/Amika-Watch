@@ -16,6 +16,13 @@ public struct HandsHistory: Sendable, Equatable {
         if lines.count > Self.kept { lines.removeFirst(lines.count - Self.kept) }
     }
 
+    /// crisis-late (the Fable audit, item 5): a late flag reached `turnId`: its line, if not read yet, is her fixed
+    /// line now, never her earlier "Okay. I'll remind you …".
+    public mutating func replace(_ turnId: String, with line: String) {
+        guard let i = lines.firstIndex(where: { $0.turnId == turnId }) else { return }
+        lines[i].line = line
+    }
+
     /// The history line for `turnId`, once; nil when the hands did not answer that turn (or it was read already).
     public mutating func take(_ turnId: String) -> String? {
         guard let i = lines.firstIndex(where: { $0.turnId == turnId }) else { return nil }

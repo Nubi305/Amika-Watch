@@ -233,6 +233,12 @@ final class PhoneHerMind {
         await learner?.heardCut(turnId, kept: kept)
     }
 
+    /// crisis-late (D-67001): turn `turnId` was flagged after it went on (its 2 s wait, or the reply's second read):
+    /// her learner learns nothing of it and takes back what it taught her (BrainLearner.flaggedLate).
+    func flaggedLate(_ turnId: String) async {
+        await learner?.flaggedLate(turnId)
+    }
+
     /// Share to Amika: the turn carries shared data in her context; only their own words are learned. Awaited before
     /// the turn runs: its exchange is marked withheld (BrainLearner.withhold), and the step its keep runs in the keep's
     /// own callback is returned (BrainLearner.withheldAtKeep: owed no more once kept, so an app kill queues nothing).
@@ -292,6 +298,7 @@ final class PhoneHerMind {
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
+    func flaggedLate(_ turnId: String) async {}
     func withhold(_ turnId: String) async -> @Sendable (String) -> Void { { _ in } }
     /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
     func memory() -> MemoryStore? {
