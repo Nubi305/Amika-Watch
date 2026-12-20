@@ -326,9 +326,11 @@ final class MemoryUITests: XCTestCase {
         openFromSettings(app)
         AuditRules.settle(app)
         screenshot(app, "memory-xxxl")
-        try app.performAccessibilityAudit { issue in
-            AuditRules.handle(issue, prefix: "AUDIT", screen: "Memory-XXXL", tabBar: AuditRules.tabBarFrame(app))
-        }
+        // Through the steady audit, as the light and dark audits above: Compile 50584727188 failed here on two
+        // element-less issues whose element was gone by the audit, while the list moved under it after the swipe
+        // that finds the first fact. A failure that holds still still fails by name.
+        try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "Memory-XXXL", tabBar: AuditRules.tabBarFrame(app),
+                                   in: self)
     }
 
     // MARK: "She learned"
