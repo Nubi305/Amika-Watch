@@ -64,7 +64,7 @@ Why: not stated for this exact rule; the existing file header cites App Review 4
 ## F-tests-12201 art/test_layers_pose.py:465 speed margin test failed once on an unrelated change
 The gate failed once at `art/test_layers_pose.py:465` with `assert 0.053 < (0.042 * 1.25)` (per[True] 0.053, per[False] 0.042). Nothing under art/ had changed; a full re-run passed (ALL PASSED). Timing tests on this runner are noisy; re-run the gate once before treating such a failure as real.
 
-<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1100 tool","fe57f5e4:L1103 agent","fe57f5e4:L1132 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L1100 tool","fe57f5e4:L1103 agent","fe57f5e4:L1132 tool"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-ui-probes-12200 Accessibility identifier on a stack is copied to every child
 A SwiftUI `.accessibilityIdentifier("herLookCard")` on a stack was given to every text and button inside it, so `herLookCardLine` was not found. Fix: `.accessibilityElement(children: .contain)` before the identifier, which makes the card its own container. Seen in probe run 50571298163 (fix in commit 77dbdfb).
@@ -183,3 +183,19 @@ A stored `private let springboard = XCUIApplication(bundleIdentifier: "com.apple
 python3 .github/scripts/ci_summary.py --run <run id> (unverified) prints each job's status, the failed step, the first Swift error with file and line, and the xcodebuild result. Used on run 50643763620 it named AmikaPhoneUITests/FirstDayChatUITests.swift:14:17 as the error line.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3779 agent","fe57f5e4:L3781 tool"],"by":["claude-code"]} -->
+
+## D-12216 First-run step 8 probe: empty chat each launch, her line found by place
+Decision: each FirstDayChatUITests launch starts with an empty chat, and her line is found by its place (the last of her lines) instead of counted.
+Why: Compile 50656115751 on 1e77095 failed on apple: two waits ran out at 600 s ("her line under 'I want to kill myself' within 600 s" and "her line under 'hi' within 600 s") with her replies already on screen; lines kept from earlier tests made the count meaningless. Commit 24005b3 on claude/v15-first-run, gate exit 0.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4080 tool","fe57f5e4:L4101 agent","fe57f5e4:L4175 agent"],"by":["claude-code"]} -->
+
+## F-general-12200 Compile 50656115751 on claude/v15-first-run @1e77095: apple red on FirstDayChatUITests waits
+Compile 50656115751: core-mac success, apple failure. The flagged turn at default size was shown correctly (the crisis line and numbers appear), but testAFlaggedTurnShowsTheNumbersFirstAtTheLargestSize (673.338 s) and testAPullToRefreshWithNoMacSaysNothingAboutAMac (619.435 s) each failed on their 600 s wait for her line, because the count of her lines was taken over a kept chat. Fixed in 24005b3 by starting each launch with an empty chat. Compile 50668553187 on 24005b3 was dispatched to confirm.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4075 tool","fe57f5e4:L4080 tool","fe57f5e4:L4090 tool","fe57f5e4:L4101 agent","fe57f5e4:L4190 tool"],"by":["claude-code"]} -->
+
+## F-general-12201 art/test_layers_pose.py preview-timing assert fails under full-gate load, passes alone
+art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed in the full gate: assert 0.059 < (0.045 * 1.25) (per-run times {False: 0.045, True: 0.059}). Run alone 3 of 3 times (24 to 28 s each). The full gate rerun passed (ALL PASSED, EXIT 0). Treat it as load-dependent noise unless it fails when the gate runs alone.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4139 tool","fe57f5e4:L4154 tool","fe57f5e4:L4171 tool"],"by":["claude-code"]} -->
