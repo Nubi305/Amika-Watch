@@ -198,3 +198,36 @@ Probe of IntentDoor.plan (.reminder, words 'stretch') on Linux: 'in 0 minutes', 
 Keep every new App Intent text free of iPhone, iPad, iPod, Siri, Apple, iOS, watchOS and macOS (intent titles, descriptions, parameter titles, requestValueDialog, phrases, shortTitle, display representations). Say "phone" and "watch" instead. Reason: Apple refuses Apple product names in App Intent text. `lint_intent_text.py` in check_all fails on them.
 
 <!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L2353 tool"],"by":["claude-code"]} -->
+
+## D-2442 A flagged intent keeps its words and its verdict
+Decision: a flagged intent hands the door the words as the person said them, and carries the pre-check's verdict into the turn (`flaggedDoor`), never the order a plan composed from them. Reminders also read their words as the sentence forms in D-138 ("I want to <what>", "Remind me <when> to <what>") before any question back.
+Why: review-53 MUST 2 and MUST 1. "Add end my" to the list "life" went in as a list add, and "die" with no time got "When should Amika remind you?" instead of the crisis reply. The new tests failed on the old code (4 of 5) and pass now.
+Rejected: crisis-late's answer (73938b4c0), which gives a flagged intent no turn at all; the lead must choose between the two when it merges.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3109 tool","93275b4f:L3313 tool","93275b4f:L3323 agent","93275b4f:L3616 agent"],"by":["claude-code"]} -->
+
+## D-2443 Spotlight counts a clear as done only on success
+Decision: the Spotlight index counts as cleared only when the clear succeeded; a failed clear is retried by clearing the whole index on the next launch, and a failed clear during Delete All is said in its result. A reminder that rings leaves Spotlight while the app is running.
+Why: review-53 SHOULD 9: "a failed delete must not report done, and a rung reminder leaves Spotlight."
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3109 tool","93275b4f:L3616 agent"],"by":["claude-code"]} -->
+
+## F-build-2405 swift test --skip-build after a failed build runs the old binary
+A `swift build --build-tests` error `cannot pass function of type '(@escaping (String, CareNotice) async -> IntentTurnStart?) async -> IntentTurnStart?' to parameter expecting synchronous function type` at AmikaCore/Sources/AmikaCore/IntentDoor.swift:312 was not caught; `swift test --skip-build` then printed failures from the stale binary. Fix that worked: check the build output for `error` before reading test results, and replace flaggedDoor.map { await $0(...) } (unverified) with an explicit `if let`.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3330 tool","93275b4f:L3338 agent"],"by":["claude-code"]} -->
+
+## F-build-2406 Anonymous closure arguments fail when the closure has named parameters
+ledger.filter { $0.kind == .reminder && (now.map { n in $0.fireAt > n } ?? true) } (unverified) in AmikaCore/Sources/AmikaCore/SiriToolRun.swift:64 failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments`. Fix that worked: name the parameter (`booking in`) and use `$0` only where no name is given.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3555 tool","93275b4f:L3560 agent"],"by":["claude-code"]} -->
+
+## F-merge-2400 A merge stops when memory notes are uncommitted
+`git merge --no-commit --no-ff origin/claude/epic-brown-wgr4lg` aborted with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl`. Fix that worked: commit the notes first (`git add memory && git commit`), then merge. The merge then conflicted in AmikaPhone/Models/PhoneModel.swift and docs/compile/REQUEST.md; both were resolved keeping both sides.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3124 tool","93275b4f:L3128 agent","93275b4f:L3129 tool"],"by":["claude-code"]} -->
+
+## F-tests-2407 TurnDoorTests source check reads only 3400 characters of PhoneModel.turn
+The test theAppHasOneDoorAndFilesTheHandsLine (AmikaCore/Tests/AmikaCoreTests/TurnDoorTests.swift) reads `prefix(3400)` of the `func turn(` body in PhoneModel.swift. Adding lines past that point made it fail. Fix that worked: move the new code into a helper so the body of `turn` stays short.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L3340 tool","93275b4f:L3355 tool","93275b4f:L3384 tool","93275b4f:L3393 agent","93275b4f:L3394 agent","93275b4f:L3399 tool"],"by":["claude-code"]} -->
