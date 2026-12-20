@@ -57,11 +57,23 @@ def test_the_mac_job_waits_on_the_gate_and_the_gate_runs_on_linux():
     jobs = load()["jobs"]
     assert jobs["gate"]["runs-on"].startswith("ubuntu")
     assert jobs["upload"]["needs"] == "gate"
-    assert jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode != 'testers'"
-    assert jobs["rehearsal"]["needs"] == "gate" and jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true'"
+    assert jobs["upload"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode != 'testers' && inputs.mode != 'crashes'"
+    assert jobs["rehearsal"]["needs"] == "gate"
+    assert jobs["rehearsal"]["if"] == "needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes'"
     assert jobs["testers"]["needs"] == "gate"
     assert jobs["testers"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'testers'"
-    assert set(jobs) == {"gate", "rehearsal", "upload", "testers"}
+    assert jobs["crashes"]["needs"] == "gate" and jobs["crashes"]["runs-on"].startswith("ubuntu")
+    assert jobs["crashes"]["if"] == "needs.gate.outputs.ready == 'true' && inputs.mode == 'crashes'"
+    assert set(jobs) == {"gate", "rehearsal", "upload", "testers", "crashes"}
+
+
+def test_the_crash_reader_removes_the_key_and_uploads_nothing():
+    job = load()["jobs"]["crashes"]
+    text = yaml.safe_dump(job)
+    assert "upload-artifact" not in text and "asc_crashes.py" in text
+    last = job["steps"][-1]
+    assert last["if"] == "always()" and last["run"].strip() == 'rm -f "$RUNNER_TEMP/AuthKey.p8"'
+    assert "crashes" in load()["on"]["workflow_dispatch"]["inputs"]["mode"]["options"]
 
 
 def test_the_rehearsal_needs_no_secret_and_signs_nothing():
@@ -392,3 +404,10 @@ with open(path, "wb") as f: plistlib.dump(d, f)
                 with open(f, "rb") as fh:
                     has = "com.apple.developer.homekit" in plistlib.load(fh)
                 assert has == (want and f.stem == "AmikaPhone"), f.stem
+
+
+def test_the_crash_reader_writes_the_key_as_the_testers_job_does():
+    jobs = load()["jobs"]
+    key = "API key (written to the runner's temp folder, removed at the end)"
+    step = lambda job: next(s for s in jobs[job]["steps"] if s.get("name") == key)
+    assert step("crashes")["run"] == step("testers")["run"]
