@@ -45,3 +45,73 @@ iph's paths (src/paths.rs) read IPH_STATE_DIR (sockets, logs, operation record) 
 `.github/scripts/check_all.sh` step `tools pytest` (line 51) now also runs `tools/device/test_install_script.py`. The install script's header says 'no sudo', so its no-sudo and no-PATH checks read code lines only (the printed next steps and comments are excluded).
 
 <!-- librarian {"since":"2026-12-18","evidence":["6c362383:L932 agent","6c362383:L938 tool","6c362383:L943 agent","6c362383:L951 agent"],"by":["claude-code"]} -->
+
+## D-3303 Phone-eyes merge with the lead: the lead's hands host kept, phone-eyes changes reapplied on top
+Decision: when merging the lead 4c259e679 into claude/v15-phone-eyes, take the lead's version of each of the 11 conflicted files, then add phone-eyes' changes back on top: iPhone ids in the four policy tables (agent_policy.py, AgentPolicy.swift, agent_gate DEFAULTS), `iphone.forget` in on_forget, `note_flag` as a hook with an optional time, `CareHeld`, and the route test.
+Why: the lead's hands host had diverged (hold ids, taint, its care episode, on_flag hooks), and the conflicts were in the tool lists and host logic.
+Rejected: keeping phone-eyes' host API, since the lead's already had a newer mac-hands and hands-more.
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1187 agent","6c362383:L1245 agent","6c362383:L1246 agent","6c362383:L1289 agent","6c362383:L1345 agent"],"by":["claude-code"]} -->
+
+## D-3304 Device walk stops at once when iph is missing
+Decision: when iph is not at the path given, the walk fails the first step and stops, with exit 3 and a pointer to tools/device/install_iphone_cli.sh.
+Why: 'a missing iph should stop the walk, not fail every step.'
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1642 agent","6c362383:L1643 agent"],"by":["claude-code"]} -->
+
+## D-3305 walk.sh runs Python without -I and drops the current folder from sys.path
+Decision: tools/device/walk.sh runs python without -I and removes '' and '.' from sys.path.
+Why: -I 'would also hide a user-installed Pillow'.
+Rejected: -I.
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1483 agent","6c362383:L1484 agent"],"by":["claude-code"]} -->
+
+## D-3306 Device walk report shows the run folder as ~/…, not the absolute home path
+Decision: report.py shows the run folder relative to ~ (tilde()).
+Why: 'The report shouldn't carry the Mac's home path, which can hold a name.'
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1597 agent","6c362383:L1598 agent"],"by":["claude-code"]} -->
+
+## F-hands-3300 Lead's host taints a turn after untrusted reads; tests need one turn id per call
+After the merge onto the lead's hands host, `test_hands_iphone.py` failed with `KeyError: 'iphone.now'` until the iPhone ids were back in agent_gate.DEFAULTS and the four policy tables. The host taints a turn that read untrusted data, so `iphone_now` followed by `iphone_look` in the same turn gave ['read'] instead of ['read', 'screenshot']; the fix was a separate turn id for each call (t1, t2, t3).
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1267 tool","6c362383:L1298 tool","6c362383:L1328 tool","6c362383:L1336 agent","6c362383:L1337 agent","6c362383:L1339 tool"],"by":["claude-code"]} -->
+
+## F-merge-3300 Merging the lead refuses while memory/.records.jsonl has local changes
+`git merge --no-edit origin/claude/epic-brown-wgr4lg` failed with `error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl`. Committing the file first ('Notes: records [skip ci]') let the merge run; it then conflicted in 11 files.
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1159 tool","6c362383:L1163 agent","6c362383:L1168 tool"],"by":["claude-code"]} -->
+
+## F-phone-eyes-3303 iph reply, doctor checks, selectors and locked-phone signals
+iph replies are {ok, outcome, error?: {code, message, hint}, elapsed_ms, ...} (unverified). `iph doctor` returns `ready`, `failing` (check names), `udid`, `connection` and `checks` with status ok/fail/warn/skipped/info. Its check names: developer_mode, developer_disk_image, pairing, connection, accessibility_tree, screen_unlocked, settings_in_front, touch_input, wifi, auto_lock, do_not_disturb. A locked phone shows as phone_locked: true (unverified) or the words 'unlock the phone', 'phone is locked' or 'device is locked'; a launch that fails on a lock returns code `launch_failed`. Selectors: label="..." (unverified), label~="..." (unverified), id=... (unverified), role=... (unverified), `index=N`, within=... (unverified), joined by spaces.
+Source: iphone-cli at v0.1.17 (a614a2c7), src/doctor.rs, src/reply.rs, src/selector.rs, src/actions.rs.
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1411 tool","6c362383:L1417 agent","6c362383:L1424 agent","6c362383:L1433 agent","6c362383:L1438 agent","6c362383:L1439 tool","6c362383:L1530 tool"],"by":["claude-code"]} -->
+
+## F-tools-3300 Write to an existing file fails until it has been Read
+The Write tool refused an existing file with `<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>` (tools/device/__main__.py). Read the file first (Read with a small limit is enough), then Write.
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1601 tool","6c362383:L1609 agent","6c362383:L1613 agent"],"by":["claude-code"]} -->
+
+## F-phone-eyes-3304 The app has no 'Is she working?' page; the build number is only in Debug Info
+No screen titled or worded 'Is she working?' exists in AmikaPhone. The only build number on the phone is Settings > About & Debug > Debug Info, row 'iPhone and Watch app', '<short> (<build>)', with no accessibility identifier. tools/device/walk.py reports the working page as 'not in this build' (neither pass nor fail) and reads the build there.
+Why: Searched AmikaPhone's source for the device walk (2026-12-20)
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3307 Device walk runs from a copy in ~/Amika-Private/device-walk, not from the repository on the Mac
+Decision: the device walk is copied out of the repo (gh api repos/Nubi305/Amika-Watch/tarball/<sha> (unverified) extracted, then `tools/device/.` copied into `~/Amika-Private/device-walk/`), and `walk.sh --device-day` runs from that copy.
+Why: The docs say it is one command and needs no copy of this repository on the Mac (docs/PHONE_EYES.md step 4, written in this session).
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1761 agent","6c362383:L1762 tool","6c362383:L1768 agent"],"by":["claude-code"]} -->
+
+## D-3308 Device-walk screenshots are stored outside the repository; the store refuses a root inside it
+Decision: walk screenshots go to one folder per run under `~/Amika-Private/device-walk/`, and `Store` raises ValueError when its root is the repository or inside it.
+Why: The code's own error text: "screenshots stay out of the repository: choose a folder outside it" (tools/device/walk.py, L1783).
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1783 tool"],"by":["claude-code"]} -->
+
+## F-phone-eyes-3305 Copying tools/device out of the repo without a clone works with gh api and tar
+gh api repos/Nubi305/Amika-Watch/tarball/aad5f22 | tar -xzf - -C <tmp> (unverified), then cp -R <tmp>/*/tools/device/. (unverified) into a home's `Amika-Private/device-walk/`, produced all ten device files (walk.py, __main__.py, checks.py, driver.py, fake.py, install_iphone_cli.sh, report.py, tests) in a fake home (tested in scratch, not on the Mac).
+
+<!-- librarian {"since":"2026-12-20","evidence":["6c362383:L1761 agent","6c362383:L1762 tool"],"by":["claude-code"]} -->

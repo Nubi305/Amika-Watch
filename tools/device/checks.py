@@ -17,6 +17,7 @@ from typing import Optional
 from .driver import Element, Rect, Screen
 
 PASS, FAIL, NOT_MEASURED = "pass", "fail", "not measured"
+ABSENT = "not in this build"  # a page the walk looks for that the app doesn't have yet: neither pass nor fail
 
 FACE_ID = "amikaFace"
 MIN_FACE_PT = 40.0
@@ -24,7 +25,7 @@ MIN_FACE_PT = 40.0
 MIN_FACE_SPREAD = 6.0
 # Banners and lines the app shows when something is wrong (AmikaPhone: ResilienceViews, PairingView, Onboarding).
 ERROR_IDS = ("storageFullBanner", "watchLinkProblem", "pairingError", "onboardingTestError", "mindRetry",
-             "cameraPermissionText")
+             "cameraPermissionText", "linkBanner", "pairingCameraProblem", "artPackProblem", "keepMemoryExportFailure")
 ERROR_WORDS = re.compile(r"\b(error|failed|crashed|went wrong|couldn't load|can't load|try again later)\b", re.I)
 TEXT_ROLES = ("text", "header", "static_text", "link", "button")
 # Only plain text is held to "not on top of another": a button's own label sits inside it.

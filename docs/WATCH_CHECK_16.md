@@ -4,7 +4,7 @@ This is docs/LAB.md check 16 for someone who is not a developer. No tools and no
 the iPhone and something to write on. Everything below has only been tested in simulators and on Linux. Until a person
 runs this on a real Watch, every line stays **not measured**.
 
-Every step here stays by hand: the Mac's device check (docs/PHONE_EYES.md) reaches the iPhone only, never the Watch.
+Every step here stays by hand: the Mac's device walk (docs/PHONE_EYES.md) reaches the iPhone only, never the Watch.
 
 ## Before you start (1 minute)
 

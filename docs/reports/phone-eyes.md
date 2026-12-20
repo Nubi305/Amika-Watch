@@ -66,9 +66,31 @@ Branch `claude/v15-phone-eyes`. The brief is docs/briefs/phone-eyes.md.
      5. the Watch by hand.
      It also says how to undo each step.
 
+5. **The device walk, one command (the lead's request after the real phone's doctor passed).**
+   - **Lead merged first:** origin/claude/epic-brown-wgr4lg at 4c259e679. Her eyes now sit on the lead's host:
+     answers carry the hold's id and digest, a turn that read untrusted data can't act after it, and the host's own
+     60-minute care episode refuses every acting tool. Only the person's own flagged turn starts care. The iPhone's
+     2-hour hold is noted by an `on_flag` hook (`iphone.note_flag`); `CareHeld` now answers "care".
+   - **`tools/device/walk.sh`:** a self-contained folder the lead copies to `~/Amika-Private/device-walk` with one
+     `gh api …/tarball` line, no checkout. Plain `python3` 3.9+, nothing installed.
+   - **The bundle id** comes from `AMIKA_BUNDLE_PREFIX` (environment, else the repository variable through gh) +
+     `.amikawatch`; it is never hard-coded and never printed.
+   - **The steps:** preflight (`iph doctor --no-touch-test`, check names only; the call screen; the Auto-Lock note);
+     launch; setup if it shows; the build number from Debug Info; Home, Chat, Settings, Appearance; "Is she
+     working?"; Lite; three typed turns in Chat with her replies, first-words and whole-reply times and whether the
+     reminder was booked. Only notifications, microphone and speech prompts are allowed.
+   - **Lessons from the real phone, built in:** selectors in the forms iph took there: `id=` for Amika's own
+     elements, `label~=` for words, `role=button label="…"` for alerts and tabs (`index=` not needed); a call in progress or a locked phone stops the walk with a plain line; `iph screenshot -o PATH`; apps
+     launched by bundle id through iph (not devicectl).
+   - **Screenshots and the report** go to `~/Amika-Private/device-walk/<date>/` (0700, report 0600; 5 runs, 7 days).
+     The report has no phone identifier, no bundle id and no doctor output.
+   - **No "Is she working?" page exists in the app.** The walk looks for it by its words and reports "not in this
+     build", neither pass nor fail.
+
 ## Tests
 
-- `tests/test_hands_iphone.py` (45), `tools/device/test_device_check.py` (27) and
+- `tests/test_hands_iphone.py` (48), `tools/device/test_device_check.py` (52, the walk against the fake phone,
+  and walk.sh run from a copied folder) and
   `tools/device/test_install_script.py` (27). The device tests are in check_all's tools pytest. The install script's
   tests check its dry run:
   - the steps, in order;
@@ -82,15 +104,19 @@ Branch `claude/v15-phone-eyes`. The brief is docs/briefs/phone-eyes.md.
 
 ## Not measured (R-002)
 
-- Everything on a real phone: no iph was run, and none of the steps or ids were tried against the app on iOS 27.
+- The walk on the real phone: no iph was run here. The walk ran only against `tools/device/fake.py`; the copy line
+  was run against GitHub from Linux, not on the Mac.
+- Whether `iph read` sees iOS's permission alerts (SpringBoard) and their button words on iOS 27; how the call screen
+  shows in `read` (the walk also stops on the phone's own "call is currently in progress" refusal).
+- Reply times on the phone, and whether a scroll with `--until` acts when its element is already on screen.
 - Which accessibility role iOS 27 gives tab-bar items. The walk tries `role=tab`, then `role=button`.
 - Whether v0.1.17 builds with `--locked` on the person's Mac. The install script's real run was never done, only
   its dry run and its stop off macOS.
 - The phone's prompts on iOS 27 (Trust, Developer Mode, macOS's accessory prompt): described from earlier iOS
   versions, not seen.
 - The `idevice` crate's code (the TSS request): not vendored, not read.
-- The app has no dedicated lite-mode smoke test. The device check's `lite` step reads Lite Amika's availability line,
-  and `typed_turn` checks that she answers with no Mac. Whether that answer came from Lite or from the phone brain is
+- The app has no dedicated lite-mode smoke test. The walk's `lite` step reads Lite Amika's availability line,
+  and its typed turns check that she answers with no Mac. Whether that answer came from Lite or from the phone brain is
   not told apart.
 
 ## Waiting on the person

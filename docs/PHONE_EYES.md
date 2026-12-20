@@ -71,22 +71,8 @@ may need from the person:
 Never add `--fix-wifi`, and never post or attach doctor's or `iph diagnose`'s output anywhere: they hold the phone's
 identifiers.
 
-**4. Walk Amika on the phone:**
-
-```
-amika-watch-bridge/.venv/bin/python -m tools.device --plan    # the steps; touches nothing
-amika-watch-bridge/.venv/bin/python -m tools.device           # launch, Home, Settings, Watch, a typed turn, Lite
-```
-
-- **Python.** Use the Bridge's Python because it has Pillow. Plain `python3` works too, but then "her face is drawn"
-  is not measured, and the walk exits 2.
-- **Finding iph.** The check finds `~/Amika-Private/iphone-cli/bin/iph` by itself. `--iph PATH` picks another one.
-- **During the walk,** keep the phone unlocked, on the cable, and leave it alone. It taps and types in Amika by
-  itself. If Auto-Lock is short, set **Settings → Display & Brightness → Auto-Lock** longer for the run, then set it
-  back.
-- **The report** is printed and saved with the screenshots in `~/Library/Application Support/AmikaDeviceCheck/`.
-  Exit 0 means every step passed. Read section 1 for the rest.
-- **Device day.** Add `--device-day` for its first two steps. It takes up to 10 minutes.
+**4. Walk Amika on the phone:** section 1, "The device walk". It is one command and needs no copy of this
+repository on the Mac.
 
 **5. The Watch stays by hand:** docs/WATCH_CHECK_16.md, steps 1-12.
 
@@ -99,40 +85,77 @@ amika-watch-bridge/.venv/bin/python -m tools.device           # launch, Home, Se
   - To forget the Mac's trust: **Settings → General → Transfer or Reset iPhone → Reset → Reset Location & Privacy**.
     This also resets every app's location and privacy permissions.
 
-## 1. The device check (`tools/device/`)
+## 1. The device walk (`tools/device/`)
 
-The lead runs it on the Mac to check Amika on the real phone. It is mainly for Lite Amika (Foundation Models), which
-runs neither in the simulator on an Intel Mac nor in CI.
+One command the lead runs on the Mac with the iPhone plugged in. It walks Amika on the real phone, screenshots every
+screen and writes a plain report. It is mainly for Lite Amika (Foundation Models), which runs neither in the simulator
+on an Intel Mac nor in CI.
+
+**Copy it once** (no checkout of the repository; `<sha>` is the commit to run, the folder holds only `tools/device/`):
 
 ```
-python3 -m tools.device --plan                 # the steps; touches nothing
-python3 -m tools.device [--app Amika] [--device-day] [--store DIR] [--iph PATH]
+tmp=$(mktemp -d) && gh api repos/Nubi305/Amika-Watch/tarball/<sha> | tar -xzf - -C "$tmp" \
+  && mkdir -p ~/Amika-Private/device-walk && cp -R "$tmp"/*/tools/device/. ~/Amika-Private/device-walk/ \
+  && rm -rf "$tmp"
 ```
 
-Each step starts from a fresh launch, takes one screenshot, and runs three checks on it:
-- **her face is drawn:** `amikaFace` is on screen, at least 40 points, and its pixels are not one flat colour;
-- **no error banner:** none of the app's error lines, and no "error / failed / went wrong" wording;
-- **the text fits:** no text past the screen's edge, and no two text elements on top of each other.
+**Run it:**
+
+```
+~/Amika-Private/device-walk/walk.sh --plan    # the steps; touches nothing
+~/Amika-Private/device-walk/walk.sh           # the walk
+```
+
+- **Python.** `walk.sh` uses `python3`, or `$PYTHON` if set; 3.9 or newer, nothing to install. With Pillow present
+  "her face is drawn" is measured; without it that check is "not measured" and the walk exits 2.
+- **The app's bundle id** is `AMIKA_BUNDLE_PREFIX` + `.amikawatch`, read from the environment variable
+  `AMIKA_BUNDLE_PREFIX`, else from the repository variable through `gh api` (gh signed in), or given with
+  `--bundle-id`. It is never written in this repository, and never printed in the report.
+- **Finding iph:** `~/Amika-Private/iphone-cli/bin/iph` (the install script's), or `--iph PATH`.
+- **During the walk,** keep the phone unlocked, on the cable, and leave it alone: it taps and types in Amika by itself.
+- **Device day:** add `--device-day` for its first two steps (up to 10 minutes more).
+
+**Not checked on the Mac:** the copy and the walk ran here only against the fake phone (`tools/device/fake.py`) and
+the copy command against GitHub from Linux.
 
 | Step | What it does | Passes when |
 |---|---|---|
-| launch | opens the app | the three checks pass |
-| home | the Amika tab | her face is drawn, and the typed line's field is there |
-| settings | the Settings tab | its groups are there |
-| watch | Settings > Setup | the Apple Watch line says "Connected." |
-| typed_turn | types "What time is it?" on Home and sends it | her new line shows within 120 s; the report gives about how long it took |
-| lite | Settings > Her Mind | Lite Amika's line says "Lite Amika is ready on this iPhone." |
-| device_day (`--device-day`) | Lab > Device day | it says "Measured on: this iPhone" and the 10 scripted turns finish within 600 s; its numbers-only report is saved as `device-day.txt` |
+| preflight | `iph doctor --no-touch-test`, then the front app | every required check passes (touch is skipped by design); no call screen in front. It notes Auto-Lock: set it longer for the run, then back |
+| launch | opens Amika by its bundle id | Amika is in front; the screen checks pass |
+| setup | only if first-run setup shows: each step forward, "Later" for her mind, "Just the iPhone" for the Mac | setup ends on Home; it never taps the demo, the model download or "Add a Mac" |
+| build | Settings > About & Debug > Debug Info | the "iPhone and Watch app" row gives version and build, e.g. "1.2 (34)" |
+| home, chat, settings, appearance | each tab or page | it shows; her face where she is; the screen checks pass |
+| working | the "Is she working?" page | this build has none: the report says "not in this build", neither pass nor fail |
+| lite | Settings > Her Mind | "Lite Amika is ready on this iPhone." |
+| turn-hi, turn-reminder, turn-abilities | types "hi", "remind me to drink water in 10 minutes", "what can you do?" in Chat | she replies within 120 s; the report gives her reply, the time to her first words and to her whole reply; for the reminder, whether she booked it ("I'll remind you", said only once iOS has it pending) |
+| device_day (`--device-day`) | Lab > Device day | "Measured on: this iPhone" and the 10 scripted turns finish within 600 s |
 
-**Exit codes:** 0 every step passed, 1 a step failed, 2 something was not measured, 3 not set up.
+Every screen gets three checks: **her face is drawn** (`amikaFace` on screen, at least 40 points, not one flat
+colour), **no error banner** (none of the app's error lines, no "error / failed / went wrong" wording) and **the text
+fits** (nothing past the screen's edge, no two text elements on top of each other).
 
-**The report** is `report.md` in the run's folder, also printed. It holds verdicts, plain lines and screenshot file
-names. It never holds a phone identifier, her answer, or what was typed.
+**Permission prompts:** only notifications, microphone and speech recognition are allowed, the ones Amika needs. Any
+other is declined and named in the report by its kind only.
 
-**Screenshots** stay on the Mac, in `~/Library/Application Support/AmikaDeviceCheck/run-<time>/`:
+**It stops, with a plain line, when:** the phone is locked ("Unlock the phone"), a phone or VoIP call is in progress
+(the phone refuses input then), Amika isn't installed, or setup can't be finished. A stopped walk is a fail.
+
+**The reminder turn books a real reminder:** it rings on the phone 10 minutes later. That is the last check, by hand.
+
+**The report** is printed and saved as `report.md` next to the screenshots: the verdict, the build number, each step
+passed or failed with its screenshots, the typed turns with her replies and times, whether the reminder was booked,
+the prompts answered, and what stays by hand. It never holds a phone identifier, the bundle id, or doctor's output
+(the walk keeps only doctor's check names and statuses). Mode 0600.
+
+**Exit codes:** 0 every step passed, 1 a step failed or the walk stopped, 2 something was not measured, 3 not set up
+(no iph, or no bundle id).
+
+**Screenshots** stay on the Mac, private and never uploaded, in `~/Amika-Private/device-walk/<date>/` (a second run
+that day is `<date>-2`):
 - each run folder is mode 0700;
-- the store keeps the last 5 runs and none older than 7 days (`--keep-runs`, `--keep-days`);
-- a store inside the repository is refused.
+- the store keeps the last 5 runs and none older than 7 days (`--keep-runs`, `--keep-days`); it removes only
+  folders named by a date, never the walk's own files;
+- a store inside a checkout of the repository is refused.
 
 **What the checks cannot see:** text cut short with "..." (the accessibility label holds the whole text), colours and
 contrast, and her face beyond "not a flat colour". Someone looks at the screenshots for those.
@@ -140,12 +163,15 @@ contrast, and her face beyond "not a flat colour". Someone looks at the screensh
 **What stays by hand:**
 - The Watch: every step of docs/WATCH_CHECK_16.md (1-12). iph reaches the iPhone only.
 - Device day steps 3-6 (docs/DEVICE_DAY.md): the pocket day and its evening report.
-  The tool does steps 1-2 with `--device-day`.
 
 **How it drives the phone:**
-- It runs only `iph read`, `launch`, `tap`, `type`, `screenshot` and `scroll` (`tools/device/driver.py` ALLOWED).
-- It never runs `iph script`, `batch`, `record`, `syslog`, `dnd`, `doctor`, `connect` or `devices`.
+- It runs only `iph doctor --no-touch-test`, `read`, `launch`, `tap`, `type`, `screenshot` and `scroll`
+  (`tools/device/driver.py` ALLOWED). Any other doctor argument is refused.
+- It never runs `iph script`, `batch`, `record`, `syslog`, `dnd`, `diagnose`, `connect` or `devices`.
 - It never passes a `--udid`.
+
+**Not measured** (no real phone here): whether `iph read` sees iOS's permission alerts and their button words on iOS
+27, the tab bar's role names, and the reply times. The first real run settles them.
 
 ## 2. Her eyes on the phone (`amika-watch-bridge/bridge/hands/iphone.py`)
 
@@ -179,8 +205,10 @@ Two tools on the Mac's tool host (docs/MAC_HANDS.md), each gated by its own AGEN
   - Both tools take no arguments, so a held look can only ever run as the look it asked about.
 - **Care episode:**
   - A flagged turn runs neither tool and says nothing of its own; the crisis path speaks.
-  - The tool host notes the time of every flagged turn it sees. Both tools refuse until 2 hours after the newest one,
-    or while the fixed check-in is still unanswered (`care_checkin_open`), whichever is later.
+  - Only the person's own flagged turn (spoken or typed) starts care; someone else's flagged words start nothing.
+  - The tool host's own care episode (60 minutes) refuses every tool that acts. Its `on_flag` hook also notes the
+    time for the iPhone: both tools refuse until 2 hours after the newest flagged turn, or while the fixed check-in
+    is still unanswered (`care_checkin_open`), whichever is later.
   - A flag that arrives while a screenshot is being taken stops the look before it is described.
 - **No identifiers:** no UDID, phone name or serial passes through, is kept, or is logged. iph picks the one paired
   phone.

@@ -5,7 +5,7 @@ you one block of text to paste back. That text holds numbers only, never your wo
 
 ## Steps
 
-From the Mac, `python3 -m tools.device --device-day` does steps 1-2 and checks the top line (docs/PHONE_EYES.md), once
+From the Mac, `~/Amika-Private/device-walk/walk.sh --device-day` does steps 1-2 and checks the top line (docs/PHONE_EYES.md), once
 the person has agreed to iphone-cli. Steps 3-6 stay by hand.
 
 1. **Morning.** Settings tab > **About & Debug** > **Lab** > **On this phone** > **Device day**. Check that the top line says **Measured on: this iPhone**.
