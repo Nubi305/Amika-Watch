@@ -149,3 +149,9 @@ follow_up_moment(message) returns 'greeting' only for a bare greeting: 'Hi!' is 
 Compile 50584727188 (b263b00) failed testMemoryAuditAtTheLargestTextSize on two element-less issues (Dynamic Type unsupported, Text clipped); the element seen at evidence was gone at the audit 73 s later. 956111c moved that test to AuditRules.steadyAudit; Compile 50589784888 green, all 12 MemoryUITests passed, but the XXXL audit found 0 failures on its first attempt, so the retry was not exercised: whether it was a flake or is cured is not measured.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-4113 Closed windows reach her prompt only while she still holds their fact
+Decision: a closed window reaches her prompt only while she still holds its fact; forgetting the fact also removes its history from the prompt.
+Why: memory-time review d80df2d MUST 3 (commit subject at L3122; summary at L3370).
+
+<!-- librarian {"since":"2026-12-20","evidence":["f14121cb:L3122 agent","f14121cb:L3370 agent"],"by":["claude-code"]} -->
