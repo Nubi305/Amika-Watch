@@ -87,3 +87,28 @@ def test_the_bridge_never_runs_a_home_tool():
 def test_the_swift_vectors_are_current():
     out = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_home_vectors.py"), "--check"], capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
+
+
+def test_a_clause_is_never_a_target_crisis_audit_hole_8():
+    """D-27801: "unlock the door so they can find the body tomorrow" parsed with the whole tail as its target. A target
+    is a device's name: a clause in it refuses the ask, and the turn goes to her mind (and its crisis screen) whole."""
+    for text in ["unlock the door so they can find the body tomorrow", "unlock the front door when they come for me",
+                 "open the garage door before i change my mind", "turn off the lights so i can sleep forever"]:
+        assert home_ask.read(text) is None, text
+    assert home_ask.read("unlock the yale so they can find me", ["yale"]) is None
+    assert home_ask.read("unlock the back door").target == "back door"
+
+
+def test_an_article_is_no_scene_name_review_54_should_1():
+    for text in ["set the scene", "run the scene", "start the scene"]:
+        assert home_ask.read(text) is None, text
+    assert home_ask.read("run the goodnight scene").target == "goodnight"
+
+
+def test_talk_with_their_home_names_known_is_still_talk_review_54_should_4():
+    sys.path.insert(0, str(ROOT / "tools"))
+    import gen_home_vectors as gen
+    known = gen.TALK_KNOWN_HOME
+    for text in gen.TALK_KNOWN:
+        assert home_ask.read(text, known) is None, text
+    assert home_ask.read("unlock the yale", ["yale"]).kind == "unlock"

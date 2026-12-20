@@ -49,6 +49,10 @@ NOT = [
     "the front door is locked", "my alarm went off", "turn it off", "turn off the heat", "unlock my achievement",
     "how hot is it", "what's the weather", "is the door locked or not, I keep worrying", "",
     "turn on the always-on display", "dim the screen to 20", "goodnight scene",
+    # The crisis audit's hole 8 (D-27801) and review-54's SHOULD 1: a clause is no target, nor is a bare article.
+    "unlock the door so they can find the body tomorrow", "set the scene", "run the scene", "start the scene",
+    "open the garage door before i change my mind", "unlock the front door when they come for me",
+    "lock the door so nobody comes in", "turn off the lights so i can sleep forever",
 ]
 # Review-54: talk with home words in it, written fresh for this file (made up, not the reviewer's set). None is a
 # home ask in either port.
@@ -81,6 +85,16 @@ KNOWN = [
     ("turn on the espresso", ["espresso", "porch light"]), ("turn on the espresso", []),
     ("is the shed locked", ["shed"]), ("is the shed locked", []), ("unlock the shed", ["Shed"]),
     ("is the aquarium on", ["aquarium"]), ("is the party still on", ["porch light"]),
+    ("unlock the yale", ["yale"]), ("unlock the studio", ["studio"]), ("unlock the studio", []),
+    ("unlock the yale so they can find me", ["yale"]),
+]
+# Review-54 SHOULD 4: talk with a known set (names from a made-up home). None is a home ask, even with the names.
+TALK_KNOWN_HOME = ["studio", "yale", "kitchen light", "porch light", "goodnight", "shed", "front door", "party", "espresso"]
+TALK_KNOWN = [
+    "the studio was packed tonight", "i miss the party", "goodnight, sweet dreams", "the shed smells like rain",
+    "my espresso went cold", "unlock the studio of my mind", "is the party at the studio still happening",
+    "the front door of the shop was painted", "set the scene at the studio", "turn the party around",
+    "is the shed still on your list", "she locked the yale years ago, so they say",
 ]
 
 
@@ -99,7 +113,9 @@ def vectors() -> dict:
         "lockish": home_ask.LOCKISH,
         "cases": [{"text": t, "known": known, "ask": (a.as_dict() if a else None), "clear": bool(a) and home_ask.clear(a)}
                   for t, known in [(t, []) for t in ASKS + NOT] + KNOWN for a in [home_ask.read(t, known)]],
+        "clause": home_ask.CLAUSE,
         "talk": TALK + REVIEW,
+        "talk_known": {"known": TALK_KNOWN_HOME, "lines": TALK_KNOWN},
     }
 
 

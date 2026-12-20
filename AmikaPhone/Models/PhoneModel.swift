@@ -743,6 +743,7 @@ final class PhoneModel {
 
     private func answerAudioSteps(id: String, sessionId: String, pcm: Data, sampleRate: Int) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
@@ -823,6 +824,7 @@ final class PhoneModel {
 
     private func answerTextSteps(id: String, sessionId: String, text: String) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
@@ -1814,6 +1816,7 @@ extension PhoneModel {
         guard !gone(id) else { return }
         let sessionId = TurnOrigin.phoneSessionId(turnId: id)
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {

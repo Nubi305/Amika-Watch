@@ -54,6 +54,8 @@ final class PhoneHands {
         // the lead's re-review of 8a57bc9: a flagged turn on any path (a late screen, a Mac-answered turn that never
         // reaches line()) drops what is held for their yes, where the episode begins
         SpeaksFirstPhone.book.onFlagged { [weak self] in Task { @MainActor in self?.agentHeld.forget() } }
+        // crisis audit hole 8 (D-27801): and what waits for their yes in their home, on the same flag
+        SpeaksFirstPhone.book.onFlagged { Task { @MainActor in PhoneHome.shared.forgetPending() } }
     }
 
     /// Her fixed line for this turn, after booking or cancelling what it asks; nil when the hands do not take the
@@ -109,9 +111,9 @@ final class PhoneHands {
             let source: HomeTurnSource = notTheirsTurn ? .siri : fromWatch ? .watch : .phone
             homeRead = true
             var flagged = HandsVet.care(bridge: nil, screened: screened) != nil
-            // Review-54: unlock, open, disarm and a scene (which may do any of them) also ask the Bridge's crisis
-            // screen when the Mac is there, like the other hands; within the same wait, and only its verdict counts.
-            if !flagged, !macAway, let bridge, let ask = HomeAskGrammar.read(text), ask.unsecures || ask.kind == .scene {
+            // Crisis audit hole 8 (D-27801): every home ask, read with their home's names ("unlock the yale"), also
+            // asks the Bridge's crisis screen when the Mac is there, like the other hands; within the same wait.
+            if !flagged, !macAway, let bridge, PhoneHome.shared.ask(text) != nil {
                 let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
                 flagged = HandsVet.care(bridge: screen?.screened == true ? screen?.care : nil, screened: screened) != nil
             }

@@ -266,7 +266,12 @@ public enum HomeHands {
             return HomeTurnResult(line: ask.unsecures ? Lines.neverOnHerOwn : Lines.onlyWhenAsked, outcome: .refused)
         }
         // What can't be resolved safely is refused before iOS is asked anything.
-        if ask.unsecures, context.careEpisode { return HomeTurnResult(line: Lines.careHeld, outcome: .refused) }
+        // Crisis audit hole 8 (D-27801): in a care episode every change to their home is held, a yes asked before it
+        // included (this runs again at the yes). Reads still answer.
+        // (A scene is held once planned, where what it unlocks is known.)
+        if context.careEpisode, ask.kind != .scene {
+            return HomeTurnResult(line: ask.unsecures ? Lines.careHeld : Lines.careHeldAny, outcome: .refused)
+        }
         if ask.kind == .unlock, ask.target == nil { return HomeTurnResult(line: Lines.oneAtATime, outcome: .refused) }
         if ask.isSecurity, let refused = securityRefusal(context) { return refused }
         guard !context.allowlist.isEmpty else { return HomeTurnResult(line: Lines.emptyList, outcome: .refused) }
@@ -281,7 +286,7 @@ public enum HomeHands {
         case .success(let made): plan = made
         }
         // A scene that touches a lock or a door is held to the same rules as the lock itself.
-        if plan.unsecures, context.careEpisode { return HomeTurnResult(line: Lines.careHeld, outcome: .refused) }
+        if context.careEpisode { return HomeTurnResult(line: plan.unsecures ? Lines.careHeld : Lines.careHeldAny, outcome: .refused) }
         if plan.isSecurity, let refused = securityRefusal(context) { return refused }
         let needsYes = plan.isSecurity || gate == .ask
         if needsYes, !approved, context.source == .siri {

@@ -69,6 +69,10 @@ public enum HomeAskGrammar {
     static let roomPattern = HandsPattern(roomWords)
     static let notOwnedPattern = HandsPattern(notOwned)
     static let lockishPattern = HandsPattern(lockish)
+    /// home_ask.py `CLAUSE` (crisis audit hole 8, D-27801; review-54 SHOULD 1): a target is a device's name, never a
+    /// clause ("the door so they can find the body tomorrow") and never a bare article ("set the scene").
+    public static let clause = #"\b(?:so|because|cause|cos|since|until|till|unless|before|after|when|whenever|while|if|then|that|which|who|where|i|he|she|they|we|you|can|could|will|would|should|must)\b|^(?:the|my|our|a|an|this|that|your)$"#
+    static let clausePattern = HandsPattern(clause)
 
     /// home_ask.py `NOT_HOME`: other hands' things and the phone's own, never a device in their home.
     public static let notHome: Set<String> = [
@@ -176,7 +180,7 @@ public enum HomeAskGrammar {
     static func homeTarget(_ t: String?) -> Bool {
         guard let t else { return false }
         return !notHome.contains(t) && !notHomeTargets.contains(t) && !t.pyEndsWith(" mode") && !t.pyStartsWith("the ")
-            && !t.pyStartsWith("my ") && notOwnedPattern.search(t) == nil
+            && !t.pyStartsWith("my ") && notOwnedPattern.search(t) == nil && clausePattern.search(t) == nil
     }
 
     /// home_ask.py `_device`: a device word last, a name from their home, or (`room`) a room.

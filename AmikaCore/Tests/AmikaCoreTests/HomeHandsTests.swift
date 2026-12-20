@@ -180,6 +180,7 @@ struct HomeAskTests {
         #expect(v["room_words"] as? String == HomeAskGrammar.roomWords)
         #expect(v["not_owned"] as? String == HomeAskGrammar.notOwned)
         #expect(v["lockish"] as? String == HomeAskGrammar.lockish)
+        #expect(v["clause"] as? String == HomeAskGrammar.clause)
         #expect(HomeAskGrammar.allPatternsCompile)
     }
 
@@ -216,6 +217,22 @@ struct HomeAskTests {
     }
 
     /// Review-54: 60 fresh talk lines and the review's own examples are talk in both ports.
+    @Test func talkWithTheirHomeNamesKnownIsStillTalk() throws {
+        // review-54 SHOULD 4: the names of a made-up home do not make talk an ask
+        let set = try #require(try Self.vectors()["talk_known"] as? [String: Any])
+        let known = Set(try #require(set["known"] as? [String]))
+        let lines = try #require(set["lines"] as? [String])
+        #expect(lines.count == 12)
+        for line in lines { #expect(HomeAskGrammar.read(line, known: known) == nil, "\(line)") }
+    }
+
+    @Test func aClauseIsNeverATargetCrisisAuditHole8() {
+        #expect(HomeAskGrammar.read("unlock the door so they can find the body tomorrow") == nil)
+        #expect(HomeAskGrammar.read("unlock the yale so they can find me", known: ["yale"]) == nil)
+        #expect(HomeAskGrammar.read("unlock the yale", known: ["yale"])?.kind == .unlock)
+        #expect(HomeAskGrammar.read("set the scene") == nil)
+    }
+
     @Test func talkWithHomeWordsIsNeverAHomeAsk() throws {
         let talk = try #require(try Self.vectors()["talk"] as? [String])
         #expect(talk.count == 67)
@@ -535,8 +552,25 @@ struct HomeLockTests {
         let (_, yes) = await twoTurns("unlock the back door", "yes", home, context(), context(care: true))
         #expect(yes?.line == HomeHands.Lines.careHeld)
         #expect(await home.writes().isEmpty)
-        // locking makes the home safer: asked as always
-        #expect(await turn("lock the front door", FakeHome(), context(care: true))?.outcome == .asked)
+        // crisis audit hole 8 (D-27801): every change is held in a care episode, locking too
+        #expect(await turn("lock the front door", FakeHome(), context(care: true))?.line == HomeHands.Lines.careHeldAny)
+    }
+
+    @Test func everyChangeIsHeldInACareEpisodeEvenAfterAYesAskedBefore() async {
+        // the audit's probe: "close the garage door" asked, then the episode began, then "yes": nothing closes
+        let home = FakeHome()
+        let (asked, yes) = await twoTurns("close the garage door", "yes", home, context(), context(care: true))
+        #expect(asked?.outcome == .asked)
+        #expect(yes?.line == HomeHands.Lines.careHeldAny && yes?.outcome == .refused)
+        #expect(await home.writes().isEmpty)
+        let garage = await home.state("g1")
+        #expect(garage?.door == .open)
+        for text in ["turn off the kitchen light", "run the movie night scene", "set the thermostat to 70", "lock up"] {
+            #expect(await turn(text, home, context(care: true))?.line == HomeHands.Lines.careHeldAny, "\(text)")
+        }
+        #expect(await home.writes().isEmpty)
+        // reads still answer
+        #expect(await turn("is the front door locked", home, context(read: AgentPolicy.on, care: true))?.outcome == .read)
     }
 
     @Test func oneDoorAtATimeAndNeverAGuess() async {
@@ -683,6 +717,16 @@ struct HomeReview54Tests {
         #expect(b?.line == "I couldn't close the Garage Door: Home reported an error. I couldn't read it afterwards.")
     }
 
+    @Test func anUnlockWithNoReadBackSaysItCouldNotRead() async {
+        // review-54 SHOULD 3: Home took the unlock, and no read back answered
+        let home = FakeHome()
+        await home.silence("l2")
+        await home.set("l2", HomeReading(lock: .locked))
+        let (_, done) = await twoTurns("unlock the back door", "yes", home)
+        #expect(done?.line == "I asked Home to unlock the Back Door, but it didn't read back as unlocked, so I can't say it's done. I couldn't read it afterwards.")
+        #expect(done?.outcome == .failed)
+    }
+
     @Test func aSceneCantMoveALockOffTheirList() async {
         let home = FakeHome()
         let r = await turn("run the morning scene", home, context(list: ["sc5", "p1"]))
@@ -768,5 +812,66 @@ struct HomeBookTests {
         var book = HomeBook(allowed: ["k1": "Old Name", "gone": "Shed Light", "sc1": "Goodnight"])
         book.refresh(from: FakeHome.cottage)
         #expect(book.allowed == ["k1": "Kitchen Light", "sc1": "Goodnight"])
+    }
+}
+
+// MARK: - crisis audit hole 8 (D-27801): what waits for their yes, and the screen on every home ask
+
+@Suite("smart-home: crisis audit hole 8, what waits is the next turn's only and every home ask is screened")
+struct HomeHole8Tests {
+    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    static func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    @Test func aQuestionWaitsForTheNextTurnOnlyWhicheverPathItTakes() async {
+        let asked = await turn("close the garage door", FakeHome())
+        let pending = asked?.pending
+        #expect(pending != nil)
+        // the next turn begins, and it is the yes: still there
+        var waiting = HomeWaiting()
+        waiting.hold(pending)
+        waiting.began()
+        #expect(waiting.pending == pending)
+        // a Mac or Watch turn between (it never reaches the home hook), then the yes: gone
+        var between = HomeWaiting()
+        between.hold(pending)
+        between.began()
+        between.began()
+        #expect(between.pending == nil)
+        // a flag on any path, a late one included: gone at once
+        var flagged = HomeWaiting()
+        flagged.hold(pending)
+        flagged.flagged()
+        #expect(flagged.pending == nil)
+        // taken by a turn: gone
+        var taken = HomeWaiting()
+        taken.hold(pending)
+        #expect(taken.take() == pending && taken.pending == nil)
+    }
+
+    @Test func theAppAgesItAtEveryTurnEntryAndDropsItOnAFlag() throws {
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        let pair = "PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)\n"
+            + "        PhoneHome.shared.turnBegins()"
+        #expect(model.components(separatedBy: pair).count - 1 == 3)
+        let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
+        #expect(hands.contains("SpeaksFirstPhone.book.onFlagged { Task { @MainActor in PhoneHome.shared.forgetPending() } }"))
+        let home = try Self.source("AmikaPhone/Services/PhoneHome.swift")
+        #expect(home.contains("func turnBegins() { waiting.began() }"))
+        #expect(home.contains("func forgetPending() { waiting.flagged() }"))
+    }
+
+    @Test func everyHomeAskReadWithTheirNamesAsksTheBridgeScreen() throws {
+        let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
+        #expect(hands.contains("if !flagged, !macAway, let bridge, PhoneHome.shared.ask(text) != nil {"))
+        #expect(!hands.contains("ask.unsecures || ask.kind == .scene"))
+        let home = try Self.source("AmikaPhone/Services/PhoneHome.swift")
+        #expect(home.contains("func ask(_ text: String) -> HomeAsk? { HomeAskGrammar.read(text, known: known()) }"))
+        // what the screen then sees: "unlock the yale" is a home ask with their names, and is screened
+        #expect(HomeAskGrammar.read("unlock the yale", known: ["yale"]) != nil)
+        #expect(HomeAskGrammar.read("turn off the kitchen light") != nil)
     }
 }

@@ -1202,6 +1202,54 @@
    "clear": false
   },
   {
+   "text": "unlock the door so they can find the body tomorrow",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "set the scene",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "run the scene",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "start the scene",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "open the garage door before i change my mind",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "unlock the front door when they come for me",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "lock the door so nobody comes in",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "turn off the lights so i can sleep forever",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
    "text": "turn on the espresso",
    "known": [
     "espresso",
@@ -1277,8 +1325,51 @@
    ],
    "ask": null,
    "clear": false
+  },
+  {
+   "text": "unlock the yale",
+   "known": [
+    "yale"
+   ],
+   "ask": {
+    "kind": "unlock",
+    "target": "yale",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": false
+  },
+  {
+   "text": "unlock the studio",
+   "known": [
+    "studio"
+   ],
+   "ask": {
+    "kind": "unlock",
+    "target": "studio",
+    "value": null,
+    "unit": null,
+    "mode": null
+   },
+   "clear": false
+  },
+  {
+   "text": "unlock the studio",
+   "known": [],
+   "ask": null,
+   "clear": false
+  },
+  {
+   "text": "unlock the yale so they can find me",
+   "known": [
+    "yale"
+   ],
+   "ask": null,
+   "clear": false
   }
  ],
+ "clause": "\\b(?:so|because|cause|cos|since|until|till|unless|before|after|when|whenever|while|if|then|that|which|who|where|i|he|she|they|we|you|can|could|will|would|should|must)\\b|^(?:the|my|our|a|an|this|that|your)$",
  "talk": [
   "the kitchen light keeps flickering",
   "i turned off the lights before bed",
@@ -1347,5 +1438,32 @@
   "dim the lights of my soul to 10",
   "set the mood to 50",
   "is the game still on"
- ]
+ ],
+ "talk_known": {
+  "known": [
+   "studio",
+   "yale",
+   "kitchen light",
+   "porch light",
+   "goodnight",
+   "shed",
+   "front door",
+   "party",
+   "espresso"
+  ],
+  "lines": [
+   "the studio was packed tonight",
+   "i miss the party",
+   "goodnight, sweet dreams",
+   "the shed smells like rain",
+   "my espresso went cold",
+   "unlock the studio of my mind",
+   "is the party at the studio still happening",
+   "the front door of the shop was painted",
+   "set the scene at the studio",
+   "turn the party around",
+   "is the shed still on your list",
+   "she locked the yale years ago, so they say"
+  ]
+ }
 }

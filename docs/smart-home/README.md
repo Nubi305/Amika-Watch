@@ -45,6 +45,18 @@ Code: `AmikaCore/Sources/AmikaCore/HomeAsk.swift`, `HomeModel.swift`, `HomeHands
 `AmikaCore/Tests/AmikaCoreTests/HomeHandsTests.swift` (a made-up home, a fixed clock),
 `amika-watch-bridge/tests/test_home_ask.py`.
 
+## Crisis audit hole 8 (D-27801)
+
+- **Care episode:** every change to their home is held, locking included, and a yes asked before the episode began
+  changes nothing. Reads still answer.
+- **What waits for their yes** (`HomeWaiting`) lives through the next turn's entry only (`PhoneHome.turnBegins`,
+  beside `PhoneHands.turnBegins` in each PhoneModel entry), and any flag drops it (`onFlagged`).
+- **Bridge screen:** every home ask, read with their home's names (`PhoneHome.ask`), asks it when the Mac is there.
+- **Grammar:** a target with a clause in it ("the door so they can find the body tomorrow") or a bare article
+  ("set the scene") is refused in both ports (`CLAUSE`): the turn goes to her mind whole. The cost: a fair ask with a
+  clause ("lock the door so nobody comes in") is not taken either.
+- **Not here:** HomeKit writes waiting for the model's verdict after a late flag. crisis-late does that on the lead.
+
 ## Signing
 
 The HomeKit entitlement is added only by the TestFlight workflow's `homekit` input (default off). Off: the app has no

@@ -49,7 +49,7 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
     private(set) var snapshot: HomeSnapshot?
     private(set) var lastLoad: HomeLoad?
     /// What she asked on the last turn (a read on "ask first", a change for their yes): their next turn only.
-    private var pending: HomePending?
+    private var waiting = HomeWaiting()
     private var services: [String: HMService] = [:]
     private var actionSets: [String: HMActionSet] = [:]
     private var home: HMHome?
@@ -64,8 +64,7 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
     /// Her line for this turn about their home, or nil when it is not one (her other hands or her mind answer).
     /// `flagged`: the turn's crisis verdict, before anything here (a flagged turn reads and changes nothing).
     func turn(_ text: String, flagged: Bool, source: HomeTurnSource, careEpisode: Bool) async -> HomeTurnResult? {
-        let waited = pending
-        pending = nil  // their next turn only: any turn ends what waited
+        let waited = waiting.take()  // their next turn only: any turn ends what waited
         let context = HomeTurnContext(policy: PhoneSoul.policy(), allowlist: book.allowlist, source: source,
                                       phoneUnlocked: UIApplication.shared.isProtectedDataAvailable,
                                       careEpisode: careEpisode, flagged: flagged, known: known(), built: Self.built)
@@ -77,10 +76,14 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
         if inFlight == task { inFlight = nil }
         // Delete All came while she was asking: what she found is dropped, and nothing waits.
         guard started == generation, !task.isCancelled else { return nil }
-        pending = result?.pending
+        waiting.hold(result?.pending)
         if result != nil { AmikaLog.app.info("home turn") }
         return result
     }
+
+    /// The turn as a home ask, read with their home's names, as `turn` reads it (PhoneHands asks the Bridge's screen
+    /// for every one).
+    func ask(_ text: String) -> HomeAsk? { HomeAskGrammar.read(text, known: known()) }
 
     /// Names from their home as last read, and from their list, lower case: what makes "the espresso" a device.
     private func known() -> Set<String> {
@@ -93,8 +96,12 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
         return names
     }
 
+    /// A turn begins, whichever path answers it (PhoneHands.turnBegins): what she asked waits through the next turn's
+    /// beginning only, so a Mac or Watch turn that never reaches `turn` can't leave it armed for the next one.
+    func turnBegins() { waiting.began() }
+
     /// A turn that never reached `turn` ends what waited for their next turn (PhoneHands.line).
-    func forgetPending() { pending = nil }
+    func forgetPending() { waiting.flagged() }
 
     // MARK: Settings
 
@@ -125,7 +132,7 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
         book = HomeBook()
         snapshot = nil
         lastLoad = nil
-        pending = nil
+        waiting = HomeWaiting()
         services = [:]
         actionSets = [:]
         home = nil

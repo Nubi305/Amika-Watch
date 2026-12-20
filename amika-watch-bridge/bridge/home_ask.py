@@ -94,8 +94,14 @@ ROOM_WORDS = (r"\b(?:kitchen|bedroom|living\s+room|lounge|nursery|office|study|d
 # Someone's, or "of" something: talk ("switch off your brain", "dim the lights of my soul").
 NOT_OWNED = r"^(?:your|his|her|their|its|someone'?s|everyone'?s)\b|\bof\b"
 LOCKISH = r"\b(?:doors?|locks?|deadbolts?|garage|gates?)\b"
+# Hole 8 of the crisis audit (D-27801): a target is a device's name, never a clause. "the door so they can find the body
+# tomorrow" is no target: the ask is refused here, and the turn goes to her mind (and its crisis screen) whole.
+# A bare article is no name either: "set the scene" is talk (review-54 SHOULD 1).
+CLAUSE = (r"\b(?:so|because|cause|cos|since|until|till|unless|before|after|when|whenever|while|if|then|that|which|who|"
+          r"where|i|he|she|they|we|you|can|could|will|would|should|must)\b|^(?:the|my|our|a|an|this|that|your)$")
 
 _DEVICE, _ROOM, _NOT_OWNED, _LOCKISH = (re.compile(p, re.I) for p in (DEVICE_WORDS, ROOM_WORDS, NOT_OWNED, LOCKISH))
+_CLAUSE = re.compile(CLAUSE, re.I)
 
 _PATTERNS: list[tuple[str, re.Pattern]] = [(name, re.compile(LEAD + body + TAIL, re.I)) for name, body in [
     # -- reads
@@ -181,7 +187,7 @@ _NOT_HOME_T = frozenset(x for x in (target(n) for n in NOT_HOME) if x)
 
 def _home_target(t: str | None) -> bool:
     return (t is not None and t not in NOT_HOME and t not in _NOT_HOME_T and not t.endswith(" mode")
-            and not t.startswith(("the ", "my ")) and not _NOT_OWNED.search(t))
+            and not t.startswith(("the ", "my ")) and not _NOT_OWNED.search(t) and not _CLAUSE.search(t))
 
 
 def _known(t: str, known) -> bool:

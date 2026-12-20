@@ -13,6 +13,7 @@ extension HomeHands {
         public static let onlyWhenAsked = "I only change things in your home when you ask me to."
         public static let neverOnHerOwn = "I never unlock or open anything on my own. Ask me when you want it done."
         public static let careHeld = "I'm not going to unlock or open anything right now. I'm here with you. " + CrisisCard.line
+        public static let careHeldAny = "I'm not going to change anything in your home right now. I'm here with you. " + CrisisCard.line
         public static let oneAtATime = "I only unlock one door at a time. Tell me which one."
         public static let notFromSiri = "I don't do locks or doors from Siri. Ask me in Amika on your iPhone, and say yes there."
         public static let needsUnlocked = "I only do locks and doors with your iPhone unlocked. Unlock it and ask me again."
@@ -228,7 +229,8 @@ extension HomeHands {
                 let after = now.map { " It reads \($0)." } ?? " I couldn't read it afterwards."
                 return "I couldn't \(doingIt): \(why).\(after)"
             }
-            let after = now.map { " It reads \($0)." } ?? ""
+            // Review-54 SHOULD 3: no read back answered, and she says so (above all for unlock, open and disarm).
+            let after = now.map { " It reads \($0)." } ?? " I couldn't read it afterwards."
             return "I asked Home to \(doingIt), but it didn't read back as \(state(report.value, fahrenheit: f)), so I can't say it's done.\(after)"
         }
 

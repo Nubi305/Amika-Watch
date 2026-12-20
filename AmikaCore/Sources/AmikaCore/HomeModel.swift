@@ -334,3 +334,34 @@ public struct HomeBook: Codable, Sendable, Equatable {
         }
     }
 }
+
+/// What she asked about their home, waiting for their yes (crisis audit hole 8, D-27801): for the very next turn only,
+/// whichever path that turn takes. `began` runs at every turn's entry (PhoneModel, beside PhoneHands.turnBegins):
+/// the asking turn's question lives through the next entry and is gone at the one after, so a Mac or Watch turn that
+/// never reaches the home hook can't leave it armed. A flag on any path (`flagged`) drops it at once.
+public struct HomeWaiting: Sendable, Equatable {
+    public private(set) var pending: HomePending?
+    private var begun = 0
+
+    public init() {}
+
+    /// The turn's result: what waits now (nil ends it).
+    public mutating func hold(_ pending: HomePending?) {
+        self.pending = pending
+        begun = 0
+    }
+
+    /// What waited, for this turn: taken, so any turn ends it.
+    public mutating func take() -> HomePending? {
+        defer { pending = nil }
+        return pending
+    }
+
+    public mutating func began() {
+        guard pending != nil else { return }
+        begun += 1
+        if begun > 1 { pending = nil }
+    }
+
+    public mutating func flagged() { pending = nil }
+}
