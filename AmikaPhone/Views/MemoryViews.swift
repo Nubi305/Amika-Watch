@@ -23,6 +23,9 @@ enum PhoneMemoryAccess {
         if ProcessInfo.processInfo.arguments.contains("-AmikaSeedMemory") {
             try? MemoryScreenSeed.seed(store, now: Date().timeIntervalSince1970)
         }
+        if ProcessInfo.processInfo.arguments.contains("-AmikaSeedPromise") {  // memory-time: one made-up promise of hers
+            try? MemoryScreenSeed.seedPromise(store, now: Date().timeIntervalSince1970)
+        }
         seeded = store
         return store
     }
@@ -51,6 +54,7 @@ enum PhoneMemoryAccess {
 final class MemoryScreenModel {
     private(set) var entries: [MemoryEntry] = []
     private(set) var limits: MemoryLimits?
+    private(set) var promises: [MemoryPromise] = []
     private(set) var loaded = false
     /// Her memory could not be opened (before the first unlock since the phone started).
     private(set) var unavailable = false
@@ -84,6 +88,7 @@ final class MemoryScreenModel {
         unavailable = false
         entries = (try? store.entries()) ?? []
         limits = try? store.limits()
+        promises = ((try? store.promises()) ?? []).reversed()  // memory-time: newest first
         loaded = true
     }
 
@@ -480,6 +485,37 @@ struct MemoryView: View {
             }
             // errands step 2: their lists (facts of kind `list`), apart from her memories of them.
             MemoryListsSection()
+            // memory-time: what she said she would do, and what became of it
+            if !memory.promises.isEmpty {
+                Section {
+                    ForEach(memory.promises, id: \.self) { promise in
+                        let day = Date(timeIntervalSince1970: promise.saidAt).formatted(date: .abbreviated, time: .omitted)
+                        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                            Text(promise.text)
+                                .amikaFont(AmikaType.phoneBody)
+                                .foregroundStyle(colors.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(MemoryWhyText.promiseState(promise) + " \u{00B7} " + day)
+                                .amikaFont(AmikaType.phoneCaption)
+                                .foregroundStyle(colors.textSecondary)
+                        }
+                        .padding(.vertical, AmikaSpacing.xs)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(MemoryWhyText.promiseLabel(promise, day: day))
+                        .listRowBackground(Color(palette.surface))
+                    }
+                } header: {
+                    Text(MemoryWhyText.promisesTitle)
+                        .amikaFont(AmikaType.phoneHeadline)
+                        .foregroundStyle(colors.text)
+                        .accessibilityAddTraits(.isHeader)
+                } footer: {
+                    Text(MemoryWhyText.promisesFooter)
+                        .amikaFont(AmikaType.phoneCaption)
+                        .foregroundStyle(colors.textSecondary)
+                }
+                .accessibilityIdentifier("memoryPromises")
+            }
             if !memory.loaded {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             } else if memory.unavailable || memory.entries.isEmpty {
@@ -569,6 +605,7 @@ struct MemoryFactView: View {
     let entry: MemoryEntry
     let group: MemoryEntry.Group
     @State private var text = ""
+    @State private var why: [String] = []
     @State private var forget = MemoryForgetFlow()
     @State private var fix = MemoryFixFlow()
     @Environment(\.dismiss) private var dismiss
@@ -580,6 +617,24 @@ struct MemoryFactView: View {
             Section {
                 MemoryFactRow(entry: entry, group: group)
                     .listRowBackground(Color(palette.surface))
+            }
+            // memory-time: when it became true, how often she used it, how sure she is, what it said before
+            if !why.isEmpty {
+                Section {
+                    ForEach(why, id: \.self) { line in
+                        Text(line)
+                            .amikaFont(AmikaType.phoneCallout)
+                            .foregroundStyle(colors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .listRowBackground(Color(palette.surface))
+                    }
+                } header: {
+                    Text(MemoryWhyText.title)
+                        .amikaFont(AmikaType.phoneHeadline)
+                        .foregroundStyle(colors.text)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .accessibilityIdentifier("memoryWhy")
             }
             Section {
                 TextField(MemoryScreenText.fixTitle, text: $text, axis: .vertical)
@@ -626,7 +681,12 @@ struct MemoryFactView: View {
         .amikaScreenBackground()
         .navigationTitle(MemoryScreenText.groupTitle(group))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { text = entry.text }
+        .onAppear {
+            text = entry.text
+            if let found = try? PhoneMemoryAccess.store()?.why(key: entry.key) {
+                why = MemoryWhyText.lines(found) { Date(timeIntervalSince1970: $0).formatted(date: .abbreviated, time: .omitted) }
+            }
+        }
         // the fact's screen goes once the sheet has (two dismissals at once can leave one undone)
         .sheet(item: $forget.asking, onDismiss: {
             // what changed since the sheet comes back in it; forgotten, the fact's screen goes once the sheet has
