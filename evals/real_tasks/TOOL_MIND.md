@@ -197,8 +197,12 @@ RSS 1.59 GB.
   branch's merge of the lead at 7c642c7a3 and on 7c642c7a3 itself gives the same verdict on all 728 cases (0 differ;
   this branch adds only a `routed` field, false on every case). Before that merge (review-55), 86 of 728 differed,
   from the older real-tasks this branch carried.
+  Again on the merge of the lead at 7cbec9104 (crisis-late): 0 of 728 differ.
 - An order the router or the slot composes is read by the turn's full screen before the hands act, through the lead's
-  `HandsFullScreen` (D-67002, one mechanism); the router's own `composedCare` is gone.
+  `HandsFullScreen`, and what can't be taken back waits in crisis-late's one wait list (`LateFlag.waitsForVerdict`,
+  D-67002); the router's own `composedCare` is gone. A turn a crisis verdict held, a turn in a care episode, or a turn
+  a late flag reached is never kept for the router's next read; a flag, on time or late, forgets the slot and the
+  router's memory (review-55, MUST 4; `HandsRouterTests.theRoutersOrderWaitsAndAFlaggedTurnIsNeverKept`).
 
 ## Not measured
 

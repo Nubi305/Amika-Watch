@@ -170,3 +170,9 @@ Editing `AmikaCore/Tests/AmikaCoreTests/HandsRouterTests.swift` during a backgro
 `bash evals/real_tasks/run_swift.sh cases_dev.jsonl,cases_heldout.jsonl` runs RealTaskBenchTests and writes `evals/real_tasks/out/swift.json` (728 cases). Comparing with the lead's `7c642c7a3` in a git worktree gave 0 of 728 cases differing with the setting off, after the merge. The comparison ignores the `routed` field.
 
 <!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3658 tool","aa0cd525:L3664 agent","aa0cd525:L3701 tool"],"by":["claude-code"]} -->
+
+## D-3811 Router memory keeps no flagged turn; a flag forgets the slot and routerMemory; router orders use crisis-late's one wait
+PhoneHands.line notes a turn into routerMemory only when the setting is on, the turn was not held by a crisis verdict (on time, by HandsFullScreen.care or by waitsCleared's .flagged), is not in a care episode and was not reached by a late flag. onFlagged forgets the slot and wipes routerMemory; undo(turn:) wipes routerMemory too. The router's order goes through HandsFullScreen.care and LateFlag.waitsForVerdict like any order; the tool-mind composedCare/orderScreen are gone. Pinned by HandsRouterTests.theRoutersOrderWaitsAndAFlaggedTurnIsNeverKept. Switch off: 0 of 728 bench cases differ from the lead at 7cbec9104.
+Why: review-55 MUST 4 and the lead's ruling D-67002 (one late-flag mechanism), after merging the lead at 7cbec9104.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

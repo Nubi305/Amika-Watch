@@ -114,11 +114,18 @@ public enum AgentHands {
         let used = tools(reply, intent: nil)
         let line = used.contains("shortcuts.run") ? HandsVet.shortcutHeldLine
             : used.contains("places") || used.contains("facts") || reply.actions.contains(where: Self.isPlaceLookup)
+                || reply.actions.contains(where: Self.isPlaceRemind)  // crisis-late (audit hole 7): a place watched too
                 ? HandsVet.heldLine : nil
         guard let line else { return nil }
         var held = HandsReply(text: line)
         held.careHeld = true
         return held
+    }
+
+    /// crisis-late (audit hole 7): a place reminder set on their yes is held in a care episode too.
+    static func isPlaceRemind(_ action: HandsReply.Action) -> Bool {
+        if case .placeRemind = action { return true }
+        return false
     }
 
     /// place-remind: a named place looked up on the map is a place lookup, held in a care episode as any.

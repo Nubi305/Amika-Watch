@@ -183,7 +183,8 @@ struct ShareInboxTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
-        #expect(model.contains("if ShareInbox.readsAsCrisis(item) { sharedReadsAsCrisis(item) }"))
+        // crisis-late (audit hole 12): the turn's full screen reads the shared words first, and its flag counts too
+        #expect(model.contains("if ShareInbox.readsAsCrisis(item, screened: screened) { sharedReadsAsCrisis(item, screened: screened) }"))
         #expect(model.contains("SpeaksFirstPhone.turnRead(.flagged)\n        PhoneNeedsYou.shared.flagged(\"share-\" + item.id)"))
     }
 }

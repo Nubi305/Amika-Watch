@@ -182,6 +182,38 @@ import Testing
         #expect(HandsRouter.Memory.did([.placeLookup(lookup)], line: "x", now: now, timeZone: utc) == "place lookup")
     }
 
+    /// review-55, MUST 4 (D-67002, one wait): the router's order goes through the turn's full screen and crisis-late's
+    /// one wait list like any order; a flagged turn is never kept for its next read, and a flag forgets the slot and
+    /// what it kept. Pinned in the app's own source (the app does not build on Linux).
+    @Test func theRoutersOrderWaitsAndAFlaggedTurnIsNeverKept() throws {
+        let hands = try String(contentsOf: Self.root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
+        func at(_ s: String, after: String.Index? = nil) throws -> String.Index {
+            try #require(hands.range(of: s, range: (after ?? hands.startIndex)..<hands.endIndex), "\(s)").lowerBound
+        }
+        // the screen is required (no default), and the one wait is crisis-late's
+        #expect(hands.contains("fullScreen: @escaping HandsFullScreen.Screen, screened: CareNotice?,"))
+        #expect(!hands.contains("fullScreen: HandsFullScreen.Screen? = nil") && !hands.contains("composedCare"))
+        let body = try at("private func lineNow(")
+        let routed = try at("read = await routed(text, choice: choice, macAway: macAway, screened: screened)", after: body)
+        let screen = try at("let care = await HandsFullScreen.care(heard: text, said: read?.1", after: routed)
+        let held = try at("if care != nil { routerHeld = true }", after: screen)
+        let wait = try at("switch await waitsCleared(reply, turnId: turnId, text: text, said: read?.1) {", after: held)
+        let flagged = try at("case .flagged: slot.forget(); after.forget(); routerHeld = true; return nil", after: wait)
+        _ = try at("let acted = await act(reply)", after: flagged)
+        // nothing of a flagged turn is noted
+        let line = try at("func line(for text: String")
+        let note = try at("routerMemory.note(text, actions: routerActions, line: said", after: line)
+        let guardAt = try at("if RouterDownload.shared.on, !routerHeld, HandsVet.care(bridge: nil, screened: screened) == nil, !lateFlagged.contains(turnId),\n           !SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date()) {", after: line)
+        #expect(guardAt < note && note < body)
+        // a flag, on time or late, forgets the slot and the router's memory
+        let flag = try at("SpeaksFirstPhone.book.onFlagged { [weak self] in")
+        let flagEnd = try at("}\n        }\n", after: flag)
+        let slotGone = try at("self?.slot.forget()", after: flag), memoryGone = try at("self?.routerMemory.wipe()", after: flag)
+        #expect(slotGone < flagEnd && memoryGone < flagEnd)
+        let undo = try at("func undo(turn: String) async -> Bool {")
+        #expect(try at("routerMemory.wipe()", after: undo) < at("let undo = LateFlag.undo(", after: undo))
+    }
+
     @Test func itIsOffByDefaultAndHiddenUntilItWaitsForTheCrisisVerdict() {
         let defaults = UserDefaults(suiteName: "HandsRouterTests-\(UUID().uuidString)")!
         #expect(defaults.bool(forKey: HandsRouter.defaultsKey) == false)

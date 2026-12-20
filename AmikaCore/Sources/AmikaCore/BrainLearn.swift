@@ -257,6 +257,28 @@ public actor BrainLearner {
         }
     }
 
+    /// crisis-late (D-67001, audit hole 1 and hole 11's last part): the crisis verdict on turn `turnId` came after the
+    /// turn had gone on with the phrase backstop's (its reply may already have been read twice and handed here). The
+    /// turn and the one the screen paired it with are learned from no more: a call in flight on either stops and
+    /// stores nothing, the queue drops them, what they taught her is taken back, and an end that comes later learns
+    /// nothing (as `turnEnded` with a crisis verdict).
+    public func flaggedLate(_ turnId: String) async {
+        let before = turnBefore(turnId)
+        let ids = Set([turnId, before?.turnId].compactMap { $0 })
+        if running != nil, let first = queue.first?.turnId, ids.contains(first) { await stopLearning(spendsRetry: false) }
+        let waiting = queue.count
+        queue.removeAll { ids.contains($0.turnId) }
+        counts.skippedCrisis += waiting - queue.count
+        for id in ids {
+            try? store.markFlagged(turnId: id)
+            try? store.clearOwed(turnId: id)
+            counts.takenBack += (try? store.takeBack(turnId: id)) ?? 0
+            pairedOut = Array((pairedOut.filter { $0 != id } + [id]).suffix(16))
+        }
+        if let onTakenBack { onTakenBack(ids.sorted()) }
+        if !queue.isEmpty { learnLater() }
+    }
+
     /// The person forgot a fact on the memory screen (MemoryStore.forget): its turns are gone from her memory, and
     /// an exchange still waiting for her learn call on one of them goes too (its words are in the queue file). A call
     /// in flight on one stops and stores nothing.
