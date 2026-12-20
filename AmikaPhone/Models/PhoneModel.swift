@@ -1303,6 +1303,7 @@ extension PhoneModel {
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
+        Task { await PhoneBirthdays.wipe() }  // round 3: the dates' lines booked (the list goes with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
         PhoneLeaveTime.wipe()  // remind-me: the leave-time nudges kept (their notifications go below)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)

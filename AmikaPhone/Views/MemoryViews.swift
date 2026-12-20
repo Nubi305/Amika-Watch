@@ -380,6 +380,8 @@ struct MemorySettingsSection: View {
 struct MemoryView: View {
     @State private var memory = MemoryScreenModel()
     @State private var forget = MemoryForgetFlow()
+    /// Round 3: the dates she keeps (birthdays, our first day).
+    @State private var dates: [DateToRemember] = []
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -459,6 +461,8 @@ struct MemoryView: View {
             }
             // errands step 2: their lists (facts of kind `list`), apart from her memories of them.
             MemoryListsSection()
+            // round 3: birthdays and our dates, each with Forget
+            MemoryDatesSection(dates: $dates)
             if !memory.loaded {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             } else if memory.unavailable || memory.entries.isEmpty {
@@ -498,7 +502,10 @@ struct MemoryView: View {
         .amikaScreenBackground()
         .navigationTitle(MemoryScreenText.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task { memory.refresh() }
+        .task {
+            memory.refresh()
+            dates = PhoneBirthdays.shown()
+        }
         .onDisappear { memory.leave() }
         .sheet(item: $forget.asking, onDismiss: { forget.handled() }) { asking in
             MemoryForgetFlowSheet(flow: forget, asking: asking, model: memory)

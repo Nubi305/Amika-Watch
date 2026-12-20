@@ -96,6 +96,7 @@ struct AmikaPhoneApp: App {
                     await PhoneMorningTrigger.checkSleep(settings: model.settings)
                     await PhoneRecap.plan(settings: model.settings)
                 }
+                Task { await PhoneBirthdays.pass() }  // round 3: birthdays and our dates within the week, through the gate
                 Task {  // research idea #3: Lock Screen taps answered, firm countdowns now within reach started
                     await PhoneReminderCountdown.answerTaps()
                     PhoneReminderCountdown.catchUp()

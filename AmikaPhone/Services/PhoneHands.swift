@@ -61,6 +61,7 @@ final class PhoneHands {
                 self?.remindContext.forget()
                 self?.placeWait.forget()  // place-remind: an address or a yes she waits for
                 PhoneLeaveTime.careBegan()  // review 52, MUST 2: the leave nudges (extras) go; their reminders still ring
+                PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }

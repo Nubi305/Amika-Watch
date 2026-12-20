@@ -14,8 +14,8 @@ import Foundation
 // - R-2200: the fixed check-in after a flagged turn is never held by the gate (it is counted, as the day's 2 count it).
 // - Ruling D-66001 (review 52 re-check): ONE budget, this one: 2 unprompted lines a local day, for speaks-first, the
 //   errands ask and follow-ups (SpeaksFirstPlan.dailyCap reads it, and its plan counts from this ledger). What they
-//   switched on themselves (the recaps, the dates) is asked for: not counted, still held by quiet hours, care and
-//   repeats. A one-shot held until a time is booked at that time (`settle`), not dropped.
+//   switched on themselves (the recaps) is asked for: not counted, still held by quiet hours, care and repeats. The
+//   lead's round 3: a date she marks (a birthday, our first day) is hers, unprompted: counted in the 2. A one-shot held until a time is booked at that time (`settle`), not dropped.
 // - Reserve, then commit or release (review 52 re-check, MUST 3): a line that passes is reserved (it counts at once,
 //   so two bookings cannot both take the last place); it is committed once iOS has taken it, and released when iOS
 //   refused it or did not answer in time. A reservation left by a booking that never finished stops counting after
@@ -27,12 +27,12 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     case morning, followUp, asked, howItWent, leave, recap, birthday, checkIn
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
-    /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap and a
-    /// date's reminder are asked for (they switched them on themselves): not counted either.
+    /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
+    /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
     public var counted: Bool {
         switch self {
-        case .leave, .recap, .birthday: false
-        case .morning, .followUp, .asked, .howItWent, .checkIn: true
+        case .leave, .recap: false
+        case .morning, .followUp, .asked, .howItWent, .birthday, .checkIn: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and

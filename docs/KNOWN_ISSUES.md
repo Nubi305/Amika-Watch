@@ -76,6 +76,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Birthdays and our dates: a late crisis flag reaches them only through the turn's screen** (remind-me round 3,
+  2026-12-20): a flagged screen drops what that turn told and withdraws its lines (PhoneBirthdays.dropTurn), and a care
+  episode withdraws every date's line booked. crisis-late's late-flag entry (D-67001) is not on the lead yet: once it
+  lands, it calls dropTurn too. The dates are read at write time and on return to the front; memory-time's nightly
+  pass is not on the lead yet, so a date ahead is booked only once the app has been opened within the week before it.
+  Not measured on a device: the Contacts read, the lines ringing, the memory screen's list.
 - **Her morning line's facts can be read ahead of the day** (remind-me, review 52, 2026-12-19): the weather and the
   day's events go into her morning line only when it rings within 24 hours, and are read again while the app is open
   within that day or when she speaks it on opening (AmikaCore MorningFresh). Still read ahead: a line booked within 24 h

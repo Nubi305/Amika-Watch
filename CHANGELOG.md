@@ -6,6 +6,16 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Birthdays and our dates (docs/research/REPO_SWEEP_2026-12.md, idea #9, the dates part)
+- She reads yearly dates from what they say ("my mom's birthday is March 3", "tomorrow is Sam's birthday"), each read
+  against the real time of the message it came from, and keeps the first day they talked as our day. Their contacts'
+  birthdays too, only with "Birthdays from your contacts" on (off by default; iOS asks there).
+- Each is marked once a year in fixed words: someone else's the day before ("Tomorrow is Sam's birthday."), theirs and
+  ours on the day, through the one proactive gate (counted in the day's 2 unprompted lines). Nothing in a care episode
+  or the check-in window; a flagged turn tells nothing and drops what it told.
+- The list is on the memory screen ("Dates she remembers") with Forget; Delete All removes it. Settings > Moments has
+  the switch. Not measured on a device.
+
 ### Her evening and weekly recap (docs/research/REPO_SWEEP_2026-12.md, idea #7)
 - An evening recap at 20:30 and a weekly one on Sundays at 18:00 (local wall clock), each switchable in Settings >
   Moments, built from sections they switch on and off: tomorrow's calendar (the next week's, weekly), their
