@@ -199,3 +199,23 @@ Compile 50656115751: core-mac success, apple failure. The flagged turn at defaul
 art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders failed in the full gate: assert 0.059 < (0.045 * 1.25) (per-run times {False: 0.045, True: 0.059}). Run alone 3 of 3 times (24 to 28 s each). The full gate rerun passed (ALL PASSED, EXIT 0). Treat it as load-dependent noise unless it fails when the gate runs alone.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4139 tool","fe57f5e4:L4154 tool","fe57f5e4:L4171 tool"],"by":["claude-code"]} -->
+
+## D-12217 First-run step 8: Done and Return put the keyboard away from iOS keyboard notices
+Decision: ChatStatusBar's Done and Return put the keyboard away directly. The keyboard's up state comes from iOS's own keyboard notices, and HomeStageViews' Return does the same with its focus. Rejected: the field's @FocusState focus, which did not follow the keyboard (per the code comment). Why: Compile 50677854923 failed `XCTAssertTrue failed - Done while typing` (FirstDayChatUITests.swift:171) and FirstDayUITests test02 failed with `actual: the keyboard stayed up`. On ccebfb8 test02 passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4575 tool","fe57f5e4:L4585 tool","fe57f5e4:L4589 agent","fe57f5e4:L4713 tool"],"by":["claude-code"]} -->
+
+## D-12218 First-run step 8: the mind download's stop line says why it stopped
+Decision: MindPause drops its String raw value and gains ended(urlErrorCode:pausedByPerson:) (unverified), so a stop reads as a pause by the person, a lost connection, or a cut-off with its error code. `stopped` stays for Pause. ModelDownloads keeps `pausedByPerson` and the last URL error code. Why: 'I'm giving the mind download's stop a real reason' (L4342), after the CI simulator's line read `Stopped at 0% of 2.5 GB: the download was cut off (error -1). Tap Resume to try again.` (L4575).
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4342 agent","fe57f5e4:L4343 agent","fe57f5e4:L4366 agent","fe57f5e4:L4575 tool"],"by":["claude-code"]} -->
+
+## D-12219 First-run step 8: Working audit clears rows off the tab bar's edges before each audit
+Decision: WorkingUITests calls clearEdges before each audit so no row sits under the tab bar's edge, and it reads the last row by its `.state` identifier, not `.tone`. Why: the audit failed with `XCTAssertTrue failed - amber-lower-ax-light: the half's last line`, and rows under the tab bar were logged as AUDIT-IGNORED (L4476).
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4457 agent","fe57f5e4:L4476 tool","fe57f5e4:L4484 agent"],"by":["claude-code"]} -->
+
+## F-ci-12205 Compile's apple probe stops xcodebuild at 31 min; the long UI tests fail or get cut off there
+The apple probe stops xcodebuild at 31 min with `probe: stopping xcodebuild at 31 min (SIGINT)`. On the macOS runner, `FirstDayChatUITests testAFlaggedTurnShowsTheNumbersFirstAtTheLargestSize` took 652.9 to 687.1 s and failed, `WorkingUITests testTheLowerRowsPassTheAuditAtEverySizeLightAndDark` took 562.3 s, and `FirstDayUITests test09HerMindsDownloadStartsAndSaysHowFarItIs` took 647.8 s and failed. A test cut off by the SIGINT is not judged. First-run step 8 left test09 out of the probe for this reason.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4241 tool","fe57f5e4:L4252 tool","fe57f5e4:L4575 tool","fe57f5e4:L4598 agent","fe57f5e4:L4713 tool"],"by":["claude-code"]} -->
