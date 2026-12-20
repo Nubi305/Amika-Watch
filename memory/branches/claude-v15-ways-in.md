@@ -270,3 +270,14 @@ IntentDoor.run (merge of 7cbec91): the lead's screen reads the uncut fields once
 Why: Lead asked to keep D-27801 exactly and keep review-53 MUSTs on top
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-2449 Add to list passes an optional item as empty words
+Decision: AskTellIntents.swift:113 passes `item ?? ""` to SiriTool.addToList, since the lead made `item` optional.
+Why: Compile 50673431281 apple job failed with `AskTellIntents.swift:113:67: error: value of optional type 'String?' must be unwrapped to a value of type 'String'`. An empty item asks back exactly as nil does.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L4320 tool","93275b4f:L4336 agent","93275b4f:L4337 agent"],"by":["claude-code"]} -->
+
+## F-ci-2413 Linux gate passes while the app target fails to compile on the Mac
+Compile 50673431281 on 6fb8fb6 failed on the apple job at AskTellIntents.swift:113 while check_all.sh exited 0 at 45ef942. Inferred: the Linux gate does not build the AmikaPhone target, so app-side type errors appear only in the Compile's apple job. Fixed at 4bf1ea5; Compile 50683308856 on b660da1 passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L4315 tool","93275b4f:L4320 tool","93275b4f:L4408 tool","93275b4f:L4472 tool"],"by":["claude-code"]} -->
