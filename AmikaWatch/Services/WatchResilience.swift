@@ -12,6 +12,11 @@ import AmikaCore
 @Observable
 final class WatchResilience {
     static let shared = WatchResilience()
+    #if targetEnvironment(simulator)
+    nonisolated static let simulator = true
+    #else
+    nonisolated static let simulator = false
+    #endif
 
     /// The iPhone's last link report (phone_link).
     private(set) var phone: PhoneLinkReport?
@@ -59,7 +64,8 @@ final class WatchResilience {
             return
         }
         NetworkMonitor.shared.onChange = { [weak self] path in
-            self?.ownPath = WatchOwnPath.of(path)
+            // TN3135: outside the simulator the monitor stays unsatisfied for this app, so that reads "can't tell".
+            self?.ownPath = WatchOwnPath.of(path, readable: WatchNetworkRule.pathReadable(simulator: Self.simulator))
             self?.linkChanged()
         }
         NetworkMonitor.shared.start()

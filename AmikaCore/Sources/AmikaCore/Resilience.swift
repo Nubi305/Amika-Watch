@@ -312,6 +312,32 @@ public struct PhoneLinkReport: Sendable, Equatable {
 
 // MARK: - what the Watch shows (spec 16.3, 16.10, 17.5, 22.5, 23.5)
 
+/// watch-link step 4: Apple's TN3135 ("Low-level networking on watchOS"), as the rule this app is built to. High-level
+/// URLSession works for every app. Low-level networking (NWConnection, URLSessionWebSocketTask/StreamTask, Network
+/// framework, Bonjour) works only while the app streams long-form audio, during a CallKit VoIP call (watchOS 9), or for a
+/// DeviceDiscoveryUI listener; otherwise an NWConnection waits with ENETDOWN and an NWPathMonitor stays `.unsatisfied`.
+/// The simulator never enforces it. Amika's Watch app uses none of it: it talks to the iPhone over WatchConnectivity
+/// only (docs/WATCH_NETWORK.md), so the rule matters here for one thing, whether its path reading means anything.
+public enum WatchNetworkRule {
+    /// Whether a low-level path (and so an NWPathMonitor reading) is open to the app right now.
+    public static func lowLevelAllowed(simulator: Bool, longFormAudio: Bool = false, voipCall: Bool = false,
+                                       deviceDiscovery: Bool = false) -> Bool {
+        simulator || longFormAudio || voipCall || deviceDiscovery
+    }
+
+    /// Whether the Watch's NWPathMonitor reading can be trusted. Amika's Talk session (playAndRecord, voiceChat) is
+    /// not a long-form audio session and not a CallKit call, so on a real Watch this is false. Not measured on a device.
+    public static func pathReadable(simulator: Bool) -> Bool { lowLevelAllowed(simulator: simulator) }
+
+    /// What the Watch app must never use: TN3135's low-level APIs, which fail on a device outside the cases above
+    /// (and BSD sockets, which never work). The source scan in WatchNetworkTests holds the app to it.
+    public static let bannedInWatchApp = [
+        "NWConnection", "NWListener", "NWBrowser", "NWConnectionGroup", "NWProtocolWebSocket",
+        "URLSessionWebSocketTask", "webSocketTask(", "URLSessionStreamTask", "streamTask(",
+        "CFStreamCreatePairWithSocket", "socket(AF_", "getaddrinfo(",
+    ]
+}
+
 /// How the Watch itself is online, from its own NWPathMonitor.
 public enum WatchOwnPath: String, Sendable, Equatable, CaseIterable {
     case unknown
@@ -323,8 +349,11 @@ public enum WatchOwnPath: String, Sendable, Equatable, CaseIterable {
     case ownCellular
     case none
 
-    public static func of(_ path: NetworkPathSnapshot) -> WatchOwnPath {
-        guard path.satisfied else { return .none }
+    /// `readable`: whether this Watch's NWPathMonitor can see a path at all (`WatchNetworkRule.pathReadable`). Where
+    /// it cannot, TN3135 keeps the monitor `.unsatisfied` whatever the radios do, so an unsatisfied path says nothing
+    /// and reads `.unknown`, not `.none`.
+    public static func of(_ path: NetworkPathSnapshot, readable: Bool = true) -> WatchOwnPath {
+        guard path.satisfied else { return readable ? .none : .unknown }
         if path.cellular { return .ownCellular }
         if path.wifi { return .ownWiFi }
         return .viaPhone
