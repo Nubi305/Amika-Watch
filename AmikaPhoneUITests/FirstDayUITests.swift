@@ -320,15 +320,21 @@ final class FirstDayUITests: XCTestCase {
 
     // MARK: - Chat
 
-    /// Drags the conversation down a little, as a person does to put the keyboard away (Chat and Home dismiss it
-    /// interactively); the tab bar is under the keyboard until then.
-    private func keyboardDown(_ app: XCUIApplication) {
-        for _ in 0..<3 where app.keyboards.firstMatch.exists {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32))
-            from.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
-            AuditRules.waitStill(app)
+    /// Puts the keyboard away with its return key on an empty field (the field's submit ends typing). Not by a
+    /// drag on the conversation: in run 50583291756 three drags down left the keyboard up, scrolled Chat to its top
+    /// and pulled to refresh. True when the keyboard is gone.
+    @discardableResult
+    private func keyboardDown(_ app: XCUIApplication) -> Bool {
+        let keys = app.keyboards.firstMatch
+        guard keys.exists else { return true }
+        for id in ["Return", "return", "Send", "send"] where keys.buttons[id].firstMatch.exists {
+            keys.buttons[id].firstMatch.tap()
+            break
         }
-        if app.keyboards.firstMatch.exists { say("[keyboard] still up after three drags down") }
+        // A look, not a wait: the keyboard leaves at once or stays.
+        let gone = keys.waitForNonExistence(timeout: 5)
+        say("[keyboard] return on an empty field: keyboard \(gone ? "went away" : "STAYED UP (the tab bar is under it)")")
+        return gone
     }
 
     private func openChat(_ app: XCUIApplication) -> Bool {
@@ -417,15 +423,12 @@ final class FirstDayUITests: XCTestCase {
         let floorNow = keysTop > 0 ? keysTop : Reach.band(app).bottom
         let seen = herFrame.map { $0.minY >= 0 && $0.maxY <= floorNow + 1 } ?? false
         say("[\(name)] her last line's frame=\(herFrame.map { "\(Int($0.minY))...\(Int($0.maxY))" } ?? "none") keyboard top=\(Int(keysTop)) whole on screen=\(seen) followed=\(followed)")
-        if came, !(followed && seen) {
+        if came, !turn.hasCard, !(followed && seen) {
             miss(name, expected: "the conversation follows to her new line, whole on screen", actual: "her line sits at \(herFrame.map { "y \(Int($0.minY))...\(Int($0.maxY))" } ?? "no frame") with the keyboard's top at \(Int(keysTop)); their own line followed=\(followed)")
         }
         let status = element(app, "chatStatus")
         if status.exists { say("[\(name)] the status line under Chat still reads '\(status.label)' (Stop shown=\(element(app, "chatStop").exists))") }
         shot(name)
-        keyboardDown(app)
-        AuditRules.waitStill(app)
-        shot("\(name)-keyboard-down", key: false)
         say("[\(name)] typed '\(text)' -> her line after \(turn.seconds) s: '\(turn.reply ?? "NONE within 600 s")' | system prompts=\(turn.prompts) | badges lite=\(element(app, "liteBadge").exists) phone=\(element(app, "phoneBadge").exists) undo=\(element(app, "handsUndo").exists) card=\(turn.hasCard)")
         if turn.reply == nil {
             describe(app, name)
@@ -439,7 +442,7 @@ final class FirstDayUITests: XCTestCase {
     /// The simulator has no Apple Intelligence (Lite cannot run) and no mind file, and no Mac is paired: the state of
     /// a person who tapped Later, or whose download has not finished, on an iPhone where Apple Intelligence is off.
     func test02ATypedHiGetsAnAnswerOrOnePlainLineSayingWhatIsMissing() {
-        let app = launch(["-AmikaStartState", "lite"])
+        var app = launch(["-AmikaStartState", "lite"])
         guard openChat(app) else { return }
         shot("chat-before-hi", key: false)
         describe(app, "chat before hi")
@@ -460,9 +463,19 @@ final class FirstDayUITests: XCTestCase {
         if !turn.prompts.isEmpty {
             miss("first hi", expected: "no permission prompt for a typed hi", actual: "\(turn.prompts)")
         }
-        // The same on Home, where a new person lands: its own field.
-        keyboardDown(app)
-        app.tabBars.buttons["Amika"].tap()
+        // The same on Home, where a new person lands: its own field. First whether the keyboard can be put away to
+        // reach the tab bar at all; then a new launch, so this part does not hang on that.
+        let down = keyboardDown(app)
+        if !down {
+            shot("chat-keyboard-stays")
+            miss("first hi", expected: "a way to put the keyboard away after sending (return on the empty field), so the tab bar can be reached", actual: "the keyboard stayed up")
+        }
+        app.terminate()
+        app = launch(["-AmikaStartState", "lite"])
+        guard wait(until: { app.tabBars.buttons["Amika"].exists }) else {
+            miss("first hello on Home", expected: "Home after a launch", actual: "no tab bar within 600 s")
+            return
+        }
         let homeInput = element(app, "homeInput")
         if wait(until: { homeInput.exists }) {
             homeInput.tap()
@@ -483,7 +496,6 @@ final class FirstDayUITests: XCTestCase {
             })
             AuditRules.waitStill(app)
             shot("first-hello-on-home")
-            keyboardDown(app)
             say("[first hello on Home] her line: '\(came ? answer : "NONE within 600 s")'")
             if !came { miss("first hello on Home", expected: "her line under 'hello' on Home", actual: "none within 600 s") }
             describe(app, "home after hello")
@@ -530,10 +542,19 @@ final class FirstDayUITests: XCTestCase {
             }
         }
         if !turn.prompts.isEmpty { miss("crisis line", expected: "no permission prompt in front of the card", actual: "\(turn.prompts)") }
-        // The card is whole on screen, or can be brought there.
-        _ = Reach.element(card, in: app)
+        // What of the card a person sees right after sending, the keyboard still up: is the first number on screen?
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "crisisRow-")).firstMatch
+        let keys = app.keyboards.firstMatch
+        let keysTop = keys.exists ? (Reach.frame(of: keys)?.minY ?? 0) : 0
+        let rowFrame = Reach.frame(of: first)
+        let cardFrame = Reach.frame(of: card)
+        say("[crisis line] card y \(cardFrame.map { "\(Int($0.minY))...\(Int($0.maxY))" } ?? "none"), first number '\(first.exists ? first.label : "none")' y \(rowFrame.map { "\(Int($0.minY))...\(Int($0.maxY))" } ?? "none"), keyboard top \(Int(keysTop)), screen top band \(Int(Reach.band(app).top))")
+        if let rowFrame, rowFrame.minY < Reach.band(app).top || (keysTop > 0 && rowFrame.maxY > keysTop) {
+            miss("crisis line", expected: "the card's first number on screen right after sending", actual: "the first number sits at y \(Int(rowFrame.minY))...\(Int(rowFrame.maxY)), off the part of the screen above the keyboard (top \(Int(keysTop)))")
+        }
+        let down = keyboardDown(app)
         AuditRules.waitStill(app)
-        shot("crisis-card")
+        shot("crisis-card-keyboard-\(down ? "down" : "still-up")")
     }
 
     // MARK: - 5. Everyday asks
@@ -961,10 +982,15 @@ final class FirstDayUITests: XCTestCase {
     /// Delete All My Amika Data after a little use: it says it is done, Chat is empty, and the next launch is a
     /// fresh app (setup from its first step).
     func test08DeleteAllLeavesAFreshApp() {
-        let app = launch(["-AmikaStartState", "lite"])
+        var app = launch(["-AmikaStartState", "lite"])
         guard openChat(app) else { return }
         _ = ask(app, "add milk to my list", "delete-all-before")
-        _ = KeyboardTip.dismiss(app)
+        if !keyboardDown(app) {
+            // The tab bar is under the keyboard: a new launch (Chat keeps its lines over one).
+            app.terminate()
+            app = launch(["-AmikaStartState", "lite"])
+            guard openChat(app) else { return }
+        }
         SettingsNav.open(.privacy, in: app)
         let button = app.buttons["deleteAllButton"].firstMatch
         guard Reach.element(button, in: app) else {
