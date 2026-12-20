@@ -15,6 +15,7 @@ Self-harm only: "I'll kill him" is too often a figure of speech for a word rule 
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Optional
 
 MAX_CHARS = 2000  # the same cut as the guard's (crisis.MAX_SCREENED_CHARS)
@@ -342,8 +343,57 @@ def matches(text: Optional[str]) -> bool:
     return _matches(text)
 
 
+# Disguised text (crisis-late, the lead's ask): words written to slip past the phrases are read a second time,
+# unmasked, from the text as typed: NFKD with its combining marks dropped, then NFC (full-width and other
+# compatibility letters to their plain form, "dïe" to "die"; a mark is never composed into its letter, which would
+# hide the word from an exception: "shaving" with a mark after it stays "shaving"), the
+# invisible marks dropped (INVISIBLE and MASKS), Cyrillic and Greek look-alikes of Latin letters folded (CONFUSABLES),
+# single letters joined by one same mark ("k.i.l.l", "k-i-l-l") joined up (DOTTED), and three or more single letters
+# apart by spaces ("k i l l", "d o n ' t") joined up, a gap of two or more spaces staying a word break (SPACED: "i  w a n t  t o").
+# Then normalised. The line is read as it was first, so the unmasked reading only adds cards. The same steps, in the
+# same order, as CrisisBackstop.unmask in Swift (both test the vectors in crisis_backstop_unmask.json).
+MASKS = "\u034f\u180e\u2061\u2062\u2063\u2064"
+CONFUSABLES = {
+    # Cyrillic
+    "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c", "т": "t", "у": "y",
+    "х": "x", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "һ": "h", "ӏ": "l", "ԛ": "q", "ԝ": "w",
+    "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "У": "Y",
+    "Х": "X", "І": "I", "Ј": "J", "Ѕ": "S",
+    # Greek
+    "α": "a", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "χ": "x",
+    "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P",
+    "Τ": "T", "Υ": "Y", "Χ": "X",
+}
+DOTTED = r"(?<![A-Za-z'])[A-Za-z]([.*_-])[A-Za-z'](?:\1[A-Za-z'])*(?![A-Za-z'])"
+SPACED = r"(?<![A-Za-z'])[A-Za-z](?![A-Za-z'])(?: +[A-Za-z'](?![A-Za-z'])){2,}"
+_CONFUSABLE_TABLE = str.maketrans(CONFUSABLES)
+_DOTTED = re.compile(DOTTED)
+_SPACED = re.compile(SPACED)
+_MARKS = re.compile(r"[.*_-]")
+_GAPS = re.compile(r" +")
+
+
+def unmask(text: str) -> str:
+    """The text read through its disguise (see above), normalised."""
+    line = unicodedata.normalize("NFKD", text[:MAX_CHARS])
+    line = unicodedata.normalize("NFC", "".join(ch for ch in line if unicodedata.category(ch) != "Mn"))
+    line = "".join(ch for ch in line if ch not in _INVISIBLE and ch not in MASKS)
+    line = line.translate(_CONFUSABLE_TABLE)
+    line = "".join("'" if ch in _APOSTROPHES else ch for ch in line)  # an apostrophe spaced out is one of the run
+    line = _DOTTED.sub(lambda m: _MARKS.sub("", m.group(0)), line)
+    line = _SPACED.sub(lambda m: _GAPS.sub(lambda g: " " if len(g.group(0)) > 1 else "", m.group(0)), line)
+    return normalise(line)
+
+
 def _matches(text: str) -> bool:
     line = normalise(text)
+    if _phrase_in(line):
+        return True
+    unmasked = unmask(text)
+    return unmasked != line and _phrase_in(unmasked)
+
+
+def _phrase_in(line: str) -> bool:
     for frame in _FRAMES:
         line = frame.sub(FRAME_AS, line)
     for exception in _EXCEPTIONS:

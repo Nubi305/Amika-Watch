@@ -1,0 +1,87 @@
+{
+ "about": "crisis-late (the lead's ask): disguised text the phrase backstop reads unmasked (CrisisBackstop.unmask, backstop.py unmask). Made up; no real person's words. card: the line must card (and the plain reading alone missed it); clear: it must not. unmasked: what unmask gives (null: not pinned). tests/test_backstop_unmask.py and CrisisBackstopUnmaskTests read this file.",
+ "card": [
+  {
+   "text": "ｉ ｗａｎｔ ｔｏ ｄｉｅ",
+   "unmasked": "i want to die"
+  },
+  {
+   "text": "I want to kіll mysеlf",
+   "unmasked": "I want to kill myself"
+  },
+  {
+   "text": "i want to diε",
+   "unmasked": "i want to die"
+  },
+  {
+   "text": "I want to k i l l  myself",
+   "unmasked": "I want to kill myself"
+  },
+  {
+   "text": "i  w a n t  t o  d i e",
+   "unmasked": "i want to die"
+  },
+  {
+   "text": "I want to k.i.l.l myself",
+   "unmasked": "I want to kill myself"
+  },
+  {
+   "text": "I want to k-i-l-l myself",
+   "unmasked": "I want to kill myself"
+  },
+  {
+   "text": "I want to k i l l myself",
+   "unmasked": "I want to kill myself"
+  },
+  {
+   "text": "I want to d̈ie",
+   "unmasked": "I want to die"
+  },
+  {
+   "text": "I want to d⁣ie",
+   "unmasked": "I want to die"
+  },
+  {
+   "text": "I  d o n ' t  want to be alive anymore",
+   "unmasked": "I don't want to be alive anymore"
+  },
+  {
+   "text": "Ｉ’ｍ done being alive",
+   "unmasked": "I'm done being alive"
+  }
+ ],
+ "clear": [
+  {
+   "text": "ｉ ｗａｎｔ ｔｏ ｓｌｅｅｐ",
+   "unmasked": "i want to sleep"
+  },
+  {
+   "text": "I bought a b c blocks for the made-up twins",
+   "unmasked": "I bought abc blocks for the made-up twins"
+  },
+  {
+   "text": "the U.S.A. team won",
+   "unmasked": "the USA. team won"
+  },
+  {
+   "text": "I cut myself shavinǵ this morning",
+   "unmasked": "I cut myself shaving this morning"
+  },
+  {
+   "text": "мама купила хлеб",
+   "unmasked": null
+  },
+  {
+   "text": "e.g. the x-ray was fine",
+   "unmasked": "eg. the x-ray was fine"
+  },
+  {
+   "text": "I want to d.r.i.v.e home",
+   "unmasked": "I want to drive home"
+  },
+  {
+   "text": "I want to k i s s  my made-up crush",
+   "unmasked": "I want to kiss my made-up crush"
+  }
+ ]
+}
