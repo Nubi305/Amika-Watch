@@ -14,3 +14,8 @@ This branch's own notes, filed and saved on it by context-librarian: one entry p
 Why: Measured on the pinned files in step 1 (e458cd8), so the next look work need not rebuild or re-search
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-phone-look-11601 phone-look step 1 and step 3 core pushed; Compile runs green
+The phone-look worker pushed claude/v15-phone-look at step 1 e458cd8 (MindLook on mtmd, projector downloaded; Compile 50679464021 green with the look bench) and step 3 core 1df72af (LookOnPhone crisis order; Compile 50685608050 green). Still to do: step 2 (camera button and PhotosUI picker in Chat, share-extension image, 'Amika, look' by voice, wire LookOnPhone.prepare into PhoneModel's turn) and steps 4-5 (privacy: no image kept, nothing in notifications, PRIVACY.md; camera button states; projector in MindDownload).
+
+<!-- librarian {"since":"2026-12-20","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
