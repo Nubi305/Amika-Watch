@@ -34,7 +34,15 @@ final class MemoryUITests: XCTestCase {
         for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no What she remembers row in Privacy & Data")
         row.tap()
-        XCTAssertTrue(facts(app).firstMatch.waitForExistence(timeout: 10), "no fact on the memory screen")
+        // At the largest text size the search field and the note above the list fill the screen, and List makes no
+        // row off screen (Compile 50522203813: "no fact on the memory screen"): scroll down until the first fact is made.
+        let first = facts(app).firstMatch
+        var swipes = 0
+        while !first.waitForExistence(timeout: 5) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(first.waitForExistence(timeout: 10), "no fact on the memory screen")
     }
 
     private func openFromHome(_ app: XCUIApplication) {
