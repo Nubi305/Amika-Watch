@@ -16,7 +16,9 @@ final class HomeSettingsUITests: XCTestCase {
     private func openHerHome(_ app: XCUIApplication) {
         SettingsNav.open(.mind, in: app)
         let link = app.buttons["settings.home"].firstMatch
-        XCTAssertTrue(Reach.element(link, in: app), "no Her home row under Her Mind")
+        // Her home is in Her Mind's last section, below Moments, which grew with remind-me's switches: twelve short
+        // drags no longer reached it (Compile 50610850397). Always further down.
+        XCTAssertTrue(Reach.element(link, in: app, drags: 30, below: { true }), "no Her home row under Her Mind")
         link.tap()
         XCTAssertTrue(app.navigationBars["Her home"].waitForExistence(timeout: 10), "Her home did not open")
     }
