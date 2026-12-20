@@ -258,9 +258,12 @@ struct CrisisSettingsSection: View {
 struct AppearanceSettingsSection: View {
     @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
     @AppStorage(FullBodySwitch.key) var fullBody = FullBodySwitch.defaultOn
+    @AppStorage(Look3DSwitch.key) var look3D = Look3DSwitch.defaultOn
+    @State private var picking = false
+    private var her3D: Her3DModel { Her3DModel.shared }
 
     var body: some View {
-        Section("Appearance") {
+        Section {
             // Steal list #38: Amika Pink (follows light/dark) / Dark / Light. Applied by .amikaTheme().
             Picker("Theme", selection: $theme) {
                 ForEach(AmikaTheme.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
@@ -269,6 +272,44 @@ struct AppearanceSettingsSection: View {
             // docs/briefs/alive-body.md: her whole drawn body on Home instead of head and shoulders.
             Toggle(FullBodySwitch.title, isOn: $fullBody)
                 .accessibilityIdentifier("fullBodySwitch")
+            // D-605, docs/briefs/live-3d.md: her live 3D look, in beta. Drawn stays the default until the person has
+            // seen the 3D look and approved it.
+            Picker(Look3DSwitch.title, selection: $look3D) {
+                Text(Look3DSwitch.drawn).tag(false)
+                Text(Look3DSwitch.threeD).tag(true)
+            }
+            .accessibilityIdentifier("look3DPicker")
+            // Round 3: her own VRM from VRoid Studio, checked and tuned here, kept only on this iPhone (Live3DImport.swift).
+            Button(Her3DModelText.importTitle) { picking = true }
+                .disabled(her3D.working != nil)
+                .accessibilityIdentifier("importHer3DModel")
+            if her3D.kept {
+                Button(Her3DModelText.removeTitle, role: .destructive) { her3D.remove() }
+                    .disabled(her3D.working != nil)
+                    .accessibilityIdentifier("removeHer3DModel")
+            }
+            if let working = her3D.working {
+                HStack {
+                    ProgressView()
+                    Text(working).foregroundStyle(.amikaText)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("Appearance")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                if let result = her3D.lastResult {
+                    Text(result).foregroundStyle(.amikaText).accessibilityIdentifier("her3DModelResult")
+                }
+                if look3D {
+                    Text(her3D.kept ? Look3DSwitch.footerHers : Look3DSwitch.footer).foregroundStyle(.amikaText)
+                }
+            }
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: Her3DModelTypes.all) { result in
+            guard case .success(let url) = result else { return }
+            Task { await her3D.importModel(from: url) }
         }
     }
 }

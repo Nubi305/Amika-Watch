@@ -69,6 +69,18 @@ struct DeleteAllTests {
         #expect(DeleteAll.knownStoringCalls.values.contains(.artPack))
     }
 
+    @Test func deleteAllRemovesHerImported3DModel() throws {
+        // live-3d round 3: her own VRM (DeleteAll.Store.her3DModel) goes with Delete All and with Remove.
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        let start = try #require(source.range(of: "func wipeThisPhone("))
+        let rest = source[start.upperBound...]
+        let body = rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        #expect(body.contains("Her3DModel.shared.deleteAll()"))
+        let importer = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Live3D/Live3DImport.swift"), encoding: .utf8)
+        #expect(importer.contains("Her3DModelFiles.deleteAll()"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.her3DModel))
+    }
+
     @Test func deleteAllRemovesHerMemoryOnThePhone() throws {
         // phone-turn round 3: her MemoryStore on the iPhone (DeleteAll.Store.memory) and the crisis screen's last turn.
         let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)

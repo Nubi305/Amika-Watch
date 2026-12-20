@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from bridge import reminders  # noqa: E402
+from bridge import reminders, spoken_forms  # noqa: E402
 from bridge.calendar_context import LatestCalendar, StoredEvent  # noqa: E402
 
 OUT = ROOT.parent / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "hands_vectors.json"
@@ -170,6 +170,74 @@ REMINDERS = [
     "remind me at 7 in the morning to take my pills",
     "remind me at 6:45 in the evening to call dad",
 ]
+# Real tasks step 2 (bridge/spoken_forms.py): shorthand, order-word typos, fractions and indirect orders. Made up.
+SPOKEN = [
+    # real tasks round 5: places' order words
+    "nearst atm pls", "directons to the hospital", "the neatest garden in town", "which direction is north",
+    "remnd me tmrw at 9 to water the ferns",
+    "pls remind me in an hour and a half to move the car",
+    "remind me in a quarter of an hour to flip the bread",
+    "don't let me forget to call the plumber at 4",
+    "can you make sure I remember to post the parcel tomorrow at noon",
+    "give me a nudge in 20 minutes to drink some water",
+    "I have to pick up the dry cleaning at 5pm, can you remind me",
+    "I need to remember to book the vet at 3",
+    "I need to remember to breathe",
+    "it reminds me of home",
+    "my cancer scare was last year",
+    "the timer is broken",
+    "time flies",
+    "set an alrm for 7am tmrw",
+    "set a tiemr for three quarters of an hour",
+    "whats on my calender tmrw",
+    "remind me 2nite at 8 to lock the shed",
+    "u ok? I was thinking about ur trip",
+    "cancle my alarm",
+    "Hey, don’t let me forget about the bins tonight",
+    "I need a reminder to call the garage",
+    "wats on my schedule tmrw",
+    "whats next on my calendar today",
+    "can you set a reminder about the bins at 8pm",
+]
+# Real tasks round 3: a reminder order after another order reads from its own clause.
+REMINDERS += [
+    "add milk and bread to the shopping list and remind me at five to pick up the kids",
+    "find a pharmacy near me and then remind me in an hour to take my meds",
+    # Held-out review (made up): the reminder's own clause carries its own time, so the alarm's time stays the alarm's.
+    "set an alarm for 6:10am and remind me at 9am tomorrow to call the plumber",
+    "start a timer for 12 minutes and then remind me in two hours to feed the cat",
+    # Review-48 (made up): an alarm or timer order after the reminder is its own; the reminder keeps its clause.
+    "remind me at 5 to call mom and set an alarm at 6am",
+    "remind me at 5pm to stretch and set an alarm for 6am tomorrow",
+    "remind me at 4 to check the 20 minute timer and the oven",
+    # Review-48 (made up): minutes to or past the hour, "from now", and a bare clock time after the order.
+    "remind me at ten to seven to call Jo",
+    "remind me at twenty past six to stretch",
+    "remind me at 10 to 12 to eat",
+    "remind me at ten to call Jo",
+    "remind me 20 minutes from now to stir",
+    "remind me 6:20pm tmrw to call Jo",
+    "remind me 6:20 tmrw to call Jo",
+    # review-48 re-check: the split only before a real order; zero-padded hours; spans; compact clocks
+    "remind me at 5 to buy timers and alarms",
+    "remind me at 5 to buy batteries and an alarm clock",
+    "remind me at 5 to wash the car and a timer",
+    "remind me at 5 to call Sam and set an alarm for tomorrow",
+    "remind me at 5 to stretch and start a 10 minute timer",
+    "remind me at 5 to stretch and wake me at 6",
+    "remind me at 07:00 to stretch",
+    "remind me at 09:15 to call Jo",
+    "remind me at 0630 to run",
+    "remind me at 630am to run",
+    "remind me at 1230pm to eat",
+    "remind me in 1 hour 30 minutes to stir",
+    "remind me in an hour and 15 minutes to stir",
+    "remind me in 2 and a half hours to stir",
+    "remind me in 1h30 to stir",
+    "call the vet tomorrow and remind me at 4 to buy dog food",
+    "I'm so tired and remind me at 9 to rest",
+]
+REMINDERS += [t for t in SPOKEN if "remind" in t.lower() or "forget" in t.lower() or "nudge" in t.lower() or "remember" in t.lower()]
 
 # Sentences for asked_for and words_flag only (some are not reminder requests at all).
 WORDS = REMINDERS + [
@@ -269,6 +337,7 @@ def vectors() -> dict:
         "words": [{"text": t, "asked_for": reminders.asked_for(t), "words_flag": reminders.words_flag(t),
                    "asks": reminders.asks_for_reminder(t)} for t in WORDS],
         "calendar": [calendar_vector(*c) for c in CALENDAR],
+        "spoken_forms": [{"text": t, "canon": spoken_forms.canon(t)} for t in SPOKEN],
         "ask_back_cannot": reminders.ASK_BACK_CANNOT,
         "ask_backs": [ask_back_vector(t, now, zone) for now, zone in CLOCKS for t in ASK_BACKS],
         "ask_back_taken": [{"text": t, "taken": (g := reminders.ask_back_taken_back(t)) is not None,

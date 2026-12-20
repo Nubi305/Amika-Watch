@@ -691,6 +691,10 @@ struct SoulParityTests {
                     Issue.record("no reply for \(id)")
                     replies = []
                 }
+            case "home.read", "home.control":
+                // smart-home: off reads and changes nothing and asks iOS nothing (HomeAgentTests.offAsksIOSForNothing)
+                #expect(off.gate(id) == .refuse)
+                replies = []
             case "places.remind":
                 // place-remind: a named place's lookup, home set at once (on), her read-back for ask first, and the
                 // set on their yes (HandsPlaceRemindTests has the rest)

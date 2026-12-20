@@ -60,6 +60,9 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "health.read", defaultValue: ask, label: "Read your sleep, steps and heart rate"),
         AgentTool(id: "contacts.read", defaultValue: ask, label: "Find people in your contacts"),
         AgentTool(id: "share.receive", defaultValue: on, label: "Things you share to her from other apps"),
+        // docs/briefs/smart-home.md: their Apple Home on the iPhone (HomeHands). Off asks iOS for nothing.
+        AgentTool(id: "home.read", defaultValue: ask, label: "Read your Apple Home"),
+        AgentTool(id: "home.control", defaultValue: off, label: "Change things in your Apple Home"),
         AgentTool(id: "places.remind", defaultValue: ask, label: "Remind you when you arrive or leave a place"),
     ]
     /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings. Shortcuts
@@ -71,7 +74,7 @@ public struct AgentPolicy: Sendable, Equatable {
                                      "web.search", "web.read", "social.trending", "social.feed",
                                      "social.search", "social.post", "history.recent", "news.today", "contacts.read"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
-                                       "shortcuts.run", "health.read", "contacts.read", "share.receive", "places.remind"]
+                                       "shortcuts.run", "health.read", "contacts.read", "share.receive", "home.read", "home.control", "places.remind"]
     /// agent_policy.py `ASK_AS_OFF["phone"]`: no turn of theirs to ask in (a share arrives from another app), so "ask
     /// first" works as off and Settings does not offer it.
     public static let askAsOffPhone = ["share.receive"]

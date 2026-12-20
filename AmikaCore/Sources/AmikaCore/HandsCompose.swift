@@ -48,9 +48,11 @@ public enum HandsCompose {
     static let who = #"([\p{L}0-9][\p{L}0-9' .+()-]{0,40}?)"#
     static let patterns: [String] = [
         // 0: a message: "text Sam that I'm running late", "message mom saying happy birthday", "send a text to Sam".
-        lead + #"(?:text|message|imessage|send (?:a )?(?:text|message|imessage) to|write (?:a )?(?:text|message) to|shoot (?:a )?text to)\s+"# + who + #"(?:\s+(?:saying|that says|to say|that|and say|and tell (?:him|her|them))\s+(.{1,300}))?$"#,
+        lead + #"(?:text|txt|message|imessage|send (?:a )?(?:text|txt|message|imessage) to|write (?:a )?(?:text|message) to|shoot (?:a )?text to)\s+"# + who + #"(?:\s+(?:saying|that says|to say|that|and say|and tell (?:him|her|them))\s+(.{1,300}))?$"#,
         // 1: a call: "call Sam", "phone my sister", "dial 555 0100", "FaceTime Sam" (a call prompt either way).
-        lead + #"(?:call|phone|dial|facetime)\s+"# + who + #"(?:\s+(?:now|for me|please|on speaker))?$"#,
+        lead + #"(?:call|phone|dial|facetime|ring|video (?:call|chat))\s+"# + who + #"(?:\s+(?:now|for me|please|on speaker))?$"#,
+        // 2 (real tasks round 6): "send Ken a text saying the meeting moved".
+        lead + #"(?:send|shoot)\s+"# + who + #"\s+an?\s+(?:text|txt|message|imessage)(?:\s+(?:saying|that says|to say|that)\s+(.{1,300}))?$"#,
     ]
     /// hands-more item 3: "text Mum I'm on my way", with no "that" or "saying": a name of one or two words (after an
     /// optional "my"), then words that can only open a message (a closed list), then the message.
@@ -59,10 +61,31 @@ public enum HandsCompose {
                            "happy", "thanks", "thank", "love", "where", "what", "when", "how", "hi", "hello", "sorry",
                            "good", "let's", "lets", "just", "leaving", "almost", "here", "home", "ok", "okay",
                            "it's", "miss", "congrats", "congratulations", "goodnight", "dinner", "lunch"]
-    static let bare = HandsPattern(lead + #"(?:text|message|imessage)\s+((?:my\s+)?[\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*)??)\s+((?:"#
+    static let bare = HandsPattern(lead + #"(?:text|txt|message|imessage)\s+((?:my\s+)?[\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*)??)\s+((?:"#
                                    + starters.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|") + #")\b.{0,300})$"#)
+    /// Real tasks round 6: "tell Jo I'll be there in 10", "let Rosa know I'm on my way": a message, when a name of
+    /// one or two words is followed by words that can only open a message ("tell" needs one of `starters`, or "that").
+    /// "tell me a joke", "let me know when it's done", "tell her I said hi" name no one (`notAName`): talk.
+    static let tell = HandsPattern(lead + #"tell\s+((?:my\s+)?[\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*)??)\s+(?:that\s+)?((?:"#
+                                   + starters.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|") + #")\b.{0,300})$"#)
+    static let letKnow = HandsPattern(lead + #"let\s+((?:my\s+)?[\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*)?)\s+know\s+(?:that\s+)?(.{1,300})$"#)
+    /// A number said digit by digit: "four one five two two two …".
+    static let digitWords: [String: Character] = ["zero": "0", "oh": "0", "o": "0", "one": "1", "two": "2", "three": "3",
+                                                  "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9"]
     static let compiled = patterns.map(HandsPattern.init)
-    static var allPatternsCompile: Bool { patterns.allSatisfy(HandsPattern.compiles) && bare.regex != nil }
+    static var allPatternsCompile: Bool {
+        patterns.allSatisfy(HandsPattern.compiles) && bare.regex != nil && tell.regex != nil && letKnow.regex != nil
+            && spokenNumber.regex != nil
+    }
+
+    /// "call the number four one five two two two three three three three": a number said digit by digit, three
+    /// digits or more, written as digits ("4152223333"); "the number" before it goes.
+    static let spokenNumber = HandsPattern(#"\b(?:the number\s+)?((?:zero|oh|one|two|three|four|five|six|seven|eight|nine)(?:[\s-]+(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)){2,})\b"#)
+    static func digitsSaid(_ s: String) -> String {
+        guard let m = spokenNumber.search(s), let run = m.group(1), let whole = m.group(0) else { return s }
+        let digits = String(run.lowercased().split(whereSeparator: { $0 == " " || $0 == "-" }).compactMap { digitWords[String($0)] })
+        return s.replacingOccurrences(of: whole, with: digits)
+    }
 
     /// Never a person to text or call: pronouns with no one named, "call it a day", "call off", "message received".
     static let notAName = HandsPattern(#"^(?:me|you|him|her|them|us|it|that|this|back|off|out|up|in|over|received|a|an|the|someone|somebody|anyone|everyone|people|nobody|myself|yourself|later|soon|tomorrow|tonight|today|is|was|are|were|has|had|keeps|died|dead|broke|rang|went|me's)\b"#)
@@ -77,7 +100,8 @@ public enum HandsCompose {
     public static func order(_ text: String) -> ComposeOrder? {
         // A question is talk: "should I text Sam?" never matches the lead; a bare "text Sam?" is a question too.
         if text.trimmingCharacters(in: .whitespaces).hasSuffix("?") { return nil }
-        let s = said(text)
+        // Real tasks round 6: a number said digit by digit is the number.
+        let s = digitsSaid(said(text))
         let low = s.lowercased()
         if let m = bare.search(low), let rawWho = m.group(1), let rawBody = m.group(2) {
             // the shortest name before a word that opens a message: "text Sam Lee I'm outside" is Sam Lee
@@ -91,20 +115,30 @@ public enum HandsCompose {
                 return ComposeOrder(kind: .message, to: name, body: String(body.prefix(maxBody)))
             }
         }
-        for (i, kind) in [(0, ComposeOrder.Kind.message), (1, .call)] {
+        for form in [tell, letKnow] {
+            guard let m = form.search(low), let rawWho = m.group(1), let rawBody = m.group(2) else { continue }
+            let name = ((s as NSString).substring(with: (low as NSString).range(of: rawWho))).trimmingCharacters(in: .whitespaces)
+            let r = (low as NSString).range(of: rawBody, options: .backwards)
+            let body = (s as NSString).substring(with: r).trimmingCharacters(in: .whitespaces)
+            let first = name.lowercased().split(separator: " ").first.map(String.init) ?? ""
+            if !name.isEmpty, !notAName.matches(name.lowercased()), !starters.contains(first), !body.isEmpty {
+                return ComposeOrder(kind: .message, to: name, body: String(body.prefix(maxBody)))
+            }
+        }
+        for (i, kind) in [(0, ComposeOrder.Kind.message), (1, .call), (2, .message)] {
             guard let m = compiled[i].search(low), let rawWho = m.group(1) else { continue }
             let range = (low as NSString).range(of: rawWho)
             let to = range.location == NSNotFound ? rawWho : (s as NSString).substring(with: range)
             let name = to.trimmingCharacters(in: CharacterSet(charactersIn: " ,."))
             guard !name.isEmpty, !notAName.matches(name.lowercased()) else { return nil }
             var body: String?
-            if kind == .message, let b = m.group(2) {
+            if kind == .message, let b = m.group(2) {  // forms 0 and 2: group 2 is the message
                 let r = (low as NSString).range(of: b, options: .backwards)
                 body = (r.location == NSNotFound ? b : (s as NSString).substring(with: r)).trimmingCharacters(in: .whitespaces)
                 if body?.isEmpty == true { body = nil }
             }
             // the lead's review, NIT 8: "facetime Sam" opens FaceTime, not a phone call
-            let asked = kind == .call && low.range(of: #"\bfacetime\b"#, options: .regularExpression) != nil ? .facetime : kind
+            let asked = kind == .call && low.range(of: #"\b(?:facetime|video (?:call|chat))\b"#, options: .regularExpression) != nil ? .facetime : kind
             return ComposeOrder(kind: asked, to: name, body: body.map { String($0.prefix(maxBody)) })
         }
         return nil

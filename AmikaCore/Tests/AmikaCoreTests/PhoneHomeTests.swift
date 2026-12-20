@@ -142,6 +142,22 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     }
 }
 
+@Suite("Home: her 3D body sits above her words")
+struct PhoneHome3DBodyTests {
+    @Test(arguments: [0.9, 1.45, 1.6, 2.0])
+    func herFeetEndAboveWhereTheWordsStart(height: Double) {
+        let (visible, aim) = PhoneHomeLayout.body3DCamera(bodyHeight: height)
+        // The camera sees `visible` metres, centred `aim` below her middle: her top and feet as shares of the square.
+        let center = 0.0, cameraCenter = center - aim
+        let top = 0.5 - (center + height / 2 - cameraCenter) / visible
+        let feet = 0.5 + (cameraCenter - (center - height / 2)) / visible
+        #expect(abs(top - PhoneHomeLayout.body3DTop) < 1e-9)
+        #expect(abs(feet - PhoneHomeLayout.body3DBottom) < 1e-9)
+        #expect(feet < PhoneHomeLayout.wordsStart)
+        #expect(top > 0)
+    }
+}
+
 /// Her whole figure on Home with the full body (the lead's round of 2026-12-19): head to shoes between the greeting and
 /// the message bar, her words beside or above her, never over her. Spaces are the greeting-to-bar band, points.
 @Suite struct PhoneHomeFullBodyTests {
