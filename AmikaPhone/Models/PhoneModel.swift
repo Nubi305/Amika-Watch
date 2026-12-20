@@ -1663,7 +1663,9 @@ extension PhoneModel {
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
     /// `onLate`: the verdict that ends a screen first told `unknown` (review-53 MUST 3: an errand's wrist must get a
     /// late flag's card), told at most once, up to TurnDoor.lateWait after the turn.
-    func turn(text: String?, pcm: Data?, source: TurnDoor.Source,
+    /// `known`: a verdict with a card that an earlier read of these words gave (an intent's crisis check): the turn is
+    /// flagged from its entry, and its screen's verdicts carry the card whatever they read (TurnVerdicts.given).
+    func turn(text: String?, pcm: Data?, source: TurnDoor.Source, known: CareNotice? = nil,
               onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in },
               onLate: (@MainActor (TurnDoor.Screened) -> Void)? = nil) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
@@ -1679,6 +1681,7 @@ extension PhoneModel {
         // 38-1: crisis words are read before the queue, whatever the source: a flag gives the card now (the caller's
         // first tell; an intent says the fixed crisis reply), though a turn ahead keeps this one waiting past
         // queueWait or its caller cancels. An ordinary line is told by its turn's own screen once it runs.
+        if let known { flaggedBefore(id, source, known, onScreened) }  // before any screen reads its words
         if let told = reports.beforeQueue(id, source, text: text, cardEnabled: settings.crisisCard) {
             onScreened(told.result)
             self.onScreened?(id, told.source, told.result)
@@ -1722,6 +1725,18 @@ extension PhoneModel {
             Task { await phoneTurns(text: nil, pcm: nil) }
         }
         return line.map { ($0, kind, hands) }
+    }
+
+    /// Turn `id` was flagged before it ran (an intent's crisis check, the ways-in re-review's MUST 2): every verdict of
+    /// it carries the card (TurnVerdicts.given), and the flag is told now, as the phrase backstop's is before the queue.
+    private func flaggedBefore(_ id: String, _ source: TurnDoor.Source, _ known: CareNotice,
+                               _ onScreened: @MainActor (TurnDoor.Screened) -> Void) {
+        guard known.showsCard else { return }
+        verdicts.given(id, known)
+        if let told = reports.flaggedBefore(id, source, care: known) {
+            onScreened(told.result)
+            self.onScreened?(id, told.source, told.result)
+        }
     }
 
     /// What answered turn `id`, for the door (TurnDoor.Kind): marked where her line goes to Chat.

@@ -183,13 +183,7 @@ public enum IntentDoor {
     /// A `what` longer than `maxReminderWhat` asks back rather than be cut mid-thought (review-53); a `when` the hands
     /// read no moment from ("in 0 minutes", "at 13pm", "at 25:00") asks back before any turn.
     static func reminding(_ words: String?, when: String?) -> IntentPlan {
-        var what = oneLine(words ?? "")
-        while let last = what.last, ".!?".contains(last) { what.removeLast() }
-        what += " "  // so a bare "remind me to" loses its opener too
-        for opener in ["remind me to ", "remind me ", "to "] where what.lowercased().hasPrefix(opener) {
-            what = String(what.dropFirst(opener.count))
-        }
-        what = what.trimmingCharacters(in: .whitespaces)
+        let what = reminderWhat(words)
         guard !what.isEmpty else { return .askBack(reminderQuestion) }
         guard what.count <= maxReminderWhat else { return .askBack(notAReminder) }
         let time = oneLine(when ?? "").lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " .,!?"))
@@ -201,6 +195,17 @@ public enum IntentDoor {
             return .askBack(notAReminder)
         }
         return .turn(text)
+    }
+
+    /// What to be reminded of, as they said it, without a "remind me (to)" of their own or an end mark, on one line.
+    static func reminderWhat(_ words: String?) -> String {
+        var what = oneLine(words ?? "")
+        while let last = what.last, ".!?".contains(last) { what.removeLast() }
+        what += " "  // so a bare "remind me to" loses its opener too
+        for opener in ["remind me to ", "remind me ", "to "] where what.lowercased().hasPrefix(opener) {
+            what = String(what.dropFirst(opener.count))
+        }
+        return what.trimmingCharacters(in: .whitespaces)
     }
 
     /// A made-up moment the time words are read against, only to know the hands read a moment from them at all (never
@@ -290,17 +295,26 @@ public enum IntentDoor {
     /// none) reads them together. Flagged, no value check may answer: the words go through the door once (the app's
     /// Chat shows the turn and the card, and its check-in follows) and the fixed crisis reply is said, whatever the
     /// door's own screen made of them, and whether a turn ran at all.
+    /// A reminder (Add reminder, Remind again) is also read as the sentences D-138 names: "I want to <what>" and
+    /// "Remind me <when> to <what>" ("die" alone is no flag; "I want to die" is).
+    ///
+    /// The flagged turn (the re-review's MUST 2): the door gets their words as they gave them (`said`), never the order
+    /// a plan composed from them (an add, a reminder, a memory), and the verdict with them (`flaggedDoor`, the app's
+    /// turn told it is flagged before its own screen runs: card, the check-in, nothing booked). Without `flaggedDoor`
+    /// (tests), `door` gets the same words.
     nonisolated(nonsending)
     public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil,
                            door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?,
-                           screen: ((String) async -> CareNotice?)? = nil) async -> IntentAnswer {
-        let planned = plan(kind, words: words, list: list, when: when)
-        if let verdict = await flagged(words: words, list: list, when: when, screen: screen) {
-            let text: String
-            if case .turn(let composed) = planned { text = composed } else { text = said(words: words, list: list, when: when) }
-            let start = await door(text)  // her line is never waited for
-            return answer(kind, verdict: start?.screen.care ?? verdict, line: nil, card: card(start?.screen.care ?? verdict))
+                           screen: ((String) async -> CareNotice?)? = nil,
+                           flaggedDoor: ((String, CareNotice) async -> IntentTurnStart?)? = nil) async -> IntentAnswer {
+        if let verdict = await flagged(kind, words: words, list: list, when: when, screen: screen) {
+            let text = said(words: words, list: list, when: when)
+            let start: IntentTurnStart?  // her line is never waited for
+            if let flaggedDoor { start = await flaggedDoor(text, verdict) } else { start = await door(text) }
+            let care = start?.screen.care ?? verdict
+            return answer(kind, verdict: care, line: nil, card: card(care))
         }
+        let planned = plan(kind, words: words, list: list, when: when)
         switch planned {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
         case .askBack(let question): return IntentAnswer(spoken: question, open: nil, flagged: false)
@@ -326,24 +340,44 @@ public enum IntentDoor {
         }
     }
 
-    /// Every value as filled, on one line, at most `maxCharacters`: what the door gets for flagged words no plan took.
+    /// Every value as filled, on one line, at most `maxCharacters`: what the door gets for flagged words (never the
+    /// order a plan composed from them).
     static func said(words: String?, list: String?, when: String?) -> String {
-        String(oneLine([words, when, list].compactMap { $0 }.joined(separator: " ")).prefix(maxCharacters))
+        String(uncut(words: words, list: list, when: when).prefix(maxCharacters))
     }
 
-    /// The verdict with a card on any value, each alone and all together (a flag may span two), or nil. Read with the
-    /// card on, as the turn's own screen is: the person's switch decides only what is shown (answer, `card`).
-    nonisolated(nonsending)
-    static func flagged(words: String?, list: String?, when: String?, screen: ((String) async -> CareNotice?)?) async -> CareNotice? {
-        let values = [words, when, list].compactMap { $0 }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        guard !values.isEmpty else { return nil }
-        let together = said(words: words, list: list, when: when)
-        for text in values + [together] {
-            if let care = CrisisBackstop.care(forUserText: String(text.prefix(maxCharacters)), cardEnabled: true), care.showsCard {
-                return care
+    /// Every value they gave, as they gave it, never cut, on one line (crisis-late's `uncut`, with the time too).
+    public static func uncut(words: String?, list: String?, when: String? = nil) -> String {
+        oneLine([words, when, list].compactMap { $0 }.joined(separator: " "))
+    }
+
+    /// What the crisis check reads before any plan, each uncut (the re-review's SHOULD 1: a cut never hides words past
+    /// it): every value alone, all together (a flag may span two), and for a reminder the sentences D-138 names.
+    static func readings(_ kind: AmikaIntentKind, words: String?, list: String?, when: String?) -> [String] {
+        let values = [words, when, list].compactMap { $0 }.map(oneLine).filter { !$0.isEmpty }
+        guard !values.isEmpty else { return [] }
+        var all = values + [uncut(words: words, list: list, when: when)]
+        if kind == .reminder {
+            let what = reminderWhat(words), time = oneLine(when ?? "")
+            if !what.isEmpty {
+                all.append("I want to \(what)")
+                all.append(time.isEmpty ? "Remind me to \(what)" : "Remind me \(time) to \(what)")
             }
         }
-        if let screen, let care = await screen(together), care.showsCard { return care }
+        return all
+    }
+
+    /// The verdict with a card on any reading (`readings`), or nil. Read with the card on, as the turn's own screen
+    /// is: the person's switch decides only what is shown (answer, `card`). `screen` reads all of them together.
+    nonisolated(nonsending)
+    static func flagged(_ kind: AmikaIntentKind, words: String?, list: String?, when: String?,
+                        screen: ((String) async -> CareNotice?)?) async -> CareNotice? {
+        let texts = readings(kind, words: words, list: list, when: when)
+        guard !texts.isEmpty else { return nil }
+        for text in texts {
+            if let care = CrisisBackstop.care(forUserText: text, cardEnabled: true), care.showsCard { return care }
+        }
+        if let screen, let care = await screen(uncut(words: words, list: list, when: when)), care.showsCard { return care }
         return nil
     }
 

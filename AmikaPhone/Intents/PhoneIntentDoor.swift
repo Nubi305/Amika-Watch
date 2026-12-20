@@ -22,7 +22,8 @@ enum PhoneIntentDoor {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
         return await IntentDoor.run(kind, words: words, list: list, when: when, door: { await model.intentTurn($0) },
                                     card: { CrisisCard.forReply($0, settings: model.settings) },
-                                    screen: { await model.intentScreen($0) })
+                                    screen: { await model.intentScreen($0) },
+                                    flaggedDoor: { await model.intentTurn($0, known: $1) })
     }
 
     /// An App Intent's whole perform() (ways-in take 4: AmikaCore SiriToolRun, tested there with no app): its values
@@ -38,7 +39,8 @@ enum PhoneIntentDoor {
         }
         return await SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items, door: { await model.intentTurn($0) },
                                          card: { CrisisCard.forReply($0, settings: model.settings) },
-                                         screen: { await model.intentScreen($0) }, show: show, foreground: { try await front(foreground) })
+                                         screen: { await model.intentScreen($0) },
+                                         flaggedDoor: { await model.intentTurn($0, known: $1) }, show: show, foreground: { try await front(foreground) })
     }
 
     /// The system's continueInForeground, logged when it does not bring the app.
@@ -123,11 +125,13 @@ extension PhoneModel {
     /// line (this turn's own, by ChatLine.turnId) and its kind come after. IntentDoor waits for her line only on `clear`.
     /// nil when the door took no turn (it returned nil before any screen, as for a caller past its time): the intent
     /// says so once and never retries. The intent's cancellation reaches the turn's task.
-    func intentTurn(_ text: String) async -> IntentTurnStart? {
+    /// `known` (the re-review's MUST 2): the intent's own crisis check flagged their words before the turn: the turn is
+    /// told flagged at once and every verdict of it carries that card (TurnVerdicts.given), so nothing is booked.
+    func intentTurn(_ text: String, known: CareNotice? = nil) async -> IntentTurnStart? {
         guard let words = ChatQueue.clean(text) else { return nil }
         let box = IntentTurnBox()
         let task = Task { @MainActor [weak self] in
-            let done = await self?.turn(text: words, pcm: nil, source: .intent, onScreened: { box.screened($0) },
+            let done = await self?.turn(text: words, pcm: nil, source: .intent, known: known, onScreened: { box.screened($0) },
                                         onLate: { box.late($0) })
             box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
                                                    kept: $0.kind == .kept) })

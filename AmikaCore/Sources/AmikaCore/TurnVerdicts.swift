@@ -107,7 +107,7 @@ public final class TurnVerdicts {
             return strongest(id, made[i].words[text] ?? care)
         }
         made = Array((made + [(id: id, words: [text: care])]).suffix(keep))
-        return care
+        return strongest(id, care)
     }
 
     /// How long a reply made on the iPhone (Lite, an error line) waits for the screen (fable-review-app round 3): the
@@ -120,7 +120,7 @@ public final class TurnVerdicts {
         struct Found: Sendable { let care: CareNotice? }
         if let found = await Deadline.value(within: seconds, { Found(care: await self.verdict(id, text)) }) { return found.care }
         timedOut += 1
-        return CrisisBackstop.care(forUserText: text, cardEnabled: true)
+        return strongest(id, CrisisBackstop.care(forUserText: text, cardEnabled: true))
     }
 
     /// Of a turn's first verdict and one read again later: the one with a card, else the later (which has the
@@ -133,16 +133,28 @@ public final class TurnVerdicts {
     /// Replies that fell back to the phrase backstop because the screen took longer than their wait.
     public private(set) var timedOut = 0
 
-    /// `care`, or a card the turn was given on other words when `care` has none.
+    /// Cards a turn was given before its own screen ran (ways-in re-review MUST 2: an intent's crisis check read their
+    /// values, and sentence forms of them, before any turn), newest last.
+    private var givenBefore: [(id: String, care: CareNotice)] = []
+
+    /// Turn `id` was flagged before its words reached it: every verdict for it carries this card, whatever its own
+    /// screen makes of its words (a card once given is never taken back). A verdict without a card changes nothing.
+    public func given(_ id: String, _ care: CareNotice) {
+        guard care.showsCard else { return }
+        givenBefore = Array((givenBefore.filter { $0.id != id } + [(id, care)]).suffix(keep * 4))
+    }
+
+    /// `care`, or a card the turn was given on other words (or before it ran) when `care` has none.
     private func strongest(_ id: String, _ care: CareNotice?) -> CareNotice? {
         if care?.showsCard == true { return care }
+        if let before = givenBefore.last(where: { $0.id == id })?.care { return before }
         let words = made.first(where: { $0.id == id })?.words.values ?? [:].values
         return words.compactMap { $0 }.first(where: \.showsCard) ?? care
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
     public func forget() {
-        made = []; newest = nil; timed = []; screening = []; askedOrder = []; readByScreen = []; marks = []; epoch += 1
+        made = []; newest = nil; timed = []; screening = []; askedOrder = []; readByScreen = []; marks = []; givenBefore = []; epoch += 1
     }
 
     /// When the screen of `text` for turn `id` began and, once it has answered, when it answered, on this object's

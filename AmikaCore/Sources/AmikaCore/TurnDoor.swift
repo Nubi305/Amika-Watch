@@ -168,6 +168,14 @@ extension TurnDoor {
             return tell(id, .flagged(care))
         }
 
+        /// A verdict with a card given before the queue by an earlier read of the turn's words (an intent's crisis
+        /// check, the ways-in re-review's MUST 2): told now, as `beforeQueue` tells the phrase backstop's.
+        public mutating func flaggedBefore(_ id: String, _ source: Source, care: CareNotice) -> Tell? {
+            guard care.showsCard else { return nil }
+            begin(id, source)
+            return tell(id, .flagged(care))
+        }
+
         /// The queued turn never began (given up, or its caller cancelled): it is closed with nothing more told.
         public mutating func dropped(_ id: String) {
             open[id] = nil
