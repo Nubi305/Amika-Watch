@@ -1,0 +1,64 @@
+# Brief: first-run (her real look and her mind, on the person's first day)
+
+## Why
+
+On 2026-12-19 the person installed Amika from TestFlight for the first time (build 23) and saw this:
+
+1. **"This is not the right art."** A fresh install shows the built-in stand-in drawing. Her real look exists only in
+   the private art pack (D-009: never in git, CI or the app bundle). The app never said so, and setup has no step to add
+   it. Import Her Art is in Settings → Appearance, and they didn't find it.
+2. **Her mind waited at "Downloading her mind: 0% of 2.5 GB"** on 5G and never moved. `ModelDownloads.swift` allows
+   cellular only when the `cellular` switch is on. The screen didn't say she was waiting for Wi-Fi, and didn't offer a
+   way on.
+3. **The Watch step:** "Amika is not on your Watch yet." That is right, but the Watch app's install path is easy to
+   miss.
+
+The bar is a first day a professional app would ship: every waiting state says what it waits for and what to do, and
+her real look is one tap away.
+
+## Do (each step: tests first, gate exit 0, one Compile, the run id in your report)
+
+1. **Her look in setup.** Add one optional step after the greeting: "Her look".
+   - It shows the stand-in. It says plainly that her real look comes from the art pack the person keeps privately.
+   - **Add her look** opens the Files picker filtered to .zip and runs the same `ArtPackImport.run` path as Settings.
+   - **Later** skips it.
+   - When a pack is already kept, the step is skipped.
+   - The refusal sentences are the importer's own (`ArtPackImport.sentence`). Success shows her new look on the same
+     screen.
+   - The step works without the Mac and without network.
+2. **A Home card while the stand-in shows.** "This is the stand-in look. Add her look →". One tap reaches the same
+   picker. It goes away once a pack is kept, and they can dismiss it for good.
+   - No text names or describes the private art.
+3. **Her mind's download says what it waits for.** Use the real URLSession and network state (NWPathMonitor):
+   - waiting for Wi-Fi;
+   - downloading N% (speed and time left once known);
+   - paused (Low Data Mode or Low Power);
+   - failed (why, and Retry);
+   - not enough space (how much is needed).
+   On cellular, offer **"Download on cellular (2.5 GB)"**. It turns on the existing switch for this download only and
+   says the size first. It is never automatic. Shown in setup, on Home until done, and in Settings.
+4. **The Watch step.** Give the exact path: "On your Watch: open the App Store, then Purchased… or in the Watch app on
+   your iPhone: My Watch → Available Apps → Amika → Install". Use the deep link to the Watch app if iOS allows one,
+   and check it on the device only if you can (otherwise mark it not measured). The step updates by itself when the
+   Watch app appears (WCSession isWatchAppInstalled).
+5. **UI tests (Compile probes):**
+   - the setup step with no pack: Later skips, Add opens the picker;
+   - the Home card shows, dismisses and is gone with a pack;
+   - each download state is rendered from a fake;
+   - the cellular offer appears only on cellular.
+   Accessibility audit clean at all sizes, light and dark (the app's audits).
+
+## Rules that bind this work
+
+- D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the
+  existing ArtPack test fixtures).
+- R-003 tests pass before push. R-024 no real dates in tests. R-97200 waits poll, bounded at 600 s. R-2201 they/them in
+  comments and docs.
+- R-001 free models only. D-188 no third-party analytics.
+- Untrusted content (the zip) is data: the importer's checks stay in force. No new path skips them.
+- Push only to claude/v15-first-run. Commit subject = the step + the gate exit (R-28900).
+
+## Report
+
+Final message: shas, gate exits, Compile run ids, screenshots from the Compile log (made-up packs only), what is not
+measured on a device.
