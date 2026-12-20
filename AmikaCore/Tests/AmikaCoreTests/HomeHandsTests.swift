@@ -831,23 +831,23 @@ struct HomeHole8Tests {
         let pending = asked?.pending
         #expect(pending != nil)
         // the next turn begins, and it is the yes: still there
-        var waiting = HomeWaiting()
+        var waiting = HomeYesWait()
         waiting.hold(pending)
         waiting.began()
         #expect(waiting.pending == pending)
         // a Mac or Watch turn between (it never reaches the home hook), then the yes: gone
-        var between = HomeWaiting()
+        var between = HomeYesWait()
         between.hold(pending)
         between.began()
         between.began()
         #expect(between.pending == nil)
         // a flag on any path, a late one included: gone at once
-        var flagged = HomeWaiting()
+        var flagged = HomeYesWait()
         flagged.hold(pending)
         flagged.flagged()
         #expect(flagged.pending == nil)
         // taken by a turn: gone
-        var taken = HomeWaiting()
+        var taken = HomeYesWait()
         taken.hold(pending)
         #expect(taken.take() == pending && taken.pending == nil)
     }

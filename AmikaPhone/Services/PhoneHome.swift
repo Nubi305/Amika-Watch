@@ -49,7 +49,7 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
     private(set) var snapshot: HomeSnapshot?
     private(set) var lastLoad: HomeLoad?
     /// What she asked on the last turn (a read on "ask first", a change for their yes): their next turn only.
-    private var waiting = HomeWaiting()
+    private var waiting = HomeYesWait()
     private var services: [String: HMService] = [:]
     private var actionSets: [String: HMActionSet] = [:]
     private var home: HMHome?
@@ -132,7 +132,7 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
         book = HomeBook()
         snapshot = nil
         lastLoad = nil
-        waiting = HomeWaiting()
+        waiting = HomeYesWait()
         services = [:]
         actionSets = [:]
         home = nil

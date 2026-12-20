@@ -49,7 +49,7 @@ Code: `AmikaCore/Sources/AmikaCore/HomeAsk.swift`, `HomeModel.swift`, `HomeHands
 
 - **Care episode:** every change to their home is held, locking included, and a yes asked before the episode began
   changes nothing. Reads still answer.
-- **What waits for their yes** (`HomeWaiting`) lives through the next turn's entry only (`PhoneHome.turnBegins`,
+- **What waits for their yes** (`HomeYesWait`) lives through the next turn's entry only (`PhoneHome.turnBegins`,
   beside `PhoneHands.turnBegins` in each PhoneModel entry), and any flag drops it (`onFlagged`).
 - **Bridge screen:** every home ask, read with their home's names (`PhoneHome.ask`), asks it when the Mac is there.
 - **Grammar:** a target with a clause in it ("the door so they can find the body tomorrow") or a bare article

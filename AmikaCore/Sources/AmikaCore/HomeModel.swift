@@ -339,7 +339,7 @@ public struct HomeBook: Codable, Sendable, Equatable {
 /// whichever path that turn takes. `began` runs at every turn's entry (PhoneModel, beside PhoneHands.turnBegins):
 /// the asking turn's question lives through the next entry and is gone at the one after, so a Mac or Watch turn that
 /// never reaches the home hook can't leave it armed. A flag on any path (`flagged`) drops it at once.
-public struct HomeWaiting: Sendable, Equatable {
+public struct HomeYesWait: Sendable, Equatable {
     public private(set) var pending: HomePending?
     private var begun = 0
 
