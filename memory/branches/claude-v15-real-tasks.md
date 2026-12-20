@@ -297,3 +297,13 @@ Why: Crisis audit holes 3 and 10 (D-67001), lead message 2026-12-20
 The new HandsClockWordsReview48 tests (in HandsSpokenFormsTests.swift, covering 'N minutes from now', 'ten to seven', 'alarm 6:20 tmrw' and reminder+alarm parity) were run against the pre-fix HandsReminder.swift from git HEAD: `swift test` returned rc=1 with itBooksTheTimeSaid failing 8 test cases with 8 issues (e.g. booked(reply(turn)) → [] for 'wake me up 20 minutes from now'). With the fix restored, the filtered run passed: 399 tests in 102 suites. Why: shows the new tests catch the clock bugs.
 
 <!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5667 tool","47c2c803:L5674 tool"],"by":["claude-code"]} -->
+
+## F-ci-3601 Compile 50588233135 on a6233e002 (claude/v15-real-tasks) passed
+Compile 50588233135 on a6233e002 was a success on apple and core-mac. In the apple job, AmikaPhoneUITests PhoneHandsUITests testAReminderIsBookedWithNoBridgeAndSheConfirmsIt and testUndoOnHerLineTakesTheBookingBack passed. The app changes compile.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5911 tool","47c2c803:L5916 tool","47c2c803:L5925 tool"],"by":["claude-code"]} -->
+
+## F-tests-3605 Swift source-shape tests break when an argument sits between `screened:` and `turnId:`
+Swift source-shape tests (HandsHistoryTests.swift:49, TurnDoorTests.swift:136 and :435, HandsRound30bTests.swift:149, AppReviewRound6FixTests.swift:267) check exact source text such as `screened: screened, turnId: id)`. Adding a new `fullScreen:` argument between `screened:` and `turnId:` failed 5 tests with 'recorded an issue'. Moving `fullScreen:` ahead of `screened:` in PhoneHands.line and PhoneModel's three callers made the 83 tests pass, and the full gate then exited 0.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5766 tool","47c2c803:L5796 tool","47c2c803:L5811 agent","47c2c803:L5842 tool"],"by":["claude-code"]} -->
