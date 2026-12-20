@@ -281,3 +281,30 @@ Tried: /usr/bin/time -f "%e s wall" swift test --skip-build ... (unverified) to 
 Tried: mcp__claude-code-remote__send_message to the lead session. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. The owner has to forward the report from the Claude app on a trusted device. The closing report was returned to the user instead.
 
 <!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4093 agent","ffbb743a:L4094 tool","ffbb743a:L4100 agent"],"by":["claude-code"]} -->
+
+## D-3514 AmikaCore swift test is split into two parts on two shards instead of raising its timeout
+Decision: the AmikaCore swift test step runs in two parts through `.github/scripts/swift_test_watch.sh` with SWIFT_TEST_PART. Part `motion` (MotionSpecTests, MotionPartsTests; 38 tests) runs on the extra shard; part `others` (all other suites, 4271 tests) runs on the rest shard. The 15-min step and 140-min job limits stay as they were.
+Why: the lead's full CI run 50629755956 had its 15-min AmikaCore step time out (whole suite 947 s on macOS, F-ci-3518; batch55's motion suites simulate minutes of frames). The lead said: "Don't raise the timeout without a measured reason; if one is truly needed, put the evidence in a commit of its own."
+Rejected: raising the step to 30 min (bba9b8136), undone in 9a728857a.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4138 tool","ffbb743a:L4167 tool","ffbb743a:L4201 tool","ffbb743a:L4237 tool","ffbb743a:L4310 agent","ffbb743a:L4405 agent","ffbb743a:L4408 agent"],"by":["claude-code"]} -->
+
+## F-build-3502 Linux swift build link error after a merge that changed HandsBooking's initialiser
+After merging the lead 7cbec9104, `swift build --build-tests` in AmikaCore/ failed to link: "error: undefined reference to '$s9AmikaCore12HandsBookingV2id4kind6fireAt4text4name5lasts8strength5everyACSS_AC4KindOSdS2SSgSdSgAA16ReminderStrengthOSgAOtcfC'" from AmikaPhoneTurnTests/HandsRound29Tests.swift. A retry did not fix it; removing .build/debug (x86_64-unknown-linux-gnu and aarch64 debug dirs) and rebuilding gave build 0.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4167 tool","ffbb743a:L4172 agent","ffbb743a:L4183 tool"],"by":["claude-code"]} -->
+
+## F-ci-3521 macOS Compile slot never cleared for a worker waiting over 2 hours on 2026-12-20
+A background loop (`count` of in_progress/queued Compile, TestFlight, CI and Intel Mac runs; push when at most 1) ran from about 20:20 to 22:26 UTC and never saw 1 or fewer. Other branches kept starting Compiles (50673431281, 50673409447, 50673533727, 50675618976, 50677854923, 50679464021, 50683308856, 50682588123, 50687114529, 50685594947). The loop printed nothing when it was killed, so the AmikaCore split was not measured on macOS.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4319 agent","ffbb743a:L4331 tool","ffbb743a:L4333 tool","ffbb743a:L4339 tool","ffbb743a:L4348 tool","ffbb743a:L4359 tool","ffbb743a:L4369 tool","ffbb743a:L4376 tool","ffbb743a:L4386 agent","ffbb743a:L4389 tool"],"by":["claude-code"]} -->
+
+## F-tests-3502 AmikaCore motion suites vs the rest, Linux times
+MotionSpecTests + MotionPartsTests: 38 tests in 2 suites, 165.650 s (timed run; 168 to 176 s in later runs, Linux 4 cores). The other 4271 tests in 767 suites: 196.9 s (197.3 s and 206 s in later runs). Both halves are about equal on Linux; on macOS the whole suite took 947 s (F-ci-3518).
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4201 tool","ffbb743a:L4237 tool"],"by":["claude-code"]} -->
+
+## R-3501 Lead: do not raise a CI timeout without a measured reason
+Lead's instruction to a worker: "Fix it by sharding or by making the slow suites faster. Use the numbers from your macOS measurement. Don't raise the timeout without a measured reason; if one is truly needed, put the evidence in a commit of its own." (cross-session message, relayed to ci-green session ffbb743a).
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4127 agent","ffbb743a:L4128 tool"],"by":["claude-code"]} -->
