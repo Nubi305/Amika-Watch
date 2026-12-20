@@ -48,3 +48,31 @@ Rejected: running crash-watch with issues=apply on the worker branch.
 TestFlight crashes shared on 2026-12-20, read by testflight.yml mode `crashes` (run 50690081924, completed success). Two crashes, both build 23, iPhone, OS 27.2.1, `EXC_BREAKPOINT (SIGTRAP)`, in PhoneHerMind.prepareIfReady (PhoneHerMind.swift:158, BrainMindModel.swift:42, BrainFittingModel.swift:45). Signature `17fe30940ec2` (count 2, builds 23:2). Apple's log says the run for build 23 kept no dSYM artifact, so no symbolication. Both carry a tester comment (not printed). The crash is the same one the lead tracks as F-crash-27800; crash-hunt is fixing it.
 
 <!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L470 tool","cd54363b:L480 tool"],"by":["claude-code"]} -->
+
+## D-40003 Crash issue titles lead with a kind tag
+Decision: every crash signature gets a kind tag that leads the issue title: Swift isolation trap, memory kill (the issue says there is no stack), watchdog, bad access, Swift runtime failure, C++/ObjC exception, or other.
+Why: the lead's round 3 request, sent as a cross-session message to crash-intake.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L511 agent","cd54363b:L549 agent","cd54363b:L550 agent","cd54363b:L624 agent"],"by":["claude-code"]} -->
+
+## D-40004 Memory-kill reports: only Amika's own entry is read
+Decision: the crash reader takes iOS memory-kill (Jetsam) reports but reads only Amika's own entry, and no other app is named in the output.
+Why: a Jetsam report lists every app on the phone; tests check that the device name, e-mail, incident id and tester's words never reach the output.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L533 agent","cd54363b:L543 agent","cd54363b:L624 agent"],"by":["claude-code"]} -->
+
+## D-40005 pymobiledevice3 is a separate GPL tool; ask before installing on the Mac
+Decision: the crash doc points to `pymobiledevice3 crash pull` as a separate tool run at the Mac with the iPhone on USB. Its code is never copied, and the person is asked before anything is installed on their Mac. Nothing was installed.
+Why: the lead's message: it is GPL-3.0, so run it as a separate tool and never copy its code; ask the person before anything is installed on their Mac.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L507 tool","cd54363b:L576 agent","cd54363b:L624 agent"],"by":["claude-code"]} -->
+
+## F-build-40000 check_all.sh quick takes about 3 min 20 s in background
+Finding: `.github/scripts/check_all.sh quick` run in the background exited 0 on 402a5fc29. Script tests: `742 passed, 1 skipped in 165.46s`; the full run ended `GATE_EXIT=0` after about 200 s of pytest.
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L599 tool","cd54363b:L605 tool"],"by":["claude-code"]} -->
+
+## F-crash-intake-40004 No dSYM exists for any build yet, so crash frames cannot be symbolicated
+Finding: the real dry-run 50691898024 on 402a5fc29 printed `symbols: as in Apple's log: run for build 23 kept no dSYM artifact` for both build-23 crashes. Symbolication waits on crash-hunt's dSYM artifacts, whose names must contain "dSYM".
+
+<!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L614 tool","cd54363b:L624 agent"],"by":["claude-code"]} -->
