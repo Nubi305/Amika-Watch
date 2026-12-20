@@ -57,6 +57,8 @@ public enum SpokenForms {
         (HandsPattern(#"\b(?:a|one) quarter of an hour\b|\bquarter of an hour\b"#), "15 minutes"),
         (HandsPattern(#"\bthree quarters of an hour\b"#), "45 minutes"),
     ]
+    /// Review-48 re-check: the same with digits ("2 and a half hours", "3 hours and a half"): spoken_forms._DIGIT_HALVES.
+    static let digitHalves = HandsPattern(#"\b(\d{1,2})\s+(?:hours?|hrs?)\s+and\s+a\s+half\b|\b(\d{1,2})\s+and\s+a\s+half\s+(?:hours?|hrs?)\b"#)
     static let lead = #"^(\W*(?:(?:hey|hi|ok|okay|so|and|also|just|amika|um|uh|oh|well|now|alright|right)\b\W*)*)"#
     static let ask = #"(?:(?:can|could|would|will) you\s+)?(?:please\s+)?"#
     static let time = HandsPattern(
@@ -95,6 +97,9 @@ public enum SpokenForms {
         flush()
         var s = out
         for (pattern, replacement) in fractions { s = pattern.sub(replacement, s) }
+        s = HandsReminder.rewrite(s, digitHalves) { m in
+            Int(m.group(1) ?? m.group(2) ?? "").map { "\($0 * 60 + 30) minutes" }
+        }
         if let m = thenAsk.search(s), m.range.location == 0 {
             s = (m.group(1) ?? "") + "remind me to " + (m.group(2) ?? "")
         }

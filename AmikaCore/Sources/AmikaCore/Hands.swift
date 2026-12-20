@@ -598,6 +598,11 @@ public struct HandsReply: Sendable, Equatable {
     /// Real tasks round 3: a two-part ask with one errand in it ("set a timer for 10 minutes and play some jazz"): her
     /// line for the other part, said before the errand's answer (which takes the place of `text`, PhoneHands.finish).
     public var before: String?
+    /// Review-48 re-check: a two-part ask whose alarm or timer half said no time ("remind me at 5 to call Sam and set an
+    /// alarm for tomorrow"): the other half is booked and she asks the time; their next turn answers it (HandsSlot.askedTime).
+    public var asksTime: HandsAsked.Kind?
+    /// The day that half named ("tomorrow"), carried to their answer.
+    public var asksDay: String?
     /// Real tasks step 2, changes (HandsChange): the reply books the new one, then cancels the old one; PhoneHands
     /// cancels the old one only when the system took the new one.
     public var moves = false
@@ -721,7 +726,16 @@ extension Hands {
         for m in regex.matches(in: flat, range: NSRange(location: 0, length: ns.length)) {
             let a = ns.substring(to: m.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
             let b = ns.substring(from: m.range.location + m.range.length).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !a.isEmpty, !b.isEmpty, let ia = intent(a), let ib = intent(b), splitTools.contains(ia), splitTools.contains(ib) else { continue }
+            // Review-48 re-check: a bare alarm or timer order ("…and set a timer") is a half too: she asks its time.
+            func read(_ half: String) -> HandsIntent? {
+                if let found = intent(half) { return found }
+                switch HandsSlot.bareOrder(half) {
+                case .alarm: return .alarm
+                case .timer: return .timer
+                default: return nil
+                }
+            }
+            guard !a.isEmpty, !b.isEmpty, let ia = read(a), let ib = read(b), splitTools.contains(ia), splitTools.contains(ib) else { continue }
             return (a, ia, b, ib)
         }
         return nil
@@ -765,6 +779,45 @@ extension Hands {
         return out
     }
 
+    /// Review-48 re-check: one half books at once and the other is an alarm or a timer that said no time or length at
+    /// all ("…and set an alarm for tomorrow"): the booking stands and she asks the missing time, never drops it.
+    static func bookAndAsk(_ x: (String, HandsIntent, HandsReply?), _ y: (String, HandsIntent, HandsReply?)) -> HandsReply? {
+        for (booker, asker) in [(x, y), (y, x)] {
+            guard let done = booker.2, let left = asker.2, left.actions.isEmpty, !left.careHeld, !done.careHeld,
+                  !done.actions.isEmpty, done.actions.allSatisfy({ if case .book = $0 { true } else { false } }),
+                  done.asksWhich == nil, done.confirms.isEmpty, done.proposes == nil else { continue }
+            let words = asker.0
+            let day = dayWord.search(words)?.group(0)?.lowercased()
+            let ask: String
+            var asks: HandsAsked.Kind?
+            switch asker.1 {
+            case .alarm:
+                let clockless = dayWord.sub("", words)
+                if !HandsReminder.hasTime(HandsReminder.clockWords(clockless)), !HandsTimer.repeats.matches(words),
+                   !HandsTimer.otherDay.matches(words), HandsNames.labelled(words) == nil {
+                    ask = day.map { "What time should the alarm go off \($0)?" } ?? "What time should the alarm go off?"
+                    asks = .alarm
+                } else {
+                    ask = left.text  // one she cannot set ("next week", a repeating one): she says so, never silence
+                }
+            case .timer:
+                if HandsTimer.seconds(in: words) == nil, HandsNames.labelled(words) == nil {
+                    ask = "How long should the timer run?"
+                    asks = .timer
+                } else {
+                    ask = left.text
+                }
+            default: continue
+            }
+            var out = HandsReply(text: done.text + " " + ask, actions: done.actions, ifBookingFails: done.ifBookingFails,
+                                 undoable: done.undoable)
+            out.asksTime = asks
+            out.asksDay = asks == .alarm ? day : nil
+            return out
+        }
+        return nil
+    }
+
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
@@ -790,7 +843,9 @@ extension Hands {
             // "wake me up at 6:30 tomorrow and lmk if it's gonna rain": a weather half with no day of its own asks about
             // the day the other half named.
             let second = two.secondIntent == .weather ? Self.dayCarried(from: two.first, to: two.second) : two.second
-            if let both = Self.both(half(two.first, two.firstIntent, 1), half(second, two.secondIntent, 2)) { return both }
+            let (a, b) = (half(two.first, two.firstIntent, 1), half(second, two.secondIntent, 2))
+            if let both = Self.both(a, b) { return both }
+            if let asks = Self.bookAndAsk((two.first, two.firstIntent, a), (second, two.secondIntent, b)) { return asks }
             if Self.intent(text) == nil { return nil }
         }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only

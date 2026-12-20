@@ -197,6 +197,7 @@ public struct RouteMirror: Sendable, Equatable {
                     }
                     // "Which one should I cancel?": his next turn may answer it, inside what she listed (PhoneHands.line).
                     if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }
+                    if let kind = reply.asksTime { slot.askedTime(kind, day: reply.asksDay, now: now) }  // review-48 re-check
                     after.after(reply, booked: booked, cancelled: cancelled, now: now)
                     handsLine = reply.text
                 } else {

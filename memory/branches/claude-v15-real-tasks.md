@@ -261,11 +261,11 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5332 tool","47c2c803:L5447 agent","47c2c803:L5460 agent","47c2c803:L5475 agent","47c2c803:L5476 tool","47c2c803:L5511 agent","47c2c803:L5542 tool"],"by":["claude-code"]} -->
 
 ## D-3619 Reminder before an alarm or timer order is read as its own order, in both ports
-Decision: in reminders.py `own_clause`, when an alarm or timer order follows a reminder and the reminder has a clock time, only the reminder's clause is read. Swift (HandsReminder.swift) does the same, so the two ports agree on 'remind me at 5 to call mom and set an alarm at 6am' (books 5pm to call mom).
-Why: the lead's review-48 message: the Bridge rejected 'remind me at 5' plus 'alarm at 6am', which Swift booked (reminders.py:313); the ports must agree.
+Decision: in reminders.py own_clause and HandsReminder.ownClause, a reminder with a clock time is cut before a following alarm or timer order only when that order has its verb: set, start or make followed by an alarm or timer, or 'wake me'. A noun inside the reminder's errand ('buy timers and alarms') is not an order and stays in the reminder. Both ports agree on 'remind me at 5 to call Sam and set an alarm for tomorrow' (books 5pm to call Sam).
+Why: the review-48 re-check wants the cut only before 'set', 'start' or 'make' plus alarm or timer, or 'wake me' (L6091); the new test aNounIsNotAnOrder failed on the old parser (L6417).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5343 tool","47c2c803:L5349 agent","47c2c803:L5350 tool","47c2c803:L5356 agent","47c2c803:L5361 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["47c2c803:L5343 tool","47c2c803:L5349 agent","47c2c803:L5350 tool","47c2c803:L5356 agent","47c2c803:L5361 tool","47c2c803:L6091 agent","47c2c803:L6092 agent","47c2c803:L6417 tool"],"by":["claude-code"]} -->
 
 ## F-crisis-3600 Crisis blind sets are read from a file named by CRISIS_SCREEN_VECTORS, and were not run in the review-48 session
 CrisisScreenParityTests.swift reads the lead's blind set from the file named by CRISIS_SCREEN_VECTORS (export_crisis_screen.py --vectors; closer set via CRISIS_SCREEN_CLOSER_VECTORS). The review-48 session searched for the blind sets and touched no crisis file, but did not run them; the lead scores them after the gate.
@@ -307,3 +307,51 @@ Compile 50588233135 on a6233e002 was a success on apple and core-mac. In the app
 Swift source-shape tests (HandsHistoryTests.swift:49, TurnDoorTests.swift:136 and :435, HandsRound30bTests.swift:149, AppReviewRound6FixTests.swift:267) check exact source text such as `screened: screened, turnId: id)`. Adding a new `fullScreen:` argument between `screened:` and `turnId:` failed 5 tests with 'recorded an issue'. Moving `fullScreen:` ahead of `screened:` in PhoneHands.line and PhoneModel's three callers made the 83 tests pass, and the full gate then exited 0.
 
 <!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5766 tool","47c2c803:L5796 tool","47c2c803:L5811 agent","47c2c803:L5842 tool"],"by":["claude-code"]} -->
+
+## D-3620 Lead ruling D-67002 (saved as D-27802): one late-flag mechanism
+Decision: crisis-late's fullVerdict / waitsCleared (claude/v15-crisis-late, step 2 at 73938b4c0) is the only late-flag mechanism. Its wait list covers compose, cancel, list remove/clear, list add, Shortcut runs, calendar add on a yes, HomeKit writes and place lookup. Once it lands on the lead, real-tasks merges it, drops HandsFullScreen, its irreversible list and the fullScreen: parameter, and routes holes 3 and 10 through its entry. Until then nothing extends HandsFullScreen.
+Why: not stated (the lead's ruling, sent by cross-session message).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5949 tool","47c2c803:L5959 agent","47c2c803:L5977 agent"],"by":["claude-code"]} -->
+
+## D-3621 A zero-padded clock hour is the morning
+Decision: in both ports, a clock with a zero-padded hour ('06:30', '0630') is read as the morning, so 'set an alarm for 06:30' books 6:30am tomorrow.
+Why: before the fix the probe booked 'set an alarm for 06:30' as 6:30pm (at 2026-12-01 18:30); after it the same line books 2026-12-02 06:30.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6128 tool","47c2c803:L6202 tool"],"by":["claude-code"]} -->
+
+## D-3622 A bare alarm or timer half with no time is asked, then booked
+Decision: in a two-part ask, a bare alarm or timer half with no time or length is a half too. The other half books now; her reply asks the missing time ('What time should the alarm go off tomorrow?' or 'How long should the timer run?'), and the answer books it through the slot. Both ports; the reply carries the question in a new field (Hands.swift), and PhoneHands and RouteMirror arm the slot.
+Why: before the fix 'remind me at 5 to call Sam and set an alarm for tomorrow' booked only the reminder and dropped the alarm (probe zz-09, L6241); after it, the question came and '7am' booked 'Alarm set for tomorrow at 7am' (L6317, L6328).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6241 tool","47c2c803:L6305 agent","47c2c803:L6317 tool","47c2c803:L6328 tool"],"by":["claude-code"]} -->
+
+## D-3623 places.remind sits outside Turn on everything
+Decision: places.remind has its own sentence in 'What she can do' and is left out of 'Turn on everything', because location is asked for on its own. 'remind me to call mum when I get home' is a place reminder now, not talk.
+Why: the review-48 re-check (L6059) says location is asked for on its own; the merged tests failed on the place line in talk (L6028) and on the switches turned on by Turn on everything.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6028 tool","47c2c803:L6046 agent","47c2c803:L6059 agent"],"by":["claude-code"]} -->
+
+## F-hands-3605 '1h30' in a reminder was lost to a space bug in the short-hours pattern
+The clock-word rewrite turned 'remind me in 1h30 to stir' into 'remind me in 1 hours 30 minutesto stir', so reminders.answer returned None and nothing was booked. Cause: the minutes unit in the short-hours pattern was required after the space. Fixed by making the unit optional in _SHORT_HOURS (reminders.py) and HandsReminder.shortHours.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6377 tool","47c2c803:L6382 agent","47c2c803:L6384 tool"],"by":["claude-code"]} -->
+
+## F-hands-3606 Timer lengths and compact alarm clocks went to the Mac before the re-check fix
+Reported by the review: 'set a timer for 1h30', 'set a timer for 2 and a half hours', 'set a timer for 1:30', 'set an alarm for 630am' and 'set an alarm for 0630' got 'That needs a Mac' (BrainChoice.swift:420). After the fix, the probe booked them on the phone (for example 'Your 2 hours 30 minutes timer is done' for 'set a timer for 2 and a half hours'). Digit halves now go through the spoken-forms pass (_DIGIT_HALVES in spoken_forms.py; the Swift fractions in SpokenForms.swift).
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L5995 tool","47c2c803:L6202 tool","47c2c803:L6234 tool","47c2c803:L6241 tool"],"by":["claude-code"]} -->
+
+## F-merge-3600 Merging the lead at 4c259e679 into real tasks: two conflicts, three Swift test failures
+Merging claude/epic-brown-wgr4lg at 4c259e679 into claude/v15-real-tasks gave conflicts in AmikaCore/Sources/AmikaCore/Hands.swift and docs/compile/REQUEST.md; both sides were kept with sed. The Swift run then failed three tests: talkIsNotTaken with 'remind me to call mum when I get home' (now a place reminder), everyPhoneToolHasOneSentence (places.remind had no sentence) and fromTheDefaultsItSetsExactlyTheIntendedSwitches (places.remind was turned on). Fixed in c15832d10; the filter run passed 77 tests in 21 suites.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6006 tool","47c2c803:L6021 tool","47c2c803:L6028 tool","47c2c803:L6070 tool"],"by":["claude-code"]} -->
+
+## F-real-tasks-3609 Probing a few lines on both ports before a fix
+Write evals/real_tasks/zz_probe.jsonl with one case per line (kind 'request', setup [], turns [the line], expect [], forms ['plain']). Then run cd evals/real_tasks && PATH=/opt/swift/usr/bin:$PATH bash run_swift.sh zz_probe.jsonl (unverified) and `../../amika-watch-bridge/.venv/bin/python run_python.py zz_probe.jsonl`. Results are in out/swift.json and out/python.json, keyed by case id (zz-00, zz-01, ...); each unpaired turn has actions, details (at, what, secs) and line. Delete zz_probe.jsonl afterwards.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6112 agent","47c2c803:L6118 agent","47c2c803:L6119 tool","47c2c803:L6123 agent","47c2c803:L6132 agent","47c2c803:L6423 agent"],"by":["claude-code"]} -->

@@ -281,3 +281,24 @@ dev (50% to 92%). The baseline's port difference, x-003 (a text and a reminder i
 - **Unchanged:** dev bench as before (283/309, talk 0/102, can't-do 28/28, port diffs 0 of 362); the deed blind sets
   identical (every set, fire and keep); no crisis screen or backstop file touched, and the crisis suites pass. The
   lead's hidden crisis blind sets (CRISIS_SCREEN_VECTORS) were not run here: not measured.
+
+### Review-48 re-check: the lead merged at 4c259e679, the split narrowed, the open parse bugs
+
+- **Merge.** Both sides kept in `Hands.swift` and `docs/compile/REQUEST.md`. `places.remind` has its sentence in
+  "What she can do"; "Turn on everything" leaves it as it is (it needs location, asked for on its own: the lead's
+  ruling) and says why; "remind me to call mum when I get home" is a place reminder now, moved out of the talk lines.
+- **The split, both ports.** A reminder is cut only before a real order: "set", "start" or "make" with an alarm or a
+  timer, or "wake me". "…to buy timers and alarms", "…batteries and an alarm clock", "…wash the car and a timer" keep
+  their words. New made-up vectors; no existing vector changed.
+- **Parse bugs, both ports where both read them.** A zero-padded hour is the morning ("06:30", "0630", "07:00",
+  "09:15"); "630am" reads as 6:30am; "in 1 hour 30 minutes", "in an hour and 15 minutes", "in 2 and a half hours",
+  "in 1h30" are one span. Swift only (the Bridge has no timers or alarms): "timer for 1h30", "2 and a half hours",
+  "1:30" and "alarm for 630am / 0630" are her own deeds with the Mac away, not "That needs a Mac". "1:30" for a timer
+  is read as an hour and 30 minutes, and her line says it back in words.
+- **The half with no time.** "remind me at 5 to call Sam and set an alarm for tomorrow" books the reminder and asks
+  "What time should the alarm go off tomorrow?"; their next turn ("7am") books it for tomorrow (HandsSlot.askedTime).
+  A bare "…and set a timer" asks how long. Not done: "…and set an alarm for next week" still books only the reminder,
+  with no line for the alarm (the alarm half is not read as an order at all).
+- **Tests failing before:** `test_review_48_recheck` 11 of 14 on the old Bridge (3 controls passed);
+  `HandsClockWordsRecheckTests` 13 issues on the old Swift readers.
+- **Unchanged:** dev 283/309, talk 0/102, can't-do 28/28, port diffs 0 of 362; `deed_care.py` untouched.

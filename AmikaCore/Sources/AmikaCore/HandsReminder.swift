@@ -250,9 +250,29 @@ public enum HandsReminder {
     static let fromNow = HandsPattern(#"\b(?:for\s+)?((?:\d{1,3}|an?|half an|"# + numberWord + #")\s*(?:minutes?|mins?|hours?|hrs?))\s+from\s+now\b"#)
     /// Review-48: a bare clock time right after the order is its time: "set alarm 6:20 tmrw" (bridge _BARE_CLOCK).
     static let bareClock = HandsPattern(#"\b(alarms?|remind me|wake me(?: up)?)\s+(\d{1,2}:[0-5]\d)\b"#)
+    /// Review-48 re-check: a zero-padded hour is the morning ("06:30", "0630" -> "6:30am"); a clock with am/pm and no
+    /// colon reads as one ("630am" -> "6:30am"). The bridge's _ZERO_HOUR / _COMPACT_CLOCK.
+    static let zeroHour = HandsPattern(#"\b0([1-9])[:.]?([0-5]\d)\b(?!\s*(?:a\.?m|p\.?m))"#)
+    static let compactClock = HandsPattern(#"\b(1[0-2]|[1-9])([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)"#)
+    /// "in 1 hour 30 minutes", "in 2 and a half hours", "in 1h30": one span, in minutes (only the hour was read).
+    static let shortHours = HandsPattern(#"\b(\d{1,2})\s*h(?:rs?)?\s*(\d{1,2})(?:\s*(?:m|mins?|minutes?))?\b"#)
+    static let hoursAndMinutes = HandsPattern(#"\bin\s+"# + num + #"\s*(?:hours?|hrs?)\s*,?\s+(?:and\s+)?"# + num
+                                              + #"\s*(?:minutes?|mins?)\b"#)
+    static let halfHours = HandsPattern(#"\bin\s+"# + num + #"\s+and\s+a\s+half\s+(?:hours?|hrs?)\b"#)
+
+    static func spanMinutes(_ hours: String?, _ minutes: String? = "0", half: Bool = false) -> String? {
+        guard let hours, let minutes, let h = number(hours), let m = number(minutes) else { return nil }
+        let total = h * 60 + m + (half ? 30 : 0)
+        return total == total.rounded() ? "in \(Int(total)) minutes" : nil
+    }
 
     static func clockWords(_ text: String) -> String {
         var out = text
+        out = rewrite(out, zeroHour) { m in "\(m.group(1)!):\(m.group(2)!)am" }
+        out = rewrite(out, compactClock) { m in "\(m.group(1)!):\(m.group(2)!)\(m.group(3)!)" }
+        out = rewrite(out, shortHours) { m in "\(m.group(1)!) hours \(m.group(2)!) minutes" }
+        out = rewrite(out, hoursAndMinutes) { m in Self.spanMinutes(m.group(1), m.group(2)) }
+        out = rewrite(out, halfHours) { m in Self.spanMinutes(m.group(1), half: true) }
         out = rewrite(out, fromNow) { m in "in \(m.group(1)!)" }
         out = rewrite(out, bareClock) { m in "\(m.group(1)!) at \(m.group(2)!)" }
         // "a quarter past / half past / a quarter to <hour>"
@@ -574,7 +594,7 @@ public enum HandsReminder {
     /// Review-48: "remind me at 5 to call mom and set an alarm at 6am": an alarm or timer order after the reminder is
     /// its own order, so the reminder is read from the clause before it (bridge/reminders.py _CLOCK_AFTER_JOIN).
     static let clockAfterJoin = HandsPattern(
-        #"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*(?:(?:set|start|make|put on)\s+(?:an?\s+|my\s+|the\s+)?(?:\w+[\s-]+){0,2}?)?(?:an?\s+)?(?:alarms?|timers?|wake me)\b)"#)
+        #"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*(?:(?:set|start|make)\s+(?:an?\s+|my\s+|the\s+|another\s+)?(?:[\w:]+[\s-]+){0,2}?(?:alarms?|timers?)|wake me)\b)"#)
 
     static func ownClause(_ said: String) -> String {
         var text = said

@@ -199,6 +199,24 @@ _PAST_MINUTES = {"quarter": 15, "half": 30, "five": 5, "ten": 10, "twenty": 20, 
 _FROM_NOW = re.compile(r"\b(?:for\s+)?((?:\d{1,3}|an?|half an|" + _NUMBER_WORD + r")\s*(?:minutes?|mins?|hours?|hrs?))\s+from\s+now\b", re.I)
 # Review-48: a bare clock time right after the order is its time: "set alarm 6:20 tmrw", "remind me 6:20 to".
 _BARE_CLOCK = re.compile(r"\b(alarms?|remind me|wake me(?: up)?)\s+(\d{1,2}:[0-5]\d)\b", re.I)
+# Review-48 re-check: a zero-padded hour is the morning ("06:30", "0630", "07:00" -> "6:30am"), and a clock with am/pm
+# and no colon reads as one ("630am" -> "6:30am"). HandsReminder.zeroHour / compactClock.
+_ZERO_HOUR = re.compile(r"\b0([1-9])[:.]?([0-5]\d)\b(?!\s*(?:a\.?m|p\.?m))", re.I)
+_COMPACT_CLOCK = re.compile(r"\b(1[0-2]|[1-9])([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)(?=\W|$)", re.I)
+# "in 1 hour 30 minutes", "in an hour and 15 minutes", "in 2 and a half hours", "in 1h30": one span, in minutes
+# (only the hour was read: 14:05 for 13:05 + 1h30). HandsReminder.hoursAndMinutes / halfHours / shortHours.
+_SHORT_HOURS = re.compile(r"\b(\d{1,2})\s*h(?:rs?)?\s*(\d{1,2})(?:\s*(?:m|mins?|minutes?))?\b", re.I)
+_HOURS_AND_MINUTES = re.compile(r"\bin\s+" + _NUM + r"\s*(?:hours?|hrs?)\s*,?\s+(?:and\s+)?" + _NUM
+                                + r"\s*(?:minutes?|mins?)\b", re.I)
+_HALF_HOURS = re.compile(r"\bin\s+" + _NUM + r"\s+and\s+a\s+half\s+(?:hours?|hrs?)\b", re.I)
+
+
+def _span_minutes(hours: str, minutes: str = "0", half: bool = False) -> Optional[str]:
+    h, m = _number(hours), _number(minutes)
+    if h is None or m is None:
+        return None
+    total = h * 60 + m + (30 if half else 0)
+    return f"in {int(total)} minutes" if total == int(total) else None
 
 
 def _quarter(m) -> str:
@@ -225,6 +243,11 @@ def _hour_minutes(m) -> str:
 def clock_words(text: str) -> str:
     """A spelled-out clock time after at/for/by as digits, where the time ends ("at nine tonight" -> "at 9 tonight",
     "at six thirty" -> "at 6:30", "a quarter to seven" -> "6:45"), for a reminder order only (HandsReminder.clockWords)."""
+    text = _ZERO_HOUR.sub(lambda m: f"{m.group(1)}:{m.group(2)}am", text)
+    text = _COMPACT_CLOCK.sub(lambda m: f"{m.group(1)}:{m.group(2)}{m.group(3)}", text)
+    text = _SHORT_HOURS.sub(lambda m: f"{m.group(1)} hours {m.group(2)} minutes", text)
+    text = _HOURS_AND_MINUTES.sub(lambda m: _span_minutes(m.group(1), m.group(2)) or m.group(0), text)
+    text = _HALF_HOURS.sub(lambda m: _span_minutes(m.group(1), half=True) or m.group(0), text)
     text = _FROM_NOW.sub(lambda m: "in " + m.group(1), text)
     text = _BARE_CLOCK.sub(lambda m: f"{m.group(1)} at {m.group(2)}", text)
     text = _QUARTER_HOUR.sub(_quarter, text)
@@ -324,7 +347,7 @@ _CLOCK_ORDER = re.compile(r"\b(?:alarms?|timers?|wake me)\b", re.I)
 # order (the iPhone books it apart), so the reminder is read from the clause before it (HandsReminder.ownClause).
 _CLOCK_AFTER_JOIN = re.compile(
     r"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*"
-    r"(?:(?:set|start|make|put on)\s+(?:an?\s+|my\s+|the\s+)?(?:\w+[\s-]+){0,2}?)?(?:an?\s+)?(?:alarms?|timers?|wake me)\b)",
+    r"(?:(?:set|start|make)\s+(?:an?\s+|my\s+|the\s+|another\s+)?(?:[\w:]+[\s-]+){0,2}?(?:alarms?|timers?)|wake me)\b)",
     re.I)
 
 

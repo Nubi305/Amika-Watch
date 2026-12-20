@@ -784,3 +784,69 @@ struct HandsClockWordsReview48Tests {
         #expect(HandsReminder.clockWords("remind me at ten to call Jo") == "remind me at 10 to call Jo")
     }
 }
+
+/// Review-48 re-check (made-up lines, the fixed clock above): each was wrong before. The reminder is cut only before a
+/// real alarm or timer order; a zero-padded hour is the morning; hours and minutes are one span; short timer lengths
+/// and compact alarm clocks are the iPhone's own deeds, not the Mac's; a two-part ask never drops the half with no time.
+@Suite("Hands: review-48 re-check, clock words and the half with no time")
+struct HandsClockWordsRecheckTests {
+    static func at(_ b: HandsBooking) -> String {
+        let f = DateFormatter()
+        f.timeZone = utc
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.string(from: Date(timeIntervalSince1970: b.fireAt))
+    }
+
+    @Test(arguments: [("set an alarm for 06:30", "2026-12-02 06:30"),            // was 18:30
+                      ("remind me at 07:00 to stretch", "2026-12-02 07:00"),     // was 19:00
+                      ("remind me at 09:15 to call Jo", "2026-12-02 09:15"),     // was 21:15
+                      ("remind me in 1 hour 30 minutes to stir", "2026-12-01 14:35"),  // was 14:05
+                      ("remind me in 1h30 to stir", "2026-12-01 14:35"),
+                      ("set a timer for 1h30", "2026-12-01 14:35"),              // was "That needs a Mac"
+                      ("set a timer for 2 and a half hours", "2026-12-01 15:35"),
+                      ("set a timer for 1:30", "2026-12-01 14:35"),
+                      ("set an alarm for 630am", "2026-12-02 06:30"),
+                      ("set an alarm for 0630", "2026-12-02 06:30"),
+                      ("set an alarm for 7:00pm", "2026-12-01 19:00")])          // control
+    func itBooksTheTimeSaid(_ said: String, _ at: String) throws {
+        var slot = HandsSlot()
+        let turn = slot.turn(said, now: t0)
+        let b = try #require(booked(reply(turn)).first, "\(said)")
+        #expect(Self.at(b) == at, "\(said)")
+    }
+
+    @Test(arguments: [("remind me at 5 to buy timers and alarms", "buy timers and alarms"),
+                      ("remind me at 5 to buy batteries and an alarm clock", "buy batteries and an alarm clock"),
+                      ("remind me at 5 to wash the car and a timer", "wash the car and a timer")])
+    func aNounIsNotAnOrder(_ said: String, _ what: String) throws {
+        var slot = HandsSlot()
+        let all = booked(reply(slot.turn(said, now: t0)))
+        #expect(all.map(\.kind) == [.reminder], "\(said)")
+        #expect(all.first?.text == what, "\(said)")
+    }
+
+    @Test func theHalfWithNoTimeIsAskedAndTheAnswerBooksIt() throws {
+        var slot = HandsSlot()
+        let first = try #require(reply(slot.turn("remind me at 5 to call Sam and set an alarm for tomorrow", now: t0)))
+        #expect(booked(first).map(\.kind) == [.reminder] && booked(first).first?.text == "call Sam")
+        #expect(first.text.hasSuffix("What time should the alarm go off tomorrow?"))
+        #expect(first.asksTime == .alarm && first.asksDay == "tomorrow")
+        slot.askedTime(.alarm, day: first.asksDay, now: t0)
+        slot.began()
+        let later = t0.addingTimeInterval(20)
+        let alarm = try #require(booked(reply(slot.turn("7am", now: later), at: later)).first)
+        #expect(alarm.kind == .alarm && Self.at(alarm) == "2026-12-02 07:00")
+    }
+
+    @Test func aBareTimerHalfIsAskedToo() throws {
+        var slot = HandsSlot()
+        let first = try #require(reply(slot.turn("remind me at 5 to call Sam and set a timer", now: t0)))
+        #expect(booked(first).map(\.kind) == [.reminder])
+        #expect(first.text.hasSuffix("How long should the timer run?") && first.asksTime == .timer)
+        slot.askedTime(.timer, day: nil, now: t0)
+        slot.began()
+        let later = t0.addingTimeInterval(20)
+        let timer = try #require(booked(reply(slot.turn("20 minutes", now: later), at: later)).first)
+        #expect(timer.kind == .timer && timer.lasts == 1200)
+    }
+}

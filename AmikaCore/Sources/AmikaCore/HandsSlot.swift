@@ -218,6 +218,15 @@ public struct HandsSlot: Sendable, Equatable {
         begun = 0
     }
 
+    /// Review-48 re-check: she booked one half of a two-part ask and asked the other's time (HandsReply.asksTime); their
+    /// next turn, inside the same 2 minutes, may answer it. `day`: the day that half named ("tomorrow"), not their words.
+    public mutating func askedTime(_ kind: HandsAsked.Kind, day: String?, now: Date) {
+        guard kind == .alarm || kind == .timer else { return }
+        asked = HandsAsked(kind: kind, at: now, thing: kind == .alarm ? day : nil)
+        answered = nil
+        begun = 0
+    }
+
     /// The turn booked nothing because it was flagged, or the Mac does it, or Delete All: nothing waits. `keep`: the
     /// hands declined the turn and it was not flagged (PhoneHands passes `care == nil`): when it was their answer to "Which
     /// one should I cancel?" and her mind takes it (nothing picked), the question waits one more turn (round 26).
@@ -432,7 +441,8 @@ public struct HandsSlot: Sendable, Equatable {
             return onlyTime.matches(flat) && HandsTimer.seconds(in: flat) != nil ? "set a timer for \(flat)" : nil
         case .alarm:
             // The answer to the slot, so a spelled-out hour is a clock time: "seven", "at eight".
-            let order = "set an alarm for \(flat)"
+            // Review-48 re-check: the day the asked half named ("tomorrow"), when their answer names none.
+            let order = "set an alarm for \(flat)" + (thing.map { Hands.dayWord.matches(flat) ? "" : " \($0)" } ?? "")
             return onlyTime.matches(flat) && HandsReminder.hasTime(HandsReminder.clockWords(order)) ? order : nil
         case .cancelTimer, .cancelAlarm, .cancelReminder: return nil  // read whole by HandsCancelParse.answer (D-434)
         case .reminder:

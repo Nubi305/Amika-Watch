@@ -291,6 +291,8 @@ final class PhoneHands {
         defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
         let acted = await act(reply)
         if acted.failed == nil, let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }  // round 6
+        // review-48 re-check: one half booked, the other's time asked; their next turn may answer it
+        if acted.failed == nil, let kind = reply.asksTime { slot.askedTime(kind, day: reply.asksDay, now: Date()) }
         let said = finish(acted, reply, intent: read?.0, turnId: turnId)
         undoableLine = acted.failed == nil && after.canUndo(now: Date()) ? said : nil
         return said
