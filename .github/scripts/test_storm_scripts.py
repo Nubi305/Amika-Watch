@@ -48,8 +48,8 @@ def test_a_bad_request_is_refused(env):
 
 def test_every_planned_job_is_a_job_of_the_workflow():
     workflow = (ROOT / ".github/workflows/stability.yml").read_text()
-    for job in ("real-path",):
-        assert f"\n  {job}:\n" in workflow
+    for job in storm_plan.JOBS:
+        assert f"\n  {job}:\n" in workflow, f"{job} is planned but not a job"
     for job in storm_plan.JOBS:
         if f"\n  {job}:\n" in workflow:
             assert f"',{job},'" in workflow, f"{job} has no `if` on the plan"
@@ -93,3 +93,140 @@ def test_seeding_refuses_what_is_not_a_small_gguf(tmp_path, capsys):
 def test_the_real_manifest_has_her_mind():
     file = storm_seed_mind.mind_file(json.loads((ROOT / "PhoneModels/phone_models.json").read_text()))
     assert file["local"].endswith(".gguf") and file["size"] > 1_000_000_000
+
+
+# storm_findings.py: made-up sanitizer output
+import storm_findings  # noqa: E402
+import storm_soak  # noqa: E402
+
+TSAN_LOG = """\
+2026-12-20 10:00:00.000 Amika[1:2] WARNING: ThreadSanitizer: data race (pid=42)
+  Write of size 8 at 0x7b0400001234 by thread T3:
+    #0 0x1000 in Amika.MadeUp.count.setter MadeUp.swift:12 (Amika:arm64+0x1000)
+    #1 0x2000 in closure #1 in Amika.MadeUp.go() MadeUp.swift:20 (Amika:arm64+0x2000)
+SUMMARY: ThreadSanitizer: data race MadeUp.swift:12 in Amika.MadeUp.count.setter
+WARNING: ThreadSanitizer: data race (pid=42)
+    #0 0x1000 in Amika.MadeUp.count.setter MadeUp.swift:12 (Amika:arm64+0x1000)
+SUMMARY: ThreadSanitizer: data race MadeUp.swift:12 in Amika.MadeUp.count.setter
+"""
+
+
+def test_a_race_hit_twice_is_one_finding_with_our_first_frame(tmp_path, capsys):
+    found = storm_findings.findings(TSAN_LOG.splitlines())
+    assert len(found) == 1
+    kind, text = found[0]
+    assert kind == "TSAN" and "data race MadeUp.swift:12" in text and "x2" in text
+    assert "first frame of ours: Amika.MadeUp.count.setter MadeUp.swift:12" in text
+    log = tmp_path / "t.log"
+    log.write_text(TSAN_LOG)
+    assert storm_findings.main([str(log), "--job", "tsan"]) == 1
+    out = capsys.readouterr().out
+    assert out.startswith("STORM-TSAN tsan data race") and "STORM-FINDINGS tsan 1" in out
+
+
+def test_each_checker_is_read():
+    lines = [
+        "SUMMARY: AddressSanitizer: heap-use-after-free MadeUp.swift:3 in made()",
+        "/src/MadeUp.swift:4:9: runtime error: signed integer overflow",
+        "Main Thread Checker: UI API called on a background thread: -[UIView setNeedsLayout]",
+        "Incorrect actor executor assumption; expected MainActor executor",
+        "*** BUG IN CLIENT OF LIBDISPATCH: Block was expected to execute on queue [com.apple.main-thread (0x1f2)]",
+        "AmikaCore/MadeUp.swift:9: Fatal error: Unexpectedly found nil while unwrapping an Optional value",
+        "Test Case '-[X y]' passed (1.0 seconds).",
+    ]
+    kinds = [k for k, _ in storm_findings.findings(lines)]
+    assert kinds == ["ASAN", "UBSAN", "MAIN-THREAD", "ISOLATION", "ISOLATION", "SWIFT-TRAP"]
+    # addresses differ from run to run; one finding however many addresses it was at
+    assert len(storm_findings.findings(["BUG IN CLIENT OF LIBDISPATCH: queue (0x1)", "BUG IN CLIENT OF LIBDISPATCH: queue (0x2)"])) == 1
+
+
+def test_a_clean_log_passes_and_a_missing_one_does_not(tmp_path, capsys):
+    log = tmp_path / "clean.log"
+    log.write_text("Test Suite 'All tests' passed\n")
+    assert storm_findings.main([str(log)]) == 0
+    assert "STORM-FINDINGS 0" in capsys.readouterr().out
+    assert storm_findings.main([str(tmp_path / "none.log")]) == 1
+
+
+def soak_log(turns=200, short_ms=800, late_ms=None, feet=((1, 300), (50, 900), (100, 920), (200, 960)), crash_at=None):
+    out = []
+    for n in range(1, turns + 1):
+        kind = "short" if n % 2 else "emoji"
+        ms = late_ms if late_ms and n > turns * 3 // 4 else short_ms
+        alive = "false" if n == crash_at else "true"
+        out.append(f"STORM-TURN {n} {kind} alive={alive} answered={alive} ms={ms}")
+    out += [f"STORM-FOOTPRINT turn {n} mb {mb} (rss)" for n, mb in feet]
+    return "\n".join(out)
+
+
+def test_a_steady_soak_passes_with_its_numbers():
+    lines, ok = storm_soak.judge(soak_log(), 200)
+    assert ok, lines
+    assert "footprint turn1=300MB turn50=900MB turn100=920MB turn200=960MB" in lines
+    assert "ok memory growth turn50->turn200 +60MB (bound 150MB)" in lines
+
+
+def test_a_leak_a_slowdown_or_a_crash_fails_the_soak():
+    assert not storm_soak.judge(soak_log(feet=((1, 300), (50, 900), (200, 1200))), 200)[1]
+    lines, ok = storm_soak.judge(soak_log(late_ms=6000), 200)
+    assert not ok and any(line.startswith("FAIL short-turn median") for line in lines)
+    assert not storm_soak.judge(soak_log(crash_at=120), 200)[1]
+    assert not storm_soak.judge(soak_log(turns=150), 200)[1]
+    assert not storm_soak.judge(soak_log(feet=()), 200)[1]  # not measured is not a pass
+
+
+# storm_turns.sh with a made-up xcodebuild: the test "crashes" the app at a turn, the script starts it again after it.
+import os  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+FAKE_XCODEBUILD = """#!/usr/bin/env bash
+first="$TEST_RUNNER_STORM_FIRST_TURN"
+echo "$first" >> "$FAKE_DIR/firsts"
+case "$FAKE_MODE:$first" in
+  crash:1|crash:4)
+    echo $(( first + 2 )) > /tmp/amika-storm/turn
+    printf '{"bundleID":"example.amikawatch"}\\n{}' > "$HOME/Library/Logs/DiagnosticReports/Amika-$first.ips"
+    echo "STORM-TURN $(( first + 2 )) short alive=false"; exit 65 ;;
+  stop:1) echo 2 > /tmp/amika-storm/turn; exit 65 ;;
+  *) echo -1 > /tmp/amika-storm/turn; echo "** TEST SUCCEEDED **"; exit 0 ;;
+esac
+"""
+
+
+def run_turns(tmp_path, mode):
+    shutil.copytree(ROOT / ".github/scripts", tmp_path / ".github/scripts")
+    products = tmp_path / "build/dd/Build/Products"
+    products.mkdir(parents=True)
+    (products / "Made.xctestrun").write_text("")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "xcodebuild").write_text(FAKE_XCODEBUILD)
+    (bin_dir / "xcodebuild").chmod(0o755)
+    home = tmp_path / "home"
+    (home / "Library/Logs/DiagnosticReports").mkdir(parents=True)
+    env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", HOME=str(home), FAKE_DIR=str(tmp_path),
+               FAKE_MODE=mode, SIM="made-up", BUNDLE="example.amikawatch", JOB_START="0")
+    done = subprocess.run(["bash", ".github/scripts/storm_turns.sh", "real", "8", "27800"], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, timeout=60)
+    return done, (tmp_path / "firsts").read_text().split()
+
+
+def test_a_crash_is_counted_and_the_run_goes_on_from_the_next_turn(tmp_path):
+    done, firsts = run_turns(tmp_path, "crash")
+    # crashed at turn 3 (started from 1), then at turn 6 (started from 4), then ran 7 to the end
+    assert firsts == ["1", "4", "7"]
+    assert "STORM-CRASH real turn 3 seed=27800" in done.stdout and "STORM_FIRST_TURN=6" in done.stdout
+    assert "STORM-TURNS real crashes=2" in done.stdout and done.returncode == 1
+
+
+def test_a_stop_with_no_crash_report_is_said_and_fails(tmp_path):
+    done, firsts = run_turns(tmp_path, "stop")
+    assert firsts == ["1", "3"]
+    assert "STORM-STOPPED real turn 2: the test ended with no crash report" in done.stdout
+    assert "crashes=0" in done.stdout and done.returncode == 1
+
+
+def test_a_clean_run_passes(tmp_path):
+    done, firsts = run_turns(tmp_path, "clean")
+    assert firsts == ["1"] and done.returncode == 0 and "crashes=0" in done.stdout

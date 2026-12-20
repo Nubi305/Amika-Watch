@@ -7,9 +7,10 @@ import XCTest
 /// its own thread, her voice. Made-up chat only (D-009).
 ///
 /// Each turn is one of: short, long, emoji-only, a burst sent very fast, one sent while she answers, Stop mid-reply,
-/// background and back mid-reply. The kinds follow a seeded generator (`STORM_SEED`), so a run can be replayed
-/// exactly. After every turn the app must still be running; a crash is printed, the app is launched again and the
-/// count goes on, and the test fails at the end. Every wait polls for its event, bounded at 600 s (R-97200).
+/// background and back mid-reply. Turn n's kind and words come from a generator seeded with (`STORM_SEED`, n), so any
+/// turn replays exactly on its own. After every turn the app must still be running. When it crashes, XCTest ends the
+/// test at its next query (run 50689331689), so the job (storm_turns.sh) starts the test again from the turn after
+/// (`STORM_FIRST_TURN`), up to three crashes. Every wait polls for its event, bounded at 600 s (R-97200).
 ///
 /// Lines printed: `STORM-TURN n kind alive answered ms`, `STORM-CRASH turn n kind`, `STORM-REALPATH summary`. The
 /// soak (`STORM_TURNS=200`) also writes the turn it is on to /tmp/amika-storm/turn, where the job's sampler reads
@@ -38,7 +39,8 @@ final class StormRealPathUITests: XCTestCase {
     }
 
     private func herLines(_ app: XCUIApplication) -> Int {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
+        guard app.state == .runningForeground else { return 0 }
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
     }
 
     private func running(_ app: XCUIApplication) -> Bool { app.state == .runningForeground }
@@ -55,7 +57,19 @@ final class StormRealPathUITests: XCTestCase {
         return false
     }
 
+    /// `STORM_APP_ENV` (the sanitizer jobs): "NAME=value;NAME=value" set in the app's own environment, e.g. Swift's
+    /// strictest runtime concurrency checks, which a UI test's app does not get from the test runner.
+    static func appEnvironment(_ env: [String: String]) -> [String: String] {
+        var out: [String: String] = [:]
+        for pair in (env["STORM_APP_ENV"] ?? "").split(separator: ";") {
+            let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+            if parts.count == 2 { out[parts[0]] = parts[1] }
+        }
+        return out
+    }
+
     private func launch(_ app: XCUIApplication) {
+        app.launchEnvironment.merge(Self.appEnvironment(env)) { _, new in new }
         app.launch()
         addUIInterruptionMonitor(withDescription: "system alerts") { alert in
             for title in ["Allow", "Allow While Using App", "OK", "Don\u{2019}t Allow"] where alert.buttons[title].exists {
@@ -131,13 +145,15 @@ final class StormRealPathUITests: XCTestCase {
     func testRealPathTurns() throws {
         let turns = Int(env["STORM_TURNS"] ?? "") ?? 50
         let seed = UInt64(env["STORM_SEED"] ?? "") ?? 27800
-        var rng = StormRandom(seed: seed)
-        print("STORM-REALPATH start turns=\(turns) seed=\(seed)")
+        let first = max(1, Int(env["STORM_FIRST_TURN"] ?? "") ?? 1)
+        guard first <= turns else { return }
+        print("STORM-REALPATH start turns=\(turns) first=\(first) seed=\(seed)")
         let app = XCUIApplication()  // no launch arguments: the app as the person's iPhone runs it
         launch(app)
         var crashes = 0, unanswered = 0, slowest = 0
-        for n in 1...turns {
+        for n in first...turns {
             mark(n)
+            var rng = StormRandom(seed: seed, turn: n)
             // The first turns cover every kind once, then the generator picks.
             let kind = n <= Kind.allCases.count ? Kind.allCases[n - 1] : rng.pick(Kind.allCases)
             let started = Date()
@@ -161,7 +177,7 @@ final class StormRealPathUITests: XCTestCase {
                 shot(app, "storm-turn-\(n)-\(kind.rawValue)")
             }
         }
-        mark(0)
+        mark(-1)  // the run's end: not a turn the job reads as crashed
         print("STORM-REALPATH end crashes=\(crashes) unanswered=\(unanswered) slowest-ms=\(slowest) seed=\(seed)")
         shot(app, "storm-end")
         XCTAssertEqual(crashes, 0, "the app crashed \(crashes) time(s) on her real path (seed \(seed))")
@@ -173,6 +189,11 @@ final class StormRealPathUITests: XCTestCase {
 struct StormRandom {
     private var state: UInt64
     init(seed: UInt64) { state = seed }
+    /// Turn n's own generator: the same (seed, n) gives the same turn, whatever ran before it.
+    init(seed: UInt64, turn: Int) {
+        state = seed
+        state = next() ^ (UInt64(turn) &* 0xD1B5_4A32_D192_ED03)
+    }
     mutating func next() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
         var z = state

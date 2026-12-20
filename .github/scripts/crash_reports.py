@@ -20,6 +20,7 @@ bundle id tells them apart (crash-storm, F-crash-27800).
 --dsym (crash-storm): the build's own dSYMs. A frame in an image whose UUID is one of theirs is symbolicated with
 `atos` (function, file and line), so a Release report names the code; a dSYM of the other app has another UUID and is
 never used for this one. --prefix changes the "CRASH-" start of each line (crash-storm prints STORM-CRASH-).
+--count prints only how many reports there are (storm_turns.sh: did the app crash, or did the test stop?).
 """
 
 from __future__ import annotations
@@ -169,6 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bundle", default="")
     parser.add_argument("--dsym", action="append", default=[])
     parser.add_argument("--prefix", default="CRASH-")
+    parser.add_argument("--count", action="store_true", help="print only how many reports there are")
     parser.add_argument("--since", type=float, default=0)
     parser.add_argument("--newest", type=int, default=3)
     parser.add_argument("--frames", type=int, default=25)
@@ -185,6 +187,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.bundle and bundle_of(text) != args.bundle:
             continue
         texts.append((path, text))
+    if args.count:
+        print(len(texts))
+        return 0
     texts = texts[:args.newest]
     if not texts:
         what = args.app + (f" ({args.bundle})" if args.bundle else "")

@@ -121,3 +121,14 @@ def test_frames_of_the_builds_own_image_are_symbolicated_by_uuid():
     assert "Amika made.up.fn1020" in text and "UIKitCore uikit" in text and "symbolicated 2 frame(s)" in text
     # a dSYM of the other app (another UUID) names nothing
     assert symbolicate(body, {"DDDD": "/dsym/watch"}, fake) == {}
+
+
+def test_count_says_how_many_reports_of_the_bundle(tmp_path, capsys):
+    for i, bundle in enumerate(["example.amikawatch", "example.amikawatch", "example.amikawatch.watchkitapp"]):
+        path = tmp_path / f"Amika-{i}.ips"
+        path.write_text(ips(dict(HEADER, bundleID=bundle)))
+        os.utime(path, (1_000 + i, 1_000 + i))
+    assert main(["--dir", str(tmp_path), "--bundle", "example.amikawatch", "--count", "--newest", "1"]) == 0
+    assert capsys.readouterr().out == "2\n"
+    assert main(["--dir", str(tmp_path / "none"), "--count"]) == 0
+    assert capsys.readouterr().out == "0\n"
