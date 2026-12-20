@@ -128,3 +128,10 @@ Hole 2: HandsVet.flagged (Swift) and reminders.words_flag (Python) read both the
 Why: The lead's ruling D-67001 after the crisis audit of 2026-12-20
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3807 A composed reminder order gets the turn's full crisis screen before it is booked
+Decision: when the hands are about to book words that are not this turn's alone (a reminder carried over from an earlier turn, or the smarter-requests model's order), the turn's full crisis screen reads the whole composed order first; a flag books nothing, the same as a flag on the turn itself. The phrase list alone is not enough for a composed order.
+Why: lead's ruling D-67001 after the crisis audit: "remind me to send the goodbye letters" then "tonight at 11" booked "send the goodbye letters", because the second turn's screens read only "tonight at 11".
+Rejected: dropping the slot on a late flag was left to crisis-late (not on the lead yet), not done here.
+
+<!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L2888 tool","aa0cd525:L2909 agent","aa0cd525:L2894 agent","aa0cd525:L3083 agent"],"by":["claude-code"]} -->
