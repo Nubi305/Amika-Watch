@@ -69,3 +69,9 @@ Lead's ruling for remind-me (2026-12-19): everything she raises on her own (foll
 Lead's ruling (2026-12-19): the free on-device tool-calling model scored 68.8% on held-out against a 72% bar, so it is not the default; it ships behind an experimental setting, off by default, and the rule-based understanding stays. One last idea was allowed (shortlist top 3, then the model picks), with held-out scored once.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27805 A second look: an original super-cute mascot the person can switch to
+An original design in a soft plush/clay chibi style, not a copy of the reference image or of any game character (R-017). One concept image first for the user's verdict, then its moods and motion, then a Settings switch between Amika and the mascot on the iPhone, Watch, widgets and the Mac desk. Made with free local models (R-001, D-008). Original, so unlike her private art (D-009) it may ship with the app.
+Why: The user, 2026-12-20: 'I want have the option of a second look that people will like and kids like ... super cute' (with
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
