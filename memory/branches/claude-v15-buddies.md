@@ -12,3 +12,15 @@ Buddies' art: art/buddies.py converts ArtSource/buddies/<buddy>/<mood>.png to co
 Why: docs/briefs/buddies.md steps 1-5; Linux can encode WebP but not byte-identically to a Mac, so outputs are held to source
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-57901 Buddies on the Mac desk: the buddy stands with its bob, no walk
+Decision: On the Mac desk a chosen buddy stands and bobs in the bust's margin, with no walk.
+Why: The Mac desk has no walk on claude/v15-buddies (desk-life's walk is not on this branch), so the walk could not be reused.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["11f66eef:L442 tool","11f66eef:L447 agent","11f66eef:L448 agent"],"by":["claude-code"]} -->
+
+## F-tests-57900 New notification attachment writers must be listed in DeleteAll's knownStoringCalls
+Adding a PNG copy for UNNotificationAttachment in Shared/BuddyFace.swift made AmikaCore's swift test fail: DeleteAllTests found it unlisted. The gate reported 'Test run with 4335 tests in 774 suites failed ... with 2 issues'. Fix: list "Shared/BuddyFace.swift .add(UNNotificationRequest" or the matching key under .notifications in AmikaCore/Sources/AmikaCore/DeleteAll.swift, with a comment that it is a bundled picture copy for iOS to move into the notification store. DeleteAllTests|Buddy then passed 50 of 50.
+
+<!-- librarian {"since":"2026-12-20","evidence":["11f66eef:L713 tool","11f66eef:L722 agent","11f66eef:L736 agent","11f66eef:L737 tool"],"by":["claude-code"]} -->
