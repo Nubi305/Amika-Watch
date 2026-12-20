@@ -20,7 +20,16 @@ final class StormMonkeyUITests: XCTestCase {
 
     private var env: [String: String] { ProcessInfo.processInfo.environment }
 
+    /// Where the walk is, kept so tearDown prints it when XCTest ends the test at a query on a crashed app.
+    private var seed: UInt64 = 0
+    private var step = 0
+    private var recent: [String] = []
+
     override func setUp() { continueAfterFailure = true }
+
+    override func tearDown() {
+        print("STORM-MONKEY last seed=\(seed) step=\(step) last=\(recent.joined(separator: ","))")
+    }
 
     private func launch(_ app: XCUIApplication, size: String? = nil) {
         app.launchArguments = size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
@@ -61,8 +70,8 @@ final class StormMonkeyUITests: XCTestCase {
             launch(app, size: rng.pick(Self.sizes))
         case .background:
             XCUIDevice.shared.press(.home)
-            RunLoop.current.run(until: Date().addingTimeInterval(rng.unit() * 3))
-            app.activate()
+            _ = app.wait(for: .notRunning, timeout: rng.unit() * 3)  // a dwell; ends early only if she died there
+            if app.state != .notRunning { app.activate() }
         case .tab:
             let tabs = app.tabBars.buttons.allElementsBoundByIndex
             if !tabs.isEmpty { let tab = rng.pick(tabs); if tab.isHittable { tab.tap() } }
@@ -84,16 +93,16 @@ final class StormMonkeyUITests: XCTestCase {
         }
     }
 
-    func testMonkey() {
+    func testMonkey() throws {
+        try StormRealPathUITests.onlyInStability(env)
         let minutes = Double(env["STORM_MINUTES"] ?? "") ?? 20
-        let seed = UInt64(env["STORM_SEED"] ?? "") ?? 27800
+        seed = UInt64(env["STORM_SEED"] ?? "") ?? 27800
         var rng = StormRandom(seed: seed)
         let app = XCUIApplication()
         launch(app)
         print("STORM-MONKEY start minutes=\(minutes) seed=\(seed)")
         let started = Date()
-        var step = 0, crashes = 0, hangs = 0, slowest: TimeInterval = 0
-        var recent: [String] = []
+        var crashes = 0, hangs = 0, slowest: TimeInterval = 0
         while Date().timeIntervalSince(started) < minutes * 60 {
             step += 1
             let action = pickAction(&rng)
@@ -107,7 +116,7 @@ final class StormMonkeyUITests: XCTestCase {
                 launch(app)
                 continue
             }
-            if app.state != .runningForeground { app.activate() }  // a link or a share sheet left the app
+            if app.state != .runningForeground, app.state != .notRunning { app.activate() }  // a link or a share sheet left the app
             let took = responds(app)
             slowest = max(slowest, took)
             if took > Self.hangLimit {

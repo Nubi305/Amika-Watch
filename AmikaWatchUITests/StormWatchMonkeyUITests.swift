@@ -24,8 +24,10 @@ final class StormWatchMonkeyUITests: XCTestCase {
         mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
     }
 
-    func testWatchMonkey() {
+    func testWatchMonkey() throws {
         let env = ProcessInfo.processInfo.environment
+        guard env["STORM_RUN"] == "1" else { throw XCTSkip("crash-storm: only the Stability workflow runs this (STORM_RUN=1)") }
+        print("STORM-ENV \(env.keys.filter { $0.hasPrefix("STORM_") }.sorted().joined(separator: ","))")
         let minutes = Double(env["STORM_MINUTES"] ?? "") ?? 10
         let seed = UInt64(env["STORM_SEED"] ?? "") ?? 27800
         var walk = Walk(state: seed)
@@ -64,7 +66,7 @@ final class StormWatchMonkeyUITests: XCTestCase {
                 app.launch()
                 continue
             }
-            if app.state != .runningForeground { app.activate() }
+            if app.state != .runningForeground, app.state != .notRunning { app.activate() }
             let t0 = Date()
             _ = app.buttons.count
             let took = Date().timeIntervalSince(t0)

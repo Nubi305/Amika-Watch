@@ -11,7 +11,10 @@ import XCTest
 final class StormLifecycleUITests: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
 
-    override func setUp() { continueAfterFailure = true }
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        try StormRealPathUITests.onlyInStability(env)
+    }
 
     private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
@@ -104,10 +107,15 @@ final class StormLifecycleUITests: XCTestCase {
         button.tap()
         let alert = app.alerts["Delete All My Amika Data?"]
         guard poll(app, until: { alert.exists }) else { return XCTFail("no Delete All alert") }
-        alert.textFields.firstMatch.tap()
-        alert.textFields.firstMatch.typeText("DELETE")
+        // The alert's field has the focus when it shows; tapping it lost the field once (DeleteAllUITests, run 47172303568).
+        let field = alert.textFields.firstMatch
+        guard poll(app, until: { field.exists }) else { return XCTFail("no field in the Delete All alert") }
+        field.typeText("DELETE")
         alert.buttons["Delete"].tap()
-        _ = poll(app) { !self.element(app, "deleteAllBusy").exists && app.buttons["deleteAllButton"].isEnabled }
+        _ = poll(app) {
+            let button = app.buttons["deleteAllButton"]
+            return !self.element(app, "deleteAllBusy").exists && (!button.exists || button.isEnabled)
+        }
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         let alive = app.state != .notRunning
         print("STORM-LIFE delete-all-mid-reply alive=\(alive)")

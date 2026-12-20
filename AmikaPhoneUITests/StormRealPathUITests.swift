@@ -12,6 +12,9 @@ import XCTest
 /// test at its next query (run 50689331689), so the job (storm_turns.sh) starts the test again from the turn after
 /// (`STORM_FIRST_TURN`), up to three crashes. Every wait polls for its event, bounded at 600 s (R-97200).
 ///
+/// Only the Stability jobs run it (`STORM_RUN=1`): ci.yml's UI suites skip it.
+/// Her own mind must have answered: a reply made by her mind on the iPhone carries the "on iPhone" badge
+/// (`phoneBadge`), a Lite one the "lite" badge; with no `phoneBadge` the real path did not run and the test fails.
 /// Lines printed: `STORM-TURN n kind alive answered ms`, `STORM-CRASH turn n kind`, `STORM-REALPATH summary`. The
 /// soak (`STORM_TURNS=200`) also writes the turn it is on to /tmp/amika-storm/turn, where the job's sampler reads
 /// the app's memory footprint at turns 1, 50, 100 and 200.
@@ -21,7 +24,7 @@ final class StormRealPathUITests: XCTestCase {
     }
 
     static let short = ["Hi", "ok", "Thanks!", "How are you?", "lol", "Good night", "?", "Tell me something nice"]
-    static let long = String(repeating: "Today was long: the bus was late, the meeting ran over, and the soup I made was too salty. ", count: 20)
+    static let long = String(repeating: "Today was long: the bus was late, the meeting ran over, and the soup I made was too salty. ", count: 4)
     static let emoji = ["😀🎉❤️👍🏽", "🌧️☕️📚", "🙃", "👩🏽‍💻🧑‍🍳🐈‍⬛", "🇯🇵🍣✨"]
     static let markerFolder = "/tmp/amika-storm"
     static let crashLimit = 3  // each relaunch after a crash costs minutes; three tell whether it is every reply
@@ -133,7 +136,8 @@ final class StormRealPathUITests: XCTestCase {
             guard type(app, rng.pick(Self.short)) else { return false }
             _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
             XCUIDevice.shared.press(.home)
-            RunLoop.current.run(until: Date().addingTimeInterval(2))
+            _ = app.wait(for: .notRunning, timeout: 2)  // a dwell in the background; ends early only if she died there
+            guard app.state != .notRunning else { return false }  // a crash in the background, not relaunched by activate
             app.activate()
         }
         // the queue drains too: nothing left streaming or waiting
@@ -142,7 +146,16 @@ final class StormRealPathUITests: XCTestCase {
 
     // MARK: the run
 
+    /// The Storm tests run only in stability.yml, which passes STORM_RUN=1; anywhere else they are skipped.
+    static func onlyInStability(_ env: [String: String]) throws {
+        guard env["STORM_RUN"] == "1" else { throw XCTSkip("crash-storm: only the Stability workflow runs this (STORM_RUN=1)") }
+        // The environment's names only (never a value): the job checks what reached the test.
+        let keys = env.keys.filter { $0.hasPrefix("STORM_") }.sorted().joined(separator: ",")
+        print("STORM-ENV \(keys)")
+    }
+
     func testRealPathTurns() throws {
+        try Self.onlyInStability(env)
         let turns = Int(env["STORM_TURNS"] ?? "") ?? 50
         let seed = UInt64(env["STORM_SEED"] ?? "") ?? 27800
         let first = max(1, Int(env["STORM_FIRST_TURN"] ?? "") ?? 1)
@@ -178,7 +191,10 @@ final class StormRealPathUITests: XCTestCase {
             }
         }
         mark(-1)  // the run's end: not a turn the job reads as crashed
-        print("STORM-REALPATH end crashes=\(crashes) unanswered=\(unanswered) slowest-ms=\(slowest) seed=\(seed)")
+        let ownMind = running(app) ? app.descendants(matching: .any).matching(identifier: "phoneBadge").count : 0
+        let lite = running(app) ? app.descendants(matching: .any).matching(identifier: "liteBadge").count : 0
+        print("STORM-REALPATH end crashes=\(crashes) unanswered=\(unanswered) slowest-ms=\(slowest) her-mind-lines=\(ownMind) lite-lines=\(lite) seed=\(seed)")
+        XCTAssertGreaterThan(ownMind, 0, "no reply from her own mind (no 'on iPhone' badge): the real path did not run")
         shot(app, "storm-end")
         XCTAssertEqual(crashes, 0, "the app crashed \(crashes) time(s) on her real path (seed \(seed))")
         XCTAssertEqual(unanswered, 0, "\(unanswered) turn(s) did not end within 600 s (seed \(seed))")

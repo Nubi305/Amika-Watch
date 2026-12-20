@@ -214,7 +214,7 @@ jobs:
           WARN=$!
           trap 'kill $WARN 2>/dev/null || true' EXIT
           XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
-          TEST_RUNNER_STORM_MINUTES=20 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
+          TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_MINUTES=20 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
           xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/monkey.xcresult -only-testing:AmikaPhoneUITests/StormMonkeyUITests/testMonkey \
             2>&1 | tee build/monkey.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
@@ -223,6 +223,9 @@ jobs:
         run: |
           echo "STORM-NOTE memory warnings were posted with notifyutil every 90 s; whether UIKit delivered them is not checked"
           python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
+      - name: Verdict (the test ran to its end, with its seed; no crash report)
+        if: always() && steps.run.outcome != 'skipped'
+        run: .github/scripts/storm_gate.sh build/monkey.log 'STORM-ENV .*STORM_SEED' 'STORM-MONKEY end '
 
   # Item 4: killed and launched 20 times, killed mid-reply, Delete All mid-reply; what the simulator cannot do is
   # printed as STORM-NOT-RUN with why (StormLifecycleUITests).
@@ -261,12 +264,17 @@ jobs:
         run: |
           set -o pipefail
           XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
-          xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/lifecycle.xcresult -only-testing:AmikaPhoneUITests/StormLifecycleUITests \
             2>&1 | tee build/lifecycle.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
+      - name: Verdict (every case ran to its end; no crash report)
+        if: always() && steps.run.outcome != 'skipped'
+        run: |
+          .github/scripts/storm_gate.sh build/lifecycle.log 'STORM-LIFE relaunch 20 ' 'STORM-LIFE killed-mid-reply 5 ' \
+            'STORM-LIFE delete-all-mid-reply alive=' 'STORM-NOT-RUN airplane-mode'
 
   # Item 5: 200 turns in one run with the small real mind; the app's memory at turns 1, 50, 100 and 200, its growth
   # and her short turns' speed judged against set bounds (storm_soak.py).
@@ -364,7 +372,7 @@ jobs:
         run: |
           set -o pipefail
           xcrun simctl bootstatus "$WATCH" -b > /dev/null 2>&1 || true
-          TEST_RUNNER_STORM_MINUTES=10 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
+          TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_MINUTES=10 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
           xcodebuild test-without-building -scheme AmikaWatch -configuration Release -destination "id=$WATCH" -derivedDataPath build/dd \
             -resultBundlePath build/watch-monkey.xcresult -only-testing:AmikaWatchUITests/StormWatchMonkeyUITests/testWatchMonkey \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch-monkey.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=1500 { print; fflush() }'
@@ -373,6 +381,9 @@ jobs:
         run: |
           python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$WATCH_BUNDLE" \
             --dsym build/dd/Build/Products/Release-watchsimulator/Amika.app.dSYM --prefix STORM-CRASH- --newest 3 --frames 30 || true
+      - name: Verdict (the walk ran to its end, with its seed; no crash report)
+        if: always() && steps.run.outcome != 'skipped'
+        run: BUNDLE="$WATCH_BUNDLE" .github/scripts/storm_gate.sh build/watch-monkey.log 'STORM-ENV .*STORM_SEED' 'STORM-WATCH-MONKEY end '
 
   # Item 1: the iPhone's unit tests and her real path (10 turns, her mind seeded) with Thread Sanitizer, then with
   # Address and Undefined Behaviour Sanitizers; Swift's runtime concurrency checks at their strictest in the test
@@ -430,9 +441,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mind"
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
           [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
-          mkdir -p build/dd/Build/Products/Release-iphonesimulator
-          ln -s ../Debug-iphonesimulator/Amika.app build/dd/Build/Products/Release-iphonesimulator/Amika.app
-          .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
+          .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf" Debug
       - name: Unit tests and the real path under ${{ matrix.name }}
         id: run
         timeout-minutes: 60
@@ -442,7 +451,7 @@ jobs:
           STRICT="SWIFT_UNEXPECTED_EXECUTOR_LOG_LEVEL=2;SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=swift6"
           XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
           TEST_RUNNER_SWIFT_UNEXPECTED_EXECUTOR_LOG_LEVEL=2 TEST_RUNNER_SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=swift6 \
-          TEST_RUNNER_STORM_TURNS=10 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
+          TEST_RUNNER_STORM_RUN=1 TEST_RUNNER_STORM_TURNS=10 TEST_RUNNER_STORM_SEED="${{ needs.plan.outputs.seed }}" \
           TEST_RUNNER_STORM_APP_ENV="$STRICT;${{ matrix.options }}" \
           xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/san.xcresult -only-testing:AmikaPhoneTests -only-testing:AmikaPhoneUITests/StormRealPathUITests/testRealPathTurns \
@@ -454,7 +463,10 @@ jobs:
           python3 .github/scripts/storm_findings.py build/san-all.log --job ${{ matrix.name }}
       - name: Crash reports
         if: always()
-        run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --prefix STORM-CRASH- --newest 3 --frames 30 || true
+        run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
+      - name: Verdict (the app got the strict and sanitizer settings; the real path ran to its end; no crash report)
+        if: always() && steps.run.outcome != 'skipped'
+        run: .github/scripts/storm_gate.sh build/san.log 'STORM-ENV .*STORM_APP_ENV' 'STORM-REALPATH end '
 
   # Item 1 for AmikaCore: its `swift test` on macOS with Thread Sanitizer, then Address and Undefined Behaviour
   # Sanitizers, Swift's runtime concurrency checks at their strictest. Each step has its own time bound.

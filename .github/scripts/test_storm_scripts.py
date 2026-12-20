@@ -182,19 +182,21 @@ import subprocess  # noqa: E402
 
 FAKE_XCODEBUILD = """#!/usr/bin/env bash
 first="$TEST_RUNNER_STORM_FIRST_TURN"
-echo "$first" >> "$FAKE_DIR/firsts"
+echo "$first:$TEST_RUNNER_STORM_RUN" >> "$FAKE_DIR/firsts"
+report() { printf '{"bundleID":"example.amikawatch"}\\n{}' > "$HOME/Library/Logs/DiagnosticReports/Amika-$1.ips"; }
 case "$FAKE_MODE:$first" in
   crash:1|crash:4)
-    echo $(( first + 2 )) > /tmp/amika-storm/turn
-    printf '{"bundleID":"example.amikawatch"}\\n{}' > "$HOME/Library/Logs/DiagnosticReports/Amika-$first.ips"
-    echo "STORM-TURN $(( first + 2 )) short alive=false"; exit 65 ;;
+    echo $(( first + 2 )) > /tmp/amika-storm/turn; report "$first"; exit 65 ;;
+  caught:1)  # the test saw the crash itself, relaunched, ran to its end and failed its assert
+    report 1; echo "STORM-REALPATH end crashes=1"; echo -1 > /tmp/amika-storm/turn; exit 65 ;;
   stop:1) echo 2 > /tmp/amika-storm/turn; exit 65 ;;
-  *) echo -1 > /tmp/amika-storm/turn; echo "** TEST SUCCEEDED **"; exit 0 ;;
+  noend:*) echo -1 > /tmp/amika-storm/turn; exit 0 ;;
+  *) echo -1 > /tmp/amika-storm/turn; echo "STORM-REALPATH end crashes=0"; echo "** TEST SUCCEEDED **"; exit 0 ;;
 esac
 """
 
 
-def run_turns(tmp_path, mode):
+def sandbox(tmp_path, mode):
     shutil.copytree(ROOT / ".github/scripts", tmp_path / ".github/scripts")
     products = tmp_path / "build/dd/Build/Products"
     products.mkdir(parents=True)
@@ -205,28 +207,106 @@ def run_turns(tmp_path, mode):
     (bin_dir / "xcodebuild").chmod(0o755)
     home = tmp_path / "home"
     (home / "Library/Logs/DiagnosticReports").mkdir(parents=True)
-    env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", HOME=str(home), FAKE_DIR=str(tmp_path),
-               FAKE_MODE=mode, SIM="made-up", BUNDLE="example.amikawatch", JOB_START="0")
-    done = subprocess.run(["bash", ".github/scripts/storm_turns.sh", "real", "8", "27800"], cwd=tmp_path, env=env,
+    return dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", HOME=str(home), FAKE_DIR=str(tmp_path),
+                FAKE_MODE=mode, SIM="made-up", BUNDLE="example.amikawatch", JOB_START="0", STORM_GATE_WAIT="0")
+
+
+def run_turns(tmp_path, mode):
+    env = sandbox(tmp_path, mode)
+    done = subprocess.run(["bash", ".github/scripts/storm_turns.sh", "real", "8", "4242"], cwd=tmp_path, env=env,
                           capture_output=True, text=True, timeout=60)
-    return done, (tmp_path / "firsts").read_text().split()
+    firsts = (tmp_path / "firsts").read_text().split()
+    assert all(f.endswith(":1") for f in firsts), "STORM_RUN=1 must reach the test"
+    return done, [f.split(":")[0] for f in firsts]
 
 
 def test_a_crash_is_counted_and_the_run_goes_on_from_the_next_turn(tmp_path):
     done, firsts = run_turns(tmp_path, "crash")
     # crashed at turn 3 (started from 1), then at turn 6 (started from 4), then ran 7 to the end
     assert firsts == ["1", "4", "7"]
-    assert "STORM-CRASH real turn 3 seed=27800" in done.stdout and "STORM_FIRST_TURN=6" in done.stdout
+    assert "STORM-CRASH real turn 3 seed=4242" in done.stdout and "STORM_FIRST_TURN=6" in done.stdout
     assert "STORM-TURNS real crashes=2" in done.stdout and done.returncode == 1
+
+
+def test_a_crash_the_test_saw_itself_is_still_a_crash(tmp_path):
+    done, firsts = run_turns(tmp_path, "caught")
+    assert firsts == ["1"]
+    assert "the app crashed; the test saw it" in done.stdout and "crashes=1" in done.stdout and done.returncode == 1
 
 
 def test_a_stop_with_no_crash_report_is_said_and_fails(tmp_path):
     done, firsts = run_turns(tmp_path, "stop")
     assert firsts == ["1", "3"]
-    assert "STORM-STOPPED real turn 2: the test ended with no crash report" in done.stdout
+    assert "STORM-STOPPED real turn 2: the test failed with no crash report" in done.stdout
     assert "crashes=0" in done.stdout and done.returncode == 1
+
+
+def test_a_run_with_no_end_line_is_not_a_pass(tmp_path):
+    done, _ = run_turns(tmp_path, "noend")
+    assert "no run reached its end line" in done.stdout and done.returncode == 1
 
 
 def test_a_clean_run_passes(tmp_path):
     done, firsts = run_turns(tmp_path, "clean")
     assert firsts == ["1"] and done.returncode == 0 and "crashes=0" in done.stdout
+
+
+def gate(tmp_path, log_text, reports=0):
+    env = sandbox(tmp_path, "clean")
+    for i in range(reports):
+        (Path(env["HOME"]) / f"Library/Logs/DiagnosticReports/Amika-{i}.ips").write_text('{"bundleID":"example.amikawatch"}\n{}')
+    (tmp_path / "t.log").write_text(log_text)
+    return subprocess.run(["bash", ".github/scripts/storm_gate.sh", "t.log", "STORM-ENV .*STORM_SEED", "STORM-MONKEY end "],
+                          cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
+
+
+def test_the_gate_passes_a_run_that_ended_with_no_crash(tmp_path):
+    done = gate(tmp_path, "STORM-ENV STORM_MINUTES,STORM_RUN,STORM_SEED\nSTORM-MONKEY end steps=9 crashes=0\n")
+    assert done.returncode == 0, done.stdout
+    assert "STORM-GATE no crash report" in done.stdout
+
+
+def test_the_gate_fails_a_crash_report_a_skip_or_a_missing_env(tmp_path):
+    ended = "STORM-ENV STORM_RUN,STORM_SEED\nSTORM-MONKEY end steps=9 crashes=0\n"
+    done = gate(tmp_path / "a", ended, reports=1)
+    assert done.returncode == 1 and "left 1 crash report" in done.stdout
+    done = gate(tmp_path / "b", "Test Case '-[X testMonkey]' skipped\n")
+    assert done.returncode == 1 and "did not run to its end" in done.stdout
+    done = gate(tmp_path / "c", "STORM-ENV STORM_RUN\nSTORM-MONKEY end steps=9\n")
+    assert done.returncode == 1
+
+
+FAKE_FOOTPRINT = """#!/usr/bin/env bash
+echo "======================================================================"
+echo "Amika [4242]: 64-bit    Footprint: ${FAKE_MB} MB (16384 bytes per page)"
+echo "======================================================================"
+"""
+
+
+def test_the_footprint_is_read_after_its_label_and_sampled_once_past_each_mark(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "pgrep").write_text("#!/usr/bin/env bash\necho 4242\n")
+    (bin_dir / "footprint").write_text(FAKE_FOOTPRINT)
+    for f in bin_dir.iterdir():
+        f.chmod(0o755)
+    storm = tmp_path / "storm"
+    storm.mkdir()
+    env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", STORM_DIR=str(storm), STORM_FOOTPRINT_POLL="0.1",
+               FAKE_MB="1.2")
+    (storm / "turn").write_text("3")  # turn 1 was too quick to see: sampled at 3
+    proc = subprocess.Popen(["bash", str(ROOT / ".github/scripts/storm_footprint.sh")], env=env, stdout=subprocess.PIPE, text=True)
+    import time
+    for turn in ("3", "57", "57", "130", "200"):
+        (storm / "turn").write_text(turn)
+        time.sleep(0.6)
+    (storm / "stop").write_text("")
+    out = proc.communicate(timeout=30)[0]
+    lines = [line for line in out.splitlines() if line.startswith("STORM-FOOTPRINT")]
+    assert lines == [
+        "STORM-FOOTPRINT turn 1 mb 1.2 (phys_footprint, sampled at turn 3)",
+        "STORM-FOOTPRINT turn 50 mb 1.2 (phys_footprint, sampled at turn 57)",
+        "STORM-FOOTPRINT turn 100 mb 1.2 (phys_footprint, sampled at turn 130)",
+        "STORM-FOOTPRINT turn 200 mb 1.2 (phys_footprint, sampled at turn 200)",
+    ]
+    assert storm_soak.FOOT.findall(out) == [("1", "1.2"), ("50", "1.2"), ("100", "1.2"), ("200", "1.2")]
