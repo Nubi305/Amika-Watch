@@ -201,7 +201,9 @@ Decision: The Debug-only VRoid sample the app uses is `VRM1_Constraint_Twist_Sam
 Why: the untuned sample's long springs passed 0 of 36 MOTION_SPEC turn checks; the tuned copy passes 27 of 36. Its licence allows modification with redistribution (art/MODEL_SOURCES.md).
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-19","evidence":["a9a9b8c5:L2796 agent","a9a9b8c5:L2813 agent","a9a9b8c5:L2822 agent","a9a9b8c5:L2835 agent","a9a9b8c5:L2779 tool"],"by":["claude-code"]} -->
+**Superseded 2026-12-20:** The Debug VRoid sample `VRM1_Constraint_Twist_Sample_tuned` and its tuned copy were removed in review-52 MUST 3; the Deb
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-20","evidence":["a9a9b8c5:L2796 agent","a9a9b8c5:L2813 agent","a9a9b8c5:L2822 agent","a9a9b8c5:L2835 agent","a9a9b8c5:L2779 tool"],"by":["claude-code"]} -->
 
 ## D-3412 Import Her 3D Model: checked, tuned, kept private
 Decision: An imported VRM is read by AmikaCore VRMModelCheck before anything keeps it. It refuses a file that is not a whole VRM 1.0 model inside the caps (60 MB file, images at most 4096 px, 120k triangles). A kept model is tuned on import, stored in Application Support/Her3DModel out of backups with complete file protection, never sent to the Watch or anywhere, and Delete All removes it.
@@ -493,11 +495,11 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6570 agent","a9a9b8c5:L6575 agent","a9a9b8c5:L6580 agent","a9a9b8c5:L6585 tool","a9a9b8c5:L6596 agent"],"by":["claude-code"]} -->
 
 ## D-3436 Live-3d review-52 MUST 3: the pixiv VRoid sample is replaced by a generated test rig
-Decision: `tools/live3d/make_test_humanoid.py` gets a `--rig` mode writing `TestRig.vrm`, to replace the pixiv sample `VRM1_Constraint_Twist_Sample.vrm` in the springcheck tests, the Debug `-AmikaLive3DModel twist` path and ci.yml. `TestHumanoid.vrm` stays byte-identical.
+Decision: `tools/live3d/make_test_humanoid.py --rig` writes `tools/live3d/TestRig.vrm` (108,296 bytes) as the Debug-only and test model, in place of pixiv's sample `VRM1_Constraint_Twist_Sample.vrm`. Its springs are tuned from `tools/live3d/TestRig_tuning.json`. The pixiv sample, its tuning file and the tuned copy are deleted from the repository. `TestHumanoid.vrm` stays byte-identical. The rig is used by the springcheck tests, the Debug `-AmikaLive3DModel rig` path, Delete All and ci.yml.
 Why: the lead's MUST 3: 'The pixiv sample model is still in the springcheck tests and the Debug build ... replace it with a generated test rig, or drop it.'
-Rejected: not stated. Status: in progress, uncommitted.
+Rejected: not stated. Status: done at ad59cad5f (gate exit 0); Compile 50588711173 on 01d334a7d green, Live3DUITests 2/2.
 
-<!-- librarian {"since":"2026-12-20","evidence":["a9a9b8c5:L6615 agent","a9a9b8c5:L6656 agent","a9a9b8c5:L6666 agent","a9a9b8c5:L6621 agent","a9a9b8c5:L6607 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-20","evidence":["a9a9b8c5:L6656 agent","a9a9b8c5:L6666 agent","a9a9b8c5:L6621 agent","a9a9b8c5:L6607 tool","a9a9b8c5:L6707 agent","a9a9b8c5:L6772 agent","a9a9b8c5:L6871 agent","a9a9b8c5:L6922 agent","a9a9b8c5:L7043 agent","a9a9b8c5:L7050 tool"],"by":["claude-code"]} -->
 
 ## F-build-3404 A mutating call inside #expect does not compile in Swift tests
 Tried: #expect(!relay.takeCareHold()) (unverified) on a mutating method of StreamRelay. Error: `cannot use mutating member on immutable value: '$0' is immutable` (macro expansion #expect). Worked: assign the result first (let took = relay.takeCareHold(); #expect(!took) (unverified)).
