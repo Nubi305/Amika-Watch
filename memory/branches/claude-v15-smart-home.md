@@ -137,3 +137,20 @@ App Store Connect dropped TestFlight builds 15-21 because an App Intent descript
 The clause filter (HomeAsk.swift:74 and CLAUSE in home_ask.py) refuses real device names: 'turn off the can lights' returns nil although 'Can Lights' is a device, and "Will's Lamp" would be refused too. A target that exactly matches one of the home's names must pass. Reviewer's SHOULD on 159ef2c; vectors needed in both ports. Not yet fixed.
 
 <!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2415 tool"],"by":["claude-code"]} -->
+
+## D-4210 Smart-home: a target that is exactly one of their home's names passes the clause filter
+Decision: in bridge/home_ask.py (`_home_target`) and AmikaCore HomeAsk.swift (`homeTarget`), a target that exactly equals one of the names the iPhone read from their home passes the clause filter and the owner-word check. Known names are normalised the way their words are (curly apostrophes straightened, lower case), so "Will’s Lamp" matches. A clause after the name still refuses the ask ("turn off the can lights so i can sleep forever" with "can lights" known). Without known names the same lines stay refused.
+Why: the lead's SHOULD. Before the fix, "turn off the can lights" with known name "Can Lights" returned None, and a curly-apostrophe name could never match.
+Rejected: skipping only the clause check and keeping the owner words; the worker extended the exact-name rule to the owner words too, and asked the lead to confirm.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2533 agent","e43d8c98:L2539 agent","e43d8c98:L2540 tool","e43d8c98:L2561 agent","e43d8c98:L2871 agent"],"by":["claude-code"]} -->
+
+## F-ci-4201 HomeSettingsUITests cannot reach 'Her home' after the Moments section grew
+Her home sits in Her Mind's last section, below Moments. After the remind-me merge Moments grew, and Compile 50610850397 (on 0ed14b26b) failed at HomeSettingsUITests.swift:19 with `XCTAssertTrue failed - no Her home row under Her Mind`, after 12 short drags (Reach.element default). Fix that worked: Reach.element(link, in: app, drags: 30, below: { true }) (280ce89); Compile 50614445828 (fba81b3ee) then passed the test in 762 s on iPhone 17 Pro (iOS 26.2 simulator); the failing run took 164 s to fail.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2721 tool","e43d8c98:L2749 agent","e43d8c98:L2792 agent","e43d8c98:L2842 tool","e43d8c98:L2856 tool"],"by":["claude-code"]} -->
+
+## F-ci-4202 screens_from_log.py needs a log file and an output directory
+`python3 .github/scripts/screens_from_log.py` with no arguments fails: `IndexError: list index out of range` at line 7. With <log> <out dir> (unverified) on the apple job's log of Compile 50610850397 it wrote 0 screenshots (the log had one SCREENSHOT-BEGIN line), so the screenshots are not in that log.
+
+<!-- librarian {"since":"2026-12-20","evidence":["e43d8c98:L2751 tool","e43d8c98:L2754 agent","e43d8c98:L2756 tool"],"by":["claude-code"]} -->
