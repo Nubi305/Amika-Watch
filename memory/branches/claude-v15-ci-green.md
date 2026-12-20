@@ -242,3 +242,42 @@ Lead run 50629755956 (7c642c7a3, 4257 tests): the apple (rest) 'AmikaCore swift 
 Compile 50651509568 on ci-green 05a52701c (lead 7c642c7a3 merged): the new Watch probe ran AmikaWatchUITests/StreamingUITests/testAStreamedReplyShowsAsItArrives once, no retry: passed on the Ultra (49.3 s; reply 318 chars, text 184 pt tall in 115.25 pt of room, scrolled) and on the 40 mm (42.1 s). The lead's red (100.5 not greater than 115.25, a 180-char reply) is the D-3501 fixture, missing on the lead. core-mac: AmikaCore build 390 s, 4260 tests 557 s, 947 s in all (15.8 min): why ci.yml's 15-minute step ran out; the step is now 30. The run's only red was its Probe screenshots step: after a Watch-only probe the iPhone simulator's app folder does not exist and find exited 1 under -eo pipefail; fixed with a -d guard.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-3512 AmikaCore swift test step: 30 min, apple job 160; not sharded
+Decision: the 'AmikaCore swift test' step in apple (rest) has timeout-minutes 30 and the apple job 160 (iOS step 115 + 30 + about 15). core-mac runs its measurement with 30 and 35 minutes.
+Why: lead run 50629755956 hit the 15-minute limit while still printing. Measured on macOS in Compile 50651509568: 390 s build + 557 s tests = 947 s. MotionDirectorTests take about 160 s alone on Linux.
+Rejected: sharding AmikaCore into the iPhone shards, since each shard would rebuild the package (estimated 5 to 7 min).
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3555 tool","ffbb743a:L3562 agent","ffbb743a:L3782 agent","ffbb743a:L3852 agent","ffbb743a:L3906 agent","ffbb743a:L3982 tool"],"by":["claude-code"]} -->
+
+## D-3513 Compile probes can name AmikaWatchUITests tests; run once on the Ultra and smallest Watch
+Decision: compile_probe.py accepts AmikaWatchUITests/Class[/testMethod] names. compile.yml runs them after the iPhone probe, on the Ultra and the smallest Watch, once each, with no retry.
+Why: to prove the apple-watch StreamingUITests fix without a deciding run. A probe gates nothing (compile.yml header). Compile 50651509568 passed the test on both Watches.
+Rejected: running the Watch test through a full ci.yml run.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3616 agent","ffbb743a:L3659 agent","ffbb743a:L3670 agent","ffbb743a:L3698 agent","ffbb743a:L3982 tool"],"by":["claude-code"]} -->
+
+## F-ci-3519 Compile screenshot step failed after a Watch-only probe; fixed with a folder guard
+After a Watch-only probe the iPhone simulator is never booted, so its app folder does not exist. The 'Probe screenshots' step then ran find on a missing folder: find exited 1 under -eo pipefail and ended the step (Compile 50651509568, 'Process completed with exit code 1'). Fixed in e9b4fb1e4 by a -d guard on the iPhone clip; tested with a simulated missing folder.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3974 tool","ffbb743a:L3992 agent","ffbb743a:L4007 agent","ffbb743a:L4009 tool"],"by":["claude-code"]} -->
+
+## F-ci-3520 Run-count check read 1 macOS run while two others were in progress
+The loop counting in_progress and queued runs named Compile, TestFlight, CI or Intel Mac printed `macOS active: 1, pushing` at 16:38 and pushed 05a52701c. The next listing showed Compile 50651509568, Compile 50647224961 and Intel Mac 50643009108 all in_progress. The count did not match the run list; check the list directly before the next Compile.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3917 tool","ffbb743a:L3924 agent","ffbb743a:L3949 tool"],"by":["claude-code"]} -->
+
+## F-tests-3501 Ranking slow Swift tests: event-stream output and --skip-build
+swift test --skip-build --experimental-event-stream-output <file> --experimental-event-stream-version 0 (unverified) writes testStarted/testEnded events with instant.absolute; parsing them ranks test durations. Running each suite with --filter in turn also works. On this Linux box the full `swift test --skip-build` took 351 to 361 s for 4257 tests. Parallel runs inflate per-test wall time (MotionSpecTests showed 159 s for every seed), so time suites alone with --filter before blaming one.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3750 agent","ffbb743a:L3782 agent","ffbb743a:L3793 tool","ffbb743a:L3799 agent","ffbb743a:L3800 tool","ffbb743a:L3766 agent"],"by":["claude-code"]} -->
+
+## F-tools-3503 /usr/bin/time is not installed here
+Tried: /usr/bin/time -f "%e s wall" swift test --skip-build ... (unverified) to time the AmikaCore tests. Error: "/bin/bash: line 1: /usr/bin/time: No such file or directory" (exit 127), so the test run never started. Worked instead: the shell's own timer, s=$(date +%s); swift test ...; echo "$(( $(date +%s)-s )) s" (unverified).
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L3731 tool","ffbb743a:L3736 agent","ffbb743a:L3737 tool"],"by":["claude-code"]} -->
+
+## F-tools-3504 send_message from a cloud session to the lead is refused
+Tried: mcp__claude-code-remote__send_message to the lead session. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. The owner has to forward the report from the Claude app on a trusted device. The closing report was returned to the user instead.
+
+<!-- librarian {"since":"2026-12-20","evidence":["ffbb743a:L4093 agent","ffbb743a:L4094 tool","ffbb743a:L4100 agent"],"by":["claude-code"]} -->
