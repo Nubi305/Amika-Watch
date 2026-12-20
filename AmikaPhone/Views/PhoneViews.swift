@@ -85,7 +85,7 @@ struct HomeView: View {
             .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
             .onChange(of: visible, initial: true) { _, height in if !keyboardUp { restHeight = height } }
         }
-        #if DEBUG
+        #if DEBUG || targetEnvironment(simulator)  // the Release probe runs on the simulator; never a device build
         .task { ArtPackSync.shared.installUITestFullBodyPack() }  // -AmikaUITestFullBodyPack only
         #endif
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -202,6 +202,7 @@ struct ChatView: View {
                     }
                     ForEach(lines) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+                            .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
                         if line.fromAmika, line.id == lines.last?.id { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
                         if line.mode.madeOnIPhone && line.fromAmika {
                             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)

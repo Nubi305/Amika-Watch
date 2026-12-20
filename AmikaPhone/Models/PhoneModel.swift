@@ -952,7 +952,7 @@ final class PhoneModel {
             SpeaksFirstPhone.turnRead(.flagged)
         }
         // talk-flow: never paired, never a Mac line, on lines the app made only (a model's words are never swapped)
-        let reply = NoMacText.shown(reply, original: original, paired: macPaired)
+        let reply = NoMacText.shown(reply, original: original, paired: macPaired, why: noAnswerWhy)
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -1930,6 +1930,19 @@ extension PhoneModel {
         await screenEnds(id)
     }
 
+    /// crash-hunt: why nothing on this iPhone answered (a person with no Mac then reads what is missing and what to do,
+    /// not "try again"): her mind off after a crash, not downloaded, downloading, or there but not ready this moment.
+    var noAnswerWhy: NoAnswerWhy {
+        let download = MindDownload.shared
+        #if canImport(MindLlama)
+        let mindOff = PhoneMind.crashGuard.rung == .off
+        #else
+        let mindOff = false
+        #endif
+        return NoAnswerWhy.of(mindReady: download.ready, downloading: download.running, done: download.done,
+                              total: download.total, mindOff: mindOff, lite: lite.availability)
+    }
+
     /// Delete All came after turn `id` began (round 36-1): nothing more of it is shown, booked, spoken, sent or kept.
     /// Checked after every await of a turn (its screen, her hands, her mind, the Mac, Lite) before its next step.
     /// The iPhone's own turns begin in phoneTurn, the Watch's when their message arrives (WatchReplyFence.heard).
@@ -1944,7 +1957,7 @@ extension PhoneModel {
         PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
-        if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+        if ReleaseProbe.seededTurn() {  // the Release probe (simulator only) takes the real path below
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
                                                                  fullScreen: fullScreen(id), screened: await turnVerdict(id, text), turnId: id) {
@@ -2020,7 +2033,7 @@ extension PhoneModel {
         if CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: true)?.showsCard == true {
             SpeaksFirstPhone.turnRead(.flagged)
         }
-        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
+        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired, why: noAnswerWhy), at: Date(), care: care, turnId: turnId)
     }
 
     /// -AmikaUITest: a seeded stream (no Bridge), slow enough for a UI test to see the status bar and the cursor.
@@ -2087,7 +2100,7 @@ extension PhoneModel {
 
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
                                     fromWatch: Bool) async -> Bool {
-        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
+        guard !ReleaseProbe.seededTurn() else { return false }
         let brain = PhoneBrain.shared
         let herMind = PhoneHerMind.shared
         await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)

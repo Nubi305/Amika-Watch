@@ -67,6 +67,7 @@ struct SettingsGroupScreen: View {
                 AppearanceSettingsSection()
             case .about:
                 AboutSettingsSection()
+                CrashReportsSettingsSection()  // crash-hunt: their crash and hang reports, in every build
                 DebugSettingsSection(model: model)
             }
         }
@@ -359,6 +360,39 @@ struct LicensesScreen: View {
         .amikaScreenBackground()
         .navigationTitle(LicensesText.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// crash-hunt (docs/briefs/crash-hunt.md): the crash and hang reports MetricKit kept on this iPhone, one tap from
+/// Settings > About in every build (TestFlight's too), not only under Debug Info. Nothing is sent: Share hands them to
+/// the share sheet only when they tap it (D-188).
+struct CrashReportsSettingsSection: View {
+    var body: some View {
+        Section {
+            NavigationLink(DiagnosticsText.section) { CrashReportsScreen() }
+                .accessibilityIdentifier("crashReportsLink")
+        } footer: {
+            Text(DiagnosticsText.note).foregroundStyle(.amikaText)
+        }
+    }
+}
+
+/// The crash and hang reports on a screen of their own (DiagnosticsSection, as Debug Info shows it).
+struct CrashReportsScreen: View {
+    var body: some View {
+        Form {
+            #if canImport(MindLlama)
+            if let note = PhoneMind.crashGuard.note {  // her mind stepped down after a crash on this build
+                Section { Text(note).foregroundStyle(.amikaText).accessibilityIdentifier("mindCrashNote") }
+            }
+            #endif
+            DiagnosticsSection(diagnostics: DeviceDiagnostics.shared)
+        }
+        .scrollEdgeEffectHidden(true, for: .bottom)
+        .amikaScreenBackground()
+        .navigationTitle(DiagnosticsText.section)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 

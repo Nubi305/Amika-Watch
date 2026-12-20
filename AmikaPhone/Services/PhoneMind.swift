@@ -54,6 +54,7 @@ enum PhoneMindFiles {
 import AmikaCore
 import MindLlama
 import UIKit
+import os
 
 final class PhoneMind: @unchecked Sendable {
     /// Where her GGUF is and what it must hash to (phone-ship's download manager provides both).
@@ -71,9 +72,21 @@ final class PhoneMind: @unchecked Sendable {
         #if targetEnvironment(simulator)
         false
         #else
-        true
+        crashGuard.rung == .gpu  // crash-hunt: after a crash inside her GPU work on this build, the CPU
         #endif
     }
+
+    /// crash-hunt (AmikaCore MindCrashGuard): the app died inside her mind's work on this build: a rung down each
+    /// time (GPU, CPU, off). Read once per launch, at the first use; its files hold a rung, a build and counts.
+    static let crashGuard: MindCrashGuard = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+        let made = MindCrashGuard(folder: base.appendingPathComponent("MindGuard", isDirectory: true), build: build)
+        if let crashed = made.crashedIn {
+            AmikaLog.app.error("her mind: the last run ended inside \(crashed.rawValue, privacy: .public) work; now \(made.rung.rawValue, privacy: .public)")
+        }
+        return made
+    }()
 
     @MainActor
     init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable)) {
@@ -88,7 +101,7 @@ final class PhoneMind: @unchecked Sendable {
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
         }
-        governor = MindGovernor(engine: engine, policy: policy,
+        governor = MindGovernor(engine: GuardedMindEngine(engine, crashGuard: Self.crashGuard), policy: policy,
                                 appActive: UIApplication.shared.applicationState == .active)
         PhoneMindFiles.register { [weak governor] in
             governor.map { g in { g.forget(files: PhoneMindFiles.removeFolder) } }

@@ -159,3 +159,6 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-20 live-3d review-52: care clears every expression source (tone cue, tagged face, state's own, reaction) within 0.12 s, no tone starts in care; gate exit 0 probe: AmikaPhoneUITests/Live3DUITests
 - smart-home review-54 re-check + lead merge 55521d888 (claude/v15-smart-home f2b4515): a name of theirs passes the clause filter; PhoneHands keeps the lead's onFlagged block with PhoneHome.forgetPending after it; Delete All wipes both probe: AmikaPhoneUITests/HomeSettingsUITests
 - smart-home Compile fix (claude/v15-smart-home 280ce89): HomeSettingsUITests reaches Her home below the grown Moments section (50610850397 found no row in 12 drags) probe: AmikaPhoneUITests/HomeSettingsUITests
+- 2026-12-20 crash-hunt (claude/v15-crash-hunt): Release build with the real voice, crisis screen and a real small GGUF; ReleaseProbeUITests types through the real text path and checks the app is alive after each message
+- 2026-12-20 crash-hunt 45e1e4b6b: mind crash guard, the no-answer line, Crashes and Hangs in Settings > About; gate exit 0
+release-probe
