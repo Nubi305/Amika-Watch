@@ -987,7 +987,6 @@ final class PhoneModel {
         if !heardNothing {
             chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
         }
-        PhoneHerNotes.herReply(reply.text, turnId: id, care: reply.care != nil)  // round 3: "I'll ask you tomorrow how it went"
         if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }  // speaks-first: the Bridge's flag or one made here
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
@@ -1629,7 +1628,6 @@ extension PhoneModel {
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id))
-            PhoneHerNotes.herReply(line.text, turnId: relay.id, care: line.care != nil)  // round 3: her own note, if she named a time
         }
         // speaks-first: a turn the Bridge's screen (or the phrase backstop on their words) flagged holds her first words
         // too, whatever the card switch says; a Bridge "clear" lifts nothing.
@@ -2337,8 +2335,6 @@ extension PhoneModel {
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))
-            // round 3: her own note, if she named a time; never from a turn the screen flagged, late or not
-            PhoneHerNotes.herReply(line.text, turnId: id, care: line.care != nil || lastVerdict?.showsCard == true)
             var finished = false
             if case .finished(let done) = relay.outcome { finished = !done.fallback }
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))

@@ -116,7 +116,10 @@ struct MomentsSettingsSection: View {
         .onChange(of: [eveningRecap, weeklyRecap, recapCalendar, recapReminders, recapHealth, recapWeather]) {
             Task { await PhoneRecap.plan(settings: model.settings) }  // research idea #7: booked or taken back now
         }
-        .onChange(of: remindDates) { Task { await PhoneBirthdays.pass() } }  // round 3: booked or taken back now
+        .onChange(of: remindDates) { _, on in
+            if !on { datesFromContacts = false }  // review-53: the contacts switch goes off with it
+            Task { await PhoneBirthdays.pass() }  // round 3: booked or taken back now
+        }
         .onChange(of: datesFromContacts) { _, on in Task { await PhoneBirthdays.contactsSwitched(on) } }  // iOS asks here
         .onChange(of: asksHowItWent) { _, on in
             guard !on else { return }

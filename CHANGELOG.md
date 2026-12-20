@@ -8,13 +8,17 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ### Her own notes (docs/research/REPO_SWEEP_2026-12.md, idea #8, the notes part)
 - She keeps notes to raise something later, apart from their reminders: when they ask ("ask me tomorrow how the
-  interview went", "can you check in with me about the move tonight?"; "remind me" stays a reminder of theirs), and
-  when her own reply names a time ("I'll ask you tomorrow how it went"). Her answer to an ask is fixed words.
-- She raises each once at its time with fixed words ("You asked me to bring this up: ...") through the one proactive
-  gate: counted in the day's 2 unprompted lines, held in quiet hours, a care episode and the check-in window after a
-  flagged turn. Nothing is taken from a flagged turn or her reply in care; a later flag on the turn drops its note.
-- The memory screen lists them ("She'll bring up") with Forget. At most 20; a note goes 14 days after its time.
-  Delete All removes them. Not measured on a device.
+  interview went", "can you check in with me about the move tonight?"; "remind me" stays a reminder of theirs). Her
+  answer is fixed words.
+- What she said she would do in her reply ("I'll ask you tomorrow how it went") is memory-time's promise list, the one
+  source and the one list on the memory screen ("What she said she'd do"). Her notes book each open promise at the time
+  it names (never sooner than half a day after) and mark it raised there once it rang (review-53).
+- She raises each once at its time with fixed words ("You asked me to bring this up: ...", "Coming back to what I
+  said: ...") through the one proactive gate: counted in the day's 2 unprompted lines, held in quiet hours, a care
+  episode and the check-in window after a flagged turn. Nothing is taken from a flagged turn; a later flag on the turn
+  drops its note, and no promise is raised after words of crisis.
+- The memory screen lists what they asked for ("She'll bring up") with Forget. At most 20; a note goes 14 days after
+  its time. Delete All removes them. Not measured on a device.
 
 ### Habits (docs/research/REPO_SWEEP_2026-12.md, idea #8, the habits part)
 - They name a habit in Chat ("new habit: drink water at 9am", "help me make a habit of walking 20 minutes at 7pm");
@@ -31,8 +35,12 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   against the real time of the message it came from, and keeps the first day they talked as our day. Their contacts'
   birthdays too, only with "Birthdays from your contacts" on (off by default; iOS asks there).
 - Each is marked once a year in fixed words: someone else's the day before ("Tomorrow is Sam's birthday."), theirs and
-  ours on the day, through the one proactive gate (counted in the day's 2 unprompted lines). Nothing in a care episode
-  or the check-in window; a flagged turn tells nothing and drops what it told.
+  ours on the day, through the one proactive gate (counted in the day's 2 unprompted lines). A day-before line the gate
+  holds waits no later than the start of the day itself; then the day's own line ("Today is Sam's birthday.") takes its
+  place under the same id (review-53). Nothing in a care episode or the check-in window; a flagged turn tells nothing
+  and drops what it told.
+- Forget leaves no name behind: what rang, what they forgot and the gate's record keep only a hash of the date's key
+  (review-53). With "Birthdays and our dates" off, the contacts switch goes off too and nothing is read from Contacts.
 - The list is on the memory screen ("Dates she remembers") with Forget; Delete All removes it. Settings > Moments has
   the switch. Not measured on a device.
 

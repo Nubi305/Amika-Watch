@@ -43,13 +43,22 @@ public struct DateToRemember: Sendable, Equatable, Codable, Identifiable {
 }
 
 public struct BirthdayNudge: Sendable, Equatable {
-    /// One per date per year: "amika-date-<key>-<year>".
+    /// One per date per year: "amika-date-h<hash of the key>-<year>" (review-53: no name in what outlives a Forget).
     public var identifier: String
     public var fireAt: Date
     public var text: String
     public var date: DateToRemember
     /// The occasion's day (the nudge rings on it or the day before).
     public var on: Date
+    /// "Tomorrow is ...": it rings the day before.
+    public var dayBefore: Bool = false
+
+    /// The gate holds it no later than this (review-53): a day-before line never rings on the day itself ("Tomorrow is
+    /// Pell's birthday" on the birthday); the day's own line not after its day.
+    public func latest(calendar cal: Calendar) -> Date {
+        let day = cal.startOfDay(for: on)
+        return dayBefore ? day : (cal.date(byAdding: .day, value: 1, to: day) ?? day)
+    }
 }
 
 public enum Birthdays {
@@ -186,16 +195,25 @@ public enum Birthdays {
         var out: [BirthdayNudge] = []
         let rank: (DateToRemember) -> Int = { $0.source == .contacts ? 1 : 0 }
         for date in dates.sorted(by: { rank($0) < rank($1) }) {
-            guard let on = next(date, from: now, calendar: cal),
-                  let day = cal.date(byAdding: .day, value: ringsDayBefore(date) ? -1 : 0, to: on),
-                  let ring = cal.date(bySettingHour: hour, minute: 0, second: 0, of: day),
-                  ring > now, ring.timeIntervalSince(now) <= Double(lookAhead) * 86400 else { continue }
+            guard let on = next(date, from: now, calendar: cal) else { continue }
+            // someone else's day: the day before; when that time has passed unrung (the day's 2 were spent, the app
+            // was closed), the day's own line instead ("Today is ..."), under the same id, so never both
+            var dayBefore = ringsDayBefore(date)
+            var ringAt: Date? = nil
+            if dayBefore, let day = cal.date(byAdding: .day, value: -1, to: on),
+               let r = cal.date(bySettingHour: hour, minute: 0, second: 0, of: day), r > now {
+                ringAt = r
+            } else {
+                dayBefore = false
+                ringAt = cal.date(bySettingHour: hour, minute: 0, second: 0, of: on)
+            }
+            guard let ring = ringAt, ring > now, ring.timeIntervalSince(now) <= Double(lookAhead) * 86400 else { continue }
             let year = cal.component(.year, from: on)
-            guard let text = line(date, year: year) else { continue }
+            guard let text = dayBefore ? line(date, year: year) : todayLine(date, year: year) else { continue }
             let same = "\(date.kind.rawValue)|\(date.who.lowercased())|\(date.month)-\(date.day)"
             guard seen.insert(same).inserted else { continue }
-            out.append(BirthdayNudge(identifier: "\(prefix)\(safe(date.key))-\(year)", fireAt: ring, text: text,
-                                     date: date, on: on))
+            out.append(BirthdayNudge(identifier: identifier(date.key, year: year), fireAt: ring, text: text,
+                                     date: date, on: on, dayBefore: dayBefore))
         }
         return Array(out.sorted { $0.fireAt < $1.fireAt }.prefix(maxBooked))
     }
@@ -216,6 +234,24 @@ public enum Birthdays {
         }
     }
 
+    /// On the day itself: someone else's day ("Today is Sam's birthday."), or theirs and ours as `line` gives them.
+    public static func todayLine(_ date: DateToRemember, year: Int) -> String? {
+        let who = date.who.trimmingCharacters(in: .whitespaces)
+        guard ringsDayBefore(date), !who.isEmpty else { return line(date, year: year) }
+        return date.kind == .birthday ? "Today is \(who)'s birthday." : "Today is \(who)'s anniversary."
+    }
+
+    /// A date's key as it is kept where it outlives a Forget (what rang, the gate's record, what they forgot): a hash,
+    /// never the name (review-53). FNV-1a 64, stable across launches.
+    public static func hashed(_ key: String) -> String {
+        var h: UInt64 = 14_695_981_039_346_656_037
+        for b in key.utf8 { h = (h ^ UInt64(b)) &* 1_099_511_628_211 }
+        return "h" + String(h, radix: 16)
+    }
+
+    /// Its notification and gate id for a year: "amika-date-h<hash>-<year>".
+    public static func identifier(_ key: String, year: Int) -> String { "\(prefix)\(hashed(key))-\(year)" }
+
     static func safe(_ key: String) -> String {
         String(key.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) ? Character($0) : "-" }.prefix(48))
     }
@@ -233,7 +269,8 @@ public struct DatesBook: Sendable, Equatable, Codable {
     }
 
     public private(set) var dates: [DateToRemember] = []
-    /// Keys they forgot that a source would bring back (a contact's birthday, our first day).
+    /// Keys they forgot that a source would bring back (a contact's birthday, our first day), hashed (`Birthdays.hashed`):
+    /// no name stays after a Forget.
     public private(set) var forgotten: [String] = []
     public private(set) var booked: [Booked] = []
     /// Ids that rang: marked once a year, never booked again.
@@ -247,10 +284,11 @@ public struct DatesBook: Sendable, Equatable, Codable {
     public mutating func told(_ new: [DateToRemember]) -> Bool {
         var changed = false
         for date in new {
-            if date.key == Birthdays.firstTalkKey && (forgotten.contains(date.key) || dates.contains { $0.key == date.key }) {
+            let h = Birthdays.hashed(date.key)
+            if date.key == Birthdays.firstTalkKey && (forgotten.contains(h) || dates.contains { $0.key == date.key }) {
                 continue  // our first day is set once
             }
-            forgotten.removeAll { $0 == date.key }
+            forgotten.removeAll { $0 == h }
             if let i = dates.firstIndex(where: { $0.key == date.key }) {
                 if dates[i] != date { dates[i] = date; changed = true }
             } else {
@@ -268,14 +306,15 @@ public struct DatesBook: Sendable, Equatable, Codable {
     }
 
     func live(contacts: [DateToRemember]) -> [DateToRemember] {
-        dates + contacts.filter { c in !forgotten.contains(c.key) && !dates.contains { $0.key == c.key } }
+        dates + contacts.filter { c in !forgotten.contains(Birthdays.hashed(c.key)) && !dates.contains { $0.key == c.key } }
     }
 
     /// Forget: the date goes (a contact's birthday or our first day stays gone); returns the booked ids to withdraw.
     public mutating func forget(_ key: String) -> [String] {
         let source = dates.first { $0.key == key }?.source
         dates.removeAll { $0.key == key }
-        if source != .told, !forgotten.contains(key) { forgotten.append(key) }
+        let h = Birthdays.hashed(key)
+        if source != .told, !forgotten.contains(h) { forgotten.append(h) }
         return unbook { $0.key == key }
     }
 
@@ -329,7 +368,7 @@ public struct DatesBook: Sendable, Equatable, Codable {
 extension ProactiveItem {
     /// A date's line for the gate: one-shot (in the quiet window it waits for its end), counted in the day's 2.
     public static func birthday(_ nudge: BirthdayNudge) -> ProactiveItem {
-        ProactiveItem(id: nudge.identifier, kind: .birthday, topic: "date-" + nudge.date.key, text: nudge.text,
+        ProactiveItem(id: nudge.identifier, kind: .birthday, topic: "date-" + Birthdays.hashed(nudge.date.key), text: nudge.text,
                       at: nudge.fireAt, need: .normal)
     }
 }

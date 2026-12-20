@@ -1469,6 +1469,16 @@ public final class MemoryStore: @unchecked Sendable {
         return first
     }
 
+    /// Every open promise to book ahead (remind-me's her notes, review-53: one list, this store the one source of
+    /// truth): none after words of crisis, as `duePromise`. When each may be raised is the booking's (no sooner than
+    /// `promiseAfter` after she made it).
+    public func openPromises(at: Double? = nil) throws -> [MemoryPromise] {
+        lock.lock(); defer { lock.unlock() }
+        let now = at ?? clockFunction()
+        guard !(try lowLately(now)) else { return [] }
+        return try promises(at: now).filter { $0.state == "open" }
+    }
+
     /// raised (she brought it up) or done; false for another state.
     @discardableResult
     public func markPromise(turnId: String, n: Int, state: String, at: Double? = nil) throws -> Bool {

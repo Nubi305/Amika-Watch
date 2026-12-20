@@ -59,7 +59,7 @@ struct BirthdaysTests {
         let now = at(2027, 4, 5, 22)
         let sam = try #require(Birthdays.plan([contact("Sam", 4, 9)], now: now, calendar: cal).first)
         #expect(sam.fireAt == at(2027, 4, 8, 10) && sam.text == "Tomorrow is Sam's birthday.")
-        #expect(sam.identifier == "amika-date-contact-Sam-2027")
+        #expect(sam.identifier == Birthdays.identifier("contact-Sam", year: 2027))
         let mine = DateToRemember(key: "told-birthday-you", who: "", kind: .birthday, month: 4, day: 9, source: .told)
         let own = try #require(Birthdays.plan([mine], now: now, calendar: cal).first)
         #expect(own.fireAt == at(2027, 4, 9, 10) && own.text == "Happy birthday!")
@@ -84,7 +84,7 @@ struct BirthdaysTests {
     @Test func whatTheySaidWinsOverTheirContactsForTheSamePerson() {
         let told = DateToRemember(key: "told-birthday-sam", who: "Sam", kind: .birthday, month: 4, day: 9, source: .told)
         let nudges = Birthdays.plan([contact("Sam", 4, 9), told], now: at(2027, 4, 5), calendar: cal)
-        #expect(nudges.map(\.identifier) == ["amika-date-told-birthday-sam-2027"])
+        #expect(nudges.map(\.identifier) == [Birthdays.identifier("told-birthday-sam", year: 2027)])
     }
 
     @Test func eachDateIsMarkedOnceAYear() {
@@ -96,7 +96,7 @@ struct BirthdaysTests {
         pass = book.plan(contacts: [sam], now: at(2027, 4, 6), calendar: cal)
         #expect(pass.book.isEmpty)  // already booked
         pass = book.plan(contacts: [sam], now: at(2027, 4, 8, 11), calendar: cal)
-        #expect(pass.book.isEmpty && book.marked == ["amika-date-contact-Sam-2027"] && book.booked.isEmpty)
+        #expect(pass.book.isEmpty && book.marked == [Birthdays.identifier("contact-Sam", year: 2027)] && book.booked.isEmpty)
         // next year it comes round again
         let nextYear = book.plan(contacts: [sam], now: at(2028, 4, 3), calendar: cal)
         #expect(nextYear.book.count == 1)
@@ -120,7 +120,7 @@ struct BirthdaysTests {
         #expect(book.dates.count == 1 && book.dates[0].day == 10 && book.dates[0].turnId == "t2")
         let again = book.plan(contacts: [], now: at(2027, 4, 4, 10), calendar: cal)
         // same key and year, so the same id: the old line is withdrawn and booked again at the new day's time
-        #expect(again.withdraw == ["amika-date-told-birthday-mom-2027"])
+        #expect(again.withdraw == [Birthdays.identifier("told-birthday-mom", year: 2027)])
         #expect(again.book.map(\.fireAt) == [at(2027, 4, 9, 10)])
     }
 
@@ -132,13 +132,13 @@ struct BirthdaysTests {
         for n in pass.book { book.booked(n, at: n.fireAt) }
         #expect(book.shown(contacts: [sam], now: at(2027, 4, 4), calendar: cal).count == 2)
         let goneSam = book.forget("contact-Sam")
-        #expect(goneSam == ["amika-date-contact-Sam-2027"])
+        #expect(goneSam == [Birthdays.identifier("contact-Sam", year: 2027)])
         #expect(book.shown(contacts: [sam], now: at(2027, 4, 4), calendar: cal).map(\.who) == ["Mom"])
         let later = book.plan(contacts: [sam], now: at(2027, 4, 5), calendar: cal)
         #expect(later.book.isEmpty)
         let goneMom = book.forget("told-birthday-mom")
-        #expect(goneMom == ["amika-date-told-birthday-mom-2027"])
-        #expect(book.forgotten == ["contact-Sam"])  // a told date is simply gone; telling it again brings it back
+        #expect(goneMom == [Birthdays.identifier("told-birthday-mom", year: 2027)])
+        #expect(book.forgotten == [Birthdays.hashed("contact-Sam")])  // a told date is simply gone; telling it again brings it back
     }
 
     @Test func ourFirstDayIsSetOnceAndStaysForgotten() {
@@ -160,7 +160,7 @@ struct BirthdaysTests {
         let pass = book.plan(contacts: [], now: at(2027, 4, 4), calendar: cal)
         for n in pass.book { book.booked(n, at: n.fireAt) }
         let dropped = book.dropTurn("flagged")
-        #expect(dropped == ["amika-date-told-birthday-mom-2027"])
+        #expect(dropped == [Birthdays.identifier("told-birthday-mom", year: 2027)])
         #expect(book.dates.map(\.who) == ["Dad"])
         let none = book.dropTurn("nothing")
         #expect(none.isEmpty)
@@ -172,9 +172,61 @@ struct BirthdaysTests {
         let pass = book.plan(contacts: [sam], now: at(2027, 4, 4), calendar: cal)
         book.booked(pass.book[0], at: pass.book[0].fireAt)
         let held = book.inCare(now: at(2027, 4, 5))
-        #expect(held == ["amika-date-contact-Sam-2027"])
+        #expect(held == [Birthdays.identifier("contact-Sam", year: 2027)])
         let after = book.plan(contacts: [sam], now: at(2027, 4, 6), calendar: cal)
         #expect(after.book.count == 1)
+    }
+
+    // review-53 MUST 2: "Tomorrow is Pell's birthday." never rings on the birthday itself
+    @Test func aDayBeforeLineIsHeldNoLaterThanTheDayItself() throws {
+        let pell = try #require(Birthdays.plan([contact("Pell", 4, 9)], now: at(2027, 4, 5), calendar: cal).first)
+        #expect(pell.dayBefore && pell.latest(calendar: cal) == at(2027, 4, 9))
+        let mine = DateToRemember(key: "told-birthday-you", who: "", kind: .birthday, month: 4, day: 9, source: .told)
+        let own = try #require(Birthdays.plan([mine], now: at(2027, 4, 5), calendar: cal).first)
+        #expect(!own.dayBefore && own.latest(calendar: cal) == at(2027, 4, 10))
+    }
+
+    @Test func aDayBeforeLineThatNeverRangBecomesTheDaysOwnLine() throws {
+        var book = DatesBook()
+        let pell = contact("Pell", 4, 9)
+        let first = book.plan(contacts: [pell], now: at(2027, 4, 5), calendar: cal)
+        #expect(first.book.count == 1)  // the gate held it (the day's 2 spent): not booked
+        let onTheDay = book.plan(contacts: [pell], now: at(2027, 4, 8, 11), calendar: cal)
+        let today = try #require(onTheDay.book.first)
+        #expect(today.text == "Today is Pell's birthday." && today.fireAt == at(2027, 4, 9, 10) && !today.dayBefore)
+        #expect(today.identifier == first.book[0].identifier)  // the same id: never both
+        // a day-before line the gate skipped is dropped for the year
+        var skipped = DatesBook()
+        let s1 = skipped.plan(contacts: [pell], now: at(2027, 4, 5), calendar: cal)
+        skipped.skipped(s1.book[0])
+        let s2 = skipped.plan(contacts: [pell], now: at(2027, 4, 8, 11), calendar: cal)
+        #expect(s2.book.isEmpty)
+        // after the day's 10 o'clock, nothing more this year
+        var late = DatesBook()
+        let afterTen = late.plan(contacts: [pell], now: at(2027, 4, 9, 11), calendar: cal)
+        #expect(afterTen.book.isEmpty)
+    }
+
+    // review-53 MUST 3: Forget leaves no name on the phone (what rang, the gate's record, what they forgot)
+    @Test func forgetLeavesNoNameBehind() throws {
+        var book = DatesBook()
+        book.told(heard("Pell's birthday is April 9", at(2027, 1, 2)))
+        let pell = contact("Pell", 6, 1)
+        let pass = book.plan(contacts: [pell], now: at(2027, 4, 4), calendar: cal)
+        let nudge = try #require(pass.book.first)
+        let item = ProactiveItem.birthday(nudge)
+        #expect(!item.id.lowercased().contains("pell") && !item.topic.lowercased().contains("pell"))
+        var ledger = ProactiveLedger()
+        ledger.record(item, now: at(2027, 4, 4))
+        book.booked(nudge, at: nudge.fireAt)
+        _ = book.plan(contacts: [pell], now: at(2027, 4, 8, 11), calendar: cal)  // it rang: marked
+        #expect(book.marked.count == 1)
+        _ = book.forget("told-birthday-pell")
+        _ = book.forget("contact-Pell")
+        let kept = String(decoding: try JSONEncoder().encode(book), as: UTF8.self).lowercased()
+        let gate = String(decoding: try JSONEncoder().encode(ledger), as: UTF8.self).lowercased()
+        #expect(!kept.contains("pell") && !gate.contains("pell"))
+        #expect(book.shown(contacts: [pell], now: at(2027, 4, 8), calendar: cal).isEmpty)  // still forgotten
     }
 
     @Test func aDateIsCountedInTheDaysTwo() {

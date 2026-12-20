@@ -41,7 +41,7 @@ enum PhoneBirthdays {
         cal.timeZone = .current
         var found = Birthdays.heard(words, turnId: turnId, at: at, calendar: cal)
         var b = book
-        if !b.dates.contains(where: { $0.key == Birthdays.firstTalkKey }) && !b.forgotten.contains(Birthdays.firstTalkKey) {
+        if !b.dates.contains(where: { $0.key == Birthdays.firstTalkKey }) && !b.forgotten.contains(Birthdays.hashed(Birthdays.firstTalkKey)) {
             found.append(Birthdays.firstTalk(at: at, calendar: cal))
         }
         guard b.told(found) else { return }
@@ -106,8 +106,10 @@ enum PhoneBirthdays {
         let keepOff = UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey)
         for nudge in plan.book {
             guard !PhoneIntentDoor.deleting else { return }
-            // the gate: quiet hours wait (never past the occasion's day), repeats, care; counted in the day's 2
-            let latest = cal.date(byAdding: .day, value: 1, to: nudge.on) ?? nudge.on
+            // the gate: quiet hours wait, repeats, care; counted in the day's 2. A day-before line waits no later than
+            // the start of the day itself (review-53: never "Tomorrow is ..." on the day); the next pass then offers
+            // the day's own line under the same id, unless the gate skipped it (then it is dropped for the year)
+            let latest = nudge.latest(calendar: cal)
             let verdict = PhoneProactive.admit(.birthday(nudge), settings: settings, careEpisode: care, latest: latest, now: now)
             guard case .pass(let at, let level, _) = verdict.decision else {
                 if case .skip = verdict.decision { var s = book; s.skipped(nudge); book = s }
@@ -151,7 +153,9 @@ enum PhoneBirthdays {
 
     /// Their contacts' birthdays: only with the switch on and iOS allowing Contacts. Read each time, never kept.
     static func contacts() -> [DateToRemember] {
-        guard UserDefaults.standard.bool(forKey: contactsKey) else { return [] }
+        // review-53: only with both switches on; with "Birthdays and our dates" off nothing is read from Contacts, for
+        // the bookings or the memory screen
+        guard on, UserDefaults.standard.bool(forKey: contactsKey) else { return [] }
         switch CNContactStore.authorizationStatus(for: .contacts) {
         case .authorized, .limited: break
         default: return []

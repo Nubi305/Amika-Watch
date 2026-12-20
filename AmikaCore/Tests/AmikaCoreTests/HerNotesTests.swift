@@ -31,13 +31,52 @@ struct HerNotesTests {
         #expect(HerNotes.asked("check in with me tonight", at: at(2027, 3, 3, 21), calendar: cal) == nil)  // past 19:00 and nothing named
     }
 
-    @Test func sheSaidSheWouldInHerReply() {
-        let found = HerNotes.promised("That sounds hard. I'll ask you tomorrow how the talk with Kesh went. Rest now.", at: wed, calendar: cal)
-        #expect(found.count == 1 && found[0].about == "how the talk with Kesh went" && found[0].at == at(2027, 3, 4, 10))
-        let later = HerNotes.promised("Let's come back to the trip plan later.", at: wed, calendar: cal)
-        #expect(later.first?.about == "the trip plan" && later.first?.at == at(2027, 3, 3, 23))
-        #expect(HerNotes.promised("I'll ask you about it.", at: wed, calendar: cal).isEmpty)  // no time named
-        #expect(HerNotes.promised("Sure, here's a recipe.", at: wed, calendar: cal).isEmpty)
+    // review-53: her promises are memory-time's (one list, one source of truth); her notes only book them
+    @Test func herPromiseIsRaisedAtTheTimeItNamesNeverSoonerThanHalfADay() {
+        let p = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll ask you tomorrow evening how the talk with Kesh went.",
+                                     saidAt: wed, calendar: cal)
+        #expect(p.source == .promised && p.turnId == "t9" && p.promiseN == 0 && p.raiseAt == at(2027, 3, 4, 19))
+        let soon = HerNotes.fromPromise(turnId: "t9", n: 1, text: "I'll check in later.", saidAt: wed, calendar: cal)
+        #expect(soon.raiseAt == wed.addingTimeInterval(MemoryRules.promiseAfter))  // "later" is 3 h: half a day first
+        let none = HerNotes.fromPromise(turnId: "t9", n: 2, text: "Let me find out.", saidAt: wed, calendar: cal)
+        #expect(none.raiseAt == wed.addingTimeInterval(MemoryRules.promiseAfter) && none.id != soon.id)
+        #expect(HerNotes.line(p) == "Coming back to what I said: I'll ask you tomorrow evening how the talk with Kesh went.")
+    }
+
+    @Test func promisesFollowTheStoreAndAreNotListedAsHerNotes() {
+        var book = NotesBook()
+        _ = book.add(note("a", at(2027, 3, 4, 10)))
+        let p = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll ask you tomorrow how it went.", saidAt: wed, calendar: cal)
+        #expect(book.syncPromises([p]).isEmpty)
+        #expect(book.asked.map(\.id) == ["a"] && book.notes.count == 2)  // the memory screen lists only "a" here
+        for n in book.plan(now: at(2027, 3, 4, 8)).book { book.booked(n, at: n.raiseAt) }
+        #expect(book.booked.count == 2)
+        // a promise that left the store (Forget, a flag, words of crisis) is withdrawn
+        let gone = book.syncPromises([])
+        #expect(gone == [NotesBook.identifier(p)] && book.notes.map(\.id) == ["a"])
+        // one that rang comes back in `rang` (the phone marks it raised in the store)
+        _ = book.syncPromises([p])
+        for n in book.plan(now: at(2027, 3, 4, 9)).book { book.booked(n, at: n.raiseAt) }
+        let after = book.plan(now: at(2027, 3, 5, 9))
+        #expect(after.rang.map(\.note.id).sorted() == ["a", p.id].sorted())
+        #expect(after.rang.first { $0.note.id == p.id }?.at == p.raiseAt)
+    }
+
+    @Test func theStoreGivesEveryOpenPromiseToBookAndNoneAfterWordsOfCrisis() throws {
+        let noon = MemoryStoreForgetTests.noon
+        let clock = MemoryStoreForgetTests.Clock(noon)
+        let store = try MemoryStoreForgetTests.store(clock)
+        try store.addTurn(turnId: "t1", userText: "Big shift tomorrow.", replyText: "I'll check in after your shift.",
+                          replyRaw: "I'll check in after your shift.", at: noon)
+        try store.addTurn(turnId: "t2", userText: "Exam on Friday.", replyText: "I'll ask you how the exam went.",
+                          replyRaw: "I'll ask you how the exam went.", at: noon + 60)
+        #expect(try store.openPromises().map(\.turnId) == ["t1", "t2"])  // booked ahead, before half a day is up
+        try store.markPromise(turnId: "t1", n: 0, state: "raised")
+        #expect(try store.openPromises().map(\.turnId) == ["t2"])
+        try store.markFlagged(turnId: "t3")
+        try store.addTurn(turnId: "t3", userText: "I can't do this anymore.", replyText: "I'm here.", replyRaw: "I'm here.",
+                          at: noon + 120)
+        #expect(try store.openPromises().isEmpty)
     }
 
     @Test func timesAreReadAgainstTheMessagesOwnTime() {
@@ -54,7 +93,7 @@ struct HerNotesTests {
         #expect(HerNotes.askedLine(asked, calendar: cal, now: wed) == "Okay. I'll bring it up tomorrow at 10:00 AM: the move.")
         var promised = asked
         promised.source = .promised
-        #expect(HerNotes.line(promised) == "I said I'd come back to this: the move.")
+        #expect(HerNotes.line(promised) == "Coming back to what I said: the move")
         promised.raiseAt = at(2027, 3, 5, 10)
         #expect(HerNotes.askedLine(promised, calendar: cal, now: wed).contains("on Friday at 10:00 AM"))
     }

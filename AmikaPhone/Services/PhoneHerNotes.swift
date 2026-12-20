@@ -2,7 +2,9 @@
 //
 // Round 3, her own notes (research idea #8; AmikaCore HerNotes and NotesBook, tested there): something she raises
 // later, apart from their reminders. They ask her ("ask me tomorrow how the interview went": PhoneHands reads it, her
-// line is fixed), or she said she would in her reply ("I'll ask you tomorrow how it went"). Raised once at its time in
+// line is fixed), or she said she would in her reply ("I'll ask you tomorrow how it went"): those are memory-time's
+// promises (MemoryStore.openPromises, the one source of truth and the one list on the memory screen, review-53); this
+// pass only books them and marks one raised once its line rang. Raised once at its time in
 // fixed words, through the one proactive gate (counted in the day's 2; held in quiet hours, care and the check-in
 // window, R-2200). A flagged turn leaves no note, and a flag on its turn drops it (D-67001: crisis-late's late-flag
 // entry calls dropTurn once it lands). On the memory screen with Forget; Delete All removes them. Not measured on a
@@ -40,20 +42,6 @@ enum PhoneHerNotes {
         return HerNotes.askedLine(note, calendar: calendar, now: now)
     }
 
-    /// Her reply to a turn: what she said she would raise later is noted. Never on a flagged turn, a turn with a care
-    /// card, or in a care episode (her words then are care, not plans).
-    static func herReply(_ text: String, turnId: String?, care: Bool, now: Date = Date()) {
-        guard !care, !PhoneIntentDoor.deleting, !SpeaksFirstPhone.book.careEpisode(turn: turnId, at: now) else { return }
-        let found = HerNotes.promised(text, at: now, calendar: calendar)
-        guard !found.isEmpty else { return }
-        var b = book
-        for f in found {
-            _ = b.add(HerNote(id: UUID().uuidString, about: f.about, raiseAt: f.at, source: .promised, madeAt: now, turnId: turnId))
-        }
-        book = b
-        Task { await pass() }
-    }
-
     static func dropTurn(_ turnId: String) {
         var b = book
         let gone = b.dropTurn(turnId)
@@ -76,7 +64,8 @@ enum PhoneHerNotes {
         withdraw(gone)
     }
 
-    static func shown() -> [HerNote] { book.notes.sorted { $0.raiseAt < $1.raiseAt } }
+    /// What they asked her to bring up (her promises are memory-time's "What she said she'd do").
+    static func shown() -> [HerNote] { book.asked }
 
     // MARK: - Booking
 
@@ -91,9 +80,23 @@ enum PhoneHerNotes {
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: now)
         if care { return careBegan(now: now) }
         var b = book
+        // memory-time's open promises (none after words of crisis; a flagged turn's reply is none): booked from here,
+        // never kept twice
+        let store = PhoneMemoryAccess.store()
+        if let store, let open = try? store.openPromises(at: now.timeIntervalSince1970) {
+            withdraw(b.syncPromises(open.map {
+                HerNotes.fromPromise(turnId: $0.turnId, n: $0.n, text: $0.text,
+                                     saidAt: Date(timeIntervalSince1970: $0.saidAt), calendar: calendar)
+            }))
+        }
         let plan = b.plan(now: now)
         book = b
         withdraw(plan.withdraw)
+        for (note, at) in plan.rang where note.source == .promised {
+            if let turnId = note.turnId, let n = note.promiseN {
+                _ = try? store?.markPromise(turnId: turnId, n: n, state: "raised", at: at.timeIntervalSince1970)
+            }
+        }
         let keepOff = UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey)
         for note in plan.book {
             guard !PhoneIntentDoor.deleting else { return }

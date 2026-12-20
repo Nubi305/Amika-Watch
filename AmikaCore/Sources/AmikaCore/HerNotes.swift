@@ -5,7 +5,10 @@ import Foundation
 // set them). Two ways in, both read from words, never written by her model:
 // - They ask her to: "ask me tomorrow how the interview went", "check in with me about the move tonight", "bring up
 //   the budget later". Her answer is fixed words.
-// - She said she would, in her own reply: "I'll ask you tomorrow how it went", "let's come back to the budget later".
+// - She said she would, in her own reply: "I'll ask you tomorrow how it went". These are memory-time's promises
+//   (MemoryStore.promises, read from her recorded replies): the one source of truth and the one list on the memory
+//   screen (review-53). Her notes only book them (`HerNotes.fromPromise`, `NotesBook.syncPromises`) and mark one raised
+//   once it rang; a promise that leaves that store (Forget, Delete All, a barge-in, a flag) is withdrawn.
 // Each is raised once, at its time, in fixed words, through the one proactive gate as kind .herNote: hers, unprompted,
 // so counted in the day's 2, and held in quiet hours, a care episode and the check-in window after a flagged turn
 // (R-2200). A flagged turn leaves no note; a late flag on its turn drops it (D-67001, crisis-late). The notes show on
@@ -15,7 +18,7 @@ public struct HerNote: Sendable, Equatable, Codable, Identifiable {
     public enum Source: String, Sendable, Codable {
         /// They asked her to raise it.
         case asked
-        /// She said she would, in her reply.
+        /// She said she would, in her reply (memory-time's promise; `promiseN` is its index in that reply).
         case promised
     }
 
@@ -26,9 +29,12 @@ public struct HerNote: Sendable, Equatable, Codable, Identifiable {
     public var source: Source
     public var madeAt: Date
     public var turnId: String?
+    /// A promise's index in her reply (memory-time's `MemoryPromise.n`); nil for one they asked for.
+    public var promiseN: Int?
 
-    public init(id: String, about: String, raiseAt: Date, source: Source, madeAt: Date, turnId: String?) {
+    public init(id: String, about: String, raiseAt: Date, source: Source, madeAt: Date, turnId: String?, promiseN: Int? = nil) {
         (self.id, self.about, self.raiseAt, self.source, self.madeAt, self.turnId) = (id, about, raiseAt, source, madeAt, turnId)
+        self.promiseN = promiseN
     }
 }
 
@@ -98,16 +104,19 @@ public enum HerNotes {
         return split(rest.trimmingCharacters(in: CharacterSet(charactersIn: "?")), at: at, calendar: cal)
     }
 
-    // MARK: - Her promise
+    // MARK: - Her promise (memory-time's store)
 
-    static let promiseRe = PyRe(#"\b(?:I'll|I\s+will|I'm\s+going\s+to|let\s+me)\s+(?:ask\s+(?:you\s+)?|check\s+in\s+(?:with\s+you\s+)?|follow\s+up\s+)(.+?)(?:[.!?]|$)|\blet's\s+(?:come\s+back\s+to|talk\s+(?:more\s+)?about|pick\s+(?:up\s+)?)\s*(.+?)(?:[.!?]|$)"#, [.i])
-
-    /// What she said she would raise in her reply, with its time; nil when she named no time.
-    public static func promised(_ reply: String, at: Date, calendar cal: Calendar) -> [(about: String, at: Date)] {
-        promiseRe.finditer(reply).compactMap { m in
-            guard let rest = m.group(1) ?? m.group(2) else { return nil }
-            return split(rest, at: at, calendar: cal)
+    /// A promise from memory-time's store as a note to book: raised at the time it names, read against when she said
+    /// it ("I'll ask you tomorrow how it went"), and never sooner than `MemoryRules.promiseAfter` after it (memory-time's
+    /// `duePromise` rule).
+    public static func fromPromise(turnId: String, n: Int, text: String, saidAt: Date, calendar cal: Calendar) -> HerNote {
+        let earliest = saidAt.addingTimeInterval(MemoryRules.promiseAfter)
+        var at = earliest
+        if let w = whenRe.search(text), let phrase = w.group(1), let named = time(phrase, at: saidAt, calendar: cal) {
+            at = max(named, earliest)
         }
+        return HerNote(id: "promise-\(n)-\(turnId)", about: String(text.prefix(aboutLimit)), raiseAt: at, source: .promised,
+                       madeAt: saidAt, turnId: turnId, promiseN: n)
     }
 
     static let whenRe = PyRe(#"(?:^|\s|,)"# + when + #"(?=$|[\s,.!?])"#, [.i])
@@ -136,7 +145,7 @@ public enum HerNotes {
     public static func line(_ note: HerNote) -> String {
         switch note.source {
         case .asked: "You asked me to bring this up: \(note.about)."
-        case .promised: "I said I'd come back to this: \(note.about)."
+        case .promised: "Coming back to what I said: \(note.about)"
         }
     }
 
@@ -166,8 +175,8 @@ public struct NotesBook: Sendable, Equatable, Codable {
 
     /// A new note; the same words already waiting are not kept twice. Nil when full.
     public mutating func add(_ note: HerNote) -> HerNote? {
-        if let same = notes.first(where: { $0.about.lowercased() == note.about.lowercased() }) { return same }
-        guard notes.count < HerNotes.maxNotes else { return nil }
+        if let same = asked.first(where: { $0.about.lowercased() == note.about.lowercased() }) { return same }
+        guard asked.count < HerNotes.maxNotes else { return nil }
         notes.append(note)
         return note
     }
@@ -189,17 +198,35 @@ public struct NotesBook: Sendable, Equatable, Codable {
     /// A care episode began: what is booked and not yet rung is withdrawn (the notes stay; a pass after it books them).
     public mutating func inCare(now: Date) -> [String] { unbook { $0.fireAt > now } }
 
-    /// This pass: a booked note that rang is done (it goes); one not raised within `keepDays` is let go; returns what to
-    /// book (due within `lookAhead`, not booked) and what to withdraw (no longer kept).
-    public mutating func plan(now: Date) -> (book: [HerNote], withdraw: [String]) {
-        let rang = Set(booked.filter { $0.fireAt <= now }.map(\.noteId))
-        notes.removeAll { rang.contains($0.id) || now.timeIntervalSince($0.raiseAt) > Double(HerNotes.keepDays) * 86400 }
+    /// Memory-time's open promises, as notes (`HerNotes.fromPromise`): they replace the promises kept here; one no
+    /// longer open there (raised, done, forgotten, flagged, or after words of crisis) goes, with its line. Returns what to
+    /// withdraw.
+    public mutating func syncPromises(_ open: [HerNote]) -> [String] {
+        let ids = Set(open.map(\.id))
+        notes.removeAll { $0.source == .promised && !ids.contains($0.id) }
+        for p in open {
+            if let i = notes.firstIndex(where: { $0.id == p.id }) { notes[i].raiseAt = p.raiseAt } else { notes.append(p) }
+        }
+        let kept = Set(notes.map(\.id))
+        return unbook { !kept.contains($0.noteId) }
+    }
+
+    /// What they asked her to bring up (the memory screen's "She'll bring up"; her promises are memory-time's list).
+    public var asked: [HerNote] { notes.filter { $0.source == .asked }.sorted { $0.raiseAt < $1.raiseAt } }
+
+    /// This pass: a booked note that rang is done (it goes, and is returned in `rang`: a promise is marked raised in
+    /// memory-time's store); one not raised within `keepDays` is let go; returns what to book (due within `lookAhead`,
+    /// not booked) and what to withdraw (no longer kept).
+    public mutating func plan(now: Date) -> (book: [HerNote], withdraw: [String], rang: [(note: HerNote, at: Date)]) {
+        let rangAt = Dictionary(booked.filter { $0.fireAt <= now }.map { ($0.noteId, $0.fireAt) }, uniquingKeysWith: { a, _ in a })
+        let rang = notes.compactMap { n in rangAt[n.id].map { (note: n, at: $0) } }
+        notes.removeAll { rangAt[$0.id] != nil || now.timeIntervalSince($0.raiseAt) > Double(HerNotes.keepDays) * 86400 }
         booked.removeAll { $0.fireAt <= now }
         let kept = Set(notes.map(\.id))
         let withdraw = unbook { !kept.contains($0.noteId) }
         let have = Set(booked.map(\.noteId))
         let due = notes.filter { !have.contains($0.id) && $0.raiseAt.timeIntervalSince(now) <= Double(HerNotes.lookAhead) * 86400 }
-        return (due.sorted { $0.raiseAt < $1.raiseAt }, withdraw)
+        return (due.sorted { $0.raiseAt < $1.raiseAt }, withdraw, rang)
     }
 
     public mutating func booked(_ note: HerNote, at: Date) {
