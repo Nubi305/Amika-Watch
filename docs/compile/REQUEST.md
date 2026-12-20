@@ -160,3 +160,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - smart-home review-54 re-check + lead merge 55521d888 (claude/v15-smart-home f2b4515): a name of theirs passes the clause filter; PhoneHands keeps the lead's onFlagged block with PhoneHome.forgetPending after it; Delete All wipes both probe: AmikaPhoneUITests/HomeSettingsUITests
 - smart-home Compile fix (claude/v15-smart-home 280ce89): HomeSettingsUITests reaches Her home below the grown Moments section (50610850397 found no row in 12 drags) probe: AmikaPhoneUITests/HomeSettingsUITests
 - phone-look step 1 (claude/v15-phone-look): MindLook on mtmd in MindLlama, the projector in PhoneModels as downloaded, the look job's first run; look-bench
+- phone-look step 3 core (claude/v15-phone-look): LookOnPhone in AmikaCore, core-mac and the apps' compile
