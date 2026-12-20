@@ -166,3 +166,20 @@ Rejected: also swapping any reply with `fallback` true. Lite answers carry `fall
 A UI test with `.map(\.label)` on XCUIElements does not build in Swift 6 ("cannot form key path to main actor-isolated property 'label'"). The gate's `test_ui_tests_use_no_key_paths_to_element_properties` in `.github/scripts/test_art_proof.py` fails on such a line with `FirstDayChatUITests.swift: ['(\\.label)', '(\\.label)', '(\\.label)']; use a closure such as map { $0.label }`. Fix: write `.map { $0.label }`. Gate run after the fix: 4027 Swift tests in 714 suites, ALL PASSED.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3697 tool","fe57f5e4:L3702 tool","fe57f5e4:L3706 agent","fe57f5e4:L3728 tool"],"by":["claude-code"]} -->
+
+## D-12215 The Working audit runs as two halves, not as a known issue
+Decision: Apple's accessibility audit of the Is-she-working screen runs as two audits, one on the top rows and one on the lower rows, in all four looks (default and largest size, light and dark), via -AmikaUITestWorkingRows top|lower (unverified) (debug builds only). Each row is in exactly one half (WorkingRowsHalfTests).
+Why: Apple's audit on the whole screen stopped with "Audit failed to complete in time" (code -56) on Compiles 50621431459, 50628380047 and 50636694102. The lead ruled: "Don't put it on the known-issues list; we keep audits real."
+Rejected: a known-issues entry for the timeout.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3840 agent","fe57f5e4:L3845 agent","fe57f5e4:L3876 tool","fe57f5e4:L3929 tool"],"by":["claude-code"]} -->
+
+## F-build-12200 A stored XCUIApplication property in a Swift 6 UI test fails the iOS build
+A stored `private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")` in AmikaPhoneUITests/FirstDayChatUITests.swift failed the iOS build-for-testing with `error: main actor-isolated default value in a nonisolated context` (Compile 50643763620 on a53b501). Fix: make it computed, `private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }` (commit 1e35b09). The build then passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3781 tool","fe57f5e4:L3790 agent","fe57f5e4:L3815 tool"],"by":["claude-code"]} -->
+
+## F-ci-12204 ci_summary.py prints the failed step and Swift error for a run
+python3 .github/scripts/ci_summary.py --run <run id> (unverified) prints each job's status, the failed step, the first Swift error with file and line, and the xcodebuild result. Used on run 50643763620 it named AmikaPhoneUITests/FirstDayChatUITests.swift:14:17 as the error line.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3779 agent","fe57f5e4:L3781 tool"],"by":["claude-code"]} -->
