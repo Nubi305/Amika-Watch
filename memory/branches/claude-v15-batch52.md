@@ -48,3 +48,9 @@ Lead's ruling: a crisis flag that lands after TurnVerdicts.replyWait cancels wha
 Why: Independent crisis audit 2026-12-20 (docs/research/CRISIS_AUDIT_2026-12-20.md on claude/v15-crisis-late): on lead 4c259e
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27802 D-67002 One late-flag mechanism: crisis-late's fullVerdict/waitsCleared and its one wait list; branches drop their own
+Lead's ruling: crisis-late's mechanism on the lead is the only one. Its single wait list holds every deed that can't be taken back or reaches outside the phone: compose, cancel, list remove/clear, list add, Shortcut runs, calendar add on a yes, HomeKit writes, place lookup for a place reminder. Everything else is stamped with its turn and undone on a late flag. A wait that never answers fails closed after a bound (the deed is not done, she says she couldn't finish), never hangs. TurnVerdicts always asks the model about a composed order, even after a newer turn began. tool-mind and real-tasks drop their own parameters and lists and use crisis-late's once it is on the lead.
+Why: Crisis re-audit 2026-12-20: tool-mind (orderScreen/composedCare, bounded 2 s), real-tasks (fullScreen/HandsFullScreen, u
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
