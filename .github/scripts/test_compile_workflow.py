@@ -125,3 +125,11 @@ def test_the_watch_probe_runs_only_the_watch_names_once_and_stops_before_its_lim
     assert "build/probe-watch.log" in started["run"] and "steps.probe-watch.outcome" in started["if"]
     assert "build/probe-watch.xcresult" in step_named(job, "Probe screenshots")["run"] or \
         "probe-watch" in step_named(job, "Probe screenshots")["run"]
+
+
+def test_the_screenshots_step_reads_the_iphone_clip_only_where_the_iphone_simulator_has_apps():
+    # Compile 50651509568: a Watch-only probe never booted the iPhone; find on its missing folder exited 1 and the step
+    # failed under -eo pipefail after printing every screenshot.
+    run = step_named(COMPILE["jobs"]["apple"], "Probe screenshots")["run"]
+    guard = 'if [ -n "$IPHONE" ] && [ -d "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" ]; then'
+    assert guard in run and run.index(guard) < run.index("CLIP=$(find")

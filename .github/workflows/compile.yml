@@ -193,8 +193,10 @@ jobs:
           # The app's own offscreen clip (Live3DClip, -AmikaLive3DClip; live-3d round 3): 240 PNG frames, 30 fps for 8 s,
           # her body beside her face at 2x, written to the app's Documents/live3d-clip on the simulator. In order, all
           # of them, 720 px wide; the names carry the frame and its time in ms and no other ".".
+          # Only where the iPhone simulator holds apps: after a Watch-only probe it was never booted, the folder is not
+          # there, and find's exit 1 ended this step under -eo pipefail (Compile 50651509568).
           IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
-          if [ -n "$IPHONE" ]; then
+          if [ -n "$IPHONE" ] && [ -d "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" ]; then
             CLIP=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" \
               -path "*/Documents/live3d-clip/clip3d-*.png" 2>/dev/null | awk -F/ '{ print $NF " " $0 }' | sort | cut -d" " -f2- | head -240)
             echo "LIVE3D-CLIP-FILES $(echo "$CLIP" | grep -c . || true)"
