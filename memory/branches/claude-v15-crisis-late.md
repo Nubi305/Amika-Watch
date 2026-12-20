@@ -78,3 +78,30 @@ Running `python3 -m pytest` in amika-watch-bridge/ fails at conftest with `Impor
 After each turn the context-librarian commits notes to the worker's branch ("Notes filed by context-librarian after the last turn of session 18cd707e [skip ci]"). A push of crisis-late step 4 went from 7c7506e, not from the worker's own dd70090, so `git push` reported `7c7506e..5cd6182`. Run `git log --oneline -6` before a push and expect the librarian's commit under your own.
 
 <!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1755 tool","18cd707e:L1759 agent","18cd707e:L1761 tool"],"by":["claude-code"]} -->
+
+## D-57105 Late crisis flag: deed waits are bounded at 30 s and fail closed
+Decision: a deed that cannot be taken back (cancel, list clear or remove, the message sheet, a Shortcut run, a calendar add, the place lookup, the address ask-back) waits for the turn's crisis verdict for at most 30 s. If no verdict comes, nothing is done and she says: "I couldn't finish that just now, so I haven't done it. Could you ask me again in a moment?"
+Why: crisis-late audit item 9 (the lead's list), which had no bound on that wait.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2407 agent"],"by":["claude-code"]} -->
+
+## D-57106 Crisis-late step 6 edited in a separate worktree while the step-5 gate ran
+Decision: step 6's edits were made in a separate git worktree (/home/user/wt6), not the main tree, while step 5's gate ran.
+Why: "I'm pausing the step-5 gate: it would compile the step-6 edits I just made in AmikaCore." The worktree was removed after step 6 was pushed (L2227).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2026 agent","18cd707e:L2227 agent"],"by":["claude-code"]} -->
+
+## F-ci-57100 testUndoOnHerLineTakesTheBookingBack failed once on the same sha, then passed
+Compile 50619205091 on 127ae03: the apple job failed `AmikaPhoneUITests.PhoneHandsUITests testUndoOnHerLineTakesTheBookingBack` at PhoneHandsUITests.swift:111 ("Failed to no matches found for first query match sequence"). The Undo button was there at line 109 and gone by the tap; her Undo lasts 10 s. Rerun Compile 50622461835 on the same sha 127ae03: all jobs green, and that test passed in 40.418 s.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2350 tool","18cd707e:L2396 tool","18cd707e:L2403 tool"],"by":["claude-code"]} -->
+
+## F-crisis-57103 Disguised-text normaliser: counts across all crisis sets
+The normaliser (commit 5cd6182, Swift and Python) over all crisis sets (997 lines should show the card, 1,665 should not): plain cards 262 to 262, false alarms 23 to 23; full-width 1 to 262, look-alike letters 2 to 262, spaced letters 0 to 258, dotted letters 0 to 258, zero-width 262 to 262. 108 clear lines gained a card where a combining mark (U+0301) or variation selector (U+FE0F) replaced a space. Two existing tests for the space look-alikes U+2000 and U+2001 were changed in Swift and Python. Swift agrees with the recorder on 147,938 lines.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2407 agent"],"by":["claude-code"]} -->
+
+## F-tests-57100 Source-pin tests break when the pinned line changes
+After step 6 changed the act line in PhoneHands.swift, the gate failed `theAppPassesTheIntentTurnToTheGate()` in HandsMoreReviewTests.swift:66 with "Expectation failed". Fix: repoint the pin to `return finish(acted, reply, intent: nil, turnId: turnId)`; the filtered run then passed 14 tests in 2 suites.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2186 tool","18cd707e:L2195 agent","18cd707e:L2209 agent","18cd707e:L2210 tool"],"by":["claude-code"]} -->
