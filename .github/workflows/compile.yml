@@ -1,49 +1,47 @@
-# Compile the iPhone and Watch apps with every test target, and run nothing: the cheap macOS check a worker branch
-# gets before the lead's deciding run. Two UI-test files were first compiled by deciding run 47505213291 and failed
-# it (F-build-75); a Linux `swiftc -parse` cannot see Swift 6's isolation errors.
-# Start it on a branch: push a commit that changes only docs/compile/REQUEST.md, WITHOUT [skip ci] (ci.yml ignores a
-# docs-only push), or dispatch it once this file is on main. It is not a deciding run (R-010, R-011).
-# A second job, core-mac, runs AmikaCore's `swift test` on macOS under a watchdog (.github/scripts/
-# swift_test_watch.sh): ci.yml runs that step only on its schedule, and scheduled run 47668427792 found it stalled a
-# day after the change that stalled it. A stall prints a stack sample of the test process.
-# A probe: when the request's last line ends in "probe: AmikaPhoneUITests/Class[/testMethod] ...", those iPhone UI
-# tests then run alone on a simulator, once, with their screenshots printed into the log (.github/scripts/
-# compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
-# it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
+# Symbolicate the person's TestFlight crash on build 23 (lead 475cb1232): archive this commit exactly as testflight.yml's
+# upload job did (Release, generic iOS, build 23), with signing off (signing does not change the Mach-O UUID), compare
+# the binary's UUID with the crash report's, and print the crashed thread's frames as symbols. Lead's one-off run on
+# branch claude/v15-symbolicate; the dSYM is kept as an artifact. No identifier of the person is in this file or log.
 name: Compile
 on:
-  push:
-    branches: ["claude/**"]
-    paths: ["docs/compile/REQUEST.md"]
-  workflow_dispatch: {}
-
-concurrency:
-  group: compile-${{ github.ref }}
-  cancel-in-progress: true
-
+  workflow_dispatch:
 permissions:
   contents: read
-
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  apple:
-    runs-on: macos-15
-    timeout-minutes: 60
+  symbolicate:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      PREFIX: com.amika48213
     steps:
       - uses: actions/checkout@v4
-      # The job's start, so the crash reports step reads this run's reports only.
-      - name: Job start
-        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-      - name: Toolchain (as ci.yml's apple job)
+      - name: Toolchain (the newest Xcode 26, as build 23's upload)
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
-          xcodebuild -version
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          [ -n "$XCODE" ] || { echo "No Xcode 26: $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; exit 1; }
+          sudo xcode-select -s "$XCODE"
+          echo "SYMBOL-XCODE $(xcodebuild -version | tr '\n' ' ')"
           .github/scripts/install_xcodegen.sh
           .github/scripts/metal_toolchain.sh
+          echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Her voice files (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            PhoneModels/voice
+            !PhoneModels/voice/crisis
+          key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
+      - name: Crisis screen (cache)
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Model files into the app
+        run: |
+          .github/scripts/build_crisis_screen.sh PhoneModels/voice
+          .github/scripts/build_meaning_factors.sh PhoneModels/voice
+          python3 .github/scripts/phone_models.py check
+          python3 .github/scripts/phone_models.py fetch PhoneModels/voice
       - name: llama.xcframework (cache)
         uses: actions/cache@v4
         with:
@@ -51,119 +49,37 @@ jobs:
           key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
       - name: llama.xcframework
         run: tools/mind/fetch_llama_xcframework.sh
-      - name: Generate project
-        run: xcodegen
-      - name: AmikaPhone with its unit and UI tests (build-for-testing, iOS Simulator)
-        id: phone
+      - name: Archive as build 23 (Release, signing off)
         run: |
-          set -o pipefail
+          set -euo pipefail
+          xcodegen generate
           mkdir -p build
-          xcodebuild build-for-testing -scheme AmikaPhone -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/phone.log \
-            | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
-      - name: AmikaWatch with its tests (build-for-testing, watchOS Simulator)
-        if: success() || failure()
+          xcodebuild archive -project AmikaWatch.xcodeproj -scheme AmikaPhone -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Amika.xcarchive \
+            AMIKA_BUNDLE_PREFIX="$PREFIX" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=23 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
+          grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log
+      - name: UUIDs and symbols
         run: |
-          set -o pipefail
-          mkdir -p build
-          xcodebuild build-for-testing -scheme AmikaWatch -destination "generic/platform=watchOS Simulator" \
-            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/watch.log \
-            | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
-      # The simulators are 64-bit; a Watch up to Series 8 and SE is arm64_32, where Int is 32 bits. IPA run 47570501236
-      # failed to archive on `86_400 * 1_000_000` as an Int: the device build finds that here, before an install build.
-      - name: The Watch app for a real Watch (device build, arm64_32, unsigned)
-        if: success() || failure()
-        timeout-minutes: 10
-        run: |
-          set -o pipefail
-          mkdir -p build
-          xcodebuild build -scheme AmikaWatch -destination "generic/platform=watchOS" \
-            -derivedDataPath build/dd-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tee build/watch-device.log | grep -E "error:|BUILD" | awk 'NR<=80 { print; fflush() }'
-      - name: Probe (the iPhone UI tests the request's last line names, if any)
-        id: probe
-        if: (success() || failure()) && steps.phone.outcome == 'success'
-        timeout-minutes: 35
-        run: |
-          set -o pipefail
-          ONLY=$(python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md)
-          if [ -z "$ONLY" ]; then echo "no probe asked"; exit 0; fi
-          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
-          echo "probe on $IPHONE:" $ONLY
-          # A cold simulator fails the first test's launch three ways (F-ci-119; Compiles 47717517358, 47716673331,
-          # 47713549396: "Timed out while launching application", a first screen that never opens, a sheet's button not
-          # found). Boot it and wait until it is ready before the tests, as art-proof.yml does; none of it may fail the step.
-          xcrun simctl boot "$IPHONE" 2>/dev/null || true
-          xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1 || true
-          # A probe that runs past 31 minutes is stopped with SIGINT, so xcodebuild ends its result bundle and the next
-          # step can print the screenshots: run 47531554516 hit the 35-minute limit, was killed, and left no bundle.
-          # Its output goes to a file, not the step's pipe (a background child holding the pipe keeps the step open
-          # until it exits), and it is ended with the step. "|| true" in the trap: the step's shell runs with -e, and a
-          # pkill that finds nothing would end the trap before the log is printed.
-          ( sleep 1860 && echo "probe: stopping xcodebuild at 31 min (SIGINT)" && pkill -INT -x xcodebuild ) > build/probe-stop.log 2>&1 &
-          STOP=$!
-          trap 'pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
-          # $ONLY unquoted on purpose: one argument per name; compile_probe.py lets only [A-Za-z0-9_/] names through.
-          xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
-            -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
-            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP" | awk 'NR<=1500 { print; fflush() }'
-      # xcodebuild runs nothing for an -only-testing name that matches no test, silently: probe 47637934285 named
-      # LabUITests (the file; the class is PhoneLabUITests) and that test never started. compile_probe.py refuses a
-      # name it cannot find in AmikaPhoneUITests before the run; this step fails, with the names, when one named
-      # test has no "Test Case ... started" line in the log (a crash or a stop before it, too).
-      - name: Probe (every named test started)
-        if: always() && steps.probe.outcome != 'skipped'
-        run: python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe.log
-      # The app's crash reports from this run, if the probe left any (ways-in round 54: three tests ended on a fresh
-      # Home, as if the app had been started again, with no crash in xcodebuild's log): exception, reason, the crashed
-      # thread's frames. With none (CRASH-NONE), an end without a report (watchdog, jetsam) shows in the simulator's
-      # log instead: the app's errors and faults, and the system's lines that name its end. Never fails the job.
-      - name: Probe crash reports
-        if: always()
-        run: |
-          OUT=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" || true)
-          echo "$OUT"
-          case "$OUT" in
-            CRASH-NONE*)
-              IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
-              [ -n "$IPHONE" ] || exit 0
-              xcrun simctl spawn "$IPHONE" log show --last 40m --style compact --predicate \
-                '(process == "AmikaPhone" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "AmikaPhone" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
-                2>/dev/null | tail -150 | sed 's/^/CRASH-LOG /' || true ;;
-          esac
-          exit 0
-      - name: Probe screenshots
-        if: always() && steps.probe.outcome != 'skipped'
-        run: |
-          [ -d build/probe.xcresult ] || { echo "no probe result bundle"; exit 0; }
-          xcrun xcresulttool export attachments --path build/probe.xcresult --output-path build/screens-probe || true
-          python3 .github/scripts/name_screens.py build/screens-probe || true
-          # As ci.yml: base64 JPEGs between markers (decode with .github/scripts/screens_from_log.py), the shots
-          # taken for an audit or a miss first, "fullres-" ones unscaled.
-          for f in $(find build/screens-probe -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
-              | awk '{ print ($0 ~ /fullres-|audit-|dt-unreached/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -30); do
-            case "$(basename "$f")" in
-              fullres-*) sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
-              *) sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
-            esac
-            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
-            base64 -i /tmp/shot.jpg | fold -w 1000
-            echo "SCREENSHOT-END"
+          set -uo pipefail
+          APP=build/Amika.xcarchive/Products/Applications/Amika.app/Amika
+          DSYM=$(ls -d build/Amika.xcarchive/dSYMs/Amika.app.dSYM 2>/dev/null || true)
+          echo "SYMBOL-WANT-UUID 612B8B2C-2380-397B-86F0-B98729241053 (the crash report's)"
+          echo "SYMBOL-BUILT-UUID $(dwarfdump --uuid "$APP" | grep arm64)"
+          [ -n "$DSYM" ] && echo "SYMBOL-DSYM-UUID $(dwarfdump --uuid "$DSYM" | grep arm64)" || echo "SYMBOL-NO-DSYM $(ls build/Amika.xcarchive/dSYMs)"
+          DW="$DSYM/Contents/Resources/DWARF/Amika"
+          for a in 0x102cda03c 0x102fa8b14 0x102f9ae14 0x102ae10d1 0x102b159f1 0x102b16d3d; do
+            echo "SYMBOL-FRAME $a"
+            atos -arch arm64 -i -o "$DW" -l 0x102acc000 "$a" | sed 's/^/SYMBOL-  /'
           done
-
-  # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
-  # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.
-  core-mac:
-    runs-on: macos-15
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - name: Toolchain (as ci.yml's apple job)
-        run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
-          xcodebuild -version
-          sysctl -n hw.ncpu
-      - name: AmikaCore swift test (watched)
-        timeout-minutes: 20
-        run: .github/scripts/swift_test_watch.sh
+          # The same offsets read against the binary itself (exported and local symbols, no line numbers).
+          for o in 0x20e03c 0x4dcb14 0x4cee14 0x150d1 0x499f1 0x4ad3d; do
+            echo "SYMBOL-NM $o $(atos -arch arm64 -o "$APP" -l 0x100000000 $(printf '0x%x' $((0x100000000 + o))))"
+          done
+      - name: Keep the dSYM
+        uses: actions/upload-artifact@v4
+        with:
+          name: amika-build23-dSYM
+          path: build/Amika.xcarchive/dSYMs
+          retention-days: 30
