@@ -66,7 +66,8 @@ final class LiteChatUITests: XCTestCase {
         for _ in 0..<4 where !(download.exists && download.isHittable) { app.swipeUp() }
         if download.exists { download.tap() }
         // XCTWaiter, not waitForExpectations: Swift 6 refuses to send the test case there (Xcode 26.3, F-build-75).
-        let here = expectation(for: NSPredicate(format: "label == %@ OR value == %@", "On this iPhone", "On this iPhone"),
+        // The row reads as one element, "Voice (Kokoro, stock), On this iPhone" (Compile run 50666108012).
+        let here = expectation(for: NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "On this iPhone", "On this iPhone"),
                                evaluatedWith: status)
         let landed = XCTWaiter.wait(for: [here], timeout: 600)
         let text = (status.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? status.label
