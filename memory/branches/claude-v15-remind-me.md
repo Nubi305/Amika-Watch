@@ -265,3 +265,33 @@ Why: Lead's round 3 (2026-12-20): marks once a year and her own notes go through
 Compile 50592534808 on claude/v15-remind-me at 9b9d129 failed on the apple job with `AmikaPhone/Views/HabitsHomeCard.swift:63:24: error: 'Habits.Order' initializer is inaccessible due to 'internal' protection level`. Cause: AmikaCore's public struct got no explicit `public init`, so its memberwise init is internal. The Linux gate (check_all.sh, swift test and swiftc -parse) passed without catching it, because only the macOS app build compiles the app's use. Fixed by adding an explicit `public init` to `Habits.Order` (0b119795b); Compile 50603723921 then completed success. Check every new public struct that the app constructs for an explicit public init.
 
 <!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5388 tool","9c526a77:L5396 agent","9c526a77:L5398 tool","9c526a77:L5425 agent","9c526a77:L5553 tool"],"by":["claude-code"]} -->
+
+## D-3722 Birthday day-before line: its latest time is the birthday's start of day
+Decision: a "Tomorrow is <name>'s birthday." line is held no later than the start of the birthday itself. If it never rang, a pass on the day offers "Today is <name>'s birthday." at 10:00 under the same id, so both can never ring. If the gate skipped the day-before line, the date is dropped for that year.
+Why: review-53 MUST 2 ("latest=start of day + Today-is fallback").
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5720 agent","9c526a77:L5730 agent","9c526a77:L5731 agent"],"by":["claude-code"]} -->
+
+## D-3723 Forget leaves no name on the phone: date keys are hashed
+Decision: date ids, the gate's topics and the list of forgotten contacts keep only a hash of the date's key, never the name. A test encodes the dates file and the gate's record after Forget and checks the name appears in neither. Old ids are not migrated.
+Why: review-53 MUST 3 ("hashed ids/topics"); the agent's report noted Forget left the name on the phone.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5720 agent","9c526a77:L5908 agent"],"by":["claude-code"]} -->
+
+## D-3724 Her promises: one list, from memory-time's promise store
+Decision: memory-time's promise store (MemoryStore.promises, read through the new openPromises) is the only source of her promises. The memory screen shows them once, in "What she said she'd do". Her notes book each open promise at the time its words name, never sooner than half a day after she said it, through the gate. Once its line rings the promise is marked raised in that store. A promise leaving the store (Forget, a flag, words of crisis) has its booking withdrawn. The separate reply-parsing path in HerNotes and PhoneHerNotes.herReply is removed.
+Rejected: keeping a second list of her replies in HerNotes.
+Why: review-53 SHOULD "promises one list from memory-time's store", with one source of truth.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5768 agent","9c526a77:L5783 agent","9c526a77:L5800 agent"],"by":["claude-code"]} -->
+
+## D-3725 Contacts birthdays need both switches on
+Decision: Contacts is read for birthdays only when both "Birthdays and our dates" and "Birthdays from your contacts" are on. Turning off the dates switch also turns off the contacts switch, and nothing is read from Contacts for the bookings or the memory screen.
+Why: review-53 SHOULD "contacts off with dates off".
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5707 agent","9c526a77:L5739 agent"],"by":["claude-code"]} -->
+
+## F-build-3707 Syntax-check a Swift file on this Linux PC without a build
+Run /opt/swift/usr/bin/swiftc -parse <file> (unverified) on each changed Swift file. It prints nothing and exits 0 when the file parses; a non-zero exit means a syntax error. It checks syntax only, not types, so `swift build --build-tests` is still needed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5696 tool","9c526a77:L5843 agent"],"by":["claude-code"]} -->
