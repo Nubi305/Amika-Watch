@@ -119,3 +119,18 @@ Rejected: passing the content object itself (the cause of the error).
 Compile 50625436187 on b4de5be (apple job) failed at AmikaWatch/Services/HourlyScheduler.swift:289:31 with error: sending 'content' risks causing data races. The cause: the nonisolated UNUserNotificationCenterDelegate method took `response.notification.request.content` and handed it to a Task { @MainActor in ... } (unverified). Fix that worked on the Linux parse check: pass only the reminder text across actors, and have WatchSurfaces.answered take that text. Only the Mac build confirms it; the Linux gate does not build AmikaWatch.
 
 <!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2138 tool","79e0347f:L2140 agent","79e0347f:L2144 tool","79e0347f:L2149 agent","79e0347f:L2150 tool"],"by":["claude-code"]} -->
+
+## F-ci-34602 Compile 50631432266 on 735efe5: apple and core-mac green; everywhere UI probe passed
+Compile 50631432266 on claude/v15-everywhere at 735efe5 finished apple success and core-mac success. The probe ran AmikaPhoneUITests/EverywhereUITests and EverywhereAliveUITests: testHomeIdleIsAliveAtALowerFrameRate passed in 58.953 s, testEverySurfaceInLightDarkAndTheLargestText passed in 156.040 s, testTheirWordsShowOnlyWithPreviewsOn passed in 9.178 s. Frame rate is simulator-only; device energy not measured.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2200 tool","79e0347f:L2205 tool","79e0347f:L2218 tool"],"by":["claude-code"]} -->
+
+## F-ci-34603 Compile log screenshots: decode SCREENSHOT-BEGIN blocks; the HOME-IDLE-FPS print was not found by grep
+The Compile log has 31 SCREENSHOT-BEGIN ... SCREENSHOT-END blocks. A Python script that collects the base64 lines between them wrote 31 PNG files, but one block failed with 'Incorrect padding', so that key was not written. Grepping the log for 'fps' or 'IDLE' found only the test-case lines, not the HOME-IDLE-FPS print, so the frame-rate number is not read from the log yet. Screenshots still arrive in the log.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2218 tool","79e0347f:L2222 agent","79e0347f:L2223 tool"],"by":["claude-code"]} -->
+
+## F-merge-34600 Lead merge into claude/v15-everywhere conflicts in three files; keep both sides
+Merging origin/claude/epic-brown-wgr4lg (148 commits) into claude/v15-everywhere conflicts in .github/workflows/testflight.yml, docs/compile/REQUEST.md and memory/REPORT.md. Check first with `git merge --no-commit --no-ff origin/claude/epic-brown-wgr4lg`, read `git diff --name-only --diff-filter=U`, then `git merge --abort`. Resolved: testflight.yml keeps both the `communication_notifications` input (default off) and the `homekit` input with its if-block; REQUEST.md keeps both sides' lines; memory/REPORT.md taken from ours with `git checkout --ours`. grep -rln '<<<<<<<' (unverified) lists memory/findings/merge.md and ci.md, but grep -n '^<<<<<<<\|^>>>>>>>' (unverified) on them finds nothing, so they are not real conflicts.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2250 tool","79e0347f:L2256 tool","79e0347f:L2264 agent","79e0347f:L2265 tool","79e0347f:L2272 tool","79e0347f:L2279 agent","79e0347f:L2284 agent","79e0347f:L2288 tool"],"by":["claude-code"]} -->
