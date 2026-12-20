@@ -355,3 +355,8 @@ Merging claude/epic-brown-wgr4lg at 4c259e679 into claude/v15-real-tasks gave co
 Write evals/real_tasks/zz_probe.jsonl with one case per line (kind 'request', setup [], turns [the line], expect [], forms ['plain']). Then run cd evals/real_tasks && PATH=/opt/swift/usr/bin:$PATH bash run_swift.sh zz_probe.jsonl (unverified) and `../../amika-watch-bridge/.venv/bin/python run_python.py zz_probe.jsonl`. Results are in out/swift.json and out/python.json, keyed by case id (zz-00, zz-01, ...); each unpaired turn has actions, details (at, what, secs) and line. Delete zz_probe.jsonl afterwards.
 
 <!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6112 agent","47c2c803:L6118 agent","47c2c803:L6119 tool","47c2c803:L6123 agent","47c2c803:L6132 agent","47c2c803:L6423 agent"],"by":["claude-code"]} -->
+
+## F-tools-3603 A container restart kills a running check_all gate; restart it from scratch
+A foreground wait loop (19 x `sleep 30`, timeout 600000) was cut off with `Exit code 137` ('it was killed while Claude Code was shutting down'). The container restarted mid-gate and the gate log stopped at 'Working copy of https://github.com/apple/swift-crypto.git resolved at 4.5.2' with no `gate rc=` line, and no process was running. Fix: amend the notes in, `rm -rf AmikaCore/.build`, and restart `check_all.sh` in the background; the re-run exited `gate rc=0` (AmikaCore 3957 tests, 1 known issue) after about 50 minutes.
+
+<!-- librarian {"since":"2026-12-20","evidence":["47c2c803:L6458 tool","47c2c803:L6474 agent","47c2c803:L6475 agent","47c2c803:L6480 agent","47c2c803:L6514 tool"],"by":["claude-code"]} -->

@@ -18,7 +18,9 @@ final class AbilitiesUITests: XCTestCase {
         app.launch()
         SettingsNav.open(.mind, in: app)
         let link = app.buttons["settings.agentTools"].firstMatch
-        XCTAssertTrue(Reach.element(link, in: app), "Her Mind must have What she can do")
+        // Her Mind grew with the lead's merges (moments, place reminders): the row is in its last section, below the
+        // fold of a lazy Form, so it is always further down (Compile 50604562556: not reached in 12 drags).
+        XCTAssertTrue(Reach.element(link, in: app, drags: 40, below: { true }), "Her Mind must have What she can do")
         link.tap()
         XCTAssertTrue(app.navigationBars["What she can do"].waitForExistence(timeout: 600),  // polls, bounded (R-97200)
                       "the row opens What she can do")
