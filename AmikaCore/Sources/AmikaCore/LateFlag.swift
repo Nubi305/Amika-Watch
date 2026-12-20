@@ -168,8 +168,16 @@ public enum LateFlag {
     /// smart-home (the lead, D-67002): a home turn that may change their home waits for the model's own verdict,
     /// never the 2 s fallback: a control ask (lights, plugs, the thermostat, scenes, locks, doors, the alarm), or their
     /// answer to a question of hers (their yes writes). A read does not wait.
-    public static func homeWaits(ask: HomeAsk?, awaitsYes: Bool) -> Bool {
-        awaitsYes || (ask.map { !$0.isRead } ?? false)
+    /// The Fable delta audit, SHOULD 3: while her question waits, only a turn that is their yes to it waits (`answersYes`,
+    /// `answersYes(_:pending:)`); other words do not wait on it, and never get her "couldn't finish" line for it.
+    public static func homeWaits(ask: HomeAsk?, answersYes: Bool) -> Bool {
+        answersYes || (ask.map { !$0.isRead } ?? false)
+    }
+
+    /// Whether `text` is their closed yes to her home question `pending` (HomeHands.isYes: what makes it write). No
+    /// question waiting: false.
+    public static func answersYes(_ text: String, pending: HomePending?) -> Bool {
+        pending.map { HomeHands.isYes(text, to: $0) } ?? false
     }
 
     /// The home turn's verdict: flagged by the turn's 2 s verdict already, or, for a turn that may write, by the model

@@ -103,6 +103,23 @@ struct CrisisLateReauditTests {
         #expect(!place.contains("PhoneIntentDoor.model?.intentScreen(place)"))
     }
 
+    // MARK: the delta audit's SHOULD 2: a bounded read that times out keeps the card the turn holds
+
+    @MainActor
+    @Test func aTimedOutReadKeepsTheCarriedCard() async {
+        let stall = LateGate()
+        let verdicts = TurnVerdicts { _ in await stall.wait(); return nil }
+        verdicts.carry("t1", "a made-up line the phrases miss", Self.care)
+        // other words of the same turn; the screen stalls past the bound, and the phrases find nothing in them
+        #expect(CrisisBackstop.care(forUserText: "and post the blue envelope", cardEnabled: true) == nil)
+        let read = await verdicts.verdict("t1", "and post the blue envelope", within: 0.05)
+        // before: the phrase verdict alone (nil), dropping the card the turn already held
+        #expect(read?.showsCard == true)
+        // a turn with no card carried still gets the phrase verdict
+        #expect(await verdicts.verdict("t2", "and post the blue envelope", within: 0.05) == nil)
+        await stall.open()
+    }
+
     // MARK: item 3: what rang before the flag leaves the Lock Screen too
 
     @Test func aReminderThatRangIsTakenOffTheLockScreen() throws {

@@ -137,3 +137,19 @@ The full `check_all.sh` run (4309 tests in 769 suites, 403.279 s) failed `realTa
 memory/REPORT.md for 2026-12-13 to 2026-12-20: the librarian filed 177 times ($18.69); agents looked things up 210 times; 4 problems were flagged; agents went against a note 28 times; 89 self-corrections. Near-duplicates are the weakest part: 1,680 of 3,190 notes look like another note, where under 5% is good.
 
 <!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L2686 agent"],"by":["claude-code"]} -->
+
+## D-57109 Crisis-late step 9: early crisis screens are bounded at 30 s and fail closed
+Decision: The screens that run before a Siri ask-back, a memory Fix, a shared item and the "I'm here" Shortcut are each bounded at 30 s. With no answer in time nothing runs and she says a fixed line. A deed that waits with no turn id, or with no verdict wired, fails closed, and smart-home writes follow the same rule.
+Why: The lead sent 7 leftover fixes from the auditor for this push (the Fable re-audit), and these early screens had no time limit.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3055 agent","18cd707e:L3331 agent","18cd707e:L3344 agent","18cd707e:L3649 agent"],"by":["claude-code"]} -->
+
+## F-build-57104 Filtered swift test runs of many AmikaCore suites crash with signal 11 in AmikaSim; a clean AmikaCore/.build fixed it
+A filtered `swift test` run of about 950 tests (filter "CrisisLate|LateFlag|...") ended with `error: Exited with unexpected signal code 11`, with the crash inside AmikaSim's simulateUplink (Relay.swift) in two sim tests at once. The same crash came with `--skip CrisisLateReauditTests`. Running the new suite alone passed three times. `rm -rf AmikaCore/.build` followed by the full check_all gate passed (4323 Swift tests, exit 0).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3439 tool","18cd707e:L3474 tool","18cd707e:L3484 tool","18cd707e:L3491 agent","18cd707e:L3640 agent"],"by":["claude-code"]} -->
+
+## F-tools-57102 A background check_all gate was cut off when the container restarted (exit 137); edits survived and the gate reran clean
+A foreground wait on the gate log returned `Exit code 137` with the note that the command was killed while Claude Code was shutting down. The gate was not finished. `git status` showed every edit still present, and `gate12.log` was no longer visible when first polled (it appeared after a poll race). Rerunning from a clean build (`rm -rf AmikaCore/.build`, then check_all in the background with a new log) finished with GATE EXIT 0.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3572 tool","18cd707e:L3595 agent","18cd707e:L3601 tool","18cd707e:L3609 agent","18cd707e:L3642 tool"],"by":["claude-code"]} -->

@@ -282,7 +282,7 @@ final class PhoneHands {
             // crisis-late (D-67002): a turn that may change their home waits for the model's own verdict, never the
             // 2 s fallback (bounded, failing closed: nothing is written)
             // (the Fable re-audit, item 1: no turn id or no verdict wired: not cleared, nothing is written)
-            let homeWaits = LateFlag.homeWaits(ask: PhoneHome.shared.ask(text), awaitsYes: PhoneHome.shared.awaitsYes)
+            let homeWaits = LateFlag.homeWaits(ask: PhoneHome.shared.ask(text), answersYes: PhoneHome.shared.answersYes(text))
             var homeVerdict: (@Sendable () async -> CareNotice?)?
             if let turnId, let full = fullVerdict { homeVerdict = { await full(turnId, text) } }
             switch await LateFlag.homeFlag(flagged: flagged, waits: homeWaits, homeVerdict) {
