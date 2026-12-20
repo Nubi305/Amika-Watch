@@ -13,6 +13,36 @@ with App Store Connect; nothing in the app sends it (D-188: no third-party crash
 
 The words written in the comment stay in App Store Connect: the workflows say only that there is one.
 
+## On the iPhone alone: the crash file itself
+
+iOS also keeps crash reports on the iPhone as files (these steps were not checked on a device here):
+
+1. **Settings > Privacy & Security > Analytics & Improvements > Analytics Data.**
+2. Find the entries whose names start with **Amika** (and `JetsamEvent` for a memory kill: iOS ended her for memory;
+   that file lists other apps too, so send it only if you are happy to).
+3. Open one, tap **Share** and send it, for example save it to Files or AirDrop it.
+
+**The Watch:** a crash of Amika on the Apple Watch appears in the same list on the paired iPhone (not checked here on a real Watch).
+
+The file holds the iPhone's details (its name, identifiers), so share it with the person running the reader, not
+publicly. The reader prints none of them.
+
+## At the Mac with the iPhone on USB: every report at once
+
+`pymobiledevice3 crash pull ./crashes` copies every crash report from a connected iPhone into a folder. It is a
+separate, GPL-3.0 tool: run it as it is, never copy its code into this project, and **ask the person before
+installing anything on their Mac** (it is installed with `pip`; nothing here installs it).
+
+Then, with the dSYMs of the build if you have them (an Xcode archive's `dSYMs` folder, or a TestFlight run's dSYM
+artifact unzipped):
+
+    python3 .github/scripts/asc_crashes.py --dir ./crashes --dsym ./dSYMs
+
+It reads every report in the folder (`.ips` and Jetsam memory reports, the older `.crash` text, MetricKit's JSON and
+KSCrash's JSON, which crash-shield's report carries), keeps the app's own (another app's report is skipped, unnamed),
+symbolicates them as crash-watch does and prints the same `TFCRASH-` lines and `TFCRASH-SIG` signatures. It sends
+nothing anywhere and never prints a file's name (a name can hold the iPhone's name).
+
 ## On GitHub: crash-watch (every 6 hours)
 
 `.github/workflows/crash-watch.yml` runs `crash_watch.py` every 6 hours (once it is on the default branch) and by hand.
@@ -23,11 +53,15 @@ For each crash shared from TestFlight it:
 2. **Symbolicates** the app's own frames. The build number is the number of the `testflight.yml` run that uploaded it;
    that run's artifacts whose name holds `dSYM` are fetched, and a frame is named from a dSYM only when the dSYM's UUID
    equals the crashed image's UUID (`atos` on a Mac, `llvm-symbolizer` on Linux; Swift names demangled when Swift is
-   installed). Named frames end in `[dSYM]`. When no dSYM matches, the line says so and the frame keeps the text of
-   Apple's log; an address-only frame is marked `(not symbolicated)`. A guessed symbol is never shown as exact.
+   installed). Named frames end in `[dSYM]`. When no dSYM matches, the line says "symbols approximate" and the frame keeps
+   the text of Apple's log, and the issue says **Symbols approximate** at its top (it stays said once seen); an
+   address-only frame is marked `(not symbolicated)`. A guessed symbol is never shown as exact.
 3. **Groups** it by signature: the exception type plus the top 3 frames in the app's own images (names without
-   offsets or lines; an unsymbolicated frame counts as `Amika+<offset>`). `TFCRASH-SIG` lines give each signature's
-   count per build.
+   offsets or lines; an unsymbolicated frame counts as `Amika+<offset>`). Each signature gets a **kind**, which leads
+   the issue's title: `Swift isolation trap` (`dispatch_assert_queue_fail` with `swift_task_isCurrentExecutor`),
+   `memory kill` (a Jetsam report: no stack, said so), `watchdog` (`0x8badf00d`), `bad access` (`EXC_BAD_ACCESS`),
+   `Swift runtime failure` (`EXC_BREAKPOINT` in `swift_runtimeFailure`, `assertionFailure`, `fatalError`),
+   `C++/ObjC exception`, or `other`. `TFCRASH-SIG` lines give each signature's kind and count per build.
 4. **Keeps one GitHub issue per signature**, label `crash`. A new signature opens an issue titled with the signature,
    with the frames, builds, counts, device families and OS versions. A known one gets a comment with the new count
    and builds (a closed one is reopened: "It came back"). An open issue closes itself once a newer build has been on

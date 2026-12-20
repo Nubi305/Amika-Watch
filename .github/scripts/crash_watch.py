@@ -56,12 +56,14 @@ class Report:
     commented: bool
     crash: asc_crashes.Crash | None
     symbols_note: str = ""
+    symbols_status: str = ""   # dsym (UUID matched), mismatch (approximate), apple (no dSYM), none
 
 
 @dataclass
 class Group:
     key: str
     title: str
+    tag: str = "other"
     reports: list[Report] = field(default_factory=list)
 
 
@@ -107,10 +109,11 @@ def symbolicate(report: Report, dsyms: list[crash_symbols.Dsym] | None, tool, wh
         return
     own = [f for f in crash.frames if f.own]
     if not own:
-        report.symbols_note = "no frame in the app's own code"
+        report.symbols_note, report.symbols_status = "no frame in the app's own code", "none"
         return
     if not dsyms:
         report.symbols_note = f"as in Apple's log: {why_none or f'no dSYM for build {report.build}'}"
+        report.symbols_status = "apple"
         return
     if tool is None:
         report.symbols_note = "as in Apple's log: no symbolizer (atos or llvm-symbolizer) on this runner"
@@ -134,8 +137,9 @@ def symbolicate(report: Report, dsyms: list[crash_symbols.Dsym] | None, tool, wh
     notes = []
     if done:
         notes.append(f"{done} frame(s) from build {report.build}'s dSYM (UUID matched)")
+    report.symbols_status = "mismatch" if missing else "dsym"
     if missing:
-        notes.append(f"no dSYM of build {report.build} has the UUID of {', '.join(sorted(missing))}: those frames "
+        notes.append(f"symbols approximate: no dSYM of build {report.build} has the UUID of {', '.join(sorted(missing))}: those frames "
                      f"are as in Apple's log, not symbolicated here ({len(dsyms)} dSYM(s) checked)")
     report.symbols_note = "; ".join(notes) or "the symbolizer named no frame"
 
@@ -160,11 +164,37 @@ def _function(frame: asc_crashes.Frame) -> str:
     return s.strip() or frame.image
 
 
+def pattern(crash: asc_crashes.Crash | None) -> str:
+    """The kind of crash, from the person's crash research: the tag in the issue's title."""
+    if crash is None:
+        return "unreadable"
+    symbols = " ".join(f.symbol for f in crash.frames)
+    words = " ".join([crash.exception, crash.codes, crash.signal, crash.subtype] + crash.reasons + crash.info)
+    if "dispatch_assert_queue_fail" in symbols and re.search(r"swift_task_isCurrentExecutor|_swift_task_checkIsolated", symbols):
+        return "Swift isolation trap"
+    if crash.form == "jetsam" or "Jetsam" in crash.exception:
+        return "memory kill"
+    if re.search(r"0x8badf00d|\b2343432205\b", words, re.I) or re.search(r"\bwatchdog\b", words, re.I):
+        return "watchdog"
+    if "EXC_BAD_ACCESS" in crash.exception:
+        return "bad access"
+    if "EXC_BREAKPOINT" in crash.exception and re.search(
+            r"swift_runtimeFailure|assertionFailure|_assertionFailure|fatalError|preconditionFailure|Swift runtime failure",
+            symbols + " " + words):
+        return "Swift runtime failure"
+    if re.search(r"objc_exception_throw|__cxa_throw|std::terminate|__exceptionPreprocess", symbols) or \
+            re.search(r"NSException|C\+\+ exception|\*\*\* Terminating app", words) or crash.label == "exception backtrace":
+        return "C++/ObjC exception"
+    return "other"
+
+
 def signature(crash: asc_crashes.Crash | None) -> str:
     if crash is None:
         return "crash log not readable"
     exception = re.sub(r"\s+", " ", crash.exception).strip() or "?"
     top = [_function(f) for f in crash.frames if f.own][:3]
+    if crash.form == "jetsam":
+        return f"{exception} | {crash.process or '?'} (no stack)"
     return " | ".join([exception] + (top or ["no frame in the app's own code"]))
 
 
@@ -173,7 +203,7 @@ def group(reports: list[Report]) -> list[Group]:
     for r in reports:
         sig = asc_crashes.scrub(signature(r.crash))
         key = hashlib.sha256(sig.encode()).hexdigest()[:12]
-        groups.setdefault(key, Group(key, sig)).reports.append(r)
+        groups.setdefault(key, Group(key, sig, pattern(r.crash))).reports.append(r)
     return list(groups.values())
 
 
@@ -192,7 +222,13 @@ def issue_body(g: Group, state: dict) -> str:
     builds = state["builds"]
     total = sum(builds.values())
     devices = sorted({f"{d}" for d in state.get("devices", [])})
-    lines = [f"**Crash signature:** `{g.title}`", "",
+    lines = [f"**Crash signature:** `{g.title}`", f"**Kind:** {g.tag}", ""]
+    if state.get("approximate") or any(r.symbols_status == "mismatch" for r in g.reports):
+        lines += ["**Symbols approximate:** no dSYM of the build matched the crashed binary's UUID, so the app's "
+                  "frames are as Apple's log names them (or only addresses), not checked against the build.", ""]
+    if g.tag == "memory kill":
+        lines += ["A memory kill (Jetsam) report has no stack: iOS ended the app for memory.", ""]
+    lines += [
              "Opened and kept up to date by crash-watch (`.github/workflows/crash-watch.yml`) from crashes testers "
              "shared through TestFlight (docs/TESTFLIGHT_CRASHES.md). Nothing personal is kept here.", "",
              "| Build | Crashes |", "|---|---|"]
@@ -247,9 +283,12 @@ def plan_issues(groups: list[Group], issues: list[dict], shipped: list[dict], no
             if dev not in state["devices"]:
                 state["devices"].append(dev)
             state["comments"] += 1 if r.commented else 0
+            if r.symbols_status == "mismatch":
+                state["approximate"] = True
         state["seen"] = state["seen"][-300:]
         body = issue_body(g, state)
-        title = g.title if len(g.title) <= 240 else g.title[:237] + "..."
+        title = f"[{g.tag}] {g.title}"
+        title = title if len(title) <= 240 else title[:237] + "..."
         if issue is None:
             actions.append({"action": "open", "title": title, "body": body, "new": len(new)})
             continue
@@ -359,7 +398,7 @@ def run(bundle_id: str, asc_get, gh, dsyms_for, tool, now: datetime, newest: int
         for g in reports_groups:
             per_build = ", ".join(f"{b}:{sum(1 for r in g.reports if r.build == b)}"
                                   for b in sorted({r.build for r in g.reports}, key=_bnum))
-            lines.append(f"{P}SIG {g.key} count={len(g.reports)} builds={per_build} {g.title}")
+            lines.append(f"{P}SIG {g.key} [{g.tag}] count={len(g.reports)} builds={per_build} {g.title}")
     if mode == "off":
         return 0, lines
     issues = []
@@ -372,6 +411,49 @@ def run(bundle_id: str, asc_get, gh, dsyms_for, tool, now: datetime, newest: int
         page += 1
     actions = plan_issues(reports_groups, issues, shipped, now)
     lines += apply_issues(actions, gh) if mode == "apply" else describe(actions)
+    return 0, [asc_crashes.scrub(l) for l in lines]
+
+
+# ---- a folder of reports ---------------------------------------------------------------------------------------
+
+REPORT_SUFFIXES = {".ips", ".crash", ".json", ".txt", ".synced"}
+
+
+def run_dir(folder: Path, dsym_dir: Path | None, tool, frames: int = 25) -> tuple[int, list[str]]:
+    """Reports pulled from the iPhone (or saved by the app): the app's crashes only, symbolicated with the dSYMs in
+    dsym_dir, grouped by signature. File names are never printed (they can hold a device's name)."""
+    if not folder.is_dir():
+        return 2, [f"{P}ERROR no folder {folder.name or folder}"]
+    dsyms = crash_symbols.find_dsyms(dsym_dir) if dsym_dir and dsym_dir.is_dir() else []
+    why = "" if dsyms else ("no dSYM in the --dsym folder" if dsym_dir else "no --dsym folder given")
+    reports, skipped = [], 0
+    for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in REPORT_SUFFIXES):
+        try:
+            if path.stat().st_size > 20 * 1024 * 1024:
+                skipped += 1
+                continue
+            text = path.read_text(errors="replace")
+        except OSError:
+            skipped += 1
+            continue
+        for crash in asc_crashes.parse_all(text):
+            if crash.form != "metrickit" and not asc_crashes._is_ours(crash.process):
+                continue  # another app's report
+            reports.append(Report(len(reports) + 1, crash.when or "?", crash.build or "?", "?",
+                                  crash.os_line or "?", False, crash))
+    if not reports:
+        return 0, [f"{P}NONE no report of the app in the folder" + (f" ({skipped} unreadable)" if skipped else "")]
+    lines = [f"{P}COUNT {len(reports)} report(s) of the app in the folder"]
+    for r in reports:
+        symbolicate(r, dsyms, tool, why)
+        mark_unsymbolicated(r)
+        lines.append(f"{P}{r.number} build={r.build} when={r.created} form={r.crash.form}")
+        lines += [f"{P}{r.number} {l}" for l in asc_crashes.render(r.crash, frames)]
+        lines.append(f"{P}{r.number} symbols: {r.symbols_note or '-'}")
+    for g in group(reports):
+        per_build = ", ".join(f"{b}:{sum(1 for r in g.reports if r.build == b)}"
+                              for b in sorted({r.build for r in g.reports}, key=_bnum))
+        lines.append(f"{P}SIG {g.key} [{g.tag}] count={len(g.reports)} builds={per_build} {g.title}")
     return 0, [asc_crashes.scrub(l) for l in lines]
 
 

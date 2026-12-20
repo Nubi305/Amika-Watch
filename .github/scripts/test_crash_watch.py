@@ -43,7 +43,7 @@ Thread 1 Crashed:
 1   Amika                         0x{LOAD + 0x4008:016x} 0x104f54000 + 16392
 2   Amika                         0x{LOAD + 0x4028:016x} 0x104f54000 + 16424
 3   Amika                         0x{LOAD + 0x4048:016x} main + 4 (Amika.c:3)
-4   libswift_Concurrency.dylib    0x00000001b0000000 completeTaskWithClosure + 1
+4   libswift_Concurrency.dylib    0x00000001b0000000 swift_task_isCurrentExecutorWithFlagsImpl + 356
 
 Binary Images:
        0x104f54000 -        0x10591ffff Amika arm64  <{uuid.replace('-', '').lower()}> /private/var/containers/Bundle/Application/{SECRETS['container']}/Amika.app/Amika
@@ -149,7 +149,7 @@ def test_matching_uuid_symbolicates_the_own_frames():
     assert "TFCRASH-1 symbols: 3 frame(s) from build 23's dSYM (UUID matched)" in text
     assert "TFCRASH-1   3 Amika main (Amika.c:3) [dSYM]" in text
     assert "TFCRASH-SIG" in text and "EXC_BREAKPOINT (SIGTRAP) | PhoneHerMind_prepareIfReady | BrainMindModel_stream | main" in text
-    assert "TFCRASH-ISSUE opened #100 (1 crash(es)): EXC_BREAKPOINT (SIGTRAP) | PhoneHerMind_prepareIfReady" in text
+    assert "TFCRASH-ISSUE opened #100 (1 crash(es)): [Swift isolation trap] EXC_BREAKPOINT (SIGTRAP) | PhoneHerMind_prepareIfReady" in text
     [issue] = gh.issues
     assert "| 23 | 1 |" in issue["body"] and "IPHONE iOS 27.2.1" in issue["body"]
     assert "The tester added a comment to 1 of these crashes (not shown here)." in issue["body"]
@@ -189,7 +189,7 @@ def test_dry_run_writes_nothing_and_says_what_it_would_do():
     gh = GitHub()
     code, lines = crash_watch.run(BUNDLE, Asc([("23", apple_text_log())]), gh, no_dsym, TOOL, NOW)
     assert gh.writes == []
-    assert any(l.startswith("TFCRASH-ISSUE would open (1 crash(es)): EXC_BREAKPOINT") for l in lines)
+    assert any(l.startswith("TFCRASH-ISSUE would open (1 crash(es)): [Swift isolation trap] EXC_BREAKPOINT") for l in lines)
 
 
 def test_a_known_signature_gets_a_comment_once_and_a_closed_one_reopens():

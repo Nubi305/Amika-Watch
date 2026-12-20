@@ -9,6 +9,9 @@ a crash log (docs/TESTFLIGHT_CRASHES.md):
     GET /v1/betaFeedbackCrashSubmissions/{id}/crashLog   its logText: an .ips report, or the older text form
 
     python3 .github/scripts/asc_crashes.py <bundle id> <key id> <issuer id> <.p8 path> [--newest N] [--frames N]
+    python3 .github/scripts/asc_crashes.py --dir <folder of pulled reports> [--dsym <folder of dSYMs>]
+
+Reads every form: .ips (and Jetsam memory reports), the older .crash text, MetricKit's JSON and KSCrash's JSON.
 
 Per crash it prints the build number and the time, the device's model and OS version, the exception type and codes,
 the termination reason, the crashed thread's frames (the app's own frames first) and the tester's comment. Every line
@@ -23,12 +26,14 @@ reason) is blanked. The crash logs are never written to disk. Standard library a
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import crash_reports
 
@@ -99,6 +104,9 @@ class Crash:
     frames: list[Frame] = field(default_factory=list)
     images: dict[str, Image] = field(default_factory=dict)
     form: str = "ips"
+    process: str = ""      # the crashed process's name (to keep only the app's reports from a folder)
+    build: str = ""        # the app's build number when the log gives it
+    when: str = ""         # the crash's time when the log gives it
 
 
 def _uuid(value: str) -> str:
@@ -113,6 +121,8 @@ def _parse_ips(header: dict, body: dict) -> Crash:
     crash = Crash(form="ips", exception=str(exception.get("type", "?")), codes=str(exception.get("codes", "?")),
                   signal=str(exception.get("signal", "?")), subtype=str(exception.get("subtype") or ""))
     crash.os_line = str(header.get("os_version") or (body.get("osVersion") or {}).get("train") or "")
+    crash.when = str(header.get("timestamp") or body.get("captureTime") or "")
+    crash.process, crash.build = str(app), str(header.get("build_version") or (body.get("bundleInfo") or {}).get("CFBundleVersion") or "")
     if termination:
         reasons = " | ".join(str(r) for r in termination.get("reasons") or [])
         crash.reasons.append(f"termination namespace={termination.get('namespace', '?')} code={termination.get('code', '?')} "
@@ -161,11 +171,13 @@ def _parse_text(text: str) -> Crash:
         key, sep, value = line.partition(":")
         if sep and key.strip() in ("Process", "Exception Type", "Exception Codes", "Exception Subtype",
                                    "Termination Reason", "Termination Description", "Triggered by Thread",
-                                   "Crashed Thread", "Exception Reason", "OS Version"):
+                                   "Crashed Thread", "Exception Reason", "OS Version", "Version", "Date/Time"):
             fields.setdefault(key.strip(), value.strip())
     app = fields.get("Process", "").split("[")[0].strip()
     crash = Crash(form="text", exception=fields.get("Exception Type", "?"), codes=fields.get("Exception Codes", "?"),
-                  subtype=fields.get("Exception Subtype", ""), os_line=fields.get("OS Version", ""))
+                  subtype=fields.get("Exception Subtype", ""), os_line=fields.get("OS Version", ""), process=app,
+                  build=(re.findall(r"\(([^()]+)\)", fields.get("Version", "")) or [""])[-1],
+                  when=fields.get("Date/Time", ""))
     for key in ("Termination Reason", "Termination Description", "Exception Reason"):
         if fields.get(key):
             crash.reasons.append(f"{key.lower()}: {fields[key][:400]}")
@@ -193,24 +205,162 @@ def _parse_text(text: str) -> Crash:
     return crash
 
 
-def parse_crash(log_text: str) -> Crash | None:
-    """The crash log as data, or None when it is empty."""
-    if not log_text or not log_text.strip():
+# ---- other formats: a Jetsam (memory) report, MetricKit's JSON, KSCrash's JSON ------------------------------------
+
+MACH_EXCEPTIONS = {1: "EXC_BAD_ACCESS", 2: "EXC_BAD_INSTRUCTION", 3: "EXC_ARITHMETIC", 4: "EXC_EMULATION",
+                   5: "EXC_SOFTWARE", 6: "EXC_BREAKPOINT", 7: "EXC_SYSCALL", 8: "EXC_MACH_SYSCALL",
+                   9: "EXC_RPC_ALERT", 10: "EXC_CRASH", 11: "EXC_RESOURCE", 12: "EXC_GUARD", 13: "EXC_CORPSE_NOTIFY"}
+SIGNALS = {4: "SIGILL", 5: "SIGTRAP", 6: "SIGABRT", 8: "SIGFPE", 9: "SIGKILL", 10: "SIGBUS", 11: "SIGSEGV", 15: "SIGTERM"}
+APP_PREFIXES = ("Amika", "Mind")
+
+
+def _is_ours(name: str) -> bool:
+    return bool(name) and os.path.basename(name).startswith(APP_PREFIXES)
+
+
+def _parse_jetsam(header: dict, body: dict) -> Crash | None:
+    """A JetsamEvent report: iOS ended apps for memory. It has no stack. Only the app's own entry is read (the other
+    processes listed are other apps the person runs, never printed); None when the app was not ended by it."""
+    processes = body.get("processes") or []
+    ours = [p for p in processes if isinstance(p, dict) and _is_ours(str(p.get("name", "")))]
+    killed = [p for p in ours if p.get("reason") or p.get("killDelta") is not None]
+    if not killed:
         return None
+    p = killed[0]
+    largest = str(body.get("largestProcess", ""))
+    crash = Crash(form="jetsam", exception="JetsamEvent", codes="-", signal="SIGKILL",
+                  process=str(p.get("name", "")), label="memory kill (a Jetsam report has no stack)")
+    crash.os_line = str(header.get("os_version") or "")
+    pages = p.get("rpages")
+    crash.reasons.append(f"jetsam reason={p.get('reason', '?')}"
+                         + (f" resident={int(pages) * 16384 // (1024 * 1024)} MB" if isinstance(pages, int) else "")
+                         + f" largest process: {'this app' if _is_ours(largest) else 'another process'}")
+    return crash
+
+
+def _metric_frames(roots: list) -> list[dict]:
+    """A MetricKit call stack: each frame's subFrames hold its caller; the first root is the top of the stack."""
+    out, frame = [], (roots[0] if roots else None)
+    while isinstance(frame, dict) and len(out) < 512:
+        out.append(frame)
+        subs = frame.get("subFrames") or []
+        frame = subs[0] if subs else None
+    return out
+
+
+def _parse_metric_one(d: dict) -> Crash:
+    meta = d.get("diagnosticMetaData") or {}
+    etype, sig = meta.get("exceptionType"), meta.get("signal")
+    crash = Crash(form="metrickit", exception=MACH_EXCEPTIONS.get(etype, f"exception {etype}") if etype is not None else "?",
+                  codes=str(meta.get("exceptionCode", "?")), signal=SIGNALS.get(sig, str(sig) if sig is not None else ""),
+                  build=str(meta.get("appBuildVersion") or ""), os_line=str(meta.get("osVersion") or ""))
+    if meta.get("terminationReason"):
+        crash.reasons.append(f"termination reason: {str(meta['terminationReason'])[:400]}")
+    reason = meta.get("exceptionReason")
+    if isinstance(reason, dict):
+        crash.reasons.append(f"exception reason: {reason.get('exceptionName') or reason.get('className') or '?'}: "
+                             f"{str(reason.get('composedMessage') or '')[:300]}")
+    stacks = (d.get("callStackTree") or {}).get("callStacks") or []
+    stack = next((s for s in stacks if s.get("threadAttributed")), stacks[0] if stacks else {})
+    crash.label = "thread attributed to the crash (MetricKit)"
+    for i, f in enumerate(_metric_frames(stack.get("callStackRootFrames") or [])):
+        name = str(f.get("binaryName") or "?")
+        address, offset = f.get("address"), f.get("offsetIntoBinaryTextSegment")
+        load = address - offset if isinstance(address, int) and isinstance(offset, int) else None
+        own = _is_ours(name)
+        crash.images.setdefault(name, Image(name, _uuid(str(f.get("binaryUUID") or "")), load, own))
+        crash.frames.append(Frame(i, name, f"0x{load:x} + {offset}" if load is not None else f"+{offset}",
+                                  address if isinstance(address, int) else None, own))
+    crash.process = next((f.image for f in crash.frames if f.own), "")
+    return crash
+
+
+def _parse_metrickit(data: dict) -> list[Crash]:
+    diags = data.get("crashDiagnostics")
+    if isinstance(diags, list):
+        return [_parse_metric_one(d) for d in diags if isinstance(d, dict)]
+    return [_parse_metric_one(data)]
+
+
+def _parse_kscrash(data: dict) -> Crash:
+    system = data.get("system") or {}
+    report = data.get("crash") or {}
+    error = report.get("error") or {}
+    mach, signal = error.get("mach") or {}, error.get("signal") or {}
+    exception = mach.get("exception_name") or MACH_EXCEPTIONS.get(mach.get("exception"), "") or \
+        {"nsexception": "NSException", "cpp_exception": "C++ exception"}.get(error.get("type"), error.get("type") or "?")
+    crash = Crash(form="kscrash", exception=str(exception), codes=str(mach.get("code", "?")),
+                  signal=str(signal.get("name") or SIGNALS.get(signal.get("signal"), "")),
+                  build=str(system.get("CFBundleVersion") or ""), os_line=f"{system.get('system_name', '')} "
+                                                                       f"{system.get('system_version', '')}".strip(),
+                  process=str(system.get("CFBundleExecutable") or system.get("process_name") or ""),
+                  when=str((data.get("report") or {}).get("timestamp") or ""))
+    ns = error.get("nsexception") or {}
+    if ns:
+        crash.reasons.append(f"exception reason: {ns.get('name', '?')}: {str(ns.get('reason') or error.get('reason') or '')[:300]}")
+    elif error.get("cpp_exception"):
+        crash.reasons.append(f"exception reason: C++ {(error['cpp_exception'] or {}).get('name', '?')}: {str(error.get('reason') or '')[:300]}")
+    elif error.get("reason"):
+        crash.reasons.append(f"reason: {str(error['reason'])[:300]}")
+    for b in data.get("binary_images") or []:
+        name = os.path.basename(str(b.get("name") or "?"))
+        crash.images.setdefault(name, Image(name, _uuid(str(b.get("uuid") or "")), b.get("image_addr"),
+                                            _is_app_image(str(b.get("name") or ""), name, crash.process)))
+    threads = report.get("threads") or []
+    crashed = next((t for t in threads if t.get("crashed")), None)
+    if crashed is not None:
+        crash.label = f"thread {crashed.get('index', '?')} crashed"
+        for i, f in enumerate((crashed.get("backtrace") or {}).get("contents") or []):
+            name = os.path.basename(str(f.get("object_name") or "?"))
+            image = crash.images.get(name)
+            addr = f.get("instruction_addr")
+            symbol = f.get("symbol_name")
+            if symbol and isinstance(addr, int) and isinstance(f.get("symbol_addr"), int):
+                symbol = f"{symbol} + {addr - f['symbol_addr']}"
+            elif not symbol and image and image.load is not None and isinstance(addr, int):
+                symbol = f"0x{image.load:x} + {addr - image.load}"
+            crash.frames.append(Frame(i, name, symbol or "?", addr if isinstance(addr, int) else None,
+                                      image.own if image else _is_ours(name)))
+    return crash
+
+
+def parse_all(log_text: str) -> list[Crash]:
+    """Every crash in a file: an .ips report (or a Jetsam one), the older text form, MetricKit's JSON (one diagnostic
+    or a payload with crashDiagnostics) or KSCrash's JSON. [] when it holds none of the app's."""
+    if not log_text or not log_text.strip():
+        return []
+    try:
+        whole = json.loads(log_text)
+    except ValueError:
+        whole = None
+    if isinstance(whole, dict):
+        if "crashDiagnostics" in whole or "callStackTree" in whole:
+            return _parse_metrickit(whole)
+        if "crash" in whole and ("binary_images" in whole or "system" in whole):
+            return [_parse_kscrash(whole)]
     header, body = crash_reports.parse_ips(log_text)
-    return _parse_ips(header, body) if body else _parse_text(log_text)
+    if body:
+        if str(header.get("bug_type")) == "298" or "largestProcess" in body:
+            jetsam = _parse_jetsam(header, body)
+            return [jetsam] if jetsam else []
+        return [_parse_ips(header, body)]
+    crash = _parse_text(log_text)
+    return [crash] if crash.frames or crash.exception != "?" else []
+
+
+def parse_crash(log_text: str) -> Crash | None:
+    """The crash log as data (the first crash in it), or None when it holds none."""
+    found = parse_all(log_text)
+    return found[0] if found else None
 
 
 def render(crash: Crash, frames: int = 25) -> list[str]:
     """The lines to print for one crash, scrubbed; never the log's identifying fields."""
     lines = []
-    if crash.form == "ips":
-        if crash.os_line:
-            lines.append(f"log os={crash.os_line}")
-        lines.append(f"exception={crash.exception} signal={crash.signal} codes={crash.codes}"
-                     + (f" subtype={crash.subtype}" if crash.subtype else ""))
-    else:
-        lines.append(f"exception={crash.exception} codes={crash.codes}" + (f" subtype={crash.subtype}" if crash.subtype else ""))
+    if crash.os_line and crash.form != "text":
+        lines.append(f"log os={crash.os_line}")
+    lines.append(f"exception={crash.exception}" + (f" signal={crash.signal}" if crash.signal else "")
+                 + f" codes={crash.codes}" + (f" subtype={crash.subtype}" if crash.subtype else ""))
     lines += crash.reasons + crash.info
     own = [f for f in crash.frames if f.own]
     lines.append(f"app frames ({crash.label}):" if own else f"app frames ({crash.label}): none")
@@ -296,6 +446,17 @@ def http_get(path: str, bearer: str) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    if "--dir" in argv:
+        # A folder of reports pulled from the iPhone (docs/TESTFLIGHT_CRASHES.md): symbolicated and grouped as
+        # crash-watch does, with the dSYMs in --dsym (an Xcode archive's dSYMs folder, say); nothing is sent anywhere.
+        import crash_symbols
+        import crash_watch
+        folder = argv[argv.index("--dir") + 1]
+        dsym = argv[argv.index("--dsym") + 1] if "--dsym" in argv else ""
+        frames = int(argv[argv.index("--frames") + 1]) if "--frames" in argv else 25
+        code, lines = crash_watch.run_dir(Path(folder), Path(dsym) if dsym else None, crash_symbols.symbolizer(), frames)
+        print("\n".join(lines))
+        return code
     args, newest, frames = [], 10, 25
     it = iter(argv)
     for a in it:
@@ -306,7 +467,8 @@ def main(argv: list[str]) -> int:
         else:
             args.append(a)
     if len(args) != 4:
-        print("usage: asc_crashes.py <bundle id> <key id> <issuer id> <.p8 path> [--newest N] [--frames N]")
+        print("usage: asc_crashes.py <bundle id> <key id> <issuer id> <.p8 path> [--newest N] [--frames N]\n"
+              "       asc_crashes.py --dir <folder of .ips/.crash/.json reports> [--dsym <folder>] [--frames N]")
         return 2
     import asc_check
     bundle_id, key_id, issuer, key_path = args
