@@ -48,8 +48,9 @@ step "evals pytest"         $PY -m pytest -q -p no:cacheprovider testkit/evals/t
 # The art pack tests (ci.yml bridge job): they hold the iPhone and Watch ArtProofCheck.swift to one text, which a
 # merge broke unseen here (lead run 47296620287, F-ci-69).
 step "art pytest"           $PY -m pytest -q -p no:cacheprovider art
-# phone-pocket's Device day report parser and the memory vectors recorder (tools/).
-step "tools pytest"         $PY -m pytest -q -p no:cacheprovider tools/test_device_day_report.py tools/test_memory_vectors.py
+# phone-pocket's Device day report parser and the memory vectors recorder (tools/); the 3D track's placeholder model
+# (tools/live3d, ci.yml's bridge job runs it too).
+step "tools pytest"         $PY -m pytest -q -p no:cacheprovider tools/test_device_day_report.py tools/test_memory_vectors.py tools/live3d
 # The memory-parity vectors are what memory.py, its tests and the eval scripts record now (about 30 s: two pytest runs).
 step "memory vectors"       $PY tools/memory_vectors.py --check
 # A file the diff names but the tree lacks (deleted here, or added on the lead and not merged yet) is skipped, not a
@@ -62,6 +63,10 @@ if [ "${1:-}" != "quick" ]; then
   # A failed run keeps its log and prints what swift_test_evidence.py finds in it: the failing lines, and for a
   # run that died on a signal the crashed thread's frames, which the last lines never hold (F-ci-148).
   step "AmikaCore swift test" bash -c "cd AmikaCore && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -3 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed|with [1-9][0-9]* failures?' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after|Executed [0-9]+ tests?, with 0 failures' \"\$out\" || bad=1; if [ \$bad -eq 0 ]; then rm -f \"\$out\"; else python3 ../.github/scripts/swift_test_evidence.py \"\$out\"; echo \"the whole log: \$out\"; fi; exit \$bad"
+  # The live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (tools/live3d/springcheck,
+  # docs/briefs/live-3d.md step 3): about a minute of simulated drive after the build. The tuner runs on the
+  # script-made placeholder only; the test rig's whole re-tune is ci.yml's (LIVE3D_FULL_TUNE, review-52).
+  step "live3d springcheck"  bash -c "cd tools/live3d/springcheck && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -2 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after' \"\$out\" || bad=1; [ \$bad -eq 0 ] && rm -f \"\$out\" || echo \"the whole log: \$out\"; exit \$bad"
 fi
 if [ ${#fails[@]} -gt 0 ]; then
   echo "FAILED: ${fails[*]}"

@@ -24,9 +24,13 @@ SWIFT_DIRS = APP_DIRS + ["AmikaCore/Sources"]
 # Remote packages by URL, each pinned with `exact:` (spec 17.2). FluidAudio: Lite's voice and VAD, behind the
 # AmikaVoiceKit wrapper (docs/LITE.md, docs/REUSE.md). swift-crypto: Apple's CryptoKit API for Linux only, a
 # dependency of AmikaCore's AmikaSeal target with `.when(platforms: [.linux])`, so the apps link none of it ("Keep her
-# memory", THIRD_PARTY_NOTICES.md).
+# memory", THIRD_PARTY_NOTICES.md). VRMKit (MIT, pinned exactly): loads and draws her live 3D look on the iPhone
+# (decision D-605, docs/briefs/live-3d.md); no network, no analytics. swift-simd-compat (MIT, the same author): VRMKit's
+# own dependency, pinned by tools/live3d/springcheck, the Linux test of her spring bones.
 ALLOWED_REMOTE_PACKAGES: set[str] = {"https://github.com/FluidInference/FluidAudio.git",
-                                     "https://github.com/apple/swift-crypto.git"}
+                                     "https://github.com/apple/swift-crypto.git",
+                                     "https://github.com/tattn/VRMKit.git",
+                                     "https://github.com/tattn/swift-simd-compat"}
 
 # docs/LITE.md: Lite Amika's on-device prompt is a documented exception to "no own persona prompt" (spec 18.2); so is
 # the iPhone answering as her mind when it is the faster one (decision D-70, docs/PHONE_BRAIN.md), from her persona's

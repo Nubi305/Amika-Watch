@@ -73,6 +73,7 @@ jobs:
       - run: pip install -r amika-watch-bridge/requirements-dev.txt
       - run: cd amika-watch-bridge && python -m pytest tests/ -q --cov=bridge --cov=main --cov-fail-under=80
       - run: python -m pytest .github/scripts -q -p no:cacheprovider  # CI tools' own tests (ci_summary)
+      - run: python -m pytest tools/live3d -q -p no:cacheprovider  # the 3D track's placeholder model (docs/briefs/live-3d.md)
       - run: python3 .github/scripts/lint_plists.py
       - run: python3 .github/scripts/lint_isolation.py  # framework callbacks from @MainActor code are @Sendable (docs/ISOLATION.md)
       - run: python3 .github/scripts/lint_unwrapped_self.py  # `self?.` after `guard let self`: a compile error app code only meets on macOS
@@ -128,6 +129,15 @@ jobs:
         if: matrix.shard == 'rest'
         timeout-minutes: 15
         run: .github/scripts/swift_test_watch.sh
+      # Her live 3D look's spring bones and the test rig's expressions on VRMKit 0.12.0 (docs/briefs/live-3d.md).
+      # LIVE3D_FULL_TUNE: here only, the spring tuner runs its whole grid on the test rig again and must choose
+      # what tools/live3d/TestRig_tuning.json holds (check_all skips it to keep the gate short, review-52).
+      - name: live3d springcheck
+        if: matrix.shard == 'rest'
+        timeout-minutes: 20
+        env:
+          LIVE3D_FULL_TUNE: "1"
+        run: cd tools/live3d/springcheck && swift test
       # llama.cpp's XCFramework for her mind (AmikaCore/MindLlama, D-271): the release's ios-arm64 and macOS slices,
       # pinned by SHA-256, and a simulator slice built from the same pinned commit (tools/mind/fetch_llama_xcframework.sh).
       # Cached by the script's hash (the pin is in it); the lead branch's cache reaches every branch.

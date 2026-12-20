@@ -125,7 +125,8 @@ struct LipSyncTimingTests {
         func all(_ phonemes: [String], _ viseme: Viseme) -> Bool { phonemes.allSatisfy { Viseme.of($0) == viseme } }
         #expect(all(["m", "b", "p"], .mbp))
         #expect(all(["f", "v"], .fv))
-        #expect(all(["a", "ɑ", "æ", "ʌ", "ə", "I", "W"], .ai))
+        #expect(all(["a", "ɑ", "æ", "ʌ", "I", "W"], .ai))
+        #expect(Viseme.of("ə") == .e)  // the schwa: half-open (take sheet live-3d take 1, HeadTTS)
         #expect(Viseme.of("ɛ") == .e && Viseme.of("A") == .e && Viseme.of("i") == .i && Viseme.of("ɪ") == .i)
         #expect(Viseme.of("O") == .o && Viseme.of("ɔ") == .o && Viseme.of("u") == .u && Viseme.of("ʊ") == .u)
         #expect(Viseme.of("w") == .wq && Viseme.of("l") == .l && Viseme.of("s") == .etc && Viseme.of("t") == .etc)
