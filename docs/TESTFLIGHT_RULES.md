@@ -75,8 +75,10 @@ account holder's to give.
 | AlarmKit | iPhone | NSAlarmKitUsageDescription |
 | HealthKit (HKHealthStore) | Watch (heart rate, steps, energy, workouts, sleep); iPhone (sleep, steps, heart rate when asked: PhoneHealth.swift) | NSHealthShareUsageDescription and NSHealthUpdateUsageDescription in both |
 
-Nothing was missing. Two strings are short ("Amika needs mic to hear you", "Amika needs local network to find your PC
-Bridge"); App Review, not the upload, judges whether a string explains enough.
+Nothing was missing. Two strings were short ("Amika needs mic to hear you", "Amika needs local network to find your PC
+Bridge"); App Review, not the upload, judges whether a string explains enough. store-ready step 1 rewrote them, and
+the two health-write strings, to say what, when and where it stays; `lint_plists.py` now fails any purpose string
+under 70 characters or without a "when" clause.
 
 ## Export compliance (ITSAppUsesNonExemptEncryption)
 

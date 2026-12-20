@@ -103,3 +103,52 @@ def test_a_health_string_without_the_disclaimer_fails(repo, target):
     assert n == 1, "NSHealthShareUsageDescription not found: update this test"
     f.write_text(text)
     assert any(f"{target}/Info.plist: NSHealthShareUsageDescription must say" in p for p in lint_plists.lint(repo))
+
+
+# --- purpose strings (store-ready step 1, HIG 2): every *UsageDescription says what, when, and passes the floor ---
+@pytest.mark.parametrize("target,old", [
+    ("AmikaPhone", "Amika needs mic to hear you"),
+    ("AmikaWatch", "Amika needs mic to hear you"),
+])
+def test_the_old_vague_mic_string_fails_the_floor(repo, target, old):
+    import re
+    f = repo / target / "Info.plist"
+    text, n = re.subn(r"(<key>NSMicrophoneUsageDescription</key>\s*<string>)[^<]*(</string>)", rf"\g<1>{old}\2",
+                      f.read_text())
+    assert n == 1, "NSMicrophoneUsageDescription not found: update this test"
+    f.write_text(text)
+    problems = lint_plists.lint(repo)
+    assert f"{target}/Info.plist: NSMicrophoneUsageDescription is 27 characters, under the 70 floor: say what she " \
+           "uses it for, when, and where it stays" in problems
+
+
+def test_a_long_string_with_no_when_clause_fails(repo):
+    import re
+    f = repo / "AmikaPhone" / "Info.plist"
+    old = "Amika does not write health data; iOS asks for this text alongside reading, which is all she ever does."
+    text, n = re.subn(r"(<key>NSHealthUpdateUsageDescription</key>\s*<string>)[^<]*(</string>)", rf"\g<1>{old}\2",
+                      f.read_text())
+    assert n == 1
+    f.write_text(text)
+    problems = lint_plists.lint(repo)
+    assert "AmikaPhone/Info.plist: NSHealthUpdateUsageDescription has no 'when' clause (when, while, only if, if you, " \
+           "each time)" in problems
+    assert not any("NSHealthUpdateUsageDescription is" in p for p in problems)  # long enough: only the clause fails
+
+
+def test_a_temporary_location_entry_is_checked_too(repo):
+    edit(repo, "AmikaPhone/Info.plist", "A place reminder needs Precise Location to ring when you arrive or leave.",
+         "Precise location.")
+    problems = lint_plists.lint(repo)
+    assert any("NSLocationTemporaryUsageDescriptionDictionary/PlaceReminders is" in p for p in problems)
+
+
+def test_every_purpose_string_in_the_repository_is_found():
+    """The check reads every Info.plist: the four strings this step rewrote are among what it checks."""
+    import plistlib
+    seen = {(path.parent.name, key) for path in ROOT.glob("*/Info.plist")
+            for key, _ in lint_plists.purpose_texts(plistlib.loads(path.read_bytes()))}
+    for wanted in [("AmikaPhone", "NSMicrophoneUsageDescription"), ("AmikaWatch", "NSMicrophoneUsageDescription"),
+                   ("AmikaPhone", "NSLocalNetworkUsageDescription"), ("AmikaPhone", "NSHealthUpdateUsageDescription"),
+                   ("AmikaWatch", "NSHealthUpdateUsageDescription"), ("AmikaMac", "NSMicrophoneUsageDescription")]:
+        assert wanted in seen

@@ -1,6 +1,7 @@
 """Fails if a permission string the spec requires is missing from an Info.plist (spec 17.1: 'Missing one = crash on
 first permission prompt. Claude must grep Info.plist for all keys before saying done')."""
 import plistlib
+import re
 import sys
 from pathlib import Path
 
@@ -92,6 +93,41 @@ def health_disclaimer(root: Path) -> list[str]:
     return problems
 
 
+# HIG (privacy) and App Review guideline 5.1.1: a purpose string says what the permission is used for and when.
+# The floor: 70 characters. The shortest string that names a use, a moment and where the data stays is Face ID's
+# (76: "Face ID keeps your chats with Amika private when the lock is on in Settings."); the vague strings Apple flags
+# were 27 ("Amika needs mic to hear you") and 48 ("Amika needs local network to find your PC Bridge"). Under 70
+# there is no room for all three, so a shorter one is vague by construction.
+PURPOSE_FLOOR = 70
+# The "when" clause: the moment or condition under which she uses it. A string with none of these says only what.
+WHEN_WORDS = re.compile(r"\b(when|whenever|while|only if|if you|each time)\b", re.IGNORECASE)
+
+
+def purpose_texts(plist: dict) -> list[tuple[str, str]]:
+    """Every *UsageDescription string, and each entry of a *UsageDescriptionDictionary (temporary precise location)."""
+    found = []
+    for key, value in plist.items():
+        if key.endswith("UsageDescription") and isinstance(value, str):
+            found.append((key, value))
+        elif key.endswith("UsageDescriptionDictionary") and isinstance(value, dict):
+            found += [(f"{key}/{name}", text) for name, text in value.items() if isinstance(text, str)]
+    return found
+
+
+def purpose_strings(root: Path) -> list[str]:
+    """Every permission prompt in every Info.plist says why and when (store-ready step 1, hig-audit item 2)."""
+    problems = []
+    for path in sorted(root.glob("*/Info.plist")):
+        rel = path.relative_to(root).as_posix()
+        for key, text in purpose_texts(plistlib.loads(path.read_bytes())):
+            if len(text) < PURPOSE_FLOOR:
+                problems.append(f"{rel}: {key} is {len(text)} characters, under the {PURPOSE_FLOOR} floor: say what "
+                                f"she uses it for, when, and where it stays")
+            if not WHEN_WORDS.search(text):
+                problems.append(f"{rel}: {key} has no 'when' clause (when, while, only if, if you, each time)")
+    return problems
+
+
 def lint(root: Path) -> list[str]:
     problems = []
     for path, keys in REQUIRED.items():
@@ -111,7 +147,7 @@ def lint(root: Path) -> list[str]:
     for entitlements in sorted((root / "Config/Entitlements").glob("*.entitlements")):
         rel = entitlements.relative_to(root).as_posix()
         problems += [f"{rel}: {key} appears twice (only the last one is used)" for key in duplicate_keys(entitlements.read_bytes())]
-    return problems + cross_target(root) + health_disclaimer(root)
+    return problems + cross_target(root) + health_disclaimer(root) + purpose_strings(root)
 
 
 if __name__ == "__main__":

@@ -21,11 +21,11 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Amika needs mic to hear you</string>
+	<string>Amika listens only when you tap or hold Talk, during Voice Chat, and, if you turn on Always Listening, for &quot;Hey Amika&quot;. What you say goes to your iPhone (and on to your own Mac, if you paired one) to be turned into text for that one turn. No recording is kept.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Amika reads your heart rate, steps, active energy, workouts and (if you allow it) sleep, to notice when you might like a breathing minute and to say how you slept. It stays on your devices; only with Health Context on do your latest heart rate, steps and workout also go to your PC. Not medical advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Companion Mode starts a Mind &amp; Body workout session so Amika can speak every hour. Amika never saves workouts or writes other health data.</string>
+	<string>Only while Companion Mode is on: it runs a Mind &amp; Body workout session so Amika can speak every hour. The session is never saved as a workout, and Amika writes no other health data.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
