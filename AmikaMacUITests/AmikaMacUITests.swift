@@ -336,6 +336,16 @@ final class AmikaMacUITests: XCTestCase {
         // The card is judged here, as on the iPhone (CrisisUITests): an issue on an element inside the card fails the
         // test. Issues elsewhere on Home belong to the Home audit (testEverySection...) and are printed, not counted;
         // run 47030663261 found one "Parent/Child mismatch" on an element with no frame, which cannot be placed.
+        // The card settles (its scroll into view) before it is judged: its frame the same twice, half a second apart.
+        // Mac UI run 50606139730 measured its line at 1.82:1, text and white mixed as if caught mid-move.
+        var last = CGRect.null
+        let settling = Date()
+        while Date().timeIntervalSince(settling) < 600 {
+            let now = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
+            if now == last { break }
+            last = now
+            Thread.sleep(forTimeInterval: 0.5)
+        }
         let card = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
         let windowFrame = window.frame
         let touchBar = touchBarFrame(app)

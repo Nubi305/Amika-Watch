@@ -69,8 +69,14 @@ final class MacDeskController: NSObject, NSWindowDelegate {
 
     func setClickThrough(_ on: Bool) { panel.ignoresMouseEvents = on }
 
-    /// Her menu (right-click, or the menu button): open Amika, size, wandering, quiet, what she checks, off the desk.
+    /// Her menu from the menu button or VoiceOver, at the pointer.
     func showOptions() {
+        optionsMenu().popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    /// Her menu (right-click on her, the menu button, VoiceOver): open Amika, size, wandering, quiet, what she checks,
+    /// off the desk.
+    func optionsMenu() -> NSMenu {
         let menu = NSMenu(title: "Desk options")
         menu.addItem(MacMenuAction.item("Open Amika") { [weak self] in self?.model.showMain?(nil) })
         menu.addItem(.separator())
@@ -114,12 +120,16 @@ final class MacDeskController: NSObject, NSWindowDelegate {
         menu.addItem(Self.submenu("What she checks", checks))
         menu.addItem(.separator())
         menu.addItem(MacMenuAction.item("Take her off the desk") { [weak self] in self?.model.setOnDesk(false) })
-        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        return menu
     }
 
     /// A click on what is new: hear it (her voice, because they asked), reply (Mail and Messages), open the app, or
-    /// later. Each choice puts the bubble away.
+    /// later. Each choice puts the bubble away. From VoiceOver, at the pointer; a click shows it from the bubble itself.
     func showGlance(_ bubble: DeskBubble) {
+        glanceMenu(bubble).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    func glanceMenu(_ bubble: DeskBubble) -> NSMenu {
         let menu = NSMenu(title: "What's new")
         let line = bubble.glances.map(DeskBubbleText.line).joined(separator: ". ")
         menu.addItem(MacMenuAction.item("Hear it") { [weak self] in
@@ -140,7 +150,7 @@ final class MacDeskController: NSObject, NSWindowDelegate {
             })
         }
         menu.addItem(MacMenuAction.item("Later") { [weak self] in self?.life.dismissBubble() })
-        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        return menu
     }
 
     private static func submenu(_ title: String, _ menu: NSMenu) -> NSMenuItem {
@@ -236,14 +246,14 @@ struct MacDeskView: View {
         GeometryReader { geo in
             VStack(spacing: AmikaSpacing.xs) {
                 if let glance = f?.bubble {
-                    // What is new (step 3): silent; a click offers Hear it, Reply, Open and Later.
-                    Button {
-                        controller.showGlance(glance)
-                    } label: {
-                        MacDeskBubble(text: DeskBubbleText.text(glance))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(DeskBubbleText.text(glance))
+                    // What is new (step 3): silent; a click offers Hear it, Reply, Open and Later, as a context menu
+                    // shown from the click itself (a menu popped at the pointer never showed in Mac UI run 50606139730).
+                    MacDeskBubble(text: DeskBubbleText.text(glance))
+                        .overlay(MacMenuArea(menu: { controller.glanceMenu(glance) }))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { controller.showGlance(glance) }
+                        .accessibilityLabel(DeskBubbleText.text(glance))
                     .accessibilityHint("Click to hear it, reply, open it or leave it for later.")
                     .accessibilityIdentifier("deskGlance")
                 } else if !caption.isEmpty {
@@ -303,7 +313,7 @@ struct MacDeskView: View {
             .brightness(-dim * 0.5)
             .saturation(1 - dim)
             .overlay(MacDeskDragArea(onClick: click, onDoubleClick: { model.showMain?(nil) },
-                                     onRightClick: { controller.showOptions() }))
+                                     menu: { controller.optionsMenu() }))
             .accessibilityAction(named: "Talk") { click() }
             .accessibilityAction(named: "Open Amika") { model.showMain?(nil) }
             .accessibilityHint("Click her to talk. Double-click to open Amika. Drag to move her.")
@@ -349,7 +359,7 @@ struct MacDeskBubble: View {
 struct MacDeskDragArea: NSViewRepresentable {
     var onClick: () -> Void
     var onDoubleClick: () -> Void
-    var onRightClick: () -> Void
+    var menu: () -> NSMenu
 
     func makeNSView(context: Context) -> DragView {
         let view = DragView()
@@ -360,13 +370,13 @@ struct MacDeskDragArea: NSViewRepresentable {
     func updateNSView(_ view: DragView, context: Context) {
         view.onClick = onClick
         view.onDoubleClick = onDoubleClick
-        view.onRightClick = onRightClick
+        view.makeMenu = menu
     }
 
     final class DragView: NSView {
         var onClick: (() -> Void)?
         var onDoubleClick: (() -> Void)?
-        var onRightClick: (() -> Void)?
+        var makeMenu: (() -> NSMenu)?
         /// Where the press started, in screen points, and the window's origin then.
         private var pressAt: NSPoint?
         private var originAt: NSPoint?
@@ -376,6 +386,10 @@ struct MacDeskDragArea: NSViewRepresentable {
 
         override func mouseDown(with event: NSEvent) {
             presses += 1
+            if event.modifierFlags.contains(.control), let menu = makeMenu?() {
+                NSMenu.popUpContextMenu(menu, with: event, for: self)
+                return
+            }
             if event.clickCount >= 2 {
                 pressAt = nil
                 onDoubleClick?()
@@ -409,7 +423,34 @@ struct MacDeskDragArea: NSViewRepresentable {
             }
         }
 
-        override func rightMouseDown(with event: NSEvent) { onRightClick?() }
+        /// Right-click: AppKit's own context menu path (rightMouseDown asks this).
+        override func menu(for event: NSEvent) -> NSMenu? { makeMenu?() }
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    }
+}
+
+/// A place that shows a menu when clicked (or right-clicked), from the click itself: the desk bubble's choices.
+struct MacMenuArea: NSViewRepresentable {
+    var menu: () -> NSMenu
+
+    func makeNSView(context: Context) -> PressView {
+        let view = PressView()
+        view.makeMenu = menu
+        return view
+    }
+
+    func updateNSView(_ view: PressView, context: Context) { view.makeMenu = menu }
+
+    final class PressView: NSView {
+        var makeMenu: (() -> NSMenu)?
+
+        override func mouseDown(with event: NSEvent) {
+            guard let menu = makeMenu?() else { return }
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+        }
+
+        override func menu(for event: NSEvent) -> NSMenu? { makeMenu?() }
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     }
