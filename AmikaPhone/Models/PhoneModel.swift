@@ -1764,7 +1764,9 @@ extension PhoneModel {
         guard !gone(id) else { return }  // Delete All already took everything of it
         let undone = await PhoneHands.shared.undo(turn: id)
         await PhoneHerMind.shared.flaggedLate(id)
-        if undone { await PhoneRecap.plan(settings: settings) }
+        // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
+        await PhoneRecap.wipe()
+        await PhoneRecap.plan(settings: settings)
         guard !gone(id) else { return }
         if undone, !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
             // the card beside her fixed line, in Chat, on the turn whose deeds were taken back (never her model's words)

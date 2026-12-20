@@ -33,6 +33,9 @@ public enum FixOutcome: Sendable, Equatable {
     case fixed
     /// Nothing was changed: what it would change changed since the sheet (nil: nothing is held under it any more).
     case changed(FixPlan?)
+    /// crisis-late (audit hole 11): the typed words read as crisis (the phrase backstop): nothing was saved; the app
+    /// shows the card.
+    case flagged
 }
 
 extension MemoryStore {
@@ -61,6 +64,8 @@ extension MemoryStore {
     }
 
     private func fixShown(key: String, text: String, shown: FixPlan, also: Set<String>) throws -> FixOutcome {
+        // crisis-late (audit hole 11): the backstop reads their typed words before anything is written
+        if CrisisBackstop.matches(text) { return .flagged }
         // nothing changed since the sheet: its plan is what the tap changes, not worked out again
         if !shown.fingerprint.isEmpty, shown.text == text, shown.fingerprint == (try fingerprint()) {
             guard let ticked = Self.ticked(also, of: shown.maybe) else { return .changed(shown) }

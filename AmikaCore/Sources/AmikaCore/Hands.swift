@@ -521,6 +521,18 @@ public struct HandsLedger: Codable, Sendable, Equatable {
 
     public mutating func remove(ids: Set<String>) { items.removeAll { ids.contains($0.id) } }
 
+    /// crisis-late (D-67001; audit holes 7 and 11): every booking turn `turn` made leaves the ledger, also the fired ones
+    /// kept for needs-you, so no list, recap, "Did you …?" or follow-up quotes its words again. The ids that left.
+    @discardableResult
+    /// `keeping`: ids that stay (a cancel iOS refused: still set, so still in her list).
+    public mutating func forget(turn: String, keeping: Set<String> = []) -> Set<String> {
+        func goes(_ b: HandsBooking) -> Bool { b.turnId == turn && !keeping.contains(b.id) }
+        let gone = Set((items + firedItems).filter(goes).map(\.id))
+        items.removeAll(where: goes)
+        firedItems.removeAll(where: goes)
+        return gone
+    }
+
     /// Moves reminders whose time passed from `items` to `firedItems` (one per booking and time), dropping old ones.
     private mutating func keepFired(now: Date) {
         let all = fired(now: now)

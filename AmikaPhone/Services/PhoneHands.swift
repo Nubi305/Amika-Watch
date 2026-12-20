@@ -51,6 +51,10 @@ final class PhoneHands {
     /// crisis-late (D-67001): turns a crisis flag reached after their 2 s wait. A booking iOS confirms after the flag
     /// is cancelled as it lands.
     private var lateFlagged = LateFlagged()
+    /// crisis-late: the turns a crisis flag reached (the recap and "Did you …?" leave their reminders out).
+    var flaggedTurns: Set<String> { Set(lateFlagged.turns) }
+    /// crisis-late: the bookings a late flag took back (a pending "Did you …?" about one goes).
+    private(set) var undoneBookings: Set<String> = []
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -510,6 +514,11 @@ final class PhoneHands {
         placeWait.forget()
         let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
         if !undo.bookings.isEmpty { _ = await cancel(undo.bookings) }
+        // hole 7: what rang already leaves too (needs-you, the recap, "Did you …?"); a refused cancel stays listed
+        let refused = Set(ledger.items.filter { $0.turnId == turn && $0.fireAt > Date().timeIntervalSince1970 }.map(\.id))
+        let left = ledger.forget(turn: turn, keeping: refused)
+        undoneBookings.formUnion(left)
+        if !left.isEmpty { save() }
         for id in undo.placeReminders { await PhonePlaceReminders.shared.remove(id) }
         if !undo.isEmpty { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
         return !undo.isEmpty
@@ -621,6 +630,7 @@ final class PhoneHands {
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         lateFlagged.forget()
+        undoneBookings = []
         remindContext.forget()  // remind-me: nor the reminder they opened
         PhoneReminderCountdown.wipe()  // research idea #3: nor a countdown or a Lock Screen tap
         placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All

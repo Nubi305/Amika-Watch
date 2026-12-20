@@ -284,12 +284,13 @@ final class MemoryFixFlow {
     /// Fixed from the sheet: the fact's screen goes once the sheet has (two dismissals at once can leave one undone).
     private(set) var leaveAfterSheet = false
 
-    private enum Step: Sendable { case nothing, ask(FixPlan, changed: Bool), done }
+    private enum Step: Sendable { case nothing, ask(FixPlan, changed: Bool), done, flagged(CareNotice?) }
 
     nonisolated private static func apply(_ store: MemoryStore, key: String, plan: FixPlan, also: Set<String>) -> Step {
         switch try? store.fix(key: key, text: plan.text, shown: plan, also: also) {
         case .fixed?: return .done
         case .changed(let now?)?: return .ask(now, changed: true)
+        case .flagged?: return .flagged(CrisisBackstop.care(forUserText: plan.text))  // crisis-late: nothing saved
         default: return .done
         }
     }
@@ -298,6 +299,18 @@ final class MemoryFixFlow {
         guard !working, let store = PhoneMemoryAccess.store() else { return }
         working = true
         let key = entry.key
+        // crisis-late (audit hole 11): the turn's full screen reads their typed words before the Fix (the store's
+        // backstop is the phrase screen only); flagged, nothing is saved and the card shows
+        Task { @MainActor [weak self] in
+            if let care = await PhoneIntentDoor.model?.intentScreen(text), care.showsCard {
+                self?.landed(.flagged(care), entry: entry, model: model)
+                return
+            }
+            self?.fixNow(store, key: key, text: text, entry: entry, model: model)
+        }
+    }
+
+    private func fixNow(_ store: MemoryStore, key: String, text: String, entry: MemoryEntry, model: MemoryScreenModel) {
         MemoryPlanLoad.start({ () -> Step in
             guard let plan = try? store.fixPlan(key: key, text: text) else { return .nothing }
             if plan.reachesBeyond { return .ask(plan, changed: false) }
@@ -329,6 +342,14 @@ final class MemoryFixFlow {
         case .done:
             model.fixedOne(left: left)
             if fixing == nil { leaveNow = true } else { leaveAfterSheet = true; fixing = nil }
+        case .flagged(let care):
+            // crisis-late (audit hole 11): their words were not saved; her care follows as after a flagged turn
+            fixing = nil
+            SpeaksFirstPhone.turnRead(.flagged)
+            PhoneNeedsYou.shared.flagged("memory-fix-" + UUID().uuidString)
+            if let care, let settings = PhoneIntentDoor.model?.settings, let card = CrisisCard.forReply(care, settings: settings) {
+                AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+            }
         }
     }
 
