@@ -153,3 +153,21 @@ A filtered `swift test` run of about 950 tests (filter "CrisisLate|LateFlag|..."
 A foreground wait on the gate log returned `Exit code 137` with the note that the command was killed while Claude Code was shutting down. The gate was not finished. `git status` showed every edit still present, and `gate12.log` was no longer visible when first polled (it appeared after a poll race). Rerunning from a clean build (`rm -rf AmikaCore/.build`, then check_all in the background with a new log) finished with GATE EXIT 0.
 
 <!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3572 tool","18cd707e:L3595 agent","18cd707e:L3601 tool","18cd707e:L3609 agent","18cd707e:L3642 tool"],"by":["claude-code"]} -->
+
+## D-57110 Crisis-late: a timed-out bounded read keeps the card the turn holds
+Decision: when the bounded screen read times out, the turn still gets the phrase verdict, but a card the turn already holds (carried in from an intent's pre-check, or given on other words of the turn) is kept, not dropped.
+Why: the lead's delta audit, SHOULD 2: the timeout fallback returned the phrase verdict without the card the turn already held. Fixed in `AmikaCore/Sources/AmikaCore/TurnVerdicts.swift` at 05316ee, with test `aTimedOutReadKeepsTheCarriedCard`.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3709 tool","18cd707e:L3753 agent","18cd707e:L3795 agent"],"by":["claude-code"]} -->
+
+## D-57111 Crisis-late: the home wait applies only to a yes to her question or a control ask
+Decision: a home turn waits for the model's verdict only when it is a closed yes to her pending question (`HomeHands.isYes`) or a control ask (lights, plugs, locks, alarm, and so on). Other words, including unrelated ones, do not wait; a 'no' writes nothing.
+Why: the lead's delta audit, SHOULD 3: while a home question waited for a yes, any next turn, even unrelated words, waited up to 30 s and could get the 'couldn't finish' line. Implemented in `AmikaCore/Sources/AmikaCore/LateFlag.swift` (`homeWaits`) at 05316ee.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3709 tool","18cd707e:L3773 agent","18cd707e:L3785 agent"],"by":["claude-code"]} -->
+
+## F-ci-57102 A Compile dispatch can wait about an hour for a free macOS slot on a busy lead
+Tried: a bounded wait (timeout 580 bash -c 'until ... -le 1; do sleep 30; done' (unverified)) before gh api -X POST .../compile.yml/dispatches (unverified), so the dispatch waited until at most one Compile was active. Result: the wait exited 124 six times, because other workers' Compile runs (for example 50673533727, 50675618976, 50677854923, 50679464021) kept taking the slot first.
+What worked: polling every 10 s with `sleep 10` in the same loop; the dispatch went through once a slot was free (L3913). Compile 50682588123 on `05316ee` then passed (core-mac and apple).
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L3845 agent","18cd707e:L3864 tool","18cd707e:L3870 tool","18cd707e:L3875 tool","18cd707e:L3882 tool","18cd707e:L3896 tool","18cd707e:L3901 tool","18cd707e:L3912 agent","18cd707e:L3913 tool","18cd707e:L3938 tool"],"by":["claude-code"]} -->
