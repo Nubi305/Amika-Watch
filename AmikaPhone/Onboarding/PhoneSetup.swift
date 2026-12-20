@@ -20,6 +20,8 @@ final class PhoneSetup {
         static let readySince = "amika.setup.readySince"
         /// The Setup card was dismissed from Home (Settings > Setup always has it).
         static let dismissed = "amika.setup.dismissedFromHome"
+        /// Real tasks step 3: "Turn on everything" walked the iOS permissions once.
+        static let abilitiesWalked = "amika.setup.abilitiesWalked"
     }
 
     private(set) var hello = SetupHello()
@@ -35,6 +37,10 @@ final class PhoneSetup {
         didSet { UserDefaults.standard.set(dismissedFromHome, forKey: Keys.dismissed) }
     }
 
+    var abilitiesWalked = UserDefaults.standard.bool(forKey: Keys.abilitiesWalked) {
+        didSet { UserDefaults.standard.set(abilitiesWalked, forKey: Keys.abilitiesWalked) }
+    }
+
     @ObservationIgnored private weak var model: PhoneModel?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var lastMindReady: Bool?
@@ -48,6 +54,7 @@ final class PhoneSetup {
     /// but this copy stayed), and nothing from before is left showing.
     func deletedAll() {
         dismissedFromHome = false
+        abilitiesWalked = false
         mindReadyNotice = false
         sheet = nil
     }
@@ -82,7 +89,8 @@ final class PhoneSetup {
         default: break
         }
         return SetupInputs(mind: mind, spaceShortBy: short, watch: link, hello: hello.state, mac: mac,
-                           expiry: SideloadExpiry.status(expiresAt: InstallProfile.expiresAt, now: Date()))
+                           expiry: SideloadExpiry.status(expiresAt: InstallProfile.expiresAt, now: Date()),
+                           abilitiesWalked: abilitiesWalked)
     }
 
     var status: SetupStatus { SetupStatus(inputs, now: Date()) }

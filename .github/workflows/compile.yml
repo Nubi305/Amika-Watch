@@ -140,7 +140,7 @@ jobs:
           python3 .github/scripts/name_screens.py build/screens-probe || true
           # As ci.yml: base64 JPEGs between markers (decode with .github/scripts/screens_from_log.py), the shots
           # taken for an audit or a miss first, "fullres-" ones unscaled.
-          for f in $(find build/screens-probe -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" 2>/dev/null \
+          for f in $(find build/screens-probe -name "*.png" ! -name "App_Screenshot*" ! -name "Element_Screenshot*" ! -name "clip-*" 2>/dev/null \
               | awk '{ print ($0 ~ /fullres-|audit-|dt-unreached/ ? 0 : 1) " " $0 }' | sort -s -k1,1n | cut -d" " -f2- | head -30); do
             case "$(basename "$f")" in
               fullres-*) sips -s format jpeg -s formatOptions 90 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue ;;
@@ -150,6 +150,34 @@ jobs:
             base64 -i /tmp/shot.jpg | fold -w 1000
             echo "SCREENSHOT-END"
           done
+          # A clip's frames ("clip-" attachments, e.g. Live3DUITests' idle-then-talking clip), in order, up to 80,
+          # 720 px: the lead joins them into a video.
+          for f in $(find build/screens-probe -name "clip-*.png" 2>/dev/null | sort | head -80); do
+            sips -Z 720 -s format jpeg -s formatOptions 80 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
+          # The app's own offscreen clip (Live3DClip, -AmikaLive3DClip; live-3d round 3): 240 PNG frames, 30 fps for 8 s,
+          # her body beside her face at 2x, written to the app's Documents/live3d-clip on the simulator. In order, all
+          # of them, 720 px wide; the names carry the frame and its time in ms and no other ".".
+          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
+          if [ -n "$IPHONE" ]; then
+            CLIP=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" \
+              -path "*/Documents/live3d-clip/clip3d-*.png" 2>/dev/null | awk -F/ '{ print $NF " " $0 }' | sort | cut -d" " -f2- | head -240)
+            echo "LIVE3D-CLIP-FILES $(echo "$CLIP" | grep -c . || true)"
+            # The recorder's measure of her body over the clip (live-3d round 4): one line, motion.txt.
+            find "$HOME/Library/Developer/CoreSimulator/Devices/$IPHONE/data/Containers/Data/Application" \
+              -path "*/Documents/live3d-clip/motion.txt" 2>/dev/null | head -1 | while read -r m; do
+              echo "LIVE3D-MOTION $(head -c 2000 "$m")"
+            done
+            for f in $CLIP; do
+              sips -Z 720 -s format jpeg -s formatOptions 70 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+              echo "SCREENSHOT-BEGIN live3dclip/$(basename "$f" .png)"
+              base64 -i /tmp/shot.jpg | fold -w 1000
+              echo "SCREENSHOT-END"
+            done
+          fi
 
   # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.

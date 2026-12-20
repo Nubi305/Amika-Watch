@@ -33,6 +33,7 @@ CALLS = [
     "scheduleBackgroundRefresh", "scheduleSnapshotRefresh", "performExpiringActivity", "beginBackgroundTask",
     "evaluatePolicy", "reverseGeocodeLocation", "geocodeAddressString",                          # LocalAuthentication, CoreLocation
     "requestFullAccessToEvents", "requestWriteOnlyAccessToEvents", "fetchReminders",             # EventKit
+    "readValue", "writeValue", "executeActionSet",                                               # HomeKit
 ]
 # `add(` is too common a name: only when the statement is about notifications.
 NOTIFICATION_ADD = re.compile(r"(UNUserNotificationCenter|\bcenter)\b[^\n;]*\.add\s*\($")

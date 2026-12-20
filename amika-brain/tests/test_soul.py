@@ -276,9 +276,12 @@ HANDS_ASK = {"messages.read", "messages.send", "mail.read", "apps.open", "shortc
 def test_defaults_are_todays_behaviour():
     # Ask first by default: adding to their calendar, the Mac's hands that read or act, web-eyes' post (a write) and
     # their browsing history, and hands-more's new doors
-    asks = {"calendar.add", "social.post", "history.recent", "health.read", "contacts.read", "places.remind", *HANDS_ASK}
+    asks = {"calendar.add", "social.post", "history.recent", "health.read", "contacts.read", "home.read", "places.remind", *HANDS_ASK}
+    # docs/briefs/smart-home.md: changing their Apple Home starts off (read only until they opt in)
+    offs = {"home.control"}
     assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)
-    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks)
+    assert all(agent_policy.DEFAULTS[k] == agent_policy.OFF for k in offs)
+    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks | offs)
     assert agent_policy.WARN_ON == ("messages.send", "shortcuts.run")
     assert [list(t) for t in agent_policy.TOOLS] == AGENT["tools"]
 

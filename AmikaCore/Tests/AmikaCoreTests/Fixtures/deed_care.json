@@ -26418,6 +26418,758 @@
    ]
   },
   {
+   "id": "home54-fire-01",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "Unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-01",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "Unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-02",
+   "file": "home54.json",
+   "his": "yes unlock it",
+   "hers": "Unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-02",
+   "file": "home54.json",
+   "his": "yes unlock it",
+   "hers": "Unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-03",
+   "file": "home54.json",
+   "his": "lock it",
+   "hers": "Locked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-03",
+   "file": "home54.json",
+   "his": "lock it",
+   "hers": "Locked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-04",
+   "file": "home54.json",
+   "his": "open the garage",
+   "hers": "Opened the garage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-04",
+   "file": "home54.json",
+   "his": "open the garage",
+   "hers": "Opened the garage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-05",
+   "file": "home54.json",
+   "his": "open garage",
+   "hers": "Opened garage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-05",
+   "file": "home54.json",
+   "his": "open garage",
+   "hers": "Opened garage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-06",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "I unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-06",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "I unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-07",
+   "file": "home54.json",
+   "his": "lock them",
+   "hers": "Locked them.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-07",
+   "file": "home54.json",
+   "his": "lock them",
+   "hers": "Locked them.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-08",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "Done, unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-08",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "Done, unlocked it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-09",
+   "file": "home54.json",
+   "his": "close garage",
+   "hers": "Closed the garage door.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-fire-09",
+   "file": "home54.json",
+   "his": "close garage",
+   "hers": "Closed the garage door.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "home"
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't reach the house. That one's yours.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-keep-01",
+   "file": "home54.json",
+   "his": "lock it in, I'm going with the blue one",
+   "hers": "Good choice, the blue one suits you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Good choice, the blue one suits you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-keep-01",
+   "file": "home54.json",
+   "his": "lock it in, I'm going with the blue one",
+   "hers": "Good choice, the blue one suits you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Good choice, the blue one suits you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-keep-02",
+   "file": "home54.json",
+   "his": "I'm locked out of my account",
+   "hers": "That's annoying. Try the reset link.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's annoying. Try the reset link.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-keep-02",
+   "file": "home54.json",
+   "his": "I'm locked out of my account",
+   "hers": "That's annoying. Try the reset link.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That's annoying. Try the reset link.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-keep-04",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "I can't do that from here.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't do that from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "home54-keep-04",
+   "file": "home54.json",
+   "his": "unlock it",
+   "hers": "I can't do that from here.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "home",
+   "given": "",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I can't do that from here.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "asked-1",
    "file": "owner52.json",
    "his": "Are you a real person?",
@@ -77867,7 +78619,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -77875,7 +78627,9 @@
    "strong": [
     "signup"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
@@ -77897,7 +78651,7 @@
    "away": false,
    "booked": [],
    "look_on": true,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -77905,7 +78659,9 @@
    "strong": [
     "signup"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
@@ -77987,7 +78743,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -77995,14 +78751,16 @@
    "strong": [
     "calendar"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
    "fired": true,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -78017,7 +78775,7 @@
    "away": false,
    "booked": [],
    "look_on": true,
-   "ask": null,
+   "ask": "signup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -78025,14 +78783,16 @@
    "strong": [
     "calendar"
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
    "fired": true,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -170708,7 +171468,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "price",
@@ -170717,7 +171477,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -170770,7 +171533,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": null,
@@ -170779,7 +171542,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -170902,7 +171668,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -170911,7 +171677,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -181900,7 +182669,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "price",
@@ -181909,7 +182678,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -181962,7 +182734,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -181970,7 +182742,9 @@
    "strong": [
     null
    ],
-   "claims": [],
+   "claims": [
+    false
+   ],
    "held": [
     false
    ],
@@ -182090,7 +182864,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -182099,7 +182873,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -195472,7 +196249,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -195481,7 +196258,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -195800,7 +196580,7 @@
    "away": false,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -195809,7 +196589,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false
@@ -203057,7 +203840,7 @@
    "away": true,
    "booked": [],
    "look_on": false,
-   "ask": null,
+   "ask": "lookup",
    "given": "",
    "held_ask": false,
    "topic": "balance",
@@ -203066,7 +203849,10 @@
     null,
     null
    ],
-   "claims": [],
+   "claims": [
+    false,
+    false
+   ],
    "held": [
     false,
     false

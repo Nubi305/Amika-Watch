@@ -153,6 +153,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                     utterance.voice = voice
                     utterance.rate = self.speed.speechRate
                     self.speech.speak(utterance)
+                    Live3DSpeech.shared.systemVoiceStarted(text: text, rate: utterance.rate)
                     if self.paused { self.speech.pauseSpeaking(at: .immediate) }  // paused while it was looked up
                 }
                 return
@@ -171,6 +172,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     }
 
     private func releaseWaiters() {
+        Live3DSpeech.shared.stopped()
         PhoneListening.shared.ownVoice(until: nil, source: .reply)  // nothing left to say (or stopped)
         let waiters = idleWaiters
         idleWaiters = []
@@ -388,6 +390,9 @@ final class StreamingRelay {
                 default: break
                 }
                 let chunks = relay.consume(event, now: Date().timeIntervalSince1970)  // a transcript is kept first
+                // A crisis care event: her care hold now, so her face and body stay calm through the rest of the reply
+                // (it was set only at the stream's end; crisis audit 2026-12-20, hole 13).
+                if relay.takeCareHold() { SpeaksFirstPhone.turnRead(.flagged) }
                 if case .transcript(let heard) = event, divert?(heard) == true {
                     diverted = true
                     break
