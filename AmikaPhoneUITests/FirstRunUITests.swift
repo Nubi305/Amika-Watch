@@ -35,7 +35,10 @@ final class FirstRunUITests: XCTestCase {
         if !picker { print("FIRST-RUN picker not seen; the tree:\n\(app.debugDescription)") }
         XCTAssertTrue(picker, "Add her look opens the Files picker")
         shot(app, "look-picker")
-        if cancel.exists { cancel.tap() }
+        // Closed with its own button: Cancel, or the X of iOS 26's picker (probe run 50571298163), else a swipe down.
+        if cancel.exists { cancel.tap() } else if app.buttons["Close"].exists { app.buttons["Close"].firstMatch.tap() }
+        else { app.swipeDown(velocity: .fast) }
+        XCTAssertTrue(poll { !app.staticTexts["Recents"].exists && !cancel.exists }, "the picker closes")
         XCTAssertTrue(app.buttons["onboardingLookLater"].firstMatch.waitForExistence(timeout: Self.limit),
                       "back on her look's step, nothing imported")
         XCTAssertFalse(element(app, "onboardingLookAdded").exists, "a cancelled pick adds nothing")

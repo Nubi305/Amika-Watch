@@ -59,6 +59,9 @@ struct HerLookHomeCard: View {
                 CardSecondaryButton(title: HerLookText.dismiss, fullWidth: true) { dismissed = true }
                     .accessibilityIdentifier("herLookCardDismiss")
             }
+            // A container of its own: the card's id on the stack alone was given to every text and button in it
+            // (probe run 50571298163: herLookCardLine not found, every text read id='herLookCard').
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("herLookCard")
             .herLookPicker(isPresented: $picking)
         }
