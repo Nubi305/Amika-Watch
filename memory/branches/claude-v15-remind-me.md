@@ -254,3 +254,9 @@ The worker's reading: the Compile probe reads the request from the last line of 
 AlertsTests.swift:82 lists every notification category id in `oneCatalogHoldsEveryCategoryOnce`. Adding `amika-habit` to the catalog made it fail: "Expectation failed: (ids → ["amika.hourly", "amika-digest-it...") recorded an issue at AlertsTests.swift:81:9". Add the new id to that list.
 
 <!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5029 tool","9c526a77:L5043 agent"],"by":["claude-code"]} -->
+
+## D-3721 Round 3 proactive kinds: birthday and herNote counted in the day's 2; habit not counted
+ProactiveKind.birthday and .herNote count toward D-66001's 2 unprompted lines a day. .habit does not count, and repeatsByDesign skips the fingerprint repeat check for it. replacesUnread is false for habit and birthday. All three are held in quiet hours, a care episode and the check-in window after a flagged turn (R-2200). Code: AmikaCore/Sources/AmikaCore/ProactiveGate.swift.
+Why: Lead's round 3 (2026-12-20): marks once a year and her own notes go through the D-66001 gate (2 unprompted lines a day);
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

@@ -63,6 +63,7 @@ final class PhoneHands {
                 PhoneLeaveTime.careBegan()  // review 52, MUST 2: the leave nudges (extras) go; their reminders still ring
                 PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
                 PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
+                PhoneHerNotes.careBegan()  // round 3: and her own notes booked (a later pass books them again)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
@@ -175,6 +176,12 @@ final class PhoneHands {
         // flagged one (crisis care answers that)
         if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
            let said = PhoneHabits.shared.line(for: text, turnId: turnId) {
+            return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
+        }
+        // round 3: they ask her to bring something up later ("ask me tomorrow how the interview went"), her fixed
+        // line; the same doors as the habit above ("remind me" stays theirs: a reminder, not her note)
+        if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
+           let said = PhoneHerNotes.line(for: text, turnId: turnId) {
             return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
         }
         // remind-me: the reminder they just opened from its notification reads their turn first

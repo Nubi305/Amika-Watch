@@ -6,6 +6,16 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Her own notes (docs/research/REPO_SWEEP_2026-12.md, idea #8, the notes part)
+- She keeps notes to raise something later, apart from their reminders: when they ask ("ask me tomorrow how the
+  interview went", "can you check in with me about the move tonight?"; "remind me" stays a reminder of theirs), and
+  when her own reply names a time ("I'll ask you tomorrow how it went"). Her answer to an ask is fixed words.
+- She raises each once at its time with fixed words ("You asked me to bring this up: ...") through the one proactive
+  gate: counted in the day's 2 unprompted lines, held in quiet hours, a care episode and the check-in window after a
+  flagged turn. Nothing is taken from a flagged turn or her reply in care; a later flag on the turn drops its note.
+- The memory screen lists them ("She'll bring up") with Forget. At most 20; a note goes 14 days after its time.
+  Delete All removes them. Not measured on a device.
+
 ### Habits (docs/research/REPO_SWEEP_2026-12.md, idea #8, the habits part)
 - They name a habit in Chat ("new habit: drink water at 9am", "help me make a habit of walking 20 minutes at 7pm");
   her answer is fixed words. She checks in at that time every day ("Time for drink water. Tap Done when it's done."),

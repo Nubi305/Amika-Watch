@@ -1,0 +1,223 @@
+import Foundation
+
+// Her own notes (docs/research/REPO_SWEEP_2026-12.md idea #8, her promises; ideas from Miru, rebuilt here, R-017).
+// A note she leaves herself to raise something later, apart from their reminders (which are theirs and ring as they
+// set them). Two ways in, both read from words, never written by her model:
+// - They ask her to: "ask me tomorrow how the interview went", "check in with me about the move tonight", "bring up
+//   the budget later". Her answer is fixed words.
+// - She said she would, in her own reply: "I'll ask you tomorrow how it went", "let's come back to the budget later".
+// Each is raised once, at its time, in fixed words, through the one proactive gate as kind .herNote: hers, unprompted,
+// so counted in the day's 2, and held in quiet hours, a care episode and the check-in window after a flagged turn
+// (R-2200). A flagged turn leaves no note; a late flag on its turn drops it (D-67001, crisis-late). The notes show on
+// the memory screen with Forget; Delete All removes them. Times are read against the message's own time.
+
+public struct HerNote: Sendable, Equatable, Codable, Identifiable {
+    public enum Source: String, Sendable, Codable {
+        /// They asked her to raise it.
+        case asked
+        /// She said she would, in her reply.
+        case promised
+    }
+
+    public var id: String
+    /// What to raise, in the words it came in ("how the interview went").
+    public var about: String
+    public var raiseAt: Date
+    public var source: Source
+    public var madeAt: Date
+    public var turnId: String?
+
+    public init(id: String, about: String, raiseAt: Date, source: Source, madeAt: Date, turnId: String?) {
+        (self.id, self.about, self.raiseAt, self.source, self.madeAt, self.turnId) = (id, about, raiseAt, source, madeAt, turnId)
+    }
+}
+
+public enum HerNotes {
+    public static let prefix = "amika-note-"
+    public static let maxNotes = 20
+    public static let aboutLimit = 100
+    /// Booked when it is raised within this many days (each return to the front books on).
+    public static let lookAhead = 8
+    /// The morning hour for "tomorrow", a weekday or "next week" (local wall clock).
+    public static let morningHour = 10
+    /// "tonight", "this evening".
+    public static let eveningHour = 19
+    /// "later", "later today".
+    public static let laterHours = 3
+    /// One not raised by then (held every day by the budget, care or quiet) is let go.
+    public static let keepDays = 14
+
+    // MARK: - When
+
+    static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+    static let when = #"(tomorrow(?:\s+(?:morning|evening|night))?|tonight|this\s+evening|this\s+afternoon|later(?:\s+today|\s+on)?|next\s+week|(?:on\s+)?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)|in\s+(?:a|an|one|two|three|\d{1,2})\s+(?:hours?|days?))"#
+
+    /// The time a when-phrase means, read against `at` (the message's own time); nil when it is not ahead.
+    public static func time(_ phrase: String, at: Date, calendar cal: Calendar) -> Date? {
+        let p = phrase.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let today = cal.startOfDay(for: at)
+        func on(_ day: Date, _ hour: Int) -> Date? { cal.date(bySettingHour: hour, minute: 0, second: 0, of: day) }
+        let tomorrow = cal.date(byAdding: .day, value: 1, to: today) ?? today
+        var out: Date?
+        if p.hasPrefix("tomorrow") {
+            out = on(tomorrow, p.hasSuffix("evening") || p.hasSuffix("night") ? eveningHour : morningHour)
+        } else if p == "tonight" || p == "this evening" {
+            out = on(today, eveningHour)
+        } else if p == "this afternoon" {
+            out = on(today, 15)
+        } else if p.hasPrefix("later") {
+            out = at.addingTimeInterval(Double(laterHours) * 3600)
+        } else if p == "next week" {
+            out = cal.date(byAdding: .day, value: 7, to: today).flatMap { on($0, morningHour) }
+        } else if p.hasPrefix("in ") {
+            let parts = p.split(separator: " ")
+            let words = ["a": 1, "an": 1, "one": 1, "two": 2, "three": 3]
+            guard parts.count == 3, let n = Int(parts[1]) ?? words[String(parts[1])], n > 0 else { return nil }
+            if parts[2].hasPrefix("hour") { out = at.addingTimeInterval(Double(n) * 3600) }
+            else { out = cal.date(byAdding: .day, value: n, to: today).flatMap { on($0, morningHour) } }
+        } else {
+            let name = p.hasPrefix("on ") ? String(p.dropFirst(3)) : p
+            guard let wd = weekdays.firstIndex(of: name) else { return nil }
+            let now = cal.component(.weekday, from: at) - 1
+            var ahead = (wd - now + 7) % 7
+            if ahead == 0 { ahead = 7 }  // "on Monday" said on a Monday: the next one
+            out = cal.date(byAdding: .day, value: ahead, to: today).flatMap { on($0, morningHour) }
+        }
+        guard let out, out > at else { return nil }
+        return out
+    }
+
+    // MARK: - Their ask
+
+    static let askRe = PyRe(#"^\s*(?:(?:please|ok(?:ay)?|amika|hey amika)[\s,]+)*(?:can\s+you\s+|could\s+you\s+|will\s+you\s+)?(?:ask\s+me|check\s+in(?:\s+with\s+me)?|bring\s+(?:it\s+)?up|remind\s+yourself\s+to\s+ask\s+me)\s+(.+?)\s*[.!?]*\s*$"#, [.i])
+
+    /// They asked her to raise something later: (about, time), or nil. "remind me …" is their own reminder, never this.
+    public static func asked(_ text: String, at: Date, calendar cal: Calendar) -> (about: String, at: Date)? {
+        guard !text.contains("?") || text.lowercased().hasPrefix("can you") || text.lowercased().hasPrefix("could you") || text.lowercased().hasPrefix("will you"),
+              let m = askRe.search(text), let rest = m.group(1) else { return nil }
+        return split(rest.trimmingCharacters(in: CharacterSet(charactersIn: "?")), at: at, calendar: cal)
+    }
+
+    // MARK: - Her promise
+
+    static let promiseRe = PyRe(#"\b(?:I'll|I\s+will|I'm\s+going\s+to|let\s+me)\s+(?:ask\s+(?:you\s+)?|check\s+in\s+(?:with\s+you\s+)?|follow\s+up\s+)(.+?)(?:[.!?]|$)|\blet's\s+(?:come\s+back\s+to|talk\s+(?:more\s+)?about|pick\s+(?:up\s+)?)\s*(.+?)(?:[.!?]|$)"#, [.i])
+
+    /// What she said she would raise in her reply, with its time; nil when she named no time.
+    public static func promised(_ reply: String, at: Date, calendar cal: Calendar) -> [(about: String, at: Date)] {
+        promiseRe.finditer(reply).compactMap { m in
+            guard let rest = m.group(1) ?? m.group(2) else { return nil }
+            return split(rest, at: at, calendar: cal)
+        }
+    }
+
+    static let whenRe = PyRe(#"(?:^|\s|,)"# + when + #"(?=$|[\s,.!?])"#, [.i])
+    static let lead = PyRe(#"^(?:about|on|how|whether|if|what|when|the)\b"#, [.i])
+
+    /// "tomorrow how the interview went" / "about the move tonight" → ("how the interview went", time).
+    static func split(_ rest: String, at: Date, calendar cal: Calendar) -> (about: String, at: Date)? {
+        guard let w = whenRe.search(rest), let phrase = w.group(1), let time = time(phrase, at: at, calendar: cal) else { return nil }
+        var about = (rest.u16(0, w.start()) + " " + rest.u16(w.end())).trimmingCharacters(in: .whitespaces)
+        about = about.trimmingCharacters(in: CharacterSet(charactersIn: " ,.;:!?"))
+        if about.lowercased().hasPrefix("about ") { about = String(about.dropFirst(6)) }
+        if about.lowercased().hasPrefix("on ") { about = String(about.dropFirst(3)) }
+        about = about.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let lower = about.lowercased()
+        guard about.count >= 3, !["it", "that", "this", "you", "in", "with you"].contains(lower) else { return nil }
+        return (String(about.prefix(aboutLimit)), time)
+    }
+
+    /// Her fixed answer to their ask.
+    public static func askedLine(_ note: HerNote, calendar cal: Calendar, now: Date) -> String {
+        "Okay. I'll bring it up \(whenWords(note.raiseAt, calendar: cal, now: now)): \(note.about)."
+    }
+    public static let fullLine = "I'm holding \(maxNotes) things to bring up already. Forget one on the memory screen first."
+
+    /// The line she raises it with, fixed words.
+    public static func line(_ note: HerNote) -> String {
+        switch note.source {
+        case .asked: "You asked me to bring this up: \(note.about)."
+        case .promised: "I said I'd come back to this: \(note.about)."
+        }
+    }
+
+    static func whenWords(_ date: Date, calendar cal: Calendar, now: Date) -> String {
+        let h = cal.component(.hour, from: date), m = cal.component(.minute, from: date)
+        let clock = Habits.time(h, m)
+        if cal.isDate(date, inSameDayAs: now) { return "today at \(clock)" }
+        if let t = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)), cal.isDate(date, inSameDayAs: t) { return "tomorrow at \(clock)" }
+        return "on " + weekdays[cal.component(.weekday, from: date) - 1].capitalized + " at \(clock)"
+    }
+}
+
+/// Her notes on this phone and what is booked from them.
+public struct NotesBook: Sendable, Equatable, Codable {
+    public struct Booked: Sendable, Equatable, Codable {
+        public var id: String
+        public var noteId: String
+        public var fireAt: Date
+    }
+
+    public private(set) var notes: [HerNote] = []
+    public private(set) var booked: [Booked] = []
+
+    public init() {}
+
+    public static func identifier(_ note: HerNote) -> String { HerNotes.prefix + note.id }
+
+    /// A new note; the same words already waiting are not kept twice. Nil when full.
+    public mutating func add(_ note: HerNote) -> HerNote? {
+        if let same = notes.first(where: { $0.about.lowercased() == note.about.lowercased() }) { return same }
+        guard notes.count < HerNotes.maxNotes else { return nil }
+        notes.append(note)
+        return note
+    }
+
+    /// Forget (the memory screen): it goes, with its line booked.
+    public mutating func forget(_ id: String) -> [String] {
+        notes.removeAll { $0.id == id }
+        return unbook { $0.noteId == id }
+    }
+
+    /// A late crisis flag on a turn (D-67001): what it left goes.
+    public mutating func dropTurn(_ turnId: String) -> [String] {
+        let ids = Set(notes.filter { $0.turnId == turnId }.map(\.id))
+        guard !ids.isEmpty else { return [] }
+        notes.removeAll { ids.contains($0.id) }
+        return unbook { ids.contains($0.noteId) }
+    }
+
+    /// A care episode began: what is booked and not yet rung is withdrawn (the notes stay; a pass after it books them).
+    public mutating func inCare(now: Date) -> [String] { unbook { $0.fireAt > now } }
+
+    /// This pass: a booked note that rang is done (it goes); one not raised within `keepDays` is let go; returns what to
+    /// book (due within `lookAhead`, not booked) and what to withdraw (no longer kept).
+    public mutating func plan(now: Date) -> (book: [HerNote], withdraw: [String]) {
+        let rang = Set(booked.filter { $0.fireAt <= now }.map(\.noteId))
+        notes.removeAll { rang.contains($0.id) || now.timeIntervalSince($0.raiseAt) > Double(HerNotes.keepDays) * 86400 }
+        booked.removeAll { $0.fireAt <= now }
+        let kept = Set(notes.map(\.id))
+        let withdraw = unbook { !kept.contains($0.noteId) }
+        let have = Set(booked.map(\.noteId))
+        let due = notes.filter { !have.contains($0.id) && $0.raiseAt.timeIntervalSince(now) <= Double(HerNotes.lookAhead) * 86400 }
+        return (due.sorted { $0.raiseAt < $1.raiseAt }, withdraw)
+    }
+
+    public mutating func booked(_ note: HerNote, at: Date) {
+        booked.removeAll { $0.noteId == note.id }
+        booked.append(Booked(id: Self.identifier(note), noteId: note.id, fireAt: at))
+    }
+
+    private mutating func unbook(_ match: (Booked) -> Bool) -> [String] {
+        let ids = booked.filter(match).map(\.id)
+        booked.removeAll(where: match)
+        return ids
+    }
+}
+
+extension ProactiveItem {
+    /// Her note for the gate: hers, unprompted: counted in the day's 2; a hold waits (never past `keepDays`).
+    public static func herNote(_ note: HerNote, at: Date) -> ProactiveItem {
+        ProactiveItem(id: NotesBook.identifier(note), kind: .herNote, topic: "note-" + note.id, text: HerNotes.line(note),
+                      at: at, need: .normal)
+    }
+}

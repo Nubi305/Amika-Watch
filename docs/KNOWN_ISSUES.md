@@ -76,6 +76,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her own notes: read from fixed phrasings only** (remind-me round 3, 2026-12-20): she takes a note from "ask me /
+  check in with me / bring up ... <when>" and from her reply's "I'll ask you / let's come back to ... <when>"; a note
+  with no time words is not kept, and other wordings are missed. Booked when the app is opened (memory-time's nightly
+  pass will carry it once it lands); a late crisis flag reaches a note only through the turn's screen until
+  crisis-late's D-67001 entry lands. Not measured on a device.
 - **Habits: check-ins are booked a day ahead, when the app is opened** (remind-me round 3, 2026-12-20): each pass
   books today's and tomorrow's check-ins, so a habit's check-in stops after two days without the app opened (memory-time's
   nightly pass will carry it once it lands). A late crisis flag reaches a habit only through the turn's screen, as for

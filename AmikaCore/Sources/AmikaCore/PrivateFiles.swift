@@ -75,7 +75,9 @@ public enum PrivateFiles {
     public static let dates = "dates.json"
     /// Round 3: their habits (HabitsBook): the names they gave and the days done.
     public static let habits = "habits.json"
-    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, placeReminders, dates, habits]
+    /// Round 3: her own notes to raise later (NotesBook), apart from their reminders.
+    public static let herNotes = "her-notes.json"
+    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, placeReminders, dates, habits, herNotes]
 }
 
 /// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.

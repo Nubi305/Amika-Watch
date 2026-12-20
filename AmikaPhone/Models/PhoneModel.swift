@@ -920,6 +920,7 @@ final class PhoneModel {
         // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
         guard connectivity.isCurrent(id) else { return }
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
+        PhoneHerNotes.herReply(reply.text, turnId: id, care: reply.care != nil)  // round 3: "I'll ask you tomorrow how it went"
         if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }  // speaks-first: the Bridge's flag or one made here
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
@@ -1307,6 +1308,7 @@ extension PhoneModel {
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
         Task { await PhoneHabits.shared.wipe() }  // round 3: the habits' check-ins (the list goes with the private files)
         Task { await PhoneBirthdays.wipe() }  // round 3: the dates' lines booked (the list goes with the private files)
+        Task { await PhoneHerNotes.wipe() }  // round 3: her own notes' bookings (the notes go with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
         PhoneLeaveTime.wipe()  // remind-me: the leave-time nudges kept (their notifications go below)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
@@ -1559,7 +1561,10 @@ extension PhoneModel {
             bookReminder(done.reminder)  // wrist part 4
         }
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
-        if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id)) }
+        if let line = relay.chatLine {
+            chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id))
+            PhoneHerNotes.herReply(line.text, turnId: relay.id, care: line.care != nil)  // round 3: her own note, if she named a time
+        }
         // speaks-first: a turn the Bridge's screen (or the phrase backstop on their words) flagged holds her first words
         // too, whatever the card switch says; a Bridge "clear" lifts nothing.
         let words = relay.userText ?? (relay.transcript.isEmpty ? nil : relay.transcript)
@@ -2266,6 +2271,8 @@ extension PhoneModel {
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))
+            // round 3: her own note, if she named a time; never from a turn the screen flagged, late or not
+            PhoneHerNotes.herReply(line.text, turnId: id, care: line.care != nil || lastVerdict?.showsCard == true)
             var finished = false
             if case .finished(let done) = relay.outcome { finished = !done.fallback }
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))
