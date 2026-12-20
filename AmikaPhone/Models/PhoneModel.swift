@@ -804,6 +804,7 @@ final class PhoneModel {
 
     private func answerAudioSteps(id: String, sessionId: String, pcm: Data, sampleRate: Int) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         // Lite Amika (docs/LITE.md): a sleeping PC is not asked again on every turn; a failed turn is answered on the iPhone.
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         var held = confirmedTalks.removeValue(forKey: id)  // listen-ahead: the turn the Mac started at his pause
@@ -884,6 +885,7 @@ final class PhoneModel {
 
     private func answerTextSteps(id: String, sessionId: String, text: String) async {
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         let streams = streamingIds.remove(id) != nil  // v1.5 streaming
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
@@ -1185,6 +1187,7 @@ extension PhoneModel {
         let screened = await turnVerdict(id, text)
         await Self.recordScreenTiming(id, verdicts)  // the Mac away, her mind not ready: the phone's screen timed this Talk
         guard !gone(id) else { return }  // 36-1: Delete All during the screen books nothing
+        if TurnOrigin(sessionId: sessionId) == .watch { PhoneHands.shared.watchTurns.insert(id) }  // smart-home: no locks from the Watch
         if let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
                                                    fullScreen: fullScreen(id), screened: screened, turnId: id) {
             guard !gone(id) else { return }
@@ -1368,6 +1371,7 @@ extension PhoneModel {
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneHome.shared.wipe()  // smart-home: their list of what she may change, every cached name, the home held in memory
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
@@ -1884,6 +1888,7 @@ extension PhoneModel {
         guard !gone(id) else { return }
         let sessionId = TurnOrigin.phoneSessionId(turnId: id)
         PhoneHands.shared.turnBegins()  // a turn begins, whichever path answers it: the hands' slot lives one turn (round 4)
+        PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
         if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
@@ -2101,6 +2106,7 @@ extension PhoneModel {
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: Delete All during the screen books nothing
         // AGENT.md (the lead's review 2): an App Intent turn (Shortcuts, Siri) never answers what waits for their yes.
         if intentTurns.index(forKey: id) != nil { PhoneHands.shared.notTheirs.insert(id) }
+        if fromWatch { PhoneHands.shared.watchTurns.insert(id) }  // smart-home: her home's locks are never changed from the Watch
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),

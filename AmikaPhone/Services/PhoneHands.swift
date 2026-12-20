@@ -45,6 +45,9 @@ final class PhoneHands {
     private var approvedRead = false
     /// Turns not spoken or typed by them here (an App Intent's): their "yes" never runs what is held for ask first.
     var notTheirs: Set<String> = []
+    /// smart-home: the turns said on the Watch (PhoneModel marks them before the hands): her home's locks and doors
+    /// are never changed from there. Read once by `line`, as `notTheirs` is.
+    var watchTurns: Set<String> = []
     /// remind-me: the reminder they opened from its notification; their next turn may move it ("push it to 8") or
     /// close it ("done").
     private var remindContext = RemindMeContext()
@@ -64,6 +67,8 @@ final class PhoneHands {
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
+        // crisis audit hole 8 (D-27801): and what waits for their yes in their home, on the same flag
+        SpeaksFirstPhone.book.onFlagged { Task { @MainActor in PhoneHome.shared.forgetPending() } }
     }
 
     // MARK: - remind-me: her reminders, in her words
@@ -172,6 +177,11 @@ final class PhoneHands {
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
         let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
+        let fromWatch = turnId.map { watchTurns.remove($0) != nil } ?? false  // read once, never kept
+        // smart-home: what her home asked waits for their next turn only. A turn that ends before the home's turn (a
+        // held booking's answer, another hands ask) ends it too; the home's own turn ends it itself.
+        var homeRead = false
+        defer { if !homeRead { PhoneHome.shared.forgetPending() } }
         // remind-me: the reminder they just opened from its notification reads their turn first
         if !notTheirsTurn, let said = await contextLine(text, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId) {
             return said
@@ -223,6 +233,29 @@ final class PhoneHands {
         // The re-review of c61a7a5: an App Intent's turn never answers what waits for their yes (a read-back, a confirm,
         // an undo, a "which one?"): what waited is gone, as after any turn that does not answer it.
         if notTheirsTurn { after.forget(); slot.forget() }
+        // smart-home (docs/briefs/smart-home.md): their Apple Home, on this iPhone, Mac or not, for a turn her other
+        // hands do not read. The turn's crisis verdict, made before the hands, comes first: a flagged turn reads and
+        // changes nothing (HomeHands answers nil and her brain answers). AmikaCore HomeHands decides the rest.
+        if Hands.intent(text) == nil {
+            let source: HomeTurnSource = notTheirsTurn ? .siri : fromWatch ? .watch : .phone
+            homeRead = true
+            var flagged = HandsVet.care(bridge: nil, screened: screened) != nil
+            // Crisis audit hole 8 (D-27801): every home ask, read with their home's names ("unlock the yale"), also
+            // asks the Bridge's crisis screen when the Mac is there, like the other hands; within the same wait.
+            if !flagged, !macAway, let bridge, PhoneHome.shared.ask(text) != nil {
+                let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
+                flagged = HandsVet.care(bridge: screen?.screened == true ? screen?.care : nil, screened: screened) != nil
+            }
+            if let home = await PhoneHome.shared.turn(text, flagged: flagged,
+                                                      source: source,
+                                                      careEpisode: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+                after.forget()
+                slot.forget()
+                outcomes.record(turnId, home.handsOutcome)
+                if let turnId { histories.answered(turnId, HandsReply(text: home.line)) }
+                return home.line
+            }
+        }
         let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
@@ -607,6 +640,7 @@ final class PhoneHands {
         histories = HandsHistory()
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
+        watchTurns = []
         remindContext.forget()  // remind-me: nor the reminder they opened
         PhoneReminderCountdown.wipe()  // research idea #3: nor a countdown or a Lock Screen tap
         placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All

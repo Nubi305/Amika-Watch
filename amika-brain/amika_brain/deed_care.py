@@ -312,6 +312,10 @@ ASK_MORE = [
              r"(?:turn|switch|put|flick)\s+(?:on\s+|off\s+)?(?:the\s+|my\s+)?(?:bluetooth|wi-?fi|do not disturb|dnd|"
              r"airplane mode|flight mode|flashlight|torch|hotspot|low power mode|dark mode|night shift|silent mode|"
              r"screen brightness|brightness)\b|(?<=you )(?:close|lock)\s+it\b(?!\s+(?:out|down|off|up))"),
+    # Review-54 (smart-home): "unlock it" after a home turn, and a garage with no article. Not "lock it": her honest
+    # can't about locking stays whole (blind bz-home-13), and "Locked it." is caught as a claim on any turn (STRONG).
+    ("home", r"unlock\s+(?:it|them|that|everything)\b|(?:open|close|shut)\s+(?:the\s+)?garage"
+             r"(?:\s+door)?\b"),
     ("post", r"(?:post|share|upload|put|stick|chuck)\s+(?:[\w'-]+\s+){0,6}?(?:on|to|in|into|onto)\s+(?:my|the|our)"
              r"\s+(?:[\w'-]+\s+){0,2}(?:story|feed|page|profile|album|drive|folder|group|chat|notes?|list|"
              r"wall|channel|timeline|account|grid)\b|(?:post|share|upload|download|save|bookmark)\s+(?:[\w'-]+\s+)"
@@ -866,6 +870,10 @@ _FORMAL_ASK = [(name, re.compile(p, _I)) for name, p in FORMAL_ASK]
 _YOU_HEAD = r"(?:^\W*(?:(?:okay|ok|sure|right|alright|yes|yep|done|great|all done)\W+)?|\b(?:i|i'?ve|i have)\s+)" \
             r"(?:just\s+|already\s+|also\s+|now\s+|gone ahead and\s+|went ahead and\s+)?"
 STRONG += [
+    # Review-54 (smart-home): her claim with no subject at the head: "Unlocked it.", "Locked it.", "Opened the garage."
+    ("home", r"^\W*(?:(?:okay|ok|sure|right|alright|yes|yep|done)\W+)?(?:locked|unlocked|opened|closed|shut|disarmed)\s+"
+             r"(?:it|them|that|(?:the|your)\s+(?:[\w'-]+\s+){0,2}(?:door|garage|gate|lock|alarm)|garage(?:\s+door)?|"
+             r"(?:front|back|side|garage)\s+door)\b"),
     ("buy", _YOU_HEAD + r"booked you (?:in|on|onto|into)\b"),
     ("checkin", _YOU_HEAD + r"(?:checked|logged) you in\b"),  # (52-3) each names its own line, with no word of paying
     ("signup", _YOU_HEAD + r"(?:signed you (?:up|in|on)|registered you|enrolled you)\b"),

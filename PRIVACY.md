@@ -73,6 +73,12 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   first until you change it), she reads only those from Apple Health on the iPhone, never writes to it, and says the
   numbers once. They never leave the iPhone and are not kept in her history or her memory; the line she said stays in
   the Chat screen's cache on the iPhone (`chat-cache.json`: the newest 50 lines, at most 7 days), like any of her lines. <!-- AmikaPhone/Services/PhoneHealth.swift; AmikaCore/Sources/AmikaCore/HandsHealth.swift -->
+- **Apple Home:** only in a build made with HomeKit, and only once you turn on Read my home or Change my home in
+  Settings > Her soul > Her home (Read is "ask first" and Change is off until you change them; with both off she never
+  asks iOS for your home). She reads your lights, plugs, thermostat, locks and doors on the iPhone when you ask, and
+  changes only what you put on her list there. Locks, doors, garage doors and alarms need your yes each time, on the
+  unlocked iPhone. Your home never leaves the iPhone; only the list (ids and names, `home.json`, out of backups) is
+  kept, and Delete All forgets it. Her line stays in Chat's cache like any of her lines. Apple Home itself is not changed by Delete All. <!-- AmikaPhone/Services/PhoneHome.swift; AmikaCore/Sources/AmikaCore/HomeHands.swift -->
 - **Not collected:** contacts (read only when you ask her to text or call someone, as above), and anything for analytics. Your calendar is read on the iPhone when you ask her about
   it, or, with a Mac and Calendar on, its next 1 to 3 events go to the Bridge; Amika never changes it.
   <!-- AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/day_context.py -->
@@ -123,7 +129,7 @@ exported: it is yours, in Files. <!-- AmikaCore/Sources/AmikaCore/MemoryExport.s
 
 Settings > Privacy & Data > **Delete All My Amika Data** (type DELETE) wipes this iPhone: her memory and the learn
 queue, Chat, the turns waiting for a Mac, her last reply, her mind's working state, diagnostics, reminders and alarms
-she set, notifications, art, her imported 3D model, settings and your helpline country, and your consent to her mind's download (so it asks
+she set, notifications, art, her imported 3D model, settings and your helpline country, the list of what she may change in your Apple Home, and your consent to her mind's download (so it asks
 again). Her downloaded model files stay only if "Keep downloaded model files" is on. It tells the Watch, which wipes
 its digest, last line, waiting messages, complication data, hourly clips and settings. If the app is closed in the
 middle, the wipe finishes at the next launch. If iOS refuses to cancel an alarm, Amika keeps that alarm's entry and
