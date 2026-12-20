@@ -36,3 +36,68 @@ Replaces F-tools-2504.
 A chained sleep was refused by the Bash tool: `sleep 400; tail -5 <task output file>` returned "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Chained sleeps also ran normally in session 79e0347f: sleep 600; tail -3 <log> (unverified) (L459), sleep 300; tail -4 <log> (unverified) (L827) and sleep 580; tail -4 <log> (unverified) (L846) all returned output. So the block is not reliable. If a chained sleep is refused, wait with a background Bash call running an until-loop, or read the output file with Read.
 
 <!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L459 agent","79e0347f:L827 agent","79e0347f:L846 agent"],"by":["claude-code"]} -->
+
+## D-34603 Compile probe names iPhone UI tests only
+Decision: docs/compile/REQUEST.md's probe line names AmikaPhoneUITests/EverywhereUITests and AmikaPhoneUITests/EverywhereAliveUITests only.
+Why: "The compile probe only runs iPhone UI tests; dropping the Watch name from the request so it doesn't trip the probe."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1922 agent","79e0347f:L1923 agent"],"by":["claude-code"]} -->
+
+## D-34604 Her one Live Activity replaces the pet activity's role (everywhere step 3)
+Decision: one Live Activity for her (AmikaPhone/Services/PhoneHerActivity.swift, Shared/HerActivity.swift, AmikaWidgets/HerLiveActivity.swift) shows her thinking, helper jobs, things waiting for them, a timer, a place reminder or a download. A crisis flag ends it. The pet's Live Activity is routed through it.
+Why: not stated beyond the everywhere step 3 brief (docs/briefs/everywhere.md).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1036 agent","79e0347f:L1114 agent"],"by":["claude-code"]} -->
+
+## D-34605 Watch face follows the phone's surface snapshot
+Decision: the iPhone sends its surface snapshot (care hold, previews switch, their day) and the Always-On switch to the Watch as surface_push (AmikaCore WCMessage case surfacePush). The Watch keeps the newest one for its face and its wrist-raise greeting.
+Why: the agent's design note: "so the Watch face follows the same rules" (L1343).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1343 agent","79e0347f:L1632 agent"],"by":["claude-code"]} -->
+
+## D-34606 Step 4 core tested in an isolated copy while the gate runs
+Decision: build and test step 4's AmikaCore changes in the copy at scratchpad core4 while check_all runs on the working tree.
+Why: "so the gate's tree stays untouched" (L1620).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1620 agent","79e0347f:L1627 agent"],"by":["claude-code"]} -->
+
+## D-34607 Idle Home body at 20 fps while still (everywhere step 5)
+Decision: AlivePace (AmikaCore/Sources/AmikaCore/EverywhereAlive.swift) draws the Home body at 60 frames a second while a gesture, clip, emotion change or her mouth moves, and at 20 while only breath, sway and blinks move. It is never frozen while awake; Always On, asleep, Reduce Motion and Low Power keep their pauses.
+Why: not stated beyond the step 5 task ('alive Home idle clips with energy measure').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1779 agent","79e0347f:L1900 agent"],"by":["claude-code"]} -->
+
+## F-build-34600 Watch build: Array passed where a Set is expected (HourlyScheduler.swift:57:42)
+Compile 50621431914 on 5c214f9 (apple job) failed at AmikaWatch/Services/HourlyScheduler.swift:57:42 with error: cannot convert value of type 'Array<UNNotificationCategory>' to expected argument type 'Set<UNNotificationCategory>' (unverified). Only the macOS Compile builds AmikaWatch code; the Linux gate does not.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1956 tool","79e0347f:L1966 tool","79e0347f:L1970 tool"],"by":["claude-code"]} -->
+
+## F-build-34601 Linux syntax check for Swift files that only the Mac builds
+/opt/swift/usr/bin/swiftc -parse <file> (unverified) parses one Swift file on Linux without type checking. It was used on AmikaPhone, Shared and AmikaWatch files, which only the macOS Compile builds.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1227 agent"],"by":["claude-code"]} -->
+
+## F-ci-34600 lint_isolation rejects a NotificationCenter closure that is not @Sendable
+check_all's lint_isolation failed on the observer closure in AmikaPhone/Services/PhoneHerActivity.swift (one test failed: test_lint_isolation.py::test_the_repository_passes). The lint wants a hop inside or `// isolation: <reason>`. What passed: `{ @Sendable _ in` with MainActor.assumeIsolated { ... } (unverified), as PhoneSurfaces does.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1601 tool","79e0347f:L1605 agent","79e0347f:L1606 agent"],"by":["claude-code"]} -->
+
+## F-ci-34601 Compile probe runs iPhone UI tests only
+The last line of docs/compile/REQUEST.md with probe: ... (unverified) runs only iPhone UI tests (compile.yml probe; comment at compile.yml line 9 names AmikaPhoneUITests). A Watch UI test name on that line is not run, so AmikaWatchUITests/WatchEverywhereUITests was removed from the probe line.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1917 tool","79e0347f:L1922 agent","79e0347f:L1923 agent"],"by":["claude-code"]} -->
+
+## F-tests-34601 HandsMeansCareTests reads HeartRelay.swift source order
+HandsMeansCareTests checks the order of lines in HeartRelay.swift with `inOrder`. Adding a step-3 line to `turnBegins` broke it (the AmikaCore swift test step failed with 2 issues). Fixed by changing the expected line to `func turnBegins(`.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1176 tool","79e0347f:L1189 agent","79e0347f:L1195 agent","79e0347f:L1203 agent","79e0347f:L1212 agent"],"by":["claude-code"]} -->
+
+## F-tests-34602 Test time strings use the project's style: 12pm
+A test expecting `12 PM` failed with `Expectation failed` in greeting.greet; the project writes times as `12pm`. Use `12pm` in expected strings.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L1642 tool","79e0347f:L1645 agent"],"by":["claude-code"]} -->
