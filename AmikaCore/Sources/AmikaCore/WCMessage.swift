@@ -40,6 +40,12 @@ public enum WCMessage: Sendable, Equatable {
     case deleteAll(id: String, timestamp: TimeInterval)
     /// iPhone -> Watch: speech has ended in this Talk turn's audio (VoiceCapture.swift PhoneSpeechEnd).
     case speechEnded(id: String, timestamp: TimeInterval)
+    /// voice-turns (review-53 MUST 1): the iPhone judges this turn's end by meaning (Smart Turn ready), so the Watch's
+    /// own end for it waits TurnEnd.silenceCap; without this message the Watch keeps VoiceActivity.silenceToEnd.
+    case turnJudged(id: String, timestamp: TimeInterval)
+    /// review-53 option (c) (ThoughtEnd): the words heard at this pause stop mid-thought, so the Watch holds the pause
+    /// now under way to 2.0 s; voice since, or no such message, leaves its 1.5 s.
+    case pauseHeld(id: String, timestamp: TimeInterval)
     // v1.5 approvals and helper jobs (Approvals.swift)
     case approvalsRequest(id: String, timestamp: TimeInterval)
     case approvalsPush(ApprovalsPush)
@@ -84,6 +90,8 @@ public enum WCMessage: Sendable, Equatable {
         case .quickIdeaAck: "quick_idea_ack"
         case .deleteAll: "delete_all"
         case .speechEnded: "speech_ended"
+        case .turnJudged: "turn_judged"
+        case .pauseHeld: "pause_held"
         case .approvalsRequest: "approvals_request"
         case .approvalsPush: "approvals_push"
         case .approvalDecision: "approval_decision"
@@ -506,7 +514,8 @@ extension WCMessage {
         case .quickIdea(let m):
             d += ["id": m.id, "text": m.text, "created_at": m.createdAt.timeIntervalSince1970,
                   "timestamp": m.createdAt.timeIntervalSince1970]
-        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp):
+        case .quickIdeaAck(let id, let timestamp), .deleteAll(let id, let timestamp), .speechEnded(let id, let timestamp),
+             .turnJudged(let id, let timestamp), .pauseHeld(let id, let timestamp):
             d += ["id": id, "timestamp": timestamp]
         case .approvalsRequest, .approvalsPush, .approvalDecision, .jobStop, .actionResult:
             d += approvalsDictionary() ?? [:]
@@ -668,6 +677,12 @@ extension WCMessage {
         case "speech_ended":
             guard !id.isEmpty else { return nil }
             self = .speechEnded(id: id, timestamp: ts)
+        case "turn_judged":
+            guard !id.isEmpty else { return nil }
+            self = .turnJudged(id: id, timestamp: ts)
+        case "pause_held":
+            guard !id.isEmpty else { return nil }
+            self = .pauseHeld(id: id, timestamp: ts)
         case "calendar_push":
             guard let push = CalendarPush(d) else { return nil }
             self = .calendarPush(push)

@@ -537,11 +537,21 @@ final class PhoneModel {
                 if chunk.isFinal {
                     speechEnds[chunk.id] = nil
                 } else {
-                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
-                    if end.add(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate) {
-                        connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                    // voice-turns: with Smart Turn on this phone the end is judged by meaning (TurnEnd), with voice
+                    // heard by Silero and two thresholds (SpeechHysteresis); else 1.5 s of quiet by the peak rule
+                    let judged = PhoneTurnJudge.shared.isReady
+                    let speech = judged ? PhoneTurnJudge.shared.speech : nil  // loaded off main (warmUp)
+                    // review-53 MUST 1: the Watch keeps its 1.5 s end unless told, once per turn, that this phone judges
+                    if judged, speechEnds[chunk.id] == nil {
+                        connectivity.send(.turnJudged(id: chunk.id, timestamp: Date().timeIntervalSince1970))
                     }
+                    // review-53 option (c): unjudged, the words at each pause decide 1.5 s or 2.0 s (ThoughtEnd)
+                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd.forTurn(judged: judged, hearsSpeech: speech != nil,
+                                                                             hearsWords: !judged)
+                    let steps = end.steps(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate,
+                                          speech: speech)
                     speechEnds[chunk.id] = end
+                    speechEndSteps(steps, chunk: chunk)
                 }
                 if chunk.isFinal { lab.talkMark(chunk.id, "received") }
                 petAudioArrived()
@@ -658,6 +668,53 @@ final class PhoneModel {
         }
     }
 
+    /// voice-turns: what the iPhone's end of turn asked for. An ask goes to Smart Turn off the main actor; its answer
+    /// comes back here, and a yes (or the cap) tells the Watch to stop (`speech_ended`). A yes also starts her ears on
+    /// the clip so far (listen-ahead's SpeculativeTurn.turnEnded), sooner than the 0.5 s guess.
+    private func speechEndSteps(_ steps: [PhoneSpeechEnd.Step], chunk: TalkChunk) {
+        for step in steps {
+            switch step {
+            case .announce(let byMeaning):
+                connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                if byMeaning, var turn = speculative[chunk.id] {
+                    let actions = turn.turnEnded()
+                    speculative[chunk.id] = turn
+                    runListenAhead(actions, chunk: chunk)
+                }
+            case .ask(let pause, let pcm, let rate):
+                let id = chunk.id
+                Task { [weak self] in
+                    let p = await PhoneTurnJudge.shared.probability(pcm16: pcm, sampleRate: rate)
+                    await MainActor.run {
+                        guard let self, var end = self.speechEnds[id] else { return }
+                        guard let p else {
+                            end.noVerdict(pause: pause)
+                            self.speechEnds[id] = end
+                            return
+                        }
+                        let next = end.verdict(pause: pause, probability: p)
+                        self.speechEnds[id] = end
+                        self.speechEndSteps(next, chunk: chunk)
+                    }
+                }
+            case .hear(let pause, let pcm, let rate):
+                // review-53 option (c): the words so far, on this iPhone (SpeechAnalyzer only: no prompt, nothing
+                // counted), within 1 s; mid-thought words hold this pause here and on the Watch (`pause_held`). Late
+                // or none: the pause keeps 1.5 s, as before.
+                let id = chunk.id
+                Task { [weak self] in
+                    let words = try? await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: rate, timeout: ThoughtEnd.hearWithin)
+                    await MainActor.run {
+                        guard let self, var end = self.speechEnds[id] else { return }
+                        let held = end.words(pause: pause, heard: words?.first)
+                        self.speechEnds[id] = end
+                        if held { self.connectivity.send(.pauseHeld(id: id, timestamp: Date().timeIntervalSince1970)) }
+                    }
+                }
+            }
+        }
+    }
+
     /// Listen-ahead: at his pause the clip so far goes to the Mac as a provisional turn (held there); when he goes on it
     /// is closed unread, and at the Watch's confirmed end it is the one that answers (`answerAudio`).
     private func listenAhead(_ chunk: TalkChunk) {
@@ -666,6 +723,11 @@ final class PhoneModel {
         let actions = turn.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal,
                                sampleRate: chunk.sampleRate)
         speculative[chunk.id] = turn.finished ? nil : turn
+        runListenAhead(actions, chunk: chunk)
+        if turn.finished { speculativeChunks[chunk.id] = nil }
+    }
+
+    private func runListenAhead(_ actions: [SpeculativeTurn.Action], chunk: TalkChunk) {
         for action in actions {
             switch action {
             case .start(let attempt, let count):
@@ -680,7 +742,6 @@ final class PhoneModel {
                 heldTalks.removeValue(forKey: chunk.id)?.cancel()
             }
         }
-        if turn.finished { speculativeChunks[chunk.id] = nil }
     }
 
     private func dropListenAhead(_ id: String) {
@@ -917,7 +978,13 @@ final class PhoneModel {
     private func relay(_ reply: TalkResponse, id: String, sessionId: String, mode: ReplyMode = .full, mouth: LipSync? = nil) {
         // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
         guard connectivity.isCurrent(id) else { return }
-        chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
+        let origin = TurnOrigin(sessionId: sessionId)
+        // voice-turns step 4: a Watch turn whose words came back empty is not a turn here (no Chat line, not said
+        // here); the Watch gets it and listens again in Voice Chat, or shows the line for a tap (EmptyWords).
+        let heardNothing = EmptyWords.quietOnPhone(reply, repliesToWatch: origin.repliesToWatch)
+        if !heardNothing {
+            chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
+        }
         if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }  // speaks-first: the Bridge's flag or one made here
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
@@ -929,8 +996,7 @@ final class PhoneModel {
         // A turn already stopped on the Watch (Stop arrived before her reply did) is not said here.
         // A turn made on this iPhone (a reply made here: Amika Lite, an error text) is said here and has no Watch
         // waiting for it (AmikaCore TurnOrigin).
-        let origin = TurnOrigin(sessionId: sessionId)
-        let phoneSpeaks = !watchDoor.finished.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, origin: origin, isError: !reply.error.isEmpty, settings: settings)
+        let phoneSpeaks = !heardNothing && !watchDoor.finished.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, origin: origin, isError: !reply.error.isEmpty, settings: settings)
         if phoneSpeaks { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         guard origin.repliesToWatch else { return }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,

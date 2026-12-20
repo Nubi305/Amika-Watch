@@ -106,6 +106,9 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
   Apache License 2.0). Full text: https://www.apache.org/licenses/LICENSE-2.0
 - Silero VAD v6.2.1, Core ML conversion: https://huggingface.co/FluidInference/silero-vad-coreml at revision
   b419383c55c110e2c9271fa6ee0ea83d03c70d96. MIT License (Silero VAD by Silero Team, https://github.com/snakers4/silero-vad).
+- Silero VAD 6.3, this repository's 32 ms Core ML conversion (`AmikaWatch/Models/SileroVAD.mlpackage`, made by
+  tools/silero_vad from the silero-vad 6.3 release on PyPI), also compiled into the iPhone app: it hears where a Watch
+  turn's speech pauses. MIT License (Silero VAD by Silero Team, https://github.com/snakers4/silero-vad).
 - The crisis screen (`crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin`): BAAI/bge-small-en-v1.5
   (https://huggingface.co/BAAI/bge-small-en-v1.5 at revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT License,
   by the Beijing Academy of Artificial Intelligence) with this repository's adapter

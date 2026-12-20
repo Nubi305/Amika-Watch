@@ -17,7 +17,12 @@ public final class MemoryStoreBrainMemory: BrainMemory {
     /// memory.py `recall`, skipping the turns already in her history. A store that cannot be read gives nothing to
     /// recall: she still answers from this session.
     public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool) -> BrainRecalled {
-        guard let found = try? store.recall(text, skipRecent: maxTurns, note: note, mark: mark) else { return BrainRecalled() }
+        recall(text, maxTurns: maxTurns, note: note, mark: mark, calm: true)
+    }
+
+    /// `calm` false: a turn the crisis screen flagged (memory.py `recall`, `calm`).
+    public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, calm: Bool) -> BrainRecalled {
+        guard let found = try? store.recall(text, skipRecent: maxTurns, note: note, mark: mark, calm: calm) else { return BrainRecalled() }
         return BrainRecalled(block: found.block(), followUp: found.followUp)
     }
 
