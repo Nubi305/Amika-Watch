@@ -25,6 +25,8 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     case hips
     /// Hands clasped in front, shy.
     case clasped
+    /// A walk cycle, looped while she walks along the desk (DeskLife). No cue plays it.
+    case walk
 }
 
 /// What just happened that a gesture can answer.

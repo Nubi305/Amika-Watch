@@ -327,6 +327,14 @@ private func run(_ life: inout DeskLife, from: TimeInterval, to: TimeInterval, s
         #expect(hold.holds(at: t0.addingTimeInterval(9000)))
         hold.forget()
         #expect(!hold.holds(at: t0.addingTimeInterval(9000)))
+        // A turn's care notice: a crisis category flags, the medical note alone or none is a clear turn.
+        var turns = DeskCareHold()
+        turns.turn(.medicalOnly, at: t0)
+        #expect(!turns.holds(at: t0))
+        turns.turn(CareNotice(categories: [.distress]), at: t0)
+        #expect(turns.holds(at: t0.addingTimeInterval(1)))
+        turns.turn(nil, at: t0.addingTimeInterval(4000))
+        #expect(!turns.holds(at: t0.addingTimeInterval(4001)))
         // Codable, so the hold survives a relaunch.
         hold.flag(at: t0)
         let back = try! JSONDecoder().decode(DeskCareHold.self, from: JSONEncoder().encode(hold))
@@ -412,9 +420,105 @@ private func run(_ life: inout DeskLife, from: TimeInterval, to: TimeInterval, s
 
     @Test func sizeIsAThirdOfTheScreenAndFits() {
         let s = DeskLife.size(for: screen)
-        #expect(abs(s.height - screen.height / 3) < 0.001 && abs(s.width - s.height * DeskLife.aspect) < 0.001)
+        #expect(abs(s.height - screen.height / 3) < 0.001 && abs(s.width - max(s.height * DeskLife.aspect, DeskLife.minWidth)) < 0.001)
+        let big = DeskLife.size(for: DeskRect(x: 0, y: 0, width: 3000, height: 1600), heightShare: 0.45)
+        #expect(abs(big.width - big.height * DeskLife.aspect) < 0.001)
         let tiny = DeskRect(x: 0, y: 0, width: 100, height: 120)
         let t = DeskLife.size(for: tiny)
         #expect(t.width <= 100 && t.height <= 120)
+    }
+}
+
+/// Her body on the desk: the walk clip loops while desk life says she walks; the cursor draws her eyes with no gesture.
+@Suite struct DeskLifeBodyTests {
+    private static func frames(walking: (Double) -> Bool, care: Bool = false,
+                               lengths: [BodyClipName: TimeInterval] = [.walk: 1.0, .chest: 2.0, .wave: 2.0],
+                               cues: [(Double, BodyCue)] = []) -> [(t: Double, frame: AliveFrame)] {
+        var director = AliveDirector(seed: 9, start: 0)
+        director.clipLengths = lengths
+        var out: [(Double, AliveFrame)] = []
+        for i in 0..<(10 * 30) {
+            let t = Double(i) / 30
+            director.walking = walking(t)
+            for (at, cue) in cues where abs(at - t) < 1.0 / 60 { director.cue(cue, at: t) }
+            out.append((t, director.frame(at: t, state: .idle, conditions: AliveConditions(hour: 15, care: care))))
+        }
+        return out
+    }
+
+    @Test func theWalkClipLoopsWhileSheWalksAndStopsWithHer() {
+        let f = Self.frames(walking: { $0 >= 1 && $0 < 6 })
+        for (t, frame) in f {
+            if t >= 1 && t < 6 {
+                #expect(frame.body.clip?.name == .walk, "t \(t)")
+                #expect((frame.body.clip?.elapsed ?? -1) >= 0 && (frame.body.clip?.elapsed ?? 9) < 1.0 + 1e-9)
+            } else {
+                #expect(frame.body.clip?.name != .walk, "t \(t)")
+            }
+        }
+        // It loops: the elapsed time comes back round more than once in five seconds of a one-second clip.
+        let walking = f.filter { $0.t >= 1 && $0.t < 6 }.compactMap { $0.frame.body.clip?.elapsed }
+        let wraps = zip(walking, walking.dropFirst()).filter { $1 < $0 }.count
+        #expect(wraps >= 4)
+    }
+
+    @Test func noWalkClipNoWalkInACareTurnAndNoCueWhileWalking() {
+        #expect(Self.frames(walking: { _ in true }, lengths: [.wave: 2]).allSatisfy { $0.frame.body.clip?.name != .walk })
+        #expect(Self.frames(walking: { _ in true }, care: true).allSatisfy { $0.frame.body.clip == nil })
+        let cued = Self.frames(walking: { _ in true }, cues: [(2, .greeting)])
+        #expect(cued.allSatisfy { $0.frame.body.clip?.name == .walk })
+    }
+
+    @Test func theCursorDrawsHerEyesWithNoGesture() {
+        var director = AliveDirector(seed: 9, start: 0)
+        director.clipLengths = [.chest: 2, .wave: 2]
+        var looked: AliveFrame?
+        for i in 0..<(4 * 30) {
+            let t = Double(i) / 30
+            if i == 30 { director.look(x: 0.8, y: -0.5, at: t) }
+            let f = director.frame(at: t, state: .idle, conditions: AliveConditions(hour: 15))
+            #expect(f.body.clip == nil, "a look plays no gesture")
+            if i == 40 { looked = f }
+        }
+        let f = try! #require(looked)
+        #expect(f.gazeX > 0.5 && f.gazeY < -0.3)
+    }
+}
+
+@Suite struct DeskChecksTests {
+    @Test func mailMessagesAndUpdatesAreOffUntilTurnedOn() {
+        let desk = DeskLifeSettings()
+        let shared = AmikaSettings()
+        for source in [DeskSource.mail, .messages, .updates] {
+            #expect(!DeskChecks.isOn(source, desk: desk, shared: shared))
+            #expect(!DeskChecks.followsExisting(source) && DeskChecks.note(source) == nil)
+            var on = desk
+            on.checks.insert(source)
+            #expect(DeskChecks.isOn(source, desk: on, shared: shared))
+        }
+        #expect(!desk.showPreviews)
+    }
+
+    @Test func calendarAndRemindersFollowTheExistingSwitches() {
+        var shared = AmikaSettings()
+        shared.calendarContext = false
+        #expect(!DeskChecks.isOn(.calendar, desk: DeskLifeSettings(), shared: shared))
+        shared.calendarContext = true
+        #expect(DeskChecks.isOn(.calendar, desk: DeskLifeSettings(), shared: shared))
+        // Desk life's own set does not turn them on or off.
+        var desk = DeskLifeSettings()
+        desk.checks = [.calendar]
+        shared.calendarContext = false
+        #expect(!DeskChecks.isOn(.calendar, desk: desk, shared: shared))
+        #expect(DeskChecks.isOn(.reminders, desk: DeskLifeSettings(), shared: shared))
+        #expect(DeskChecks.note(.calendar) != nil && DeskChecks.note(.reminders) != nil)
+    }
+
+    @Test func settingsRoundTrip() throws {
+        var s = DeskLifeSettings()
+        s.pace = .lively
+        s.checks = [.mail, .updates]
+        s.showPreviews = true
+        #expect(try JSONDecoder().decode(DeskLifeSettings.self, from: JSONEncoder().encode(s)) == s)
     }
 }

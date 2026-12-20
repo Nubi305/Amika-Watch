@@ -208,6 +208,12 @@ public struct DeskCareHold: Codable, Sendable, Equatable {
         if let flaggedAt, date > flaggedAt { clearedAt = date }
     }
 
+    /// A turn of theirs ended: one the crisis screen flagged (a care notice with a crisis category, from the Bridge or
+    /// the Mac's backstop) starts or renews the hold; one with none is a clear turn. The medical note alone is not a flag.
+    public mutating func turn(_ care: CareNotice?, at date: Date) {
+        if let care, !care.categories.isEmpty { flag(at: date) } else { clear(at: date) }
+    }
+
     public func holds(at now: Date) -> Bool {
         guard let flaggedAt else { return false }
         return clearedAt == nil || now < flaggedAt.addingTimeInterval(Self.episode)
@@ -255,6 +261,8 @@ public struct DeskLife: Sendable {
     /// The default height: a third of the visible frame; her window is narrower than tall.
     public static let heightShare = 1.0 / 3.0
     public static let aspect = 0.55
+    /// The narrowest her window is, so the Talk button and her menu fit under her.
+    public static let minWidth = 170.0
 
     public enum Fps {
         public static let moving = 30
@@ -267,7 +275,7 @@ public struct DeskLife: Sendable {
     /// Her window size for a visible frame, at a height share (Settings' sizes: small, medium, large).
     public static func size(for frame: DeskRect, heightShare: Double = DeskLife.heightShare) -> (width: Double, height: Double) {
         let height = min(max(frame.height * heightShare, DeskLayout.minSide), frame.height)
-        return (min(height * aspect, frame.width), height)
+        return (min(max(height * aspect, minWidth), frame.width), height)
     }
 
     // MARK: State
@@ -552,5 +560,40 @@ public struct DeskLife: Sendable {
                          gaze: state == .look || state == .peek ? gaze(world, here) : .ahead,
                          dim: awake ? 0 : Self.sleepDim, breathRate: awake ? 1 : Self.sleepBreath,
                          bubble: visible ? bubble : nil, fps: fps)
+    }
+}
+
+/// What she checks for them on the desk, and whose switch says so. Mail, Messages and Updates have desk life's own
+/// switches, off until they turn them on. Calendar and Reminders follow switches that already exist: the iPhone's
+/// Calendar context (the shared settings, which the Mac only reads), and the `reminders` line of AGENT.md (the Bridge
+/// holds the check to it, as to every line).
+public enum DeskChecks {
+    public static func followsExisting(_ source: DeskSource) -> Bool { source == .calendar || source == .reminders }
+
+    public static func title(_ source: DeskSource) -> String {
+        switch source {
+        case .mail: "Mail"
+        case .messages: "Messages"
+        case .calendar: "Calendar"
+        case .reminders: "Reminders"
+        case .updates: "Updates"
+        }
+    }
+
+    /// Where a switch that is not desk life's own is set.
+    public static func note(_ source: DeskSource) -> String? {
+        switch source {
+        case .calendar: "set on your iPhone"
+        case .reminders: "set in what she may do"
+        case .mail, .messages, .updates: nil
+        }
+    }
+
+    public static func isOn(_ source: DeskSource, desk: DeskLifeSettings, shared: AmikaSettings) -> Bool {
+        switch source {
+        case .calendar: shared.calendarContext
+        case .reminders: true
+        case .mail, .messages, .updates: desk.checks(source)
+        }
     }
 }

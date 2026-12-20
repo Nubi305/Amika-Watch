@@ -206,10 +206,15 @@ final class AliveDirectorBox {
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    /// `walking` and `look` come from desk life on the Mac (DeskLife): the walk clip loops while she walks, and her
+    /// eyes and head follow the cursor (each -1...1 across her frame). Every other screen leaves them out.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
-               clips: [BodyClipName: TimeInterval]? = nil) -> AliveFrame {
+               clips: [BodyClipName: TimeInterval]? = nil, walking: Bool = false,
+               look: (x: Double, y: Double)? = nil) -> AliveFrame {
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
         if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
+        if director.walking != walking { director.walking = walking }
+        if let look { director.look(x: look.x, y: look.y, at: date.timeIntervalSinceReferenceDate) }
         if gestureSeen != AliveCue.gestureSerial {
             gestureSeen = AliveCue.gestureSerial
             if let cue = AliveCue.gestureCue, date.timeIntervalSince(AliveCue.gestureDate) < BodyLife.cueWait {
@@ -328,6 +333,9 @@ struct AliveSpritePlayer: View {
     let state: PetState
     var size: CGFloat = 120
     let art: AliveArtSet
+    /// Desk life on the Mac: see AliveDirectorBox.frame.
+    var walking = false
+    var look: (x: Double, y: Double)? = nil
 
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -342,7 +350,7 @@ struct AliveSpritePlayer: View {
             : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
-                                  turnLimit: art.manifest.headTurnLimit)
+                                  turnLimit: art.manifest.headTurnLimit, walking: walking, look: look)
             // Base, then the patches (eyes, brows, mouth, blush); breath and sway around the manifest's pivot.
             ZStack(alignment: .topLeading) {
                 if let old = alive.outgoing {

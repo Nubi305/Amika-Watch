@@ -45,6 +45,9 @@ struct AliveBodyView: View {
     var height: CGFloat = 240
     /// The widest she may be drawn (Home: the screen's width).
     var maxWidth: CGFloat = .infinity
+    /// Desk life on the Mac (DeskLife): she walks (the pack's walk clip loops), and her eyes follow the cursor.
+    var walking = false
+    var look: (x: Double, y: Double)? = nil
 
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -65,7 +68,7 @@ struct AliveBodyView: View {
             let canvas = art.manifest.canvas
             let fit = PhoneHomeLayout.fullBodyFrame(canvasWidth: canvas.width, canvasHeight: canvas.height,
                                                     face: Double(height), windowWidth: Double(maxWidth), padding: 0)
-            AliveSpritePlayer(state: state, size: CGFloat(fit.width), art: art)
+            AliveSpritePlayer(state: state, size: CGFloat(fit.width), art: art, walking: walking, look: look)
                 .frame(width: max(CGFloat(fit.width), 1), height: height, alignment: .top)
         } else {
             drawn
@@ -79,7 +82,7 @@ struct AliveBodyView: View {
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
-                                  clips: AliveArtLibrary.shared.art?.manifest.clipLengths)
+                                  clips: AliveArtLibrary.shared.art?.manifest.clipLengths, walking: walking, look: look)
             let pet = PetFrame.at(context.date.timeIntervalSinceReferenceDate, state: alive.state,
                                   reduceMotion: alive.still || AliveDebug.testing)
             // Her own art when the pack has a body (art/MANIFEST.md "Body", D-2701); else the drawn body.

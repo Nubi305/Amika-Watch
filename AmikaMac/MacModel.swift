@@ -60,6 +60,11 @@ final class MacModel {
     @ObservationIgnored var onDeskChanged: ((Bool) -> Void)?
     @ObservationIgnored var onClickThroughChanged: ((Bool) -> Void)?
     @ObservationIgnored var showMain: ((MacSection?) -> Void)?
+    /// Desk life's care hold (DeskCareHold): from a flagged turn until the episode's hour is over and a clear turn came.
+    /// Kept so a relaunch keeps it; Delete All clears it.
+    @ObservationIgnored private(set) var deskCare = DeskCareHold()
+    /// Delete All reaches desk life (MacDeskLife.forgetAll).
+    @ObservationIgnored var onWipe: (() -> Void)?
     /// True while a window that shows her line can be seen (the desk window or the full window).
     @ObservationIgnored var anyWindowVisible: () -> Bool = { true }
     /// True while the full window can be seen: only it lists approvals and messages.
@@ -103,6 +108,9 @@ final class MacModel {
         clickThrough = defaults.bool(forKey: MacDefaults.clickThrough)
         speakHour = defaults.bool(forKey: MacDefaults.speakHour)
         if let until = defaults.object(forKey: MacDefaults.quietUntil) as? Date, until > Date() { quietUntil = until }
+        if let data = defaults.data(forKey: MacDefaults.deskCare), let hold = try? JSONDecoder().decode(DeskCareHold.self, from: data) {
+            deskCare = hold
+        }
         let session = defaults.string(forKey: MacDefaults.sessionId) ?? "mac-" + UUID().uuidString.lowercased()
         sessionId = session
         defaults.set(session, forKey: MacDefaults.sessionId)
@@ -363,7 +371,9 @@ final class MacModel {
         let request = TalkRequest(sessionId: sessionId, text: text, context: context())
         if !(await runTurn { client.talkStream(request) }) {
             // The Bridge never screened these words: the phrase backstop reads them here (D-68).
+            // A failed turn with no verdict was never screened: it does not end a care hold, only a flag starts one.
             if let care = MacCare.forFailure(typed: text, settings: shared) {
+                noteCare(care)
                 append(notice ?? "Amika could not answer. Try again.", fromAmika: true, care: care)
                 if MacCare.opensFullWindow(care: care, settings: shared) { showMain?(.home) }
             }
@@ -465,6 +475,7 @@ final class MacModel {
         notice = nil
         lastLine = reply.text
         let care = MacCare.forReply(reply)
+        noteCare(care)
         if MacCare.needsLine(text: reply.text, care: care, settings: shared) { append(reply.text, fromAmika: true, care: care) }
         // The card is never left behind a click: from the desk window, the full window opens with it showing.
         if MacCare.opensFullWindow(care: care, settings: shared) { showMain?(.home) }
@@ -487,6 +498,12 @@ final class MacModel {
         } else {
             notice = "Amika could not answer. Try again."
         }
+    }
+
+    /// A turn ended with this verdict: desk life holds everything she raises on her own after a flagged one.
+    private func noteCare(_ care: CareNotice?) {
+        deskCare.turn(care, at: Date())
+        defaults.set(try? JSONEncoder().encode(deskCare), forKey: MacDefaults.deskCare)
     }
 
     private func append(_ text: String, fromAmika: Bool, care: CareNotice? = nil) {
@@ -625,6 +642,8 @@ final class MacModel {
         quietUntil = nil
         spokenHourKey = nil
         planner.forget()
+        deskCare.forget()
+        onWipe?()
         for key in MacDeleteAll.keysToRemove(from: defaults.dictionaryRepresentation().keys) { defaults.removeObject(forKey: key) }
         // A new conversation: the old session id named the deleted one.
         sessionId = "mac-" + UUID().uuidString.lowercased()

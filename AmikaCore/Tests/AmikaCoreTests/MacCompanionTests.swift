@@ -622,6 +622,11 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
         #expect(!MacDeleteAll.furnitureKeys.contains(MacDefaults.quietUntil))
         #expect(MacDeleteAll.furnitureKeys.allSatisfy { $0.hasPrefix("amika.mac.") })
     }
+
+    @Test func deleteAllClearsEverythingDeskLifeAdds() {
+        let desk = [MacDefaults.deskLife, MacDefaults.deskHeight, MacDefaults.deskCare]
+        #expect(Set(MacDeleteAll.keysToRemove(from: desk + [MacDefaults.deskFrame])) == Set(desk))
+    }
 }
 
 /// D-68 on the Mac: it talks through whole replies (POST /talk, POST /audio), so the card rides on `reply.care`.

@@ -131,6 +131,50 @@ final class AmikaMacUITests: XCTestCase {
         XCTAssertTrue(mainWindow(app).waitForExistence(timeout: 5), "double-clicking her did not open the full window")
     }
 
+    /// Desk life (docs/briefs/desk-life.md): her whole figure in a transparent window, light and dark, audited.
+    @MainActor
+    func testHerWholeFigureOnTheDeskInLightAndDark() throws {
+        for scheme in ["light", "dark"] {
+            let app = launch(["-AmikaScheme", scheme])
+            let desk = deskWindow(app)
+            XCTAssertTrue(desk.waitForExistence(timeout: 600), "she is not on the desk (\(scheme))")
+            let figure = desk.descendants(matching: .any)["amikaFace"].firstMatch
+            XCTAssertTrue(figure.exists, "the desk window has no figure (\(scheme))")
+            // Her whole figure: taller than wide (the old desk window showed a square face).
+            XCTAssertGreaterThan(figure.frame.height, figure.frame.width, "her figure is not her whole body (\(scheme))")
+            try audit(app, "desk life \(scheme)")
+            shoot(desk, "mac-desk-life-\(scheme)")
+            app.terminate()
+        }
+    }
+
+    /// Right-click on her opens her menu: size, wandering, pace, quiet, what she checks, off the desk.
+    @MainActor
+    func testRightClickingHerOpensHerMenu() {
+        let app = launch()
+        let desk = deskWindow(app)
+        XCTAssertTrue(desk.waitForExistence(timeout: 600), "she is not on the desk")
+        desk.descendants(matching: .any)["amikaFace"].firstMatch.rightClick()
+        // UI tests keep her still: the menu offers to start wandering.
+        for title in ["Open Amika", "Size", "Wander", "Pace", "Quiet until tomorrow", "What she checks", "Take her off the desk"] {
+            XCTAssertTrue(app.menuItems[title].waitForExistence(timeout: 600), "her menu has no \(title)")
+        }
+        app.menuItems["What she checks"].hover()
+        for title in ["Mail", "Messages", "Updates", "Calendar (set on your iPhone)", "Reminders (set in what she may do)"] {
+            XCTAssertTrue(app.menuItems[title].waitForExistence(timeout: 600), "What she checks has no \(title)")
+        }
+        // Mail, Messages and Updates are off until they are turned on.
+        for title in ["Mail", "Messages", "Updates"] {
+            XCTAssertNotEqual(app.menuItems[title].value as? Int, 1, "\(title) is on by default")
+        }
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "mac-desk-menu"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     @MainActor
     func testTakingHerOffTheDeskHidesTheDeskWindow() {
         let app = launch()

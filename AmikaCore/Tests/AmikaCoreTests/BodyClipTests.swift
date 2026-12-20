@@ -113,7 +113,8 @@ struct BodyClipTests {
         #expect(Set(BodyCue.shy.clips) == [.hair, .clasped] && Set(BodyCue.teased.clips) == [.hair, .hips])
         #expect(BodyCue.playful.clips == [.hips] && BodyCue.dontKnow.clips == [.shrug])
         #expect(BodyCue.thinking.clips == [.chin] && BodyCue.askBack.clips == [.chin])
-        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases))
+        // Every clip but the walk (desk life plays that one while she walks) answers some cue.
+        #expect(Set(BodyCue.allCases.flatMap(\.clips)) == Set(BodyClipName.allCases).subtracting([.walk]))
     }
 
     // MARK: the director

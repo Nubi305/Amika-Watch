@@ -1,5 +1,7 @@
-// Amika "on the desk": a small borderless window that floats above the other windows, can be dragged anywhere,
-// remembers its place and size, and steps aside in full-screen apps. Where it goes is DeskLayout's decision (AmikaCore).
+// Amika "on the desk" (docs/briefs/desk-life.md): a transparent borderless window with her whole figure in it. She
+// lives on the screen: desk life (DeskLife in AmikaCore, driven by MacDeskLife) decides where the window goes, which
+// clip plays and where she looks. Click her to talk, double-click for the full window, drag to move her, right-click
+// for the menu. She steps aside in full-screen apps.
 import AppKit
 import SwiftUI
 import AmikaCore
@@ -15,13 +17,14 @@ final class MacDeskController: NSObject, NSWindowDelegate {
     private let model: MacModel
     private let defaults: UserDefaults
     private let panel: MacDeskPanel
-    private var placing = false
+    let life: MacDeskLife
 
     init(model: MacModel, defaults: UserDefaults = .standard) {
         self.model = model
         self.defaults = defaults
+        life = MacDeskLife(model: model, defaults: defaults)
         panel = MacDeskPanel(contentRect: NSRect(x: 0, y: 0, width: DeskLayout.defaultSize.width, height: DeskLayout.defaultSize.height),
-                             styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: false)
+                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         super.init()
         panel.isFloatingPanel = true
         panel.level = .floating
@@ -30,59 +33,93 @@ final class MacDeskController: NSObject, NSWindowDelegate {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.isReleasedWhenClosed = false
-        panel.minSize = NSSize(width: DeskLayout.minSide, height: DeskLayout.minSide)
-        panel.maxSize = NSSize(width: DeskLayout.maxSide, height: DeskLayout.maxSide)
+        panel.minSize = NSSize(width: 60, height: 100)
         // On every desktop, but not over another app's full-screen space (no .fullScreenAuxiliary): a film, a
         // presentation or a game is left alone, and she is back when the user leaves full screen.
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        // Never in a screenshot, a recording or a shared screen (her bubbles name who wrote). UI tests keep her in
+        // their screenshots.
+        if !model.isUITest { panel.sharingType = .none }
         panel.title = "Amika on the desk"
         panel.identifier = NSUserInterfaceItemIdentifier("amikaDesk")
         panel.setAccessibilityIdentifier("amikaDesk")
-        let hosting = NSHostingController(rootView: MacDeskView(model: model, controller: self).amikaTheme())
-        hosting.sizingOptions = []  // the window's size is the user's (DeskLayout), not the content's
+        let hosting = NSHostingController(rootView: MacDeskView(model: model, life: life, controller: self).amikaTheme())
+        hosting.sizingOptions = []  // the window's size is desk life's, not the content's
         // The hosting view itself is a group the audit reads (run 47039783714: "Element has no description").
         hosting.view.setAccessibilityLabel("Amika on the desk")
         panel.contentViewController = hosting
         panel.ignoresMouseEvents = model.clickThrough
         panel.delegate = self
-        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
-                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        life.attach(panel, saved: saved())
+        model.onWipe = { [weak self] in self?.life.forgetAll() }
     }
 
     var isVisible: Bool { panel.isVisible && panel.occlusionState.contains(.visible) }
 
     func show(_ wanted: Bool) {
         if wanted {
-            place()
+            life.start()
             panel.orderFrontRegardless()
         } else {
+            life.stop()
             panel.orderOut(nil)
         }
     }
 
     func setClickThrough(_ on: Bool) { panel.ignoresMouseEvents = on }
 
-    /// The desk window's small menu: open Amika, size, corner, take her off the desk.
+    /// Her menu (right-click, or the menu button): open Amika, size, wandering, quiet, what she checks, off the desk.
     func showOptions() {
         let menu = NSMenu(title: "Desk options")
         menu.addItem(MacMenuAction.item("Open Amika") { [weak self] in self?.model.showMain?(nil) })
+        menu.addItem(.separator())
         let size = NSMenu(title: "Size")
-        for (title, side) in [("Small", 160.0), ("Medium", 240.0), ("Large", 360.0)] {
-            size.addItem(MacMenuAction.item(title) { [weak self] in self?.resize(to: side) })
+        for (title, share) in MacDeskLife.sizes {
+            let item = MacMenuAction.item(title) { [weak self] in self?.life.setHeight(share) }
+            item.state = abs(life.heightShare - share) < 0.001 ? .on : .off
+            size.addItem(item)
         }
-        let sizeItem = NSMenuItem(title: "Size", action: nil, keyEquivalent: "")
-        sizeItem.submenu = size
-        menu.addItem(sizeItem)
-        let corner = NSMenu(title: "Corner")
-        for (title, where_) in [("Top left", DeskCorner.topLeft), ("Top right", .topRight),
-                                ("Bottom left", .bottomLeft), ("Bottom right", .bottomRight)] {
-            corner.addItem(MacMenuAction.item(title) { [weak self] in self?.move(to: where_) })
+        menu.addItem(Self.submenu("Size", size))
+        let wander = MacMenuAction.item(life.settings.wander ? "Stop wandering" : "Wander") { [weak self] in
+            self?.life.update { $0.wander.toggle() }
         }
-        let cornerItem = NSMenuItem(title: "Corner", action: nil, keyEquivalent: "")
-        cornerItem.submenu = corner
-        menu.addItem(cornerItem)
+        menu.addItem(wander)
+        let pace = NSMenu(title: "Pace")
+        for (title, value) in [("Calm", DeskPace.calm), ("Lively", .lively)] {
+            let item = MacMenuAction.item(title) { [weak self] in self?.life.update { $0.pace = value } }
+            item.state = life.settings.pace == value ? .on : .off
+            pace.addItem(item)
+        }
+        menu.addItem(Self.submenu("Pace", pace))
+        menu.addItem(model.isQuiet
+            ? MacMenuAction.item("End quiet") { [weak self] in self?.model.endQuiet() }
+            : MacMenuAction.item("Quiet until tomorrow") { [weak self] in self?.model.quietUntilTomorrow() })
+        let checks = NSMenu(title: "What she checks")
+        for source in DeskSource.allCases {
+            let item: NSMenuItem
+            if DeskChecks.followsExisting(source) {
+                // Calendar and Reminders follow switches that already exist; the Mac only reads them.
+                item = NSMenuItem(title: DeskChecks.title(source) + " (" + (DeskChecks.note(source) ?? "") + ")", action: nil,
+                                  keyEquivalent: "")
+                item.state = DeskChecks.isOn(source, desk: life.settings, shared: model.shared) ? .on : .off
+            } else {
+                item = MacMenuAction.item(DeskChecks.title(source)) { [weak self] in
+                    self?.life.update { s in if s.checks.contains(source) { s.checks.remove(source) } else { s.checks.insert(source) } }
+                }
+                item.state = life.settings.checks(source) ? .on : .off
+            }
+            checks.addItem(item)
+        }
+        menu.addItem(Self.submenu("What she checks", checks))
+        menu.addItem(.separator())
         menu.addItem(MacMenuAction.item("Take her off the desk") { [weak self] in self?.model.setOnDesk(false) })
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    private static func submenu(_ title: String, _ menu: NSMenu) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.submenu = menu
+        return item
     }
 
     /// She floats above other apps' windows, but not above her own full window while the user works in it: on a
@@ -90,37 +127,9 @@ final class MacDeskController: NSObject, NSWindowDelegate {
     /// click Delete All under her).
     func setAboveOtherWindows(_ above: Bool) { panel.level = above ? .floating : .normal }
 
-    func move(to corner: DeskCorner) {
-        guard let area = areas().first else { return }
-        apply(DeskLayout.inCorner(corner, width: panel.frame.width, height: panel.frame.height, of: area))
-        save()
-    }
-
-    func resize(to side: Double) {
-        let frame = panel.frame
-        let wanted = DeskRect(x: frame.maxX - side, y: frame.minY, width: side, height: side * 1.25)
-        apply(DeskLayout.restore(saved: wanted, areas: areas()))
-        save()
-    }
-
-    /// The screens' visible areas (without the menu bar and the Dock), the main screen first.
-    private func areas() -> [DeskRect] {
-        var screens = NSScreen.screens
-        if let main = NSScreen.main, let index = screens.firstIndex(of: main) { screens.swapAt(0, index) }
-        return screens.map { DeskRect(x: $0.visibleFrame.minX, y: $0.visibleFrame.minY, width: $0.visibleFrame.width, height: $0.visibleFrame.height) }
-    }
-
     private func saved() -> DeskRect? {
         guard let data = defaults.data(forKey: MacDefaults.deskFrame) else { return nil }
         return try? JSONDecoder().decode(DeskRect.self, from: data)
-    }
-
-    private func place() { apply(DeskLayout.restore(saved: saved(), areas: areas())) }
-
-    private func apply(_ rect: DeskRect) {
-        placing = true
-        panel.setFrame(NSRect(x: rect.x, y: rect.y, width: rect.width, height: rect.height), display: true)
-        placing = false
     }
 
     private func save() {
@@ -129,15 +138,11 @@ final class MacDeskController: NSObject, NSWindowDelegate {
         if let data = try? JSONEncoder().encode(rect) { defaults.set(data, forKey: MacDefaults.deskFrame) }
     }
 
-    @objc private func screensChanged() {
-        if panel.isVisible { place() }
-    }
-
+    /// The person dragged her: she stays where they put her (desk life's moves are not theirs).
     func windowDidMove(_ notification: Notification) {
-        if !placing { save() }
-    }
-
-    func windowDidEndLiveResize(_ notification: Notification) {
+        guard !life.moving else { return }
+        let frame = panel.frame
+        life.placed(DeskRect(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height))
         save()
     }
 }
@@ -159,37 +164,27 @@ final class MacMenuAction: NSObject {
     }
 }
 
-/// What the desk window shows: her, her last words, a Talk button and a small menu.
+/// What the desk window shows: her whole figure, a bubble above her head (her words, or what is new), and two small
+/// buttons for keyboards and VoiceOver (Talk and her menu). Everything else is transparent.
 struct MacDeskView: View {
     @Bindable var model: MacModel
+    let life: MacDeskLife
     let controller: MacDeskController
     @Environment(\.amikaPalette) private var palette
 
     var body: some View {
+        let f = life.frame
         GeometryReader { geo in
             VStack(spacing: AmikaSpacing.xs) {
                 if !caption.isEmpty {
-                    Text(caption)
-                        .amikaFont(AmikaType.phoneCaption)
-                        .foregroundStyle(Color(palette.text))
-                        .lineLimit(3)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, AmikaSpacing.s)
-                        .padding(.vertical, AmikaSpacing.xs)
-                        .background(Color(palette.surface), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    MacDeskBubble(text: caption)
                         .accessibilityIdentifier("deskCaption")
                 }
-                // Her face takes the room left after her words and the buttons, so a caption never pushes her head
-                // out of the window (it did: the face was sized as if no caption were shown).
                 GeometryReader { room in
-                    let face = CGFloat(MacCompanionLayout.deskFaceSize(width: Double(room.size.width), height: Double(room.size.height)))
-                    MacFace(state: model.pet, size: face)
-                        .overlay(MacDeskDragArea { model.showMain?(nil) })
-                        .accessibilityAction(named: "Open Amika") { model.showMain?(nil) }
-                        .accessibilityHint("Double-click to open Amika. Drag to move her.")
+                    figure(f, room: room.size)
                         .frame(width: room.size.width, height: room.size.height, alignment: .bottom)
                 }
-                .frame(minHeight: CGFloat(MacCompanionLayout.deskFaceMinimum))
+                .frame(minHeight: 60)
                 HStack(spacing: AmikaSpacing.s) {
                     MacTalkButton(model: model, compact: true)
                     // A plain button that opens a native menu, not a SwiftUI Menu: the audit found that one with no
@@ -217,35 +212,131 @@ struct MacDeskView: View {
         .accessibilityIdentifier("amikaDeskContent")
     }
 
+    /// Her whole figure as tall as the room allows at the pack's (or the drawn body's) aspect, mirrored to face the way
+    /// she goes, leaning, bobbing, dimmed asleep.
+    @ViewBuilder
+    private func figure(_ f: DeskFrame?, room: CGSize) -> some View {
+        let aspect = CGFloat(AliveBodyView.aspect(framing: .full))
+        let height = max(1, min(room.height, room.width / max(aspect, 0.01)))
+        let facingLeft = f?.facing == .left
+        let lean = (f?.lean ?? 0) * (facingLeft ? -1 : 1)
+        let dim = f?.dim ?? 0
+        let looking = f.map { $0.state == .look || $0.state == .peek } ?? false
+        let look: (x: Double, y: Double)? = looking ? f.map { (x: $0.gaze.eyeX, y: -$0.gaze.eyeY) } : nil
+        AliveBodyView(state: state(f), framing: .full, height: height, walking: f?.clip == .walk, look: look)
+            .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+            .rotationEffect(.degrees(lean), anchor: .bottom)
+            .offset(y: -(f?.bob ?? 0))
+            .brightness(-dim * 0.5)
+            .saturation(1 - dim)
+            .overlay(MacDeskDragArea(onClick: click, onDoubleClick: { model.showMain?(nil) },
+                                     onRightClick: { controller.showOptions() }))
+            .accessibilityAction(named: "Talk") { click() }
+            .accessibilityAction(named: "Open Amika") { model.showMain?(nil) }
+            .accessibilityHint("Click her to talk. Double-click to open Amika. Drag to move her.")
+    }
+
+    /// Asleep on the desk she looks asleep, unless something of hers is going on.
+    private func state(_ f: DeskFrame?) -> PetState {
+        if f?.state == .sleep, model.phase == .idle { return .sleeping }
+        return model.pet
+    }
+
+    /// A click on her is the Talk button: once to start listening, once more to send.
+    private func click() {
+        let listening = model.phase == .listening
+        Task { if listening { await model.talkReleased() } else { await model.talkPressed() } }
+    }
+
     private var caption: String {
         model.phase.caption.isEmpty ? model.lastLine : model.phase.caption
     }
 }
 
-/// The part of the desk window that moves it: drag to move, double-click to open the full window.
+/// A small speech bubble above her head.
+struct MacDeskBubble: View {
+    let text: String
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        Text(text)
+            .amikaFont(AmikaType.phoneCaption)
+            .foregroundStyle(Color(palette.text))
+            .lineLimit(3)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, AmikaSpacing.s)
+            .padding(.vertical, AmikaSpacing.xs)
+            .background(Color(palette.surface), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// Her figure as the mouse sees it: a click talks (after the double-click interval, so a double-click does not also
+/// start listening), a double-click opens the full window, a drag moves her (the window delegate tells desk life she
+/// was placed), a right-click opens her menu.
 struct MacDeskDragArea: NSViewRepresentable {
+    var onClick: () -> Void
     var onDoubleClick: () -> Void
+    var onRightClick: () -> Void
 
     func makeNSView(context: Context) -> DragView {
         let view = DragView()
-        view.onDoubleClick = onDoubleClick
+        updateNSView(view, context: context)
         return view
     }
 
     func updateNSView(_ view: DragView, context: Context) {
+        view.onClick = onClick
         view.onDoubleClick = onDoubleClick
+        view.onRightClick = onRightClick
     }
 
     final class DragView: NSView {
+        var onClick: (() -> Void)?
         var onDoubleClick: (() -> Void)?
+        var onRightClick: (() -> Void)?
+        /// Where the press started, in screen points, and the window's origin then.
+        private var pressAt: NSPoint?
+        private var originAt: NSPoint?
+        private var dragged = false
+        /// Bumped by every press: a waiting single click acts only if no other press came.
+        private var presses = 0
 
         override func mouseDown(with event: NSEvent) {
+            presses += 1
             if event.clickCount >= 2 {
+                pressAt = nil
                 onDoubleClick?()
-            } else {
-                window?.performDrag(with: event)
+                return
+            }
+            pressAt = NSEvent.mouseLocation
+            originAt = window?.frame.origin
+            dragged = false
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let pressAt, let originAt, let window else { return }
+            let now = NSEvent.mouseLocation
+            let dx = now.x - pressAt.x, dy = now.y - pressAt.y
+            // A few points of wobble are still a click.
+            if !dragged, dx * dx + dy * dy < 9 { return }
+            dragged = true
+            window.setFrameOrigin(NSPoint(x: originAt.x + dx, y: originAt.y + dy))
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            guard pressAt != nil else { return }
+            pressAt = nil
+            guard !dragged else { return }
+            // A click talks once the double-click interval has passed with no second press.
+            let mine = presses
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(NSEvent.doubleClickInterval * 1_000_000_000))
+                guard let self, self.presses == mine else { return }
+                self.onClick?()
             }
         }
+
+        override func rightMouseDown(with event: NSEvent) { onRightClick?() }
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     }

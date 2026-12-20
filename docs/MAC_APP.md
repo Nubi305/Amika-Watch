@@ -22,7 +22,7 @@ on the user's Mac. See "Not measured" at the end.
 
 | Face | What it does | Where |
 |---|---|---|
-| On the desk | A small borderless window that floats above other apps' windows (while her own full window is the active one, it lets that window come above her, so she never covers its buttons on a small screen): her drawn face, her last words, a Talk button, a small menu (size, corner, take her off the desk). Drag her anywhere; she remembers the place and size. Double-click opens the full window. She does not appear over another app's full-screen space. Optional click-through. | `AmikaMac/MacDeskWindow.swift` |
+| On the desk | She lives on the screen (desk life, below): a transparent borderless window with her whole figure that floats above other apps' windows (while her own full window is the active one, it lets that window come above her, so she never covers its buttons on a small screen). Her last words in a bubble above her head, a Talk button and her menu under her. Click her to talk, double-click for the full window, drag to move her, right-click for her menu (size, wander, pace, quiet, what she checks, take her off the desk). She does not appear over another app's full-screen space. Optional click-through. | `AmikaMac/MacDeskWindow.swift`, `MacDeskLife.swift` |
 | Full window | Amika and the conversation (talk, type, chat history), Messages (NEEDS REPLY / WAITING), Approvals, Status (Bridge and OpenAmika, pairing), Settings. | `AmikaMac/MacMainView.swift`, `MacSettingsView.swift` |
 | Menu bar | Show Amika, On the desk, Talk, Quiet until tomorrow, Settings, Quit. | `AmikaMac/AmikaMacApp.swift` |
 
@@ -30,6 +30,35 @@ The rules are not in the app. They are in `AmikaCore/Sources/AmikaCore/MacCompan
 (`MacCompanionTests.swift`): where the desk window goes, what a hotkey may be, who speaks the hour, when a
 notification appears and what it may say, pairing, the connection's status lines, what a press of Talk does, the
 audio conversion, what Delete All removes.
+
+## Desk life (docs/briefs/desk-life.md, R-27800)
+
+She is not just an application: she is on the screen, moving around. What she does is `DeskLife` in AmikaCore
+(`DeskLife.swift`, tested on Linux with a fixed clock and made-up screens in `DeskLifeTests.swift`); the Mac app reads
+the world each frame and draws what it answers (`AmikaMac/MacDeskLife.swift`).
+
+- **idle**: she breathes and blinks where she stands. **wander**: now and then a calm walk along the bottom of her
+  display's visible frame (above the Dock), facing the way she goes, with a light bob and lean; the pack's `walk`
+  clip loops while she walks if it has one, else she glides. **perch**: some walks end at a bottom corner.
+  **look**: her eyes and head follow a nearby, moving cursor within the head's limits. **step aside**: the cursor
+  rests on her for 4 s, or another window is dragged over her, and she moves a body's width away. **peek**: something
+  new arrived, and she leans in with a bubble. **sleep**: 15 minutes with no input, or quiet hours ("Sleep at night"):
+  she dims and breathes slowly. **hidden**: any window covers her whole display (a full-screen app, a presentation).
+- Pacing: Calm wanders every 6 to 12 minutes, Lively every 2.5 to 5. She never moves while they type (a key in the
+  last 3 s; a walk starts only after 10 s with no key) or hold a mouse button, and stops where she is the moment
+  they start. No wandering in Low Power Mode, with Reduce Motion (a step aside is then a jump), in quiet hours or
+  "Quiet until tomorrow". She stays on her own display, inside its visible frame.
+- Her window is about a third of the display's visible height (Small, Medium, Large in her menu), at least 170
+  points wide. Frames: 30 a second while she moves, 20 while she looks, 10 still, 5 asleep, one a second hidden.
+- Read with no new permission: seconds since the last key and since any input (CGEventSource), the cursor, mouse
+  buttons, other windows' bounds (CGWindowList without names). Not readable without an entitlement the app does not
+  have: Focus (INFocusStatusCenter needs the Communication Notifications capability) and another app's screen
+  sharing (no public API). Instead her window is left out of every screenshot, recording and shared screen
+  (`sharingType = .none`), and quiet hours and "Quiet until tomorrow" keep her still and silent.
+- Crisis: after a flagged turn (a crisis category on her reply, or the backstop's verdict on typed words) nothing she
+  raises on her own shows: no bubble, and what waited is dropped (`DeskCareHold`: the care episode's hour, and until a
+  later turn of theirs comes back clear, R-2200). A flagged reply said on the desk still opens the full window with
+  the card. The hold is kept across a relaunch; Delete All clears it, her switches and her size.
 
 ## Talking
 

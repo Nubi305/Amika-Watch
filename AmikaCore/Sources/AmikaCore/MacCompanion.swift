@@ -1008,4 +1008,8 @@ public enum MacDefaults {
     public static let quietUntil = "amika.mac.quietUntil"
     public static let sessionId = "amika.mac.sessionId"
     public static let artAbsence = "amika.mac.artAbsence"
+    /// Desk life (DeskLife): their switches, her size, and the care hold. None is furniture: Delete All clears them.
+    public static let deskLife = "amika.mac.deskLife"
+    public static let deskHeight = "amika.mac.deskHeight"
+    public static let deskCare = "amika.mac.deskCare"
 }
