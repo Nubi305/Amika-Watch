@@ -81,7 +81,7 @@ jobs:
           set -o pipefail
           xcodebuild test-without-building -scheme AmikaMac -destination "platform=macOS" -derivedDataPath build/dd \
             -resultBundlePath build/mac.xcresult 2>&1 | tee build/mac.log \
-            | grep -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|Skipped" | head -400
+            | grep -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|Skipped|DESK-CPU" | head -400
       - name: Export screenshots
         if: always()
         run: |

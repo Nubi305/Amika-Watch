@@ -71,6 +71,15 @@ the world each frame and draws what it answers (`AmikaMac/MacDeskLife.swift`).
   still waits for their yes), **Open** the app, and **Later**. Nothing about these is said on its own (D-27803). Mail,
   Messages and Updates are off until turned on (her menu, What she checks); Calendar follows the iPhone's Calendar
   switch and Reminders what she may do. Nothing of it is logged or kept on disk; Delete All forgets what was seen.
+- Settings, **On the desk** (step 4): Wander, Pace (Calm or Lively), Sleep at night, Check for me (Mail, Messages and
+  Updates switches, off until turned on; Calendar and Reminders shown with where they are set), and Show previews (off).
+  Her menu offers the same.
+- Energy (step 4): she is drawn only while she can be seen. Her body draws no faster than desk life's rate (30 frames a
+  second while she moves, 20 looking, 10 still, 5 asleep; `DeskFrameCap`) except while she talks, and not at all while
+  her window is wholly covered (another window, the screen asleep or locked: `occlusionState`), when desk life looks
+  once a second. No wandering in Low Power Mode. CPU is measured by the Mac UI test
+  `testDeskLifeCPUOverAMinuteStillAndAMinuteWandering` on the hosted runner (`DESK-CPU` lines in the Mac app run's log):
+  a minute standing still, then a minute with a walk every 3 s; it fails above 25 % of one core.
 
 ## Talking
 

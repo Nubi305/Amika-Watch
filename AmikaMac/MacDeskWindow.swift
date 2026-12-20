@@ -52,6 +52,7 @@ final class MacDeskController: NSObject, NSWindowDelegate {
         panel.delegate = self
         life.attach(panel, saved: saved())
         model.onWipe = { [weak self] in self?.life.forgetAll() }
+        model.deskLife = life
     }
 
     var isVisible: Bool { panel.isVisible && panel.occlusionState.contains(.visible) }
@@ -292,7 +293,10 @@ struct MacDeskView: View {
         let dim = f?.dim ?? 0
         let looking = f.map { $0.state == .look || $0.state == .peek } ?? false
         let look: (x: Double, y: Double)? = looking ? f.map { (x: $0.gaze.eyeX, y: -$0.gaze.eyeY) } : nil
-        AliveBodyView(state: state(f), framing: .full, height: height, walking: f?.clip == .walk, look: look)
+        // Energy (step 4): her body draws no faster than desk life's rate, and not at all while her window is covered;
+        // while she talks her mouth keeps its own rate.
+        let cap: Int? = model.phase == .idle ? (life.covered ? 0 : f?.fps) : nil
+        AliveBodyView(state: state(f), framing: .full, height: height, walking: f?.clip == .walk, look: look, maxFps: cap)
             .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
             .rotationEffect(.degrees(lean), anchor: .bottom)
             .offset(y: -(f?.bob ?? 0))

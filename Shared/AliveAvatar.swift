@@ -336,6 +336,8 @@ struct AliveSpritePlayer: View {
     /// Desk life on the Mac: see AliveDirectorBox.frame.
     var walking = false
     var look: (x: Double, y: Double)? = nil
+    /// Desk life's frame rate (DeskFrameCap): at most this many frames a second, 0 paused; nil: her own rate.
+    var maxFps: Int? = nil
 
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -345,9 +347,9 @@ struct AliveSpritePlayer: View {
         let fullBody = art.manifest.isFullBody
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
         // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
-        let interval = fullBody
+        let interval = DeskFrameCap.interval(fullBody
             ? AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
-            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+            : AliveDirector.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions), fps: maxFps)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let alive = box.frame(at: context.date, state: state, conditions: conditions,
                                   turnLimit: art.manifest.headTurnLimit, walking: walking, look: look)

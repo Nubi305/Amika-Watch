@@ -65,6 +65,8 @@ final class MacModel {
     @ObservationIgnored private(set) var deskCare = DeskCareHold()
     /// Delete All reaches desk life (MacDeskLife.forgetAll).
     @ObservationIgnored var onWipe: (() -> Void)?
+    /// Desk life, for Settings' "On the desk" (set by the desk window's controller).
+    @ObservationIgnored weak var deskLife: MacDeskLife?
     /// True while a window that shows her line can be seen (the desk window or the full window).
     @ObservationIgnored var anyWindowVisible: () -> Bool = { true }
     /// True while the full window can be seen: only it lists approvals and messages.

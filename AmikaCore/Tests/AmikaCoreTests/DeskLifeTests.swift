@@ -532,3 +532,32 @@ private func run(_ life: inout DeskLife, from: TimeInterval, to: TimeInterval, s
         #expect(try JSONDecoder().decode(DeskLifeSettings.self, from: JSONEncoder().encode(s)) == s)
     }
 }
+
+@Suite("Desk life energy: her body draws no faster than the desk's rate")
+struct DeskFrameCapTests {
+    @Test func capsPausesAndLeavesTalkingAlone() {
+        // 60 a second asked: capped to the frame's rate.
+        #expect(DeskFrameCap.interval(1.0 / 60, fps: DeskLife.Fps.moving) == 1.0 / 30)
+        #expect(DeskFrameCap.interval(1.0 / 60, fps: DeskLife.Fps.still) == 1.0 / 10)
+        #expect(DeskFrameCap.interval(1.0 / 60, fps: DeskLife.Fps.asleep) == 1.0 / 5)
+        // Already slower than the cap: kept.
+        #expect(DeskFrameCap.interval(0.5, fps: DeskLife.Fps.moving) == 0.5)
+        // Hidden or covered: paused.
+        #expect(DeskFrameCap.interval(1.0 / 60, fps: 0) == nil)
+        // Paused already: stays paused. No cap (she talks): her own rate.
+        #expect(DeskFrameCap.interval(nil, fps: DeskLife.Fps.moving) == nil)
+        #expect(DeskFrameCap.interval(1.0 / 60, fps: nil) == 1.0 / 60)
+    }
+}
+
+@Suite("Desk life: the CPU measurement's wander gap")
+struct DeskWanderGapOverrideTests {
+    @Test func aShortGapKeepsHerWanderingWithinTheScreen() {
+        var life = DeskLife()
+        life.wanderGapOverride = 2...2
+        let frames = run(&life, from: 0, to: 60, step: 1.0 / 30)
+        let walks = zip(frames, frames.dropFirst()).filter { $0.0.state != .wander && $0.1.state == .wander }.count
+        #expect(walks >= 3)
+        #expect(frames.allSatisfy { screen.contains($0.rect) })
+    }
+}

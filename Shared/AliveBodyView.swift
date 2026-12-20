@@ -48,6 +48,8 @@ struct AliveBodyView: View {
     /// Desk life on the Mac (DeskLife): she walks (the pack's walk clip loops), and her eyes follow the cursor.
     var walking = false
     var look: (x: Double, y: Double)? = nil
+    /// Desk life's frame rate (DeskFrameCap): at most this many frames a second, 0 paused; nil: her own rate.
+    var maxFps: Int? = nil
 
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -68,7 +70,7 @@ struct AliveBodyView: View {
             let canvas = art.manifest.canvas
             let fit = PhoneHomeLayout.fullBodyFrame(canvasWidth: canvas.width, canvasHeight: canvas.height,
                                                     face: Double(height), windowWidth: Double(maxWidth), padding: 0)
-            AliveSpritePlayer(state: state, size: CGFloat(fit.width), art: art, walking: walking, look: look)
+            AliveSpritePlayer(state: state, size: CGFloat(fit.width), art: art, walking: walking, look: look, maxFps: maxFps)
                 .frame(width: max(CGFloat(fit.width), 1), height: height, alignment: .top)
         } else {
             drawn
@@ -77,8 +79,8 @@ struct AliveBodyView: View {
 
     private var drawn: some View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on,
-                                                                           conditions: conditions))
+        let interval = DeskFrameCap.interval(AliveDebug.interval(AliveDirector.bodyFrameInterval(
+            state: state, speaking: VoiceMouth.shared.on, conditions: conditions)), fps: maxFps)
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
             let alive = box.frame(at: context.date, state: state, conditions: conditions,

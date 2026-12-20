@@ -19,6 +19,8 @@ final class MacDeskLife {
     private(set) var frame: DeskFrame?
     private(set) var settings: DeskLifeSettings
     private(set) var heightShare: Double
+    /// Her window is on screen but wholly covered (another window, the screen asleep or locked): nothing is drawn.
+    private(set) var covered = false
 
     @ObservationIgnored private var life: DeskLife
     @ObservationIgnored private weak var panel: NSWindow?
@@ -53,6 +55,12 @@ final class MacDeskLife {
         let share = defaults.object(forKey: MacDefaults.deskHeight) as? Double ?? DeskLife.heightShare
         heightShare = share
         life = DeskLife(settings: settings, heightShare: share, seed: model.isUITest ? 1 : UInt64.random(in: 1...UInt64.max))
+        // The CPU measurement (AmikaMacUITests): a wander every few seconds for a minute. UI tests only.
+        let arguments = ProcessInfo.processInfo.arguments
+        if model.isUITest, let i = arguments.firstIndex(of: "-AmikaDeskWanderEvery"), i + 1 < arguments.count,
+           let every = Double(arguments[i + 1]), every > 0 {
+            life.wanderGapOverride = every...every
+        }
     }
 
     /// UI tests: she stands still unless a test asks her to wander, so every screenshot is the same.
@@ -130,7 +138,10 @@ final class MacDeskLife {
         let next = life.tick(world)
         if next != frame { frame = next }
         apply(next, to: panel)
-        return next.fps
+        let hidden = panel.isVisible && !panel.occlusionState.contains(.visible)
+        if hidden != covered { covered = hidden }
+        // Covered: one look a second, to notice when she can be seen again.
+        return hidden ? min(next.fps, 1) : next.fps
     }
 
     private func apply(_ f: DeskFrame, to panel: NSWindow) {

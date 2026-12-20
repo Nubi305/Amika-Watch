@@ -297,6 +297,8 @@ public struct DeskLife: Sendable {
     public var settings: DeskLifeSettings
     /// Her window's height as a share of the visible frame.
     public var heightShare: Double
+    /// Seconds between wanders instead of the pace's: only for the Mac's CPU measurement (a minute of wandering).
+    public var wanderGapOverride: ClosedRange<TimeInterval>?
     public private(set) var state: DeskLifeState = .idle
     public private(set) var rect: DeskRect?
     public private(set) var facing: DeskFacing = .left
@@ -466,7 +468,7 @@ public struct DeskLife: Sendable {
     }
 
     private mutating func gap() -> TimeInterval {
-        let range = settings.pace.wanderGap
+        let range = wanderGapOverride ?? settings.pace.wanderGap
         return range.lowerBound + rng.unit() * (range.upperBound - range.lowerBound)
     }
 
@@ -565,6 +567,17 @@ public struct DeskLife: Sendable {
                          gaze: state == .look || state == .peek ? gaze(world, here) : .ahead,
                          dim: awake ? 0 : Self.sleepDim, breathRate: awake ? 1 : Self.sleepBreath,
                          bubble: visible ? bubble : nil, fps: fps)
+    }
+}
+
+/// Her body's own frame rate on the desk (step 4, energy): never faster than desk life's rate for the frame (30 while
+/// she moves, 20 looking, 10 still, 5 asleep), and paused while her window is hidden or covered (`fps` 0). Talking is
+/// not capped (`fps` nil): her mouth keeps its rate.
+public enum DeskFrameCap {
+    public static func interval(_ interval: TimeInterval?, fps: Int?) -> TimeInterval? {
+        guard let fps else { return interval }
+        guard fps > 0, let interval else { return nil }
+        return max(interval, 1 / Double(fps))
     }
 }
 

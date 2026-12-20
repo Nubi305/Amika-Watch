@@ -24,6 +24,7 @@ struct MacSettingsView: View {
                     Toggle(FullBodySwitch.title, isOn: $fullBody)
                         .accessibilityIdentifier("fullBodySwitch")
                 }
+                if let life = model.deskLife { onTheDesk(life) }
                 AmikaCard {
                     AmikaSectionHeader(title: "Talk hotkey", symbol: "keyboard")
                     HStack(spacing: AmikaSpacing.s) {
@@ -105,6 +106,43 @@ struct MacSettingsView: View {
     private func note(_ text: String) -> some View {
         Text(text).amikaFont(AmikaType.phoneCaption).foregroundStyle(Color(palette.textSecondary))
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Desk life (docs/briefs/desk-life.md step 4): how she lives on the desk and what she checks for them.
+    private func onTheDesk(_ life: MacDeskLife) -> some View {
+        AmikaCard {
+            AmikaSectionHeader(title: "On the desk", symbol: "figure.walk")
+            Toggle("Wander", isOn: Binding(get: { life.settings.wander }, set: { on in life.update { $0.wander = on } }))
+                .accessibilityIdentifier("deskWanderToggle")
+            note("Now and then she walks along the bottom of the screen. Never while you type, in Low Power Mode or with Reduce Motion.")
+            Picker("Pace", selection: Binding(get: { life.settings.pace }, set: { pace in life.update { $0.pace = pace } })) {
+                Text("Calm").tag(DeskPace.calm)
+                Text("Lively").tag(DeskPace.lively)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("deskPacePicker")
+            Toggle("Sleep at night", isOn: Binding(get: { life.settings.sleepAtNight }, set: { on in life.update { $0.sleepAtNight = on } }))
+                .accessibilityIdentifier("deskSleepToggle")
+            note("She dims and sleeps during your quiet hours.")
+            Text("Check for me").amikaFont(AmikaType.phoneCallout).foregroundStyle(Color(palette.text))
+            ForEach(DeskSource.allCases, id: \.self) { source in
+                if DeskChecks.followsExisting(source) {
+                    // Calendar and Reminders follow switches that already exist: shown, set where they live.
+                    LabeledContent(DeskChecks.title(source),
+                                   value: DeskChecks.isOn(source, desk: life.settings, shared: model.shared) ? "On" : "Off")
+                    if let place = DeskChecks.note(source) { note(place.prefix(1).uppercased() + place.dropFirst() + ".") }
+                } else {
+                    Toggle(DeskChecks.title(source), isOn: Binding(get: { life.settings.checks(source) }, set: { on in
+                        life.update { if on { $0.checks.insert(source) } else { $0.checks.remove(source) } }
+                    }))
+                    .accessibilityIdentifier("deskCheck" + DeskChecks.title(source))
+                }
+            }
+            note("She looks only where what she may do (above) has it on, and her bubbles stay silent. Mail, Messages and Updates are off until you turn them on.")
+            Toggle("Show previews", isOn: Binding(get: { life.settings.showPreviews }, set: { on in life.update { $0.showPreviews = on } }))
+                .accessibilityIdentifier("deskPreviewsToggle")
+            note("Off: her bubbles say who and how many, never what was written. On: a mail's subject, an event's title or a reminder's name too. Her bubbles never show in screenshots or shared screens.")
+        }
     }
 
     private func shared(_ label: String, _ on: Bool) -> some View {

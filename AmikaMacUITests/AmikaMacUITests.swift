@@ -1,5 +1,6 @@
 // Amika on the Mac, driven like a user would (docs/MAC_APP.md). The app runs with -AmikaUITest: a pretend Bridge
 // with made-up mail, no Keychain, no microphone, no hotkey, no notifications. Her face is the drawn one (D-009).
+import AppKit
 import XCTest
 
 final class AmikaMacUITests: XCTestCase {
@@ -201,6 +202,64 @@ final class AmikaMacUITests: XCTestCase {
         XCTAssertFalse(app.menuItems["Reply"].exists, "an event offers Reply")
         app.menuItems["Later"].click()
         XCTAssertTrue(glance.waitForNonExistence(timeout: 600), "Later left the bubble up")
+    }
+
+    /// Step 4, energy: her CPU over a minute on the desk standing still, then a minute wandering (a walk every 3 s),
+    /// read from `ps` as the process's CPU time. Printed as DESK-CPU lines for the report; a bound of 25 % of one core
+    /// only catches a runaway loop, the numbers are what is judged.
+    @MainActor
+    func testDeskLifeCPUOverAMinuteStillAndAMinuteWandering() throws {
+        for (mode, extra) in [("still", [String]()), ("wandering", ["-AmikaDeskWander", "-AmikaDeskWanderEvery", "3"])] {
+            let app = launch(extra)
+            XCTAssertTrue(deskWindow(app).waitForExistence(timeout: 600), "she is not on the desk")
+            mainWindow(app).buttons[XCUIIdentifierCloseWindow].click()
+            XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 600), "the full window did not close")
+            guard let pid = Self.amikaPID() else {
+                print("DESK-CPU \(mode): not measured (the app's process was not found)")
+                app.terminate()
+                continue
+            }
+            Thread.sleep(forTimeInterval: 5)  // settle: the launch's own work is not desk life's
+            guard let start = Self.cpuSeconds(pid) else {
+                print("DESK-CPU \(mode): not measured (ps did not answer)")
+                app.terminate()
+                continue
+            }
+            let began = Date()
+            Thread.sleep(forTimeInterval: 60)
+            let elapsed = Date().timeIntervalSince(began)
+            guard let end = Self.cpuSeconds(pid) else {
+                print("DESK-CPU \(mode): not measured (ps did not answer)")
+                app.terminate()
+                continue
+            }
+            let percent = (end - start) / elapsed * 100
+            print(String(format: "DESK-CPU %@: %.1f %% of one core over %.0f s (%.2f s of CPU)", mode, percent, elapsed, end - start))
+            XCTAssertLessThan(percent, 25, "desk life used \(percent) % of a core \(mode)")
+            app.terminate()
+        }
+    }
+
+    /// The app's process: the running app whose bundle id ends in ".amikawatch.mac" (the prefix is the build's).
+    @MainActor
+    private static func amikaPID() -> pid_t? {
+        NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier?.hasSuffix(".amikawatch.mac") == true }?.processIdentifier
+    }
+
+    /// The process's CPU time so far, in seconds, from `ps -o time=` ("M:SS.hh", or "H:MM:SS").
+    private static func cpuSeconds(_ pid: pid_t) -> Double? {
+        let ps = Process()
+        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+        ps.arguments = ["-o", "time=", "-p", String(pid)]
+        let pipe = Pipe()
+        ps.standardOutput = pipe
+        do { try ps.run() } catch { return nil }
+        ps.waitUntilExit()
+        let text = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = text.split(separator: ":").map { Double($0) }
+        guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else { return nil }
+        return parts.compactMap { $0 }.reduce(0) { $0 * 60 + $1 }
     }
 
     @MainActor
