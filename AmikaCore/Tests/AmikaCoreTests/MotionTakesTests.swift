@@ -260,13 +260,15 @@ struct ToneFaceTests {
         #expect(abs(later.frame[.aa] - 0.2) < 1e-9)
     }
 
-    @Test func aCareTurnShowsNoHappyOrSurprised() {
-        for tone in [MotionTone.happy, .surprised] {
+    @Test func aCareTurnShowsNoToneAtAll() {
+        // review-52 (2026-12-20): in care her face stays neutral, so no tone cue shows, sad included (take 3 let sad
+        // show; the lead's rule replaces that).
+        for tone in [MotionTone.happy, .surprised, .sad, .angry, .relaxed] {
             let frames = run(MotionToneCue(tone: tone, at: 10), care: true)
-            for (_, f) in frames { #expect(f[.happy] == 0 && f[.surprised] == 0) }
+            for (_, f) in frames {
+                for e in [MotionExpression.happy, .sad, .angry, .surprised, .relaxed] { #expect(f[e] == 0, "\(tone) \(e)") }
+            }
         }
-        // Sad still shows.
-        #expect(run(MotionToneCue(tone: .sad, at: 10), care: true).contains { $0.frame[.sad] > 0.6 })
     }
 
     @Test func zeroIntensityChangesNothing() {
@@ -422,6 +424,64 @@ struct CareCalmTests {
             for bone in [MotionBone.rightUpperArm, .rightLowerArm, .rightHand, .leftLowerArm, .neck, .head] {
                 #expect(a.pose[bone] == b.pose[bone], "\(bone) at \(t)")
             }
+        }
+    }
+
+    /// Her face's expressions (not blink or mouth), each 0 once care has held careClear: neutral.
+    static let faces: [MotionExpression] = [.happy, .sad, .angry, .surprised, .relaxed]
+
+    /// Frames with care arriving at 11 and the input's state and tone cue given per frame.
+    func held(state: PetState, tone: (Double) -> MotionToneCue? = { _ in nil }) -> [(t: Double, frame: MotionFrame)] {
+        var director = MotionDirector(seed: 11, start: 9)
+        return stride(from: 9.0, through: 14.0, by: 1.0 / 30).map { t in
+            (t, director.frame(at: t, input: MotionInput(state: state, conditions: MotionConditions(care: t >= 11),
+                                                         tone: tone(t))))
+        }
+    }
+
+    func expectNeutral(_ frames: [(t: Double, frame: MotionFrame)], _ what: String) {
+        for (t, f) in frames where t >= 11 + MotionDirector.careClear {
+            for e in Self.faces { #expect(f[e] == 0, "\(what): \(e) \(f[e]) at \(t)") }
+            for e in MotionExpression.mouth { #expect(f[e] == 0, "\(what): mouth \(e) \(f[e]) at \(t)") }
+        }
+    }
+
+    // review-52 at 0988c827f: a happy tone cue from before a mid-reply care hold kept her at 0.7 for about 2.4 s.
+    @Test(arguments: [MotionTone.happy, .surprised, .sad, .angry, .relaxed])
+    func aToneCueFromBeforeCareClearsWithin150ms(tone: MotionTone) {
+        let cue = MotionToneCue(tone: tone, intensity: 0.8, at: 10)
+        let frames = held(state: .idle) { t in t >= 10 ? cue : nil }
+        let before = frames.last { $0.t < 11 }!.frame
+        #expect(Self.faces.contains { before[$0] > 0.3 }, "\(tone) showed before care")
+        expectNeutral(frames, "\(tone)")
+    }
+
+    @Test func noToneCueStartsWhileCareHolds() {
+        let frames = held(state: .idle) { t in t >= 11.5 ? MotionToneCue(tone: .happy, intensity: 1, at: 11.5) : nil }
+        expectNeutral(frames, "a cue at 11.5")
+    }
+
+    // Her state's own face: the happy state's smile (0.7), waiting's surprise, listening's ease.
+    @Test(arguments: [PetState.happy, .waitingForYou, .listening, .sad])
+    func herStatesOwnFaceClearsWithin150ms(state: PetState) {
+        let frames = held(state: state)
+        let before = frames.last { $0.t < 11 }!.frame
+        #expect(Self.faces.contains { before[$0] > 0.1 }, "\(state)'s face showed before care")
+        expectNeutral(frames, "\(state)")
+    }
+
+    // A reaction is a pose (a small lift of chest, neck and shoulders: pitch and roll): one under way when care
+    // arrives stops, and it moves no expression. The glance away it started before care is a gaze shift (yaw), not
+    // compared here.
+    @Test func aReactionUnderWayStopsWhenCareArrives() {
+        let reacting = run(care: false, plan: nil, cues: [(.personFinished, 10.8)], careAt: 11)
+        let still = run(care: false, plan: nil, careAt: 11)
+        for ((t, a), (_, b)) in zip(reacting, still) where t >= 11 {
+            for bone in [MotionBone.chest, .upperChest, .leftShoulder, .rightShoulder] {
+                #expect(a.pose[bone].pitch == b.pose[bone].pitch && a.pose[bone].roll == b.pose[bone].roll,
+                        "\(bone) at \(t)")
+            }
+            for e in Self.faces { #expect(a[e] == 0 && b[e] == 0, "\(e) at \(t)") }
         }
     }
 

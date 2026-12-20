@@ -15,8 +15,8 @@ public struct MotionDirector: Sendable, Equatable {
     public static let catchUp: TimeInterval = 30
     /// The person's low-pitch pause to her nod (Ward & Tsukahara 2000).
     public static let nodDelay: TimeInterval = 0.7
-    /// When care arrives mid-reply, a happy or surprised face eases to neutral over this (the Fable re-check of hole 13:
-    /// it took 0.97 s at the neutral blend).
+    /// When care arrives mid-reply, every expression her face holds (a tagged face, a tone cue, her state's own) eases
+    /// to neutral over this (hole 13's re-checks: a tagged face took 0.97 s at the neutral blend, a tone cue 2.4 s).
     public static let careClear: TimeInterval = 0.12
     /// The person's last word to her first visible reaction: well inside the spec's 250 ms.
     public static let reactionDelay: TimeInterval = 0.12
@@ -46,7 +46,7 @@ public struct MotionDirector: Sendable, Equatable {
     private var lastTone: MotionToneCue?
     /// The last frame was in a care turn: listening cues are not acted on (as AliveConditions.care: no cues).
     private var inCare = false
-    /// When care last arrived, and the happy and surprised weights showing then: they ease to 0 over careClear.
+    /// When care last arrived, and the expression weights showing then: they ease to 0 over careClear.
     private var careAt: TimeInterval = 0
     private var careFrom = [Double](repeating: 0, count: MotionExpression.allCases.count)
     private var shown = [Double](repeating: 0, count: MotionExpression.allCases.count)
@@ -109,11 +109,11 @@ public struct MotionDirector: Sendable, Equatable {
         let calm = input.conditions.reduceMotion
         let care = input.conditions.care
         if care, !inCare {
-            // Care arrives (perhaps mid-reply): a cheerful face clears at once, a happy or surprised tone lets go, and
-            // no nod or reaction waits to play after it.
+            // Care arrives (perhaps mid-reply): her face goes to neutral within careClear (below), the tone cue showing
+            // is dropped, and no nod or reaction waits to play after it.
             careAt = t
             careFrom = shown
-            if emote.tone == .happy || emote.tone == .surprised { emote.set(.neutral, intensity: 1, at: t, shown: shown) }
+            emote = EmoteLayer()
             nods.removeAll()
             reactions.removeAll()
         }
@@ -186,17 +186,18 @@ public struct MotionDirector: Sendable, Equatable {
 
         // Expressions: her emotion easing in and out, then blink and mouth.
         var expressions = [Double](repeating: 0, count: MotionExpression.allCases.count)
-        // A new tone cue starts its blend; in a care turn her face takes no happy or surprised.
+        // A new tone cue starts its blend; in a care turn her face takes none (it stays neutral).
         if input.tone != lastTone {
             lastTone = input.tone
-            if let cue = input.tone, !(care && (cue.tone == .happy || cue.tone == .surprised)) {
+            if let cue = input.tone, !care {
                 emote.set(cue.tone, intensity: cue.intensity, at: cue.at, shown: shown)
             }
         }
         let toned = emote.update(at: t)
+        // Her state's emotion; a face her mind tagged in this turn holds while she speaks. In a care turn, neutral.
         var target = Self.emotion(for: input.state)
-        // A face her mind tagged in this turn holds while she speaks; in a care turn, her state's own.
-        if talking, !care, let face = speech.plan?.face { target = Self.emotion(face) }
+        if talking, let face = speech.plan?.face { target = Self.emotion(face) }
+        if care { target = [Double](repeating: 0, count: MotionExpression.allCases.count) }
         var blending = false
         for e in Self.emotions {
             let i = e.rawValue, diff = target[i] - emotion[i]
@@ -214,13 +215,14 @@ public struct MotionDirector: Sendable, Equatable {
                 emotion[e.rawValue] = toned[e.rawValue]
             }
         }
-        // In care, happy and surprised fall from what showed when care arrived to 0 within careClear, whatever eases them.
+        // In care, every emotion falls from what showed when care arrived to 0 within careClear, whatever eased it.
         if care {
             let left = 1 - easeInOutCubic(min(1, max(0, (t - careAt) / Self.careClear)))
-            for e in [MotionExpression.happy, .surprised] {
+            // The tone's own faces too (angry is a tone's only), which no longer have a tone to hold them.
+            for e in Self.emotions + [.angry] {
                 let cap = careFrom[e.rawValue] * left
-                expressions[e.rawValue] = min(expressions[e.rawValue], cap)
                 emotion[e.rawValue] = min(emotion[e.rawValue], cap)
+                expressions[e.rawValue] = emotion[e.rawValue]
             }
         }
         // Blinks wait while an expression blends (AIRI pauses them while one is held; a held emotion here can last
