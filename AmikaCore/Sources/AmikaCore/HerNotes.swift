@@ -31,6 +31,12 @@ public struct HerNote: Sendable, Equatable, Codable, Identifiable {
     public var turnId: String?
     /// A promise's index in her reply (memory-time's `MemoryPromise.n`); nil for one they asked for.
     public var promiseN: Int?
+    /// A promise's origin (review-53): true when the person's own turn asked her for it ("remind me to ...", "check in
+    /// with me ..."), false when only she inferred it from her reply. Nil for a note they asked for (`source == .asked`).
+    public var askedFor: Bool?
+
+    /// Theirs (asked for), so not counted in the day's 2 (`ProactiveKind.herNoteAsked`); hers alone counts.
+    public var theirs: Bool { source == .asked || askedFor == true }
 
     public init(id: String, about: String, raiseAt: Date, source: Source, madeAt: Date, turnId: String?, promiseN: Int? = nil) {
         (self.id, self.about, self.raiseAt, self.source, self.madeAt, self.turnId) = (id, about, raiseAt, source, madeAt, turnId)
@@ -109,14 +115,26 @@ public enum HerNotes {
     /// A promise from memory-time's store as a note to book: raised at the time it names, read against when she said
     /// it ("I'll ask you tomorrow how it went"), and never sooner than `MemoryRules.promiseAfter` after it (memory-time's
     /// `duePromise` rule).
-    public static func fromPromise(turnId: String, n: Int, text: String, saidAt: Date, calendar cal: Calendar) -> HerNote {
+    public static func fromPromise(turnId: String, n: Int, text: String, saidAt: Date, askedFor: Bool,
+                                   calendar cal: Calendar) -> HerNote {
         let earliest = saidAt.addingTimeInterval(MemoryRules.promiseAfter)
         var at = earliest
         if let w = whenRe.search(text), let phrase = w.group(1), let named = time(phrase, at: saidAt, calendar: cal) {
             at = max(named, earliest)
         }
-        return HerNote(id: "promise-\(n)-\(turnId)", about: String(text.prefix(aboutLimit)), raiseAt: at, source: .promised,
-                       madeAt: saidAt, turnId: turnId, promiseN: n)
+        var note = HerNote(id: "promise-\(n)-\(turnId)", about: String(text.prefix(aboutLimit)), raiseAt: at, source: .promised,
+                           madeAt: saidAt, turnId: turnId, promiseN: n)
+        note.askedFor = askedFor
+        return note
+    }
+
+    static let askRequest = PyRe(#"\b(?:remind\s+me|ask\s+me|check\s+(?:in|back)\s+(?:with|on)\s+me|follow\s+up\s+(?:with\s+me|on)|bring\s+(?:it|that|this)\s+up|bring\s+up|don'?t\s+let\s+me\s+forget|make\s+sure\s+I|keep\s+me\s+(?:on\s+track|honest)|hold\s+me\s+to)\b"#, [.i])
+
+    /// A promise's origin, from the person's words in its turn: did they ask her for it ("remind me to call Ode",
+    /// "can you check in with me after the exam?")? Else she only inferred it ("I'll ask you how it went").
+    public static func askedFor(userText: String?) -> Bool {
+        guard let text = userText, !text.isEmpty else { return false }
+        return askRequest.search(text) != nil
     }
 
     static let whenRe = PyRe(#"(?:^|\s|,)"# + when + #"(?=$|[\s,.!?])"#, [.i])
@@ -202,10 +220,18 @@ public struct NotesBook: Sendable, Equatable, Codable {
     /// longer open there (raised, done, forgotten, flagged, or after words of crisis) goes, with its line. Returns what to
     /// withdraw.
     public mutating func syncPromises(_ open: [HerNote]) -> [String] {
+        // a turn they asked her in already left its own note (her fixed answer may read as a promise): never twice
+        let askedTurns = Set(asked.compactMap(\.turnId))
+        let open = open.filter { $0.turnId.map { !askedTurns.contains($0) } ?? true }
         let ids = Set(open.map(\.id))
         notes.removeAll { $0.source == .promised && !ids.contains($0.id) }
         for p in open {
-            if let i = notes.firstIndex(where: { $0.id == p.id }) { notes[i].raiseAt = p.raiseAt } else { notes.append(p) }
+            if let i = notes.firstIndex(where: { $0.id == p.id }) {
+                notes[i].raiseAt = p.raiseAt
+                notes[i].askedFor = p.askedFor
+            } else {
+                notes.append(p)
+            }
         }
         let kept = Set(notes.map(\.id))
         return unbook { !kept.contains($0.noteId) }
@@ -242,9 +268,11 @@ public struct NotesBook: Sendable, Equatable, Codable {
 }
 
 extension ProactiveItem {
-    /// Her note for the gate: hers, unprompted: counted in the day's 2; a hold waits (never past `keepDays`).
+    /// Her note for the gate (review-53, D-66001): asked for by the person (`theirs`) is not counted; hers alone, inferred
+    /// from her reply, is counted in the day's 2. Both are held in quiet hours, care, the check-in window and a snooze; a
+    /// hold waits (never past `keepDays`).
     public static func herNote(_ note: HerNote, at: Date) -> ProactiveItem {
-        ProactiveItem(id: NotesBook.identifier(note), kind: .herNote, topic: "note-" + note.id, text: HerNotes.line(note),
+        ProactiveItem(id: NotesBook.identifier(note), kind: note.theirs ? .herNoteAsked : .herNote, topic: "note-" + note.id, text: HerNotes.line(note),
                       at: at, need: .normal)
     }
 }

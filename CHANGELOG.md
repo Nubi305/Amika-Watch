@@ -14,8 +14,10 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   source and the one list on the memory screen ("What she said she'd do"). Her notes book each open promise at the time
   it names (never sooner than half a day after) and mark it raised there once it rang (review-53).
 - She raises each once at its time with fixed words ("You asked me to bring this up: ...", "Coming back to what I
-  said: ...") through the one proactive gate: counted in the day's 2 unprompted lines, held in quiet hours, a care
-  episode and the check-in window after a flagged turn. Nothing is taken from a flagged turn; a later flag on the turn
+  said: ...") through the one proactive gate, held in quiet hours, a care episode, a snooze and the check-in window
+  after a flagged turn. What the person asked for (their "ask me ..." note, or a promise their own turn asked for:
+  "remind me to ...", "check in with me ...") is theirs and not counted in the day's 2; a promise only she inferred
+  from her reply is counted (review-53, D-66001). Nothing is taken from a flagged turn; a later flag on the turn
   drops its note, and no promise is raised after words of crisis.
 - The memory screen lists what they asked for ("She'll bring up") with Forget. At most 20; a note goes 14 days after
   its time. Delete All removes them. Not measured on a device.

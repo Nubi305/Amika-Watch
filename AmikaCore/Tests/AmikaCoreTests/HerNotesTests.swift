@@ -34,11 +34,11 @@ struct HerNotesTests {
     // review-53: her promises are memory-time's (one list, one source of truth); her notes only book them
     @Test func herPromiseIsRaisedAtTheTimeItNamesNeverSoonerThanHalfADay() {
         let p = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll ask you tomorrow evening how the talk with Kesh went.",
-                                     saidAt: wed, calendar: cal)
+                                     saidAt: wed, askedFor: false, calendar: cal)
         #expect(p.source == .promised && p.turnId == "t9" && p.promiseN == 0 && p.raiseAt == at(2027, 3, 4, 19))
-        let soon = HerNotes.fromPromise(turnId: "t9", n: 1, text: "I'll check in later.", saidAt: wed, calendar: cal)
+        let soon = HerNotes.fromPromise(turnId: "t9", n: 1, text: "I'll check in later.", saidAt: wed, askedFor: false, calendar: cal)
         #expect(soon.raiseAt == wed.addingTimeInterval(MemoryRules.promiseAfter))  // "later" is 3 h: half a day first
-        let none = HerNotes.fromPromise(turnId: "t9", n: 2, text: "Let me find out.", saidAt: wed, calendar: cal)
+        let none = HerNotes.fromPromise(turnId: "t9", n: 2, text: "Let me find out.", saidAt: wed, askedFor: false, calendar: cal)
         #expect(none.raiseAt == wed.addingTimeInterval(MemoryRules.promiseAfter) && none.id != soon.id)
         #expect(HerNotes.line(p) == "Coming back to what I said: I'll ask you tomorrow evening how the talk with Kesh went.")
     }
@@ -46,7 +46,7 @@ struct HerNotesTests {
     @Test func promisesFollowTheStoreAndAreNotListedAsHerNotes() {
         var book = NotesBook()
         _ = book.add(note("a", at(2027, 3, 4, 10)))
-        let p = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll ask you tomorrow how it went.", saidAt: wed, calendar: cal)
+        let p = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll ask you tomorrow how it went.", saidAt: wed, askedFor: false, calendar: cal)
         #expect(book.syncPromises([p]).isEmpty)
         #expect(book.asked.map(\.id) == ["a"] && book.notes.count == 2)  // the memory screen lists only "a" here
         for n in book.plan(now: at(2027, 3, 4, 8)).book { book.booked(n, at: n.raiseAt) }
@@ -77,6 +77,7 @@ struct HerNotesTests {
         try store.addTurn(turnId: "t3", userText: "I can't do this anymore.", replyText: "I'm here.", replyRaw: "I'm here.",
                           at: noon + 120)
         #expect(try store.openPromises().isEmpty)
+        #expect(try store.userText(turnId: "t2") == "Exam on Friday." && store.userText(turnId: "none") == nil)
     }
 
     @Test func timesAreReadAgainstTheMessagesOwnTime() {
@@ -147,12 +148,67 @@ struct HerNotesTests {
         #expect(full == nil && book.notes.count == HerNotes.maxNotes)
     }
 
-    @Test func aNoteIsCountedInTheDaysTwoAndHeldInCare() {
-        let item = ProactiveItem.herNote(note("a", at(2027, 3, 4, 10)), at: at(2027, 3, 4, 10))
-        #expect(item.kind == .herNote && item.kind.counted && item.kind.heldInCare && !item.recurring)
+    // review-53 (D-66001, D-27803): asked for by the person is theirs, not counted; inferred by her alone is counted.
+    // Both are held in care.
+    @Test func aPromiseTheyAskedForIsTheirsNotCounted() {
+        let asked = note("a", at(2027, 3, 4, 10))  // "ask me tomorrow how the move went"
+        let askedItem = ProactiveItem.herNote(asked, at: at(2027, 3, 4, 10))
+        #expect(asked.theirs && askedItem.kind == .herNoteAsked && !askedItem.kind.counted && askedItem.kind.heldInCare)
+        let remind = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll remind you to call Ode tomorrow.", saidAt: wed,
+                                          askedFor: HerNotes.askedFor(userText: "Can you remind me to call Ode tomorrow?"),
+                                          calendar: cal)
+        let remindItem = ProactiveItem.herNote(remind, at: remind.raiseAt)
+        #expect(remind.theirs && remindItem.kind == .herNoteAsked && !remindItem.kind.counted)
+    }
+
+    @Test func aPromiseOnlySheInferredIsCountedInTheDaysTwo() {
+        let inferred = HerNotes.fromPromise(turnId: "t8", n: 0, text: "I'll ask you how the exam went.", saidAt: wed,
+                                            askedFor: HerNotes.askedFor(userText: "Exam on Friday, I'm nervous."),
+                                            calendar: cal)
+        let item = ProactiveItem.herNote(inferred, at: inferred.raiseAt)
+        #expect(!inferred.theirs && item.kind == .herNote && item.kind.counted && item.kind.heldInCare && !item.recurring)
+    }
+
+    @Test func theOriginIsReadFromTheirOwnWords() {
+        for asked in ["remind me to water the ferns", "Can you check in with me after the exam?", "ask me tomorrow how it went",
+                      "please follow up with me on the budget", "don't let me forget the oven", "bring it up on Friday"] {
+            #expect(HerNotes.askedFor(userText: asked), "\(asked)")
+        }
+        for inferred in ["Exam on Friday.", "I had a rough day", "my sister reminds me of mom", "", nil] as [String?] {
+            #expect(!HerNotes.askedFor(userText: inferred), "\(inferred ?? "nil")")
+        }
+    }
+
+    @Test func withTheDaysTwoSpentTheirsStillRingsAndHersWaits() {
         let gate = ProactiveGate(quiet: QuietHours(), calendar: cal)
-        let v = gate.check(item, ledger: ProactiveLedger(), now: wed, careEpisode: true)
-        if case .skip(.careEpisode) = v.decision {} else { Issue.record("not held in care: \(v)") }
+        var ledger = ProactiveLedger()
+        let noon = at(2027, 3, 4, 12)
+        for i in 0..<2 {
+            let spent = HerNotes.fromPromise(turnId: "s\(i)", n: 0, text: "I'll ask you about the garden \(i).", saidAt: wed,
+                                             askedFor: false, calendar: cal)
+            ledger.record(ProactiveItem.herNote(spent, at: at(2027, 3, 4, 10 + i)), now: at(2027, 3, 4, 10 + i))
+        }
+        let theirs = ProactiveItem.herNote(HerNotes.fromPromise(turnId: "r1", n: 0, text: "I'll remind you about the vet.",
+                                                                saidAt: wed, askedFor: true, calendar: cal), at: noon)
+        if case .pass = gate.check(theirs, ledger: ledger, now: noon, careEpisode: false).decision {} else {
+            Issue.record("theirs was held by the budget")
+        }
+        let hers = ProactiveItem.herNote(HerNotes.fromPromise(turnId: "r2", n: 0, text: "I'll ask you about the trip.",
+                                                              saidAt: wed, askedFor: false, calendar: cal), at: noon)
+        if case .pass = gate.check(hers, ledger: ledger, now: noon, careEpisode: false).decision {
+            Issue.record("hers passed with the day's 2 spent")
+        }
+        let care = gate.check(theirs, ledger: ProactiveLedger(), now: noon, careEpisode: true)
+        if case .skip(.careEpisode) = care.decision {} else { Issue.record("theirs not held in care: \(care)") }
+    }
+
+    @Test func aTurnTheyAskedInLeavesOneNoteNotAPromiseToo() {
+        var book = NotesBook()
+        _ = book.add(note("a", at(2027, 3, 4, 10), turn: "t5"))
+        let echo = HerNotes.fromPromise(turnId: "t5", n: 0, text: "Okay. I'll bring it up tomorrow at 10:00 AM: the move.",
+                                        saidAt: wed, askedFor: true, calendar: cal)
+        _ = book.syncPromises([echo])
+        #expect(book.notes.map(\.id) == ["a"])
     }
 
     @Test func theBookRoundTrips() throws {

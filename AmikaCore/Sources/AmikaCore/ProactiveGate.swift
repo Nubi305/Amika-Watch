@@ -24,14 +24,16 @@ import Foundation
 
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
-    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, checkIn
+    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
     /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
     /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
+    /// Review-53 (D-66001, D-27803): her note or promise the person asked for ("remind me to ...", "ask me tomorrow how it
+    /// went") is theirs (`herNoteAsked`): not counted; one only she inferred from her own reply (`herNote`) is.
     public var counted: Bool {
         switch self {
-        case .leave, .recap, .habit: false
+        case .leave, .recap, .habit, .herNoteAsked: false
         case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn: true
         }
     }

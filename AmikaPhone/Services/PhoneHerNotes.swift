@@ -85,8 +85,11 @@ enum PhoneHerNotes {
         let store = PhoneMemoryAccess.store()
         if let store, let open = try? store.openPromises(at: now.timeIntervalSince1970) {
             withdraw(b.syncPromises(open.map {
+                // its origin (review-53): asked for in their own turn is theirs (not counted); else hers (counted)
                 HerNotes.fromPromise(turnId: $0.turnId, n: $0.n, text: $0.text,
-                                     saidAt: Date(timeIntervalSince1970: $0.saidAt), calendar: calendar)
+                                     saidAt: Date(timeIntervalSince1970: $0.saidAt),
+                                     askedFor: HerNotes.askedFor(userText: try? store.userText(turnId: $0.turnId)),
+                                     calendar: calendar)
             }))
         }
         let plan = b.plan(now: now)

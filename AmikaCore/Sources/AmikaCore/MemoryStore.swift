@@ -1479,6 +1479,12 @@ public final class MemoryStore: @unchecked Sendable {
         return try promises(at: now).filter { $0.state == "open" }
     }
 
+    /// The person's words in a recorded turn (remind-me's her notes read a promise's origin from it: did they ask her?).
+    public func userText(turnId: String) throws -> String? {
+        lock.lock(); defer { lock.unlock() }
+        return try read("SELECT user_text FROM turns WHERE turn_id = ? LIMIT 1", [.text(turnId)]).first?[0].text
+    }
+
     /// raised (she brought it up) or done; false for another state.
     @discardableResult
     public func markPromise(turnId: String, n: Int, state: String, at: Double? = nil) throws -> Bool {
