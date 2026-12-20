@@ -264,6 +264,9 @@ targets:
       - Shared/AmikaComponents.swift
       # The alive runtime AmikaFace.swift draws with (D-27): the same alive face as the Watch and the iPhone.
       - Shared/AliveAvatar.swift
+      # A second look (docs/briefs/buddies.md): the buddy the person chose, on the desk.
+      - Shared/BuddyFace.swift
+      - Shared/BuddyPicker.swift
       # Her full body behind Settings' switch (docs/briefs/alive-body.md).
       - Shared/AliveBodyView.swift
       # Her video clips' frames (step 7b), drawn through AliveBodyView's clip cache.

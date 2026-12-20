@@ -50,7 +50,11 @@ struct HomeAvatar: View {
     }
 
     @ViewBuilder private var stage: some View {
-        if live2d, let client = client(), status != .failed {
+        if let buddy = HerLookStore.shared.look.buddy {
+            // A second look (docs/briefs/buddies.md): the person chose a buddy, and it stands in all her looks' place
+            // (drawn, full body, 3D, Live2D) until they choose Amika again. Her square, so Home's layout is unchanged.
+            BuddyFace(buddy: buddy, state: state, size: size)
+        } else if live2d, let client = client(), status != .failed {
             ZStack {
                 if status != .ready { AmikaAvatar(state: state, size: size) }
                 Live2DStage(client: client, status: $status)

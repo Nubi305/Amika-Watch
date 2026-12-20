@@ -227,7 +227,11 @@ struct AmikaStill: View {
     var size: CGFloat = 44
 
     var body: some View {
-        if let art = AliveArtSet.load(targets: AliveArt.targets) {
+        // The buddy the person chose (docs/briefs/buddies.md), read from the group's defaults at each draw: a widget's
+        // process outlives a choice.
+        if let buddy = HerLookStore.storedLook().buddy {
+            BuddyStill(buddy: buddy, state: state, size: size)
+        } else if let art = AliveArtSet.load(targets: AliveArt.targets) {
             AliveComposite(art: art, frame: AliveDirector.still(state), size: size)
                 .frame(width: size, height: size)
                 .accessibilityElement()

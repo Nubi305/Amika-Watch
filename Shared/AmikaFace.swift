@@ -488,7 +488,10 @@ struct AmikaAvatar: View {
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
     var body: some View {
-        if let art = AliveArtLibrary.shared.art {
+        if let buddy = HerLookStore.shared.look.buddy {
+            // A second look (docs/briefs/buddies.md): the buddy the person chose, alive, in her place.
+            BuddyFace(buddy: buddy, state: state, size: size)
+        } else if let art = AliveArtLibrary.shared.art {
             // Alive (D-27): the layered private art (downloaded from the PC, else bundled), blinking, breathing and
             // lip-syncing.
             AliveSpritePlayer(state: state, size: size, art: art)

@@ -87,8 +87,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningDefaultDevice> public var listeningDevice = ListeningDevice.watch
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
-    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country", "presence_enabled"]).union(voiceRouteKeys)
-        .union(wristKeys)
+    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country", "presence_enabled", "look_buddy"])
+        .union(voiceRouteKeys).union(wristKeys)
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
     /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
     @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
@@ -125,8 +125,17 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<NothingNewDefault> public var nothingNewHour = NothingNewHour.lightTap
     /// Opt-in: Companion Mode starts by itself the first time the Watch app opens after quiet hours.
     @ListeningSetting<VoiceRouteOff> public var companionAutoStart = false
+    /// Her look (docs/briefs/buddies.md): "" is her own; a buddy's id (BuddyCatalog) shows that buddy instead.
+    /// A device preference, synced to the Watch, not stored by the Bridge. Old saved settings decode as her own.
+    @ListeningSetting<LookIsHerOwn> public var lookBuddy = ""
 
     public init() {}
+
+    /// Her look as a value (an id no buddy has any more is her own).
+    public var look: HerLook {
+        get { HerLook(stored: lookBuddy) }
+        set { lookBuddy = newValue.stored }
+    }
 
     /// Keys as in spec 22.2 "Settings Sync", plus the rest of 4.1's toggles in the same style.
     public func wcDictionary() -> [String: Any] {
@@ -146,6 +155,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "calendar_context_enabled": calendarContext, "weather_enabled": weatherContext,
             "home_context_enabled": homeContext, "presence_enabled": presence,
             "hourly_nothing_new": nothingNewHour.rawValue, "companion_auto_start": companionAutoStart,
+            "look_buddy": lookBuddy,
         ].merging(momentsDictionary()) { current, _ in current }
     }
 
@@ -188,6 +198,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.presence = r.bool("presence_enabled") ?? s.presence
         s.nothingNewHour = r.string("hourly_nothing_new").flatMap(NothingNewHour.init(rawValue:)) ?? s.nothingNewHour
         s.companionAutoStart = r.bool("companion_auto_start") ?? s.companionAutoStart
+        s.lookBuddy = r.string("look_buddy").map { HerLook(stored: $0).stored } ?? s.lookBuddy
         self = s
     }
 }
@@ -237,6 +248,7 @@ public enum NothingNewHour: String, Codable, Sendable, CaseIterable {
 public enum NothingNewDefault: ListeningSettingDefault { public static let value = NothingNewHour.lightTap }
 
 // Defaults of the voice-route settings (decoded through ListeningSetting, so old saved settings keep working).
+public enum LookIsHerOwn: ListeningSettingDefault { public static let value = "" }
 public enum VoiceRouteOff: ListeningSettingDefault { public static let value = false }
 public enum VoiceRouteOn: ListeningSettingDefault { public static let value = true }
 public enum CompanionDefaultFloor: ListeningSettingDefault { public static let value = CompanionGuard.defaultBatteryFloor }

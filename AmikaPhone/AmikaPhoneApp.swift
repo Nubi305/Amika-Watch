@@ -28,6 +28,13 @@ struct AmikaPhoneApp: App {
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
         model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
         AliveCareSource.reading = { SpeaksFirstPhone.careHolds }  // her face and body keep care while the hold is on
+        // A second look (docs/briefs/buddies.md): the look Settings keeps (a UI test may ask for one), and a buddy's
+        // care: her hold above, or the crisis card on screen (over the app, or with her latest reply).
+        if let asked = HerLookStore.testArgument() { model.settings.lookBuddy = asked.stored }
+        HerLookStore.shared.choose(model.settings.look)
+        BuddyCare.cardShown = { @MainActor @Sendable [weak model] in
+            AppNavigator.shared.crisisCard != nil || model?.chat.last(where: { $0.fromAmika })?.care?.showsCard == true
+        }
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)

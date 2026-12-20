@@ -64,7 +64,7 @@ struct SettingsGroupScreen: View {
                 KeepMemorySection(model: model)
                 DeleteAllSection(model: model)
             case .appearance:
-                AppearanceSettingsSection()
+                AppearanceSettingsSection(model: model)
             case .about:
                 AboutSettingsSection()
                 DebugSettingsSection(model: model)
@@ -255,6 +255,7 @@ struct CrisisSettingsSection: View {
 }
 
 struct AppearanceSettingsSection: View {
+    @Bindable var model: PhoneModel
     @AppStorage("amikaTheme") var theme = AmikaTheme.pink.rawValue
     @AppStorage(FullBodySwitch.key) var fullBody = FullBodySwitch.defaultOn
     @AppStorage(Look3DSwitch.key) var look3D = Look3DSwitch.defaultOn
@@ -294,6 +295,9 @@ struct AppearanceSettingsSection: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            // A second look (docs/briefs/buddies.md): her own look or a buddy; sent to the Watch with the settings.
+            HerLookPicker { look in model.settings.lookBuddy = look.stored }
+                .padding(.vertical, 6)
         } header: {
             Text("Appearance")
         } footer: {
@@ -301,6 +305,7 @@ struct AppearanceSettingsSection: View {
                 if let result = her3D.lastResult {
                     Text(result).foregroundStyle(.amikaText).accessibilityIdentifier("her3DModelResult")
                 }
+                Text(HerLookText.footer).foregroundStyle(.amikaText)
                 if look3D {
                     Text(her3D.kept ? Look3DSwitch.footerHers : Look3DSwitch.footer).foregroundStyle(.amikaText)
                 }
