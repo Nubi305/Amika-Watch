@@ -112,29 +112,36 @@ public enum HerNotes {
 
     // MARK: - Her promise (memory-time's store)
 
-    /// A promise from memory-time's store as a note to book: raised at the time it names, read against when she said
-    /// it ("I'll ask you tomorrow how it went"), and never sooner than `MemoryRules.promiseAfter` after it (memory-time's
-    /// `duePromise` rule).
+    /// A promise from memory-time's store as a note to book, or nil (review-53 MUST 1). Only a promise to ask or check
+    /// in that names a time is booked ("I'll ask you tomorrow how the exam went", "I'll check in tonight"): her own
+    /// sentence is the line, and from a notification she can only ask. "I'll look into that for you" or "I'll let you
+    /// know if I hear anything" is never booked: memory-time raises those lightly, in her words, inside a talk
+    /// (`MemoryRules.promiseLine`). Raised at the time it names, read against when she said it, never sooner than
+    /// `MemoryRules.promiseAfter` after it (memory-time's `duePromise` rule).
     public static func fromPromise(turnId: String, n: Int, text: String, saidAt: Date, askedFor: Bool,
-                                   calendar cal: Calendar) -> HerNote {
-        let earliest = saidAt.addingTimeInterval(MemoryRules.promiseAfter)
-        var at = earliest
-        if let w = whenRe.search(text), let phrase = w.group(1), let named = time(phrase, at: saidAt, calendar: cal) {
-            at = max(named, earliest)
-        }
+                                   calendar cal: Calendar) -> HerNote? {
+        guard askOrCheckIn.search(text) != nil, let w = whenRe.search(text), let phrase = w.group(1),
+              let named = time(phrase, at: saidAt, calendar: cal) else { return nil }
+        let at = max(named, saidAt.addingTimeInterval(MemoryRules.promiseAfter))
         var note = HerNote(id: "promise-\(n)-\(turnId)", about: String(text.prefix(aboutLimit)), raiseAt: at, source: .promised,
                            madeAt: saidAt, turnId: turnId, promiseN: n)
         note.askedFor = askedFor
         return note
     }
 
-    static let askRequest = PyRe(#"\b(?:remind\s+me|ask\s+me|check\s+(?:in|back)\s+(?:with|on)\s+me|follow\s+up\s+(?:with\s+me|on)|bring\s+(?:it|that|this)\s+up|bring\s+up|don'?t\s+let\s+me\s+forget|make\s+sure\s+I|keep\s+me\s+(?:on\s+track|honest)|hold\s+me\s+to)\b"#, [.i])
+    /// Her promise is to ask them or check in with them (what a notification can do), not to do something herself.
+    static let askOrCheckIn = PyRe(#"\b(?:I'll|I\s+will|I'm\s+going\s+to|let\s+me)\s+(?:(?:make\s+sure\s+to|be\s+sure\s+to|definitely|also)\s+)?(?:ask(?:\s+you)?|remind\s+you|check\s+(?:in|back)|follow\s+up(?:\s+with\s+you)?|see\s+how)\b"#, [.i])
 
-    /// A promise's origin, from the person's words in its turn: did they ask her for it ("remind me to call Ode",
-    /// "can you check in with me after the exam?")? Else she only inferred it ("I'll ask you how it went").
+    /// A request aimed at her, at the start of one of their sentences, in the shape `asked` reads: "remind me ...",
+    /// "ask me ...", "check in with me ...", "can you remind me ...", "please follow up with me ...". Never a negation
+    /// ("don't remind me about the exam") or an aside ("I have to make sure I sleep"), review-53 MUST 2.
+    static let askRequest = PyRe(#"^\s*(?:(?:please|ok(?:ay)?|amika|hey\s+amika|so|and)[\s,]+)*(?:(?:can|could|will|would)\s+you\s+(?:please\s+)?)?(?:remind\s+me|ask\s+me|check\s+(?:in|back)\s+(?:with|on)\s+me|follow\s+up\s+with\s+me|bring\s+(?:it\s+|that\s+|this\s+)?up)\b"#, [.i])
+
+    /// A promise's origin, from the person's words in its turn: did a sentence of theirs ask her for it ("remind me to
+    /// call Ode", "can you check in with me after the exam?")? Else she only inferred it ("I'll ask you how it went").
     public static func askedFor(userText: String?) -> Bool {
         guard let text = userText, !text.isEmpty else { return false }
-        return askRequest.search(text) != nil
+        return text.split(whereSeparator: { ".!?;\n".contains($0) }).contains { askRequest.search(String($0)) != nil }
     }
 
     static let whenRe = PyRe(#"(?:^|\s|,)"# + when + #"(?=$|[\s,.!?])"#, [.i])

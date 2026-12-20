@@ -637,9 +637,15 @@ final class PhoneHands {
         undoneBookings.formUnion(left)
         if !left.isEmpty { save() }
         for id in undo.placeReminders { await PhonePlaceReminders.shared.remove(id) }
-        if !undo.isEmpty { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
-        histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty))  // item 5: never her earlier "Okay. …"
-        return !undo.isEmpty
+        // remind-me round 3 (D-67001, crisis-late's entry): a habit, a note to raise or a date that turn told goes, with
+        // its lines booked (each also drops on the turn's flagged screen, so a second call finds nothing)
+        let datesGone = PhoneBirthdays.dropTurn(turn)
+        let habitsGone = PhoneHabits.shared.dropTurn(turn)
+        let notesGone = PhoneHerNotes.dropTurn(turn)
+        let undid = !undo.isEmpty || datesGone || habitsGone || notesGone
+        if undid { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
+        histories.replace(turn, with: LateFlag.line(undone: undid))  // item 5: never her earlier "Okay. …"
+        return undid
     }
 
     /// crisis-late: false when `reply` holds a deed that cannot be taken back and the turn's own verdict, awaited with

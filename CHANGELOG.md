@@ -11,12 +11,14 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   interview went", "can you check in with me about the move tonight?"; "remind me" stays a reminder of theirs). Her
   answer is fixed words.
 - What she said she would do in her reply ("I'll ask you tomorrow how it went") is memory-time's promise list, the one
-  source and the one list on the memory screen ("What she said she'd do"). Her notes book each open promise at the time
-  it names (never sooner than half a day after) and mark it raised there once it rang (review-53).
+  source and the one list on the memory screen ("What she said she'd do"). Her notes book only a promise to ask, remind or
+  check in that names a time, at that time (never sooner than half a day after), and mark it raised there once it
+  rang; "I'll look into that for you" or "I'll let you know" stays in the conversation (review-53).
 - She raises each once at its time with fixed words ("You asked me to bring this up: ...", "Coming back to what I
   said: ...") through the one proactive gate, held in quiet hours, a care episode, a snooze and the check-in window
-  after a flagged turn. What the person asked for (their "ask me ..." note, or a promise their own turn asked for:
-  "remind me to ...", "check in with me ...") is theirs and not counted in the day's 2; a promise only she inferred
+  after a flagged turn. What the person asked for (their "ask me ..." note, or a promise their own turn asked for
+  with a sentence aimed at her: "remind me to ...", "can you check in with me ..."; not "don't remind me" or an aside
+  like "I have to make sure I ...") is theirs and not counted in the day's 2; a promise only she inferred
   from her reply is counted (review-53, D-66001). Nothing is taken from a flagged turn; a later flag on the turn
   drops its note, and no promise is raised after words of crisis.
 - The memory screen lists what they asked for ("She'll bring up") with Forget. At most 20; a note goes 14 days after

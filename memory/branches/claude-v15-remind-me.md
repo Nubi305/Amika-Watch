@@ -312,3 +312,31 @@ Limit: only the fixed phrasings above count as asked for; other ways of asking c
 `swift test --skip-build --filter "MotionDirectorTests"` in AmikaCore/ on this Linux PC: 38 tests in 2 suites passed in 164.593 s and print nothing in between. This is why the core-mac Compile's 150 s no-output watchdog can trip on them (see F-ci-3706).
 
 <!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6105 tool"],"by":["claude-code"]} -->
+
+## D-3727 A late crisis flag takes back a turn's dates, habits and her notes
+Decision: `PhoneHands.undo(turn:)` calls `dropTurn` on PhoneHabits, PhoneBirthdays and PhoneHerNotes, so a late crisis flag on a turn drops the dates, habits and her notes that turn booked, and her late line counts them.
+Why: the late-flag rule (D-67001, crisis-late) undoes what the turn did when the flag lands after its 2 s wait (LateFlag.swift header). The agent said it would call `dropTurn` from `undo(turn:)` so those asks are taken back too.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6213 tool","9c526a77:L6216 agent"],"by":["claude-code"]} -->
+
+## D-3728 Asked-for promises are held apart from her inferred ones
+Decision: a promise the person asked for ("remind me...", "check in with me...", "ask me...", "follow up with me...", "don't let me forget...") books under `herNoteAsked` and is not counted in the day's 2 unprompted lines. A promise she inferred is counted. Only a request aimed at her counts as asked; a negated request or an aside does not.
+Why: the review found asked-for promises escaping the 2-a-day count, and the review's fix was to count as asked only a request aimed at her.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6162 agent","9c526a77:L6181 tool"],"by":["claude-code"]} -->
+
+## D-3729 Only a promise that names a time is booked as her note
+Decision: `HerNotes.fromPromise` books a promise only when it is an ask or check-in that names a time; any other promise returns nil.
+Why: review-53 MUST 1, as the agent named the two core MUSTs before fixing them.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6231 agent","9c526a77:L6237 agent"],"by":["claude-code"]} -->
+
+## F-build-3708 A stale link error after a merge is cleared by removing the test build folders
+After merging the lead, `swift build --build-tests` in AmikaCore/ failed with `undefined reference to '$s9AmikaCore12HandsBookingV2id4kind6fireAt4text4name5lasts8strength5everyACSS_AC4KindOSdS2SSgSdSgAA16ReminderStrengthOSgAOtcfC'` at AmikaPhoneTurnTests/HandsRound29Tests.swift:154 and clang reported `linker command failed with exit code 1`. Fix that worked: `rm -rf .build/x86_64-unknown-linux-gnu/debug/AmikaPhoneTurnTests.build .build/x86_64-unknown-linux-gnu/debug/AmikaCore.build`, then `swift build --build-tests` again; the filtered tests then ran (100 tests in 14 suites passed).
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6269 tool","9c526a77:L6277 agent","9c526a77:L6285 tool"],"by":["claude-code"]} -->
+
+## F-tests-3704 A named time already past makes a promise test return nil
+In HerNotesTests, the promise 'I'll check in tonight.' said at 8 pm returns nil from `HerNotes.fromPromise`, because 7 pm has passed. Write test fixtures with a future named time, such as 'I'll check in tomorrow evening.'
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L6278 tool","9c526a77:L6283 agent","9c526a77:L6284 agent"],"by":["claude-code"]} -->

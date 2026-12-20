@@ -32,21 +32,43 @@ struct HerNotesTests {
     }
 
     // review-53: her promises are memory-time's (one list, one source of truth); her notes only book them
+    /// A promise the test knows is booked (to ask or check in, with a time).
+    func promise(turnId: String, n: Int, text: String, saidAt: Date, askedFor: Bool, calendar: Calendar) -> HerNote {
+        guard let p = HerNotes.fromPromise(turnId: turnId, n: n, text: text, saidAt: saidAt, askedFor: askedFor,
+                                           calendar: calendar) else {
+            Issue.record("not booked: \(text)")
+            return HerNote(id: "none", about: text, raiseAt: saidAt, source: .promised, madeAt: saidAt, turnId: turnId)
+        }
+        return p
+    }
+
     @Test func herPromiseIsRaisedAtTheTimeItNamesNeverSoonerThanHalfADay() {
-        let p = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll ask you tomorrow evening how the talk with Kesh went.",
-                                     saidAt: wed, askedFor: false, calendar: cal)
+        let p = promise(turnId: "t9", n: 0, text: "I'll ask you tomorrow evening how the talk with Kesh went.",
+                        saidAt: wed, askedFor: false, calendar: cal)
         #expect(p.source == .promised && p.turnId == "t9" && p.promiseN == 0 && p.raiseAt == at(2027, 3, 4, 19))
-        let soon = HerNotes.fromPromise(turnId: "t9", n: 1, text: "I'll check in later.", saidAt: wed, askedFor: false, calendar: cal)
+        let soon = promise(turnId: "t9", n: 1, text: "I'll check in later.", saidAt: wed, askedFor: false, calendar: cal)
         #expect(soon.raiseAt == wed.addingTimeInterval(MemoryRules.promiseAfter))  // "later" is 3 h: half a day first
-        let none = HerNotes.fromPromise(turnId: "t9", n: 2, text: "Let me find out.", saidAt: wed, askedFor: false, calendar: cal)
-        #expect(none.raiseAt == wed.addingTimeInterval(MemoryRules.promiseAfter) && none.id != soon.id)
         #expect(HerNotes.line(p) == "Coming back to what I said: I'll ask you tomorrow evening how the talk with Kesh went.")
+    }
+
+    // review-53 MUST 1: from a notification she can only ask; what she would do herself is never booked
+    @Test func onlyAPromiseToAskOrCheckInThatNamesATimeIsBooked() {
+        for booked in ["I'll ask you how the exam went tomorrow.", "I'll check in tomorrow evening.",
+                       "I'm going to follow up with you on Friday about the lease.", "I'll remind you to call Ode tomorrow."] {
+            #expect(HerNotes.fromPromise(turnId: "t", n: 0, text: booked, saidAt: wed, askedFor: false, calendar: cal) != nil,
+                    "\(booked)")
+        }
+        for never in ["I'll look into that for you.", "I'll let you know if I hear anything.", "Let me find out.",
+                      "I'll look into bridges tomorrow.", "I'll ask you how it went.", "I'll check in with you."] {
+            #expect(HerNotes.fromPromise(turnId: "t", n: 0, text: never, saidAt: wed, askedFor: false, calendar: cal) == nil,
+                    "\(never)")
+        }
     }
 
     @Test func promisesFollowTheStoreAndAreNotListedAsHerNotes() {
         var book = NotesBook()
         _ = book.add(note("a", at(2027, 3, 4, 10)))
-        let p = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll ask you tomorrow how it went.", saidAt: wed, askedFor: false, calendar: cal)
+        let p = promise(turnId: "t9", n: 0, text: "I'll ask you tomorrow how it went.", saidAt: wed, askedFor: false, calendar: cal)
         #expect(book.syncPromises([p]).isEmpty)
         #expect(book.asked.map(\.id) == ["a"] && book.notes.count == 2)  // the memory screen lists only "a" here
         for n in book.plan(now: at(2027, 3, 4, 8)).book { book.booked(n, at: n.raiseAt) }
@@ -154,7 +176,7 @@ struct HerNotesTests {
         let asked = note("a", at(2027, 3, 4, 10))  // "ask me tomorrow how the move went"
         let askedItem = ProactiveItem.herNote(asked, at: at(2027, 3, 4, 10))
         #expect(asked.theirs && askedItem.kind == .herNoteAsked && !askedItem.kind.counted && askedItem.kind.heldInCare)
-        let remind = HerNotes.fromPromise(turnId: "t9", n: 0, text: "I'll remind you to call Ode tomorrow.", saidAt: wed,
+        let remind = promise(turnId: "t9", n: 0, text: "I'll remind you to call Ode tomorrow.", saidAt: wed,
                                           askedFor: HerNotes.askedFor(userText: "Can you remind me to call Ode tomorrow?"),
                                           calendar: cal)
         let remindItem = ProactiveItem.herNote(remind, at: remind.raiseAt)
@@ -162,7 +184,7 @@ struct HerNotesTests {
     }
 
     @Test func aPromiseOnlySheInferredIsCountedInTheDaysTwo() {
-        let inferred = HerNotes.fromPromise(turnId: "t8", n: 0, text: "I'll ask you how the exam went.", saidAt: wed,
+        let inferred = promise(turnId: "t8", n: 0, text: "I'll ask you how the exam went tomorrow.", saidAt: wed,
                                             askedFor: HerNotes.askedFor(userText: "Exam on Friday, I'm nervous."),
                                             calendar: cal)
         let item = ProactiveItem.herNote(inferred, at: inferred.raiseAt)
@@ -171,11 +193,24 @@ struct HerNotesTests {
 
     @Test func theOriginIsReadFromTheirOwnWords() {
         for asked in ["remind me to water the ferns", "Can you check in with me after the exam?", "ask me tomorrow how it went",
-                      "please follow up with me on the budget", "don't let me forget the oven", "bring it up on Friday"] {
+                      "please follow up with me on the budget", "Exam on Friday. Could you remind me to rest the night before?",
+                      "Amika, bring it up on Friday"] {
             #expect(HerNotes.askedFor(userText: asked), "\(asked)")
         }
-        for inferred in ["Exam on Friday.", "I had a rough day", "my sister reminds me of mom", "", nil] as [String?] {
+        // review-53 MUST 2: a negation or an aside is no request aimed at her
+        for inferred in ["Exam on Friday.", "I had a rough day", "my sister reminds me of mom", "", nil,
+                         "Ugh, don't remind me about the exam.", "I have to make sure I sleep before the trip.",
+                         "Don't ask me about the exam", "She said to remind me later", "nobody checks in with me"] as [String?] {
             #expect(!HerNotes.askedFor(userText: inferred), "\(inferred ?? "nil")")
+        }
+    }
+
+    @Test func aNegatedRequestOrAnAsideLeavesHerPromiseCounted() {
+        for (words, reply) in [("Ugh, don't remind me about the exam.", "I'll ask you how the exam went tomorrow."),
+                               ("I have to make sure I sleep before the trip.", "I'll check in tomorrow about the trip.")] {
+            let p = promise(turnId: "t", n: 0, text: reply, saidAt: wed, askedFor: HerNotes.askedFor(userText: words), calendar: cal)
+            let item = ProactiveItem.herNote(p, at: p.raiseAt)
+            #expect(!p.theirs && item.kind == .herNote && item.kind.counted, "\(words)")
         }
     }
 
@@ -184,16 +219,16 @@ struct HerNotesTests {
         var ledger = ProactiveLedger()
         let noon = at(2027, 3, 4, 12)
         for i in 0..<2 {
-            let spent = HerNotes.fromPromise(turnId: "s\(i)", n: 0, text: "I'll ask you about the garden \(i).", saidAt: wed,
+            let spent = promise(turnId: "s\(i)", n: 0, text: "I'll ask you about the garden \(i) tomorrow.", saidAt: wed,
                                              askedFor: false, calendar: cal)
             ledger.record(ProactiveItem.herNote(spent, at: at(2027, 3, 4, 10 + i)), now: at(2027, 3, 4, 10 + i))
         }
-        let theirs = ProactiveItem.herNote(HerNotes.fromPromise(turnId: "r1", n: 0, text: "I'll remind you about the vet.",
+        let theirs = ProactiveItem.herNote(promise(turnId: "r1", n: 0, text: "I'll remind you about the vet tomorrow.",
                                                                 saidAt: wed, askedFor: true, calendar: cal), at: noon)
         if case .pass = gate.check(theirs, ledger: ledger, now: noon, careEpisode: false).decision {} else {
             Issue.record("theirs was held by the budget")
         }
-        let hers = ProactiveItem.herNote(HerNotes.fromPromise(turnId: "r2", n: 0, text: "I'll ask you about the trip.",
+        let hers = ProactiveItem.herNote(promise(turnId: "r2", n: 0, text: "I'll ask you about the trip tomorrow.",
                                                               saidAt: wed, askedFor: false, calendar: cal), at: noon)
         if case .pass = gate.check(hers, ledger: ledger, now: noon, careEpisode: false).decision {
             Issue.record("hers passed with the day's 2 spent")
@@ -205,7 +240,7 @@ struct HerNotesTests {
     @Test func aTurnTheyAskedInLeavesOneNoteNotAPromiseToo() {
         var book = NotesBook()
         _ = book.add(note("a", at(2027, 3, 4, 10), turn: "t5"))
-        let echo = HerNotes.fromPromise(turnId: "t5", n: 0, text: "Okay. I'll bring it up tomorrow at 10:00 AM: the move.",
+        let echo = promise(turnId: "t5", n: 0, text: "Okay. I'll ask you tomorrow about the move.",
                                         saidAt: wed, askedFor: true, calendar: cal)
         _ = book.syncPromises([echo])
         #expect(book.notes.map(\.id) == ["a"])

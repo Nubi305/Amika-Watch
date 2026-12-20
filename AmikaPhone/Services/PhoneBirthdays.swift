@@ -5,7 +5,7 @@
 // app's return to the front books what rings within the week. No nightly pass of its own: memory-time's nightly pass
 // is the one, and this hooks into it once it lands. Each line passes the one proactive gate (counted in the day's 2)
 // and is booked through PhoneProactive.book. A care episode withdraws what is booked; a late crisis flag on a turn
-// drops what that turn told (D-67001: crisis-late's entry is wired once it lands on the lead). Contacts' birthdays only
+// drops what that turn told (D-67001: PhoneHands.undo, crisis-late's entry, calls dropTurn). Contacts' birthdays only
 // with their switch on and iOS allowing Contacts (the switch is where iOS asks). Delete All removes the list and the
 // lines booked. Not measured on a device: the Contacts read, the bookings ringing, the memory screen's list.
 import Contacts
@@ -50,11 +50,16 @@ enum PhoneBirthdays {
     }
 
     /// A late crisis flag on a turn (D-67001, crisis-late): what it told goes, with its lines.
-    static func dropTurn(_ turnId: String) {
-        var b = book
+    /// True when the turn had left one (crisis-late's undo then says what it took back).
+    @discardableResult
+    static func dropTurn(_ turnId: String) -> Bool {
+        let before = book
+        var b = before
         let gone = b.dropTurn(turnId)
+        guard b != before else { return false }
         book = b
         withdraw(gone)
+        return true
     }
 
     /// A care episode began (SpeaksFirstBook.onFlagged): every line booked and not yet rung is withdrawn.

@@ -77,19 +77,22 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 ## Known bugs
 
 - **Her own notes: read from fixed phrasings only** (remind-me round 3, 2026-12-20): she takes a note from "ask me /
-  check in with me / bring up ... <when>"; a note with no time words is not kept, and other wordings are missed. Her
-  own promises are memory-time's (`MemoryRules.promisesIn`), booked from its store when the app is opened. Booked when the app is opened (memory-time's nightly
-  pass will carry it once it lands); a late crisis flag reaches a note only through the turn's screen until
-  crisis-late's D-67001 entry lands. Not measured on a device.
+  check in with me / bring up ... <when>"; a note with no time words is not kept, and other wordings are missed. Of her
+  own promises (memory-time's, `MemoryRules.promisesIn`) only one to ask, remind or check in that names a time is
+  booked ("I'll ask you how the exam went tomorrow"); "I'll look into that" or "I'll let you know" stays inside the
+  conversation (review-53). A promise counts as asked for (outside the day's 2) only when a sentence of theirs starts
+  with a request aimed at her ("remind me…", "can you ask me…"); "don't remind me" or "I have to make sure I…" does not.
+  Booked when the app is opened (memory-time's nightly pass will carry it once it lands); a late crisis flag drops the
+  turn's note (PhoneHands.undo, D-67001). Not measured on a device.
 - **Habits: check-ins are booked a day ahead, when the app is opened** (remind-me round 3, 2026-12-20): each pass
   books today's and tomorrow's check-ins, so a habit's check-in stops after two days without the app opened (memory-time's
-  nightly pass will carry it once it lands). A late crisis flag reaches a habit only through the turn's screen, as for
-  the dates. Not measured on a device: the check-ins ringing, Done on the Lock Screen and the Watch's mirror, the Watch's
+  nightly pass will carry it once it lands). A late crisis flag on the turn that named one drops it (PhoneHands.undo,
+  D-67001). Not measured on a device: the check-ins ringing, Done on the Lock Screen and the Watch's mirror, the Watch's
   Habits list.
-- **Birthdays and our dates: a late crisis flag reaches them only through the turn's screen** (remind-me round 3,
+- **Birthdays and our dates: booked only once the app has been opened within the week before** (remind-me round 3,
   2026-12-20): a flagged screen drops what that turn told and withdraws its lines (PhoneBirthdays.dropTurn), and a care
-  episode withdraws every date's line booked. crisis-late's late-flag entry (D-67001) is not on the lead yet: once it
-  lands, it calls dropTurn too. The dates are read at write time and on return to the front; memory-time's nightly
+  episode withdraws every date's line booked. crisis-late's late-flag entry (PhoneHands.undo, D-67001) calls dropTurn
+  too. The dates are read at write time and on return to the front; memory-time's nightly
   pass is not on the lead yet, so a date ahead is booked only once the app has been opened within the week before it.
   Not measured on a device: the Contacts read, the lines ringing, the memory screen's list.
 - **Voice barge-in is off by default** (voice-turns, review-53, 2026-12-20; the no-worse rule, D-459). Settings,

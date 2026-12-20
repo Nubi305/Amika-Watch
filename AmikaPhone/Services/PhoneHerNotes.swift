@@ -6,8 +6,8 @@
 // promises (MemoryStore.openPromises, the one source of truth and the one list on the memory screen, review-53); this
 // pass only books them and marks one raised once its line rang. Raised once at its time in
 // fixed words, through the one proactive gate (counted in the day's 2; held in quiet hours, care and the check-in
-// window, R-2200). A flagged turn leaves no note, and a flag on its turn drops it (D-67001: crisis-late's late-flag
-// entry calls dropTurn once it lands). On the memory screen with Forget; Delete All removes them. Not measured on a
+// window, R-2200). A flagged turn leaves no note, and a flag on its turn drops it (D-67001: PhoneHands.undo, crisis-late's
+// late-flag entry, calls dropTurn). On the memory screen with Forget; Delete All removes them. Not measured on a
 // device.
 import Foundation
 import UserNotifications
@@ -42,11 +42,16 @@ enum PhoneHerNotes {
         return HerNotes.askedLine(note, calendar: calendar, now: now)
     }
 
-    static func dropTurn(_ turnId: String) {
-        var b = book
+    /// True when the turn had left one (crisis-late's undo then says what it took back).
+    @discardableResult
+    static func dropTurn(_ turnId: String) -> Bool {
+        let before = book
+        var b = before
         let gone = b.dropTurn(turnId)
+        guard b != before else { return false }
         book = b
         withdraw(gone)
+        return true
     }
 
     static func careBegan(now: Date = Date()) {
@@ -84,7 +89,8 @@ enum PhoneHerNotes {
         // never kept twice
         let store = PhoneMemoryAccess.store()
         if let store, let open = try? store.openPromises(at: now.timeIntervalSince1970) {
-            withdraw(b.syncPromises(open.map {
+            // review-53: only a promise to ask or check in that names a time is booked (`fromPromise` is nil for the rest)
+            withdraw(b.syncPromises(open.compactMap {
                 // its origin (review-53): asked for in their own turn is theirs (not counted); else hers (counted)
                 HerNotes.fromPromise(turnId: $0.turnId, n: $0.n, text: $0.text,
                                      saidAt: Date(timeIntervalSince1970: $0.saidAt),

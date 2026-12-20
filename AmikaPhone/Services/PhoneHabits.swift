@@ -6,7 +6,7 @@
 // in quiet hours, a care episode and the check-in window, R-2200). Done in one tap: on the notification (and the
 // Watch's mirror of it), in the Watch's list, or on Home. Streaks and the week show on the Watch and Home; a missed day
 // is never named. A care episode withdraws the check-ins booked (the next pass after it books them again); a flag on
-// the turn that named one drops it (D-67001: crisis-late's late-flag entry calls dropTurn once it lands). Delete All
+// the turn that named one drops it (D-67001: PhoneHands.undo, crisis-late's late-flag entry, calls dropTurn). Delete All
 // removes them (the file goes with the private files; the bookings here). Not measured on a device.
 import Foundation
 import Observation
@@ -94,13 +94,16 @@ final class PhoneHabits {
     }
 
     /// A flag on the turn that named one (D-67001).
-    func dropTurn(_ turnId: String) {
+    /// True when the turn had named one (crisis-late's undo then says what it took back).
+    @discardableResult
+    func dropTurn(_ turnId: String) -> Bool {
         var b = book
         let gone = b.dropTurn(turnId)
-        guard !gone.isEmpty || b != book else { return }
+        guard !gone.isEmpty || b != book else { return false }
         book = b
         withdraw(gone)
         changed()
+        return true
     }
 
     /// A care episode began: the check-ins not yet rung are withdrawn.
