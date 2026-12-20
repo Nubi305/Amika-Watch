@@ -52,9 +52,10 @@ final class HourlyScheduler: NSObject {
             UNNotificationAction(identifier: action.rawValue, title: action.title,
                                  options: action.opensApp ? [.foreground] : action == .muteToday ? [.destructive] : [])
         }
-        center.setNotificationCategories([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
-                                                                 actions: actions, intentIdentifiers: [])]
-                                         + WatchSurfaces.categories)  // everywhere step 4: Yes, Later, Done
+        // setNotificationCategories takes a Set; everywhere step 4 adds Yes, Later and Done.
+        center.setNotificationCategories(Set([UNNotificationCategory(identifier: HourlyNotification.categoryIdentifier,
+                                                                     actions: actions, intentIdentifiers: [])]
+                                             + WatchSurfaces.categories))
         WKInterfaceDevice.current().isBatteryMonitoringEnabled = true  // else batteryState reads .unknown (1d)
         #if DEBUG
         uiTestMouth()
