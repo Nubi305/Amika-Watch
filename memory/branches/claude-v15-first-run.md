@@ -154,3 +154,15 @@ Tried: WorkingUITests testTheScreenPassesTheAuditAtEverySizeLightAndDark runs Ap
 After reveal() scrolls to herLookCard on Home, the message field was held half under the Demo Mode banner, and the audit measured it at 1.16:1. Fix: a slow drag takes the header fully under the banner first (clearTheTop in FirstRunUITests.swift), then the card is checked. Compile 50621431459 showed it again before the fix; 50628380047 passed.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3055 agent","fe57f5e4:L3240 agent"],"by":["claude-code"]} -->
+
+## D-12214 First-run step 8: an app-made line gives way to the crisis care line; no-Mac refresh says nothing about a Mac
+Decision: On a flagged turn, an app-made reply (error text, "I can't answer just now", a Bridge line) is replaced by the fixed care line (`CrisisBackstop.careLine`, via `withCareLine`) when the crisis card is due. Chat follows new lines, brings a flagged card into view and puts the keyboard away on a flagged turn. With no Mac paired, a pull to refresh does nothing and names no Mac or Bridge (PhoneWiring.loadChatHistory (unverified)).
+Why: The Fable first-day QA on a fresh install with no Mac, no mind file and no Apple Intelligence found "I can't answer just now" in front of the crisis card, and a pull to refresh showing "Bridge offline - Check Mac is on" (docs/briefs/first-run.md step 8).
+Rejected: also swapping any reply with `fallback` true. Lite answers carry `fallback: true`, so that would replace her model's words (L3433).
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3392 agent","fe57f5e4:L3397 agent","fe57f5e4:L3411 agent","fe57f5e4:L3433 agent","fe57f5e4:L3435 tool","fe57f5e4:L3533 agent","fe57f5e4:L3663 agent"],"by":["claude-code"]} -->
+
+## F-ci-12203 UI tests cannot use key paths like .map(\.label) on XCUIElement; the gate's Python check fails on them
+A UI test with `.map(\.label)` on XCUIElements does not build in Swift 6 ("cannot form key path to main actor-isolated property 'label'"). The gate's `test_ui_tests_use_no_key_paths_to_element_properties` in `.github/scripts/test_art_proof.py` fails on such a line with `FirstDayChatUITests.swift: ['(\\.label)', '(\\.label)', '(\\.label)']; use a closure such as map { $0.label }`. Fix: write `.map { $0.label }`. Gate run after the fix: 4027 Swift tests in 714 suites, ALL PASSED.
+
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L3697 tool","fe57f5e4:L3702 tool","fe57f5e4:L3706 agent","fe57f5e4:L3728 tool"],"by":["claude-code"]} -->
