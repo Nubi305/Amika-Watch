@@ -34,7 +34,7 @@ Tried: edited AmikaCore/Tests/AmikaCoreTests/NeedsYouTests.swift while a backgro
 ## F-build-3701 A #expect that calls a mutating member on a value inside a closure fails to build
 Tried: `#expect(list.moved(id, now: tapped))` in RemindMeTests. Error: "macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable". Fix: call the mutating member into a `let` first, then `#expect(first)`.
 
-<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L337 tool","9c526a77:L342 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L337 tool","9c526a77:L342 agent"],"missed":["2026-12-20 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-3700 Some AmikaCore and phone-turn tests read PhoneHands.swift as source and pin exact lines
 RouteMirrorTests (Tests/AmikaPhoneTurnTests), HandsMeansCareTests, HandsRound4Tests and HandsTruthTests (Tests/AmikaCoreTests) check the text of AmikaPhone/Services/PhoneHands.swift, e.g. `turnBegins() { slot.began(); after.began(); agentHeld.began() }` and the onFlagged hooks. Adding a line there (remindContext.began()) failed them: "Expectation failed: try Self.source("AmikaPhone/Services/PhoneHands.s...". Fix: change the pinned lines in those four test files in the same commit. Check with `swift test --skip-build` after any PhoneHands.swift edit.
@@ -151,7 +151,9 @@ Why: Lead's review-52 MUSTs on 27be57b78
 Decision: item 4's files (Birthdays.swift, BirthdaysTests.swift, PhoneBirthdays.swift and the wiring) are in `git stash` as stash@{0} "round2-item4-birthdays (held by the lead)", not on claude/v15-remind-me.
 Why: the agent's restatement of the lead's order: "The lead has asked me to stop new items and fix two open review MUSTs first."
 
-<!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L2989 agent","9c526a77:L2990 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-20:** The lead's round 3 brief (L4287, text cut in the transcript) put birthdays in as step 1. The stash was dropped at L4831
+
+<!-- librarian {"since":"2026-12-19","updated":"2026-12-20","evidence":["9c526a77:L2989 agent","9c526a77:L2990 agent"],"by":["claude-code"]} -->
 
 ## F-ci-3702 PhoneHandsUITests testUndoOnHerLineTakesTheBookingBack is intermittent in the apple probe
 Failed on claude/v15-remind-me a339f4f (Compile 50493846787) with `Elements matching predicate '"handsUndo" IN identifiers'`, the Undo button not found. Passed on f60de29 (Compile 50498717257, 42.262 s) and in the earlier log of run 50462459456 (56.864 s). Not fixed; a screenshot before the Undo check was added (`phone-hands-undo-line`). Report it as intermittent.
@@ -202,3 +204,53 @@ Why: Lead's review-52 re-check of 13fa726
 Tried: in AmikaPhone/Services/PhoneProactive.swift `book` passed the `UNNotificationRequest` into Deadline.value(within:) (unverified)'s `@Sendable` closure (`center.add(request)`). Compile 50523507808 on 3332c9194, apple job, failed at `/Users/runner/work/Amika-Watch/Amika-Watch/AmikaPhone/Services/PhoneProactive.swift:61:47: error: capture of 'request' with non-Sendable type 'UNNotificationRequest' in a '@Sendable' closure`. The Linux `swiftc -parse` check and `swift test` both passed, so the Linux gate cannot see this. Worked: `nonisolated(unsafe) let handed = request` before the closure, the same pattern AnalyzerSpeech.swift:57-58 already uses; Compile 50527980715 on af54c6014 went green.
 
 <!-- librarian {"since":"2026-12-19","evidence":["9c526a77:L4038 tool","9c526a77:L4042 agent","9c526a77:L4048 agent","9c526a77:L4049 tool","9c526a77:L4098 tool"],"by":["claude-code"]} -->
+
+## D-3716 Round 3 step 1: birthdays and our dates read at write time, booked through the gate once a year
+Decision: Dates are read from what the person says ("my mom's birthday is March 3") and dated against the real time of the message they came in. Each is booked through the one proactive gate once a year. Contacts' birthdays are read only if the person allows Contacts. There is no nightly pass of our own.
+Why: the lead's round 3 brief (L4287, cut in the transcript); the reason is not stated in the transcript.
+Rejected: a nightly birthday pass of our own.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4351 agent","9c526a77:L4457 agent","9c526a77:L4559 agent"],"by":["claude-code"]} -->
+
+## D-3717 A date she marks counts toward the day's two unprompted lines
+Decision: ProactiveKind.birthday is counted in the day's 2 unprompted lines. It was not counted before.
+Why: the lead's ruling, written in the test file: "round 3 (the lead): a date she marks is hers, unprompted: counted in the 2".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4475 agent","9c526a77:L4481 agent"],"by":["claude-code"]} -->
+
+## D-3718 Round 3 step 2: habits named in Chat or Home, fixed-time check-in, one tap Done, no scolding
+Decision: They name a habit in Chat or on Home. She checks in at its time every day in fixed words with no model call, through the one proactive gate. Done is one tap on the notification, the Watch or Home. The streak and a seven-day week show. A missed day is never named.
+Why: the round 3 step 2 brief (task #8, L4353); not stated beyond it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4353 agent","9c526a77:L4732 agent","9c526a77:L4747 agent"],"by":["claude-code"]} -->
+
+## D-3719 Round 3 step 3: her own notes, held through the gate and the R-2200 window
+Decision: She keeps notes to raise later, apart from their reminders. They come from their words ("ask me tomorrow how the interview went") or from her reply, read from words and never written by her model. They pass the D-66001 gate and the R-2200 window, and are held in care.
+Why: the round 3 step 3 brief (task #9, L4355); not stated beyond it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4355 agent","9c526a77:L5080 agent"],"by":["claude-code"]} -->
+
+## D-3720 dates.json and habits.json are cleared by Delete All
+Decision: dates.json and habits.json are added to PrivateFiles.all so Delete All clears them.
+Why: F-tests-3701 says a Delete All store list must name every new app file that adds a notification or writes a file.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4539 agent","9c526a77:L4889 agent"],"by":["claude-code"]} -->
+
+## F-ci-3704 lint_intent_text.py scans every Swift file under its base, skipping tests
+`.github/scripts/lint_intent_text.py` prints "App Intent text: no Apple product names" when it passes. It walks `base.rglob("*.swift")` and skips paths with "Tests/" or ending in Tests.swift. An App Intent's user-facing text must not name an Apple product; a code comment is fine.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4175 tool","9c526a77:L4181 agent","9c526a77:L4186 tool"],"by":["claude-code"]} -->
+
+## F-ci-3705 The Compile probe reads its request from the last line of docs/compile/REQUEST.md
+The worker's reading: the Compile probe reads the request from the last line of `docs/compile/REQUEST.md`, so a new request line goes last. When a merge conflict adds lines on both sides there, keep both with the worker's line last.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L4158 agent","9c526a77:L4168 agent"],"by":["claude-code"]} -->
+
+## F-tests-3702 AlertsTests pins the list of notification category ids; a new category must be added there
+AlertsTests.swift:82 lists every notification category id in `oneCatalogHoldsEveryCategoryOnce`. Adding `amika-habit` to the catalog made it fail: "Expectation failed: (ids → ["amika.hourly", "amika-digest-it...") recorded an issue at AlertsTests.swift:81:9". Add the new id to that list.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9c526a77:L5029 tool","9c526a77:L5043 agent"],"by":["claude-code"]} -->
