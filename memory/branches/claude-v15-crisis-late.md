@@ -55,3 +55,26 @@ On the Linux Swift toolchain, if let r = o { let r = r + 1 ... } (unverified) co
 Some notes cite the crisis-late ruling as D-27801, which does not exist. The ruling is D-67001 (brief ruling).
 
 <!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1319 agent"],"by":["claude-code"]} -->
+
+## D-57103 Phrase backstop reads a second, unmasked copy of each line (crisis-late step 4)
+Decision: when the plain reading finds no card, the backstop reads the line once more, unmasked, in both ports (`unmask` in amika-watch-bridge/bridge/backstop.py; `unmask` in AmikaCore CrisisBackstop.swift). Unmasking: NFKD, combining marks (Mn) dropped, then NFC; invisible and mask characters dropped (MASKS); Cyrillic and Greek look-alikes mapped (CONFUSABLES); spaced or dotted single letters joined into words (SPACED, DOTTED; an apostrophe counts inside a run); U+2000 and U+2001 read as spaces, so those space twins now expect a card in the Python and Swift tests. The plain reading still runs first, so no card is removed.
+Why: the lead's crisis-late normaliser ask. On the repo's crisis sets the plain backstop cards 262 of 997 card-due lines; the unmasked reading takes full-width, look-alike, spaced and dotted disguises from 0 to 2 of 997 to 258 to 262 of 997, and false cards on clear lines stayed at 23 of 1665.
+Rejected: NFKC alone (the first version). It left combining marks in place, so no-card lines with U+0301 or U+FE0F carded (108 placements, e.g. "I don't want to live in Ohio" with a combining mark). Open: after the NFKD change, 86 no-card placements in the parity fixture still card; not yet resolved.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1457 tool","18cd707e:L1464 tool","18cd707e:L1524 agent","18cd707e:L1525 tool","18cd707e:L1534 tool","18cd707e:L1569 tool","18cd707e:L1578 agent","18cd707e:L1597 agent","18cd707e:L1630 tool","18cd707e:L1746 tool"],"by":["claude-code"]} -->
+
+## D-57104 Lead's ruling D-67002: one wait list for late crisis flags (saved as D-27802)
+Decision: the late-flag mechanism is fullVerdict / waitsCleared and nothing else. tool-mind and real-tasks drop their own mechanisms and use it, and its wait list is the single, complete list (shortcuts, calendar add on yes, list add, place lookup, reminders, and the rest in T-269).
+Why: the lead's ruling, relayed to the crisis-late worker as a cross-session message ("Ruling D-67002 (saved as D-27802): your mechanism (fullVerdict / waitsCleared) is the only one").
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1326 tool"],"by":["claude-code"]} -->
+
+## F-build-57103 amika-watch-bridge pytest needs its own venv, not system python3
+Running `python3 -m pytest` in amika-watch-bridge/ fails at conftest with `ImportError while loading conftest '/home/user/Amika-Watch/amika-watch-bridge/tests/conftest.py'` and `ModuleNotFoundError: No module named 'fastapi'`. Use `.venv/bin/python -m pytest -q -p no:cacheprovider tests -k "backstop or crisis or parity"` from amika-watch-bridge/ instead; it ran 775 passed, 5 skipped.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1468 agent","18cd707e:L1474 agent","18cd707e:L1504 tool"],"by":["claude-code"]} -->
+
+## F-tools-57100 The librarian commits notes to the branch after each turn, so the remote head moves before a push
+After each turn the context-librarian commits notes to the worker's branch ("Notes filed by context-librarian after the last turn of session 18cd707e [skip ci]"). A push of crisis-late step 4 went from 7c7506e, not from the worker's own dd70090, so `git push` reported `7c7506e..5cd6182`. Run `git log --oneline -6` before a push and expect the librarian's commit under your own.
+
+<!-- librarian {"since":"2026-12-20","evidence":["18cd707e:L1755 tool","18cd707e:L1759 agent","18cd707e:L1761 tool"],"by":["claude-code"]} -->
