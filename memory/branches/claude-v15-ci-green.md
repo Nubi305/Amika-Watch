@@ -232,3 +232,8 @@ Replaces F-tools-2504.
 **Retired 2026-12-20:** Duplicate of F-tools-2503 (same wording and the same self-check notes); the corrected body is kept on F-tools-2503.
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["claude-code"]} -->
+
+## F-ci-3517 AmikaCore swift test on macOS outgrew 15 min at batch55: MotionDirectorTests
+Lead run 50629755956 (7c642c7a3, 4257 tests): the apple (rest) 'AmikaCore swift test' step hit 15 min still printing (no SWIFT-TEST-STALLED): build 402 s, then 510 s of tests unfinished. Runs before: 506-624 s in all (build 276-402, tests 222-272 s for 3568-3869 tests). Locally (Linux, 4 cores) the merged suite went from 161-169 s to 351-361 s; MotionDirectorTests (live-3d, simulates minutes of frames at 100-200 Hz on 5 seeds, debug build) takes 160 s alone, CrisisBackstopNonASCIITests 26 s, every other new batch55 file under 6 s. Swift Testing starts nearly every test at once, so per-test times from its output or the event stream are wall time in parallel and do not name a slow test; time suites alone with --filter. ci-green raised the step to 30 min and the apple job to 160 (one step, not a shard: each shard would rebuild the package for 5-7 min); Compile core-mac to 30/35.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->

@@ -40,7 +40,8 @@ def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_
     assert step_named(job, "AmikaWatch")["if"] == "success() || failure()"
     # Tests run in the probe step alone, and only the names compile_probe.py prints from the request's last line.
     everything = "\n".join(step.get("run", "") for step in job["steps"])
-    assert "xcodebuild test " not in everything and everything.count("test-without-building") == 1
+    # Two: the iPhone probe and the Watch probe (ci-green: lead run 50629755956's Watch streaming failure).
+    assert "xcodebuild test " not in everything and everything.count("test-without-building") == 2
     probe = step_named(job, "Probe (")
     assert "test-without-building" in probe["run"]
     assert 'ONLY=$(python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md)' in probe["run"]
@@ -104,3 +105,23 @@ def test_amikacores_own_tests_run_on_macos_watched_in_compile_and_in_the_decidin
     for line in ("SWIFT-TEST-BUILD", "SWIFT-TEST-STALLED", "SWIFT-TEST-SAMPLE", "SWIFT-TEST-END"):
         assert line in script
     assert "sample " in script and "swift test --skip-build" in script
+
+
+def test_the_watch_probe_runs_only_the_watch_names_once_and_stops_before_its_limit():
+    job = COMPILE["jobs"]["apple"]
+    probe = step_named(job, "Probe on the Watch")
+    run = probe["run"]
+    assert "steps.watch.outcome == 'success'" in probe["if"] and step_named(job, "AmikaWatch with")["id"] == "watch"
+    assert 'ONLY=$(python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md --watch)' in run
+    assert 'if [ -z "$ONLY" ]; then echo "no Watch probe asked"; exit 0; fi' in run
+    assert "xcodebuild test-without-building -scheme AmikaWatch" in run and "set -o pipefail" in run
+    assert "-retry-tests-on-failure" not in run and "-test-iterations" not in run  # evidence, run once
+    assert "pick_simulator.py watchOS Ultra" in run  # where the streaming test failed
+    watchdog = re.search(r"\( sleep (\d+) && echo \"[^\"]*\" && pkill -INT -x xcodebuild \)", run)
+    assert watchdog and int(watchdog.group(1)) <= (probe["timeout-minutes"] - 3) * 60
+    assert run.index("( sleep") < run.index("xcodebuild test-without-building")
+    # Its log is checked for every named test's start, with the iPhone probe's, and its screenshots are printed.
+    started = step_named(job, "every named test started")
+    assert "build/probe-watch.log" in started["run"] and "steps.probe-watch.outcome" in started["if"]
+    assert "build/probe-watch.xcresult" in step_named(job, "Probe screenshots")["run"] or \
+        "probe-watch" in step_named(job, "Probe screenshots")["run"]

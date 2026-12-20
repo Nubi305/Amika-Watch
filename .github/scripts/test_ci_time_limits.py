@@ -127,3 +127,19 @@ def test_her_phone_memory_is_held_to_python_in_a_release_build_on_linux():
     build = next(s for s in job["steps"] if "swift build -c release --build-tests -Xswiftc -enable-testing" in (s.get("run") or ""))
     assert job["steps"].index(build) < job["steps"].index(step) and "--skip-build" in step["run"]
     assert build["timeout-minutes"] + step["timeout-minutes"] < job["timeout-minutes"]
+
+
+def test_amikacore_on_macos_has_room_for_the_suite_measured_on_batch55():
+    """Lead run 50629755956: AmikaCore's build (402 s) and 510 s of tests, unfinished, ran out of a 15-minute step.
+    Estimated 14-16 minutes now (ci-green); the step, the shard's other steps and the job must hold it."""
+    job = macos_jobs()["apple"]
+    steps = {step.get("name"): step for step in job["steps"]}
+    core = steps["AmikaCore swift test"]
+    assert "swift_test_watch.sh" in core["run"] and core["if"] == "matrix.shard == 'rest'"
+    assert core["timeout-minutes"] >= 30
+    shard = core["timeout-minutes"] + steps["iOS build + UI tests"]["timeout-minutes"]
+    assert shard + 10 <= job["timeout-minutes"]  # AmikaCore and the iOS step at their limits, and checkout and export
+    compile_jobs = yaml.safe_load((CI.parent / "compile.yml").read_text(encoding="utf-8"))["jobs"]
+    core_mac = compile_jobs["core-mac"]
+    watched = [step for step in core_mac["steps"] if "swift_test_watch.sh" in (step.get("run") or "")][0]
+    assert watched["timeout-minutes"] >= core["timeout-minutes"] and watched["timeout-minutes"] < core_mac["timeout-minutes"]
