@@ -211,17 +211,12 @@ final class AmikaMacUITests: XCTestCase {
     @MainActor
     func testDeskLifeCPUOverAMinuteStillAndAMinuteWandering() throws {
         for (mode, extra) in [("still", [String]()), ("wandering", ["-AmikaDeskWander", "-AmikaDeskWanderEvery", "3"])] {
-            let app = launch(extra)
+            let app = launch(extra + ["-AmikaDeskCPUProbe"])
             XCTAssertTrue(deskWindow(app).waitForExistence(timeout: 600), "she is not on the desk")
             mainWindow(app).buttons[XCUIIdentifierCloseWindow].click()
             XCTAssertTrue(mainWindow(app).waitForNonExistence(timeout: 600), "the full window did not close")
-            guard let pid = Self.amikaPID() else {
-                print("DESK-CPU \(mode): not measured (the app's process was not found)")
-                app.terminate()
-                continue
-            }
             Thread.sleep(forTimeInterval: 5)  // settle: the launch's own work is not desk life's
-            let first = Self.cpuSeconds(pid)
+            let first = Self.cpuSeconds(app)
             guard let start = first.seconds else {
                 print("DESK-CPU \(mode): not measured (\(first.why))")
                 app.terminate()
@@ -230,7 +225,7 @@ final class AmikaMacUITests: XCTestCase {
             let began = Date()
             Thread.sleep(forTimeInterval: 60)
             let elapsed = Date().timeIntervalSince(began)
-            let second = Self.cpuSeconds(pid)
+            let second = Self.cpuSeconds(app)
             guard let end = second.seconds else {
                 print("DESK-CPU \(mode): not measured (\(second.why))")
                 app.terminate()
@@ -244,43 +239,16 @@ final class AmikaMacUITests: XCTestCase {
         }
     }
 
-    /// The app's process: the running app whose bundle id ends in ".amikawatch.mac" (the prefix is the build's).
+    /// The app's CPU time so far, in seconds (user and system), as the app reports it (MacCPUProbe), and why not.
+    /// The runner is sandboxed: run 50610894495 could not use ps, run 50615791338 neither ps nor proc_pid_rusage
+    /// ("Operation not permitted"), so the app answers through accessibility, computed when read.
     @MainActor
-    private static func amikaPID() -> pid_t? {
-        NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier?.hasSuffix(".amikawatch.mac") == true }?.processIdentifier
-    }
-
-    /// The process's CPU time so far, in seconds (user and system), and why not when it cannot be read.
-    /// proc_pid_rusage first: run 50610894495's runner could not use `ps` ("ps did not answer"). Its times are in Mach
-    /// ticks on Apple silicon, so they go through the timebase; on Intel the timebase is 1/1.
-    private static func cpuSeconds(_ pid: pid_t) -> (seconds: Double?, why: String) {
-        var info = rusage_info_v2()
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V2, $0) }
-        }
-        if result == 0 {
-            var base = mach_timebase_info_data_t()
-            mach_timebase_info(&base)
-            let ticks = Double(info.ri_user_time + info.ri_system_time)
-            return (ticks * Double(base.numer) / Double(base.denom) / 1e9, "proc_pid_rusage")
-        }
-        let rusageWhy = "proc_pid_rusage gave \(result), errno \(errno)"
-        let ps = Process()
-        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
-        ps.arguments = ["-o", "time=", "-p", String(pid)]
-        let out = Pipe(), err = Pipe()
-        ps.standardOutput = out
-        ps.standardError = err
-        do { try ps.run() } catch { return (nil, "\(rusageWhy); ps did not start: \(error)") }
-        ps.waitUntilExit()
-        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let parts = text.split(separator: ":").map { Double($0) }
-        guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else {
-            let said = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            return (nil, "\(rusageWhy); ps exit \(ps.terminationStatus), out '\(text.prefix(40))', err '\(said.prefix(120))'")
-        }
-        return (parts.compactMap { $0 }.reduce(0) { $0 * 60 + $1 }, "ps")
+    private static func cpuSeconds(_ app: XCUIApplication) -> (seconds: Double?, why: String) {
+        let probe = app.descendants(matching: .any)["deskCPU"].firstMatch
+        guard probe.waitForExistence(timeout: 600) else { return (nil, "the app's CPU probe was not found") }
+        let value = probe.value as? String ?? ""
+        guard let seconds = Double(value) else { return (nil, "the app's CPU probe said '\(value.prefix(40))'") }
+        return (seconds, "the app's getrusage")
     }
 
     @MainActor
@@ -357,30 +325,34 @@ final class AmikaMacUITests: XCTestCase {
         // The card is judged here, as on the iPhone (CrisisUITests): an issue on an element inside the card fails the
         // test. Issues elsewhere on Home belong to the Home audit (testEverySection...) and are printed, not counted;
         // run 47030663261 found one "Parent/Child mismatch" on an element with no frame, which cannot be placed.
-        // The whole card is in view before it is judged: Mac UI runs 50606139730 and 50610894495 found its last line
-        // below the conversation's edge (1.82:1 under the soft edge). Its frame inside the conversation, the same twice
-        // half a second apart.
+        // The card is brought in from its top before it is judged: Mac UI runs 50606139730 and 50610894495 found its
+        // lines below the conversation's edge (1.82:1 under the soft edge), and run 50615791338 measured the card
+        // 401 pt tall, taller than the conversation. Its top must be in view with the whole card or at least 120 pt of
+        // it (the title and its two lines), the card still (the same frame twice, half a second apart). What it shows is
+        // judged; rows scrolled below are not. (The lines' element had an empty label in the audit: matched by frame.)
         let conversation = window.descendants(matching: .any)["conversation"].firstMatch
         XCTAssertTrue(conversation.waitForExistence(timeout: 10), "no conversation")
         var last = CGRect.null
         var shown = false
-        var still = 0  // checks in a row with the card not moving: 20 (10 s) settled outside is a failure, not a wait
+        var still = 0  // checks in a row with the card not moving: 20 (10 s) settled out of view is a failure, not a wait
         let settling = Date()
         while Date().timeIntervalSince(settling) < 600, still < 20 {
             let now = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
-            if now == last, conversation.frame.insetBy(dx: -1, dy: -1).contains(now) { shown = true; break }
+            let view = conversation.frame.insetBy(dx: -1, dy: -1)
+            let seen = now.intersection(view).height
+            if now == last, now.minY >= view.minY, seen >= min(now.height, 120) { shown = true; break }
             still = now == last ? still + 1 : 0
             last = now
             Thread.sleep(forTimeInterval: 0.5)
         }
-        XCTAssertTrue(shown, "the crisis card is not wholly in view: \(last) outside \(conversation.frame)")
-        let card = window.descendants(matching: .any)["crisisCard"].firstMatch.frame
+        XCTAssertTrue(shown, "the crisis card's top is not in view: card \(last), view \(conversation.frame)")
+        let card = window.descendants(matching: .any)["crisisCard"].firstMatch.frame.intersection(conversation.frame)
         let windowFrame = window.frame
         let touchBar = touchBarFrame(app)
         Thread.sleep(forTimeInterval: 0.6)
         try app.performAccessibilityAudit { issue in
             let frame = issue.element?.frame ?? .zero
-            let inCard = !frame.isEmpty && card.intersects(frame)
+            let inCard = !frame.isEmpty && card.insetBy(dx: -1, dy: -1).contains(frame)  // wholly shown in the card
             return MacAuditRules.handle(issue, screen: "home with the crisis card", window: windowFrame, touchBar: touchBar,
                                         prefix: inCard ? "AUDIT" : "AUDIT-OUTSIDE-CARD") || !inCard
         }

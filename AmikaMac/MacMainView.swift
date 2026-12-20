@@ -154,7 +154,15 @@ struct MacHomeView: View {
                             // Crisis care (D-31, D-68): the card and the medical note sit under her line.
                             if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }
                             if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.shared) {
+                                // A new card is brought in from its top: its title and "you can talk to someone" first,
+                                // the numbers below it. Mac UI runs 50610894495 and 50615791338: scrolled to the
+                                // bottom, its lines sat under the edge (1.82:1), and it can be taller than the view.
                                 CrisisCardView(card: card)
+                                    .id("card-\(line.id)")
+                                    .onAppear {
+                                        guard line.id == model.chat.last?.id else { return }
+                                        Task { @MainActor in proxy.scrollTo("card-\(line.id)", anchor: .top) }
+                                    }
                             }
                             Color.clear.frame(height: 0).id(line.id)
                         }
@@ -163,11 +171,11 @@ struct MacHomeView: View {
                 }
                 .accessibilityLabel("Conversation")
                 .accessibilityIdentifier("conversation")
-                // The crisis card lays out after her line, so one scrollTo left it below the edge, read at 1.82:1
-                // under the soft edge (Mac UI run 50610894495). The bottom stays anchored while the content grows.
-                .defaultScrollAnchor(.bottom, for: .sizeChanges)
                 .onChange(of: model.chat.last?.id) { _, last in
-                    if let last { proxy.scrollTo(last, anchor: .bottom) }
+                    // A line with a crisis card is scrolled by the card itself, to its top (above).
+                    guard let last, let line = model.chat.last,
+                          !(line.fromAmika && CrisisCard.forReply(line.care, settings: model.shared) != nil) else { return }
+                    proxy.scrollTo(last, anchor: .bottom)
                 }
             }
 

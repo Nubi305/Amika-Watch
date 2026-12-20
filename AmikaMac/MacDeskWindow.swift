@@ -282,6 +282,9 @@ struct MacDeskView: View {
                     .help("Desk options")
                     .accessibilityLabel("Desk options")
                     .accessibilityIdentifier("deskMenu")
+                    if model.isUITest, ProcessInfo.processInfo.arguments.contains("-AmikaDeskCPUProbe") {
+                        MacCPUProbe().frame(width: 1, height: 1)
+                    }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
@@ -453,5 +456,29 @@ struct MacMenuArea: NSViewRepresentable {
         override func menu(for event: NSEvent) -> NSMenu? { makeMenu?() }
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    }
+}
+
+/// UI tests only (-AmikaUITest with -AmikaDeskCPUProbe): the app's own CPU time, read when asked. The test runner is
+/// sandboxed and may not read another process (Mac UI run 50615791338: proc_pid_rusage and ps both "Operation not
+/// permitted"), so the app answers through accessibility. Computed on each read: no timer, nothing drawn, no cost
+/// between the test's two reads.
+struct MacCPUProbe: NSViewRepresentable {
+    func makeNSView(context: Context) -> ProbeView { ProbeView() }
+    func updateNSView(_ view: ProbeView, context: Context) {}
+
+    final class ProbeView: NSView {
+        override func isAccessibilityElement() -> Bool { true }
+        override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
+        override func accessibilityIdentifier() -> String { "deskCPU" }
+        override func accessibilityLabel() -> String? { "CPU time" }
+        /// Seconds of CPU (user and system) the app has used so far, as "12.345".
+        override func accessibilityValue() -> Any? {
+            var usage = rusage()
+            guard getrusage(RUSAGE_SELF, &usage) == 0 else { return "" }
+            let seconds = Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec)
+                + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
+            return String(format: "%.3f", seconds)
+        }
     }
 }

@@ -79,7 +79,9 @@ the world each frame and draws what it answers (`AmikaMac/MacDeskLife.swift`).
   her window is wholly covered (another window, the screen asleep or locked: `occlusionState`), when desk life looks
   once a second. No wandering in Low Power Mode. CPU is measured by the Mac UI test
   `testDeskLifeCPUOverAMinuteStillAndAMinuteWandering` on the hosted runner (`DESK-CPU` lines in the Mac app run's log):
-  a minute standing still, then a minute with a walk every 3 s; it fails above 25 % of one core.
+  a minute standing still, then a minute with a walk every 3 s; it fails above 25 % of one core. The runner is
+  sandboxed and may not read another process (`ps` and `proc_pid_rusage` refused), so under `-AmikaDeskCPUProbe` (UI
+  tests only) the app answers its own `getrusage` through an accessibility value computed when read.
 
 ## Talking
 
