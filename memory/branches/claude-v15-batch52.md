@@ -54,3 +54,18 @@ Lead's ruling: crisis-late's mechanism on the lead is the only one. Its single w
 Why: Crisis re-audit 2026-12-20: tool-mind (orderScreen/composedCare, bounded 2 s), real-tasks (fullScreen/HandsFullScreen, u
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## R-27800 R-025 On the Mac she lives on the screen: moves around, checks updates and messages, a real assistant, not just an app
+The user, 2026-12-20: "Remember, I need to also interactive like in my Mac that she's not just an application but she's actually on the screen, moving around maybe checking updates or messages or whatever, like a real companion or real assistant."
+
+<!-- librarian {"since":"2026-12-20","evidence":["ca86516d:L86991 person"],"by":["agent"]} -->
+
+## D-27803 D-66001 Unprompted lines: one budget, 2 a day; recaps exempt; .wait(until:) booked
+Lead's ruling for remind-me (2026-12-19): everything she raises on her own (follow-ups, leave-time nudges, her notes, dates, habits' extras) shares one budget of 2 unprompted lines a day through the proactive gate; morning and evening recaps the person turned on are exempt; a wait that needs a later time is booked with .wait(until:) instead of polling. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200).
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-27804 D-66002 tool-mind: the request model missed its bar (held-out 68.8% vs 72%); ships off by default as an experimental set
+Lead's ruling (2026-12-19): the free on-device tool-calling model scored 68.8% on held-out against a 72% bar, so it is not the default; it ships behind an experimental setting, off by default, and the rule-based understanding stays. One last idea was allowed (shortlist top 3, then the model picks), with held-out scored once.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
