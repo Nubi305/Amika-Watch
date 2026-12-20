@@ -62,3 +62,8 @@ In the full check_all.sh run, `tests/test_genie_voice.py::test_the_server_starts
 `swift build` in AmikaCore/MindLlama writes a local `Package.resolved` that was never tracked. It is now listed in AmikaCore/MindLlama/.gitignore (commit e7a663d, pushed with [skip ci]). AmikaCore's own Package.resolved is the one that pins the dependencies.
 
 <!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L835 agent","f8b42a70:L836 agent","f8b42a70:L837 tool"],"by":["claude-code"]} -->
+
+## F-amika-brain-11600 amika-brain genie-voice server test: rare port race from free_port()
+tests/test_genie_voice.py::test_the_server_starts_with_her_genie_voice_and_check_says_which_and_why failed once in the full gate (2026-12-20 19:27:59 UTC, on phone-look's e458cd8 tree) with 'error while attempting to bind on address (127.0.0.1, 38981): address already in use'. Cause: conftest.free_port() binds port 0 and releases it; 38981 is inside Linux's ephemeral range (32768-60999). amika_brain/__main__.py starts the Genie voice (genie.speak('Ready.')) before it binds the brain, gateway and voice ports. An outgoing connection that takes that port in the gap holds it, and SO_REUSEADDR (aiohttp reuse_address=True) does not help against a connected socket (shown with a scratch script: Errno 98). Rate: 0 of 200 runs of the test alone, and 1 failure in 2 full gates on this branch. No phone-look commit touches amika-brain. Fix idea for its owner: bind with port 0 inside the server and report the ports on the READY line, or retry free_port on Errno 98.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
