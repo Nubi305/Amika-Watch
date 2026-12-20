@@ -1293,6 +1293,7 @@ extension PhoneModel {
         SparksModel.shared.wipe()  // approvals, jobs and helpers on screen (re-review note 5)
         await HourlyClipRenderer.shared.wipe()  // Library/Sounds and its pending notifications
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
+        await PhoneHerMessages.wipe()  // everywhere 1: her message donations (Siri suggestions of her) and her drawn face
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)

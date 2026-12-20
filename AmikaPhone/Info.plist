@@ -62,6 +62,12 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>AmikaCommunicationNotifications</key>
+	<false/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

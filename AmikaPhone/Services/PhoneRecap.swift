@@ -48,7 +48,8 @@ enum PhoneRecap {
             note.body = LockScreenWords.body(recap.text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
             // Review 52 re-check, MUST 3: committed once iOS took it, released when it did not
             let (content, trigger) = ReminderBooking.request(note)
-            _ = await PhoneProactive.book(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
+            let styled = await PhoneHerMessages.styled(content, identifier: note.identifier)  // everywhere 1: her thread, her face
+            _ = await PhoneProactive.book(UNNotificationRequest(identifier: note.identifier, content: styled, trigger: trigger))
             if !recap.failed.isEmpty {
                 AmikaLog.app.info("recap: \(recap.failed.count, privacy: .public) source(s) left out")  // no words
             }
@@ -58,7 +59,7 @@ enum PhoneRecap {
     /// Delete All: the recaps booked go (their notifications go with the rest of the wipe too).
     static func wipe() async {
         let center = UNUserNotificationCenter.current()
-        let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("amika-recap-") }
+        let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(RecapKind.identifierPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 

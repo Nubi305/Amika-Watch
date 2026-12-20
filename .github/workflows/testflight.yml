@@ -37,6 +37,12 @@ on:
         type: choice
         options: ["on", "off"]
         default: "on"
+      communication_notifications:
+        description: "on: the iPhone app is signed with Communication Notifications, so her messages come from Amika with her face (tick it on the app's identifier first, docs/TESTFLIGHT_DAY.md). off: they come as plain notifications titled Amika"
+        required: false
+        type: choice
+        options: ["on", "off"]
+        default: "off"
       mode:
         description: "upload: archive and upload a build (the normal run). testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py)"
         required: false
@@ -265,6 +271,13 @@ jobs:
               echo "App Group off for $(basename "$f" .entitlements)" | tee -a "$GITHUB_STEP_SUMMARY"
             done
             echo "Built with the App Group off for the extensions only: the widgets show their defaults and the share sheet says it could not send, until their identifiers get the group." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          # everywhere step 1: Communication Notifications must be ticked on the app's identifier first (the API key
+          # can't, as with App Groups); without it the app shows her messages plain (AmikaCore HerMessage.style).
+          if [ "${{ inputs.communication_notifications }}" = "on" ]; then
+            /usr/libexec/PlistBuddy -c "Add :com.apple.developer.usernotifications.communication bool true" Config/Entitlements/AmikaPhone.entitlements
+            /usr/libexec/PlistBuddy -c "Set :AmikaCommunicationNotifications true" AmikaPhone/Info.plist
+            echo "Communication Notifications on: her messages come from Amika with her face." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           xcodegen generate
           mkdir -p build

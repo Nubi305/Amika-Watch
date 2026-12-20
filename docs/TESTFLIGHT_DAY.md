@@ -94,3 +94,18 @@ signing in step 8 is expected to add it: **not confirmed** ([TESTFLIGHT_RULES.md
     and Amika asks for **3.5 GB** free first; if the iPhone gives her less than 3.0 GB of memory she warns before
     the download, and does not stop you. Not measured on iOS 27. A TestFlight build lasts 90 days; run the
     workflow again (step 8) for a new one, and TestFlight updates her without deleting anything.
+
+## Her face on widgets, the Watch face and her messages (after the first build)
+
+Until these are ticked, every surface works with a stand-in drawn face, and Amika's Settings > **Where she shows up**
+says what each would add. Each is a few clicks in the developer portal; the API key can't do them.
+
+13. **App Groups on the widgets and the Watch face** (D-606). developer.apple.com > Account > Certificates, IDs &
+    Profiles > **Identifiers**. Click `<prefix>.amikawatch.widgets` > tick **App Groups** > **Configure** > tick
+    `group.<prefix>.amikawatch` > **Continue** > **Save** (confirm the profile warning). Do the same for
+    `<prefix>.amikawatch.watchkitapp.faces`. Then run **TestFlight** with **extension_app_group** `on`.
+    What it adds: her face, her mood and what's next on the Lock Screen, StandBy, the Watch face and the Smart Stack.
+14. **Communication Notifications on the app.** Same page: click `<prefix>.amikawatch` > tick **Communication
+    Notifications** > **Save**. Then run **TestFlight** with **communication_notifications** `on`. What it adds: her
+    messages come from "Amika" with her face, in one thread, and you can let her through a Focus (Settings > Focus >
+    a Focus > **Apps** > add Amika). Not measured on a real iPhone yet.

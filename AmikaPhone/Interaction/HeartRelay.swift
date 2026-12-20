@@ -411,8 +411,9 @@ enum SpeaksFirstPhone {
             let text = MorningDay.line(greeting, facts: facts, ring: b.fireDate, timeZone: .current, careEpisode: false,
                                        fahrenheit: Locale.current.measurementSystem == .us)
             content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
+            let styled = await PhoneHerMessages.styled(content, identifier: b.identifier)  // everywhere 1: still from her
             let took: Bool = await withCheckedContinuation { done in
-                center.add(UNNotificationRequest(identifier: b.identifier, content: content, trigger: request.trigger)) { @Sendable error in
+                center.add(UNNotificationRequest(identifier: b.identifier, content: styled, trigger: request.trigger)) { @Sendable error in
                     done.resume(returning: error == nil)
                 }
             }
@@ -440,7 +441,8 @@ enum SpeaksFirstPhone {
         content.userInfo = ["kind": slot.kind.rawValue]
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: slot.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-        guard await PhoneProactive.book(UNNotificationRequest(identifier: slot.identifier, content: content, trigger: trigger)) else { return }
+        let styled = await PhoneHerMessages.styled(content, identifier: slot.identifier)  // everywhere 1: from her, her face
+        guard await PhoneProactive.book(UNNotificationRequest(identifier: slot.identifier, content: styled, trigger: trigger)) else { return }
         if PhoneIntentDoor.deleting {  // Delete All began while iOS answered: it goes with the rest
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [slot.identifier])
             return

@@ -55,6 +55,7 @@ struct SettingsGroupScreen: View {
                 BrainSettingsSection(model: model)  // Her mind: Auto, Mac, iPhone (docs/PHONE_BRAIN.md)
                 LiteSettingsSection(model: model)
                 MomentsSettingsSection(model: model)  // v1.5 heart & rituals (HeartRelay.swift)
+                EverywhereSettingsSection()  // everywhere: her messages, widgets and the Watch face (EverywhereViews.swift)
                 DayContextSettingsSection(model: model)  // calendar, weather, home (docs/CONTEXT.md)
                 SoulSettingsSection(model: model)  // SOUL.md and AGENT.md (SoulViews.swift, docs/briefs/soul.md)
             case .privacy:

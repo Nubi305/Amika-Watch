@@ -262,10 +262,15 @@ public enum DeleteAll {
         /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
         /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
         case shareInbox
+        /// Siri's record of her messages (everywhere step 1: the INSendMessageIntent donated as each of her lines is
+        /// booked; her name, handle and face, no words; AmikaPhone/Services/PhoneHerMessages.swift). Deleted by
+        /// PhoneHerMessages.wipe() (INInteraction.deleteAll) in Delete All.
+        case siriDonations
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
     public static let knownStoringCalls: [String: Store] = [
+        "AmikaPhone/Services/PhoneHerMessages.swift .donate(": .siriDonations,
         "AmikaPhone/Services/HourlyClipRenderer.swift FileManager.default.urls(for:": .phoneSounds,
         "AmikaPhone/Services/HourlyClipRenderer.swift .write(to:": .phoneSounds,
         "AmikaPhone/Services/HourlyClipRenderer.swift center.add(": .notifications,
@@ -318,7 +323,7 @@ public enum DeleteAll {
     public static let storingCallPatterns = [
         "FileManager.default.urls(for:", "containerURL", ".write(to:", "createFile(", "UserDefaults(suiteName",
         "SecItemAdd", "center.add(", ".add(UNNotificationRequest", "NSUbiquitousKeyValueStore", "@SceneStorage",
-        "ModelContainer", "NSPersistentContainer", "sqlite3_open",
+        "ModelContainer", "NSPersistentContainer", "sqlite3_open", ".donate(",
     ]
 }
 

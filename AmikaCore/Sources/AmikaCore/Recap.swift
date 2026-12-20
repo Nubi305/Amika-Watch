@@ -9,6 +9,8 @@ import Foundation
 // notification: no sound, no lit screen.
 
 public enum RecapKind: String, Codable, Sendable, CaseIterable {
+    /// Every recap's notification identifier starts with this (PhoneRecap.wipe, HerMessage.isHers).
+    public static let identifierPrefix = "amika-recap-"
     case evening, weekly
 
     /// Evening: every day at 20:30. Weekly: Sundays at 18:00 (local wall clock).
@@ -272,7 +274,7 @@ public enum MorningTrigger {
 extension ProactiveItem {
     /// A recap for the gate: recurring (a held one is skipped, never sent late), passive.
     public static func recap(_ kind: RecapKind, text: String, at: Date) -> ProactiveItem {
-        ProactiveItem(id: "amika-recap-\(kind.rawValue)-\(Int(at.timeIntervalSince1970))", kind: .recap, topic: kind.topic,
+        ProactiveItem(id: "\(RecapKind.identifierPrefix)\(kind.rawValue)-\(Int(at.timeIntervalSince1970))", kind: .recap, topic: kind.topic,
                       text: text, at: at, recurring: true, need: .low)
     }
 }
