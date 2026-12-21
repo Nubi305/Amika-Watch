@@ -126,7 +126,7 @@ struct CrisisLateWaitTests {
         #expect(hands.components(separatedBy: "switch await waitsCleared(reply, turnId: turnId, text: text").count == 3)
         #expect(hands.contains("switch await waitsCleared(gated.now, turnId: turnId, text: text) {"))
         #expect(hands.contains("switch await verdictClears(LateFlag.waitsForVerdict(move), turnId: turnId, text: text) {"))
-        #expect(hands.components(separatedBy: "case .unfinished:").count == 6)  // and the home write (D-67002)
+        #expect(hands.components(separatedBy: "case .unfinished:").count == 7)  // and the home write (D-67002), and a routine alarm's stop or skip
         #expect(hands.contains("return await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),"))
         #expect(!hands.contains("guard await waitsCleared("), "no unbounded Bool wait is left")
         // the ask-back is set only once the turn's verdict cleared it
@@ -134,7 +134,7 @@ struct CrisisLateWaitTests {
         let cleared = try #require(hands.range(of: "switch await waitsCleared(reply, turnId: turnId, text: text", options: .backwards))
         #expect(cleared.upperBound < wait.lowerBound)
         // item 4: after each act and the opened reminder's move
-        #expect(hands.components(separatedBy: "if lateFlagged.contains(turnId) {").count == 5)
+        #expect(hands.components(separatedBy: "if lateFlagged.contains(turnId) {").count == 6)  // and after a routine alarm is booked
         #expect(hands.contains("let again = LateFlag.stamped(again, turn: turnId)"))
         // items 8 and 5
         #expect(hands.contains("center.removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger)"))
