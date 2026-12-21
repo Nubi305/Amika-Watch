@@ -29,3 +29,20 @@ A web-fetch subagent returned only about the first 40k of the page's 114k charac
 The FloatUITests probe on Compile 50744074219 (claude/v15-float at 969596814) failed at the apple job, step 'Probe'. Launch-argument defaults outranked the app's own writes to the float switch, so the test saw the wrong state. Fix in 36e66f5: the test clears the switch with the launch argument `-AmikaUITestFloatReset` instead. Only the core Float tests (25 tests in 5 suites) have run on the fixed head; the iPhone UI probe has not run on it.
 
 <!-- librarian {"since":"2026-12-21","evidence":["929dede7:L175 tool","929dede7:L231 agent"],"by":["claude-code"]} -->
+
+## D-64700 Float step 7: a come-with-me ask expires after 4 s and never opens the window later
+Decision: an ask older than FloatStartWait.seconds (4 s) gives up before `possible` is checked (AmikaCore/Sources/AmikaCore/FloatLife.swift:427-428). `start()` gives up at once, with her line, when the frame loop is not running (AmikaPhone/Float/FloatWindow.swift:163), and updateLoop() gives up when the loop stops (:245).
+Why: review-61 second pass MUST 2: a stale 'come with me' asked from Chat could start Picture in Picture later, without a new tap (check 2 and Apple's 'only begin PiP in response to user interaction').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["929dede7:L258 agent","929dede7:L282 tool","929dede7:L287 agent","929dede7:L327 tool","929dede7:L334 tool","929dede7:L353 agent"],"by":["claude-code"]} -->
+
+## F-build-64700 A fresh git worktree needs the Bridge venv symlinked before check_all
+A git worktree made for a trial merge has no amika-watch-bridge/.venv (it is not in git). The review symlinked it from the main checkout (`ln -s /home/user/Amika-Watch/amika-watch-bridge/.venv amika-watch-bridge/.venv`); the gate's venv check then printed 'venv ok' and the full check_all ran to ALL PASSED (exit 0). Run the gate in such a worktree only after that symlink.
+
+<!-- librarian {"since":"2026-12-21","evidence":["929dede7:L310 agent","929dede7:L315 agent","929dede7:L350 tool"],"by":["claude-code"]} -->
+
+## F-float-64702 review-61 third pass at ad04ebe: MERGE; expiry guard bites
+claude/v15-float at ad04ebe: both NOT YET items fixed. The old-ask test anOldComeWithMeNeverOpensTheWindowLater (AmikaCore FloatLifeTests.swift:297-300) fails when the guard is reverted (3 issues) and passes with it (26 tests in 5 suites). Compile 50840981779 on ff194a3 is green (apple, core-mac, release-probe; the Probe step passed). The head adds only memory/ notes over ff194a3. Trial merge into claude/epic-brown-wgr4lg at 439fe3452 was clean (auto-merged PhoneModel.swift, KNOWN_ISSUES.md, memory/.records.jsonl); the full check_all gate exit 0 on the merge (Bridge pytest 4407 passed; AmikaCore swift test 4665 tests in 804 suites, 1 known issue; springcheck 19 tests). Not measured: the Chat-path phone test testComeWithMeFromChatNeverOpensTheWindowLater was read, not run; no device, battery or App Review result.
+
+<!-- librarian {"since":"2026-12-21","evidence":["929dede7:L282 tool","929dede7:L287 agent","929dede7:L327 tool","929dede7:L334 tool","929dede7:L350 tool","929dede7:L353 agent"],"by":["claude-code"]} -->
