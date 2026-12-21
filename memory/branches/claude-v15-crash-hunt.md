@@ -56,3 +56,61 @@ Release probe (Compile 50696386674, head 6c85d099f, Release, iOS simulator, real
 Why: Release probe 50696386674 printed the stack; fixed in 1abfb148d
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56404 Her makeRequest, turn clock and onPrefixSaved are @Sendable
+Decision: `BrainMindModel.makeRequest`, the `clock` parameter of `BrainOnIPhone.turn`, and `MindLlamaEngine.onPrefixSaved` are `@Sendable`, and the closure literals made in PhoneHerMind and PhoneMind are `@Sendable` too. lint_isolation.py flags a non-Sendable literal for these from @MainActor code.
+Why: build 28 trapped when the person texted her; the stack showed a main-actor-isolated closure called on her turn's thread (docs/ISOLATION.md rule). Linux cannot reproduce the trap, so the fix follows the rule.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1391 agent","b6165ddf:L1568 agent","b6165ddf:L1877 tool","b6165ddf:L1626 agent"],"by":["claude-code"]} -->
+
+## D-56405 Crash guard counts only crashes in front, with a way back
+Decision: a crash counts for the mind guard only while the app is in front; work left running in the background counts nothing. The Crashes and Hangs screen has a `Try Her Mind Again` button, and the ready-but-failed line names it.
+Why: Fable review (CHANGES): a reply still running when the person leaves the app may be suspended and reclaimed by iOS, and that is not a crash of hers. Without a way back, the step-down stayed forever on the build.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1817 subagent","b6165ddf:L1838 agent","b6165ddf:L1858 agent","b6165ddf:L1890 agent","b6165ddf:L1919 agent"],"by":["claude-code"]} -->
+
+## D-56406 Release probe runs only when its job sets AMIKA_PROBE and REQUEST.md asks
+Decision: ReleaseProbeUITests skips unless `AMIKA_PROBE=1`, set by compile.yml's release-probe step. The `release-probe` line was removed from the last line of docs/compile/REQUEST.md, so main does not run the 75-minute job.
+Why: the reviewer found that ci.yml's non-dynamic shard runs every AmikaPhoneUITests class, so the probe would gate main; the probe job takes about 75 minutes.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1897 agent","b6165ddf:L1900 tool","b6165ddf:L2136 agent","b6165ddf:L2172 subagent"],"by":["claude-code"]} -->
+
+## F-build-56402 Linux Swift cannot show the build-28 trap
+On Linux (Swift 6.2.4), a plain closure literal in @MainActor code did not trap, even with `-Xswiftc -enable-actor-data-race-checks`. `swiftc -swift-version 6 -emit-sil` marks the literal as MainActor-isolated but emits no entry check. The trap shows only in the Apple runner's Release probe, so Linux tests can only check the annotations.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1357 agent","b6165ddf:L1361 tool","b6165ddf:L1365 agent","b6165ddf:L1817 subagent"],"by":["claude-code"]} -->
+
+## F-ci-56401 check_guards rejects .snapshot() outside a @MainActor function
+`check_guards.py` (rule ui_snapshot_on_main_actor) failed with `[ui_snapshot_on_main_actor] AmikaPhoneUITests/ReleaseProbeUITests.swift:33: .snapshot() outside a @MainActor function (main-actor isolated, result not Sendable: Xcode 26 refuses it)`. Fix: call it inside `MainActor.assumeIsolated`, as SettingsNav.swift:69 does.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1964 tool","b6165ddf:L1976 tool","b6165ddf:L1982 agent"],"by":["claude-code"]} -->
+
+## F-ci-56402 Probe reads on the chat list raced the list
+Chat is a lazy list: a query then an index read raced it (probe 50703768283: `No matches found for Element at index 8`), and a bubble scrolled off is not in the accessibility tree. The probe now reads all chat lines from one snapshot on the main actor.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1720 agent","b6165ddf:L1728 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56401 crash_reports.py looked for the wrong app name: the iPhone executable is Amika
+`crash_reports.py` defaulted to `AmikaPhone`, but the iPhone app's PRODUCT_NAME is `Amika` (project.yml), so its crash reports are `Amika-<time>.ips`. Before the fix, CI printed `CRASH-NONE no AmikaPhone report` for probe 50685594947, where the app died twice. Fixed: default --app Amika (unverified); test test_the_phone_apps_own_executable_name.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1086 tool","b6165ddf:L1130 tool","b6165ddf:L1148 agent","b6165ddf:L1154 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56402 Release probe results on the mind cases, by commit
+50685594947 on 23e500c: the app died on the first text in both mind cases. 50696386674 on 6c85d099f: died the same way (EXC_BREAKPOINT). 50703768283 on 1abfb148d: no crash report, but in the `mind` case every reply was the fixed line "I can't answer just now" (stories260K model). 50718324397 on a7ae8e7ce: CRASH-NONE; mind-fullbody with Qwen2.5-0.5B q4_0 gave no answer in 613 s. Cause not established.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1086 tool","b6165ddf:L1713 agent","b6165ddf:L1817 subagent","b6165ddf:L2108 tool","b6165ddf:L2172 subagent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56403 Crash hunt: Release probe open items after the build-28 fix
+Fable re-review of claude/v15-crash-hunt at 1142ffdee: VERDICT MERGE.
+Open, not established (Compile 50718324397 on a7ae8e7ce, apple and core-mac green, release-probe failure with CRASH-NONE):
+- Her mind has never been seen to finish a reply in a Release build. Case mind: XCTest "Failed to get background assertion" before any text. Case mind-fullbody: first message had no line from her after 613 s, with Stop shown (also ran 601 s per message in 50703768283). Slow CPU reply or stalled turn: not established. The on-device reply path has no time bound.
+- no-mind-fullbody, emoji-only: the turn ended with no line from her (Stop not shown, nothing queued); no-mind answered the same message in 1 s. Seen once.
+- Both appear only with the full-body pack on; that is the next thing to chase.
+- testCrashesAndHangsOpenFromSettingsAbout is compiled, never run on a simulator; Try Her Mind Again has no UI test.
+- After MindCrashGuard.reset() from the CPU rung, the GPU comes back at the next launch, not the next message (PhoneHerMind keeps its PhoneMind and MindPolicy). The footer "From your next message" is exact only from off.
+- To run the probe: make the last line of docs/compile/REQUEST.md exactly `release-probe` (ReleaseProbeUITests skips unless AMIKA_PROBE=1).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
