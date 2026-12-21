@@ -262,6 +262,23 @@ mirrored for a walk to the left only; without one the drawn body steps in place 
 - UI tests keep her at rest unless they pass `-AmikaWander` (HomeWanderUITests); `-AmikaUITestReduceMotion`,
   `-AmikaUITestLowPower` and `-AmikaUITestHot` stand in for the system's switches there (DEBUG only).
 
+## She greets them (docs/briefs/alive-phone.md, step 2)
+
+When the app opens, or comes back to the front, she turns to them, waves (the pack's `wave` clip when it has one)
+and says one short line that fits the moment: Home's bubble and Chat show it, and her voice says it when Voice is on
+(her own voice, else the system voice with her mouth moving). Her mind writes it when it is on this phone
+(`OpenGreetingWriter`: her persona's prompt, the moment, how long since they talked, an event of theirs that ended in
+the last three hours when Calendar context is on; nothing goes to her memory or history), cleaned to one line of at
+most 110 characters. With no mind, or a line that fails the checks, a rule-built line of the same moment
+(`OpenGreeting.fallback`: "You're back!", "Good evening, Sam!", "How did the team meeting go?").
+
+- Opening the app is their prompt: the greeting is an answer and spends none of the proactive budget (D-27809).
+- At most one greeting in 20 minutes, and none within 20 minutes of the last line in Chat.
+- Crisis first: none in a care episode (R-2200), none in quiet hours, none while a turn runs, and a line of hers the
+  phrase screen would flag is never shown. Checked again after she writes: a flag, a turn or Delete All meanwhile
+  means no greeting.
+- UI tests greet only with `-AmikaGreet` (OpenGreetingUITests).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

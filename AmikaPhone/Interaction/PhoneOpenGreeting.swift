@@ -1,0 +1,73 @@
+// She greets them when the app opens or comes back (docs/briefs/alive-phone.md, step 2; D-27810). When and what are
+// AmikaCore's (OpenGreeting, OpenGreetingWriter; tested on Linux): her mind writes the line when it is on this phone,
+// else a short rule-built line of the same moment. Here: what she knows (Chat's last line, an event of theirs that
+// just ended), the checks again after the write, her line into Chat, a wave, and her voice when it is on.
+//
+// Opening the app is the person's prompt: this is an answer, not an unprompted line, so the proactive gate's budget
+// (D-27809) is not spent. Crisis first: nothing in a care episode (R-2200), and nothing if a turn of theirs started
+// or Delete All ran while she wrote.
+import Foundation
+import os
+import AmikaCore
+
+@MainActor
+enum PhoneOpenGreeting {
+    private static let lastKey = "amika.openGreeting.lastAt"
+    /// Home is on screen (first run finished): set by PhoneRootView's task.
+    static var rootShown = false
+    private static var running = false
+    private static let voice = AVSpeechSynthesizerBox()
+
+    /// UI tests: no greeting unless `-AmikaGreet` (other tests read Chat as they seeded it).
+    private static var allowed: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        return !args.contains("-AmikaUITest") || args.contains("-AmikaGreet")
+    }
+
+    static func opened(model: PhoneModel, now: Date = Date()) async {
+        guard allowed, rootShown, !running else { return }
+        let defaults = UserDefaults.standard
+        // A UI test's greeting does not hang on the runner's real hour (R-024): no quiet hours there.
+        let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+        let quiet = !uiTest && model.settings.quietHours.contains(now, calendar: .current)
+        let moment = OpenGreetingMoment(now: now, lastTalk: model.chat.last?.at,
+                                        lastGreeting: defaults.object(forKey: lastKey) as? Date,
+                                        endedEvent: endedEvent(model: model, now: now))
+        let busy = model.phoneTurnActive || model.streaming.isBusy
+        guard OpenGreeting.due(moment, careHold: SpeaksFirstPhone.careHolds, busy: busy, quiet: quiet) else { return }
+        running = true
+        defer { running = false }
+        defaults.set(now, forKey: lastKey)  // once per opening, even if her mind is slow
+        let wiped = DeleteAll.Unfinished.pending(.standard)
+        var line = OpenGreetingLine(text: OpenGreeting.fallback(moment, calendar: .current), hers: false)
+        #if canImport(MindLlama)
+        if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+            PhoneHerMind.shared.prepareIfReady()
+            if let turn = PhoneHerMind.shared.turn {
+                line = await OpenGreetingWriter.write(moment, turn: turn, calendar: .current)
+            }
+        }
+        #endif
+        // Checked again after the write: a flag, a turn of theirs or Delete All since means no greeting.
+        guard !SpeaksFirstPhone.careHolds, !model.phoneTurnActive, !model.streaming.isBusy,
+              DeleteAll.Unfinished.pending(.standard) == wiped, !wiped else { return }
+        AliveCue.gesture(.greeting)  // she turns to them and waves (the pack's wave clip, when it has one)
+        model.addHerGreeting(line.text, at: Date())
+        AmikaLog.app.info("greeting on open, by \(line.hers ? "her mind" : "rule", privacy: .public)")
+        let speaks = model.settings.voice && !quiet && !ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+        if speaks, await LiteVoice.shared.speak(line.text) == nil {
+            voice.speak(line.text)  // her own voice is not on this phone yet: the system voice, her mouth moving with it
+        }
+    }
+
+    /// An event of theirs that ended within the last three hours, with Calendar context on and access granted.
+    private static func endedEvent(model: PhoneModel, now: Date) -> String? {
+        guard model.settings.calendarContext, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return nil }
+        let source = EventKitCalendarSource()
+        guard source.access == .granted else { return nil }
+        let ended = source.events(from: now.addingTimeInterval(-OpenGreeting.eventWindow - 6 * 3600), to: now)
+            .filter { !$0.isAllDay && ($0.end ?? $0.start) <= now && now.timeIntervalSince($0.end ?? $0.start) <= OpenGreeting.eventWindow }
+            .max { ($0.end ?? $0.start) < ($1.end ?? $1.start) }
+        return ended.flatMap { OpenGreeting.eventWord($0.title) }
+    }
+}

@@ -44,7 +44,15 @@ struct AmikaPhoneApp: App {
             if ProcessInfo.processInfo.arguments.contains("-AmikaDesignShowcase") {
                 DesignShowcase().amikaTheme()
             } else {
-                PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
+                PhoneFirstRunGate(model: model) {
+                    PhoneRootView(model: model)
+                        // alive-phone step 2: she greets them once Home is shown (after the first run), and again
+                        // each time the app comes back (the scene phase below; OpenGreeting.minGap between).
+                        .task {
+                            PhoneOpenGreeting.rootShown = true
+                            await PhoneOpenGreeting.opened(model: model)
+                        }
+                }
                     .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
                         AppNavigator.shared.open($0)
                         PhoneIntentDoor.takeTalk()  // a Talk an intent or control asked for (a link never starts it)
@@ -76,6 +84,7 @@ struct AmikaPhoneApp: App {
                         model.publishPet()
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
+                        Task { await PhoneOpenGreeting.opened(model: model) }  // alive-phone: she greets them as they come back
                     }
             }
         }
