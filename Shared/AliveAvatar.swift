@@ -276,6 +276,14 @@ struct AliveEnvironment {
 }
 
 extension AliveEnvironment {
+    /// The conditions, in care too when the view says so (EnvironmentValues.aliveCare). A function, not a statement in
+    /// a view's body: a ViewBuilder takes no assignment (Compile 50895849753).
+    static func inCare(_ conditions: AliveConditions, _ shown: Bool) -> AliveConditions {
+        var c = conditions
+        if shown { c.care = true }
+        return c
+    }
+
     /// Her full body's rate (AliveDirector.bodyFrameInterval), and on the Watch nothing with the wrist down.
     @MainActor
     static func bodyFrameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
@@ -365,8 +373,8 @@ struct AliveFace: View {
     @Environment(\.aliveCare) private var shownInCare
 
     var body: some View {
-        var conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        if shownInCare { conditions.care = true }
+        let conditions = AliveEnvironment.inCare(
+            AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced), shownInCare)
         let interval = AliveDebug.interval(AliveEnvironment.frameInterval(
             state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
@@ -418,8 +426,8 @@ struct AliveSpritePlayer: View {
 
     var body: some View {
         let fullBody = art.manifest.isFullBody
-        var conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
-        if shownInCare { conditions.care = true }
+        let conditions = AliveEnvironment.inCare(
+            Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody), shownInCare)
         // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
         let interval = fullBody
             ? AliveEnvironment.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
