@@ -24,6 +24,8 @@ struct AmikaHomeView: View {
     @ScaledMetric(relativeTo: .footnote) private var hintRoom: CGFloat = 20
     @Environment(\.dynamicTypeSize) private var typeSize
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+    /// ways-in: the Errand screen is open (Home's row, or the Errand control).
+    @State private var errandOpen = ProcessInfo.processInfo.arguments.contains("-AmikaUITestErrand")
 
     var body: some View {
         let face = WatchHomeLayout.fittedAvatarSize(visibleHeight: timeHeight > 0 ? screenHeight : 0,
@@ -88,6 +90,7 @@ struct AmikaHomeView: View {
                     .buttonStyle(AmikaPrimaryButtonStyle())
                     .accessibilityLabel("Talk, double-tap to talk to Amika")
                     HomeButtonGrid(model: model)  // two rows of two: 44 pt on every Watch (WatchScreens.swift)
+                    ErrandHomeRow(open: $errandOpen)  // ways-in: one tap does an errand (WristErrandWatch.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
                     NeedsYouWatchRow()  // needs-you: "Needs you: N", absent at 0 (NeedsYouWatchView.swift)
                     HabitsWatchRow()  // round 3: their habits, one tap Done, streak and week (HabitsWatchView.swift)
@@ -97,12 +100,21 @@ struct AmikaHomeView: View {
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
             .modifier(HomeRoutes(model: model))  // swipe left = Digest, swipe up = Settings, "Open Digest" (spec 19.2)
+            .navigationDestination(isPresented: $errandOpen) { ErrandView(model: model) }
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
         .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkInput(.tap) } }
         // Ways in: a Talk asked by the control's intent in the extension, or by an amika://talk link (App Group mailbox).
-        .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { IntentInbox.shared.takeFromMailbox() } }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            guard phase == .active else { return }
+            IntentInbox.shared.takeFromMailbox()
+            // ways-in: the Errand control asked (its intent may have run in the extension): open it and listen.
+            if let defaults = PetStore.shared, ErrandRequestMailbox(defaults: defaults).take() {
+                errandOpen = true
+                if ErrandStore.shared.enabled, !ErrandStore.shared.isRecording { ErrandStore.shared.tap() }
+            }
+        }
     }
 
     /// Home's time (28 pt, AmikaType.watchHomeTime) and date: smaller than the 48 pt clock so her chin fits.

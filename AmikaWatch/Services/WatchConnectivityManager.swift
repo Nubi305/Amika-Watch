@@ -18,6 +18,10 @@ final class WatchConnectivityManager: NSObject {
     private(set) var isActivated = false
     /// Activation ended with an error or in another state (spec 22.5 "WCSession not activated").
     private(set) var activationFailed = false
+    /// ways-in take 6: the session as it is now, for the link's grace (AmikaCore LinkGrace).
+    var reading: WatchLinkReading {
+        WatchLinkReading(activated: isActivated, activationFailed: activationFailed, reachable: isReachable)
+    }
     /// Digest / reply / look requests made while the iPhone was away (spec 17.6: max 5, oldest dropped), kept in
     /// UserDefaults so they survive the app being killed (AmikaCore RetryQueue: never audio, a Look for 2 minutes).
     private var queue = RetryQueue(plist: UserDefaults.standard.array(forKey: RetryQueue.storageKey) as? [[String: Any]] ?? [])

@@ -115,6 +115,9 @@ final class PhoneModel {
     @ObservationIgnored private var door: DoorTurn?
     /// Door callers waiting, in the order they came (round 32-9): the first goes when nothing is busy.
     @ObservationIgnored private var doorWaiters: [String] = []
+    /// review-53 MUST 3: a door caller's ear for its turn's late verdict (the screen told `unknown` first, then ended),
+    /// by turn id; told once, then gone (and gone TurnDoor.lateWait after the turn ends, if none came).
+    @ObservationIgnored private var lateTells: [String: @MainActor (TurnDoor.Screened) -> Void] = [:]
     /// Watch turns under way (round 32-4), by id: the door waits for them as for the iPhone's own. Every exit of a
     /// Watch turn ends its hold (a `defer`); Delete All clears them; a hold past TurnDoor.Holds.limit is not waited on.
     @ObservationIgnored private var watchTurns = TurnDoor.Holds()
@@ -1340,6 +1343,7 @@ extension PhoneModel {
         })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         if let handsKept { outcome.line += " " + handsKept }  // round 30b (33-7): shown, not dropped
+        if let spotlight = ReminderIndex.notClearedLine { outcome.line += " " + spotlight }  // re-review SHOULD 9
         return outcome
     }
 
@@ -1439,6 +1443,8 @@ extension PhoneModel {
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneWristErrands.shared.wipe()  // ways-in: an errand recording that arrived from the Watch and waits here
+        await ReminderIndex.wipe()  // review-53 MUST 5: Spotlight's copy of her reminders (a failure is said: notClearedLine)
         PhoneHome.shared.wipe()  // smart-home: their list of what she may change, every cached name, the home held in memory
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
@@ -1710,6 +1716,11 @@ extension PhoneModel {
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
     }
 
+    /// ways-in: an errand recorded on the Watch begins its turn here (PhoneWristErrands), so a Delete All after it
+    /// fences its result; and its word to the Watch goes through the same reply fence, now or queued.
+    func errandBegan(_ id: String) { connectivity.began(id) }
+    func errandToWatch(_ push: ErrandResultPush) { connectivity.sendOrQueue(.errandResult(push)) }
+
     /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
     func sendTyped() {
         guard let text = ChatQueue.clean(streaming.input) else { return }
@@ -1795,10 +1806,14 @@ extension PhoneModel {
     /// begun, the turn runs to its end on its own task, whatever its caller does.
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
+    /// `onLate`: the verdict that ends a screen first told `unknown` (review-53 MUST 3: an errand's wrist must get a
+    /// late flag's card), told at most once, up to TurnDoor.lateWait after the turn.
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source, carried: CareNotice? = nil,
-              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
+              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in },
+              onLate: (@MainActor (TurnDoor.Screened) -> Void)? = nil) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
         let id = UUID().uuidString
+        listenLate(id, onLate)
         connectivity.began(id)  // 39-1: fenced from its entry: a Delete All while it waits its place drops it
         // crisis-late (the lead's ruling): an intent's pre-check flagged these words: the turn's own screen gives that
         // verdict, so its hands book nothing, her reply is the crisis reply with the card, and her care episode starts
@@ -1836,6 +1851,7 @@ extension PhoneModel {
         doorWaiters.removeAll { $0 == ticket }
         door = DoorTurn(id: id, screened: onScreened)
         await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value  // the caller's cancel does not cut it
+        noLateComing(id)
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
         let kind = door?.kind ?? .fallback
         // Round 30b (the lead): what the hands did with this turn (acted, asked, refused, nothing), read once here.
@@ -1883,9 +1899,25 @@ extension PhoneModel {
         PhoneCrisisScreen.shared.status == .on && verdicts.screenRead(id, text)
     }
 
+    /// review-53 MUST 3: a door caller's ear for its turn's late verdict, never kept past the turn's longest late wait.
+    private func listenLate(_ id: String, _ onLate: (@MainActor (TurnDoor.Screened) -> Void)?) {
+        guard let onLate else { return }
+        lateTells[id] = onLate
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(TurnDoor.queueWait + TurnDoor.lateWait + 60))
+            self?.lateTells[id] = nil
+        }
+    }
+
+    /// review-53: the turn closed and no late verdict is coming: its late ear hears `unknown` now, not after a wait.
+    private func noLateComing(_ id: String) {
+        if !reports.isOpen(id), let late = lateTells.removeValue(forKey: id) { late(.unknown) }
+    }
+
     private func deliver(_ id: String, _ told: TurnDoor.Reports.Tell) {
         if case .flagged = told.result { PhoneNeedsYou.shared.flagged(id) }  // needs-you: the quiet hour after a flag
         if told.first, door?.id == id { door?.screened(told.result) }
+        if !told.first, let late = lateTells.removeValue(forKey: id) { late(told.result) }
         onScreened?(id, told.source, told.result)
         if case .flagged(let care) = told.result {
             Task { await flaggedLate(id, care, first: told.first, source: told.source) }
