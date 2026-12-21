@@ -19,6 +19,8 @@ struct ChatLine: Identifiable, Equatable {
     var care: CareNotice? = nil
     /// The turn this line is part of, where one is known (TurnDoor.reply: an intent's line is its own turn's).
     var turnId: String? = nil
+    /// phone-look: who looked at the picture this answer is about ("Looked on this iPhone", "Your Mac looked").
+    var caption: String? = nil
 }
 
 /// The iPhone app: relay Watch <-> Bridge (spec 4.2), own the camera, settings and Keychain.
@@ -446,6 +448,25 @@ final class PhoneModel {
         guard settings.manualLook else {
             return LookAnswer(id: id, description: "Look is off in Settings", timestamp: stamp, photoTaken: false, error: "look_off")
         }
+        // phone-look: her eyes on this iPhone first (the photo never leaves it); the Mac's Look when they cannot.
+        if PhoneWiring.uiTestBridge == nil, case .phone = lookEyes {
+            do {
+                let photo = try await camera.takePhoto(camera: side)
+                cameraLog = wiring.photoTaken()
+                if let seen = await lookHere(photo) {
+                    if let care = seen.care, let card = CrisisCard.forReply(care, settings: settings) {
+                        AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+                    }
+                    if seen.care == nil, !seen.line.isEmpty { lastLook = (seen.line, Date()) }
+                    return LookAnswer(id: id, description: seen.line, timestamp: stamp, photoTaken: true,
+                                      error: seen.care == nil ? "" : "flagged")
+                }
+            } catch CameraError.denied {
+                return LookAnswer(id: id, description: LookTrouble.cameraDenied.line, timestamp: stamp, photoTaken: false, error: "camera_denied")
+            } catch {
+                return LookAnswer(id: id, description: "I tried to look but couldn't see clearly", timestamp: stamp, photoTaken: false, error: "camera")
+            }
+        }
         // Easy setup: her mind with no Mac paired; looking needs the Mac, so no photo is taken and she says so.
         guard PhoneWiring.uiTestBridge != nil || BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey) else {
             return LookAnswer(id: id, description: LookWithMe.needsMac, timestamp: stamp, photoTaken: false, error: "no_mac")
@@ -511,6 +532,13 @@ final class PhoneModel {
     /// off or no Mac, deleted unseen and she says why (the bytes are already gone from the inbox; these go with this call).
     private func lookAtShared(_ photo: Data) async -> String {
         guard settings.manualLook else { return ShareInbox.photoLookOff }
+        // phone-look: her eyes on this iPhone first; the photo then never leaves it
+        if let seen = await lookHere(photo) {
+            if let care = seen.care, let card = CrisisCard.forReply(care, settings: settings) {
+                AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+            }
+            return seen.line
+        }
         guard PhoneWiring.uiTestBridge != nil || BridgePairing.isPaired(saved: UserDefaults.standard.string(forKey: "amika.bridgeURL"), apiKey: apiKey) else {
             return ShareInbox.photoNeedsMac
         }
@@ -660,7 +688,10 @@ final class PhoneModel {
             if chat.last(where: { $0.fromAmika })?.text != handoff.text {
                 chat.append(ChatLine(fromAmika: true, text: handoff.text, at: Date()))
             }
-            Task { await PhoneHandoffNotifier.deliver(handoff) }
+            // phone-look: her answer about a picture stays in Chat; never on the lock screen (D-009)
+            if LookOnPhone.notifies(handoffText: handoff.text, lookReplies: lookReplies) {
+                Task { await PhoneHandoffNotifier.deliver(handoff) }
+            }
         case .quickIdea(let idea):
             switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
             case .forward: acceptIdea(idea)
@@ -1033,6 +1064,17 @@ final class PhoneModel {
             return
         }
         if await lookTurnForTalk(id: id, sessionId: sessionId, camera: side) { return }  // docs/LOOK.md: her turn
+        // phone-look: no Mac to look: her eyes on this iPhone; the Watch shows her words as text (no picture goes there)
+        if case .phone = lookEyes, let photo = try? await camera.takePhoto(camera: side) {
+            cameraLog = wiring.photoTaken()
+            if let seen = await lookHere(photo) {
+                guard !seen.line.isEmpty else { return }
+                var reply = TalkResponse(text: seen.line, avatarState: seen.care == nil ? "talking" : "idle")
+                reply.care = seen.care
+                relay(reply, id: id, sessionId: sessionId)
+                return
+            }
+        }
         let answer = await lookNow(camera: side, source: .watchButton)
         relay(TalkResponse(text: answer.description, avatarState: answer.error.isEmpty ? "talking" : "sad",
                            fallback: !answer.error.isEmpty, error: answer.error), id: id, sessionId: sessionId)
@@ -1105,6 +1147,18 @@ final class PhoneModel {
     @ObservationIgnored var watchStops = WatchStops()
     /// A turn typed or spoken on the iPhone is under way (recording included): what is typed meanwhile is queued.
     @ObservationIgnored var phoneTurnActive = false
+
+    // MARK: phone-look (docs/briefs/phone-look.md): the picture of a turn, in memory only, never on disk
+    /// A turn's picture by its id, from Send until her eyes have looked (or the turn ends): then dropped.
+    @ObservationIgnored var looks: [String: LookPixels] = [:]
+    /// The picture waiting in the composer (camera or Photos), shown as a chip with Remove. Never saved.
+    var lookAttachment: LookAttachment?
+    /// Her eyes are reading a picture now (Chat's status shows "Looking…" with Stop).
+    var lookingHere = false
+    /// The camera sheet is open (Chat's camera button, "Amika, look" said on this iPhone).
+    var lookCameraOpen = false
+    /// Her answers about a picture, this launch only: a Watch's "send to phone" of one is never a notification.
+    @ObservationIgnored var lookReplies: [String] = []
     /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
     /// mind passes on to Lite is not screened twice. The newest few only.
     /// speaks-first: her care hold reads each turn from the turn door (`onScreened`, wired at launch). Here only a
@@ -1298,6 +1352,7 @@ extension PhoneModel {
         // so nothing of it can be written onto the soul Delete All puts back.
         PhoneSoul.talk?.forget()
         soulProposal = nil
+        dropLooks()  // phone-look: a picture waiting or being read goes now, and her eyes stop
         let background = DeleteAllBackgroundTask()
         defer {
             if watchDoor.wipeEnds() {  // the last run; 49-3: the door lets the dropped talks go (bounded)
@@ -1924,7 +1979,10 @@ extension PhoneModel {
         while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }
         // His line shows at once (36-2): it is kept only in Chat's cache, which Delete All removes with Chat, and goes
         // nowhere else (her memory, her learner, the Mac, the Watch) before its verdict.
-        if let text, !gone(id) { chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id)) }
+        if let text, !gone(id) {
+            let shown = looks[id] == nil ? text : LookOnPhone.chatLine(words: text)  // phone-look: Chat keeps no picture
+            chat.append(ChatLine(fromAmika: false, text: shown, at: Date(), turnId: id))
+        }
         if let text, !gone(id) { await screenFirst(id, text).value }  // told before her first word is shown or spoken (round 32-5)
         if !gone(id) { await phoneTurnSteps(text: text, pcm: pcm, id: id) }
         await screenEnds(id)
@@ -1957,6 +2015,9 @@ extension PhoneModel {
             return
         }
         if await answerOnIPhone(id: id, sessionId: sessionId, text: text, pcm: pcm, sampleRate: PhoneWakeCapture.sampleRate, fromWatch: false) { return }  // phone brain
+        if let pixels = looks.removeValue(forKey: id) {  // phone-look: her eyes here did not take it: the Mac's, or why not
+            return await lookElsewhere(pixels, words: LookOnPhone.words(inTurnText: text), id: id, sessionId: sessionId)
+        }
         let route = await liteRoute()
         guard !gone(id) else { return }
         if case .lite(let why) = route {
@@ -2118,6 +2179,15 @@ extension PhoneModel {
             spoken = words
         }
         let heard = text ?? spoken ?? ""
+        // phone-look: "Amika, look" on this iPhone opens the camera (the Watch's goes through answerWithLook)
+        if !fromWatch, looks[id] == nil, case .look = SpokenRequest.route(heard) {
+            brain.untimed(id)
+            let open = LookCameraSheet.available
+            if open { lookCameraOpen = true }
+            relay(await onPhone(TalkResponse(text: open ? LookOnPhone.cameraOpenLine : LookOnPhone.noCameraLine, avatarState: "idle"),
+                                id: id, userText: heard, original: nil), id: id, sessionId: sessionId)
+            return true
+        }
         // Reviewer 38-10: words that parse whole as a stop phrase are not recorded as talk or as a turn she decided
         // on until the stop rule below has declined them (the grammar alone, no verdict: the rule itself runs later).
         let mayStop = text == nil && StopPhrase.take(heard, verdict: nil) != nil
@@ -2212,7 +2282,37 @@ extension PhoneModel {
         guard !gone(id) else { brain.untimed(id); return true }
         // The lead's ruling on c5a421a0 (MUST 3): a turn only the soul's screen flagged is crisis care's too, as on
         // the Mac (brain.py `crisis = ... or soul_flagged`): her mind, the card and what she learns read this verdict.
-        let turnVerdict = order.verdict
+        let wordsVerdict = order.verdict
+        // phone-look step 3: a picture is read by her eyes only on her own mind's path, after their words' screen; her
+        // description is screened (alone, and with their words) before any of it reaches her turn (LookOnPhone.prepare).
+        var lookExtra: [String] = []
+        var lookVerdict: CareNotice?
+        let pictureTurn = looks[id] != nil
+        let lookWords = LookOnPhone.words(inTurnText: heard)
+        if route.path == .her, herMind.turn != nil, let pixels = looks.removeValue(forKey: id) {
+            lookingHere = true
+            let outcome = await LookOnPhone.prepare(words: lookWords, wordsVerdict: wordsVerdict, screen: { crisisScreen.flags($0) },
+                                                    look: { try await herMind.look(pixels) })
+            lookingHere = false
+            guard !gone(id) else { brain.untimed(id); return true }
+            switch outcome {
+            case .flaggedWords: break  // the turn's own verdict is the card; her eyes never ran
+            case .flaggedDescription(let care): lookVerdict = care  // nothing she saw is said: crisis care's turn
+            case .answered(let description): lookExtra = [LookOnPhone.seen(description, words: lookWords)]
+            case .couldNotLook(let trouble):
+                brain.untimed(id)
+                relay(await onPhone(TalkResponse(text: trouble.line, avatarState: "sad", fallback: true, error: "look"), id: id,
+                                    userText: heard, original: nil), id: id, sessionId: sessionId)
+                return true
+            case .stopped:
+                brain.untimed(id)
+                return true
+            }
+        } else if pictureTurn {
+            brain.untimed(id)
+            return false  // not her own mind's turn: phoneTurnSteps gives it to the Mac's Look, or says why not
+        }
+        let turnVerdict = TurnVerdicts.stronger(wordsVerdict, lookVerdict)
         var mindHeard = heard, soulLead: String? = nil
         switch order.step {
         case .mind: break
@@ -2245,7 +2345,7 @@ extension PhoneModel {
         // never reads the exchange, now or after a relaunch. Marked before the turn runs (awaited), and the keep's own
         // step runs in its callback, with no hop to a task (the re-review of c61a7a5).
         let withhold: @Sendable (String) -> Void
-        if sharedNotes.isEmpty {
+        if sharedNotes.isEmpty, LookOnPhone.learnsWhole(pictureTurn: pictureTurn, words: lookWords) {
             withhold = { _ in }
         } else {
             withhold = await PhoneHerMind.shared.withhold(id)
@@ -2275,7 +2375,7 @@ extension PhoneModel {
             let offered = turnVerdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
             snapshots = herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
-                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; withhold(id) }
+                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes + lookExtra, turnId: id) { ending.kept = $0.turn.kept; withhold(id) }
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
@@ -2388,7 +2488,9 @@ extension PhoneModel {
         guard !gone(id) else { return true }
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {
-            chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))
+            chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id,
+                                 caption: lookExtra.isEmpty ? nil : LookOnPhone.lookedHere))
+            if pictureTurn { noteLookReply(line.text) }
             var finished = false
             if case .finished(let done) = relay.outcome { finished = !done.fallback }
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))
@@ -2396,7 +2498,9 @@ extension PhoneModel {
             // The hands' line as her history keeps it (HandsHistory: titles quoted), else what was said.
             // Share to Amika (MUST 2): her reply on a turn that carried shared data may hold it; the Mac gets a line
             // without it, so its brain cannot learn the shared content.
-            let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply
+            // phone-look: her answer about a picture goes to the Mac's brain only when they asked her to remember it
+            let filed = !sharedNotes.isEmpty ? ShareInbox.filedReply
+                : (LookOnPhone.learnsWhole(pictureTurn: pictureTurn, words: lookWords) ? line.text : LookOnPhone.filedReply)
             brain.file(PhoneTurn(turnId: id, sessionId: sessionId, user: heard, amika: PhoneHands.shared.history(turnId: id) ?? filed,
                                  at: ISO8601.string(Date(), timeZone: .current)))
         }
@@ -2510,6 +2614,138 @@ extension PhoneModel {
         finishStreamedTurn(relay, spoken: false)
         lastLook = (relay.text, Date())
         return true
+    }
+}
+
+// MARK: - Her eyes on this iPhone (docs/briefs/phone-look.md)
+
+extension PhoneModel {
+    /// Who looks now: her eyes here, the paired Mac's Look, or nobody (the line under Chat's camera button).
+    var lookEyes: LookEyes { PhoneLookEyes.now(lookOn: settings.manualLook, macPaired: macPaired) }
+
+    /// A photo from the camera sheet or the Photos picker: made small off the main thread, metadata gone (pixels only),
+    /// and held in the composer until Send. Nothing of it is written anywhere.
+    func attachPicture(_ image: UIImage?, from source: LookAttachment.Source) async {
+        lookCameraOpen = false
+        guard let image else { return }
+        guard let pixels = await LookPicture.decode(image) else {
+            chat.append(ChatLine(fromAmika: true, text: LookTrouble.unreadable.line, at: Date(), turnId: "look-" + UUID().uuidString))
+            return
+        }
+        lookAttachment = LookAttachment(pixels: pixels, from: source)
+    }
+
+    /// The same for a Photos item's bytes (PhotosPicker gives Data): decoded off the main thread.
+    func attachPicture(_ data: Data?) async {
+        guard let data else { return }
+        guard let pixels = await LookPicture.decode(data) else {
+            chat.append(ChatLine(fromAmika: true, text: LookTrouble.unreadable.line, at: Date(), turnId: "look-" + UUID().uuidString))
+            return
+        }
+        lookAttachment = LookAttachment(pixels: pixels, from: .photos)
+    }
+
+    /// Send with a picture in the composer: one turn through the iPhone's door, its words (if any) screened first.
+    func sendPicture() {
+        guard let attachment = lookAttachment else { return }
+        let words = ChatQueue.clean(streaming.input)
+        guard !refusesTurns else {
+            lookAttachment = nil
+            return refuseDuringWipe(id: nil, sessionId: nil, typed: words)
+        }
+        guard !streaming.isBusy, !phoneTurnActive else { return }  // the composer keeps Send off while she is busy
+        lookAttachment = nil
+        streaming.input = ""
+        let id = UUID().uuidString
+        looks[id] = attachment.pixels
+        phoneTurnActive = true
+        Task {
+            await phoneTurn(text: LookOnPhone.turnText(words: words), pcm: nil, id: id, source: .typed)
+            looks[id] = nil  // whatever ended the turn, its picture goes with it
+            await phoneTurns(text: nil, pcm: nil)  // what was queued meanwhile
+        }
+    }
+
+    /// Stop while she looks: her eyes end at their next step, and the turn says nothing more.
+    func stopLooking() { PhoneHerMind.shared.stopLook() }
+
+    /// Delete All: the picture waiting, every turn's picture, and what she is reading now.
+    fileprivate func dropLooks() {
+        looks.removeAll()
+        lookAttachment = nil
+        lookReplies.removeAll()
+        lookCameraOpen = false
+        PhoneHerMind.shared.stopLook()
+    }
+
+    fileprivate func noteLookReply(_ text: String) {
+        lookReplies.append(text)
+        if lookReplies.count > 20 { lookReplies.removeFirst() }
+    }
+
+    /// A picture turn her eyes here did not take: the paired Mac's Look (the photo goes to their own Mac, re-encoded
+    /// from its pixels, no metadata), else the honest line of what is missing. Their flagged words keep it from either.
+    fileprivate func lookElsewhere(_ pixels: LookPixels, words: String?, id: String, sessionId: String) async {
+        if let words, await turnVerdict(id, words)?.showsCard == true {
+            guard !gone(id) else { return }
+            // their words are crisis care's: the picture is dropped unseen and the turn answers their words
+            relay(await onPhone(TalkResponse(text: LookTrouble.notNow.line, avatarState: "idle", fallback: true, error: "look"),
+                                id: id, userText: words, original: nil), id: id, sessionId: sessionId)
+            return
+        }
+        guard !gone(id) else { return }
+        let eyes = lookEyes
+        let line: String
+        switch eyes {
+        case .phone: line = LookTrouble.notNow.line  // her eyes are here, but her mind is held off now (heat, memory)
+        case .cannot(let trouble): line = trouble.line
+        case .mac(let because):
+            if liteSwitch.mode != .lite, let bridge = try? client(),
+               let jpeg = await Task.detached(operation: { LookPicture.jpeg(pixels) }).value {
+                guard !gone(id) else { return }
+                let request = LookStreamRequest(photoBase64: jpeg.base64EncodedString(), source: .phoneButton, sessionId: sessionId,
+                                                context: context())
+                let speaks = settings.voice && !settings.quietHours.contains(Date(), calendar: .current) && appSpeaks(id)
+                let (relay, _) = await streaming.run(bridge.lookStream(request), id: id, sessionId: sessionId, speakHere: speaks,
+                                                     spokenOnPhone: false, fromWatch: false, speed: settings.voiceSpeed,
+                                                     crisisCard: settings.crisisCard) { _ in }
+                if relay.hasSentAnything {
+                    finishStreamedTurn(relay, spoken: false)
+                    if let i = chat.lastIndex(where: { $0.fromAmika && $0.turnId == id }) { chat[i].caption = LookOnPhone.lookedByMac }
+                    noteLookReply(relay.text)
+                    lastLook = (relay.text, Date())
+                    return
+                }
+                line = LookTrouble.failed.line
+            } else {
+                line = because.line  // the Mac is away too: what is missing here
+            }
+        }
+        relay(await onPhone(TalkResponse(text: line, avatarState: "sad", fallback: true, error: "look"), id: id,
+                            userText: words, original: nil), id: id, sessionId: sessionId)
+    }
+
+    /// Her eyes on this iPhone for a picture with no turn of its own (a shared photo, the Watch's "Amika, look"):
+    /// screened before a word of it is said. Nil: her eyes here cannot look now (the caller tries the Mac).
+    fileprivate func lookHere(_ photo: Data) async -> (line: String, care: CareNotice?)? {
+        guard case .phone = lookEyes, PhoneHerMind.shared.ready else { return nil }
+        guard let pixels = await LookPicture.decode(photo) else { return (LookTrouble.unreadable.line, nil) }
+        let crisisScreen = PhoneCrisisScreen.shared
+        let herMind = PhoneHerMind.shared
+        lookingHere = true
+        let outcome = await LookOnPhone.prepare(words: nil, wordsVerdict: nil, screen: { crisisScreen.flags($0) },
+                                                look: { try await herMind.look(pixels) })
+        lookingHere = false
+        switch outcome {
+        case .answered(let description):
+            noteLookReply(description)
+            return (description, nil)
+        case .flaggedWords(let care), .flaggedDescription(let care):
+            SpeaksFirstPhone.turnRead(.flagged)
+            return (LookOnPhone.flaggedLine, care)
+        case .couldNotLook(let trouble): return (trouble.line, nil)
+        case .stopped: return ("", nil)
+        }
     }
 }
 

@@ -138,6 +138,21 @@ final class PhoneMind: @unchecked Sendable {
         }
     }
 
+    /// A look (phone-look): her eyes' projector given to the engine, then the reply with the picture, on a thread of
+    /// its own (the engine holds its lock for a whole reply; the main thread never waits on it). The governor runs it
+    /// as any reply: the GPU in front, the CPU otherwise, cut by Stop and by resign-active.
+    func look(_ request: MindRequest, projector: String,
+              onToken: @escaping @Sendable (String) -> Bool) async throws -> (MindCounts, MindStop) {
+        let governor = governor
+        let engine = engine
+        return try await withCheckedThrowingContinuation { continuation in
+            Thread.detachNewThread {
+                engine.projectorPath = projector
+                do { continuation.resume(returning: try governor.reply(request, onToken: onToken)) } catch { continuation.resume(throwing: error) }
+            }
+        }
+    }
+
     /// Stop, from any thread.
     func stop() { governor.stop() }
 }

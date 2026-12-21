@@ -161,3 +161,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - smart-home Compile fix (claude/v15-smart-home 280ce89): HomeSettingsUITests reaches Her home below the grown Moments section (50610850397 found no row in 12 drags) probe: AmikaPhoneUITests/HomeSettingsUITests
 - phone-look step 1 (claude/v15-phone-look): MindLook on mtmd in MindLlama, the projector in PhoneModels as downloaded, the look job's first run; look-bench
 - phone-look step 3 core (claude/v15-phone-look): LookOnPhone in AmikaCore, core-mac and the apps' compile
+- phone-look steps 2, 4, 5, 6 (claude/v15-phone-look): Chat camera and Photos, picture turns through her eyes on the iPhone (screened first, flag undoes), share and "Amika, look" on her eyes, Mac route with "Your Mac looked", privacy (pixels only, nothing kept, no notification), the "she can't see yet" lines; look-bench; probe: AmikaPhoneUITests/LookCameraUITests AmikaPhoneUITests/LookUITests

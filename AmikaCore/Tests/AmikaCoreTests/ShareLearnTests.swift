@@ -135,7 +135,8 @@ struct ShareLearnTests {
         #expect(!ShareInbox.filedReply.contains("SHARED"))
         let root = DeleteAllTests.repo
         let source = (try? String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)) ?? ""
-        #expect(source.contains("let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply"))
+        // phone-look: a turn with shared data still files ShareInbox.filedReply first
+        #expect(source.contains("let filed = !sharedNotes.isEmpty ? ShareInbox.filedReply"))
         #expect(source.contains("{ ending.kept = $0.turn.kept; withhold(id) }"))
         #expect(source.contains("withhold = await PhoneHerMind.shared.withhold(id)"))
         let mind = (try? String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)) ?? ""

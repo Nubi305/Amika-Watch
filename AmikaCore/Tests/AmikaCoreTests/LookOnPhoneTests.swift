@@ -87,8 +87,12 @@ struct LookOnPhoneTests {
     @Test func stopAndEyesThatCannotLookEndTheTurnPlainly() async {
         struct NoProjector: Error, CustomStringConvertible { var description: String { "her eyes are not on this iPhone yet" } }
         #expect(await LookOnPhone.prepare(words: nil, screen: { _ in nil }, look: Eyes(nil).look) == .stopped)
+        // An engine's own error is never shown (its text can hold a path): her plain line for a failed look
         let failed = await LookOnPhone.prepare(words: "hi", screen: { _ in nil }, look: Eyes(nil, error: NoProjector()).look)
-        #expect(failed == .couldNotLook("her eyes are not on this iPhone yet"))
+        #expect(failed == .couldNotLook(.failed))
+        let missing = await LookOnPhone.prepare(words: "hi", screen: { _ in nil }, look: Eyes(nil, error: LookTrouble.noEyes(bytes: 851_251_104)).look)
+        #expect(missing == .couldNotLook(.noEyes(bytes: 851_251_104)))
+        #expect(await LookOnPhone.prepare(words: nil, screen: { _ in nil }, look: Eyes("  ").look) == .couldNotLook(.failed))
     }
 
     @Test func herHistoryKeepsTheirWordsOrLookNeverTheDescription() {

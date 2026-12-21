@@ -99,6 +99,7 @@ struct ChatComposer: View {
                 Text(note).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
             }
             NeedsYouAskedAbove()  // needs-you's Tell her: their question above the field, until they send a turn
+            LookComposerRow(model: model)  // phone-look: camera, Photos, the picture waiting, who looks
             // The field and its button stack at accessibility sizes, as Home's composer does (swiftui-pro round 1). One
             // AnyLayout, so the field keeps its identity (and focus) when the size changes.
             let fieldLayout = typeSize.isAccessibilitySize
@@ -110,8 +111,14 @@ struct ChatComposer: View {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Message Amika")
                     .accessibilityIdentifier("chatInput")
-                    .onSubmit { model.sendTyped() }
-                if ChatQueue.clean(streaming.input) == nil {
+                    .onSubmit { model.lookAttachment == nil ? model.sendTyped() : model.sendPicture() }
+                if model.lookAttachment != nil {
+                    // phone-look: a picture alone can be sent; Send waits while she is busy (one picture turn at a time)
+                    AmikaButton("Send", systemImage: AmikaSymbol.send, kind: .primary, fullWidth: false) { model.sendPicture() }
+                        .disabled(streaming.isBusy || model.lookingHere)
+                        .accessibilityLabel("Send the photo")
+                        .accessibilityIdentifier("chatSend")
+                } else if ChatQueue.clean(streaming.input) == nil {
                     AmikaButton(streaming.recording ? "Listening" : "Talk", systemImage: streaming.recording ? "waveform" : "mic.fill",
                                 kind: .secondary, fullWidth: false) { model.phoneTalkTapped() }
                         .accessibilityLabel(streaming.recording ? "Listening. Tap to cancel" : "Talk to Amika")

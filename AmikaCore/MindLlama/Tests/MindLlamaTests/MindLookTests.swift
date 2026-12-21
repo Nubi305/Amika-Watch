@@ -53,6 +53,31 @@ struct MindLookMechanicsTests {
         #expect(!eyes.isLoaded)
     }
 
+    @Test(.enabled(if: TestModels.present))
+    func aPictureForAMindWithNoEyesSaysSoPlainly() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.tiny, modelSHA256: TestModels.tinySHA, stateFolder: nil,
+                                                        contextTokens: 256, batchTokens: 64))
+        let request = MindRequest(messages: [MindMessage(role: "user", content: MindLook.marker)], prefixCount: 0,
+                                  sampling: MindSampling(maxTokens: 4), image: LookMadeUp.dark())
+        // Not loaded and no eyes: refused before anything reads the picture, and the missing eyes are what it says.
+        #expect(throws: MindLookError.projectorMissing("")) { try e.reply(request) { _ in true } }
+        try e.load(compute: .cpu, threads: 1)
+        defer { e.unload() }
+        // Loaded, no eyes downloaded (no projector path): the app's plain line, never a path.
+        do {
+            _ = try e.reply(request) { _ in true }
+            Issue.record("a look with no eyes ran")
+        } catch {
+            #expect(error as? MindLookError == .projectorMissing(""))
+            #expect(LookTrouble.of(error) == .noEyes(bytes: 0))
+            #expect(!LookTrouble.of(error).line.contains("/"))
+        }
+        // A projector path that is not there: the same.
+        e.projectorPath = "/nowhere/mmproj.gguf"
+        #expect(throws: MindLookError.projectorMissing("/nowhere/mmproj.gguf")) { try e.reply(request) { _ in true } }
+        #expect(!e.eyesLoaded)
+    }
+
     @Test func modelsArePresentWhenRequired() {
         if TestModels.required {
             #expect(TestModels.eyesPresent, "run tools/mind/fetch_test_models.sh full")
@@ -109,6 +134,37 @@ struct MindLookSeesTests {
         // onToken returning false (barge-in) ends it after the first words.
         let (_, barged) = try eyes.reply(Self.describe(max: 40), image: LookMadeUp.meadow()) { _ in words += 1; return words < 2 }
         #expect(barged == .stopped && words == 2)
+    }
+
+    /// As the app runs a look: the governor, a MindRequest with the picture, her eyes made at the first picture for the
+    /// model loaded then, freed with it, and made again after a reload.
+    @Test func theGovernorRunsALookAsAnyReplyAndHerEyesFollowHerMind() throws {
+        let e = MindLlamaEngine(config: MindLlamaConfig(modelPath: TestModels.her, modelSHA256: TestModels.herSHA, stateFolder: nil,
+                                                        contextTokens: 1024, batchTokens: 512))
+        e.projectorPath = TestModels.projector
+        let governor = MindGovernor(engine: e, policy: MindPolicy(threads: max(2, ProcessInfo.processInfo.activeProcessorCount),
+                                                                  gpuAvailable: false))
+        defer { e.unload() }
+        var request = Self.describe(max: 24)
+        request.image = LookMadeUp.meadow()
+        var text = ""
+        let (counts, stop) = try governor.reply(request) { text += $0; return true }
+        print("MindLook via governor:", text.replacingOccurrences(of: "\n", with: " "),
+              String(format: "(first token %.0f ms, eyes made in %.2f s)", counts.firstTokenMs, e.eyesLoadSeconds))
+        #expect(stop != .stopped && !text.isEmpty)
+        #expect(e.eyesLoaded && counts.promptTokens > 256)
+        #expect(e.heldTokens == 0)
+        // Her mind let go (idle, a memory warning, the GPU left): her eyes go with it, never pointing at a freed model.
+        #expect(governor.memoryWarning())
+        #expect(!e.eyesLoaded && e.loaded == nil)
+        // The next picture makes them again for the model loaded then.
+        let (_, again) = try governor.reply(request) { _ in true }
+        #expect(again != .stopped && e.eyesLoaded)
+        // A text turn after it, through the same governor, is an ordinary reply.
+        var hello = ""
+        _ = try governor.reply(MindRequest(messages: [MindMessage(role: "user", content: "Say hello.")], prefixCount: 0,
+                                           sampling: MindSampling(temperature: 0, maxTokens: 6))) { hello += $0; return true }
+        #expect(!hello.isEmpty)
     }
 
     @Test func aRequestWithoutOneMarkerIsRefused() throws {

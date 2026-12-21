@@ -148,7 +148,9 @@ struct PhoneTurnCrisisEndingsTests {
         let relay = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)
         // the lead's ruling on c5a421a0 (MUST 3): the turn's verdict as SoulTurnOrder raised it
         #expect(model.contains("crisisCard: settings.crisisCard, screened: turnVerdict, mode: label"))
-        #expect(model.contains("let turnVerdict = order.verdict"))
+        // phone-look: the turn's verdict is their words' (SoulTurnOrder) or a flag on what her eyes saw, the stronger
+        #expect(model.contains("let wordsVerdict = order.verdict"))
+        #expect(model.contains("let turnVerdict = TurnVerdicts.stronger(wordsVerdict, lookVerdict)"))
         #expect(model.contains("verdict = held(await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait))"))
         #expect(model.contains("verdict: verdict, settings: settings)"))
         #expect(!model.contains("relay(onPhone("), "every reply made here is screened with the verdict (async onPhone)")

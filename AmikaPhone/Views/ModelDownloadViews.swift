@@ -60,13 +60,21 @@ struct MindDownloadSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier(index == 0 ? "mindDownloadStatus" : "mindDownloadStatus.\(index)")
                 }
+                // Her eyes (phone-look): their own size, beside her mind's; the button says both together.
+                if let eyes = download.eyes?.bytes {
+                    Text(MindDownloadText.eyesParagraph(bytes: eyes)).font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mindDownloadEyes")
+                }
                 if let link = download.mind.flatMap({ URL(string: $0.licenceURL) }) {
                     Link("Read the licence", destination: link)
                 }
                 Toggle(MindDownloadText.allowCellular, isOn: $allowCellular)
                     .accessibilityIdentifier("mindDownloadCellular")
-                Button("Download (\(MindDownloadText.megabytes(bytes)))") { download.accept(allowCellular: allowCellular) }
-                    .accessibilityIdentifier("mindDownloadStart")
+                Button("Download (\(MindDownloadText.downloadSize(mind: bytes, eyes: download.eyes?.bytes)))") {
+                    download.accept(allowCellular: allowCellular)
+                }
+                .accessibilityIdentifier("mindDownloadStart")
             default:
                 status
             }
@@ -82,6 +90,7 @@ struct MindDownloadSection: View {
     @ViewBuilder private var status: some View {
         if download.ready {
             Text(MindDownloadText.ready).accessibilityIdentifier("mindDownloadStatus")
+            eyesStatus
         } else if let failure = download.failure {
             // Easy setup review E2 (fable-review-app N1): every stopped download says what it was, as the Setup
             // card does, with the card's own Try again (a full disk: the space looked at again first).
@@ -98,6 +107,25 @@ struct MindDownloadSection: View {
                 Button("Pause") { download.pause() }
             } else {
                 Button("Resume") { download.start() }
+            }
+        }
+    }
+}
+
+extension MindDownloadSection {
+    /// Her eyes once her mind is here: their own yes when the ask came before them, their progress, or Try again.
+    @ViewBuilder var eyesStatus: some View {
+        if let line = download.eyesLine {
+            Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("mindDownloadEyesStatus")
+            if download.eyesAsk, let bytes = download.eyes?.bytes {
+                Button("Download her eyes (\(MindDownloadText.megabytes(bytes)))") { download.acceptEyes() }
+                    .accessibilityIdentifier("mindDownloadEyesStart")
+            } else if download.eyesFailed {
+                Button("Try again") { download.retryEyes() }.accessibilityIdentifier("mindDownloadEyesRetry")
+            }
+            if let done = download.eyesDone, let total = download.eyes?.bytes, total > 0 {
+                ProgressView(value: Double(done), total: Double(total))
             }
         }
     }

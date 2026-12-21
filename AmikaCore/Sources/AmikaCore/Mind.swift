@@ -112,11 +112,16 @@ public struct MindRequest: Sendable, Equatable {
     public var messages: [MindMessage]
     public var prefixCount: Int
     public var sampling: MindSampling
+    /// A picture for her eyes (phone-look): the last message holds `MindLook.marker` where it goes. nil for every
+    /// ordinary turn. An engine with no eyes refuses a request that has one; the governor runs it as any reply
+    /// (the GPU or the CPU, Stop, resign-active), so a look needs nothing of its own there.
+    public var image: LookPixels?
 
-    public init(messages: [MindMessage], prefixCount: Int, sampling: MindSampling) {
+    public init(messages: [MindMessage], prefixCount: Int, sampling: MindSampling, image: LookPixels? = nil) {
         self.messages = messages
         self.prefixCount = max(0, min(prefixCount, messages.count))
         self.sampling = sampling
+        self.image = image
     }
 
     public var prefix: [MindMessage] { Array(messages.prefix(prefixCount)) }

@@ -67,6 +67,14 @@ struct PhoneProtectedFolders: ProtectedFolders {
     }
 }
 
+/// Her eyes' words as they stream in (on the look's own thread), read once the look returns.
+final class LookWords: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pieces: [String] = []
+    func add(_ piece: String) { lock.lock(); pieces.append(piece); lock.unlock() }
+    var text: String { lock.lock(); defer { lock.unlock() }; return pieces.joined() }
+}
+
 /// Her turn as her session kept it: set when her turn ends (on its own task), read once her reply has gone out.
 final class HerTurnEnding: @unchecked Sendable {
     private let lock = NSLock()
@@ -91,6 +99,8 @@ final class PhoneHerMind {
     /// Her turn, once her mind is made; nil until her GGUF is ready (Lite answers on the iPhone meanwhile).
     private(set) var turn: BrainPhoneTurn?
     @ObservationIgnored private var mind: PhoneMind?
+    /// The mind her eyes are looking with now (stopLook cuts it).
+    @ObservationIgnored private var looking: PhoneMind?
     @ObservationIgnored private var store: MemoryStore?
     /// Her learn call (BrainLearner, brain.py `_learn`): after a Talk's reply has gone out, in a quiet moment.
     @ObservationIgnored private(set) var learner: BrainLearner?
@@ -251,6 +261,35 @@ final class PhoneHerMind {
     /// The app's keep does not run learn_from (MemoryStoreBrainMemory `learnsAtKeep` false): the learner learns his words.
     nonisolated static let learnsHisWords = true
 
+    // MARK: Her eyes (docs/briefs/phone-look.md)
+
+    /// What her mind holds in memory now (nil: not loaded): her eyes' memory check counts it as room.
+    var residentBytes: Int64? { mind?.governor.residentBytes }
+
+    /// Her eyes on `pixels`: the describe request (LookOnPhone.describeAsk) through her governor. Her words, nil when
+    /// Stop cut it; throws a LookTrouble when she cannot look (no mind, no eyes, too little memory) and her engine's
+    /// own error otherwise (LookTrouble.of reads it as a plain line). The picture is dropped when this returns.
+    func look(_ pixels: LookPixels) async throws -> String? {
+        prepareIfReady()
+        guard let mind else { throw LookTrouble.noMind }
+        guard let eyes = MindDownload.shared.eyesFile else { throw LookTrouble.noEyes(bytes: MindDownload.shared.eyes?.bytes ?? 0) }
+        if let trouble = LookMemory.trouble(availableBytes: PhonePocket.availableMemory(), residentBytes: mind.governor.residentBytes) {
+            throw trouble
+        }
+        var sampling = MindSampling(temperature: 0, maxTokens: LookOnPhone.describeTokens)
+        sampling.seed = 1
+        let request = MindRequest(messages: [MindMessage(role: "user", content: MindLook.marker + "\n" + LookOnPhone.describeAsk)],
+                                  prefixCount: 0, sampling: sampling, image: pixels)
+        let words = LookWords()
+        looking = mind
+        defer { looking = nil }
+        let (_, stop) = try await mind.look(request, projector: eyes.path) { piece in words.add(piece); return true }
+        return stop == .stopped ? nil : words.text
+    }
+
+    /// Stop while she looks (Chat's Stop, Delete All): her eyes' reply ends at its next step.
+    func stopLook() { looking?.stop() }
+
     /// Delete All: her memory of him goes (the store closed, then its files), and her turn with its history. Her mind
     /// (the model) stays loaded. Its weights hold nothing of his, but its state does: her persona carries his name and
     /// city, and the KV cache her last prompt. That goes with PhoneMindFiles.deleteAll, which PhoneModel's Delete All
@@ -300,6 +339,9 @@ final class PhoneHerMind {
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
     func flaggedLate(_ turnId: String) async {}
     func withhold(_ turnId: String) async -> @Sendable (String) -> Void { { _ in } }
+    var residentBytes: Int64? { nil }
+    func look(_ pixels: LookPixels) async throws -> String? { throw LookTrouble.noMind }
+    func stopLook() {}
     /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
     func memory() -> MemoryStore? {
         if store == nil, !lettingGo {

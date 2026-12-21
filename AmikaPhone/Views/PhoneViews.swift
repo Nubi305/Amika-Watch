@@ -206,6 +206,10 @@ struct ChatView: View {
                         if line.mode.madeOnIPhone && line.fromAmika {
                             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        if line.fromAmika, let caption = line.caption {  // phone-look: which one looked
+                            Label(caption, systemImage: "eye").font(.caption).frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityIdentifier("chatLookCaption")
+                        }
                         if line.fromAmika, line.care?.showsMedicalNote == true { MedicalNoteView() }  // spec 18.2
                         // Crisis care (D-31): beside her reply, fixed words and the country's numbers.
                         if line.fromAmika, let card = CrisisCard.forReply(line.care, settings: model.settings) {

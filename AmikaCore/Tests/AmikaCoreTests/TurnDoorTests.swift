@@ -135,7 +135,8 @@ struct TurnDoorTests {
         // HandsHistory: the hands get the turn's id, and her history keeps their line (titles quoted) over the spoken one
         #expect(model.contains("screened: verdict, turnId: id)"))
         // the lead's review of hands-more 5-6, MUST 2: a turn with shared data files ShareInbox.filedReply, not her line
-        #expect(model.contains("let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply"))
+        // phone-look: a picture turn they did not ask her to remember files LookOnPhone.filedReply
+        #expect(model.contains("let filed = !sharedNotes.isEmpty ? ShareInbox.filedReply"))
         #expect(model.contains("amika: PhoneHands.shared.history(turnId: id) ?? filed"))
     }
 
@@ -248,7 +249,7 @@ struct TurnDoorTests {
         #expect(bare.isEmpty, "her line without a turn: \(bare)")
         // his lines too, where a turn has one: the end of a turn screens his words from them
         for his in ["text: request.text, at: Date(), turnId: request.id)", "text: relay.transcript, at: Date(), turnId: relay.id)",
-                    "text: heard, at: Date(), mode: .lite, turnId: id)", "text: text, at: Date(), turnId: id)",
+                    "text: heard, at: Date(), mode: .lite, turnId: id)", "text: shown, at: Date(), turnId: id)",
                     "text: heard, at: Date(), mode: label, turnId: id)", "text: response.transcript, at: Date(), turnId: id)"] {
             #expect(model.contains(his), "\(his)")
         }
@@ -407,12 +408,13 @@ struct TurnDoorTests {
         // relayLite and finishStreamedTurn check the fence themselves).
         let delegates = ["phoneTurnSteps(", "answerOnIPhone(", "liteText(", "liteAudio(", "liteUnavailable(", "relayLite(",
                          "relay(", "streamToWatch(", "answerWithLook(", "answerTextSteps(", "answerAudioSteps(", "screenEnds(",
-                         "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {"]
+                         "streaming.run(", "Task.sleep(", "screened: await turnVerdict(id, text)) {",
+                         "lookElsewhere("]  // phone-look: checked itself, below
         var unchecked: [String] = []
         for (function, end) in [("phoneTurn", nil), ("phoneTurnSteps", "var context = context()"), ("answerText", nil),
                                 ("answerTextSteps", "let decision: TurnDecision"), ("answerAudio", nil),
                                 ("answerAudioSteps", "petWaitingOnBridge()"), ("liteText", "liteAvailability = lite.availability"),
-                                ("liteAudio", "} catch LiteError.speechUnavailable")] as [(String, String?)] {
+                                ("liteAudio", "} catch LiteError.speechUnavailable"), ("lookElsewhere", nil)] as [(String, String?)] {
             var body = try PhoneHandsTurnBeginsWiringTests.body(of: function, in: model)
             if let end, let at = body.range(of: end) { body = String(body[..<at.lowerBound]) }
             let lines = body.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -451,7 +453,9 @@ struct TurnDoorTests {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurn", in: model)
         let began = try #require(body.range(of: "connectivity.began(id)")).lowerBound
-        let line = try #require(body.range(of: "if let text, !gone(id) { chat.append(ChatLine(fromAmika: false, text: text, at: Date(), turnId: id)) }")).lowerBound
+        // phone-look: a picture turn's line names the photo (LookOnPhone.chatLine); Chat keeps no picture
+        let line = try #require(body.range(of: "if let text, !gone(id) {\n            let shown = looks[id] == nil ? text : LookOnPhone.chatLine(words: text)")).lowerBound
+        #expect(body.contains("chat.append(ChatLine(fromAmika: false, text: shown, at: Date(), turnId: id))"))
         let screen = try #require(body.range(of: "if let text, !gone(id) { await screenFirst(id, text).value }")).lowerBound
         #expect(began < line && line < screen)
         #expect(body.contains("if !gone(id) { await phoneTurnSteps(text: text, pcm: pcm, id: id) }"))
@@ -592,7 +596,7 @@ struct TurnDoorTests {
     @Test func hisLineWaitsForAStreamedTurnStillAnswered() throws {
         let body = try PhoneHandsTurnBeginsWiringTests.body(of: "phoneTurn", in: PhoneHandsTurnBeginsWiringTests.phoneModel())
         let busy = try #require(body.range(of: "while streaming.isBusy { try? await Task.sleep(for: .milliseconds(100)) }")).lowerBound
-        let line = try #require(body.range(of: "chat.append(ChatLine(fromAmika: false, text: text")).lowerBound
+        let line = try #require(body.range(of: "chat.append(ChatLine(fromAmika: false, text: shown")).lowerBound
         #expect(busy < line)
     }
 }

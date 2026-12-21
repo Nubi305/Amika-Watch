@@ -325,6 +325,12 @@ final class AppNavigator {
         tab = .settings
     }
 
+    /// phone-look: Chat's "Get her eyes": Settings > Her Mind, where her mind and her eyes are downloaded.
+    func openHerMind() {
+        settingsPath = [.mind]
+        tab = .settings
+    }
+
     /// Keep her memory's sheet on screen: export, or bring (with an .amikamemory file they opened in Amika, from Files
     /// or the share sheet, or nil when they choose one in it).
     var memorySheet: MemorySheet?

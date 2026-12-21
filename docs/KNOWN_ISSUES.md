@@ -76,6 +76,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **amika-brain's Genie voice server test can fail on a port another connection took** (F-amika-brain-11600,
+  2026-12-20; not fixed here, it is the Mac Bridge's). `tests/test_genie_voice.py::test_the_server_starts_with_her_genie_voice_and_check_says_which_and_why`
+  failed once in a full gate with "address already in use": `conftest.free_port()` binds port 0 and lets it go, and
+  `amika_brain/__main__.py` starts the Genie voice before it binds its ports, so an outgoing connection can take the
+  port in that gap (SO_REUSEADDR does not help against a connected socket; shown with a scratch script, Errno 98).
+  0 of 200 runs of the test alone failed; the next two full gates passed. Fix idea for its owner: bind port 0 in the
+  server and report the ports on the READY line, or retry `free_port` on Errno 98.
 - **Voice barge-in is off by default** (voice-turns, review-53, 2026-12-20; the no-worse rule, D-459). Settings,
   Lite Amika, "Stop her when I talk" turns it on; a choice you already saved is kept. Why it is off:
   - In review-53's trial, with her voice cleaned by LocalVQE: 7 of 54 false stops with the 0.4 s resume check, and

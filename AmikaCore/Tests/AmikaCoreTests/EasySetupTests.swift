@@ -767,12 +767,18 @@ struct EasySetupSourceTests {
             let photo = try #require(body.range(of: "camera.takePhoto("))
             #expect(bridge.lowerBound < photo.lowerBound, "no Mac: no photo, false")
         }
-        // lookNow answers needsMac before any photo.
+        // lookNow answers needsMac before any photo for the Mac. phone-look: her eyes on this iPhone, when they are
+        // here, take theirs first (no Mac needed); that photo is taken only once LookEyes says `.phone`.
         let look = try #require(phone.range(of: "    func lookNow(camera side: CameraSide = .back, source: LookSource = .phoneButton) async -> LookAnswer {"))
-        let body = String(phone[look.upperBound...].prefix(1200))
+        let body = String(phone[look.upperBound...].prefix(3000))
+        let eyesHere = try #require(body.range(of: "case .phone = lookEyes"))
+        let herPhoto = try #require(body.range(of: "camera.takePhoto("))
+        #expect(eyesHere.lowerBound < herPhoto.lowerBound, "her eyes' photo only once her eyes are here")
         let guardLine = try #require(body.range(of: "description: LookWithMe.needsMac, timestamp: stamp, photoTaken: false, error: \"no_mac\")"))
-        let photo = try #require(body.range(of: "camera.takePhoto("))
-        #expect(guardLine.lowerBound < photo.lowerBound)
+        let macPhoto = try #require(body[guardLine.upperBound...].range(of: "camera.takePhoto("))
+        #expect(guardLine.lowerBound < macPhoto.lowerBound)
+        #expect(body[herPhoto.upperBound..<guardLine.lowerBound].components(separatedBy: "camera.takePhoto(").count == 1,
+                "no photo for the Mac before the needsMac guard")
         // The Look button: her turn first, then lookNow's answer goes back as the .lookReply.
         #expect(phone.contains("""
                         if await lookAsHerTurn(ask) { return }  // docs/LOOK.md: she answers, in her voice

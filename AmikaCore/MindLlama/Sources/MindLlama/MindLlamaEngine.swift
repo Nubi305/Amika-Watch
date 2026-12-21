@@ -222,18 +222,26 @@ public final class MindLlamaVocab: @unchecked Sendable {
 /// MindGovernor, one at a time.
 public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public let config: MindLlamaConfig
-    private let lock = NSLock()
+    let lock = NSLock()
     private let abortFlag = MindAbortFlag()
     /// Set by cancelLoad: llama.cpp's load progress callback ends the load in progress.
     private let loadAbort = MindAbortFlag()
-    private var model: OpaquePointer?
-    private var context: OpaquePointer?
+    private(set) var model: OpaquePointer?
+    private(set) var context: OpaquePointer?
     private var batch: OpaquePointer?
     /// The learn call's own context and batch (sideContextTokens > 0), on the same model; nil otherwise.
     private var sideContext: OpaquePointer?
     private var sideBatch: OpaquePointer?
-    private var vocab: MindLlamaVocab?
-    private var _loaded: MindCompute?
+    private(set) var vocab: MindLlamaVocab?
+    private(set) var _loaded: MindCompute?
+    /// Her eyes (MindLook.swift), under `lock`: mtmd's context for the model loaded now, freed before that model is
+    /// (mtmd holds the model's pointer), with the projector file it reads and what it was made on.
+    var eyes: OpaquePointer?
+    var eyesCompute: MindCompute?
+    var eyesPath: String?
+    var eyesThreads = 4
+    var eyesLoadSecondsValue: Double = 0
+    var lastLookTimingValue = MindLookTiming()
     private var prefixMemo: (messages: [MindMessage], tokens: [Int32])?
     /// The tokens the context's KV holds now, at positions 0..<count (cross-turn reuse); empty when unknown.
     private var held: [Int32] = []
@@ -301,6 +309,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     public func load(compute: MindCompute, threads: Int) throws {
         lock.lock(); defer { lock.unlock() }
         freeAll()
+        eyesThreads = threads
         Self.backendInit()
         guard FileManager.default.fileExists(atPath: config.modelPath) else { throw MindError.modelMissing(config.modelPath) }
         let mark = MindLlamaLog.shared.mark()
@@ -417,6 +426,7 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     }
 
     private func freeAll() {
+        freeEyesLocked()  // before the model: mtmd's context holds its pointer
         onMetal = false
         if let sideBatch { llama_batch_ext_free(sideBatch) }
         if let sideContext { llama_free(sideContext) }
@@ -485,6 +495,8 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
     private struct Aborted: Error {}
 
     public func reply(_ request: MindRequest, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
+        // A picture: her eyes read it with the prompt (MindLook.swift), then her words are sampled as below.
+        if let image = request.image { return try look(request, image: image, onToken: onToken) }
         lock.lock(); defer { lock.unlock() }
         defer { abortFlag.clear() }
         lastTurn = nil
@@ -635,20 +647,14 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
 
     // MARK: MindLook's turn (MindLook.swift)
 
-    /// The loaded model, for MindLook's projector (mtmd reads the model's embedding size from it); nil when unloaded.
-    func withModel<T>(_ body: (OpaquePointer?) throws -> T) rethrows -> T {
-        lock.lock(); defer { lock.unlock() }
-        return try body(model)
-    }
-
     /// One reply whose prompt `prefill` reads (MindLook: text and an image, through mtmd). Her context is cleared first
     /// and forgotten after (an image's cells are no tokens a later turn could reuse), so the next text turn restores her
     /// prefix as after a restart. `prefill` gets her context and the abort flag's state, and returns how many prompt
     /// positions it read; it throws `MindLookAborted` when the flag cut it. Then her words are sampled as `reply`
     /// samples them.
-    func replyAfterPrefill(_ request: MindRequest, prefill: (_ ctx: OpaquePointer) throws -> (tokens: Int, positions: Int32),
-                           onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
-        lock.lock(); defer { lock.unlock() }
+    /// With `lock` held.
+    func replyAfterPrefillLocked(_ request: MindRequest, prefill: (_ ctx: OpaquePointer) throws -> (tokens: Int, positions: Int32),
+                                 onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         defer { abortFlag.clear() }
         lastTurn = nil
         guard let ctx = context, let vocab else { throw MindError.modelMissing(config.modelPath) }

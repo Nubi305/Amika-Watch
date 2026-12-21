@@ -292,6 +292,9 @@ final class MindDownload {
 
     private enum Keys {
         static let consent = MindDownload.consentKey
+        /// Her eyes' own yes (phone-look): given with her mind's at the ask, or on their own when her mind was asked
+        /// for before her eyes were part of the download (no 851 MB comes down unasked).
+        static let eyesConsent = "amika.eyes.consent"
     }
     /// Nonisolated: a constant, read by the debug UITestStart as the app starts.
     nonisolated static let consentKey = "amika.mind.consent"
@@ -322,6 +325,70 @@ final class MindDownload {
     @ObservationIgnored private var wipes = 0
 
     var mind: PhoneModelEntry? { Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind }
+
+    // MARK: Her eyes (docs/briefs/phone-look.md): Gemma 3's projector, downloaded after her mind, never bundled.
+
+    /// Her eyes in the manifest; nil in UI-test seeds and in a manifest without them.
+    var eyes: PhoneModelEntry? { Self.seed != nil ? nil : PhoneModels.manifest?.eyes }
+    private(set) var eyesReady = false
+    private(set) var eyesDone: Int?
+    private(set) var eyesRunning = false
+    private(set) var eyesFailed = false
+    private(set) var eyesConsent = UserDefaults.standard.bool(forKey: Keys.eyesConsent)
+    @ObservationIgnored private var eyesFetcher: ModelFetcher?
+    /// Her eyes' file, once there and checked: her engine's projector.
+    var eyesFile: URL? { eyesReady ? eyes?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
+    /// The line for her eyes under her mind's status (nil once they are here, or with none in the manifest).
+    var eyesLine: String? {
+        ready ? MindDownloadText.eyesLine(ready: eyesReady, done: eyesDone, bytes: eyes?.bytes, failed: eyesFailed) : nil
+    }
+    /// Her mind is here and her eyes wait for their own yes.
+    var eyesAsk: Bool { ready && eyes != nil && !eyesReady && !eyesConsent && Self.seed == nil }
+
+    /// Her eyes' own yes (her mind came before they were part of the download).
+    func acceptEyes() {
+        eyesConsent = true
+        UserDefaults.standard.set(true, forKey: Keys.eyesConsent)
+        startEyes()
+    }
+
+    /// After her mind: her eyes, with the same network rules, once they have a yes.
+    func startEyes() {
+        guard Self.seed == nil, ready, !eyesReady, !eyesRunning, eyesConsent, case .go(let cellular) = gate,
+              let manifest = PhoneModels.manifest, let eyes, let file = eyes.files.first else { return }
+        eyesRunning = true
+        eyesFailed = false
+        BackgroundModelTransport.shared.allowsCellular = cellular
+        let fetcher = eyesFetcher ?? ModelFetcher(model: eyes.id, file: file, manifest: manifest, directory: PhoneModels.directory,
+                                                  transport: BackgroundModelTransport.shared, sealer: ModelSealer(),
+                                                  hasher: { CryptoHasher() }, log: { PhoneModels.record($0) },
+                                                  progress: { bytes in Task { @MainActor in MindDownload.shared.noteEyesProgress(bytes) } })
+        eyesFetcher = fetcher
+        let wipesBefore = wipes
+        Task {
+            let outcome = await fetcher.run()
+            eyesRunning = false
+            guard wipes == wipesBefore else { return }
+            switch outcome {
+            case .ready: eyesReady = true; eyesDone = nil
+            case .interrupted: break
+            case .failed: eyesFailed = true; eyesDone = nil
+            }
+        }
+    }
+
+    func retryEyes() {
+        Task {
+            await eyesFetcher?.reset()
+            eyesFailed = false
+            startEyes()
+        }
+    }
+
+    func noteEyesProgress(_ bytes: Int) {
+        if let eyesDone, !MindProgressStep.moved(from: eyesDone, to: bytes, total: eyes?.bytes ?? 0) { return }
+        eyesDone = bytes
+    }
 
     #if DEBUG
     /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
@@ -380,6 +447,7 @@ final class MindDownload {
     func accept(allowCellular: Bool) {
         guard let sha = mind?.files.first?.sha256 else { return }
         consent = MindDownloadConsent(sha256: sha, allowCellular: allowCellular)
+        eyesConsent = eyes != nil  // the ask showed her eyes' own size beside her mind's (MindDownloadText.eyesParagraph)
         guard Self.seed == nil else {
             #if DEBUG
             if Self.seed == "fakehost" { fakeHostDownload() }  // easy-setup's UI test (FakeModelHost)
@@ -387,6 +455,7 @@ final class MindDownload {
             return
         }
         if let data = try? JSONEncoder().encode(consent) { UserDefaults.standard.set(data, forKey: Keys.consent) }
+        UserDefaults.standard.set(eyesConsent, forKey: Keys.eyesConsent)
         start()
     }
 
@@ -407,7 +476,7 @@ final class MindDownload {
             running = false
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
             switch outcome {
-            case .ready: ready = true; done = nil
+            case .ready: ready = true; done = nil; startEyes()  // her eyes next, when they have a yes
             case .interrupted: break  // resumes when the network allows (networkChanged) or he taps Resume
             case .failed(let reason): failure = reason; done = nil
             }
@@ -455,16 +524,23 @@ final class MindDownload {
         failure = nil
         consent = nil
         UserDefaults.standard.removeObject(forKey: Keys.consent)
+        eyesConsent = false
+        eyesFailed = false
+        UserDefaults.standard.removeObject(forKey: Keys.eyesConsent)
         guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
         try? FileManager.default.removeItem(at: PhoneModels.directory)
         fetcher = nil
         ready = false
         done = nil
+        eyesFetcher = nil
+        eyesReady = false
+        eyesDone = nil
     }
 
     private func networkChanged(_ kind: NetworkKind) {
         network = kind
         if case .go = gate, !running, !ready, failure == nil, consent != nil { start() }
+        if case .go = gate, ready, !eyesRunning, !eyesReady, !eyesFailed, consent != nil { startEyes() }
     }
 
     private func refreshReady() async {
@@ -472,5 +548,11 @@ final class MindDownload {
         let probe = ModelFetcher(model: mind.id, file: file, manifest: manifest, directory: PhoneModels.directory,
                                  transport: BackgroundModelTransport.shared, sealer: ModelSealer())
         ready = await probe.isReady()
+        if let eyes, let eyesFile = eyes.files.first {
+            let eyesProbe = ModelFetcher(model: eyes.id, file: eyesFile, manifest: manifest, directory: PhoneModels.directory,
+                                         transport: BackgroundModelTransport.shared, sealer: ModelSealer())
+            eyesReady = await eyesProbe.isReady()
+        }
+        if ready, !eyesReady, consent != nil { startEyes() }  // a relaunch: her eyes go on where they were
     }
 }

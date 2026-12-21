@@ -48,41 +48,116 @@ public enum LookOnPhone {
         return flat.count > 600 ? String(flat.prefix(600)) + "..." : flat
     }
 
+    /// Their own line in Chat for a picture turn: what they sent, never the picture itself (Chat keeps no image).
+    public static func chatLine(words: String?) -> String {
+        let said = words?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return said.isEmpty || said == pictureAlone ? "Photo" : "Photo: \(said)"
+    }
+
+    /// Their words in a turn's text (`turnText`): nil for a picture sent alone.
+    public static func words(inTurnText text: String?) -> String? {
+        let said = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return said.isEmpty || said == pictureAlone ? nil : said
+    }
+
+    /// Her answer about a picture as her turn is filed for the Mac's brain when they did not ask her to remember it:
+    /// nothing of what she saw.
+    public static let filedReply = "I talked with them about a photo they showed me on their iPhone; the photo isn't kept."
+
+    /// What she says when a picture with no turn of its own (a shared photo, the Watch's look) was flagged: the fixed
+    /// crisis words (as IntentDoor's crisis reply with no card), never her model's, and nothing of what she saw.
+    public static var flaggedLine: String { [CrisisCard.title + ".", CrisisCard.line].joined(separator: " ") }
+
+    /// "Amika, look" said or typed on this iPhone: the camera opens, and she says so with this fixed line.
+    public static let cameraOpenLine = "Show me. The camera is open."
+    /// The same with no camera on this device (a simulator, a camera that is restricted).
+    public static let noCameraLine = "I can't open the camera here. Pick a photo with the photo button instead."
+
+    /// Whether the turn is learned whole: a picture turn is not, unless they asked her to remember it (then their words
+    /// and hers, never the picture or her description of it, which is context only).
+    public static func learnsWhole(pictureTurn: Bool, words: String?) -> Bool {
+        !pictureTurn || remembers(words)
+    }
+
+    /// A Watch's "send to phone" of one of her answers about a picture: kept in Chat, never shown in a notification
+    /// (a notification shows on the lock screen and in the notification centre, where anyone may read it).
+    public static func notifies(handoffText: String, lookReplies: [String]) -> Bool {
+        let text = handoffText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !lookReplies.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines) == text }
+    }
+
+    /// The caption on her answer when her eyes on this iPhone looked, and when her Mac did.
+    public static let lookedHere = "Looked on this iPhone"
+    public static let lookedByMac = "Your Mac looked"
+
+    /// "Remember this": the person asked her to keep it. Only then is the turn learned into her memory, and then only
+    /// her words about the picture and theirs, never the picture or her description of it.
+    public static func remembers(_ words: String?) -> Bool {
+        guard let words else { return false }
+        let flat = words.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        let asks = ["remember this", "remember that", "remember it", "keep this in mind", "don't forget this",
+                    "dont forget this", "save this to your memory", "remember what you see"]
+        return asks.contains { flat.contains($0) }
+    }
+
     /// Where a look ended.
     public enum Outcome: Sendable, Equatable {
         /// Their words were flagged: the card; her eyes never ran.
         case flaggedWords(CareNotice)
         /// Her description was flagged: the card; nothing of what she saw is said or shown.
         case flaggedDescription(CareNotice)
-        /// Her eyes could not look (no projector, too little memory, an error): `reason` is what the app says.
-        case couldNotLook(String)
-        /// The turn ran with what she saw (its own result carries the reply's screen and any late flag).
+        /// Her eyes could not look: what the app says.
+        case couldNotLook(LookTrouble)
+        /// The turn runs with what she saw (its own screen and any late flag are the turn's).
         case answered(description: String)
         /// Stop cut it before her turn.
         case stopped
     }
 
-    /// Steps 1 and 2: their words screened, then her eyes, then the description screened. Returns what step 3 needs:
-    /// the description to put in her context line, or why the turn ends here. `screen` is the turn's own screen
-    /// (the phone's TurnVerdicts verdict, bounded by its reply wait); `look` runs her eyes on the picture with the
-    /// describe request and returns its words, nil when Stop cut it, or throws when her eyes cannot look.
-    public static func prepare(words: String?, screen: (String) async -> CareNotice?,
-                               look: () async throws -> String?) async -> Outcome {
+    /// The verdict a flagged description gives the turn: the card, as the soul's own screen raises one.
+    public static let descriptionFlag = CareNotice(categories: [], sources: ["look_screen"])
+
+    /// Steps 1 and 2 as the iPhone's turn runs them. `wordsVerdict` is the verdict the turn already has for their
+    /// words (their screen ran first, before anything else of the turn): a flag ends it here, before her eyes look.
+    /// `look` runs her eyes with the describe request: its words, nil when Stop cut it, or it throws (LookTrouble.of).
+    /// `screen` is the whole crisis screen on a text alone, nothing kept (CrisisScreen.flags); it reads her description,
+    /// and their words with it as one text, off the caller's actor.
+    public static func prepare(words: String?, wordsVerdict: CareNotice?, screen: @escaping @Sendable (String) -> Bool,
+                               look: @escaping @Sendable () async throws -> String?) async -> Outcome {
+        if let wordsVerdict, wordsVerdict.showsCard { return .flaggedWords(wordsVerdict) }
         let said = words?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !said.isEmpty, let care = await screen(said), care.kind == "crisis" {
-            return .flaggedWords(care)
-        }
         let description: String
         do {
             guard let seen = try await look() else { return .stopped }
             description = seen.trimmingCharacters(in: .whitespacesAndNewlines)
         } catch {
-            return .couldNotLook(String(describing: error))
+            return .couldNotLook(LookTrouble.of(error))
         }
+        guard !description.isEmpty else { return .couldNotLook(.failed) }
         // A picture alone is screened too: her description, and their words with it read as one text (a flag that
         // needs both halves, "I'm done" under a picture of pills, is still a flag).
-        if let care = await screen(description), care.kind == "crisis" { return .flaggedDescription(care) }
-        if !said.isEmpty, let care = await screen("\(said)\n\(description)"), care.kind == "crisis" {
+        let texts = said.isEmpty ? [description] : [description, "\(said)\n\(description)"]
+        let flagged = await Task.detached { texts.contains { screen($0) } }.value
+        return flagged ? .flaggedDescription(descriptionFlag) : .answered(description: description)
+    }
+
+    /// The same, with their words screened here first (a caller with no turn verdict yet).
+    public static func prepare(words: String?, screen: @escaping @Sendable (String) async -> CareNotice?,
+                               look: @escaping @Sendable () async throws -> String?) async -> Outcome {
+        let said = words?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var wordsVerdict: CareNotice?
+        if !said.isEmpty { wordsVerdict = await screen(said) }
+        if let wordsVerdict, wordsVerdict.showsCard { return .flaggedWords(wordsVerdict) }
+        let description: String
+        do {
+            guard let seen = try await look() else { return .stopped }
+            description = seen.trimmingCharacters(in: .whitespacesAndNewlines)
+        } catch {
+            return .couldNotLook(LookTrouble.of(error))
+        }
+        guard !description.isEmpty else { return .couldNotLook(.failed) }
+        if let care = await screen(description), care.showsCard { return .flaggedDescription(care) }
+        if !said.isEmpty, let care = await screen("\(said)\n\(description)"), care.showsCard {
             return .flaggedDescription(care)
         }
         return .answered(description: description)
