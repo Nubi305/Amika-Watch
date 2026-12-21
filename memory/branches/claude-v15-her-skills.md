@@ -156,3 +156,8 @@ her-skills step 2 part 2: DidLog (AmikaCore/Sources/AmikaCore/DidLog.swift) file
 Why: A log anyone holding the phone can open must not reveal a crisis turn (R-022, D-009).
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-build-22003 Phone-side Swift cannot be compiled on Linux; only the Mac Compile checks it
+Edits to AmikaPhone/Services/PhoneHands.swift and AmikaPhone/Views/SoulViews.swift cannot be compiled on this Linux box. The AmikaCore package builds and its tests run here (`swift test` after `export PATH=/opt/swift/usr/bin:$PATH`), and the phone files are checked only by the Mac Compile.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2105 agent"],"by":["claude-code"]} -->

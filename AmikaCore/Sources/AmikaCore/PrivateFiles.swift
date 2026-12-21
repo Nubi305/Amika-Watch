@@ -74,7 +74,7 @@ public enum PrivateFiles {
     /// where they have been.
     public static let placeReminders = "place-reminders.json"
     /// her-skills: her "What I did" log (DidLog): which skills she ran, when, and a booking's short name.
-    public static let did = DidLog.fileName
+    public static let did = "what-i-did.json"  // DidLog.fileName (springcheck builds this file without DidLog)
     public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders, did]
 }
 

@@ -131,6 +131,7 @@ struct DidLogTests {
 
     @Test("the log is a private file Delete All removes")
     func privateFile() throws {
+        #expect(PrivateFiles.did == DidLog.fileName)
         #expect(PrivateFiles.all.contains(DidLog.fileName))
         var log = DidLog()
         log.add([DidEntry(at: Self.now, skill: "timer", result: .done, source: .siri, turn: "t", detail: "eggs")], now: Self.now)
