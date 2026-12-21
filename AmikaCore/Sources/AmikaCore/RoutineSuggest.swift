@@ -4,7 +4,7 @@ import Foundation
 // here: when they first talk to her each day (her memory's turn times; nothing new is collected). When on most of the
 // last two weeks' weekdays the first word came in the same morning hour, she asks once: "You've been up around 7 most
 // weekdays. Want a morning routine?" Their yes keeps a one-step routine ("get up" at that time, weekdays, source
-// suggested; they add steps on the memory screen, and she then offers its alarm as for one they told); no, or anything
+// suggested; they add steps on the memory screen; she offers no alarm for it, as AlarmKit is never for a routine she learned); no, or anything
 // else, keeps nothing, and she does not ask again. She never acts on a suggestion until it is confirmed.
 // Not here yet: HealthKit sleep and workouts, the calendar (each needs the person to turn it on first).
 
@@ -80,14 +80,15 @@ extension RoutineBook {
         suggestion = s
     }
 
-    /// Their answer: yes keeps it confirmed, as turn `turnId`'s, with her alarm offer after it.
+    /// Their answer: yes keeps it confirmed, as turn `turnId`'s. No alarm is offered for it (the memory sweep's do-not
+    /// list: AlarmKit overrides silent mode and Focus, so never for a routine she learned); its nudge goes through the gate.
     public mutating func answerSuggestion(_ yes: Bool, id: String, now: Date, turnId: String?) -> String? {
         guard let s = suggestion else { return nil }
         suggestion = nil
         guard yes else { return RoutineSuggest.noLine }
         propose(RoutineSuggest.routine(s, id: id, now: now, turnId: turnId))
         guard case .kept(let r) = confirm(turnId: turnId) else { return RoutineTold.fullLine }
-        return RoutineSuggest.keptLine(r) + (offerAlarm(r.id).map { " " + $0 } ?? "")
+        return RoutineSuggest.keptLine(r)  // no alarm offer: AlarmKit is loud by design, never for a learned routine
     }
 
     public mutating func dropSuggestion() { suggestion = nil }

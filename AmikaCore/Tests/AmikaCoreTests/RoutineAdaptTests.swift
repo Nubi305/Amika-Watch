@@ -24,7 +24,7 @@ struct RoutineAdaptTests {
         #expect(say("skip the run today", &b, day: 0) == "Okay, no run today.")
         #expect(say("skip the run today", &b, day: 0) == "Okay, no run today.")  // the same day counts once
         #expect(say("I'm skipping my run today", &b, day: 1) == "Okay, no run today.")
-        #expect(say("no run today", &b, day: 2) == "You've skipped run 3 times lately. Want me to take it out of your morning routine?")
+        #expect(say("no run today", &b, day: 2) == "Run hasn't fit lately. Want me to take it out of your morning routine?")
         #expect(say("yes", &b, day: 2) == "Okay. I took run out of your morning routine.")
         #expect(b.routines[0].steps.map(\.label) == ["get up", "shower"])
         #expect(b.adaptAsk == nil && b.skips.isEmpty)

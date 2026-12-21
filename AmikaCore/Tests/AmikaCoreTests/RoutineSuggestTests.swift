@@ -41,7 +41,8 @@ struct RoutineSuggestTests {
         book.suggested(s)
         #expect(!book.maySuggestWake && book.routines.isEmpty)
         let said = RoutineDoor.turn("yes", flagged: false, held: false, book: &book, id: "r", now: now, turnId: "t", calendar: cal)
-        #expect(said == "Kept. Add its steps on the memory screen whenever you like. Want me to set a 7am alarm on weekdays?")
+        #expect(said == "Kept. Add its steps on the memory screen whenever you like.")
+        #expect(book.alarmOffer == nil && book.routines[0].alarm == nil)  // no alarm for a routine she learned
         #expect(book.routines.count == 1 && book.routines[0].source == .suggested && book.routines[0].confirmed)
         #expect(book.routines[0].turnId == "t")
     }

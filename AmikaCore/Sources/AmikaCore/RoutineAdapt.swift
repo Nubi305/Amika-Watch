@@ -1,8 +1,8 @@
 import Foundation
 
 // routines step 6 (docs/briefs/routines.md): she adapts. When they skip the same step three times ("skip the run
-// today", or "I'm off tomorrow", which skips the alarm's step), she asks once whether to change it: "You've skipped
-// run 3 times lately. Want me to take it out of your morning routine?" Yes takes the step out; no keeps it and the count
+// today", or "I'm off tomorrow", which skips the alarm's step), she asks once whether to change it: "Run hasn't
+// fit lately. Want me to take it out of your morning routine?" (no count of what they missed) Yes takes the step out; no keeps it and the count
 // starts again. Skips older than `window` days do not count. A snooze of a routine alarm is not seen yet (her alarms
 // ring with Stop only): not counted.
 
@@ -42,7 +42,8 @@ public enum RoutineAdapt {
     public static func skippedLine(_ s: RoutineStep) -> String { "Okay, no \(s.label) today." }
 
     public static func askLine(_ r: Routine, _ s: RoutineStep) -> String {
-        "You've skipped \(s.label) \(times) times lately. Want me to take it out of your \(r.name.lowercased())?"
+        // never a count of what they missed, and nothing about how they are (the memory sweep's do-not list: no guilt)
+        "\(s.label.prefix(1).uppercased() + s.label.dropFirst()) hasn't fit lately. Want me to take it out of your \(r.name.lowercased())?"
     }
 
     public static func takenOutLine(_ r: Routine, _ s: RoutineStep) -> String {
