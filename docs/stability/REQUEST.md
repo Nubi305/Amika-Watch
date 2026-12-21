@@ -7,3 +7,5 @@ that starts with `run:` (jobs, the app commit to test, the seed; `.github/script
 run: real-path app: 7cbec91045e167faac7a79bcde7b65375a354679 seed: 27800
 - 2026-12-21 step 3 deciding run on the lead (still no crash-hunt fix sha): the harness after the Fable review; real-path should count three crashes and name each turn; lifecycle and the Watch monkey compile and run
 run: real-path,lifecycle,watch-monkey app: 7cbec91045e167faac7a79bcde7b65375a354679 seed: 4242
+- 2026-12-21 pass proof: the same seed on crash-hunt's fix 1abfb148 (makeRequest @Sendable); real-path should answer all 50 turns from her mind, and lifecycle's message cases should pass
+run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
