@@ -171,3 +171,9 @@ batch59 (remind-me + crash-hunt 617b6509b + the late-flag pin fix; gate full59b 
 Why: review-59's MUST (D-56405 lost) describes crash-shield's SubsystemGuard rule, which is already on the lead and in build
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-27800 springcheck's stale .build after a merge: seen three times, not reproduced by a checkout
+check_all's live3d springcheck step failed to compile AmikaCore (a path dependency) after merges that added AmikaCore files, until tools/live3d/springcheck/.build was removed. Building springcheck on the lead and then checking out batch59 in the same worktree did NOT reproduce it (swift build --build-tests rc 0), so the cause is not understood and the gate step is unchanged. Workaround: rm -rf tools/live3d/springcheck/.build and rerun that step.
+Why: full59 on batch59 (cannot find HabitsMessage), float 00813fac0 and checkup 0715c80b5 (cannot find WholeNumber); a lead b
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
