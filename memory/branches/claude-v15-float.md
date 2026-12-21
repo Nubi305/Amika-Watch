@@ -21,4 +21,20 @@ The brief (docs/briefs/float.md) says no app may draw over the Home Screen or ot
 ## F-gate-92700 live3d springcheck's own .build goes stale across a merge that adds AmikaCore files
 After merging lead 26b92e056 (it adds AmikaCore/Sources/AmikaCore/WholeNumber.swift), check_all's live3d springcheck step failed with 'cannot find WholeNumber in scope' in Recap.swift and MorningDay.swift, while AmikaCore's own swift test passed (4415 tests). swift_build_fresh.py freshens only AmikaCore's build folder. Removing tools/live3d/springcheck/.build and running swift test there again passed (19 tests). Fix to try when it recurs: rm -rf tools/live3d/springcheck/.build before the step after a merge.
 
-<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":[],"missed":["2026-12-21 known_failure"],"by":["agent"]} -->
+
+## D-92701 Float frame loop is a one-shot main run-loop Timer, not a sleeping Task
+Decision: her Picture in Picture frame loop is a one-shot `Timer` on the main run loop, re-armed after each frame (schedule(after:) (unverified), `wake()`), in AmikaPhone/Float/FloatWindow.swift (00813fa).
+Why: the lead's crash lint asked for a timer-driven loop instead of a sleeping render thread; after the change `lint_crash` reported 0 outside the allow-list.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L634 tool","383d3e74:L673 agent","383d3e74:L688 agent"],"by":["claude-code"]} -->
+
+## F-tools-92700 Merging with uncommitted changes in memory/.records.jsonl is refused
+`git merge --no-edit 26b92e056` failed with "Please commit your changes or stash them before you merge. Aborting" (memory/.records.jsonl was modified). Fix that worked: `git stash -q`, merge, resolve conflicts, commit, then git stash apply -q <sha> (unverified) to restore the uncommitted notes.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L645 tool","383d3e74:L648 agent","383d3e74:L674 agent"],"by":["claude-code"]} -->
+
+## R-92700 Render threads: no sleeping thread; use a timer-driven loop (lead's crash lint)
+Lead, as relayed in a cross-session message: "A render thread that sleeps needs an ALLOWED entry with why it can't hang main, like MainStallWatch's, so prefer a CADisplayLink- or timer-driven loop." The crash lint (`.github/scripts/lint_crash.py`) must stay at 0 on worker code.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L634 tool"],"by":["claude-code"]} -->
