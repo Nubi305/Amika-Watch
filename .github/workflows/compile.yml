@@ -276,7 +276,13 @@ jobs:
           xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1 || true
           ( sleep 2520 && echo "probe: stopping xcodebuild at 42 min (SIGINT)" && pkill -INT -x xcodebuild ) > build/probe-stop.log 2>&1 &
           STOP=$!
-          trap 'pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
+          # crash-hunt: the app's main thread, sampled for 2 s every 20 s, so a heartbeat gap names its code
+          # (main_stacks.py prints them below; each file is named for the host clock, as the stage log's times are).
+          mkdir -p build/samples
+          ( while true; do sleep 20; P=$(pgrep -x Amika | head -1); [ -n "$P" ] && sample "$P" 2 -mayDie \
+              -file "build/samples/$(date +%H%M%S).txt" > /dev/null 2>&1; done ) &
+          SAMPLER=$!
+          trap 'kill $SAMPLER 2>/dev/null || true; pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
           TEST_RUNNER_AMIKA_PROBE=1 TEST_RUNNER_AMIKA_PROBE_MIND="$PROBE_MIND" TEST_RUNNER_AMIKA_PROBE_MIND_SHA="$PROBE_MIND_SHA" \
           xcodebuild test-without-building -scheme AmikaPhone -configuration Release -destination "id=$IPHONE" \
             -derivedDataPath build/dd -resultBundlePath build/probe.xcresult -only-testing:AmikaPhoneUITests/ReleaseProbeUITests \
@@ -292,6 +298,13 @@ jobs:
           xcrun simctl spawn "$IPHONE" log show --last 90m --style compact \
             --predicate 'subsystem == "amika.phone" AND category == "stage"' 2>/dev/null \
             | grep "STAGE " | head -4000 | sed 's/^/STAGE-LOG /' || true
+          exit 0
+      - name: Release probe main-thread stacks
+        # crash-hunt (lead's (b)): what held her main thread; frames on its stack in at least 30% of each 2 s sample.
+        if: always() && steps.ask.outputs.run == 'yes'
+        run: |
+          ls build/samples/*.txt > /dev/null 2>&1 || { echo "no main-thread samples"; exit 0; }
+          python3 .github/scripts/main_stacks.py build/samples/*.txt | cut -c1-220 | head -6000 || true
           exit 0
       - name: Release probe crash reports and the app's faults
         if: always() && steps.ask.outputs.run == 'yes'
