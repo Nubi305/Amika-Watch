@@ -114,3 +114,12 @@ Open, not established (Compile 50718324397 on a7ae8e7ce, apple and core-mac gree
 - To run the probe: make the last line of docs/compile/REQUEST.md exactly `release-probe` (ReleaseProbeUITests skips unless AMIKA_PROBE=1).
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-hunt-56404 Crash-shield's SubsystemGuard steps her mind down on background deaths and turns it off after one CPU crash
+On the lead at 26b92e056, crash-shield replaced crash-hunt's MindCrashGuard internals with SubsystemGuard (merged into claude/v15-crash-hunt at 3f0b60c76, taking the lead's side).
+Read in SubsystemGuard.init (AmikaCore/Sources/AmikaCore/SubsystemGuard.swift:103): a marker left by a run that ended in the background still steps down a subsystem that has a reduced level, which is her mind. stepDown(from: .reduced) is .off, and a CPU reply begins at .reduced. So:
+- two swipe-aways or iOS reclaims during her reply turn her mind off on that build;
+- one crash during a CPU reply (on device, when the policy chose CPU for thermal or memory) turns it off with no CPU step.
+crash-hunt's version, which Fable review #1 asked for, counted only work in front and switched off only after two CPU crashes or one on each. Not changed on crash-hunt (crash-shield's lane); for the lead to decide. Settings > About > Crashes and Hangs has Try again for the mind, so it is not a dead end.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
