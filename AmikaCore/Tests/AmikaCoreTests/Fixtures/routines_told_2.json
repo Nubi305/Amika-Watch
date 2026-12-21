@@ -43,7 +43,7 @@
     "days": "Mon,Tue,Wed,Thu",
     "steps": [
      {
-      "label": "wake",
+      "label": "get up",
       "time": "6:00"
      },
      {
@@ -145,7 +145,7 @@
     "days": "every day",
     "steps": [
      {
-      "label": "wake up",
+      "label": "get up",
       "time": "6:40"
      },
      {
@@ -212,7 +212,7 @@
     "days": "weekdays",
     "steps": [
      {
-      "label": "wake",
+      "label": "get up",
       "time": "6:00"
      },
      {
@@ -299,7 +299,7 @@
     "days": "every day",
     "steps": [
      {
-      "label": "wake up",
+      "label": "get up",
       "time": "6:10"
      },
      {
@@ -366,7 +366,7 @@
     "days": "weekdays",
     "steps": [
      {
-      "label": "wake up",
+      "label": "get up",
       "time": "7:05"
      },
      {
@@ -384,7 +384,7 @@
     "days": "weekdays",
     "steps": [
      {
-      "label": "wake up",
+      "label": "get up",
       "time": "6:20"
      },
      {
