@@ -213,6 +213,7 @@ public final class RunLedger: @unchecked Sendable {
         lock.withLock {
             guard state.running else { return }
             state.running = false
+            state.launchMark = nil  // it was in front: a later launch check must not call it a background launch
             save()
         }
     }

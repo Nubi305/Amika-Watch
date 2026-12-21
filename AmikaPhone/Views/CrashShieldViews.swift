@@ -68,13 +68,16 @@ struct CrashReportCard: View {
 /// `.crashShieldCard()`: the card while PhoneCrashShield offers a report.
 private struct CrashShieldCardPresenter: ViewModifier {
     @Bindable var shield = PhoneCrashShield.shared
+    /// The report the card on screen shows (for the swipe down, which says no more than "dismissed").
+    @State private var shown: String?
 
     func body(content: Content) -> some View {
         // A swipe down answers it as Not now does (re-review: otherwise the card came back at every launch).
-        content.sheet(item: $shield.offer, onDismiss: { shield.answered() }) { report in
+        content.sheet(item: $shield.offer, onDismiss: { shield.answered(shown) }) { report in
             CrashReportCard(report: report, fromTestFlight: shield.fromTestFlight) {
-                shield.answered()
+                shield.answered(report.id)
             }
+            .onAppear { shown = report.id }
         }
     }
 }

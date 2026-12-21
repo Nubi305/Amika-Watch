@@ -167,7 +167,7 @@ struct ResilienceAuditTests {
         let mark = try #require(phoneShield.range(of: "shield.ledger.markLaunching()")).lowerBound
         let hook = try #require(phoneShield.range(of: "AliveArtLibrary.shield = ArtPackShield(")).lowerBound
         #expect(mark < hook)
-        #expect(phoneShield.contains("UIScene.willConnectNotification") && phoneShield.contains("ledger.launchWasBackground()"))
+        #expect(phoneShield.contains("UIScene.willEnterForegroundNotification") && !phoneShield.contains("UIScene.willConnectNotification") && phoneShield.contains("ledger.launchWasBackground()"))
     }
 
     @Test func aNewerProtocolVersionIsLoggedOnBothSides() throws {

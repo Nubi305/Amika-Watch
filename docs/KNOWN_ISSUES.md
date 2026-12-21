@@ -785,6 +785,10 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
 - **A background launch suspended within 2 s:** the iPhone marks each launch at App.init and clears the mark 2 s on
   if no scene came and the app is in the background. A launch into the background that iOS suspends sooner and then
   ends would count as an early bad ending (a card; two in a row, Safe Mode). Not measured how often this happens.
+- **A prewarmed launch:** iOS may run App.init ahead of time (prewarm); that launch is not marked, so a crash
+  before its first scene comes to the foreground is not seen.
+- **Not measured:** whether UIKit connects a scene on this app's background launches; the mark is promoted only when
+  a scene comes to the foreground, so either way a background launch is not counted as in front.
 - **The Watch counts from its first scene:** a crash in the Watch app's init, before a scene is active, is not seen
   (WKApplication is not touched from App.init).
 - **Not wired yet:** the Bridge's start and finish breadcrumb; Apple's MetricKit payloads are attached to a report

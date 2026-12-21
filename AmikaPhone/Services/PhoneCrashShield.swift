@@ -59,9 +59,9 @@ final class PhoneCrashShield {
             AppCrashShield.shared.breadcrumbs.flush()
             AppCrashShield.shared.ledger.leftFront()
         })
-        // A scene connecting is a launch for the front (a launch into the background, a Watch wake or a refresh,
-        // connects none): the launch mark becomes the front, and the watchdog watches the first screen being made.
-        observers.append(center.addObserver(forName: UIScene.willConnectNotification, object: nil, queue: nil) { @Sendable _ in
+        // A scene coming to the foreground is a launch for the front (not a scene connecting: UIKit may connect one in
+        // the background on a background launch, re-review): the launch mark becomes the front, and the watchdog runs.
+        observers.append(center.addObserver(forName: UIScene.willEnterForegroundNotification, object: nil, queue: nil) { @Sendable _ in
             AppCrashShield.shared.cameToFront()
             PhoneHangWatch.shared.setActive(true)
         })
@@ -70,13 +70,16 @@ final class PhoneCrashShield {
         // UIApplication.shared is not read in App.init (it runs before UIApplicationMain). Two seconds on, a launch
         // still marked with the app in the background connected no scene: it was a launch into the background, which
         // proves nothing either way (not measured: a background launch suspended within those 2 s and then ended by
-        // the system would count as an early bad ending; docs/known-issues.md).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { @Sendable in
-            MainActor.assumeIsolated {
-                let ledger = AppCrashShield.shared.ledger
-                guard ledger.launching, UIApplication.shared.applicationState == .background else { return }
-                ledger.launchWasBackground()
-                AppCrashShield.shared.breadcrumbs.record(.background)
+        // the system would count as an early bad ending; docs/KNOWN_ISSUES.md). Counted from the first main-queue turn,
+        // not from here: a slow App.init must not use up the 2 s before any scene could come (re-review).
+        DispatchQueue.main.async { @Sendable in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { @Sendable in
+                MainActor.assumeIsolated {
+                    let ledger = AppCrashShield.shared.ledger
+                    guard ledger.launching, UIApplication.shared.applicationState == .background else { return }
+                    ledger.launchWasBackground()
+                    AppCrashShield.shared.breadcrumbs.record(.background)
+                }
             }
         }
     }
@@ -105,10 +108,11 @@ final class PhoneCrashShield {
         }.value
     }
 
-    /// The card was closed (Done or Not now): it is not offered again; the report stays in Crashes and Hangs.
-    func answered() {
+    /// The card was closed (Done, Not now or a swipe down): it is not offered again; the report stays in Crashes and
+    /// Hangs. `id`: the report the closed card showed; a newer offer (a Watch report arriving meanwhile) stays up.
+    func answered(_ id: String?) {
         shield.answeredOffer()
-        offer = nil
+        if offer == nil || offer?.id == id { offer = nil }
         shelfRevision += 1
     }
 

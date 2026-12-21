@@ -223,6 +223,21 @@ struct CrashShieldTests {
         #expect(opened.ledger.running)
     }
 
+    @Test func aShortVisitToTheFrontIsNeverCalledABackgroundLaunch() {
+        let dir = folder()
+        for _ in 0..<2 {
+            let run = launch(dir)
+            run.ledger.cameToFront()
+        }
+        let safe = launch(dir)
+        #expect(safe.safeMode)
+        safe.ledger.markLaunching()  // in front from launch; left before any foreground signal was seen
+        safe.breadcrumbs.background()
+        safe.ledger.leftFront()  // opened and closed again within the 2 s
+        safe.ledger.launchWasBackground()  // the 2 s check then finds the app in the background: nothing to undo
+        #expect(!launch(dir).safeMode)  // a clean run in front ended the loop
+    }
+
     @Test func earlyCountsFromComingToTheFrontNotFromTheLaunch() {
         let dir = folder()
         let clock = Clock()
