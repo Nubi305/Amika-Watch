@@ -26,6 +26,30 @@ enum FloatSwitch {
     }
 }
 
+/// Her voice in the window (MouthSpeech in the app; a fake in the tests).
+@MainActor
+protocol FloatVoice: AnyObject {
+    var speaking: Bool { get }
+    func say(_ text: String)
+    func hush()
+}
+
+/// The system voice with her mouth on it (MouthSpeech feeds VoiceMouth, which her life layer reads). It plays in the
+/// system's own audio session (not the app's playback one, which Picture in Picture holds): whether a silenced phone
+/// silences it is not measured.
+@MainActor
+final class FloatMouthVoice: FloatVoice {
+    private let mouth = MouthSpeech()
+    var speaking: Bool { mouth.isSpeaking }
+
+    func say(_ text: String) {
+        mouth.synthesizer.usesApplicationAudioSession = false
+        mouth.speak(AVSpeechUtterance(string: text))
+    }
+
+    func hush() { mouth.stopSpeaking(at: .immediate) }
+}
+
 @MainActor
 @Observable
 final class AmikaFloat: NSObject {
@@ -34,13 +58,17 @@ final class AmikaFloat: NSObject {
     /// Her frames go here; Home holds it, small, in its view tree (FloatLayerHost).
     let layer = AVSampleBufferDisplayLayer()
     @ObservationIgnored private var controller: AVPictureInPictureController?
-    @ObservationIgnored private let renderer = FloatRenderer()
-    @ObservationIgnored private var clock = FloatClock(start: Date().timeIntervalSinceReferenceDate)
+    @ObservationIgnored let renderer = FloatRenderer()
+    /// Uptime, not the wall clock: the clock being set back never stops her frames (review-61).
+    @ObservationIgnored private var clock = FloatClock(start: ProcessInfo.processInfo.systemUptime)
     /// The next wake of her frame loop: a one-shot timer on the main run loop, set again after each frame (no thread
     /// or task sleeps; lint_crash).
     @ObservationIgnored private var driver: Timer?
     @ObservationIgnored private var memoryWatch: NSObjectProtocol?
+    @ObservationIgnored private var defaultsWatch: NSObjectProtocol?
     @ObservationIgnored private var memoryLowUntil = Date.distantPast
+    /// The care state, read from the book at most every 10 s or after a defaults write (not on each frame).
+    @ObservationIgnored private var careCache = FloatCareCache()
     /// What she is doing (Home sets it from the model's pet state).
     @ObservationIgnored var state: PetState = .idle
     /// Her voice is on (Home sets it from the person's setting).
@@ -48,20 +76,31 @@ final class AmikaFloat: NSObject {
     /// Step 3: the lines booked to reach them (read from the pending notifications while she floats), and which she
     /// has said in the window.
     @ObservationIgnored var lines: [FloatLine] = []
+    @ObservationIgnored var readLines: @MainActor @Sendable () async -> [FloatLine] = { await FloatLines.pending() }
     @ObservationIgnored private var attention = FloatAttention()
     @ObservationIgnored private var linesRead = Date.distantPast
-    @ObservationIgnored private let voice = MouthSpeech()
+    @ObservationIgnored var voice: any FloatVoice = FloatMouthVoice()
     /// Step 4: the frame budget (drawing slow: the calm rate).
     @ObservationIgnored private var budget = FloatBudget()
     /// The window is up (the system said it started).
     private(set) var floating = false
     /// The return button was tapped, or the app came back: the window closes without turning the switch off.
     @ObservationIgnored private var returning = false
+    /// Home's inline layer is on screen, and the app is not in the background (review-61: the loop runs only then,
+    /// or while she floats).
+    @ObservationIgnored private(set) var inlineShown = false
+    @ObservationIgnored private(set) var appActive = true
+    /// "Come with me" while the system could not open the window yet: when it was asked (uptime), and where her
+    /// answer goes if it never can.
+    @ObservationIgnored private var startAskedAt: TimeInterval?
+    @ObservationIgnored private var tell: (@MainActor @Sendable (String) -> Void)?
+    /// The layer holds an image (a paused window is cleared, not left showing its last bubble).
+    @ObservationIgnored private(set) var showsImage = false
 
     /// Picture in Picture is offered on this device.
     var supported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
 
-    /// Her frames are being fed to the layer (the switch is on).
+    /// Her frames are being fed to the layer.
     var driving: Bool { driver != nil }
 
     /// Frames drawn so far (the UI test's probe).
@@ -79,7 +118,7 @@ final class AmikaFloat: NSObject {
 
     /// Called once Home's layer host is in the view tree.
     func attach() {
-        watchMemory()
+        watch()
         if controller == nil, supported {
             let source = AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer: layer, playbackDelegate: self)
             let made = AVPictureInPictureController(contentSource: source)
@@ -90,27 +129,57 @@ final class AmikaFloat: NSObject {
         switchChanged()
     }
 
-    /// The switch moved: start or stop feeding the layer, and let the system float her when they leave.
+    /// The switch moved: let the system float her when they leave, and run or stop the frame loop.
     func switchChanged() {
         let on = FloatSwitch.on
         controller?.canStartPictureInPictureAutomaticallyFromInline = on
         if on {
-            drive()
+            // On every path (review-61): automatic start from inline needs the playback session too.
+            PlaybackSession.ready()
         } else {
+            hush()
             stop()
-            driver?.invalidate()
-            driver = nil
+            startAskedAt = nil
             renderer.release()
-            layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+            clear()
+        }
+        updateLoop()
+    }
+
+    /// "Amika, come with me", or Home's offer accepted: the switch on, and the window now. When the system can't open
+    /// it this moment it is waited for (FloatStartWait); if it never can, `tell` gets her words saying why.
+    func start(tell: (@MainActor @Sendable (String) -> Void)? = nil) {
+        if !FloatSwitch.on { FloatSwitch.set(true) }
+        guard supported else {
+            tell?(FloatSwitchText.cannotFloat)
+            return
+        }
+        guard !floating else { return }
+        self.tell = tell
+        startAskedAt = ProcessInfo.processInfo.systemUptime
+        tryStart(at: ProcessInfo.processInfo.systemUptime)
+    }
+
+    private func tryStart(at t: TimeInterval) {
+        guard let asked = startAskedAt else { return }
+        let possible = controller.map { $0.isPictureInPicturePossible && !$0.isPictureInPictureActive } ?? false
+        switch FloatStartWait.outcome(possible: possible, askedAt: asked, now: t) {
+        case .start:
+            startAskedAt = nil
+            PlaybackSession.ready()
+            controller?.startPictureInPicture()
+        case .wait:
+            break
+        case .giveUp:
+            startAskedAt = nil
+            tellOnce(FloatSwitchText.comingWhenYouLeave)
         }
     }
 
-    /// "Amika, come with me", or Home's offer accepted: the switch on, and the window now.
-    func start() {
-        if !FloatSwitch.on { FloatSwitch.set(true) }
-        guard let controller, controller.isPictureInPicturePossible, !controller.isPictureInPictureActive else { return }
-        PlaybackSession.ready()
-        controller.startPictureInPicture()
+    private func tellOnce(_ words: String) {
+        let answer = tell
+        tell = nil
+        answer?(words)
     }
 
     /// The window goes away (the switch, or the person is back in the app). Not "closed by them": the switch stays.
@@ -120,19 +189,52 @@ final class AmikaFloat: NSObject {
         controller.stopPictureInPicture()
     }
 
-    /// The app is in front again: she comes back into it.
+    /// The app is in front again: she comes back into it, and stops talking out there.
     func appBecameActive() {
+        hush()
         if floating { stop() }
+    }
+
+    /// The scene's phase (every phase, not only active): in the background the loop runs only while she floats.
+    func sceneChanged(background: Bool) {
+        appActive = !background
+        updateLoop()
+    }
+
+    /// Home's inline layer appeared or went away.
+    func inlineChanged(shown: Bool) {
+        inlineShown = shown
+        updateLoop()
+    }
+
+    /// Her voice stops: care cleared the bubble, the window closed or paused, the app came forward, the switch went off.
+    func hush() {
+        if voice.speaking { voice.hush() }
+    }
+
+    /// The layer shows nothing (a paused or switched-off window keeps no old bubble).
+    private func clear() {
+        layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        renderer.redraw()
+        showsImage = false
     }
 
     // MARK: frames
 
-    private func drive() {
-        guard driver == nil else { return }
-        schedule(after: 0)
+    /// Run the loop only when she can be seen (FloatRun).
+    func updateLoop() {
+        let runs = FloatRun.runs(switchOn: FloatSwitch.on, floating: floating, inlineShown: inlineShown,
+                                 appActive: appActive)
+        if runs {
+            if driver == nil { schedule(after: 0) }
+        } else {
+            driver?.invalidate()
+            driver = nil
+        }
     }
 
     private func schedule(after wait: TimeInterval) {
+        driver?.invalidate()
         let timer = Timer(timeInterval: wait, repeats: false) { @Sendable _ in
             Task { @MainActor in AmikaFloat.shared.wake() }
         }
@@ -141,56 +243,66 @@ final class AmikaFloat: NSObject {
         driver = timer
     }
 
-    /// The timer fired: a frame if one is due, then the next wake, while the switch is on.
+    /// The timer fired: a frame if one is due, then the next wake, while the loop should run.
     private func wake() {
-        guard driver != nil, FloatSwitch.on else { return }
+        guard driver != nil,
+              FloatRun.runs(switchOn: FloatSwitch.on, floating: floating, inlineShown: inlineShown, appActive: appActive)
+        else {
+            driver = nil
+            return
+        }
         schedule(after: tick(Date()))
     }
 
     /// One wake of the driver: a frame if one is due. Returns how long to sleep.
     func tick(_ date: Date) -> TimeInterval {
-        let t = date.timeIntervalSinceReferenceDate
-        let now = conditions(date)
+        let uptime = ProcessInfo.processInfo.systemUptime
+        return tick(date, uptime: uptime, now: conditions(date, uptime: uptime))
+    }
+
+    /// `date` is for her life (the hour, her lines); `uptime` paces the frames.
+    func tick(_ date: Date, uptime: TimeInterval, now: FloatConditions) -> TimeInterval {
+        tryStart(at: uptime)
         var rate = FloatCadence.fps(now)
         // Inline on Home (only so the system can float her when they leave): the calm rate.
         if !floating, rate != nil { rate = FloatCadence.calm }
         rate = budget.fps(rate)
+        // In care her bubble goes, and her voice with it (R-2200); a paused window says nothing either.
+        if now.care || rate == nil { hush() }
+        if clock.pauses(to: rate) { clear() }
         if floating, rate != nil { listen(at: date, care: now.care) }
         let bubble = floating && rate != nil ? attention.bubble(at: date, care: now.care) : nil
-        if clock.due(at: t, fps: rate) != nil {
-            let started = Date()
+        if clock.due(at: uptime, fps: rate) != nil {
+            let started = ProcessInfo.processInfo.systemUptime
             if let sample = renderer.sampleBuffer(at: date, state: state, conditions: now, bubble: bubble) {
                 if layer.sampleBufferRenderer.status == .failed { layer.sampleBufferRenderer.flush() }
                 layer.sampleBufferRenderer.enqueue(sample)
-                budget.record(Date().timeIntervalSince(started))
+                showsImage = true
+                budget.record(ProcessInfo.processInfo.systemUptime - started)
             }
         }
-        return clock.wait(after: Date().timeIntervalSinceReferenceDate)
+        return clock.wait(after: ProcessInfo.processInfo.systemUptime)
     }
 
     /// Step 3: a line now due starts her wave and bubble, and is spoken when her voice is on. The crisis screen reads
     /// it first (R-022); in care nothing is said (R-2200). Her booked lines are read again each minute.
     private func listen(at date: Date, care: Bool) {
-        if date.timeIntervalSince(linesRead) > 60 {
+        if date.timeIntervalSince(linesRead) > 60 || date < linesRead {
             linesRead = date
-            Task { @MainActor in AmikaFloat.shared.lines = await FloatLines.pending() }
+            let read = readLines
+            Task { @MainActor in AmikaFloat.shared.lines = await read() }
         }
         guard let line = attention.next(lines, now: date, care: care,
                                         flagged: { ChatQueue.screen($0, cardEnabled: true) != nil }) else { return }
         AliveCue.gesture(.greeting)
-        if voiceOn { say(line.text) }
-    }
-
-    /// Her voice for a line in the window: the system voice with her mouth on it (MouthSpeech feeds VoiceMouth, which
-    /// her life layer reads). It plays in the system's own audio session (not the app's playback one, which Picture in
-    /// Picture holds): whether a silenced phone silences it is not measured.
-    private func say(_ text: String) {
-        let utterance = AVSpeechUtterance(string: text)
-        voice.synthesizer.usesApplicationAudioSession = false
-        voice.speak(utterance)
+        if voiceOn { voice.say(line.text) }
     }
 
     func conditions(_ date: Date) -> FloatConditions {
+        conditions(date, uptime: ProcessInfo.processInfo.systemUptime)
+    }
+
+    private func conditions(_ date: Date, uptime: TimeInterval) -> FloatConditions {
         let info = ProcessInfo.processInfo
         let heat: FloatHeat = switch info.thermalState {
         case .nominal: .nominal
@@ -199,37 +311,60 @@ final class AmikaFloat: NSObject {
         case .critical: .critical
         @unknown default: .serious
         }
-        return FloatConditions(lowPower: info.isLowPowerModeEnabled, heat: heat,
-                               care: SpeaksFirstPhone.book.careEpisode(turn: nil, at: date),
+        let care = careCache.care(at: uptime) { SpeaksFirstPhone.book.careEpisode(turn: nil, at: date) }
+        return FloatConditions(lowPower: info.isLowPowerModeEnabled, heat: heat, care: care,
                                memoryLow: date < memoryLowUntil, hour: AliveHour.now(date))
     }
 
     /// Memory low: no frames for a minute, the pixel buffers and the clip cache let go (AliveMemoryWarning empties
-    /// the image caches too).
-    private func watchMemory() {
-        guard memoryWatch == nil else { return }
-        memoryWatch = NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
-                                                             object: nil, queue: .main) { @Sendable _ in
-            Task { @MainActor in AmikaFloat.shared.memoryLow() }
+    /// the image caches too); defaults written: care is read again on the next frame.
+    private func watch() {
+        if memoryWatch == nil {
+            memoryWatch = NotificationCenter.default.addObserver(
+                forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { @Sendable _ in
+                Task { @MainActor in AmikaFloat.shared.memoryLow() }
+            }
+        }
+        if defaultsWatch == nil {
+            defaultsWatch = NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { @Sendable _ in
+                Task { @MainActor in AmikaFloat.shared.careChanged() }
+            }
         }
     }
 
+    func careChanged() { careCache.invalidate() }
+
+    /// Memory low: no frames for a minute, nothing held, and the window shows nothing (not its last bubble).
     func memoryLow(at date: Date = Date()) {
         memoryLowUntil = date.addingTimeInterval(60)
+        hush()
         renderer.release()
+        clear()
         AliveClipCache.clear()
     }
 
-    fileprivate func started() {
+    func started() {
         floating = true
         linesRead = .distantPast
+        startAskedAt = nil
+        tell = nil
+        updateLoop()
     }
 
-    fileprivate func stopped() {
+    func stopped() {
         floating = false
+        hush()
         // Closed by them (not the return button, not the app coming back): floating is off until they let her out.
         if !returning { FloatSwitch.set(false) }
         returning = false
+        updateLoop()
+    }
+
+    /// The system could not open the window: say why, once, if they asked.
+    func failedToStart() {
+        startAskedAt = nil
+        tellOnce(FloatSwitchText.comingWhenYouLeave)
     }
 
     fileprivate func returningToApp() { returning = true }
@@ -264,6 +399,11 @@ extension AmikaFloat: AVPictureInPictureControllerDelegate {
         Task { @MainActor in AmikaFloat.shared.started() }
     }
 
+    nonisolated func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,
+                                                failedToStartPictureInPictureWithError error: any Error) {
+        Task { @MainActor in AmikaFloat.shared.failedToStart() }
+    }
+
     nonisolated func pictureInPictureControllerDidStopPictureInPicture(
         _ pictureInPictureController: AVPictureInPictureController) {
         Task { @MainActor in AmikaFloat.shared.stopped() }
@@ -279,22 +419,38 @@ extension AmikaFloat: AVPictureInPictureControllerDelegate {
     }
 }
 
-/// Her booked lines: the app's pending notifications with their next fire time (each was let through by her
-/// proactive budget when it was booked). Her words are the body, else the title.
+/// Her booked lines: her own pending notifications (her reminders and what her proactive budget booked, not the
+/// care check-in, not another part of the app's) with their fire time. Her words are the body, else the title, and
+/// only when the person shows notification previews (else that something waits).
+@MainActor
 enum FloatLines {
+    /// A time-interval trigger's next date counts from each read: the first seen is kept so the line's id holds.
+    static var fires = FloatFireMemo()
+
     static func pending() async -> [FloatLine] {
-        let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
-        return requests.compactMap { request in
-            let next: Date?
-            if let calendar = request.trigger as? UNCalendarNotificationTrigger {
-                next = calendar.nextTriggerDate()
-            } else if let interval = request.trigger as? UNTimeIntervalNotificationTrigger {
-                next = interval.nextTriggerDate()
+        let center = UNUserNotificationCenter.current()
+        let requests = await center.pendingNotificationRequests()
+        let setting = await center.notificationSettings().showPreviewsSetting
+        let previews: FloatPreviews = switch setting {
+        case .always: .always
+        case .whenAuthenticated: .whenUnlocked
+        case .never: .never
+        @unknown default: .never
+        }
+        let booked = Set(PhoneProactive.ledger.entries.filter { $0.kind != .checkIn }.map(\.id))
+        let hers = requests.filter { FloatLineFilter.isHers($0.identifier, booked: booked) }
+        fires.keep(Set(hers.map(\.identifier)))
+        return hers.compactMap { request in
+            let next: Date
+            if let calendar = request.trigger as? UNCalendarNotificationTrigger, let date = calendar.nextTriggerDate() {
+                next = fires.fire(id: request.identifier, next: date, fixed: true)
+            } else if let interval = request.trigger as? UNTimeIntervalNotificationTrigger,
+                      let date = interval.nextTriggerDate() {
+                next = fires.fire(id: request.identifier, next: date, fixed: false)
             } else {
-                next = nil
+                return nil
             }
-            guard let next else { return nil }
-            let words = request.content.body.isEmpty ? request.content.title : request.content.body
+            let words = FloatLineFilter.text(body: request.content.body, title: request.content.title, previews: previews)
             return FloatLine(id: request.identifier + "@\(Int(next.timeIntervalSinceReferenceDate))", text: words, at: next)
         }
     }
@@ -336,5 +492,6 @@ final class FloatLayerView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil { AmikaFloat.shared.attach() }
+        AmikaFloat.shared.inlineChanged(shown: window != nil)
     }
 }

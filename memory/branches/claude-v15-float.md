@@ -61,3 +61,9 @@ Why: Compile 50744074219's probe failed all three FloatUITests: "XCTAssertTrue f
 A failing FloatUITests wait polls to its 600 s bound before it fails: testComeWithMeLetsHerOut 658.731 s, testTheOfferLetsHerOutAndTheSwitchTakesHerBackIn 637.582 s, testNotNowLeavesTheSwitchOffAndTheOfferGone 41.674 s. The apple job ran about 20 minutes before the probe reported.
 
 <!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1005 agent","383d3e74:L1024 tool"],"by":["claude-code"]} -->
+
+## D-92704 Float step 6 (review-61): loop only when seen, voice stops with the bubble, paused window cleared
+Her frame loop runs only while she floats or while Home's inline layer is on screen with the app not in the background (FloatRun; AmikaFloat.inlineChanged/sceneChanged, the scene phase passed for every phase). Her voice (FloatVoice, a fake in tests) stops whenever care is on, the rate is nil, the window closes, the app comes forward or the switch goes off. A rate going to nil (critical heat, memory low) flushes the layer with removingDisplayedImage and memoryLow flushes too. Care is cached (FloatCareCache: re-read on UserDefaults.didChangeNotification or after 10 s of uptime). The frame clock uses systemUptime. The window's lines are only hers: ReminderPlan.prefix ids or PhoneProactive.ledger ids not .checkIn; previews .never shows FloatLineFilter.hidden. A time-interval trigger's first-seen fire date is kept (FloatFireMemo). 'Come with me' waits up to 4 s for isPictureInPicturePossible, then tells the chat it will float when they leave; unsupported phones are told so at once. PlaybackSession.ready() runs on switch on.
+Why: Fable's review-61 of float at 813a3015f said NOT YET on these
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

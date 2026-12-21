@@ -100,7 +100,11 @@ struct HomeView: View {
             keyboardUp = false
         }
         // Her window's inline layer (docs/briefs/float.md): behind Home, where the system floats her from.
-        .background(alignment: .bottomLeading) { FloatLayerHost().frame(width: 30, height: 40).allowsHitTesting(false) }
+        .background(alignment: .bottomLeading) {
+            FloatLayerHost().frame(width: 30, height: 40).allowsHitTesting(false)
+                .onAppear { AmikaFloat.shared.inlineChanged(shown: true) }
+                .onDisappear { AmikaFloat.shared.inlineChanged(shown: false) }
+        }
         .onChange(of: model.petState, initial: true) { _, state in AmikaFloat.shared.state = state }
         .onChange(of: model.settings.voice, initial: true) { _, on in AmikaFloat.shared.voiceOn = on }
         .amikaScreenBackground()

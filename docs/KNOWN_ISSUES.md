@@ -784,6 +784,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   app show there. Apple's guidelines expect Picture in Picture for video and calls. App Review may question it for a
   companion. That does not matter on TestFlight. Before a store release, the person decides whether to keep it, ask
   Apple, or turn it off.
+- **The audio background mode (guideline 2.5.4):** Picture in Picture needs the `audio` background mode (the app
+  already declares it, in AmikaPhone/Info.plist) and an active playback audio session (mixed with others, so their music carries on). Guideline 2.5.4 allows background
+  modes only for their intended purpose. App Review may say a window that plays no sound of its own is not that
+  purpose. Her spoken lines in the window are the only audio. Not asked of Apple.
+- **"Begin Picture in Picture only in response to user interaction":** Apple's documentation says an app starts it
+  only when the person asks. Here it starts in three ways. The switch (they turned it on). "Amika, come with me"
+  (they asked); when the system can't open the window that moment, she waits up to 4 seconds for it, then says in
+  the chat that she will float when they leave the app. Leaving the app with the switch on: this is Apple's own
+  automatic start from inline (`canStartPictureInPictureAutomaticallyFromInline`), meant for that case. Whether App
+  Review counts a switch turned on once as the person's asking is not known.
+- **The inline layer sits behind Home:** automatic start needs a playing layer on screen. Hers is 30 x 40 points,
+  in Home's background at the bottom left, under Home's own content, so it is mostly hidden. Whether iOS still counts
+  a mostly hidden layer as on screen is not measured. Her frames run only while that layer is on screen with the app
+  in front, or while she floats; in the background (not floating), on another tab, or with the switch off, nothing
+  is drawn.
 - **Battery:** what floating costs is not measured. Only a device can show it (Settings > Battery, or the Lab after a
   day with her floating). What is set: 15 frames a second while she moves, 5 while she only breathes (asleep, in
   care, Low Power Mode, a warm phone), none when the phone is very hot or memory is low. Each frame is 300 x 400
@@ -797,11 +812,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
   drawn body does, with weight shifts and a lift at each step.
 - **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
-- **Her lines in the window:** she waves and shows a line in a bubble when one of her booked notifications falls
-  due (a reminder, a follow-up, a line her daily budget let through). She does nothing during care or the check-in
-  window, or with a line the crisis screen flags, and she skips a line more than 5 minutes old. With her voice on she
+- **Her lines in the window:** she waves and shows a line in a bubble when one of her own booked notifications falls
+  due: a reminder (or its follow-up), or a line her daily budget let through. Never the care check-in, and never
+  another part of the app's notifications. When the person hides notification previews, the bubble says only that
+  she has something for them. She does nothing during care or the check-in window, or with a line the crisis screen
+  flags, and she skips a line more than 5 minutes old. A flag that comes while she speaks stops her voice with her
+  bubble; so do closing the window, coming back to the app, the switch going off and a pause. With her voice on she
   says it in the system voice, and her mouth moves with it. That voice plays in the system's own audio session.
   Whether a phone on silent silences it is not measured.
+- **Paused:** when the phone is very hot or memory is low, no frame is drawn and the window is cleared (it shows no
+  old bubble). The window stays open, empty, until frames come back. Care is read from her book at most every 10
+  seconds, or right after the app's settings change.
 - **Live Activity and Dynamic Island while she floats:** not wired. They need the everywhere branch's API, which is
   not on the lead yet.
 - **Decoding on the main thread:** her pack's clip frames are decoded on the main thread just before a frame is

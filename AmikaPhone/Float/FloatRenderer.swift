@@ -83,6 +83,8 @@ final class FloatRenderer {
     private(set) var lastState: PetState = .idle
     /// She was waving on the last frame (tests).
     private(set) var lastWaving = false
+    /// The bubble's words in the last frame drawn (nil: no bubble).
+    private(set) var lastBubble: String?
     /// What the last frame showed: a frame that would show the same is not drawn again (redraw only on change).
     private var lastShown: Shown?
 
@@ -129,9 +131,11 @@ final class FloatRenderer {
         let old = alive.outgoing.map { BodyFigure.scene($0, extraStep: pet.step, gearAngle: pet.gearAngle) }
         let canvasView = sprites == nil ? nil : art?.manifest.body?.canvasRect(FloatFrameView.framing)
         let size = Self.pixels
+        // The bubble's words: withheld in care (R-2200), whatever the caller passed.
+        let words = conditions.care ? nil : bubble?.text
         let view = FloatFrameView(scene: scene, old: old, sprites: sprites, oldSprites: oldSprites, canvasView: canvasView,
                                   opacity: alive.incomingOpacity, x: CGFloat(walk.x) * size.width,
-                                  lift: CGFloat(walk.lift), size: size, bubble: conditions.care ? nil : bubble?.text)
+                                  lift: CGFloat(walk.lift), size: size, bubble: words)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         renderer.proposedSize = ProposedViewSize(size)
@@ -141,6 +145,7 @@ final class FloatRenderer {
         lastStroll = walk
         lastState = shown
         lastWaving = waving
+        lastBubble = words
         lastShown = now
         return image
     }
@@ -151,6 +156,12 @@ final class FloatRenderer {
         guard let image = image(at: date, state: state, conditions: conditions, bubble: bubble),
               let pixels = pixelBuffer(image) else { return nil }
         return Self.sample(pixels, format: &format)
+    }
+
+    /// The layer was cleared: the next frame is drawn even if it would look the same as the last.
+    func redraw() {
+        lastShown = nil
+        lastBubble = nil
     }
 
     /// Let go of the pixel buffers (memory is low, or she stopped floating).

@@ -1667,7 +1667,10 @@ extension PhoneModel {
         // backstop reads the words first (R-022): anything it flags goes the usual way.
         if FloatAsk.matches(text), ChatQueue.screen(text, cardEnabled: settings.crisisCard) == nil {
             streaming.input = ""
-            AmikaFloat.shared.start()
+            // When the window can't open, she says why in the chat (review-61).
+            AmikaFloat.shared.start { [weak self] words in
+                self?.chat.append(ChatLine(fromAmika: true, text: words, at: Date(), turnId: "float-" + UUID().uuidString))
+            }
             return
         }
         if streaming.isBusy || phoneTurnActive {

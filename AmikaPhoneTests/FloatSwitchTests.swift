@@ -12,6 +12,9 @@ final class FloatSwitchTests: XCTestCase {
     }
 
     func testTheSwitchStartsAndStopsHerFrames() async throws {
+        // Home's inline layer on screen, the app in front: the loop may run (review-61).
+        AmikaFloat.shared.sceneChanged(background: false)
+        AmikaFloat.shared.inlineChanged(shown: true)
         FloatSwitch.set(false)
         XCTAssertFalse(AmikaFloat.shared.driving)
         let before = AmikaFloat.shared.framesDrawn
@@ -26,6 +29,23 @@ final class FloatSwitchTests: XCTestCase {
         FloatSwitch.set(false)
         XCTAssertFalse(FloatSwitch.on)
         XCTAssertFalse(AmikaFloat.shared.driving, "off: no more frames")
+    }
+
+    /// review-61 MUST 3: the switch alone does not run the loop; only while she floats or Home's layer shows in front.
+    func testTheLoopStopsWhenNobodyCanSeeHer() {
+        let float = AmikaFloat.shared
+        FloatSwitch.set(true)
+        float.sceneChanged(background: false)
+        float.inlineChanged(shown: true)
+        XCTAssertTrue(float.driving)
+        float.inlineChanged(shown: false)
+        XCTAssertFalse(float.driving, "Home's layer off screen and not floating: no frames")
+        float.inlineChanged(shown: true)
+        XCTAssertTrue(float.driving)
+        float.sceneChanged(background: true)
+        XCTAssertFalse(float.driving, "in the background, not floating: no frames")
+        float.sceneChanged(background: false)
+        XCTAssertTrue(float.driving)
     }
 
     func testComeWithMeIsNeverAnOrdinarySentence() {

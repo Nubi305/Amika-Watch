@@ -217,3 +217,78 @@ struct FloatAttentionTests {
         #expect(!b.over)
     }
 }
+
+// Step 6 (review-61): the loop runs only when she can be seen, care is read from a cache, only her own lines reach the
+// window and as the preview setting allows, fire times stay put, a pause is seen, "come with me" waits then says why.
+@Suite("Float step 6")
+struct FloatStep6Tests {
+    @Test func theLoopRunsOnlyWhileFloatingOrWhileTheInlineLayerIsOnScreenInFront() {
+        #expect(FloatRun.runs(switchOn: true, floating: true, inlineShown: false, appActive: false))
+        #expect(FloatRun.runs(switchOn: true, floating: false, inlineShown: true, appActive: true))
+        #expect(!FloatRun.runs(switchOn: true, floating: false, inlineShown: true, appActive: false))
+        #expect(!FloatRun.runs(switchOn: true, floating: false, inlineShown: false, appActive: true))
+        #expect(!FloatRun.runs(switchOn: false, floating: true, inlineShown: true, appActive: true))
+    }
+
+    @Test func careIsReadOncePerTenSecondsOrAfterADefaultsChange() {
+        var cache = FloatCareCache()
+        var reads = 0
+        var stored = false
+        let read: () -> Bool = { reads += 1; return stored }
+        // 15 frames a second for 5 s: one read.
+        for i in 0..<75 { _ = cache.care(at: 100 + Double(i) / 15, read: read) }
+        #expect(reads == 1)
+        stored = true
+        #expect(cache.care(at: 105, read: read) == false)  // not yet seen
+        cache.invalidate()
+        #expect(cache.care(at: 105.1, read: read) == true)  // a write: read again now
+        #expect(reads == 2)
+        #expect(cache.care(at: 105.1 + FloatCareCache.fresh, read: read) == true)
+        #expect(reads == 3)  // an episode can end with time alone
+        // Uptime going backwards (a new boot) reads again.
+        _ = cache.care(at: 1, read: read)
+        #expect(reads == 4)
+    }
+
+    @Test func onlyHerRemindersAndBookedLinesAreHers() {
+        let booked: Set<String> = ["recap-1"]
+        #expect(FloatLineFilter.isHers(ReminderPlan.prefix + "abc", booked: booked))
+        #expect(FloatLineFilter.isHers(ReminderPlan.prefix + "abc-again1", booked: booked))
+        #expect(FloatLineFilter.isHers("recap-1", booked: booked))
+        #expect(!FloatLineFilter.isHers("someone-else", booked: booked))
+    }
+
+    @Test func previewsOffHideHerWords() {
+        #expect(FloatLineFilter.text(body: "Water the plants", title: "Amika", previews: .always) == "Water the plants")
+        #expect(FloatLineFilter.text(body: "", title: "Amika", previews: .whenUnlocked) == "Amika")
+        #expect(FloatLineFilter.text(body: "Water the plants", title: "Amika", previews: .never) == FloatLineFilter.hidden)
+    }
+
+    @Test func anIntervalTriggersFireTimeStaysPut() {
+        var memo = FloatFireMemo()
+        let first = Date(timeIntervalSinceReferenceDate: 1000)
+        #expect(memo.fire(id: "a", next: first, fixed: false) == first)
+        #expect(memo.fire(id: "a", next: first.addingTimeInterval(60), fixed: false) == first)
+        // A calendar date is taken as it is.
+        #expect(memo.fire(id: "c", next: first.addingTimeInterval(5), fixed: true) == first.addingTimeInterval(5))
+        memo.keep([])
+        #expect(memo.seen.isEmpty)
+        #expect(memo.fire(id: "a", next: first.addingTimeInterval(60), fixed: false) == first.addingTimeInterval(60))
+    }
+
+    @Test func aPauseIsSeenOnceWhenTheRateGoes() {
+        var clock = FloatClock(start: 0)
+        #expect(!clock.pauses(to: nil))  // never drawing: nothing to clear
+        _ = clock.due(at: 0, fps: 15)
+        #expect(clock.pauses(to: nil))
+        #expect(!clock.pauses(to: 5))
+        _ = clock.due(at: 1, fps: nil)
+        #expect(!clock.pauses(to: nil))  // already paused
+    }
+
+    @Test func comeWithMeWaitsForTheWindowThenSaysWhy() {
+        #expect(FloatStartWait.outcome(possible: true, askedAt: 0, now: 100) == .start)
+        #expect(FloatStartWait.outcome(possible: false, askedAt: 0, now: 1) == .wait)
+        #expect(FloatStartWait.outcome(possible: false, askedAt: 0, now: FloatStartWait.seconds) == .giveUp)
+    }
+}

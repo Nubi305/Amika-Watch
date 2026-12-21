@@ -88,6 +88,10 @@ public struct FloatClock: Sendable, Equatable {
         return anchor + Double(index) / rate
     }
 
+    /// A frame was being drawn and now none will be (critical heat, memory low): the window must not keep showing
+    /// its last image (a bubble's words). Ask before `due`, which takes the new rate.
+    public func pauses(to rate: Double?) -> Bool { rate == nil && fps != nil }
+
     /// How long the driver should sleep before asking again: the next slot, or a second while paused (to see the
     /// conditions change).
     public func wait(after t: TimeInterval) -> TimeInterval {
@@ -202,6 +206,11 @@ public enum FloatSwitchText {
     public static let offer = "She can float over your screen in a small window when you leave the app."
     public static let offerYes = "Let her out"
     public static let offerNo = "Not now"
+    /// "Come with me" when the window can't open this moment (the system isn't ready yet): the switch is on, so she
+    /// floats when they leave the app.
+    public static let comingWhenYouLeave = "I'll float along as soon as you leave the app."
+    /// "Come with me" on a phone without Picture in Picture.
+    public static let cannotFloat = "I can't float over the screen on this phone, but I'm right here."
 }
 
 /// "Amika, come with me": a closed set of whole sayings (nothing else starts floating). The crisis screen never sees
@@ -332,5 +341,88 @@ public struct FloatBudget: Sendable, Equatable {
     public func fps(_ rate: Double?) -> Double? {
         guard let rate else { return nil }
         return over ? min(rate, FloatCadence.calm) : rate
+    }
+}
+
+
+/// Step 6 (review-61): when her frame loop runs. Only while the window is up, or while Home's inline layer is on
+/// screen with the app in front (so the system can float her when they leave); never with the switch off.
+public enum FloatRun {
+    public static func runs(switchOn: Bool, floating: Bool, inlineShown: Bool, appActive: Bool) -> Bool {
+        switchOn && (floating || (inlineShown && appActive))
+    }
+}
+
+/// Step 6: the care state read for her window, cached (the book is decoded from UserDefaults). Read again when the
+/// defaults change, and at most `fresh` seconds after the last read (an episode ends with time, not a write).
+public struct FloatCareCache: Sendable, Equatable {
+    public static let fresh: TimeInterval = 10
+    public private(set) var value = false
+    public private(set) var readAt: TimeInterval?
+    public private(set) var reads = 0
+
+    public init() {}
+
+    /// The defaults changed: the next ask reads again.
+    public mutating func invalidate() { readAt = nil }
+
+    /// `t` is uptime (systemUptime), not the wall clock.
+    public mutating func care(at t: TimeInterval, read: () -> Bool) -> Bool {
+        if let readAt, t >= readAt, t - readAt < Self.fresh { return value }
+        value = read()
+        readAt = t
+        reads += 1
+        return value
+    }
+}
+
+/// How the person shows notification previews (UNNotificationSettings.showPreviewsSetting).
+public enum FloatPreviews: Sendable, Equatable { case always, whenUnlocked, never }
+
+/// Step 6: which pending notifications are her lines for the window, and what the bubble may say.
+public enum FloatLineFilter {
+    /// What she says when previews are off: that something waits, not what.
+    public static let hidden = "I have something for you."
+
+    /// Hers: her reminders (ReminderPlan's prefix) and what her proactive ledger booked. Not check-ins: those are the
+    /// fixed care check-in (R-2200), never a bubble line.
+    public static func isHers(_ id: String, booked: Set<String>) -> Bool {
+        id.hasPrefix(ReminderPlan.prefix) || booked.contains(id)
+    }
+
+    /// The bubble's words: her words when previews show (the window shows only on an unlocked phone), else `hidden`.
+    public static func text(body: String, title: String, previews: FloatPreviews) -> String {
+        guard previews != .never else { return hidden }
+        return body.isEmpty ? title : body
+    }
+}
+
+/// Step 6: a fire time that stays put. A time-interval trigger's nextTriggerDate counts from the moment it is asked,
+/// so it moves on each read: the first time seen is kept per notification. Calendar dates are already fixed.
+public struct FloatFireMemo: Sendable, Equatable {
+    public private(set) var seen: [String: Date] = [:]
+
+    public init() {}
+
+    public mutating func fire(id: String, next: Date, fixed: Bool) -> Date {
+        if fixed { return next }
+        if let first = seen[id] { return first }
+        seen[id] = next
+        return next
+    }
+
+    /// Forget notifications no longer pending.
+    public mutating func keep(_ ids: Set<String>) { seen = seen.filter { ids.contains($0.key) } }
+}
+
+/// Step 6: "come with me" while the system can't open the window yet waits this long for it, then says why.
+public enum FloatStartWait {
+    public static let seconds: TimeInterval = 4
+
+    public enum Outcome: Sendable, Equatable { case start, wait, giveUp }
+
+    public static func outcome(possible: Bool, askedAt: TimeInterval, now: TimeInterval) -> Outcome {
+        if possible { return .start }
+        return now - askedAt < seconds ? .wait : .giveUp
     }
 }
