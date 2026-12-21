@@ -154,3 +154,22 @@ HerMessages.drafting(mind:onDevice:) chains her mind (HerMessagesMindDraft on he
 Why: Brief step 5: never a canned or wrong reply; a GGUF load in the background could get the app killed; a title or place in
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-her-messages-46502 A test draft 'See you at 7!' is held as a commitment, not sent
+Her-mind or Apple-model draft 'See you at 7!' in a test was held with reason commitment (HoldReason.commitment) and never sent. A non-committal draft ('Pretty good, thanks for asking!') sends. Use non-committal draft text in her-messages drafter tests, and assert the commitment hold separately.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2993 tool","a9cf9f7b:L2997 agent","a9cf9f7b:L2999 tool"],"by":["claude-code"]} -->
+
+## F-tools-46500 A chained sleep is not reliably blocked; a long wait is moved to the background
+Replaces F-tools-2503.
+
+A chained sleep ran in several sessions: sleep 1500; tail -3 <file> (unverified) (moved to background after 600 s, L3135), and sleep 590; tail -3 <file> (unverified) and sleep 300; tail -4 <file> (unverified) with a timeout set (L3148, L3152). Earlier sessions did get refusals: `Blocked: sleep 400 followed by: tail -5 ...` and `Blocked: sleep 240 followed by: tail -2`. When a refusal comes, use a background until-loop or Read the output file.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3085 agent","a9cf9f7b:L3135 agent","a9cf9f7b:L3148 agent","a9cf9f7b:L3152 agent"],"by":["claude-code"]} -->
+
+## F-tools-46501 Bash tool moves a long foreground command to the background
+Replaces F-tools-26804.
+
+A Bash call with no timeout set was moved to the background after 120 s: `Command did not complete within its 120s timeout and was moved to the background (ID: b7ahql5qw)` (L2876, L3060). A call with a 600000 ms or 1600000 ms timeout was moved after 600 s (L3137). Read the output file with Read or tail; do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2876 agent","a9cf9f7b:L3060 tool","a9cf9f7b:L3137 tool"],"by":["claude-code"]} -->
