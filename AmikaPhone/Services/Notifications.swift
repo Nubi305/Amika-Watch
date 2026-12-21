@@ -251,7 +251,9 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         let route = NotificationRouter.route(category: content.categoryIdentifier, action: response.actionIdentifier,
                                              userInfo: info, text: (response as? UNTextInputNotificationResponse)?.userText)
         let done = NotificationCompletion(completionHandler)
+        let herMessages = content.categoryIdentifier == HerMessages.notificationCategory
         Task { @MainActor in
+            if herMessages { PhoneHerMessages.shared.showSetup = true }  // her-messages: the setup screen, where held replies wait
             await AmikaNotifications.shared.handle(route)
             done.call()
         }

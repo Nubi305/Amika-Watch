@@ -505,6 +505,7 @@ struct PhoneSettingsView: View {
     @Bindable var model: PhoneModel
     /// The pushed groups live on AppNavigator, so the storage banner can open Privacy & Data directly.
     @Bindable private var navigator = AppNavigator.shared
+    @Bindable private var herMessages = PhoneHerMessages.shared
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -515,6 +516,9 @@ struct PhoneSettingsView: View {
                     // Easy setup: her mind, the Watch, the Mac, the install's expiry (SetupViews.swift).
                     NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
                         .accessibilityIdentifier("settingsSetup")
+                    // her-messages: she answers the people they chose (HerMessagesViews.swift, docs/briefs/her-messages.md)
+                    NavigationLink { HerMessagesScreen() } label: { Text("Reply for Me") }
+                        .accessibilityIdentifier("settingsHerMessages")
                     ForEach(SettingsGroup.allCases) { group in
                         NavigationLink(value: group) { Text(group.title(macPaired: !model.apiKey.isEmpty)) }
                             .accessibilityIdentifier(group.identifier)
@@ -530,6 +534,8 @@ struct PhoneSettingsView: View {
             // the first row under the bar). Taking it away settles which: if the clip stays, it is the row.
             .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
             .navigationDestination(for: SettingsGroup.self) { group in SettingsGroupScreen(group: group, model: model) }
+            // A tap on one of her messages' notifications (an alert, a reply she holds) opens the setup screen.
+            .navigationDestination(isPresented: $herMessages.showSetup) { HerMessagesScreen() }
         }
     }
 }

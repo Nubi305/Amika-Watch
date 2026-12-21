@@ -1,0 +1,190 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
+// her-messages step 1 (docs/briefs/her-messages.md): Settings > Reply for Me. The guided setup (the exact Shortcuts
+// steps, with the people they chose), whether it is working ("last message she answered: 2 min ago"), the people she
+// answers with auto-send or ask me first, the replies she holds for them, pause, quiet hours and the signature.
+// The words and rules are AmikaCore's HerMessages; this file only shows them.
+import AmikaCore
+import SwiftUI
+
+struct HerMessagesScreen: View {
+    private let messages = PhoneHerMessages.shared
+    @State private var newName = ""
+    @State private var editing: HerMessages.Held?
+    @State private var sendLine: String?
+    /// The edit sheet's Send: the message sheet comes up once the edit sheet has gone (one presented at a time).
+    @State private var pendingSend: PendingSend?
+
+    private var settings: HerMessages.Settings { messages.state.settings }
+
+    private func binding<T>(_ path: WritableKeyPath<HerMessages.Settings, T>) -> Binding<T> {
+        Binding(get: { messages.state.settings[keyPath: path] },
+                set: { value in messages.update { $0.settings[keyPath: path] = value } })
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Reply for Me", isOn: binding(\.enabled))
+                    .accessibilityIdentifier("herMessages.enabled")
+                Toggle("Pause Everything", isOn: binding(\.paused))
+                    .accessibilityIdentifier("herMessages.paused")
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text(HerMessages.status(messages.state.ledger, enabled: settings.enabled, paused: settings.paused, now: context.date))
+                        .font(.footnote)
+                        .accessibilityIdentifier("herMessages.status")
+                }
+            } footer: {
+                Text("She answers only the people below, and only messages that arrive after setup. She reads each message for signs someone may need help first: then she sends nothing and tells you at once.")
+            }
+
+            Section("People She Answers") {
+                ForEach(settings.contacts) { contact in
+                    ContactRow(contact: contact)
+                }
+                .onDelete { offsets in
+                    for contact in offsets.map({ settings.contacts[$0] }) { messages.forget(contact) }
+                }
+                HStack {
+                    TextField("Name as in Contacts, or number", text: $newName)
+                        .textContentType(.name)
+                        .accessibilityIdentifier("herMessages.newName")
+                    Button("Add") {
+                        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !name.isEmpty, settings.contact(for: name) == nil else { return }
+                        messages.update { $0.settings.contacts.append(HerMessages.Contact(name: name)) }
+                        newName = ""
+                    }
+                    .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("herMessages.add")
+                }
+            }
+
+            if !messages.state.held.isEmpty {
+                Section("Held for You") {
+                    ForEach(messages.state.held.reversed()) { held in
+                        HeldRow(held: held, edit: { editing = held }, sendLine: $sendLine)
+                    }
+                }
+            }
+            if let sendLine {
+                Section { Text(sendLine).font(.footnote) }
+            }
+
+            Section {
+                ForEach(Array(HerMessages.setupSteps(names: settings.contacts.map(\.name)).enumerated()), id: \.offset) { step in
+                    Text("\(step.offset + 1). \(step.element)")
+                }
+            } header: {
+                Text("Set Up in Shortcuts")
+            } footer: {
+                Text("Shortcuts gives her the message and who sent it. She never sees your other messages.")
+            }
+
+            Section("Her Rules") {
+                Toggle("Quiet Hours", isOn: binding(\.quietHours.enabled))
+                if settings.quietHours.enabled {
+                    Text("No sends from \(settings.quietHours.start.text) to \(settings.quietHours.end.text). What comes in then waits for you.")
+                        .font(.footnote)
+                }
+                Toggle("Sign Her Messages", isOn: binding(\.signature))
+                Text("She holds and asks you about money, codes and passwords, addresses and places, new times or plans, legal or medical questions, anything tense, anyone asking if they're talking to an AI, and anything she isn't sure of. At most \(HerMessages.maxPerHour) replies to one person an hour.")
+                    .font(.footnote)
+            }
+        }
+        .navigationTitle("Reply for Me")
+        .navigationBarTitleDisplayMode(.inline)
+        .amikaScreenBackground()
+        .sheet(item: $editing, onDismiss: {
+            guard let send = pendingSend else { return }
+            pendingSend = nil
+            Task { sendLine = await messages.send(send.held, text: send.text).line }
+        }) { held in
+            HeldEditSheet(held: held, pendingSend: $pendingSend)
+        }
+    }
+}
+
+struct PendingSend {
+    let held: HerMessages.Held
+    let text: String
+}
+
+private struct ContactRow: View {
+    let contact: HerMessages.Contact
+    private var messages: PhoneHerMessages { PhoneHerMessages.shared }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(contact.name).font(.body)
+            Picker("When she replies", selection: Binding(
+                get: { contact.mode },
+                set: { mode in messages.update { s in
+                    if let i = s.settings.contacts.firstIndex(where: { $0.id == contact.id }) { s.settings.contacts[i].mode = mode }
+                } })) {
+                Text("Send for Me").tag(HerMessages.Mode.autoSend)
+                Text("Ask Me First").tag(HerMessages.Mode.askFirst)
+            }
+            if contact.flagged {
+                Text("A message from them worried her, so she isn't replying to them. Check on them yourself.")
+                    .font(.footnote)
+                Button("I've Checked on Them") { messages.update { $0.clearFlag(contact: contact.id) } }
+            }
+        }
+    }
+}
+
+private struct HeldRow: View {
+    let held: HerMessages.Held
+    let edit: () -> Void
+    @Binding var sendLine: String?
+    private var messages: PhoneHerMessages { PhoneHerMessages.shared }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(held.contactName): \(held.incoming)").font(.body)
+            if let draft = held.draft { Text("Her draft: \(draft)").font(.callout) }
+            Text("Held: " + held.reasons.map(HerMessages.why).joined(separator: ", ")).font(.footnote)
+            HStack {
+                if let draft = held.draft {
+                    Button("Send") { Task { sendLine = await messages.send(held, text: draft).line } }
+                        .buttonStyle(.borderless)
+                }
+                Button(held.draft == nil ? "Answer" : "Edit", action: edit).buttonStyle(.borderless)
+                Spacer()
+                Button("Dismiss") { messages.dismiss(held) }.buttonStyle(.borderless)
+            }
+        }
+    }
+}
+
+private struct HeldEditSheet: View {
+    let held: HerMessages.Held
+    @Binding var pendingSend: PendingSend?
+    @State private var text = ""
+    @Environment(\.dismiss) private var close
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("\(held.contactName) wrote") { Text(held.incoming) }
+                Section("Your reply") {
+                    TextField("Reply", text: $text, axis: .vertical)
+                        .accessibilityIdentifier("herMessages.editText")
+                }
+            }
+            .navigationTitle("Reply to \(held.contactName)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { close() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Send") {
+                        pendingSend = PendingSend(held: held, text: text)
+                        close()
+                    }
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .onAppear { text = held.draft ?? "" }
+        }
+    }
+}

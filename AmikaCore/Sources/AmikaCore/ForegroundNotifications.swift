@@ -12,5 +12,6 @@ public enum ForegroundNotifications {
             || identifier.hasPrefix(ReminderPlan.prefix) || thread == ReminderPlan.threadIdentifier  // wrist part 4
             || identifier == EveningSummaryPlan.identifier  // wrist part 5
             || identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix)  // speaks-first
+            || category == HerMessages.notificationCategory  // her-messages: a contact's alert, a reply she holds
     }
 }

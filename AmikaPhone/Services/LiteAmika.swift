@@ -223,3 +223,25 @@ private final class Once: @unchecked Sendable {
         body()
     }
 }
+
+// her-messages step 1 (docs/briefs/her-messages.md): one short text drafted by the same on-device model, in a session
+// of its own (the instructions are AmikaCore HerMessages.instructions; the one persona prompt stays LitePrompt's).
+extension LiteAmika {
+    /// The model's text for `prompt`, or nil: not available, refused, failed or empty. Never throws.
+    nonisolated static func draftText(instructions: String, prompt: String) async -> String? {
+        #if canImport(FoundationModels)
+        let model = SystemLanguageModel.default
+        guard case .available = model.availability else { return nil }
+        let session = LanguageModelSession(instructions: instructions)
+        let options = GenerationOptions(sampling: nil, temperature: nil, maximumResponseTokens: 120)
+        do {
+            let text = try await session.respond(to: prompt, options: options).content
+            return text.isEmpty ? nil : text
+        } catch {
+            return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+}
