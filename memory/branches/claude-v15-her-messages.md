@@ -77,3 +77,20 @@ Tried: the worried-word list with bare 'scared' flagged 'that movie scared me lo
 Hard do-not (R-022, from the lead's cross-session message): an auto-reply must never answer a contact's worrying message on its own. Hold it, show the person, and give the crisis card where it applies. Add a test with made-up worrying texts that shows the hold. Source: a message from the lead relayed to the her-messages worker; the lead's own words are not in this session.
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L974 tool"],"by":["claude-code"]} -->
+
+## D-46504 her-messages step 2: 'tell <a person she answers> …' is a standing order, 'text <name> …' sends
+her-messages step 2 (HerMessages.command, read in PhoneHands.line after the turn's crisis screen and before her other hands): 'tell/let <name> …', 'be <how> with <name>', 'when <name> texts, …' are standing orders only when <name> is someone she answers for the person; for anyone else 'tell …' stays HandsCompose's message sheet and 'be … with …' is talk. 'reply to <name> for me [today|until N]' adds or restarts someone (a one-word name also matches the sender's first name); 'stop replying to <name>' sets their end to now (thread kept); 'forget my orders for <name>'. An order waits for the turn's own verdict (verdictClears) before it is kept: never kept then undone (D-27801/D-27802). Typed orders on a person's screen are crisis-screened first; a flagged one is not kept and gets the card. Orders and the last day's thread (at most 8 lines, never a flagged, worried or unread message) go into her draft's prompt; a time or place her orders gave is no new commitment.
+Why: The brief lists 'tell Sam I'm busy until 5' as a standing order while HandsCompose already read 'tell Jo …' as the messa
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-46505 her-messages step 2: the per-person record is named Conversation, not Thread
+Decision: the per-person record in AmikaCore is named HerMessages.Conversation.
+Why: my type name `Thread` collides with Foundation's `Thread` and with a source scan (the agent's words, before the rename at L1358).
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1341 agent","a9cf9f7b:L1357 agent","a9cf9f7b:L1359 tool"],"by":["claude-code"]} -->
+
+## F-tests-46501 The DeleteAll source-scan test lists every file where a turn's task can leave; a new file with such stems fails it
+The test 'No stem of his words is made off her turn's task: every place that leaves the task is known' (AmikaCoreTests/DeleteAllDuringLearnTests.swift:308) failed when HerMessages.swift and HerMessagesThread.swift were in the scanned set: 'found → [...] == Set(known.keys) → [...]'. After the rename to Conversation (L1358), `swift test --filter "HerMessages|DeleteAll|Hands"` passed: 659 tests in 130 suites.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1342 tool","a9cf9f7b:L1346 agent","a9cf9f7b:L1359 tool"],"by":["claude-code"]} -->
