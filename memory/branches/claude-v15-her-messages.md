@@ -94,3 +94,24 @@ Why: my type name `Thread` collides with Foundation's `Thread` and with a source
 The test 'No stem of his words is made off her turn's task: every place that leaves the task is known' (AmikaCoreTests/DeleteAllDuringLearnTests.swift:308) failed when HerMessages.swift and HerMessagesThread.swift were in the scanned set: 'found → [...] == Set(known.keys) → [...]'. After the rename to Conversation (L1358), `swift test --filter "HerMessages|DeleteAll|Hands"` passed: 659 tests in 130 suites.
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1342 tool","a9cf9f7b:L1346 agent","a9cf9f7b:L1359 tool"],"by":["claude-code"]} -->
+
+## D-46506 her-messages step 3: a held reply is sent only after the person confirms in Shortcuts
+Decision: the 'Next Message to Send' intent asks the person to confirm with requestConfirmation before a held reply is sent; a no ends the run with nothing sent and the reply stays held. Held-reply and due-send notifications get their own categories, `amika.herMessages.held` and `amika.herMessages.due`.
+Why: not stated in the transcript; the queued steal idea #23 is 'approve a held reply from the notification without opening the app' (L1589).
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1589 agent","a9cf9f7b:L1703 agent","a9cf9f7b:L1790 tool"],"by":["claude-code"]} -->
+
+## F-build-46502 A local func named `due` clashes with a `Date?` property in HerMessagesOutbox.swift
+Building HerMessagesOutbox.swift failed with `error: cannot call value of non-function type 'Date?'` at the calls to due(m, offset:) (unverified). Renaming the local func to `dueOf` fixed it; the worker reported the build passing (L1703).
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1692 tool","a9cf9f7b:L1698 agent","a9cf9f7b:L1703 agent"],"by":["claude-code"]} -->
+
+## F-tests-46502 The crisis audit counts iPhone wait sites exactly; a new wait fails it
+`theIPhoneWaitsBoundedAndLeavesNothingBehind` (AmikaCore/Tests/AmikaCoreTests/CrisisLateWaitTests.swift) counts `case .unfinished:` in the iPhone's hands source and needs an exact number. Adding a bounded standing-order wait made it fail with `Expectation failed: (hands.components(separatedBy: "case .unfinished:").count → 7) == 6`. The worker set the count to 7 and added two checks; the gate then passed (L1564). Any new bounded wait needs this count updated and the crisis reviewer told.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1517 tool","a9cf9f7b:L1525 tool","a9cf9f7b:L1531 agent","a9cf9f7b:L1564 tool"],"by":["claude-code"]} -->
+
+## F-tests-46503 Adding notification categories with a repeated action id fails the catalog test
+After adding `amika.herMessages.held` and `amika.herMessages.due` to NotificationCatalog (AmikaCore/Sources/AmikaCore/Alerts.swift), `oneCatalogHoldsEveryCategoryOnce` (AlertsTests.swift:84) failed with `Expectation failed: (Set(actionIds).count → 18) == (actionIds.count → 19)`. So one action id now appears twice across categories. Cause not yet confirmed; the fix is pending in the worker's next step.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1857 tool"],"by":["claude-code"]} -->
