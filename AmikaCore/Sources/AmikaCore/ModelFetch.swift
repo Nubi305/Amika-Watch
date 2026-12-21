@@ -598,7 +598,11 @@ public actor ModelFetcher {
         let writer = try FileHandle(forWritingTo: part)
         defer { try? reader.close(); try? writer.close() }
         try writer.seekToEnd()
-        while let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty { try writer.write(contentsOf: chunk) }
+        while try pooled({ () throws -> Bool in
+            guard let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
+            try writer.write(contentsOf: chunk)
+            return true
+        }) {}
         return true
     }
 
@@ -606,8 +610,22 @@ public actor ModelFetcher {
         guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? reader.close() }
         var hasher = makeHasher()
-        while let chunk = try? reader.read(upToCount: 1 << 20), !chunk.isEmpty { hasher.update(chunk) }
+        while pooled({ () -> Bool in
+            guard let chunk = try? reader.read(upToCount: 1 << 20), !chunk.isEmpty else { return false }
+            hasher.update(chunk)
+            return true
+        }) {}
         return hasher.finish()
+    }
+
+    /// One chunk's work in its own autorelease pool on Apple platforms (crash-audit item 8): FileHandle hands back
+    /// autoreleased buffers, and a loop over a model of gigabytes kept every 1 MiB of them until the fetch returned.
+    private func pooled<T>(_ body: () throws -> T) rethrows -> T {
+        #if canImport(Darwin)
+        try autoreleasepool { try body() }
+        #else
+        try body()
+        #endif
     }
 
     private func size(of url: URL) -> Int? {

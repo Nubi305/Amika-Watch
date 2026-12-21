@@ -786,7 +786,7 @@ struct Reader {
     func int(_ key: String) -> Int? {
         switch d[key] {
         case let v as Int: v
-        case let v as Double: v.isFinite ? Int(v) : nil
+        case let v as Double: Int(exactly: v.rounded(.towardZero))  // nil past Int, where Int(v) trapped (crash-audit 18)
         case let v as NSNumber: v.intValue
         default: nil
         }
