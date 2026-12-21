@@ -219,3 +219,13 @@ A group thread (sender naming 2+ people: comma, semicolon, &, 'and', 'and N othe
 Why: review-65 and crisis-audit r9 MUSTs on claude/v15-her-messages
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-guards-46501 check_guards her_messages_never_from_an_intents_turn bites on PhoneHands.swift
+The guard `her_messages_never_from_an_intents_turn` (review-65 MUST 8) reports any read of `PhoneHerMessages.shared.command` or `PhoneHerMessages.shared.sendOrder` in AmikaPhone/Services/PhoneHands.swift that is not guarded by `!notTheirsTurn`. With the fix stashed it reported PhoneHands.swift:260 and :278 (2 problems). With `!notTheirsTurn` in place: `check_guards: 19 guards, no problems`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3924 tool","a9cf9f7b:L3984 tool","a9cf9f7b:L4004 agent"],"by":["claude-code"]} -->
+
+## F-her-messages-46505 A guard-test baseline text can be caught by the automated-reply check
+In AmikaCore/Tests/AmikaCoreTests/HerMessagesGuardsTests.swift, a made-up auto-reply line ("Sam Rivera is away. Your message: ...") fed to the her-messages decision returned an empty reply, so the baseline failed with `Expectation failed: (unguarded.outcome.reply → "").hasPrefix("Sounds good")`. The automated-reply check catches that text anyway. A plain quoting message works as the unguarded baseline: `lol "busy but good, you?" is so you`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L4051 tool","a9cf9f7b:L4055 agent","a9cf9f7b:L4057 tool"],"by":["claude-code"]} -->
