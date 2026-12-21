@@ -44,14 +44,19 @@ on:
         options: ["off", "on"]
         default: "off"
       mode:
-        description: "upload: archive and upload a build (the normal run). testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py)"
+        description: "upload: archive and upload a build (the normal run). testers: build nothing; on App Store Connect answer export compliance on processed builds (no non-exempt encryption), make an internal tester group with every build and add the account holder (asc_testers.py). crashes: build nothing; print the newest crashes testers shared from TestFlight, symbolicated and grouped, and what crash-watch would write to issues (crash_watch.py --issues dry-run, docs/TESTFLIGHT_CRASHES.md)"
         required: false
         type: choice
-        options: ["upload", "testers"]
+        options: ["upload", "testers", "crashes"]
         default: "upload"
+      crashes:
+        description: "mode crashes: how many of the newest shared crashes to print"
+        required: false
+        default: "10"
 
 concurrency:
-  group: testflight
+  # Reading crashes touches no build or upload: its own group, so it never waits on (or holds up) an upload.
+  group: ${{ inputs.mode == 'crashes' && 'testflight-crashes' || 'testflight' }}
   cancel-in-progress: false
 
 permissions:
@@ -89,7 +94,7 @@ jobs:
   # the upload job makes, with signing off, then each offline check on it. Runs only when the gate found no secrets.
   rehearsal:
     needs: gate
-    if: needs.gate.outputs.ready != 'true'
+    if: needs.gate.outputs.ready != 'true' && inputs.mode != 'crashes'
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -171,7 +176,7 @@ jobs:
 
   upload:
     needs: gate
-    if: needs.gate.outputs.ready == 'true' && inputs.mode != 'testers'
+    if: needs.gate.outputs.ready == 'true' && inputs.mode != 'testers' && inputs.mode != 'crashes'
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -365,6 +370,55 @@ jobs:
           printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
           cd .github/scripts
           python3 asc_testers.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" --apply | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+  # Mode "crashes": the crashes testers shared from TestFlight (docs/TESTFLIGHT_CRASHES.md), read, symbolicated and
+  # grouped as crash-watch.yml does, printing what crash-watch would write to the `crash` issues without writing
+  # (crash_watch.py --issues dry-run). Linux, a few minutes; builds nothing. The log is public: it prints the build, the
+  # time, the device family and OS version, the exception, the reason and the frames, and only whether the tester
+  # added a comment; never an e-mail address, a name, a device's name or an identifier. Nothing is uploaded.
+  crashes:
+    needs: gate
+    if: needs.gate.outputs.ready == 'true' && inputs.mode == 'crashes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      PREFIX: ${{ vars.AMIKA_BUNDLE_PREFIX }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: API key (written to the runner's temp folder, removed at the end)
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          if printf '%s' "$ASC_KEY_P8_BASE64" | grep -q -- "-----BEGIN PRIVATE KEY-----"; then
+            printf '%s\n' "$ASC_KEY_P8_BASE64" > "$RUNNER_TEMP/AuthKey.p8"
+          else
+            printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8" \
+              || { echo "ASC_KEY_P8_BASE64 is neither the .p8 file's text nor its base64"; exit 1; }
+          fi
+          openssl pkey -in "$RUNNER_TEMP/AuthKey.p8" -noout 2>/dev/null \
+            || { echo "ASC_KEY_P8_BASE64 does not hold a private key: paste the whole .p8 file, from -----BEGIN to the end"; exit 1; }
+      - name: The crashes shared from TestFlight (TFCRASH- lines; what crash-watch would write, nothing written)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NEWEST: ${{ inputs.crashes }}
+        run: |
+          set -o pipefail
+          printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
+          printf '%s' "$NEWEST" | grep -Eq '^[0-9]{1,3}$' || NEWEST=10
+          cd .github/scripts
+          python3 crash_watch.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" --newest "$NEWEST" --issues dry-run | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Remove the API key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
