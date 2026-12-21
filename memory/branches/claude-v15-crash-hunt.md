@@ -250,3 +250,30 @@ The dispatcher (polls every 15 s, waits until at most one Compile is in_progress
 The notes tool reports that F-mind-32 (MindBench on the iOS simulator) is also F-mind-80401 in memory/branches/claude-v15-phone-mind.md: 'This id was given to more than one note'. Check which note an F-mind-32 citation means before using it.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3435 tool"],"by":["claude-code"]} -->
+
+## D-56415 Her mind's reply is cut by a time bound (crash-hunt stall step 2)
+Decision: her mind's reply is cut when no first token comes within the limit, or when tokens stop for too long; a slow reply that keeps producing tokens is never cut. If the Mac is there, it takes the turn; otherwise she says 'My mind on this iPhone got stuck on that, so I stopped it. Here's a quicker answer:' and Lite answers; if Lite is unavailable, she says the honest line alone. If she was cut partway, what she said stays and Chat shows why it ended. Every such line goes through the crisis-card step.
+Why: The lead's R-27801 step 2 (commit 896524092 subject names it). The limits are placeholders: 120 s to first token and 30 s between tokens, to be set from the release probe's stage log.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4043 agent","b6165ddf:L4066 agent"],"by":["claude-code"]} -->
+
+## F-build-56408 lint_crash flags any `sleep(` call in Swift as a blocking wait
+`.github/scripts/lint_crash.py` has a rule 'blocking wait' that matches `DispatchQueue.main.sync`, `.wait()` with no timeout, `Thread.sleep`, and `sleep(` or `usleep(` (not preceded by a word character or dot). An injected async pause named `sleep` in `AmikaCore/Sources/AmikaCore/MindBound.swift:70` failed the gate with '1 crash-class line(s): fix each, or add it to ALLOWED'. Fix that worked: rename the parameter to `pause` (`await pause(tick)`); lint then printed 'crash classes: none outside the allow-list in 458 files'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3944 tool","b6165ddf:L3949 tool","b6165ddf:L3959 tool"],"by":["claude-code"]} -->
+
+## F-ci-56407 Compile dispatch can run on a head that moved after the dispatch
+Compile 50778812266 was expected to test 07770e411 on claude/v15-crash-hunt. The dispatcher reported `DISPATCHED 50778812266 5fb514f0a queued`, so the run is on 5fb514f0a, a librarian notes commit on top of 07770e411. Check the head sha in the dispatch output against the commit to be tested. The notes commit contained no code, so the run still tests the step-1 code.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4015 tool","b6165ddf:L4021 tool","b6165ddf:L4026 agent"],"by":["claude-code"]} -->
+
+## F-tests-56401 Timing tests with real sleeps starve under the full suite
+A test that streams 40 tokens 0.05 s apart (`aSlowEngineThatKeepsMovingIsNeverCut`, MindBoundTests.swift:83-86) failed under the full gate: tokens came back [] and the error was MindStalled(kind: noFirstToken, tokens: 0). The cause was CPU starvation on a busy runner, which let the fake engine go more than 1 s without a token. Fix that passed: the tests run on a fake clock that moves in step with the engine (18 tests passed in 2.530 s). Do not use wall-clock gaps in these tests.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3977 agent","b6165ddf:L3978 tool","b6165ddf:L3987 tool"],"by":["claude-code"]} -->
+
+## F-tests-56402 ShareLearnTests checks exact source text of the her-turn callback
+`AmikaCore/Tests/AmikaCoreTests/ShareLearnTests.swift` (test `theAppMarksBeforeTheTurnAndStepsAtTheKeep`, around line 139) asserts the literal text `{ ending.kept = $0.turn.kept; withhold(id) }`. Changing the callback breaks it, so the expected string must be updated with the callback. Step 2 changed it to `{ ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3937 tool","b6165ddf:L3957 agent","b6165ddf:L3977 agent"],"by":["claude-code"]} -->
