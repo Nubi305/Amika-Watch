@@ -396,3 +396,29 @@ Compile 50860889840 on d0f6f0847, completed failure. release-probe: test1TextWit
 A scratch Swift test ran her turn on emoji-only messages with a fake model (BrainSession, ReplayModel): 428 FUZZ lines in 10.05 s, no SLOW turn, test passed. The test file was then removed. The probe's emoji hang (F-crash-hunt-56412) is therefore not reproduced on Linux.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5306 agent","b6165ddf:L5308 tool","b6165ddf:L5315 agent"],"by":["claude-code"]} -->
+
+## D-56424 Crash-hunt: a cut reply waiting for the engine leaves the queue; while a cut reply holds the engine, her turns go to the
+Decision: Her talk reply holds a MindTicket; a stop with that ticket cuts only that reply. A cut reply still waiting for the engine leaves the queue. While a cut reply still holds the engine (MindGovernor `stuck`), her turns go to the next rung (PhoneHerMind.engineStuck; PhoneModel marks `mind-breaker`).
+Why: Review-62 SHOULD 2 (the agent's restatement): a cut that lands while her reply waits for the engine stopped the reply holding the engine, and the cut reply later took the engine and read its whole prompt with nobody listening.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5422 agent","b6165ddf:L5444 agent","b6165ddf:L5533 agent","b6165ddf:L5565 agent","b6165ddf:L5588 tool"],"by":["claude-code"]} -->
+
+## D-56425 Crash-hunt: a cut reply ends with the part line; the Lite alone line is voiced
+Decision: When her mind's bound cuts her reply, the next rung's answer is said with the lead line (MindCut.withLead), and a cut reply ends with MindCut.partLine, which the Watch and voice receive. The alone line from Lite goes through relayLite, so it is voiced.
+Why: Review-62 SHOULD 5 (the agent's restatement): Lite's voice after a cut spoke without the lead line the text showed, and partLine never reached the Watch or voice.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5616 agent","b6165ddf:L5620 agent","b6165ddf:L5664 agent","b6165ddf:L5672 agent","b6165ddf:L5680 agent","b6165ddf:L5681 tool"],"by":["claude-code"]} -->
+
+## D-56426 Crash-hunt: a scaffold gate keeps her prompt's frame out of her reply
+Decision: AmikaCore/Sources/AmikaCore/BrainScaffold.swift holds back text that matches frame markers ("[End of what you know. What he says now:]", "[Context: time ...]", "messages waiting for him") before it reaches her reply. It is wired into the reading loop in BrainTurn.swift; ScaffoldGateTests covers splits across tokens.
+Why: Review-62 SHOULD 6, and release probe 50835857965 showed "Your day looks busy.<End of what you know. What he says now: Context: ti..." in her reply.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5734 agent","b6165ddf:L5743 agent","b6165ddf:L5752 agent","b6165ddf:L5758 tool","b6165ddf:L5707 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56415 Main-gap bar on the last probe log: all six cases fail the 1 s bar
+main_gap_bar.py (new; crash-hunt S1) checks each release-probe case's main-thread max gap against 1 s. Run on the scratchpad log rp3.log, every case FAILs: no-mind max=3.303, no-mind-fullbody max=8.681, mind idle max=16.251, mind running max=29.219 (22 windows over), mind-fullbody idle max=6.931, mind-fullbody running max=12.939. Output: `MAIN-GAP-BAR run bar=1s FAIL (6 of 6)`. The script's 3 pytest tests pass.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5772 agent","b6165ddf:L5774 agent","b6165ddf:L5776 agent","b6165ddf:L5780 tool"],"by":["claude-code"]} -->
