@@ -135,3 +135,21 @@ Why: The person (2026-12-21): she is not moving, not active, not trying to talk 
 Upload run 50727461538 (lead 26b92e056) failed at 'Archive, sign in the cloud': "Your account has reached the maximum number of certificates" for every target, then no development profiles. Each cloud-signed archive makes an Apple Development certificate ('Created via API') whose private key leaves with the runner. The workflow's revoke_ci_dev_certs=yes input (asc_certs.py --revoke-ci) revokes only those CI-made development certificates; the person's own Xcode certificates and all distribution certificates are never touched. Rerun as 50728441085 (build 38).
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-workers-27800 Workers' send_message to the lead's session is refused (elevated_session_untrusted_device)
+From the worker sessions started by the lead, send_message to the lead's session is refused with elevated_session_untrusted_device. Reports arrive only as each worker's final message: read them with list_events (kinds ["result"]) on that session, and tell workers to put the report in their final message.
+Why: review-58, steal-sweep, crisis-audit and watch-link each reported the refusal in their final message on 2026-12-21; no r
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27811 MCP swift-sdk may be a pinned dependency; AnyLanguageModel only if it removes code and gates every tool call
+modelcontextprotocol/swift-sdk may be a pinned exact-version SwiftPM dependency for her-skills. huggingface/AnyLanguageModel only if her-skills shows it removes code it would otherwise write and its tool-call delegate runs the crisis gate on every call; otherwise its delegate-gate idea only. Either: licence in docs/THIRD_PARTY.md, .ipa under 200 MB, no network call the person didn't turn on. Rejected: copying code from either (R-017).
+Why: steal-sweep rows 5-6 are dependencies, not ideas, and R-017 leaves dependencies to the lead; both licences (MIT/Apache-2
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27801 Her on-device mind has never been seen to finish a reply in a Release build
+Release probe on the iOS simulator (CPU only): case mind-fullbody (Qwen2.5-0.5B q4_0) gave no reply after 613 s, Stop shown; case mind failed before any text (XCTest background assertion). The on-device reply path has no time bound. Slow vs stalled not established. Sent to crash-hunt as the top product item (journey 1): instrument stages, find the cause, add a first-token and stall bound with an honest line and the next rung.
+Why: crash-hunt's F-crash-hunt-56403 on Compile 50718324397 (a7ae8e7ce): mind-fullbody gave no line after 613 s with Stop sho
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
