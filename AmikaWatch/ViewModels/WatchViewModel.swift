@@ -1102,14 +1102,17 @@ extension WatchViewModel {
             // talk-flow: a listen that heard nothing. Voice Chat listens again, quietly; the second empty listen in a
             // row (TalkModeController.emptyListensToEnd) ends it, and the Watch says so in one line. The turn already
             // ended (finishTalk let go of Talk's hold; the owner deactivates only with no other holder in).
+            lab.talkWithdrawn(talkId)  // watch-link step 5: nothing was asked, so no turn is logged
             let wasTalking = talkModes.conversationActive
             let bannerBefore = banner
             talkInput(.heardNothing)
             if wasTalking, !talkModes.conversationActive, banner == bannerBefore { banner = Self.voiceChatEndedOnSilence }
         case .failed where !Self.isFailed(before):
+            lab.talkUnanswered(talkId)  // watch-link step 5
             talkInput(.turnFailed)
             if !WatchConnectivityManager.shared.isReachable { WatchResilience.shared.talkFailed() }  // resilience
         case .idle where TalkMachine.replyEnded(by: e, from: before):
+            lab.talkAnsweredSilently(talkId)  // watch-link step 5: closes the turn only if no sound did
             talkInput(.replyFinished)
         default:
             break
