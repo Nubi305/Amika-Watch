@@ -7,6 +7,9 @@ import Foundation
 /// - `gemma4`: Gemma 4's own template (the GGUF's Jinja, `<|turn>role ... <turn|>`), thinking off. llama.cpp's
 ///   llama_chat_apply_template does not know it, and Gemma 4 fed the gemma3 format writes its markers as words
 ///   (mind-next: `"Hey."<end_of_of_turn>`).
+/// - `gemma4Unified`: Gemma 4 12B's template (model type gemma4_unified), thinking off: `gemma4` with her reply opened
+///   by an empty thought block, `<|turn>model\n<|channel>thought\n<channel|>`. Without the block, the 12B writes it
+///   into her reply itself (mind-up run 50726284962: format and unspeakable on 178 of 182 replies).
 /// - `qwen35`: Qwen3.5's own template (ChatML), thinking off: her reply opens with an empty `<think>` block, as the
 ///   GGUF's Jinja does when enable_thinking is not set.
 /// - `mistral3`: Ministral 3's own template (`[SYSTEM_PROMPT]...[/SYSTEM_PROMPT][INST]...[/INST]reply</s>`), no tools.
@@ -19,6 +22,7 @@ import Foundation
 public enum MindChatTemplate: String, Sendable, Codable, CaseIterable {
     case ollamaGemma3 = "ollama-gemma3"
     case gemma4
+    case gemma4Unified = "gemma4-unified"
     case qwen35
     case mistral3
     case gguf
@@ -29,7 +33,10 @@ public enum MindChatTemplate: String, Sendable, Codable, CaseIterable {
     /// is what the eval scored. Never `.auto`.
     public static func detect(ggufTemplate: String?) -> MindChatTemplate {
         guard let t = ggufTemplate else { return .ollamaGemma3 }
-        if t.contains("<|turn>") && t.contains("<turn|>") { return .gemma4 }
+        if t.contains("<|turn>") && t.contains("<turn|>") {
+            // The 12B's Jinja writes the empty thought block itself when thinking is off; E2B's and E4B's do not.
+            return t.contains("'<|channel>thought\\n<channel|>'") ? .gemma4Unified : .gemma4
+        }
         if t.contains("<|im_start|>") && t.contains("<think>") { return .qwen35 }
         if t.contains("[SYSTEM_PROMPT]") && t.contains("[INST]") { return .mistral3 }
         return .ollamaGemma3
@@ -41,6 +48,7 @@ public enum MindChatTemplate: String, Sendable, Codable, CaseIterable {
         switch self {
         case .ollamaGemma3: return Self.ollamaGemma3(messages, openReply: openReply)
         case .gemma4: return Self.gemma4(messages, openReply: openReply)
+        case .gemma4Unified: return Self.gemma4(messages, openReply: openReply) + (openReply ? "<|channel>thought\n<channel|>" : "")
         case .qwen35: return Self.qwen35(messages, openReply: openReply)
         case .mistral3: return Self.mistral3(messages, openReply: openReply)
         case .gguf, .auto: return nil

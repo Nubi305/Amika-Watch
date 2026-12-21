@@ -2,7 +2,8 @@
 
 Each template in tools/mind/templates/ is the `tokenizer.chat_template` of a pinned candidate GGUF (F-phone-17):
 gemma4.jinja from ggml-org gemma-4-E2B-it / E4B-it Q4_0 (both carry the same one), qwen35.jinja from unsloth
-Qwen3.5-4B Q4_K_M, mistral3.jinja from mistralai Ministral-3-8B-Instruct-2512 Q4_K_M (the 3B's differs only in the
+Qwen3.5-4B Q4_K_M, gemma4-unified.jinja from Google's gemma-4-12B-it QAT Q4_0 (ggml-org's gemma-4-12B-it Q4_0 carries
+the same one), mistral3.jinja from mistralai Ministral-3-8B-Instruct-2512 Q4_K_M (the 3B's differs only in the
 model name inside its default system prompt, which her prompts never reach). Jinja renders the eval's recorded turns (MindLlama's Fixtures/eval_turns.json: prefix + tail,
 her reply opened) and a few hand-made edge cases, with bos_token empty (the tokenizer adds BOS), eos_token the GGUF's own and thinking off
 (enable_thinking not set, as the phone runs). The Swift test renders the same messages and compares: each eval
@@ -29,7 +30,7 @@ from jinja2.sandbox import ImmutableSandboxedEnvironment
 ROOT = Path(__file__).resolve().parents[2]
 # The GGUF's EOS token text, for templates that write it after each reply of hers (only mistral3's does).
 EOS = {"mistral3": "</s>"}
-TEMPLATES = {"gemma4": "gemma4.jinja", "qwen35": "qwen35.jinja", "mistral3": "mistral3.jinja"}
+TEMPLATES = {"gemma4": "gemma4.jinja", "gemma4-unified": "gemma4-unified.jinja", "qwen35": "qwen35.jinja", "mistral3": "mistral3.jinja"}
 
 
 def m(role: str, content: str) -> dict:

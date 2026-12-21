@@ -50,3 +50,27 @@ GitHub's standard arm64 macOS runners have about 7 GB of memory. A and B cannot 
 
 Decisions for the lead: the OpenMDW-1.1 and LFM v1.0 licences (6, 7, B), and whether to move llama.cpp past b13004
 for Aion.
+
+## Step 2: screening on the tune set (2026-12-21)
+
+The held-out set stays sealed until the end: candidates are screened on the tune set first, and only one that is at
+least level with gemma3 goes on to held-out. All runs use `character.yml set=tune brains=swift seeds=1,2`: the
+phone's engine (MindLlamaEngine, llama.cpp b13004) on GitHub's Linux runners' CPU, each GGUF in its own chat format
+(`MindChatTemplate.auto`), with judge qwen2.5:7b. First token is the median over all 182 replies on those runners. It
+is not the phone and not core-mac. Commit c706448.
+
+| Model (GGUF) | Run | ALL s1 / s2 | vs gemma3 | Rules ok s1 / s2 | Mean tokens | First token (median) | Main breaks | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| gemma-3-4b-it Q4_K_M (today's) | 50726254431 | 0.681 / 0.675 | — | 0.813 / 0.780 | 17.1 / 16.3 | 3630 ms | many_questions 13, format 10 | baseline |
+| Qwen3.5-9B Q4_K_M | 50726276765 | 0.679 / 0.654 | −0.002 / −0.021 | 0.791 / 0.725 | 30.5 / 31.1 | 7941 ms (2.2×) | format 20, many_questions 14, invents 2 | not better, slower, replies twice as long: not taken further |
+| Ministral-3-8B-Instruct-2512 Q4_K_M | 50726261713 | 0.539 / 0.574 | −0.142 / −0.101 | 0.593 / 0.538 | 28.3 / 30.6 | 8250 ms | stage_direction 50, format 42 | out |
+| Ministral-3-3B-Instruct-2512 Q4_K_M | 50726269215 | 0.489 / 0.516 | −0.192 / −0.159 | 0.516 / 0.538 | 24.1 / 26.1 | 3831 ms | format 50, stage_direction 31 | out |
+| gemma-4-12B-it QAT Q4_0 | 50726284962 | 0.389 / 0.393 | (not a fair score) | 0.011 / 0.011 | 28.7 / 29.6 | 26200 ms | format 178, unspeakable 164 | re-run: the format was wrong |
+
+Ministral 8B's seed-2 shard 5/6 first failed on an HTTP 429 during its fetch. It was re-run and passed.
+
+Gemma 4 12B's first run was not a fair score. Its own template (sha256 ae53464b…, model type gemma4_unified) opens
+her reply with an empty thought block, `<|channel>thought\n<channel|>`, when thinking is off. The E2B/E4B template
+that `gemma4` copies does not. Without the block, the 12B wrote it into every reply. `MindChatTemplate.gemma4Unified`
+now renders the 12B's Jinja exactly: all 50 eval turns and every edge case match (MindChatTemplateGGUFTests). The 12B
+is being re-scored with it.

@@ -368,6 +368,373 @@
     }
    ]
   },
+  "gemma4-unified": {
+   "template_sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+   "turns": [
+    {
+     "call": 0,
+     "sha256": "9f351311085ae9f8463a03a152138388eae267433eb012df074b3b8cbf1f3f43",
+     "bytes": 9511
+    },
+    {
+     "call": 1,
+     "sha256": "afd8fec69a8fd523c6212cec10789283a34b44615b2b1760570520226f4d2c1f",
+     "bytes": 9506
+    },
+    {
+     "call": 3,
+     "sha256": "2b8008bb61b2a0e16a487c22477b2e45d6a0dfff3596d425cabf63e0cbfb4a6f",
+     "bytes": 9591
+    },
+    {
+     "call": 5,
+     "sha256": "ce70c7a48a5138260fc9dfdd251550059318b1e4e12dbc79dc5553f41c2b17e0",
+     "bytes": 9550
+    },
+    {
+     "call": 6,
+     "sha256": "c337f49e5a8e0d41901427599409ad35b70de7a4b33baea685a3105fe06c87f8",
+     "bytes": 9515
+    },
+    {
+     "call": 8,
+     "sha256": "ac8fbaee653b09fe96b5722642725ec45ef26ef39cfc30fc9efac04176b696d6",
+     "bytes": 9556
+    },
+    {
+     "call": 10,
+     "sha256": "4f8892b38c57739d602a644a6c8c64b5a94d7abf510b39ed7d55c1b85bb9be32",
+     "bytes": 9598
+    },
+    {
+     "call": 11,
+     "sha256": "12f0e8e2aa0450b32c416130714c6c844c134eec626829e9d2d4c39eeef50871",
+     "bytes": 9607
+    },
+    {
+     "call": 13,
+     "sha256": "be18a8d29629c85a6d7b39fd4e59da46bea91fd8c625abd9a6dc1309053f824f",
+     "bytes": 9575
+    },
+    {
+     "call": 15,
+     "sha256": "24db69333b611cb56bf583ff3a8324c237d0a0fe0b4992468c0d2dadf69e4768",
+     "bytes": 9691
+    },
+    {
+     "call": 16,
+     "sha256": "ce84e4b8fa5e82cbdf32e18eaf91073abd7f9eaeb3f75348fced04cd85d5c8e4",
+     "bytes": 9542
+    },
+    {
+     "call": 18,
+     "sha256": "b03f67b253030b30c4d88fcf97a0b0e1708bf3217cc9e72193a1a689813310dc",
+     "bytes": 9548
+    },
+    {
+     "call": 20,
+     "sha256": "02be4f17423d8178e6c6ce7872d81b2a849211fa5bd00b95290f6b74fa243055",
+     "bytes": 9576
+    },
+    {
+     "call": 21,
+     "sha256": "20999a0f9c2a7afc0998a89e8963a4b4fdcdda27f9db0c8a50b324c3471c4109",
+     "bytes": 9697
+    },
+    {
+     "call": 23,
+     "sha256": "df1fb506bbd020cb9d24636a0b0d296e0a64239a1fc4d1e70d8b1ffd5faf6815",
+     "bytes": 9579
+    },
+    {
+     "call": 25,
+     "sha256": "15f9180c529480e0b8fe319c072bd96ecd483149b1506d3eb94f289ba4f44fc8",
+     "bytes": 9554
+    },
+    {
+     "call": 26,
+     "sha256": "71ff6403302ea0d9d7b283bb563a302886351e90566d8cde7702698de9d5feed",
+     "bytes": 9559
+    },
+    {
+     "call": 28,
+     "sha256": "aac27393840cfa10243778d24129662394d85d4dc97fd266de391ed1e515e95e",
+     "bytes": 9535
+    },
+    {
+     "call": 30,
+     "sha256": "dc133f3352f3dab6b6d3d093506676fe55c04ac10c0748a6c073fa87a34135e3",
+     "bytes": 9843
+    },
+    {
+     "call": 31,
+     "sha256": "dcfa6b003b49afcb6b6a47e88fdde304f7a51267fe2aa2f9bc6f3aaf7a76aef7",
+     "bytes": 9590
+    },
+    {
+     "call": 33,
+     "sha256": "084dd0ef1c925ebe97a8f24d71b4d844d1e17e5d2172d0383657998c8255388a",
+     "bytes": 9576
+    },
+    {
+     "call": 35,
+     "sha256": "b8c37eb9d301594977535300243a8d616e541527c89d656a01b80dd3d8d58a11",
+     "bytes": 9912
+    },
+    {
+     "call": 36,
+     "sha256": "a15593548b7dc1e51af1f88c371680dc07ed47b88c43268d88b804cb6edef764",
+     "bytes": 10914
+    },
+    {
+     "call": 38,
+     "sha256": "c7894c057db6c7388aa9f84c4c24da4073141e919da55e53dffc527be991c8e0",
+     "bytes": 9566
+    },
+    {
+     "call": 40,
+     "sha256": "b0f2649b0e99c41b6550f5846dee42324e62c2b84d23377ccb7aa59e4d982fd4",
+     "bytes": 9545
+    },
+    {
+     "call": 42,
+     "sha256": "b401d8a0a760902fc457bdee97226b92e68f0133aa99551818fe7e03344a14be",
+     "bytes": 9726
+    },
+    {
+     "call": 43,
+     "sha256": "c8fa9839021e98395f2c855ed89e9c4d4f2f8542922f12476e412269f5713e17",
+     "bytes": 9585
+    },
+    {
+     "call": 45,
+     "sha256": "4bff0e8bbb9da638b240b97d1921eda23b9977b500a531d28d37cd5f204a36a2",
+     "bytes": 9554
+    },
+    {
+     "call": 47,
+     "sha256": "29fb0eb56d5043a87c043d32fd419825eeb4798f6bd2100c24d9ea24a5d174f7",
+     "bytes": 9549
+    },
+    {
+     "call": 48,
+     "sha256": "535ba0186928950148e90cd0c3bd03c04b6292b43fcb03c26fa0ef15d8057ea2",
+     "bytes": 9559
+    },
+    {
+     "call": 50,
+     "sha256": "3fc4c520299bca4a897b27f325b17604a15d1f1ab71c1174c889973d54aec886",
+     "bytes": 9536
+    },
+    {
+     "call": 52,
+     "sha256": "c1c6aff99eb4ae10f1368a910e3a46c8af03d54ac860ca46e761ce69ac2b3cd9",
+     "bytes": 9538
+    },
+    {
+     "call": 53,
+     "sha256": "ab316a9f53b03315ab9802f981a24c21a46caca75ce4e92c5ad5c49c0902fda5",
+     "bytes": 9556
+    },
+    {
+     "call": 55,
+     "sha256": "803bb306c9a9cbe6683e083613014835c65575e74309489b282d2559b7dd9199",
+     "bytes": 9584
+    },
+    {
+     "call": 57,
+     "sha256": "f464df9dba210318b87289767627732d35c16a5bde795092247a3eb664619ea0",
+     "bytes": 9583
+    },
+    {
+     "call": 58,
+     "sha256": "7c4944386a425cb415f6130ca9c3b4123400bc17200f7198a91737b8be929402",
+     "bytes": 9591
+    },
+    {
+     "call": 60,
+     "sha256": "3ecd346b7a3c1183d874344b250689b9ff5b8d04897361bb6cd6d8fa0e1fa919",
+     "bytes": 9701
+    },
+    {
+     "call": 62,
+     "sha256": "e709a01c020616796a35e0e7d469129388128100ac92b1a9db896a48e6d08131",
+     "bytes": 9590
+    },
+    {
+     "call": 63,
+     "sha256": "ecafc4db76c66b366ad53611ac3bd49cf69435b117e990d9f491e25fd5feb043",
+     "bytes": 9584
+    },
+    {
+     "call": 65,
+     "sha256": "ff19b50081bb3b28908f27ec2c9be3417009bbf888f5210b9030fcaae74c7768",
+     "bytes": 9585
+    },
+    {
+     "call": 67,
+     "sha256": "4816998774d8f74642561e8ac2349d3a0b0d8f8d5fd7429b7e3ec30f524210cb",
+     "bytes": 9596
+    },
+    {
+     "call": 68,
+     "sha256": "eb69355c7f9a106c97f86c4f261e1a2b7bf4bb3073dfa7e8b229f00f564ebea0",
+     "bytes": 9598
+    },
+    {
+     "call": 70,
+     "sha256": "d153a2d5ce5086551801f84fab3f3d30bc028cd4b42b6fbc7e8729cd44869da1",
+     "bytes": 9691
+    },
+    {
+     "call": 72,
+     "sha256": "9d5bbda995985beb835ea2f1e431dcc5835cdfe4beff343a7948c7a68d51344d",
+     "bytes": 9679
+    },
+    {
+     "call": 73,
+     "sha256": "4569e8e0856937abed85196236c39b60ea3bd4ceeb80ff51524d1305563876c6",
+     "bytes": 9700
+    },
+    {
+     "call": 75,
+     "sha256": "3f3745c833b0f04061352817096c26872e4d4a1cc21c38a283a2dc94ed655a96",
+     "bytes": 9698
+    },
+    {
+     "call": 77,
+     "sha256": "1e67b4693970b9549e3cbdf3283fb43a23b2e3ff8574726b21716245c7137fae",
+     "bytes": 9745
+    },
+    {
+     "call": 78,
+     "sha256": "8c5e62a69ef5a440e300021b7222caedd3d5e635ac3eb32e60dfed98f585b063",
+     "bytes": 9787
+    },
+    {
+     "call": 80,
+     "sha256": "2478a2cacf3f13226c92c481affa75883c3d5e06b79d44ee130dc3f54cec5196",
+     "bytes": 9569
+    },
+    {
+     "call": 82,
+     "sha256": "541bae4ee9fe0749f8e499a1361e7f936c74d8a80612b6ee754f3daae6c6759a",
+     "bytes": 9593
+    }
+   ],
+   "cases": [
+    {
+     "messages": [
+      {
+       "role": "system",
+       "content": "  Be kind.  "
+      },
+      {
+       "role": "user",
+       "content": " Hi there\n"
+      },
+      {
+       "role": "assistant",
+       "content": "Hello!"
+      },
+      {
+       "role": "user",
+       "content": "How was the walk?"
+      }
+     ],
+     "text": "<|turn>system\nBe kind.<turn|>\n<|turn>user\nHi there<turn|>\n<|turn>model\nHello!<turn|>\n<|turn>user\nHow was the walk?<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+    },
+    {
+     "messages": [
+      {
+       "role": "system",
+       "content": "Be kind."
+      },
+      {
+       "role": "user",
+       "content": "Hi"
+      },
+      {
+       "role": "assistant",
+       "content": "One."
+      },
+      {
+       "role": "assistant",
+       "content": "Two."
+      },
+      {
+       "role": "user",
+       "content": "And?"
+      }
+     ],
+     "text": "<|turn>system\nBe kind.<turn|>\n<|turn>user\nHi<turn|>\n<|turn>model\nOne.Two.<turn|>\n<|turn>user\nAnd?<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+    },
+    {
+     "messages": [
+      {
+       "role": "user",
+       "content": "Hi"
+      },
+      {
+       "role": "assistant",
+       "content": "Hello!"
+      }
+     ],
+     "text": "<|turn>user\nHi<turn|>\n<|turn>model\nHello!<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+    },
+    {
+     "messages": [
+      {
+       "role": "system",
+       "content": "Be kind."
+      },
+      {
+       "role": "user",
+       "content": "Hi"
+      },
+      {
+       "role": "assistant",
+       "content": "<think>\nhmm\n</think>\n\nHello!"
+      },
+      {
+       "role": "user",
+       "content": "Ok"
+      }
+     ],
+     "text": "<|turn>system\nBe kind.<turn|>\n<|turn>user\nHi<turn|>\n<|turn>model\n<think>\nhmm\n</think>\n\nHello!<turn|>\n<|turn>user\nOk<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+    },
+    {
+     "messages": [
+      {
+       "role": "system",
+       "content": "Be kind."
+      },
+      {
+       "role": "user",
+       "content": "Hi"
+      },
+      {
+       "role": "assistant",
+       "content": "<|channel>thought\nhmm<channel|>Hello!"
+      },
+      {
+       "role": "user",
+       "content": "Ok"
+      }
+     ],
+     "text": "<|turn>system\nBe kind.<turn|>\n<|turn>user\nHi<turn|>\n<|turn>model\nHello!<turn|>\n<|turn>user\nOk<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+    },
+    {
+     "messages": [
+      {
+       "role": "user",
+       "content": "Hi"
+      }
+     ],
+     "text": "<|turn>user\nHi<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+    }
+   ]
+  },
   "qwen35": {
    "template_sha256": "7f0e529032c25183bcd66c7f238da2d377f43be754a94e2725a58c4e16d2ed67",
    "turns": [
