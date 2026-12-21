@@ -515,6 +515,16 @@ final class PhoneModel {
         AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
     }
 
+    /// her-messages step 2: an order the person typed for someone she answers, that the crisis screen flagged. Nothing of
+    /// it is kept; her care follows as after a flagged turn of theirs, and the card when it is on in Settings.
+    func typedOrderReadsAsCrisis(_ text: String, screened: CareNotice) {
+        SpeaksFirstPhone.turnRead(.flagged)
+        PhoneNeedsYou.shared.flagged("her-order-" + UUID().uuidString)
+        let care: CareNotice? = screened.showsCard ? screened : CrisisBackstop.care(forUserText: text, cardEnabled: settings.crisisCard)
+        guard settings.crisisCard, let card = CrisisCard.forReply(care, settings: settings) else { return }
+        AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+    }
+
     /// A shared photo through her Look, as the Look button sends its own photo (to their paired Mac only); with Look
     /// off or no Mac, deleted unseen and she says why (the bytes are already gone from the inbox; these go with this call).
     private func lookAtShared(_ photo: Data) async -> String {

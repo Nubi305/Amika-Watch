@@ -1,5 +1,6 @@
 // Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
-// her-messages step 1 (docs/briefs/her-messages.md): Reply for Me on the iPhone. The rules are AmikaCore's
+// her-messages steps 1 and 2 (docs/briefs/her-messages.md): Reply for Me on the iPhone, her thread per person and the
+// person's standing orders. The rules are AmikaCore's
 // HerMessages (tested on Linux): who she answers, crisis first on the message and her draft, what she holds, the
 // flood guard, quiet hours. This file gives them the bundled crisis screen, her drafter, the notifications and the file.
 //
@@ -59,15 +60,18 @@ final class PhoneHerMessages {
     private func handle(_ message: String, _ sender: String) async -> String {
         guard !PhoneIntentDoor.deleting else { return "" }
         let name = PhoneIntentDoor.model?.persona.userName
+        let now = Date()
+        // step 2: her thread with them and the person's standing orders go into her draft (HerMessages.prompt)
+        let thread = state.settings.contact(for: sender).flatMap { state.threads[$0.id] } ?? HerMessages.Conversation()
         let decision = await HerMessages.decide(
-            incoming: message, sender: sender, now: Date(), calendar: .current, settings: state.settings, ledger: state.ledger,
-            screen: Self.screen,
-            draft: { @Sendable contact, text in await Self.draft(contact: contact, incoming: text, personName: name) })
+            incoming: message, sender: sender, now: now, calendar: .current, settings: state.settings, ledger: state.ledger,
+            thread: thread, personName: name, screen: Self.screen,
+            draft: { @Sendable _, prompt in await Self.draft(prompt: prompt, personName: name) })
         // Delete All while she read it: nothing of it is kept or sent.
         guard !PhoneIntentDoor.deleting else { return "" }
         // The person paused, turned it off or forgot them while she drafted: nothing is sent.
-        if case .send(let id, _) = decision.outcome, !stillSends(to: id) {
-            state.ledger.lastReached = decision.ledger.lastReached
+        if case .send(let id, _) = decision.outcome, !stillSends(to: id, at: now) {
+            state.apply(decision, sending: false)
             save()
             return ""
         }
@@ -89,8 +93,9 @@ final class PhoneHerMessages {
         return decision.outcome.reply
     }
 
-    private func stillSends(to id: String) -> Bool {
-        state.settings.enabled && !state.settings.paused && state.settings.contacts.contains { $0.id == id && !$0.flagged }
+    private func stillSends(to id: String, at now: Date) -> Bool {
+        state.settings.enabled && !state.settings.paused
+            && state.settings.contacts.contains { $0.id == id && !$0.flagged && $0.answered(at: now) }
     }
 
     // MARK: - The screen and her drafter
@@ -104,10 +109,9 @@ final class PhoneHerMessages {
     }
 
     /// Her draft from the on-device model (LiteAmika.draftText), or nil (not available, refused, failed): she then
-    /// holds and asks.
-    nonisolated static func draft(contact: HerMessages.Contact, incoming: String, personName: String?) async -> String? {
-        await LiteAmika.draftText(instructions: HerMessages.instructions(personName: personName),
-                                  prompt: HerMessages.prompt(contactName: contact.name, incoming: incoming))
+    /// holds and asks. `prompt`: HerMessages.prompt (their standing orders, the recent thread, their message).
+    nonisolated static func draft(prompt: String, personName: String?) async -> String? {
+        await LiteAmika.draftText(instructions: HerMessages.instructions(personName: personName), prompt: prompt)
     }
 
     // MARK: - The person's notifications
@@ -141,7 +145,41 @@ final class PhoneHerMessages {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [HerMessages.heldId(held.id)])
     }
 
-    /// Forget a person: they, what she holds of theirs and her ledger of them go.
+    // MARK: - The person's orders (step 2)
+
+    /// An order the person said or typed to her about the people she answers ("tell Sam I'm busy until 5", "reply to
+    /// Alex for me today"); nil when the words are not one (HerMessages.command). Read in her hands' turn after its
+    /// crisis screen: PhoneHands.line.
+    func command(_ text: String, now: Date = Date()) -> HerMessages.Command? {
+        HerMessages.command(text, contacts: state.settings.contacts, now: now, calendar: .current)
+    }
+
+    /// Carries out the order and gives her line for it.
+    func take(_ command: HerMessages.Command, now: Date = Date()) -> String {
+        var line = ""
+        update { line = $0.take(command, now: now, calendar: .current) }
+        return line
+    }
+
+    /// The person typed an order on a person's screen. Their own words, read by the crisis screen first as every
+    /// typed word of theirs is: false when it flagged (nothing kept; the screen shows where to get help).
+    func addOrder(_ text: String, contact: HerMessages.Contact) async -> Bool {
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return true }
+        if let flagged = await Self.screen(words) {
+            PhoneIntentDoor.model?.typedOrderReadsAsCrisis(words, screened: flagged)
+            return false
+        }
+        guard !PhoneIntentDoor.deleting else { return true }
+        update { $0.addOrder(words, contact: contact.id, now: Date(), calendar: .current) }
+        return true
+    }
+
+    func removeOrder(_ order: HerMessages.Order, contact: HerMessages.Contact) {
+        update { $0.removeOrder(order.id, contact: contact.id) }
+    }
+
+    /// Forget a person: they, her thread with them, their orders, what she holds of theirs and her ledger of them go.
     func forget(_ contact: HerMessages.Contact) {
         let ids = state.held.filter { $0.contactId == contact.id }.map { HerMessages.heldId($0.id) } + [HerMessages.alertId(contact.id)]
         update { $0.forget(contact: contact.id) }

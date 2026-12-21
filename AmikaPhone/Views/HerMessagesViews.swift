@@ -2,6 +2,8 @@
 // her-messages step 1 (docs/briefs/her-messages.md): Settings > Reply for Me. The guided setup (the exact Shortcuts
 // steps, with the people they chose), whether it is working ("last message she answered: 2 min ago"), the people she
 // answers with auto-send or ask me first, the replies she holds for them, pause, quiet hours and the signature.
+// Step 2: each person's screen (HerPersonScreen): the person's standing orders for them, typed here or said to her, and
+// her thread with them (what came in, what she sent). On this iPhone only; Forget and Delete All remove it.
 // The words and rules are AmikaCore's HerMessages; this file only shows them.
 import AmikaCore
 import SwiftUI
@@ -111,25 +113,27 @@ struct PendingSend {
 
 private struct ContactRow: View {
     let contact: HerMessages.Contact
-    private var messages: PhoneHerMessages { PhoneHerMessages.shared }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(contact.name).font(.body)
-            Picker("When she replies", selection: Binding(
-                get: { contact.mode },
-                set: { mode in messages.update { s in
-                    if let i = s.settings.contacts.firstIndex(where: { $0.id == contact.id }) { s.settings.contacts[i].mode = mode }
-                } })) {
-                Text("Send for Me").tag(HerMessages.Mode.autoSend)
-                Text("Ask Me First").tag(HerMessages.Mode.askFirst)
-            }
-            if contact.flagged {
-                Text("A message from them worried her, so she isn't replying to them. Check on them yourself.")
-                    .font(.footnote)
-                Button("I've Checked on Them") { messages.update { $0.clearFlag(contact: contact.id) } }
+        NavigationLink {
+            HerPersonScreen(contactId: contact.id)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(contact.name).font(.body)
+                Text(summary).font(.footnote)
+                if contact.flagged {
+                    Text("A message from them worried her, so she isn't replying to them. Check on them yourself.")
+                        .font(.footnote)
+                }
             }
         }
+        .accessibilityIdentifier("herMessages.person.\(contact.name)")
+    }
+
+    private var summary: String {
+        let mode = contact.mode == .autoSend ? "Sends for you" : "Asks you first"
+        guard let until = contact.until else { return mode }
+        return until > Date() ? mode + ", until \(HerMessages.said(until, now: Date(), calendar: .current))" : "Not answering now"
     }
 }
 
@@ -185,6 +189,124 @@ private struct HeldEditSheet: View {
                 }
             }
             .onAppear { text = held.draft ?? "" }
+        }
+    }
+}
+
+/// Step 2: one person she answers: the person's standing orders for them and her thread with them.
+struct HerPersonScreen: View {
+    let contactId: String
+    private var messages: PhoneHerMessages { PhoneHerMessages.shared }
+    @State private var newOrder = ""
+    @State private var orderLine: String?
+    @State private var adding = false
+    @Environment(\.dismiss) private var close
+
+    private var contact: HerMessages.Contact? { messages.state.settings.contacts.first { $0.id == contactId } }
+    private var thread: HerMessages.Conversation { messages.state.threads[contactId] ?? HerMessages.Conversation() }
+
+    var body: some View {
+        Form {
+            if let contact {
+                Section {
+                    Picker("When she replies", selection: Binding(
+                        get: { contact.mode },
+                        set: { mode in messages.update { s in
+                            if let i = s.settings.contacts.firstIndex(where: { $0.id == contact.id }) { s.settings.contacts[i].mode = mode }
+                        } })) {
+                        Text("Send for Me").tag(HerMessages.Mode.autoSend)
+                        Text("Ask Me First").tag(HerMessages.Mode.askFirst)
+                    }
+                    if contact.flagged {
+                        Text("A message from them worried her, so she isn't replying to them. Check on them yourself.")
+                            .font(.footnote)
+                        Button("I've Checked on Them") { messages.update { $0.clearFlag(contact: contact.id) } }
+                    }
+                    if let until = contact.until, until <= Date() {
+                        Button("Answer Them Again") { _ = messages.take(.answer(name: contact.name, until: nil)) }
+                    }
+                }
+                orders(contact)
+                lines(contact)
+                Section {
+                    Button("Forget \(contact.name)", role: .destructive) {
+                        messages.forget(contact)
+                        close()
+                    }
+                    .accessibilityIdentifier("herMessages.forgetPerson")
+                } footer: {
+                    Text("Removes them, her thread with them and your orders for them from this iPhone.")
+                }
+            } else {
+                Text("She no longer answers them.")
+            }
+        }
+        .navigationTitle(contact?.name ?? "Reply for Me")
+        .navigationBarTitleDisplayMode(.inline)
+        .amikaScreenBackground()
+    }
+
+    private func orders(_ contact: HerMessages.Contact) -> some View {
+        let first = contact.name.split(separator: " ").first.map(String.init) ?? contact.name
+        return Section {
+            let now = Date()
+            let standing = thread.orders(at: now)
+            if standing.isEmpty {
+                Text("No orders yet.").font(.footnote)
+            }
+            ForEach(standing) { order in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(order.text)
+                    if let until = order.until {
+                        Text("Until \(HerMessages.said(until, now: now, calendar: .current))").font(.footnote)
+                    }
+                }
+                .swipeActions {
+                    Button("Remove", role: .destructive) { messages.removeOrder(order, contact: contact) }
+                }
+            }
+            HStack {
+                TextField("What she should do for \(first)", text: $newOrder)
+                    .accessibilityIdentifier("herMessages.newOrder")
+                Button("Add") {
+                    let words = newOrder
+                    adding = true
+                    Task {
+                        let kept = await messages.addOrder(words, contact: contact)
+                        adding = false
+                        if kept { newOrder = "" }
+                        orderLine = kept ? nil : "I didn't keep that."
+                    }
+                }
+                .disabled(adding || newOrder.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("herMessages.addOrder")
+            }
+            if let orderLine { Text(orderLine).font(.footnote) }
+        } header: {
+            Text("Your Orders")
+        } footer: {
+            Text("You can also tell her: \"tell \(first) I'm busy until 5\", \"be warm with \(first)\", \"forget my orders for \(first)\". She still holds money, codes, places, new plans and anything worrying for you.")
+        }
+    }
+
+    private func lines(_ contact: HerMessages.Contact) -> some View {
+        Section {
+            if thread.lines.isEmpty {
+                Text("Nothing yet. Messages from them that reach her show here.").font(.footnote)
+            }
+            ForEach(thread.lines.reversed()) { line in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text((line.from == .her ? "She sent" : contact.name) + " · " + line.at.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption)
+                    Text(line.text)
+                    if line.keptFromDrafts { Text("She didn't answer this one or use it in her replies.").font(.footnote) }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("Her Thread")
+        } footer: {
+            Text("Only what arrived after setup, on this iPhone only.")
         }
     }
 }
