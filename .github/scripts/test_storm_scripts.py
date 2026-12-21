@@ -468,7 +468,7 @@ def test_the_bar_prints_every_journey_and_fails_on_what_is_not_built(tmp_path, c
         assert f"BAR-{j} " in out, j
     for j in ("texting", "crisis", "background", "stop-and-new-message"):
         assert f"BAR-{j} pass" in out, j
-    assert "BAR-voice fail not built yet" in out and "BAR-alive fail not built yet" in out
+    assert "BAR-watch fail the watch case never printed its end line" in out and "BAR-alive fail not built yet" in out
     assert "failed=setup,download,voice,watch " in out and code == 1
     assert "(seed 7; SIMULATOR)" in out
 
@@ -595,3 +595,149 @@ def test_the_download_step_removes_the_seeded_mind_then_runs_last_and_the_bar_re
     assert 'print("STORM-BAR download end ready=' in swift and "STORM-NOT-MEASURED download cellular" in swift
     assert "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
     assert "status.label" not in swift.replace("status.exists ? status.label", ""), "an absent label fails the test"
+
+
+VOICE_OK = ('STORM-BAR voice heard ms=7000 words="Hi Amika. What should I cook tonight?"\n'
+            'STORM-BAR voice end heard=true heard-ms=7000 reply=true reply-ms=15000 her-mind=true '
+            'first-sound="2.1 s to her first word, 3.4 s to her first sound" alive=true')
+
+
+def test_voice_passes_with_her_mind_and_a_first_sound_under_30_s():
+    ok, why = storm_bar.judge_voice(VOICE_OK)
+    assert ok and "her first sound 3400 ms after his words" in why
+    assert "voice" not in storm_bar.NOT_BUILT
+    assert storm_bar.first_sound_ms("640 ms to her first word, 900 ms to her first sound") == 900
+    assert storm_bar.first_sound_ms("8.1 s to her first word, no voice") is None
+
+
+def test_voice_fails_on_no_audio_device_unheard_words_no_sound_slow_sound_or_a_fixed_line():
+    assert storm_bar.judge_voice("STORM-NOT-MEASURED voice: the loopback audio device (blackhole-2ch) did not install") == (
+        False, "NOT-MEASURED: the loopback audio device (blackhole-2ch) did not install")
+    deaf = ('STORM-BAR voice stuck reason=nothing-heard-within-600-s status="none"\n'
+            'STORM-BAR voice end heard=false heard-ms=-1 reply=false reply-ms=-1 her-mind=false first-sound="none" alive=true')
+    ok, why = storm_bar.judge_voice(deaf)
+    assert not ok and "nothing-heard" in why and "not heard" in why
+    mute = VOICE_OK.replace("3.4 s to her first sound", "no voice")
+    assert "no first sound measured" in storm_bar.judge_voice(mute)[1]
+    slow = VOICE_OK.replace("3.4 s to her first sound", "41.0 s to her first sound")
+    assert "41000 ms after his words" in storm_bar.judge_voice(slow)[1]
+    fixed = VOICE_OK.replace("her-mind=true", "her-mind=false")
+    assert "not her mind's" in storm_bar.judge_voice(fixed)[1]
+    assert storm_bar.judge_voice("") == (False, "the voice case never printed its end line")
+
+
+def test_the_voice_words_are_one_made_up_line_and_the_loop_plays_only_to_the_loopback_device():
+    script = (ROOT / ".github/scripts/storm_voice.sh").read_text()
+    swift = (ROOT / "AmikaPhoneUITests/StormVoiceUITests.swift").read_text()
+    words = re.search(r'WORDS="([^"]+)"', script)[1]
+    assert f'static let clipWords = "{words}"' in swift
+    assert '-t coreaudio "$DEVICE"' in script and "SwitchAudioSource -t output" not in script, "her voice must not loop back"
+    assert "exit 0" in script[script.index("not_measured()"):script.index("case ")], "a missing device does not fail the job"
+    assert "launchArguments" not in swift and "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
+    assert 'print("STORM-BAR voice end heard=' in swift and "brainLabLink" in swift
+
+
+def test_the_voice_setup_runs_before_the_simulator_boots_and_the_loop_stops_after_the_case():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
+    assert job.index("storm_voice.sh setup") < job.index("storm_sim.sh")
+    setup = job[job.index("A loopback microphone"):job.index("storm_voice.sh setup")]
+    assert "continue-on-error: true" in setup
+    step = job[job.index("Voice (StormVoiceUITests"):job.index("Download, pause, resume")]
+    assert "simctl privacy" in step and "storm_voice.sh loop" in step and "trap '.github/scripts/storm_voice.sh stop" in step
+    only = "-only-testing:AmikaPhoneUITests/"
+    assert job.index(only + "StormBarUITests") < job.index(only + "StormVoiceUITests") < job.index(only + "StormDownloadUITests")
+    assert "--voice build/voice.log" in job
+    assert subprocess.run(["bash", str(ROOT / ".github/scripts/storm_voice.sh")], capture_output=True).returncode == 2
+
+
+WATCH_OK = ('STORM-BAR watch state="Listening..." ms=3000\n'
+            'STORM-BAR watch end listened=true spoke=true speaking-ms=6000 back-to-idle=true made-on-iphone=true '
+            'her-mind=true last="Tap to Talk" alive=true ms=40000')
+
+
+def test_watch_passes_when_the_iphone_answers_with_her_mind_and_the_watch_speaks_it():
+    ok, why = storm_bar.judge_watch(WATCH_OK)
+    assert ok and "6000 ms after Thinking" in why
+    assert storm_bar.NOT_BUILT == {}
+
+
+def test_watch_fails_on_no_pair_silence_slow_voice_lite_no_iphone_sign_or_a_watch_crash():
+    assert storm_bar.judge_watch("STORM-NOT-MEASURED watch: no available Watch simulator to pair with the iPhone") == (
+        False, "NOT-MEASURED: no available Watch simulator to pair with the iPhone")
+    mute = WATCH_OK.replace("spoke=true", "spoke=false").replace('last="Tap to Talk"', 'last="Thinking..."')
+    assert 'not spoken on the Watch (last state "Thinking...")' in storm_bar.judge_watch(mute)[1]
+    slow = WATCH_OK.replace("speaking-ms=6000", "speaking-ms=45000")
+    assert "45000 ms after Thinking" in storm_bar.judge_watch(slow)[1]
+    lite = WATCH_OK.replace("her-mind=true", "her-mind=false")
+    assert "Lite, not her mind" in storm_bar.judge_watch(lite)[1]
+    alone = WATCH_OK.replace("made-on-iphone=true her-mind=true", "made-on-iphone=false her-mind=false")
+    assert "no sign the iPhone made the reply" in storm_bar.judge_watch(alone)[1]
+    assert "1 Watch crash report" in storm_bar.judge_watch(WATCH_OK, crashes=1)[1]
+    assert storm_bar.judge_watch("") == (False, "the watch case never printed its end line")
+
+
+import storm_pair  # noqa: E402
+
+PAIRS = {"P1": {"watch": {"udid": "W1"}, "phone": {"udid": "PHONE-A"}}}
+DEVICES = {
+    "com.apple.CoreSimulator.SimRuntime.watchOS-11-5": [{"udid": "W-OLD", "name": "Watch 10", "isAvailable": True}],
+    "com.apple.CoreSimulator.SimRuntime.watchOS-26-0": [
+        {"udid": "W1", "name": "Watch 11", "isAvailable": True},
+        {"udid": "W-NEW", "name": "Watch Ultra", "isAvailable": True},
+        {"udid": "W-GONE", "name": "Watch S", "isAvailable": False}],
+    "com.apple.CoreSimulator.SimRuntime.iOS-26-0": [{"udid": "PHONE-B", "name": "iPhone", "isAvailable": True}],
+}
+
+
+def test_pairing_uses_the_phones_own_pair_else_the_newest_free_available_watch():
+    assert storm_pair.existing_pair(PAIRS, "PHONE-A") == ("P1", "W1")
+    assert storm_pair.existing_pair(PAIRS, "PHONE-B") is None
+    assert storm_pair.free_watch(DEVICES, PAIRS) == ("W-NEW", "Watch Ultra")
+    assert storm_pair.free_watch({"x.iOS-26-0": []}, {}) is None
+
+
+def test_pairing_prints_not_measured_and_exits_0_when_no_watch_is_free(monkeypatch, capsys, tmp_path):
+    listing = {"pairs": {}, "devices": {"x.iOS-26-0": [{"udid": "PHONE-B", "name": "iPhone", "isAvailable": True}]}}
+    monkeypatch.setattr(storm_pair, "simctl", lambda *a: json.dumps(listing))
+    monkeypatch.setenv("GITHUB_ENV", str(tmp_path / "env"))
+    assert storm_pair.main(["PHONE-B"]) == 0
+    assert "STORM-NOT-MEASURED watch: no available Watch simulator" in capsys.readouterr().out
+    assert not (tmp_path / "env").exists()
+
+
+def test_pairing_pairs_a_free_watch_and_writes_watch(monkeypatch, capsys, tmp_path):
+    calls = []
+
+    def fake(*args):
+        calls.append(args)
+        return json.dumps({"pairs": PAIRS, "devices": DEVICES}) if args[0] == "list" else "P2\n"
+    monkeypatch.setattr(storm_pair, "simctl", fake)
+    monkeypatch.setenv("GITHUB_ENV", str(tmp_path / "env"))
+    assert storm_pair.main(["PHONE-B"]) == 0
+    assert ("pair", "W-NEW", "PHONE-B") in calls and ("pair_activate", "P2") in calls
+    assert "STORM-PAIR paired now: Watch Ultra with iPhone" in capsys.readouterr().out
+    assert (tmp_path / "env").read_text() == "WATCH=W-NEW\n"
+
+
+def test_the_watch_step_pairs_installs_opens_the_iphone_and_runs_before_the_download():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
+    step = job[job.index("Watch to iPhone and back"):job.index("Download, pause, resume")]
+    for part in ("storm_pair.py", "simctl install \"$WATCH\"", "simctl launch \"$SIM\" \"$BUNDLE\"", "storm_voice.sh loop",
+                 "-only-testing:AmikaWatchUITests/StormWatchBarUITests", "continue-on-error: true"):
+        assert part in step, part
+    assert "--watch build/watch.log --watch-crashes" in job and '--bundle "$WATCH_BUNDLE"' in job
+    build = workflow[workflow.index("\n  release-build:"):workflow.index("\n  real-path:")]
+    watch = build[build.index("AmikaWatch in Release"):build.index("Pack the products")]
+    assert "-scheme AmikaWatch" in watch and "',product-bar,'" in watch and "continue-on-error: true" in watch
+    swift = (ROOT / "AmikaWatchUITests/StormWatchBarUITests.swift").read_text()
+    assert "launchArguments" not in swift and "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
+    assert 'print("STORM-BAR watch end listened=' in swift and '"phoneBadge"' in swift
+
+
+def test_every_iphone_step_finds_the_iphones_own_test_plan():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    turns = (ROOT / ".github/scripts/storm_turns.sh").read_text()
+    assert "Products/*.xctestrun" not in workflow and "Products/*.xctestrun" not in turns
+    assert "AmikaPhone*.xctestrun" in turns

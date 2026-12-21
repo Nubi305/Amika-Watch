@@ -9,7 +9,7 @@
 set -u
 NAME="$1"; TURNS="$2"; SEED="$3"
 WAIT="${STORM_GATE_WAIT:-90}"
-XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
+XCTESTRUN=$(ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1)
 MARK="${STORM_DIR:-/tmp/amika-storm}/turn"
 mkdir -p "$(dirname "$MARK")" build
 : > "build/$NAME.log"

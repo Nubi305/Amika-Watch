@@ -1,0 +1,109 @@
+// Runs on the macOS runner (.github/workflows/stability.yml, job product-bar); not compiled in the Linux container.
+import XCTest
+
+/// The product bar's voice journey (the lead's bar, D-27810; .github/scripts/storm_bar.py judges its lines): Chat's
+/// Talk on the Release app, a made-up spoken line in, her reply out, and her first sound as the app itself measures it
+/// (Settings > About & Debug > Lab: her two minds, BrainLab: "9.4 s to her first sound", from the end of his words).
+/// The words come from macOS `say` (no one's voice, D-009), played by .github/scripts/storm_voice.sh into a loopback
+/// audio device the simulator records from, again and again while this case runs. The microphone is granted with
+/// simctl; any other alert iOS shows (speech recognition) is answered Allow. Every wait polls for its event, bounded
+/// at 600 s (R-97200). Lines: `STORM-BAR voice ...`.
+final class StormVoiceUITests: XCTestCase {
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+
+    /// What storm_voice.sh says (the same words; test_storm_scripts.py checks both).
+    static let clipWords = "Hi Amika. What should I cook tonight?"
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        try StormRealPathUITests.onlyInStability(env)
+    }
+
+    @discardableResult
+    private func poll(_ app: XCUIApplication, until done: () -> Bool) -> Bool {
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            if app.state == .notRunning { return false }
+            if app.state == .runningForeground, done() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        return false
+    }
+
+    func testTalkTurnToHerFirstSound() {
+        let app = XCUIApplication()  // no launch arguments: the app as the person's iPhone runs it
+        app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        app.launch()
+        let any = app.descendants(matching: .any)
+        let stop = any.matching(identifier: "chatStop").firstMatch
+        var heardMs = -1
+        var replyMs = -1
+        var heard = ""
+        var herMind = false
+        var firstSound = "none"
+        /// iOS's own alert (speech recognition), answered Allow; false so the poll goes on.
+        func answerAlert() -> Bool {
+            let alert = springboard.alerts.firstMatch
+            guard alert.exists else { return false }
+            let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
+            if let allow { allow.tap() } else if alert.buttons.count > 0 { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+            print("STORM-BAR voice alert answered")
+            return false
+        }
+        func end(_ reason: String?) {
+            if let reason {
+                print("STORM-BAR voice stuck reason=\(reason) \(StormRealPathUITests.screenState(app))")
+                let attachment = XCTAttachment(screenshot: app.screenshot())
+                attachment.name = "storm-bar-voice-stuck"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+            print("STORM-BAR voice end heard=\(heardMs >= 0) heard-ms=\(heardMs) reply=\(replyMs >= 0) reply-ms=\(replyMs) "
+                  + "her-mind=\(herMind) first-sound=\"\(firstSound)\" alive=\(app.state != .notRunning)")
+        }
+        guard poll(app, until: { app.tabBars.buttons["Chat"].exists }) else { return end("no-chat-tab") }
+        Tabs.open("Chat", in: app)
+        let talk = any.matching(identifier: "chatTalk").firstMatch
+        guard poll(app, until: { talk.exists && talk.isHittable }) else { return end("no-talk-button") }
+        let hisBefore = any.matching(identifier: "chatHisLine").count
+        let before = StormRealPathUITests.mindCounts(app)
+        let started = Date()
+        talk.tap()
+        print("STORM-BAR voice talk tapped; the loop says \"\(Self.clipWords)\"")
+
+        // His words heard: a new line of his (the transcript), or her reply already.
+        guard poll(app, until: {
+            answerAlert() || any.matching(identifier: "chatHisLine").count > hisBefore
+                || StormRealPathUITests.mindCounts(app).her > before.her
+        }) else { return end("nothing-heard-within-600-s") }
+        heardMs = Int(Date().timeIntervalSince(started) * 1000)
+        let his = any.matching(identifier: "chatHisLine")
+        heard = his.count > hisBefore ? his.element(boundBy: his.count - 1).label : ""
+        print("STORM-BAR voice heard ms=\(heardMs) words=\"\(StormRealPathUITests.short(heard, 80))\"")
+
+        // Her reply, whole: a new line of hers and no Stop.
+        guard poll(app, until: { StormRealPathUITests.mindCounts(app).her > before.her && !stop.exists }) else {
+            return end("no-reply-within-600-s")
+        }
+        replyMs = Int(Date().timeIntervalSince(started) * 1000)
+        herMind = StormRealPathUITests.mindCounts(app).mind > before.mind
+        print("STORM-BAR voice reply ms=\(replyMs) \(StormRealPathUITests.newestLine(app))")
+
+        // Her first sound as the app measured it: the newest Lab row (newest first).
+        SettingsNav.open(.about, in: app)
+        let lab = app.buttons["brainLabLink"].firstMatch
+        Reach.element(lab, in: app)
+        guard lab.exists else { return end("no-lab-row") }
+        lab.tap()
+        let row = any.matching(NSPredicate(format: "label CONTAINS 'to her first sound' OR label CONTAINS 'no voice'")).firstMatch
+        if poll(app, until: { row.exists || app.navigationBars["Her two minds"].exists }), row.exists {
+            firstSound = StormRealPathUITests.short(row.label, 80)
+        } else {
+            firstSound = "not measured yet"
+        }
+        print("STORM-BAR voice lab first-sound=\"\(firstSound)\"")
+        end(nil)
+        XCTAssertTrue(herMind, "her mind did not answer the spoken turn")
+    }
+}

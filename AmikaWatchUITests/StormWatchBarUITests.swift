@@ -1,0 +1,99 @@
+// Runs on the macOS runner (.github/workflows/stability.yml, job product-bar); not compiled in the Linux container.
+import XCTest
+
+/// The product bar's watch journey (the lead's bar, D-27810; .github/scripts/storm_bar.py judges its lines): on a
+/// paired iPhone and Watch simulator, the Watch's Release app takes a made-up spoken line through Talk (the loop of
+/// .github/scripts/storm_voice.sh, the same words as the voice journey), sends it to the iPhone's Release app, and
+/// speaks her reply. The Talk state line says where the turn is (AmikaCore TalkState: "Listening...",
+/// "Thinking...", "Speaking...", "Tap to Talk", "Tap to replay audio", or a failure); the badge under it says the
+/// iPhone made the reply (WatchLiteBadge: "phoneBadge" her mind, "liteBadge" Lite). No launch arguments: no UI-test
+/// switch, the real microphone and the real link. Every wait polls for its event, bounded at 600 s (R-97200).
+/// Lines: `STORM-BAR watch ...`.
+final class StormWatchBarUITests: XCTestCase {
+    static let idle = "Tap to Talk"
+    static let listening = "Listening..."
+    static let speaking = "Speaking..."
+    static let replay = "Tap to replay audio"
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        guard ProcessInfo.processInfo.environment["STORM_RUN"] == "1" else {
+            throw XCTSkip("crash-storm: only the Stability workflow runs this (STORM_RUN=1)")
+        }
+    }
+
+    @discardableResult
+    private func poll(_ app: XCUIApplication, until done: () -> Bool) -> Bool {
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            if app.state == .notRunning { return false }
+            if app.state == .runningForeground, done() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        return false
+    }
+
+    func testWatchTalkGoesToTheIPhoneAndBack() {
+        let app = XCUIApplication()
+        let carousel = XCUIApplication(bundleIdentifier: "com.apple.Carousel")  // watchOS's own alerts
+        app.launch()
+        let any = app.descendants(matching: .any)
+        let state = any.matching(identifier: "talkStateLabel").firstMatch
+        let talk = app.buttons["talkButton"].firstMatch
+        let fromHome = app.buttons["Talk, double-tap to talk to Amika"].firstMatch
+        var seen: [String] = []
+        var thinkingAt: Date?
+        var speakingMs = -1
+        let started = Date()
+        func ms() -> Int { Int(Date().timeIntervalSince(started) * 1000) }
+        /// The state line now, printed when it changes ("" while it is not on screen: an absent label fails the test).
+        func read() -> String {
+            let now = state.exists ? state.label : ""
+            if !now.isEmpty, now != seen.last {
+                seen.append(now)
+                print("STORM-BAR watch state=\"\(now)\" ms=\(ms())")
+                if now.hasPrefix("Thinking") || now.hasPrefix("Amika is thinking"), thinkingAt == nil { thinkingAt = Date() }
+                if now == Self.speaking, speakingMs < 0 { speakingMs = Int(Date().timeIntervalSince(thinkingAt ?? started) * 1000) }
+            }
+            return now
+        }
+        func answerAlert() {
+            let alert = carousel.alerts.firstMatch
+            guard alert.exists else { return }
+            let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
+            if let allow { allow.tap() } else if alert.buttons.count > 0 { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+            print("STORM-BAR watch alert answered")
+        }
+        func end(_ reason: String?) {
+            if let reason {
+                print("STORM-BAR watch stuck reason=\(reason) states=\(seen)")
+                let attachment = XCTAttachment(screenshot: app.screenshot())
+                attachment.name = "storm-bar-watch-stuck"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+            let herMind = any.matching(identifier: "phoneBadge").firstMatch.exists
+            let lite = any.matching(identifier: "liteBadge").firstMatch.exists
+            print("STORM-BAR watch end listened=\(seen.contains(Self.listening)) spoke=\(seen.contains(Self.speaking)) "
+                  + "speaking-ms=\(speakingMs) back-to-idle=\(seen.count > 1 && seen.last == Self.idle) "
+                  + "made-on-iphone=\(herMind || lite) her-mind=\(herMind) last=\"\(seen.last ?? "none")\" "
+                  + "alive=\(app.state != .notRunning) ms=\(ms())")
+        }
+
+        guard poll(app, until: { talk.exists || fromHome.exists }) else { return end("no-talk-button") }
+        if !talk.exists { fromHome.tap() }
+        guard poll(app, until: { talk.exists && talk.isHittable }) else { return end("talk-screen-did-not-open") }
+        _ = read()
+        talk.tap()
+        print("STORM-BAR watch talk tapped ms=\(ms())")
+        // Listening, then her turn from the iPhone: Speaking, then back to Tap to Talk (or replay, or a failure).
+        guard poll(app, until: {
+            answerAlert()
+            let now = read()
+            return seen.contains(Self.listening) && seen.count > 2 && (now == Self.idle || now == Self.replay
+                || app.buttons["talkRetryButton"].exists)
+        }) else { return end(seen.contains(Self.listening) ? "turn-did-not-end-within-600-s" : "never-listened") }
+        end(nil)
+        XCTAssertTrue(seen.contains(Self.speaking), "her reply was not spoken on the Watch: \(seen)")
+    }
+}
