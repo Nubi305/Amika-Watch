@@ -36,12 +36,12 @@
     "dragon": {
       "neutral": {
         "bytes": {
-          "complication": 1144,
-          "phone": 12376,
-          "watch": 3680,
-          "widgets": 4342
+          "complication": 1136,
+          "phone": 12134,
+          "watch": 3586,
+          "widgets": 4278
         },
-        "source_sha256": "0b4fe7fbcd92a52d9246fcfb2b4568c8d84877b954eabbe72dc8bca560c7e45a"
+        "source_sha256": "17e7c8009f318d5329d12c31706fab4065c2cfc9d8daf15b88f17b94c4a01e0d"
       }
     },
     "fox": {
