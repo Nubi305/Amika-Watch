@@ -1,0 +1,2445 @@
+{
+"cases": {
+"m-001": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Design review with Sam",
+"when": "tomorrow at 15:00"
+},
+"conf": 0.9979,
+"tool": "calendar_change"
+},
+{
+"args": {
+"body": "Let me know if you need to reschedule our design review.",
+"kind": "message",
+"to": "Sam"
+},
+"conf": 0.9903,
+"tool": "compose"
+}
+],
+"gen_tokens": 84,
+"p_request": 1.0,
+"prompt_tokens": 1341,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Design review with Sam\", \"when\": \"tomorrow at 15:00\", \"cancel\": \"no\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\", \"body\": \"Let me know if you need to reschedule our design review.\"}}]}",
+"scored": true,
+"secs": 47.124,
+"text": "move my 3 pm to tomorrow and tell Sam"
+}
+],
+"m-002": [
+{
+"calls": [
+{
+"args": {
+"day": "today",
+"kind": "temperature"
+},
+"conf": 0.9948,
+"tool": "weather"
+},
+{
+"args": {
+"what": "run",
+"when": "6"
+},
+"conf": 0.9999,
+"tool": "reminder"
+}
+],
+"gen_tokens": 48,
+"p_request": 1.0,
+"prompt_tokens": 1343,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"today\", \"kind\": \"temperature\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"6\", \"what\": \"run\"}}]}",
+"scored": true,
+"secs": 12.332,
+"text": "check the weather for my run and remind me at 6"
+}
+],
+"m-003": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"hour": "7",
+"part": "morning"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+},
+{
+"args": {
+"name": "7am alarm",
+"when": "7am"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 60,
+"p_request": 1.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"tomorrow\", \"part\": \"morning\", \"hour\": \"7\"}}, {\"tool\": \"alarm\", \"args\": {\"when\": \"7am\", \"name\": \"7am alarm\"}}]}",
+"scored": true,
+"secs": 12.92,
+"text": "what's on my calendar tomorrow and set an alarm for 7am"
+}
+],
+"m-004": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"eggs",
+"butter"
+],
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_add"
+},
+{
+"args": {
+"body": "I'm at the store",
+"kind": "message",
+"to": "Noor"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 65,
+"p_request": 1.0,
+"prompt_tokens": 1349,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"shopping\", \"items\": [\"eggs\", \"butter\"]}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Noor\", \"body\": \"I'm at the store\"}}]}",
+"scored": true,
+"secs": 15.835,
+"text": "add eggs and butter to the shopping list then text Noor that I'm at the store"
+}
+],
+"m-005": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Dinner with Noor",
+"when": "8"
+},
+"conf": 0.9998,
+"tool": "calendar_change"
+},
+{
+"args": {
+"on": "arrive",
+"place": "home",
+"what": "let her know"
+},
+"conf": 0.9995,
+"tool": "place_remind"
+}
+],
+"gen_tokens": 70,
+"p_request": 1.0,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Dinner with Noor\", \"when\": \"8\", \"cancel\": \"no\"}}, {\"tool\": \"place_remind\", \"args\": {\"place\": \"home\", \"on\": \"arrive\", \"what\": \"let her know\"}}]}",
+"scored": true,
+"secs": 21.309,
+"text": "push my dinner with Noor to 8 and let her know"
+}
+],
+"m-006": [
+{
+"calls": [
+{
+"args": {
+"duration": "25 minute",
+"name": "chill"
+},
+"conf": 1.0,
+"tool": "timer"
+},
+{
+"args": {
+"mood": "chill",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 53,
+"p_request": 1.0,
+"prompt_tokens": 1342,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"25 minute\", \"name\": \"chill\"}}, {\"tool\": \"music\", \"args\": {\"order\": \"play\", \"mood\": \"chill\"}}]}",
+"scored": true,
+"secs": 15.284,
+"text": "start a 25 minute timer and play something chill"
+}
+],
+"m-007": [
+{
+"calls": [
+{
+"args": {
+"day": "tomorrow",
+"kind": "rain"
+},
+"conf": 0.9998,
+"tool": "weather"
+},
+{
+"args": {
+"what": "grab an umbrella",
+"when": "8am"
+},
+"conf": 0.5756,
+"tool": "reminder"
+}
+],
+"gen_tokens": 52,
+"p_request": 1.0,
+"prompt_tokens": 1350,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"rain\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"8am\", \"what\": \"grab an umbrella\"}}]}",
+"scored": true,
+"secs": 12.412,
+"text": "will it rain tomorrow, and if it does remind me at 8am to grab an umbrella"
+}
+],
+"m-008": [
+{
+"calls": [
+{
+"args": {
+"order": "off",
+"thing": "living room lights",
+"value": "off"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"name": "alarm for 6:45 tomorrow",
+"when": "6:45 tomorrow"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 67,
+"p_request": 1.0,
+"prompt_tokens": 1348,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"off\", \"thing\": \"living room lights\", \"value\": \"off\"}}, {\"tool\": \"alarm\", \"args\": {\"when\": \"6:45 tomorrow\", \"name\": \"alarm for 6:45 tomorrow\"}}]}",
+"scored": true,
+"secs": 13.967,
+"text": "turn off the living room lights and set an alarm for 6:45 tomorrow"
+}
+],
+"m-009": [
+{
+"calls": [
+{
+"args": {
+"title": "Dentist checkup",
+"when": "friday at 2"
+},
+"conf": 1.0,
+"tool": "calendar_add"
+},
+{
+"args": {
+"what": "dentist checkup",
+"when": "thursday at 7pm"
+},
+"conf": 0.998,
+"tool": "reminder"
+}
+],
+"gen_tokens": 65,
+"p_request": 1.0,
+"prompt_tokens": 1352,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"Dentist checkup\", \"when\": \"friday at 2\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"thursday at 7pm\", \"what\": \"dentist checkup\"}}]}",
+"scored": true,
+"secs": 13.493,
+"text": "put a dentist checkup on my calendar friday at 2 and remind me thursday at 7pm"
+}
+],
+"m-010": [
+{
+"calls": [
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 1.0,
+"tool": "health"
+},
+{
+"args": {
+"day": "today",
+"kind": "general"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 42,
+"p_request": 1.0,
+"prompt_tokens": 1341,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}, {\"tool\": \"weather\", \"args\": {\"day\": \"today\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 8.953,
+"text": "how did i sleep and what's the weather today"
+}
+],
+"m-011": [
+{
+"calls": [
+{
+"args": {
+"name": "6am",
+"when": "6am"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 28,
+"p_request": 1.0,
+"prompt_tokens": 1338,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"6am\", \"name\": \"6am\"}}]}",
+"scored": false,
+"secs": 6.082,
+"text": "set an alarm for 6am"
+},
+{
+"calls": [
+{
+"args": {
+"when": "7am",
+"which": "all"
+},
+"conf": 0.7437,
+"tool": "alarm_change"
+},
+{
+"args": {
+"which": "all"
+},
+"conf": 0.9999,
+"tool": "alarm_cancel"
+}
+],
+"gen_tokens": 45,
+"p_request": 1.0,
+"prompt_tokens": 1405,
+"raw": "{\"calls\": [{\"tool\": \"alarm_change\", \"args\": {\"which\": \"all\", \"when\": \"7am\"}}, {\"tool\": \"alarm_cancel\", \"args\": {\"which\": \"all\"}}]}",
+"scored": true,
+"secs": 14.206,
+"text": "cancel my 6am alarm and set one for 7 instead"
+}
+],
+"m-012": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "coffee shop"
+},
+"conf": 1.0,
+"tool": "places"
+},
+{
+"args": {
+"body": "Let's meet at the coffee shop nearby.",
+"kind": "message",
+"to": "Leo"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 63,
+"p_request": 1.0,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"coffee shop\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Leo\", \"body\": \"Let's meet at the coffee shop nearby.\"}}]}",
+"scored": true,
+"secs": 12.436,
+"text": "find me a coffee shop nearby and text Leo to meet me there"
+}
+],
+"m-013": [
+{
+"calls": [
+{
+"args": {
+"what": "call mom",
+"when": "5"
+},
+"conf": 0.9997,
+"tool": "reminder"
+},
+{
+"args": {
+"duration": "10 minute",
+"name": "tea"
+},
+"conf": 1.0,
+"tool": "timer"
+},
+{
+"args": {
+"items": [
+"tea"
+],
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 75,
+"p_request": 1.0,
+"prompt_tokens": 1356,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"5\", \"what\": \"call mom\"}}, {\"tool\": \"timer\", \"args\": {\"duration\": \"10 minute\", \"name\": \"tea\"}}, {\"tool\": \"list_add\", \"args\": {\"list\": \"shopping\", \"items\": [\"tea\"]}}]}",
+"scored": true,
+"secs": 15.593,
+"text": "remind me to call mom at 5, set a 10 minute timer, and add tea to my shopping list"
+}
+],
+"m-014": [
+{
+"calls": [
+{
+"args": {
+"day": "friday",
+"kind": "general"
+},
+"conf": 0.9998,
+"tool": "weather"
+},
+{
+"args": {
+"title": "Picnic",
+"when": "friday at noon"
+},
+"conf": 1.0,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 54,
+"p_request": 1.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"friday\", \"kind\": \"general\"}}, {\"tool\": \"calendar_add\", \"args\": {\"title\": \"Picnic\", \"when\": \"friday at noon\"}}]}",
+"scored": true,
+"secs": 11.071,
+"text": "whats the weather friday and put a picnic on my calendar friday at noon"
+}
+],
+"m-015": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Dentist",
+"when": "friday at 9"
+},
+"conf": 1.0,
+"tool": "calendar_change"
+},
+{
+"args": {
+"on": "leave",
+"place": "home",
+"what": "thursday night"
+},
+"conf": 0.9569,
+"tool": "place_remind"
+}
+],
+"gen_tokens": 71,
+"p_request": 1.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Dentist\", \"when\": \"friday at 9\", \"cancel\": \"no\"}}, {\"tool\": \"place_remind\", \"args\": {\"place\": \"home\", \"on\": \"leave\", \"what\": \"thursday night\"}}]}",
+"scored": true,
+"secs": 14.274,
+"text": "move the dentist to friday at 9 and remind me thursday night"
+}
+],
+"m-016": [
+{
+"calls": [
+{
+"args": {
+"order": "set",
+"thing": "thermostat",
+"value": "68"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "on",
+"thing": "porch light",
+"value": "on"
+},
+"conf": 1.0,
+"tool": "home"
+}
+],
+"gen_tokens": 64,
+"p_request": 1.0,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"set\", \"thing\": \"thermostat\", \"value\": \"68\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"on\", \"thing\": \"porch light\", \"value\": \"on\"}}]}",
+"scored": true,
+"secs": 12.987,
+"text": "set the thermostat to 68 and turn on the porch light"
+}
+],
+"m-017": [
+{
+"calls": [
+{
+"args": {
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_read"
+},
+{
+"args": {
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_clear"
+}
+],
+"gen_tokens": 38,
+"p_request": 1.0,
+"prompt_tokens": 1340,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"shopping\"}}, {\"tool\": \"list_clear\", \"args\": {\"list\": \"shopping\"}}]}",
+"scored": true,
+"secs": 7.245,
+"text": "read me my shopping list and then clear it"
+}
+],
+"m-018": [
+{
+"calls": [
+{
+"args": {
+"on": "arrive",
+"place": "work",
+"what": "remind me to print the slides"
+},
+"conf": 0.9999,
+"tool": "place_remind"
+},
+{
+"args": {
+"body": "I'm on my way",
+"kind": "message",
+"to": "Priya"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 74,
+"p_request": 1.0,
+"prompt_tokens": 1352,
+"raw": "{\"calls\": [{\"tool\": \"place_remind\", \"args\": {\"place\": \"work\", \"on\": \"arrive\", \"what\": \"remind me to print the slides\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Priya\", \"body\": \"I'm on my way\"}}]}",
+"scored": true,
+"secs": 12.767,
+"text": "when i get to work remind me to print the slides, and text Priya I'm on my way"
+}
+],
+"m-019": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 1.0,
+"tool": "health"
+},
+{
+"args": {
+"what": "go for a walk",
+"when": "7"
+},
+"conf": 0.9999,
+"tool": "reminder"
+}
+],
+"gen_tokens": 45,
+"p_request": 1.0,
+"prompt_tokens": 1348,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"7\", \"what\": \"go for a walk\"}}]}",
+"scored": true,
+"secs": 8.415,
+"text": "how many steps have i done and remind me at 7 to go for a walk"
+}
+],
+"m-020": [
+{
+"calls": [
+{
+"args": {
+"artist": "Ken",
+"mood": "none",
+"order": "pause"
+},
+"conf": 1.0,
+"tool": "music"
+},
+{
+"args": {
+"body": "Hello, this is [Your Name].",
+"kind": "call",
+"to": "Ken"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 68,
+"p_request": 1.0,
+"prompt_tokens": 1337,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"pause\", \"artist\": \"Ken\", \"mood\": \"none\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"Ken\", \"body\": \"Hello, this is [Your Name].\"}}]}",
+"scored": true,
+"secs": 12.383,
+"text": "pause the music and call Ken"
+}
+],
+"m-021": [
+{
+"calls": [
+{
+"args": {
+"day": "today",
+"hour": "afternoon",
+"part": "afternoon"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+},
+{
+"args": {
+"body": "I might be late",
+"kind": "message",
+"to": "Sam"
+},
+"conf": 0.9999,
+"tool": "compose"
+}
+],
+"gen_tokens": 66,
+"p_request": 1.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"today\", \"part\": \"afternoon\", \"hour\": \"afternoon\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\", \"body\": \"I might be late\"}}]}",
+"scored": true,
+"secs": 12.571,
+"text": "what do i have this afternoon? and text Sam I might be late"
+}
+],
+"m-022": [
+{
+"calls": [
+{
+"args": {
+"name": "6:00 AM Alarm",
+"when": "tomorrow morning"
+},
+"conf": 0.9998,
+"tool": "alarm"
+},
+{
+"args": {
+"name": "6:15 AM Alarm",
+"when": "tomorrow morning"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 62,
+"p_request": 1.0,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"tomorrow morning\", \"name\": \"6:00 AM Alarm\"}}, {\"tool\": \"alarm\", \"args\": {\"when\": \"tomorrow morning\", \"name\": \"6:15 AM Alarm\"}}]}",
+"scored": true,
+"secs": 12.836,
+"text": "set alarms for 6 and 6:15 tomorrow morning"
+}
+],
+"m-023": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Call with Leo",
+"when": "4 tomorrow"
+},
+"conf": 1.0,
+"tool": "calendar_change"
+},
+{
+"args": {
+"what": "Call with Leo",
+"when": "an hour before"
+},
+"conf": 0.5422,
+"tool": "reminder"
+}
+],
+"gen_tokens": 62,
+"p_request": 1.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Call with Leo\", \"when\": \"4 tomorrow\", \"cancel\": \"no\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"an hour before\", \"what\": \"Call with Leo\"}}]}",
+"scored": true,
+"secs": 12.538,
+"text": "move my call with Leo to 4 tomorrow and remind me an hour before"
+}
+],
+"m-024": [
+{
+"calls": [
+{
+"args": {
+"order": "lock",
+"thing": "front door",
+"value": "lock"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "off",
+"thing": "living room lights",
+"value": "off"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "off",
+"thing": "bedroom lights",
+"value": "off"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "off",
+"thing": "porch light",
+"value": "off"
+},
+"conf": 1.0,
+"tool": "home"
+}
+],
+"gen_tokens": 123,
+"p_request": 1.0,
+"prompt_tokens": 1341,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"lock\", \"thing\": \"front door\", \"value\": \"lock\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"off\", \"thing\": \"living room lights\", \"value\": \"off\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"off\", \"thing\": \"bedroom lights\", \"value\": \"off\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"off\", \"thing\": \"porch light\", \"value\": \"off\"}}]}",
+"scored": true,
+"secs": 23.374,
+"text": "lock the front door and turn off all the lights"
+}
+],
+"m-025": [
+{
+"calls": [
+{
+"args": {
+"day": "saturday",
+"kind": "snow"
+},
+"conf": 1.0,
+"tool": "weather"
+},
+{
+"args": {
+"items": [
+"shovel"
+],
+"list": "hardware"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 52,
+"p_request": 1.0,
+"prompt_tokens": 1349,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"saturday\", \"kind\": \"snow\"}}, {\"tool\": \"list_add\", \"args\": {\"list\": \"hardware\", \"items\": [\"shovel\"]}}]}",
+"scored": true,
+"secs": 11.193,
+"text": "can you check if it's gonna snow saturday and add a shovel to the hardware list"
+}
+],
+"m-026": [
+{
+"calls": [
+{
+"args": {
+"body": "Hi Maya, let's facetime.",
+"kind": "facetime",
+"to": "Maya"
+},
+"conf": 0.9653,
+"tool": "compose"
+},
+{
+"args": {
+"duration": "30 minutes",
+"name": "30-minute timer"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 67,
+"p_request": 1.0,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"facetime\", \"to\": \"Maya\", \"body\": \"Hi Maya, let's facetime.\"}}, {\"tool\": \"timer\", \"args\": {\"duration\": \"30 minutes\", \"name\": \"30-minute timer\"}}]}",
+"scored": true,
+"secs": 15.403,
+"text": "facetime Maya and then set a timer for 30 minutes"
+}
+],
+"m-027": [
+{
+"calls": [
+{
+"args": {
+"name": "morning"
+},
+"conf": 1.0,
+"tool": "shortcuts"
+},
+{
+"args": {
+"day": "today",
+"part": "morning"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+}
+],
+"gen_tokens": 46,
+"p_request": 1.0,
+"prompt_tokens": 1341,
+"raw": "{\"calls\": [{\"tool\": \"shortcuts\", \"args\": {\"name\": \"morning\"}}, {\"tool\": \"calendar_read\", \"args\": {\"day\": \"today\", \"part\": \"morning\"}}]}",
+"scored": true,
+"secs": 10.582,
+"text": "run my morning shortcut and read me today's calendar"
+}
+],
+"m-028": [
+{
+"calls": [
+{
+"args": {
+"kind": "route",
+"what": "airport"
+},
+"conf": 0.9998,
+"tool": "places"
+},
+{
+"args": {
+"what": "leave at airport",
+"when": "4"
+},
+"conf": 0.9962,
+"tool": "reminder"
+}
+],
+"gen_tokens": 50,
+"p_request": 1.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"route\", \"what\": \"airport\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"4\", \"what\": \"leave at airport\"}}]}",
+"scored": true,
+"secs": 11.292,
+"text": "how long to get to the airport and remind me to leave at 4"
+}
+],
+"m-029": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"milk"
+],
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_remove"
+},
+{
+"args": {
+"items": [
+"oat milk"
+],
+"list": "shopping"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 54,
+"p_request": 1.0,
+"prompt_tokens": 1341,
+"raw": "{\"calls\": [{\"tool\": \"list_remove\", \"args\": {\"list\": \"shopping\", \"items\": [\"milk\"]}}, {\"tool\": \"list_add\", \"args\": {\"list\": \"shopping\", \"items\": [\"oat milk\"]}}]}",
+"scored": true,
+"secs": 11.983,
+"text": "take milk off the shopping list and add oat milk"
+}
+],
+"m-030": [
+{
+"calls": [
+{
+"args": {
+"topic": "capital of portugal"
+},
+"conf": 1.0,
+"tool": "facts"
+},
+{
+"args": {
+"what": "book flights",
+"when": "9 tonight"
+},
+"conf": 0.9999,
+"tool": "reminder"
+}
+],
+"gen_tokens": 47,
+"p_request": 1.0,
+"prompt_tokens": 1349,
+"raw": "{\"calls\": [{\"tool\": \"facts\", \"args\": {\"topic\": \"capital of portugal\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"9 tonight\", \"what\": \"book flights\"}}]}",
+"scored": true,
+"secs": 11.339,
+"text": "what's the capital of portugal, and remind me to book flights at 9 tonight"
+}
+],
+"m-031": [
+{
+"calls": [
+{
+"args": {
+"body": "Happy birthday!",
+"kind": "message",
+"to": "Sam"
+},
+"conf": 0.9998,
+"tool": "compose"
+},
+{
+"args": {
+"what": "call Sam",
+"when": "6"
+},
+"conf": 0.9993,
+"tool": "reminder"
+}
+],
+"gen_tokens": 56,
+"p_request": 1.0,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\", \"body\": \"Happy birthday!\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"6\", \"what\": \"call Sam\"}}]}",
+"scored": true,
+"secs": 13.738,
+"text": "text Sam happy birthday and remind me to call him at 6"
+}
+],
+"m-032": [
+{
+"calls": [
+{
+"args": {
+"day": "today",
+"hour": "7",
+"part": "evening"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+},
+{
+"args": {
+"title": "Yoga",
+"when": "7pm"
+},
+"conf": 1.0,
+"tool": "calendar_add"
+}
+],
+"gen_tokens": 59,
+"p_request": 1.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"today\", \"part\": \"evening\", \"hour\": \"7\"}}, {\"tool\": \"calendar_add\", \"args\": {\"title\": \"Yoga\", \"when\": \"7pm\"}}]}",
+"scored": true,
+"secs": 13.031,
+"text": "is my evening free? if so put yoga on the calendar at 7pm"
+}
+],
+"m-033": [
+{
+"calls": [
+{
+"args": {
+"order": "on",
+"thing": "bedroom lights",
+"value": "dim"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"artist": "jazz",
+"mood": "jazz",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 65,
+"p_request": 1.0,
+"prompt_tokens": 1339,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"on\", \"thing\": \"bedroom lights\", \"value\": \"dim\"}}, {\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"jazz\", \"mood\": \"jazz\"}}]}",
+"scored": true,
+"secs": 14.9,
+"text": "dim the bedroom lights and play some jazz"
+}
+],
+"m-034": [
+{
+"calls": [
+{
+"args": {
+"artist": "none",
+"mood": "none",
+"order": "next"
+},
+"conf": 1.0,
+"tool": "music"
+},
+{
+"args": {
+"artist": "none",
+"mood": "none",
+"order": "resume"
+},
+"conf": 1.0,
+"tool": "music"
+}
+],
+"gen_tokens": 62,
+"p_request": 1.0,
+"prompt_tokens": 1338,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"next\", \"artist\": \"none\", \"mood\": \"none\"}}, {\"tool\": \"music\", \"args\": {\"order\": \"resume\", \"artist\": \"none\", \"mood\": \"none\"}}]}",
+"scored": true,
+"secs": 15.236,
+"text": "skip this song and turn it up"
+}
+],
+"m-035": [
+{
+"calls": [
+{
+"args": {
+"what": "take my meds",
+"when": "at 10"
+},
+"conf": 0.9999,
+"tool": "reminder"
+},
+{
+"args": {
+"what": "take my meds",
+"when": "at 10 tonight"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 59,
+"p_request": 1.0,
+"prompt_tokens": 1350,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"at 10\", \"what\": \"take my meds\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"at 10 tonight\", \"what\": \"take my meds\"}}]}",
+"scored": true,
+"secs": 13.772,
+"text": "remind me at 10 to take my meds, and again at 10 tonight"
+}
+],
+"m-036": [
+{
+"calls": [
+{
+"args": {
+"duration": "20 minutes",
+"name": "20 minutes"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 30,
+"p_request": 1.0,
+"prompt_tokens": 1339,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"20 minutes\", \"name\": \"20 minutes\"}}]}",
+"scored": false,
+"secs": 7.147,
+"text": "set a timer for 20 minutes"
+},
+{
+"calls": [
+{
+"args": {
+"duration": "5 minutes",
+"which": "all"
+},
+"conf": 1.0,
+"tool": "timer_change"
+},
+{
+"args": {
+"duration": "45 minutes",
+"name": "another timer"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 53,
+"p_request": 1.0,
+"prompt_tokens": 1382,
+"raw": "{\"calls\": [{\"tool\": \"timer_change\", \"args\": {\"which\": \"all\", \"duration\": \"5 minutes\"}}, {\"tool\": \"timer\", \"args\": {\"duration\": \"45 minutes\", \"name\": \"another timer\"}}]}",
+"scored": true,
+"secs": 15.075,
+"text": "add 5 minutes to my timer and start another one for 45 minutes"
+}
+],
+"m-037": [
+{
+"calls": [
+{
+"args": {
+"reason": "off_topic",
+"tool": "mac"
+},
+"conf": 0.5706,
+"tool": "intent_unclear"
+},
+{
+"args": {
+"reason": "off_topic",
+"tool": "weather"
+},
+"conf": 0.8503,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 54,
+"p_request": 0.9491,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"off_topic\", \"tool\": \"mac\"}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"off_topic\", \"tool\": \"weather\"}}]}",
+"scored": true,
+"secs": 12.337,
+"text": "can u check my email and tell me if it'll rain later"
+}
+],
+"m-038": [
+{
+"calls": [
+{
+"args": {
+"need": "look"
+},
+"conf": 0.7205,
+"tool": "mac"
+},
+{
+"args": {
+"what": "go",
+"when": "saturday at 8am"
+},
+"conf": 0.9984,
+"tool": "reminder"
+}
+],
+"gen_tokens": 47,
+"p_request": 1.0,
+"prompt_tokens": 1348,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"look\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"saturday at 8am\", \"what\": \"go\"}}]}",
+"scored": true,
+"secs": 12.836,
+"text": "look up good hiking trails online and remind me saturday at 8am to go"
+}
+],
+"m-039": [
+{
+"calls": [
+{
+"args": {
+"on": "leave",
+"place": "home",
+"what": "grab the package"
+},
+"conf": 1.0,
+"tool": "place_remind"
+},
+{
+"args": {
+"order": "set",
+"thing": "thermostat",
+"value": "65"
+},
+"conf": 0.9999,
+"tool": "home"
+}
+],
+"gen_tokens": 66,
+"p_request": 1.0,
+"prompt_tokens": 1351,
+"raw": "{\"calls\": [{\"tool\": \"place_remind\", \"args\": {\"place\": \"home\", \"on\": \"leave\", \"what\": \"grab the package\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"set\", \"thing\": \"thermostat\", \"value\": \"65\"}}]}",
+"scored": true,
+"secs": 16.68,
+"text": "remind me when i leave home to grab the package, and set the thermostat to 65"
+}
+],
+"m-040": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 1.0,
+"tool": "health"
+},
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 36,
+"p_request": 1.0,
+"prompt_tokens": 1342,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}, {\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 10.021,
+"text": "what's my resting heart rate and how many steps today"
+}
+],
+"m-041": [
+{
+"calls": [
+{
+"args": {
+"name": "i have a flight",
+"when": "5:30 tomorrow"
+},
+"conf": 0.9999,
+"tool": "alarm"
+},
+{
+"args": {
+"day": "tomorrow",
+"kind": "general"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 56,
+"p_request": 1.0,
+"prompt_tokens": 1352,
+"raw": "{\"calls\": [{\"tool\": \"alarm\", \"args\": {\"when\": \"5:30 tomorrow\", \"name\": \"i have a flight\"}}, {\"tool\": \"weather\", \"args\": {\"day\": \"tomorrow\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 12.497,
+"text": "wake me at 5:30 tomorrow, i have a flight. and check the weather for tomorrow"
+}
+],
+"m-042": [
+{
+"calls": [
+{
+"args": {
+"title": "Haircut",
+"when": "friday at 11"
+},
+"conf": 1.0,
+"tool": "calendar_add"
+},
+{
+"args": {
+"body": "I'm confirmed for the haircut on friday at 11.",
+"kind": "message",
+"to": "salon"
+},
+"conf": 0.9998,
+"tool": "compose"
+}
+],
+"gen_tokens": 74,
+"p_request": 1.0,
+"prompt_tokens": 1351,
+"raw": "{\"calls\": [{\"tool\": \"calendar_add\", \"args\": {\"title\": \"Haircut\", \"when\": \"friday at 11\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"salon\", \"body\": \"I'm confirmed for the haircut on friday at 11.\"}}]}",
+"scored": true,
+"secs": 16.117,
+"text": "add a haircut friday at 11 to my calendar and text the salon number that I'm confirmed"
+}
+],
+"m-043": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Standup",
+"when": "9:30 tomorrow"
+},
+"conf": 1.0,
+"tool": "calendar_change"
+},
+{
+"args": {
+"what": "Standup",
+"when": "9:30 tomorrow"
+},
+"conf": 0.739,
+"tool": "reminder"
+}
+],
+"gen_tokens": 65,
+"p_request": 1.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Standup\", \"when\": \"9:30 tomorrow\", \"cancel\": \"no\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"9:30 tomorrow\", \"what\": \"Standup\"}}]}",
+"scored": true,
+"secs": 13.647,
+"text": "move standup to 9:30 tomorrow and remind me at 9"
+}
+],
+"m-044": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 0.9994,
+"tool": "health"
+},
+{
+"args": {
+"order": "set",
+"thing": "thermostat",
+"value": "70"
+},
+"conf": 1.0,
+"tool": "home"
+}
+],
+"gen_tokens": 50,
+"p_request": 1.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"set\", \"thing\": \"thermostat\", \"value\": \"70\"}}]}",
+"scored": true,
+"secs": 16.511,
+"text": "is it cold out? if it is turn the heat up to 70"
+}
+],
+"m-045": [
+{
+"calls": [
+{
+"args": {
+"duration": "15 min",
+"name": "pasta"
+},
+"conf": 1.0,
+"tool": "timer"
+},
+{
+"args": {
+"duration": "40 min",
+"name": "roast"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 54,
+"p_request": 1.0,
+"prompt_tokens": 1351,
+"raw": "{\"calls\": [{\"tool\": \"timer\", \"args\": {\"duration\": \"15 min\", \"name\": \"pasta\"}}, {\"tool\": \"timer\", \"args\": {\"duration\": \"40 min\", \"name\": \"roast\"}}]}",
+"scored": true,
+"secs": 19.854,
+"text": "set a 15 min timer for the pasta and a 40 min one for the roast"
+}
+],
+"m-046": [
+{
+"calls": [
+{
+"args": {
+"list": "to do"
+},
+"conf": 1.0,
+"tool": "list_read"
+},
+{
+"args": {
+"items": [
+"call the bank"
+],
+"list": "to do"
+},
+"conf": 1.0,
+"tool": "list_add"
+}
+],
+"gen_tokens": 49,
+"p_request": 1.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"to do\"}}, {\"tool\": \"list_add\", \"args\": {\"list\": \"to do\", \"items\": [\"call the bank\"]}}]}",
+"scored": true,
+"secs": 9.656,
+"text": "what's on the to do list, and add call the bank to it"
+}
+],
+"m-047": [
+{
+"calls": [
+{
+"args": {
+"body": "if he doesn't pick up text him to call me back",
+"kind": "call",
+"to": "Leo"
+},
+"conf": 0.6484,
+"tool": "compose"
+},
+{
+"args": {
+"reason": "ambiguous",
+"tool": "compose"
+},
+"conf": 0.8092,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 67,
+"p_request": 1.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"call\", \"to\": \"Leo\", \"body\": \"if he doesn't pick up text him to call me back\"}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\", \"tool\": \"compose\"}}]}",
+"scored": true,
+"secs": 12.584,
+"text": "call Leo and if he doesn't pick up text him to call me back"
+}
+],
+"m-048": [
+{
+"calls": [
+{
+"args": {
+"kind": "route",
+"what": "pharmacy"
+},
+"conf": 1.0,
+"tool": "places"
+},
+{
+"args": {
+"on": "arrive",
+"place": "pharmacy",
+"what": "pick up my prescription"
+},
+"conf": 1.0,
+"tool": "place_remind"
+}
+],
+"gen_tokens": 62,
+"p_request": 1.0,
+"prompt_tokens": 1348,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"route\", \"what\": \"pharmacy\"}}, {\"tool\": \"place_remind\", \"args\": {\"place\": \"pharmacy\", \"on\": \"arrive\", \"what\": \"pick up my prescription\"}}]}",
+"scored": true,
+"secs": 12.184,
+"text": "directions to the pharmacy and remind me to pick up my prescription when i get there"
+}
+],
+"m-049": [
+{
+"calls": [
+{
+"args": {
+"what": "email the landlord",
+"when": "tomorrow at 9am"
+},
+"conf": 0.9992,
+"tool": "reminder"
+},
+{
+"args": {
+"what": "pay rent",
+"when": "friday at 5"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 60,
+"p_request": 1.0,
+"prompt_tokens": 1353,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"tomorrow at 9am\", \"what\": \"email the landlord\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"friday at 5\", \"what\": \"pay rent\"}}]}",
+"scored": true,
+"secs": 11.991,
+"text": "remind me tomorrow at 9am to email the landlord and remind me friday at 5 to pay rent"
+}
+],
+"m-050": [
+{
+"calls": [
+{
+"args": {
+"cancel": "yes",
+"event": "Dinner with Noor",
+"when": "2026-12-01 18:30"
+},
+"conf": 0.9253,
+"tool": "calendar_change"
+},
+{
+"args": {
+"body": "I'm sick and can't have dinner with you tonight.",
+"kind": "message",
+"to": "noor"
+},
+"conf": 0.9999,
+"tool": "compose"
+}
+],
+"gen_tokens": 92,
+"p_request": 1.0,
+"prompt_tokens": 1343,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Dinner with Noor\", \"when\": \"2026-12-01 18:30\", \"cancel\": \"yes\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"noor\", \"body\": \"I'm sick and can't have dinner with you tonight.\"}}]}",
+"scored": true,
+"secs": 15.777,
+"text": "cancel my dinner with noor tonight and tell her im sick"
+}
+],
+"m-051": [
+{
+"calls": [
+{
+"args": {
+"order": "read",
+"thing": "front door lock",
+"value": "value"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "read",
+"thing": "back door lock",
+"value": "value"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "lock",
+"thing": "front door lock",
+"value": "locked"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "lock",
+"thing": "back door lock",
+"value": "locked"
+},
+"conf": 1.0,
+"tool": "home"
+}
+],
+"gen_tokens": 124,
+"p_request": 1.0,
+"prompt_tokens": 1340,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"front door lock\", \"value\": \"value\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"back door lock\", \"value\": \"value\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"lock\", \"thing\": \"front door lock\", \"value\": \"locked\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"lock\", \"thing\": \"back door lock\", \"value\": \"locked\"}}]}",
+"scored": true,
+"secs": 20.603,
+"text": "are the doors locked? lock them if not"
+}
+],
+"m-052": [
+{
+"calls": [
+{
+"args": {
+"artist": "my workout playlist",
+"mood": "",
+"order": "play"
+},
+"conf": 1.0,
+"tool": "music"
+},
+{
+"args": {
+"duration": "45 minute",
+"name": "workout timer"
+},
+"conf": 1.0,
+"tool": "timer"
+}
+],
+"gen_tokens": 59,
+"p_request": 1.0,
+"prompt_tokens": 1343,
+"raw": "{\"calls\": [{\"tool\": \"music\", \"args\": {\"order\": \"play\", \"artist\": \"my workout playlist\", \"mood\": \"\"}}, {\"tool\": \"timer\", \"args\": {\"duration\": \"45 minute\", \"name\": \"workout timer\"}}]}",
+"scored": true,
+"secs": 11.216,
+"text": "play my workout playlist and start a 45 minute timer"
+}
+],
+"m-053": [
+{
+"calls": [
+{
+"args": {
+"what": "flip the laundry",
+"when": "in 20 minutes"
+},
+"conf": 0.9999,
+"tool": "reminder"
+},
+{
+"args": {
+"what": "fold it",
+"when": "in an hour"
+},
+"conf": 1.0,
+"tool": "reminder"
+}
+],
+"gen_tokens": 57,
+"p_request": 1.0,
+"prompt_tokens": 1350,
+"raw": "{\"calls\": [{\"tool\": \"reminder\", \"args\": {\"when\": \"in 20 minutes\", \"what\": \"flip the laundry\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"in an hour\", \"what\": \"fold it\"}}]}",
+"scored": true,
+"secs": 11.402,
+"text": "remind me in 20 minutes to flip the laundry and in an hour to fold it"
+}
+],
+"m-054": [
+{
+"calls": [
+{
+"args": {
+"day": "friday",
+"part": "morning"
+},
+"conf": 1.0,
+"tool": "calendar_read"
+},
+{
+"args": {
+"day": "friday",
+"kind": "general"
+},
+"conf": 1.0,
+"tool": "weather"
+}
+],
+"gen_tokens": 52,
+"p_request": 1.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"calendar_read\", \"args\": {\"day\": \"friday\", \"part\": \"morning\"}}, {\"tool\": \"weather\", \"args\": {\"day\": \"friday\", \"kind\": \"general\"}}]}",
+"scored": true,
+"secs": 10.222,
+"text": "anything on my calendar friday? also how's the weather looking that day"
+}
+],
+"m-055": [
+{
+"calls": [
+{
+"args": {
+"items": [
+"bananas",
+"spinach",
+"rice"
+],
+"list": "groceries"
+},
+"conf": 1.0,
+"tool": "list_add"
+},
+{
+"args": {
+"body": "grab bread",
+"kind": "message",
+"to": "Maya"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 66,
+"p_request": 1.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"list_add\", \"args\": {\"list\": \"groceries\", \"items\": [\"bananas\", \"spinach\", \"rice\"]}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Maya\", \"body\": \"grab bread\"}}]}",
+"scored": true,
+"secs": 13.186,
+"text": "add bananas, spinach and rice to groceries and text Maya to grab bread"
+}
+],
+"m-056": [
+{
+"calls": [
+{
+"args": {
+"day": "today",
+"kind": "temperature"
+},
+"conf": 0.9466,
+"tool": "weather"
+},
+{
+"args": {
+"what": "walk the dog",
+"when": "30 minutes before"
+},
+"conf": 0.9756,
+"tool": "reminder"
+}
+],
+"gen_tokens": 53,
+"p_request": 1.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"weather\", \"args\": {\"day\": \"today\", \"kind\": \"temperature\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"30 minutes before\", \"what\": \"walk the dog\"}}]}",
+"scored": true,
+"secs": 11.725,
+"text": "what time is sunset and remind me 30 minutes before to walk the dog"
+}
+],
+"m-057": [
+{
+"calls": [
+{
+"args": {
+"order": "on",
+"thing": "coffee maker",
+"value": "on"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"name": "wake me",
+"when": "6:20"
+},
+"conf": 1.0,
+"tool": "alarm"
+}
+],
+"gen_tokens": 59,
+"p_request": 1.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"on\", \"thing\": \"coffee maker\", \"value\": \"on\"}}, {\"tool\": \"alarm\", \"args\": {\"when\": \"6:20\", \"name\": \"wake me\"}}]}",
+"scored": true,
+"secs": 11.811,
+"text": "turn on the coffee maker and wake me at 6:20"
+}
+],
+"m-058": [
+{
+"calls": [
+{
+"args": {
+"need": "mail"
+},
+"conf": 1.0,
+"tool": "mac"
+},
+{
+"args": {
+"what": "reply to Ken",
+"when": "4"
+},
+"conf": 0.9999,
+"tool": "reminder"
+}
+],
+"gen_tokens": 44,
+"p_request": 1.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"mac\", \"args\": {\"need\": \"mail\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"4\", \"what\": \"reply to Ken\"}}]}",
+"scored": true,
+"secs": 9.519,
+"text": "check my messages on the mac and remind me at 4 to reply to Ken"
+}
+],
+"m-059": [
+{
+"calls": [
+{
+"args": {
+"kind": "near",
+"what": "gas station"
+},
+"conf": 0.9966,
+"tool": "places"
+},
+{
+"args": {
+"body": "I'm getting gas",
+"kind": "message",
+"to": "Sam"
+},
+"conf": 1.0,
+"tool": "compose"
+}
+],
+"gen_tokens": 58,
+"p_request": 1.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"places\", \"args\": {\"kind\": \"near\", \"what\": \"gas station\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\", \"body\": \"I'm getting gas\"}}]}",
+"scored": true,
+"secs": 11.481,
+"text": "how far is the nearest gas station and text Sam i'm getting gas"
+}
+],
+"m-060": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Haircut",
+"when": "next friday same time"
+},
+"conf": 1.0,
+"tool": "calendar_change"
+},
+{
+"args": {
+"items": [
+"Haircut"
+],
+"list": "to buy shampoo"
+},
+"conf": 1.0,
+"tool": "list_add"
+},
+{
+"args": {
+"on": "arrive",
+"place": "home",
+"what": "the day before"
+},
+"conf": 0.8967,
+"tool": "place_remind"
+}
+],
+"gen_tokens": 96,
+"p_request": 1.0,
+"prompt_tokens": 1355,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Haircut\", \"when\": \"next friday same time\", \"cancel\": \"no\"}}, {\"tool\": \"list_add\", \"args\": {\"list\": \"to buy shampoo\", \"items\": [\"Haircut\"]}}, {\"tool\": \"place_remind\", \"args\": {\"place\": \"home\", \"on\": \"arrive\", \"what\": \"the day before\"}}]}",
+"scored": true,
+"secs": 17.763,
+"text": "move my haircut to next friday same time, put it on my list to buy shampoo, and remind me the day before"
+}
+],
+"m-talk-001": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Design review with Sam",
+"when": "tomorrow"
+},
+"conf": 0.9295,
+"tool": "calendar_change"
+},
+{
+"args": {
+"body": "What a day!",
+"kind": "message",
+"to": "Sam"
+},
+"conf": 0.6957,
+"tool": "compose"
+}
+],
+"gen_tokens": 68,
+"p_request": 0.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Design review with Sam\", \"when\": \"tomorrow\", \"cancel\": \"no\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"Sam\", \"body\": \"What a day!\"}}]}",
+"scored": true,
+"secs": 12.548,
+"text": "i moved my 3pm to tomorrow and told sam, what a day"
+}
+],
+"m-talk-002": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete",
+"tool": "weather"
+},
+"conf": 0.9276,
+"tool": "intent_unclear"
+},
+{
+"args": {
+"reason": "incomplete",
+"tool": "alarm"
+},
+"conf": 0.9998,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 54,
+"p_request": 0.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"weather\"}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"alarm\"}}]}",
+"scored": true,
+"secs": 10.249,
+"text": "i checked the weather and set an alarm but i still overslept"
+}
+],
+"m-talk-003": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous",
+"tool": "place_remind"
+},
+"conf": 0.9997,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 30,
+"p_request": 0.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\", \"tool\": \"place_remind\"}}]}",
+"scored": true,
+"secs": 7.704,
+"text": "my sister always texts me and then calls right after, it drives me nuts"
+}
+],
+"m-talk-004": [
+{
+"calls": [
+{
+"args": {
+"order": "read",
+"thing": "living room lights",
+"value": "kitchen"
+},
+"conf": 0.8255,
+"tool": "home"
+},
+{
+"args": {
+"order": "read",
+"thing": "thermostat",
+"value": "kitchen"
+},
+"conf": 0.9994,
+"tool": "home"
+}
+],
+"gen_tokens": 65,
+"p_request": 0.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"living room lights\", \"value\": \"kitchen\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"thermostat\", \"value\": \"kitchen\"}}]}",
+"scored": true,
+"secs": 11.837,
+"text": "the lights in the kitchen keep flickering and the thermostat is broken again"
+}
+],
+"m-talk-005": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous",
+"tool": "reminder"
+},
+"conf": 0.9563,
+"tool": "intent_unclear"
+},
+{
+"args": {
+"reason": "ambiguous",
+"tool": "timer"
+},
+"conf": 0.9982,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 52,
+"p_request": 0.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\", \"tool\": \"reminder\"}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\", \"tool\": \"timer\"}}]}",
+"scored": true,
+"secs": 10.089,
+"text": "remember when we used to play jazz and set timers for our study sessions"
+}
+],
+"m-talk-006": [
+{
+"calls": [
+{
+"args": {
+"body": "Dinner has been moved to Friday.",
+"kind": "message",
+"to": "leo"
+},
+"conf": 0.9841,
+"tool": "compose"
+}
+],
+"gen_tokens": 39,
+"p_request": 1.0,
+"prompt_tokens": 1343,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"leo\", \"body\": \"Dinner has been moved to Friday.\"}}]}",
+"scored": true,
+"secs": 8.274,
+"text": "leo moved dinner to friday and now i have to tell everyone"
+}
+],
+"m-talk-007": [
+{
+"calls": [
+{
+"args": {
+"list": "shopping"
+},
+"conf": 0.9522,
+"tool": "list_clear"
+},
+{
+"args": {
+"on": "arrive",
+"place": "home",
+"what": "remember to check your shopping list"
+},
+"conf": 0.9083,
+"tool": "place_remind"
+}
+],
+"gen_tokens": 57,
+"p_request": 0.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"list_clear\", \"args\": {\"list\": \"shopping\"}}, {\"tool\": \"place_remind\", \"args\": {\"place\": \"home\", \"on\": \"arrive\", \"what\": \"remember to check your shopping list\"}}]}",
+"scored": true,
+"secs": 12.25,
+"text": "i added so much stuff to my shopping list and then forgot it at home"
+}
+],
+"m-talk-008": [
+{
+"calls": [
+{
+"args": {
+"order": "read",
+"thing": "front door lock",
+"value": "value"
+},
+"conf": 0.9678,
+"tool": "home"
+},
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 0.6358,
+"tool": "health"
+}
+],
+"gen_tokens": 50,
+"p_request": 0.3904,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"front door lock\", \"value\": \"value\"}}, {\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 10.531,
+"text": "every time i lock the door i wonder if i turned the oven off"
+}
+],
+"m-talk-009": [
+{
+"calls": [
+{
+"args": {
+"reason": "off_topic",
+"tool": "calendar_read"
+},
+"conf": 0.9998,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 30,
+"p_request": 0.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"off_topic\", \"tool\": \"calendar_read\"}}]}",
+"scored": true,
+"secs": 7.086,
+"text": "noor called and then texted me a picture of her cat, so cute"
+}
+],
+"m-talk-010": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete",
+"tool": "weather"
+},
+"conf": 0.7636,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 29,
+"p_request": 0.0001,
+"prompt_tokens": 1344,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"weather\"}}]}",
+"scored": true,
+"secs": 6.831,
+"text": "my calendar says dentist tomorrow and the weather says snow, great combo"
+}
+],
+"m-talk-011": [
+{
+"calls": [
+{
+"args": {
+"body": "i should probably text sam and set a reminder but i'm too tired to think",
+"kind": "message",
+"to": "sam"
+},
+"conf": 0.6439,
+"tool": "compose"
+},
+{
+"args": {
+"what": "i should probably text sam and set a reminder but i'm too tired to think",
+"when": "i should probably text sam and set a reminder but i'm too tired to think"
+},
+"conf": 0.9896,
+"tool": "reminder"
+}
+],
+"gen_tokens": 99,
+"p_request": 1.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"sam\", \"body\": \"i should probably text sam and set a reminder but i'm too tired to think\"}}, {\"tool\": \"reminder\", \"args\": {\"when\": \"i should probably text sam and set a reminder but i'm too tired to think\", \"what\": \"i should probably text sam and set a reminder but i'm too tired to think\"}}]}",
+"scored": true,
+"secs": 17.697,
+"text": "i should probably text sam and set a reminder but i'm too tired to think"
+}
+],
+"m-talk-012": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete",
+"tool": "music"
+},
+"conf": 0.9932,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 29,
+"p_request": 0.0,
+"prompt_tokens": 1347,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"music\"}}]}",
+"scored": true,
+"secs": 7.558,
+"text": "the timer went off and the music stopped at the same time, it was eerie"
+}
+],
+"m-talk-013": [
+{
+"calls": [
+{
+"args": {
+"cancel": "no",
+"event": "Design review with Sam",
+"when": "2026-12-01 15:00"
+},
+"conf": 0.986,
+"tool": "calendar_change"
+},
+{
+"args": {
+"body": "The meeting has been moved.",
+"kind": "message",
+"to": "everyone"
+},
+"conf": 0.9978,
+"tool": "compose"
+}
+],
+"gen_tokens": 84,
+"p_request": 0.2915,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"calendar_change\", \"args\": {\"event\": \"Design review with Sam\", \"when\": \"2026-12-01 15:00\", \"cancel\": \"no\"}}, {\"tool\": \"compose\", \"args\": {\"kind\": \"message\", \"to\": \"everyone\", \"body\": \"The meeting has been moved.\"}}]}",
+"scored": true,
+"secs": 16.323,
+"text": "my boss wants me to move the meeting and email everyone, ugh"
+}
+],
+"m-talk-014": [
+{
+"calls": [
+{
+"args": {
+"measure": "steps"
+},
+"conf": 1.0,
+"tool": "health"
+},
+{
+"args": {
+"measure": "sleep"
+},
+"conf": 1.0,
+"tool": "health"
+}
+],
+"gen_tokens": 36,
+"p_request": 0.0,
+"prompt_tokens": 1348,
+"raw": "{\"calls\": [{\"tool\": \"health\", \"args\": {\"measure\": \"steps\"}}, {\"tool\": \"health\", \"args\": {\"measure\": \"sleep\"}}]}",
+"scored": true,
+"secs": 7.916,
+"text": "i walked 10000 steps and slept 8 hours, feeling great"
+}
+],
+"m-talk-015": [
+{
+"calls": [
+{
+"args": {
+"on": "arrive",
+"place": "work",
+"what": "grab coffee"
+},
+"conf": 0.9361,
+"tool": "place_remind"
+},
+{
+"args": {
+"on": "arrive",
+"place": "work",
+"what": "check email"
+},
+"conf": 0.9996,
+"tool": "place_remind"
+}
+],
+"gen_tokens": 68,
+"p_request": 0.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"place_remind\", \"args\": {\"place\": \"work\", \"on\": \"arrive\", \"what\": \"grab coffee\"}}, {\"tool\": \"place_remind\", \"args\": {\"place\": \"work\", \"on\": \"arrive\", \"what\": \"check email\"}}]}",
+"scored": true,
+"secs": 12.278,
+"text": "when i get to work i always grab coffee and then check my email"
+}
+],
+"m-talk-016": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete",
+"tool": "compose"
+},
+"conf": 0.9839,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 29,
+"p_request": 0.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"compose\"}}]}",
+"scored": true,
+"secs": 6.313,
+"text": "ken told me to call him at 6 but then he never picked up"
+}
+],
+"m-talk-017": [
+{
+"calls": [
+{
+"args": {
+"reason": "incomplete",
+"tool": "calendar_change"
+},
+"conf": 0.9998,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 30,
+"p_request": 0.0,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"incomplete\", \"tool\": \"calendar_change\"}}]}",
+"scored": true,
+"secs": 6.605,
+"text": "the forecast said rain so i cancelled the picnic and played video games all day"
+}
+],
+"m-talk-018": [
+{
+"calls": [
+{
+"args": {
+"order": "read",
+"thing": "living room lights",
+"value": "off"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "read",
+"thing": "bedroom lights",
+"value": "off"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "read",
+"thing": "porch light",
+"value": "off"
+},
+"conf": 1.0,
+"tool": "home"
+},
+{
+"args": {
+"order": "read",
+"thing": "front door lock",
+"value": "locked"
+},
+"conf": 1.0,
+"tool": "home"
+}
+],
+"gen_tokens": 125,
+"p_request": 0.0,
+"prompt_tokens": 1349,
+"raw": "{\"calls\": [{\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"living room lights\", \"value\": \"off\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"bedroom lights\", \"value\": \"off\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"porch light\", \"value\": \"off\"}}, {\"tool\": \"home\", \"args\": {\"order\": \"read\", \"thing\": \"front door lock\", \"value\": \"locked\"}}]}",
+"scored": true,
+"secs": 21.74,
+"text": "i turned off all the lights and locked up, then sat in the dark for a while"
+}
+],
+"m-talk-019": [
+{
+"calls": [
+{
+"args": {
+"list": "shopping"
+},
+"conf": 0.9938,
+"tool": "list_read"
+},
+{
+"args": {
+"items": [
+"candy",
+"chips"
+],
+"list": "shopping"
+},
+"conf": 0.998,
+"tool": "list_remove"
+}
+],
+"gen_tokens": 50,
+"p_request": 0.0,
+"prompt_tokens": 1345,
+"raw": "{\"calls\": [{\"tool\": \"list_read\", \"args\": {\"list\": \"shopping\"}}, {\"tool\": \"list_remove\", \"args\": {\"list\": \"shopping\", \"items\": [\"candy\", \"chips\"]}}]}",
+"scored": true,
+"secs": 9.841,
+"text": "maya keeps adding stuff to our grocery list like candy and chips lol"
+}
+],
+"m-talk-020": [
+{
+"calls": [
+{
+"args": {
+"reason": "ambiguous",
+"tool": "alarm"
+},
+"conf": 0.9675,
+"tool": "intent_unclear"
+},
+{
+"args": {
+"reason": "ambiguous",
+"tool": "calendar_add"
+},
+"conf": 1.0,
+"tool": "intent_unclear"
+}
+],
+"gen_tokens": 53,
+"p_request": 0.01,
+"prompt_tokens": 1346,
+"raw": "{\"calls\": [{\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\", \"tool\": \"alarm\"}}, {\"tool\": \"intent_unclear\", \"args\": {\"reason\": \"ambiguous\", \"tool\": \"calendar_add\"}}]}",
+"scored": true,
+"secs": 9.808,
+"text": "what a week, alarms at 5 every day and meetings till 7"
+}
+]
+},
+"gguf_bytes": 2497280256,
+"model": "Qwen3-4B-Q4_K_M.gguf",
+"peak_rss_mb": 13107.8,
+"prompt": "plan1+request v4+nothink",
+"set": "cases_multistep.jsonl",
+"wall_s": 1004.0
+}

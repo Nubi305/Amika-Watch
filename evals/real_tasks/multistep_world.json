@@ -1,0 +1,15 @@
+{
+  "note": "The made-up world every multi-step case is said in (D-009): Tuesday 2026-12-01 13:05 UTC (R-024).",
+  "calendar": [
+    {"title": "Standup", "at": "2026-12-01 09:00"},
+    {"title": "Design review with Sam", "at": "2026-12-01 15:00"},
+    {"title": "Dinner with Noor", "at": "2026-12-01 18:30"},
+    {"title": "Standup", "at": "2026-12-02 09:00"},
+    {"title": "Dentist", "at": "2026-12-02 10:00"},
+    {"title": "Call with Leo", "at": "2026-12-02 14:00"},
+    {"title": "Haircut", "at": "2026-12-04 11:00"}
+  ],
+  "lists": {"shopping": ["milk", "eggs"], "to do": ["renew passport"]},
+  "home": ["living room lights", "bedroom lights", "porch light", "front door lock", "back door lock", "thermostat", "coffee maker"],
+  "places": ["home", "work"]
+}

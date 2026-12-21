@@ -50,3 +50,41 @@ Running run_plan.py with the system `python3` fails: `ModuleNotFoundError: No mo
 llama.cpp b13004 was built here by hand: `git clone -q --depth 1 --branch b13004 https://github.com/ggml-org/llama.cpp src` (commit a105b192467c08611c1a00aec4f322bb947275ee), then `cmake -B build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF` and `cmake --build build -j2 --target llama-server`, run in the background. llama-server appeared in build/bin. The auto-mode refusal in F-tools-1909 was for tools/mind/build_llama_linux.sh and llama-cpp-python, not this build. The GGUFs came by curl from huggingface.co resolve URLs at pinned commit hashes.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L142 agent","7874e387:L153 agent","7874e387:L247 tool","7874e387:L275 tool","7874e387:L468 agent"],"by":["claude-code"]} -->
+
+## F-tools-22002 send_message to the lead is refused from the her-skills worker (elevated_session_untrusted_device)
+claude-code-remote send_message from the her-skills worker session to the lead (session_01E2FzvjPCNsxtP78UEcVy68's lead, session_01E2Fzvjg9MPV57DYBrUApSA) fails as non-retryable: elevated_session_untrusted_device (as F-tools-2701). Step reports go in the commit subject, evals/real_tasks/HER_SKILLS.md and the session's final message instead.
+Why: Seen 2026-12-21 in session_01E2FzvixSM8yffumhxLnEvA when sending step 1's report
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-22004 Her-skills held-out sets are scored once and not used to tune
+Decision: the sealed held-out multi-step set (cases_multistep_heldout.jsonl) was scored once for the rules and Qwen3-4B, with no change to the scorer or planner after the result; the held-out bench row was read after the run and kept as is.
+Why: the set is sealed before tuning (SEAL sha256 recorded, and the agent's own test pins it), so a second look would spend it. Rejected: tuning the planner on the misses shown in the held-out report.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L888 agent","7874e387:L897 agent","7874e387:L1033 agent"],"by":["claude-code"]} -->
+
+## D-22005 Gate run held until the Qwen held-out run had memory room
+Decision: the check_all.sh gate was stopped while the Qwen bench held-out run was using memory, and restarted after it had room.
+Why: `free -g` showed 12 GB used of 15 GB with 0 swap, and the gate's pytest run slowed the bench. The gate then ran again from a clean start once PyYAML was installed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1134 tool","7874e387:L1139 agent","7874e387:L1106 agent"],"by":["claude-code"]} -->
+
+## F-hands-22001 Her-skills multi-step held-out set: rules and Qwen3-4B results, dev vs held-out
+On the multi-step set (cases_multistep.jsonl, 60 tasks + 20 talk lines, dev): the rules scored 10/60 all right (talk taken 0/14); Qwen3-4B (model way, threshold 0.0, request 0.5) scored 42/60 (70%) all right, talk taken 1/20. On the held-out multistep set (40 tasks + 15 talk lines, scored once): the rules 5/40 all right, talk taken 0/15; Qwen3-4B 16/40 (40%) all right, talk taken 1/15. Made-up lines only, Linux CPU, not phone-measured.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L959 agent","7874e387:L963 tool","7874e387:L1029 tool","7874e387:L933 agent"],"by":["claude-code"]} -->
+
+## F-hands-22002 score.py --set heldout needs run_python.py output for the held-out cases
+`python3 score.py --set heldout` failed with `KeyError: 'e-002'` (score.py line 330, `p = py[c["id"]][-1]`) until python output for the held-out cases existed. Running `run_python.py cases_dev.jsonl cases_heldout.jsonl` wrote out/python.json (728 cases) and the score ran.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L933 agent","7874e387:L945 agent"],"by":["claude-code"]} -->
+
+## F-tools-22003 check_all.sh lint_plists needs PyYAML in the system python3
+Gate run failed at lint_plists with `ModuleNotFoundError: No module named 'yaml'` (lint_plists.py line 46, import yaml). Fix: `python3 -m pip install -q --break-system-packages pyyaml`. The Bridge venv (amika-watch-bridge/.venv) was already complete, so only the system python3 needed it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1072 tool","7874e387:L1102 agent","7874e387:L1103 tool"],"by":["claude-code"]} -->
+
+## F-tools-22004 Qwen3-4B bench run on this 15 GB Linux box uses about 13.5 GB RSS; parallel jobs slow it
+run_plan.py with Qwen3-4B-Q4_K_M.gguf peaked at 13502 MB RSS (llama-server at 78.7% of RAM). A pytest run alongside it left 3 GB available, and the bench slowed to about 20 s per case. Run one heavy model job at a time on this box.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1130 tool","7874e387:L1134 tool","7874e387:L1166 tool"],"by":["claude-code"]} -->

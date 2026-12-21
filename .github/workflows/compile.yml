@@ -192,6 +192,15 @@ jobs:
           [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
           xcodebuild -version
           sysctl -n hw.ncpu
+      # her-skills step 1: does this runner have Apple's on-device model? It prints "APPLE-PLAN not measured: <reason>"
+      # when it does not (GitHub's macOS VMs: F-phone-03), else it runs the multi-step set. It gates nothing.
+      - name: Apple's on-device model as her hands brain (probe)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          swiftc -O -parse-as-library tools/skills_bench/apple_plan.swift -o "$RUNNER_TEMP/apple_plan"
+          "$RUNNER_TEMP/apple_plan" evals/real_tasks/apple_inputs_multistep.json "$RUNNER_TEMP/plan_apple_cases_multistep.json"
+          sw_vers
       - name: AmikaCore swift test (watched)
         timeout-minutes: 20
         run: .github/scripts/swift_test_watch.sh

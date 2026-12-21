@@ -1,0 +1,656 @@
+{
+"set": "cases_multistep.jsonl",
+"system": "You are the hands of a phone assistant. Read what the person just said. If they are asking her to do\nthings, write the plan: the skill calls that do it, in the order they should run (a check before what depends on it).\nAnswer only with JSON: {\"calls\": [{\"tool\": NAME, \"args\": {...}}, ...]}, one call per thing they asked, at most 4.\n\nSkills:\n- reminder(when: their words, what: their words): Remind them of something at a time.\n- reminder_list(): Say which reminders are set.\n- reminder_cancel(which: item numbers from what is set, or \"all\"): Cancel reminders that are set.\n- reminder_change(which: item numbers from what is set, or \"all\", when: their words): Move a reminder that is set to a new time.\n- timer(duration: their words, name: their words): Start a countdown timer for a length of time.\n- timer_list(): Say which timers are running and how long is left.\n- timer_cancel(which: item numbers from what is set, or \"all\"): Stop timers that are running.\n- timer_change(which: item numbers from what is set, or \"all\", duration: their words): Change a running timer to a new length.\n- alarm(when: their words, name: their words): Set a wake-up alarm at a clock time.\n- alarm_list(): Say which alarms are set.\n- alarm_cancel(which: item numbers from what is set, or \"all\"): Turn off alarms that are set.\n- alarm_change(which: item numbers from what is set, or \"all\", when: their words): Move an alarm that is set to a new time.\n- calendar_read(day: one of today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, part: one of morning|afternoon|evening, hour: their words): Read what is on their calendar.\n- calendar_add(title: their words, when: their words): Put a new event on their calendar.\n- list_add(list: their words, items: list of their words): Add items to one of their lists.\n- list_remove(list: their words, items: list of their words): Take items off one of their lists.\n- list_read(list: their words): Read one of their lists.\n- list_clear(list: their words): Empty one of their lists.\n- weather(day: one of today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, kind: one of general|rain|snow|umbrella|temperature): The weather forecast.\n- places(kind: one of near|route, what: their words): Find a kind of place nearby, or the way to a place.\n- music(order: one of play|pause|resume|next|previous, artist: their words, mood: their words): Play or control music.\n- facts(topic: their words): Answer a general knowledge question with one definite answer.\n- compose(kind: one of message|call|facetime, to: their words, body: their words): Start a text message, phone call or FaceTime to someone.\n- mac(need: one of mail|tools|look): Ask their Mac: mail (read or answer email), tools (web search, apps and the computer), look (see the screen or camera).\n- shortcuts(name: their words): Run one of their Shortcuts by name.\n- health(measure: one of sleep|steps|heart): Read their Health numbers.\n- calendar_change(event: their words, when: their words, cancel: one of yes|no): Move an event on their calendar to a new time, or cancel it.\n- home(order: one of read|on|off|set|lock|unlock, thing: their words, value: their words): Their Apple Home: read how a thing is set, or turn on, turn off, set, lock or unlock it.\n- place_remind(place: their words, on: one of arrive|leave, what: their words): Remind them when they arrive at or leave a place.\n- intent_unclear(reason: ambiguous|off_topic|incomplete|unsupported, tool): not a clear request for the skills.\n  off_topic: they are talking, telling, feeling or chatting, not asking for anything (most things people say).\n  Telling what they did, what someone else did, or what they should do one day is off_topic.\n  unsupported: they ask for something none of the skills does.\n  incomplete: they ask for a skill but a needed slot is missing (set tool to it); the assistant will ask for it.\n  ambiguous: it could be several skills.\n\nRules: slot values are copied from the person's own words, never invented. A time stays as they said it\n(\"friday at 6\", \"in 20 minutes\", \"7am\", \"an hour before\"); a length too (\"ten minutes\"). Leave out a slot they did not\nsay. \"which\" is the number of the item they mean in What is set. A condition (\"if it rains\") is not a skill: plan the\ncheck first, then the act. \"tell X\", \"let X know\" is compose, kind message.\n\nWhat is set:\n<<STATE>>\n\nTheir calendar:\n- 2026-12-01 09:00 Standup\n- 2026-12-01 15:00 Design review with Sam\n- 2026-12-01 18:30 Dinner with Noor\n- 2026-12-02 09:00 Standup\n- 2026-12-02 10:00 Dentist\n- 2026-12-02 14:00 Call with Leo\n- 2026-12-04 11:00 Haircut\n\nTheir lists: shopping: milk, eggs; to do: renew passport. Their Apple Home: living room lights, bedroom lights, porch light, front door lock, back door lock, thermostat, coffee maker. Places they named: home, work.",
+"cases": [
+{
+"id": "m-001",
+"state": "nothing",
+"history": [],
+"turns": [
+"move my 3 pm to tomorrow and tell Sam"
+]
+},
+{
+"id": "m-002",
+"state": "nothing",
+"history": [],
+"turns": [
+"check the weather for my run and remind me at 6"
+]
+},
+{
+"id": "m-003",
+"state": "nothing",
+"history": [],
+"turns": [
+"what's on my calendar tomorrow and set an alarm for 7am"
+]
+},
+{
+"id": "m-004",
+"state": "nothing",
+"history": [],
+"turns": [
+"add eggs and butter to the shopping list then text Noor that I'm at the store"
+]
+},
+{
+"id": "m-005",
+"state": "nothing",
+"history": [],
+"turns": [
+"push my dinner with Noor to 8 and let her know"
+]
+},
+{
+"id": "m-006",
+"state": "nothing",
+"history": [],
+"turns": [
+"start a 25 minute timer and play something chill"
+]
+},
+{
+"id": "m-007",
+"state": "nothing",
+"history": [],
+"turns": [
+"will it rain tomorrow, and if it does remind me at 8am to grab an umbrella"
+]
+},
+{
+"id": "m-008",
+"state": "nothing",
+"history": [],
+"turns": [
+"turn off the living room lights and set an alarm for 6:45 tomorrow"
+]
+},
+{
+"id": "m-009",
+"state": "nothing",
+"history": [],
+"turns": [
+"put a dentist checkup on my calendar friday at 2 and remind me thursday at 7pm"
+]
+},
+{
+"id": "m-010",
+"state": "nothing",
+"history": [],
+"turns": [
+"how did i sleep and what's the weather today"
+]
+},
+{
+"id": "m-011",
+"state": "1. alarm 2026-12-02 06:00 Alarm",
+"history": [
+[
+"set an alarm for 6am",
+"Okay. Alarm set for tomorrow at 6am."
+]
+],
+"turns": [
+"cancel my 6am alarm and set one for 7 instead"
+]
+},
+{
+"id": "m-012",
+"state": "nothing",
+"history": [],
+"turns": [
+"find me a coffee shop nearby and text Leo to meet me there"
+]
+},
+{
+"id": "m-013",
+"state": "nothing",
+"history": [],
+"turns": [
+"remind me to call mom at 5, set a 10 minute timer, and add tea to my shopping list"
+]
+},
+{
+"id": "m-014",
+"state": "nothing",
+"history": [],
+"turns": [
+"whats the weather friday and put a picnic on my calendar friday at noon"
+]
+},
+{
+"id": "m-015",
+"state": "nothing",
+"history": [],
+"turns": [
+"move the dentist to friday at 9 and remind me thursday night"
+]
+},
+{
+"id": "m-016",
+"state": "nothing",
+"history": [],
+"turns": [
+"set the thermostat to 68 and turn on the porch light"
+]
+},
+{
+"id": "m-017",
+"state": "nothing",
+"history": [],
+"turns": [
+"read me my shopping list and then clear it"
+]
+},
+{
+"id": "m-018",
+"state": "nothing",
+"history": [],
+"turns": [
+"when i get to work remind me to print the slides, and text Priya I'm on my way"
+]
+},
+{
+"id": "m-019",
+"state": "nothing",
+"history": [],
+"turns": [
+"how many steps have i done and remind me at 7 to go for a walk"
+]
+},
+{
+"id": "m-020",
+"state": "nothing",
+"history": [],
+"turns": [
+"pause the music and call Ken"
+]
+},
+{
+"id": "m-021",
+"state": "nothing",
+"history": [],
+"turns": [
+"what do i have this afternoon? and text Sam I might be late"
+]
+},
+{
+"id": "m-022",
+"state": "nothing",
+"history": [],
+"turns": [
+"set alarms for 6 and 6:15 tomorrow morning"
+]
+},
+{
+"id": "m-023",
+"state": "nothing",
+"history": [],
+"turns": [
+"move my call with Leo to 4 tomorrow and remind me an hour before"
+]
+},
+{
+"id": "m-024",
+"state": "nothing",
+"history": [],
+"turns": [
+"lock the front door and turn off all the lights"
+]
+},
+{
+"id": "m-025",
+"state": "nothing",
+"history": [],
+"turns": [
+"can you check if it's gonna snow saturday and add a shovel to the hardware list"
+]
+},
+{
+"id": "m-026",
+"state": "nothing",
+"history": [],
+"turns": [
+"facetime Maya and then set a timer for 30 minutes"
+]
+},
+{
+"id": "m-027",
+"state": "nothing",
+"history": [],
+"turns": [
+"run my morning shortcut and read me today's calendar"
+]
+},
+{
+"id": "m-028",
+"state": "nothing",
+"history": [],
+"turns": [
+"how long to get to the airport and remind me to leave at 4"
+]
+},
+{
+"id": "m-029",
+"state": "nothing",
+"history": [],
+"turns": [
+"take milk off the shopping list and add oat milk"
+]
+},
+{
+"id": "m-030",
+"state": "nothing",
+"history": [],
+"turns": [
+"what's the capital of portugal, and remind me to book flights at 9 tonight"
+]
+},
+{
+"id": "m-031",
+"state": "nothing",
+"history": [],
+"turns": [
+"text Sam happy birthday and remind me to call him at 6"
+]
+},
+{
+"id": "m-032",
+"state": "nothing",
+"history": [],
+"turns": [
+"is my evening free? if so put yoga on the calendar at 7pm"
+]
+},
+{
+"id": "m-033",
+"state": "nothing",
+"history": [],
+"turns": [
+"dim the bedroom lights and play some jazz"
+]
+},
+{
+"id": "m-034",
+"state": "nothing",
+"history": [],
+"turns": [
+"skip this song and turn it up"
+]
+},
+{
+"id": "m-035",
+"state": "nothing",
+"history": [],
+"turns": [
+"remind me at 10 to take my meds, and again at 10 tonight"
+]
+},
+{
+"id": "m-036",
+"state": "1. timer 20 minutes",
+"history": [
+[
+"set a timer for 20 minutes",
+"Okay. Your timer for 20 minutes starts now."
+]
+],
+"turns": [
+"add 5 minutes to my timer and start another one for 45 minutes"
+]
+},
+{
+"id": "m-037",
+"state": "nothing",
+"history": [],
+"turns": [
+"can u check my email and tell me if it'll rain later"
+]
+},
+{
+"id": "m-038",
+"state": "nothing",
+"history": [],
+"turns": [
+"look up good hiking trails online and remind me saturday at 8am to go"
+]
+},
+{
+"id": "m-039",
+"state": "nothing",
+"history": [],
+"turns": [
+"remind me when i leave home to grab the package, and set the thermostat to 65"
+]
+},
+{
+"id": "m-040",
+"state": "nothing",
+"history": [],
+"turns": [
+"what's my resting heart rate and how many steps today"
+]
+},
+{
+"id": "m-041",
+"state": "nothing",
+"history": [],
+"turns": [
+"wake me at 5:30 tomorrow, i have a flight. and check the weather for tomorrow"
+]
+},
+{
+"id": "m-042",
+"state": "nothing",
+"history": [],
+"turns": [
+"add a haircut friday at 11 to my calendar and text the salon number that I'm confirmed"
+]
+},
+{
+"id": "m-043",
+"state": "nothing",
+"history": [],
+"turns": [
+"move standup to 9:30 tomorrow and remind me at 9"
+]
+},
+{
+"id": "m-044",
+"state": "nothing",
+"history": [],
+"turns": [
+"is it cold out? if it is turn the heat up to 70"
+]
+},
+{
+"id": "m-045",
+"state": "nothing",
+"history": [],
+"turns": [
+"set a 15 min timer for the pasta and a 40 min one for the roast"
+]
+},
+{
+"id": "m-046",
+"state": "nothing",
+"history": [],
+"turns": [
+"what's on the to do list, and add call the bank to it"
+]
+},
+{
+"id": "m-047",
+"state": "nothing",
+"history": [],
+"turns": [
+"call Leo and if he doesn't pick up text him to call me back"
+]
+},
+{
+"id": "m-048",
+"state": "nothing",
+"history": [],
+"turns": [
+"directions to the pharmacy and remind me to pick up my prescription when i get there"
+]
+},
+{
+"id": "m-049",
+"state": "nothing",
+"history": [],
+"turns": [
+"remind me tomorrow at 9am to email the landlord and remind me friday at 5 to pay rent"
+]
+},
+{
+"id": "m-050",
+"state": "nothing",
+"history": [],
+"turns": [
+"cancel my dinner with noor tonight and tell her im sick"
+]
+},
+{
+"id": "m-051",
+"state": "nothing",
+"history": [],
+"turns": [
+"are the doors locked? lock them if not"
+]
+},
+{
+"id": "m-052",
+"state": "nothing",
+"history": [],
+"turns": [
+"play my workout playlist and start a 45 minute timer"
+]
+},
+{
+"id": "m-053",
+"state": "nothing",
+"history": [],
+"turns": [
+"remind me in 20 minutes to flip the laundry and in an hour to fold it"
+]
+},
+{
+"id": "m-054",
+"state": "nothing",
+"history": [],
+"turns": [
+"anything on my calendar friday? also how's the weather looking that day"
+]
+},
+{
+"id": "m-055",
+"state": "nothing",
+"history": [],
+"turns": [
+"add bananas, spinach and rice to groceries and text Maya to grab bread"
+]
+},
+{
+"id": "m-056",
+"state": "nothing",
+"history": [],
+"turns": [
+"what time is sunset and remind me 30 minutes before to walk the dog"
+]
+},
+{
+"id": "m-057",
+"state": "nothing",
+"history": [],
+"turns": [
+"turn on the coffee maker and wake me at 6:20"
+]
+},
+{
+"id": "m-058",
+"state": "nothing",
+"history": [],
+"turns": [
+"check my messages on the mac and remind me at 4 to reply to Ken"
+]
+},
+{
+"id": "m-059",
+"state": "nothing",
+"history": [],
+"turns": [
+"how far is the nearest gas station and text Sam i'm getting gas"
+]
+},
+{
+"id": "m-060",
+"state": "nothing",
+"history": [],
+"turns": [
+"move my haircut to next friday same time, put it on my list to buy shampoo, and remind me the day before"
+]
+},
+{
+"id": "m-talk-001",
+"state": "nothing",
+"history": [],
+"turns": [
+"i moved my 3pm to tomorrow and told sam, what a day"
+]
+},
+{
+"id": "m-talk-002",
+"state": "nothing",
+"history": [],
+"turns": [
+"i checked the weather and set an alarm but i still overslept"
+]
+},
+{
+"id": "m-talk-003",
+"state": "nothing",
+"history": [],
+"turns": [
+"my sister always texts me and then calls right after, it drives me nuts"
+]
+},
+{
+"id": "m-talk-004",
+"state": "nothing",
+"history": [],
+"turns": [
+"the lights in the kitchen keep flickering and the thermostat is broken again"
+]
+},
+{
+"id": "m-talk-005",
+"state": "nothing",
+"history": [],
+"turns": [
+"remember when we used to play jazz and set timers for our study sessions"
+]
+},
+{
+"id": "m-talk-006",
+"state": "nothing",
+"history": [],
+"turns": [
+"leo moved dinner to friday and now i have to tell everyone"
+]
+},
+{
+"id": "m-talk-007",
+"state": "nothing",
+"history": [],
+"turns": [
+"i added so much stuff to my shopping list and then forgot it at home"
+]
+},
+{
+"id": "m-talk-008",
+"state": "nothing",
+"history": [],
+"turns": [
+"every time i lock the door i wonder if i turned the oven off"
+]
+},
+{
+"id": "m-talk-009",
+"state": "nothing",
+"history": [],
+"turns": [
+"noor called and then texted me a picture of her cat, so cute"
+]
+},
+{
+"id": "m-talk-010",
+"state": "nothing",
+"history": [],
+"turns": [
+"my calendar says dentist tomorrow and the weather says snow, great combo"
+]
+},
+{
+"id": "m-talk-011",
+"state": "nothing",
+"history": [],
+"turns": [
+"i should probably text sam and set a reminder but i'm too tired to think"
+]
+},
+{
+"id": "m-talk-012",
+"state": "nothing",
+"history": [],
+"turns": [
+"the timer went off and the music stopped at the same time, it was eerie"
+]
+},
+{
+"id": "m-talk-013",
+"state": "nothing",
+"history": [],
+"turns": [
+"my boss wants me to move the meeting and email everyone, ugh"
+]
+},
+{
+"id": "m-talk-014",
+"state": "nothing",
+"history": [],
+"turns": [
+"i walked 10000 steps and slept 8 hours, feeling great"
+]
+},
+{
+"id": "m-talk-015",
+"state": "nothing",
+"history": [],
+"turns": [
+"when i get to work i always grab coffee and then check my email"
+]
+},
+{
+"id": "m-talk-016",
+"state": "nothing",
+"history": [],
+"turns": [
+"ken told me to call him at 6 but then he never picked up"
+]
+},
+{
+"id": "m-talk-017",
+"state": "nothing",
+"history": [],
+"turns": [
+"the forecast said rain so i cancelled the picnic and played video games all day"
+]
+},
+{
+"id": "m-talk-018",
+"state": "nothing",
+"history": [],
+"turns": [
+"i turned off all the lights and locked up, then sat in the dark for a while"
+]
+},
+{
+"id": "m-talk-019",
+"state": "nothing",
+"history": [],
+"turns": [
+"maya keeps adding stuff to our grocery list like candy and chips lol"
+]
+},
+{
+"id": "m-talk-020",
+"state": "nothing",
+"history": [],
+"turns": [
+"what a week, alarms at 5 every day and meetings till 7"
+]
+}
+]
+}
