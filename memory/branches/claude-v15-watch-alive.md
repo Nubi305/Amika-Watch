@@ -50,3 +50,19 @@ node .context-librarian/cli.mjs save --kind finding ... (unverified) with the nu
 After merging the lead 26b92e056 into claude/v15-watch-alive, check_all.sh's live3d springcheck step failed with 'cannot find WholeNumber in scope' (MorningDay.swift, Recap.swift), though AmikaCore's own swift test in the same run compiled it (4483 tests passed, 1 known issue). springcheck depends on AmikaCore by path. Deleting tools/live3d/springcheck/.build/x86_64-unknown-linux-gnu and rerunning swift test there: 19 tests in 6 suites passed. swift_build_fresh.py refreshes only AmikaCore/.build.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-32902 Watch-alive merged the lead's base 26b92e056 and kept both sides of the Compile log
+Decision: Merge the lead's 26b92e056 (crash-shield, crash-proof, TestFlight 37) into claude/v15-watch-alive and push it as 5642cbc2f. The only conflict was docs/compile/REQUEST.md, resolved by keeping both sides' lines.
+Why: The lead said to merge its new base at the next step, keeping its crash lint at 0. The Compile request log only gets lines appended, so keeping both sides lost nothing.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L805 agent","065c717f:L807 tool","065c717f:L812 tool","065c717f:L820 agent","065c717f:L827 agent","065c717f:L884 agent"],"by":["claude-code"]} -->
+
+## R-32900 Lead's crash lint must stay at 0 after a merge
+After merging the lead's base, run `python3 .github/scripts/lint_crash.py`. It must report 0 crash classes outside the allow-list. The lead requires this in its own words: "keeping its new crash lint at 0" (relayed at L795). Last run: 0 in 463 files on 5642cbc2f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L795 agent","065c717f:L811 agent","065c717f:L812 tool"],"by":["claude-code"]} -->
+
+## R-32901 Lead's do-not: no wrist tap or wave during a care episode or the check-in window
+Lead's rule, as relayed in a cross-session message: "Do-not: no wrist tap or wave during a care episode or the check-in window after a flagged turn." Add these after the current step, each gated (R-28900). Related: R-2200 (the fixed check-in).
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L795 agent"],"by":["claude-code"]} -->
