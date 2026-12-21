@@ -75,3 +75,71 @@ Status: edited at L807; no test run yet.
 Tried: timing probe on Hands.intent with input "a," repeated 645 times: MacNeed.of, Hands.intent and twoParts each took about 1.5 s per call (route and ownClause were fast). Cause: Hands.read/readWhole and the `\s*,?\s+` joiner patterns overlap and backtrack. Rewriting them to (?:\s*,)?\s+ (unverified) did not cut Hands.read (still 1.446 s). What was changed after (not measured yet): readWhole made linear and twoParts joiners capped at `joinersTried = 8`.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L835 tool","b81a74c1:L851 tool","b81a74c1:L867 tool","b81a74c1:L881 agent","b81a74c1:L885 tool"],"by":["claude-code"]} -->
+
+## D-75107 Crash-proof: item 2 counted as fixed; items 1, 7 and 13 left with reasons
+Decision: item 2 is already handled by leaveEngine (test MindGovernorLoadTests.swift:324); item 1 belongs to crash-hunt; item 7 has no heavy launch work found in prepareIfReady; item 13 (widget stills) needs pre-rendered stills and a device measurement.
+Why: checked in the code (PhoneMind loads its model lazily, so no hash or load at init); item 1 is crash-hunt's per D-75105.
+Rejected: moving launch code without a device trace.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1199 agent","b81a74c1:L1200 agent","b81a74c1:L1258 agent","b81a74c1:L1260 tool","b81a74c1:L1332 agent","b81a74c1:L1341 tool"],"by":["claude-code"]} -->
+
+## D-75108 Hands.twoParts tries joiner counts up to 32
+Decision: twoParts tries every joiner count up to 32; longer lists stay one order.
+Why: Fable review M2: with the cap at 8 (Hands.joinersTried = 8), a nine-item list followed by a second order was not split.
+Rejected: none stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1748 subagent","b81a74c1:L1778 agent","b81a74c1:L1809 agent"],"by":["claude-code"]} -->
+
+## D-75109 Crash-proof reports to the lead through its final reply
+Decision: the worker reports to the lead in its final reply, and the user forwards it, not through send_message.
+Why: send_message was refused: 'non-retryable (elevated_session_untrusted_device)'.
+Rejected: retrying send_message.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1877 agent","b81a74c1:L1878 tool","b81a74c1:L1893 agent"],"by":["claude-code"]} -->
+
+## D-75110 Five audio taps size through AudioFrames; no tap at 0 Hz
+Decision: the five audio taps size buffers through AudioFrames.capacity, and LiteVoice installs no tap when the rate is 0 Hz.
+Why: the 0 Hz rate trapped the old expression (audit items 9 and 10).
+Rejected: a guard at each call site.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1515 tool","b81a74c1:L1586 agent"],"by":["claude-code"]} -->
+
+## F-build-75101 A swift test beside the gate can run the machine out of memory
+While check_all.sh ran, a reviewer's swift test build ran alongside it and the kernel killed a process: 'the kernel killed at least one process for lack of memory. All commands in this session share one memory limit.' Run one Swift build at a time while a gate runs.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1712 tool","b81a74c1:L1717 agent"],"by":["claude-code"]} -->
+
+## F-build-75102 A copied AmikaCore/.build does not build incrementally
+Copying AmikaCore/.build to another path gives no incremental build: the PCH module cache path is absolute. A clean build with tests takes about 5 minutes on 4 cores on this box.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1748 subagent"],"by":["claude-code"]} -->
+
+## F-crash-75104 MemoryForms.wordsToDigits trapped on a spelled-out number past Int
+Before crash-proof step 3, a Forget whose turn held a spelled-out number past Int (for example 'one hundred hundred ...') trapped at MemoryForms.swift:243 (Swift runtime: arithmetic overflow). Fixed with a checked add; the final sum needed its own check (Fable review M1, d5e6a49). Test: CrashProofAuditTests.numberPastInt.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1049 tool","b81a74c1:L1054 agent","b81a74c1:L1748 subagent","b81a74c1:L1778 agent"],"by":["claude-code"]} -->
+
+## F-crash-75105 Hands.twoParts cost grows with the joiner count
+On the old code, Hands.twoParts took 3.9 s for a string with 150 'and then' joiners (0.0009 s for 150 words with no joiner). On the step-4 code, a 400-joiner order took 22.9 s in the test. Fixed by a cap of joiners tried plus linear space-run handling; see the crash-proof report.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1056 tool","b81a74c1:L1061 agent","b81a74c1:L1820 tool"],"by":["claude-code"]} -->
+
+## F-crash-75106 A 0 Hz audio rate trapped the tap buffer sizing
+A probe of the old tap expression UInt32(Double(4096) * 16_000 / rate) + 32 with rate 0 crashed with '*** Signal 4: Backtracing'. The five taps now size through AudioFrames.capacity, and LiteVoice installs no tap at 0 Hz (audit items 9 and 10).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1514 agent","b81a74c1:L1515 tool","b81a74c1:L1586 agent"],"by":["claude-code"]} -->
+
+## F-crash-75107 Old place-monitor open made one CLMonitor per caller
+The old PhonePlaceMonitor pattern (check the optional, then await the open) let 5 concurrent callers open 5 CLMonitors with one name; the probe printed 'monitors opened: 5'. AsyncOnce now opens once for all callers (audit item 3).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1514 agent","b81a74c1:L1515 tool","b81a74c1:L1420 agent"],"by":["claude-code"]} -->
+
+## F-tests-75100 Source-reading tests fail in an AmikaCore copy outside the repo
+WatchRealSourceTests, ModelFetchTests and others read ../AmikaPhone and ../PhoneModels, so they fail in a copy of AmikaCore outside the repo. Run them inside the repo.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1748 subagent"],"by":["claude-code"]} -->
+
+## F-tests-75101 Proving a test fails on old code
+Restore the old files with git show <sha>^2:<path> (unverified), add a shim for any missing symbol, then run one test per process with `swift test --skip-build --filter`, because a trap ends the whole run. Earlier attempts with git stash were refused by the auto-mode classifier (see F-tools-2309).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1019 agent","b81a74c1:L1748 subagent"],"by":["claude-code"]} -->
