@@ -82,3 +82,19 @@ A Compile with no probe line only builds the AmikaPhoneTests target: its log sho
 Compile 50809827991 on `665afdc70`: the release-probe job ended `cancelled` after about 1 h 44 min (started 13:20:44Z, ended 15:05:05Z) with the message `The job was not acquired by Runner of type hosted even after multiple attempts`. The same job passed in Compile 50795402166 on `9d8afb7e3`. A cancelled job is a runner-capacity failure, not a test result.
 
 <!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1844 tool","383d3e74:L1853 agent","383d3e74:L1854 tool"],"by":["claude-code"]} -->
+
+## D-92705 Float step 7: an old 'come with me' never opens the window later
+Decision: an ask gives the window a start only within 4 s of being made (FloatStartWait). After that it gives up, including after a phone restart since the ask. start() gives up at once, with her line, when the frame loop isn't running (asked from Chat, Home's small window off screen). Stopping the loop gives up any pending ask.
+Why: the lead's review-61 MUST: an old 'come with me' must never open the window later. The lead's message: 'Fix: outcome gives .start only while now - askedAt < a few seconds, else .giveUp; start() gives up at once, with her line, when the loop isn't running.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1877 tool","383d3e74:L1881 agent","383d3e74:L1914 agent","383d3e74:L1923 agent","383d3e74:L1930 agent","383d3e74:L1986 agent","383d3e74:L2041 agent"],"by":["claude-code"]} -->
+
+## F-ci-92704 FloatUITests read Home's probe line while still in Settings
+Compile 50795402166 on 9d8afb7 built everything, but one FloatUITests check failed because it read Home's probe line while the app was still in Settings. Fixed in f25a5aa. The probe also names the float unit tests, so they run in CI instead of only being built. Compile 50809827991 on 665afdc: all 19 float tests passed, but its release-probe never got a macOS runner.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L2041 agent"],"by":["claude-code"]} -->
+
+## F-float-92702 PiP may only begin in response to user interaction
+Apple allows Picture in Picture to begin only in response to user interaction ('only begin PiP in response to user interaction'). So a float started by a stale ask, with no tap, cannot open the window later; the ask must be answered at once or given up (see the float step 7 decision).
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1877 tool"],"by":["claude-code"]} -->
