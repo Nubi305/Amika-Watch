@@ -119,3 +119,20 @@ On Compile 50740572050 (claude/v15-checkup @ d94160f) the apple Probe's CheckupU
 Fable review B1 (claude/v15-checkup): a Task {} created under CheckupSeal.$active true inherits the seal. PhoneHerMind.prepareIfReady, reached first through mindForCheckup, resumed her real BrainLearner sealed: each queued exchange was dequeued, then learnInferred refused it, so the person's words were lost. Fix: mindForCheckup runs prepareIfReady under CheckupSeal.$active.withValue(false), and BrainLearner.resume and learnLater return while sealed (test CheckupTests.sealedLearner bites). B2: background mind callers use governor.ticket() and stop(ticket); the ticketless MindGovernor.stop() cuts whichever reply holds the engine, the person's Talk included. The checkup reads crash-shield's PhoneHangWatch through openCheckupWindow and closeCheckupWindow, never a second watch (lead's direction).
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-52708 Checkup replies take a governor ticket and stop with it
+Decision: the checkup's replies use `governor.ticket()` and `stop(ticket)` (PhoneCheckup.swift `reply`), not the ticketless `MindGovernor.stop()`.
+Why: Fable review B2 on claude/v15-checkup: the ticketless MindGovernor.stop() cuts whichever reply holds the engine, the person's Talk included (F-mind-52700). Fixed at 9787001f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1673 subagent"],"by":["claude-code"]} -->
+
+## D-52709 Checkup un-seals her mind's prepare, and the learner refuses while sealed
+Decision: `mindForCheckup` runs `prepareIfReady` inside `CheckupSeal.$active.withValue(false)`, and `BrainLearner.resume` and `learnLater` (BrainLearn.swift) return early while sealed, before `paused`, `owedLearned` or the queue are touched.
+Why: Fable review B1 on claude/v15-checkup: a Task started under the seal inherited it, so each queued exchange was dequeued and then refused by learnInferred, losing the person's words (F-checkup-52700, F-memory-52700). Fixed at 9787001f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1673 subagent","47456756:L1694 agent"],"by":["claude-code"]} -->
+
+## F-build-52703 springcheck's stale .build cache fails the gate step
+The checkup gate step for tools/live3d/springcheck failed with exit 1 after the crash-proof merge ('cannot find WholeNumber in scope', see F-build-52702). The cause was a stale build cache in tools/live3d/springcheck/.build. Fix: `rm -rf .build` and rerun `swift test` with PATH=/opt/swift/usr/bin:$PATH; the rerun gave 'Test run with 19 tests in 6 suites passed after 73.751 seconds'. .build is gitignored (.gitignore:26) and holds no tracked files.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1588 tool","47456756:L1593 agent","47456756:L1594 agent","47456756:L1609 tool","47456756:L1614 agent"],"by":["claude-code"]} -->
