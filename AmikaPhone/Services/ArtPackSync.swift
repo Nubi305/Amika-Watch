@@ -39,6 +39,8 @@ final class ArtPackSync {
     private(set) var onDisk = false
     private(set) var syncing = false
     private(set) var lastProblem: String?
+    /// The named states the kept pack does not fill (steal sweep #18, PackState); empty with no pack.
+    private(set) var missingStates: [PackState] = []
     /// Bumped by Delete All: a sync that started before it does not commit or send what it downloaded.
     private var generation = 0
     /// After Delete All, only the next successful health check downloads again (not the Watch's hello right after).
@@ -87,6 +89,13 @@ final class ArtPackSync {
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         Self.artCardDone(keptTargets)
+        missingStates = Self.missing(keptTargets)
+    }
+
+    /// What the kept pack's targets leave unfilled (read once per change, never per frame).
+    private static func missing(_ kept: [String]) -> [PackState] {
+        guard !kept.isEmpty, let store = ArtPackFiles.store else { return [] }
+        return PackState.missing(in: kept.compactMap { store.manifest(target: $0) })
     }
 
     /// A kept pack ends Home's "import her art" card for good (ArtCard: it shows once).
@@ -330,6 +339,7 @@ final class ArtPackSync {
     private func changed() {
         keptTargets = Self.kept()
         Self.artCardDone(keptTargets)
+        missingStates = Self.missing(keptTargets)
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         AliveArtLibrary.shared.reload()
@@ -350,6 +360,10 @@ struct ArtPackRow: View {
         if let problem = sync.lastProblem {
             Text(problem).font(.footnote).foregroundStyle(.secondary)
                 .accessibilityIdentifier("artPackProblem")
+        }
+        if let missing = PackState.missingLine(sync.missingStates) {
+            Text(missing).font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("artPackMissing")
         }
         // Her art with no Mac: a pack zip (layers/<target>/manifest.json and its PNGs) from Files.
         Button("Import Her Art") { picking = true }

@@ -38,6 +38,9 @@ final class HomeArtCardUITests: XCTestCase {
         let steps = element(app, "artCardSteps")
         XCTAssertTrue(steps.label.contains("1.") && steps.label.contains("3."), "the steps: \(steps.label)")
         XCTAssertTrue(element(app, "artCardImport").isHittable, "Import Her Art on the card")
+        // Steal #18: the card names the states a pack fills.
+        let states = element(app, "artCardStates")
+        XCTAssertTrue(states.exists && states.label.contains("walk"), "the pack's states: \(states.label)")
         // She lives with the drawn body under the card: the wander probe is there.
         XCTAssertTrue(element(app, "homeWanderProbe").waitForExistence(timeout: 60), "no wander under the card")
         let shot = XCTAttachment(screenshot: app.screenshot())

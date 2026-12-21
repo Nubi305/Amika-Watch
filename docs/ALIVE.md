@@ -350,6 +350,16 @@ one twice within 5 minutes, at MOTION_SPEC's pace (one every 1-4 minutes; the so
 restless). With no hour it keeps the plain variants. `DayPose.title` is a short name for a still surface (a widget or
 the Lock Screen), for everywhere to use. The source is AGPL: idea only (R-017). Tests: `DayPoseTests` (made-up hours).
 
+## One list of states every pack fills (steal sweep #18)
+
+`PackState` (AmikaCore) is the fixed list: blink, talking mouths (the five vowels), smile, frown, happy eyes,
+surprised eyes, body, walk, wave and thinking pose. `PackState.missing(in:)` checks a pack's kept targets against it (a
+state counts if any target fills it). Home's import card names the list (`artCardStates`); Settings shows what the
+kept pack lacks under Amika's art (`artPackMissing`: "This pack has no walk or wave. She draws those herself."). A
+missing state is never an error: only blink and the "a" mouth are required by `AliveManifest.validate`, and she draws
+the rest herself. `ArtPackSync` reads the manifests once per change, never per frame. Tests: `PackStatesTests`
+(made-up manifests, D-009) and `HomeArtCardUITests`.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

@@ -54,6 +54,9 @@ struct HomeArtCard: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("artCardSteps")
+            Text(PackState.cardLine).amikaFont(AmikaType.phoneCaption).foregroundStyle(colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("artCardStates")
             // Side by side, or one under the other at the accessibility sizes (one copy: no ViewThatFits).
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: AmikaSpacing.s) { buttons }
