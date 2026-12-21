@@ -824,6 +824,14 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
   read and is left in place.
 - **Blame is a best guess:** with no guard open, the newest unfinished breadcrumb is named, which can be a long download
   that had nothing to do with it.
+- **The newest open work is blamed, by design (review-59):** if she is speaking while her mind still writes and a GPU
+  crash ends the app, her voice steps down (to the built-in voice), not her mind; the next crash in her mind then
+  steps the mind down. Kept as designed.
+- **Her mind's GPU comes back at the next launch, not the next message:** Try again from the CPU rung clears the
+  record at once, but PhoneMind chose GPU or CPU when it was made (once per launch); the line under Try again says so.
+  From off, her mind answers again from the next message.
+- **Only work in front counts (D-56405):** a crash inside her mind's work while the app is in the background (a Watch
+  turn) is not counted, so a real fault there would repeat on each background turn until it shows in front.
 
 ## Not measured
 
