@@ -181,3 +181,36 @@ VRMKit 0.12.0 (tag, cloned to scratchpad): `setUpdateHandler(_ handler: ((TimeIn
 Tried: `swift build --build-tests` in AmikaCore/ without the PATH export. Error: `/bin/bash: line 1: swift: command not found`. Worked: `export PATH=/opt/swift/usr/bin:$PATH` first (see F-build-65).
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2349 agent","b6165ddf:L2350 tool","b6165ddf:L2357 agent"],"by":["claude-code"]} -->
+
+## D-56411 Her mind counts only crashes in front again (review-59 MUST)
+Decision: SubsystemGuard steps her mind down only for a marker left by a run that ended in front. A run the system ended in the background does not step her mind down; the mind's CPU rung is not taken for it.
+Why: the reviewer's MUST, reproduced in the worker's test. On the old SubsystemGuard, one background CPU ending turned her mind off (`rung → .off`), and CrashShieldTests failed with 5 issues. This restores D-56405's in-front rule. Commit f9e6b64a2.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2929 agent","b6165ddf:L2930 tool","b6165ddf:L2934 agent","b6165ddf:L2935 agent","b6165ddf:L2936 tool"],"by":["claude-code"]} -->
+
+## D-56412 One CPU crash keeps her on the CPU: her mind steps one rung from where it stands
+Decision: her mind steps one rung from where it currently stands (D-56401). A first CPU crash keeps her on the CPU rung rather than turning her mind off.
+Why: the lead's ruling on review-59 SHOULD items (D-56401). Shipped in 69ba8f83a with tests in CrashShieldTests; gate exit 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2940 agent","b6165ddf:L2977 agent","b6165ddf:L3084 agent","b6165ddf:L3085 tool"],"by":["claude-code"]} -->
+
+## D-56413 Newest open work is blamed by design; noted in KNOWN_ISSUES
+Decision: when she is speaking while her mind still writes and a GPU crash ends the app, her voice steps down, not her mind; this is left as designed and noted in docs/KNOWN_ISSUES.md.
+Why: the lead's ruling (cross-session message): 'Newest-work blame: if she's speaking while her mind writes, a GPU crash turns her voice off first. Leave this as designed, and note it in KNOWN_ISSUES.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2864 tool","b6165ddf:L3014 agent"],"by":["claude-code"]} -->
+
+## F-build-56405 compile_probe.py: prints -only-testing lines for a request file's last line
+`python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` prints one `-only-testing:` argument per named test when the request's last non-empty line ends in `probe:` with names; it printed the two DiagnosticsUITests names and exited 0. Prints nothing when the last line asks for no probe.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3029 agent","b6165ddf:L3031 tool"],"by":["claude-code"]} -->
+
+## F-ci-56404 Cancelling a run: gh api POST to the run's cancel endpoint works
+A push without `[skip ci]` started CI, Swift coverage and Compile on claude/v15-crash-hunt (runs 50751998771, 50751998774, 50751998784). Cancelling worked with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel (unverified); the runs read back as `cancelled`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3090 agent","b6165ddf:L3091 agent","b6165ddf:L3101 agent","b6165ddf:L3104 tool"],"by":["claude-code"]} -->
+
+## F-ci-56405 Release-probe CRASH-LOG lines are XCUI automation noise, not app faults
+In Compile 50718324397's release-probe job, 201 CRASH-LOG lines came from the `log show` step (compile.yml, after the probe). They were [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type ... (unverified) messages from the UI test's accessibility queries. They are not crashes. Check the crash lines by their process and message type, not by count.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3125 agent","b6165ddf:L3126 tool"],"by":["claude-code"]} -->
