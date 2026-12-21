@@ -341,6 +341,15 @@ missing setting decodes to Balanced. Whatever the dial says, nothing unprompted 
 check-in window after a flagged turn (R-2200, R-022), and the fixed check-in is never held by it. Tests:
 `ProactiveDialTests` (made-up dates, R-024).
 
+## Her day (steal sweep #4)
+
+`DayPose` (AmikaCore) maps the local hour to what she is doing: waking (5-7), morning (7-11), midday (11-14), afternoon
+(14-18), evening (18-23) and asleep. Each has a pool of idle moves (the morning stretches, the afternoon rubs her
+hands, asleep has none: she dozes), and `BodyLife` draws its next fidget at random from the hour's pool, never the same
+one twice within 5 minutes, at MOTION_SPEC's pace (one every 1-4 minutes; the source's 8 s rotation would read as
+restless). With no hour it keeps the plain variants. `DayPose.title` is a short name for a still surface (a widget or
+the Lock Screen), for everywhere to use. The source is AGPL: idea only (R-017). Tests: `DayPoseTests` (made-up hours).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

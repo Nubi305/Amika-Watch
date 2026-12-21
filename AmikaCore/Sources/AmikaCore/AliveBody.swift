@@ -455,7 +455,8 @@ public struct BodyLife: Sendable, Equatable {
         }
         while t >= nextFidgetAt {
             let at = nextFidgetAt
-            let pool = BodyFidget.variants.filter { at - (variantAt[$0] ?? -.infinity) >= Self.variantRepeat }
+            let pool = DayPose.fidgets(hour: hour).filter {  // her day (DayPose)
+                at - (variantAt[$0] ?? -.infinity) >= Self.variantRepeat }
             if quiet, clipNow(at: at) == nil, !pool.isEmpty {
                 let f = pool[min(pool.count - 1, Int(random.unit() * Double(pool.count)))]
                 fidget = f
