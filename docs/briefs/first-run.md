@@ -157,6 +157,10 @@ Lead be10843 merged first.
    computed from `path` here; it sets `path`, pinned by `MindVoicePhaseTests.theReleaseProbeSetsThePathNotTheComputedNetwork`.
 3. A Compile with `testTheThirdPartPassesTheAuditAtEverySizeLightAndDark` alone in the probe (with the line test,
    whose voice fix changed), so it finishes inside the 31 min.
+   Compile 50890600229 (b6d0373): part 3 passed in all 12 looks with 0 failures, and the line test passed. The run
+   reads "failure" only because GitHub never gave its release-probe job a runner (nothing was asked of that job).
+   MUST 2 changed the voice line's words after part 2, which holds it, was audited (50778817644, on 237cad8), so part 2
+   is probed again on the new words.
 
 ## Rules that bind this work
 
