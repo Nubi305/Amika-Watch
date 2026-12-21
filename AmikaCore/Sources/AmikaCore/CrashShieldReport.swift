@@ -37,6 +37,9 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
     public var breadcrumbs: [Breadcrumb]
     /// MetricKit payloads (JSON), scrubbed (`ShieldReport.scrub`). iPhone only: MetricKit has no watchOS version.
     public var diagnostics: [String]
+    /// What KSCrash (local-only) or the shield's hang breadcrumb says about the cause (NativeCrash): its pattern, the
+    /// exception and signal names, the crashed thread's frames. nil: nothing more is known.
+    public var native: NativeCrash?
     /// The person opened the share sheet for it at least once (whether they sent it there is theirs, unseen here).
     public var sent: Bool = false
 
@@ -51,7 +54,8 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
 
     public init(id: String, app: String, kind: Kind, version: String, build: String, device: String, os: String,
                 madeAt: Double, ending: BadEnding? = nil, hangSeconds: Double? = nil, hangSubsystem: ShieldSubsystem? = nil,
-                steppedDown: [Step] = [], safeMode: Bool = false, breadcrumbs: [Breadcrumb] = [], diagnostics: [String] = []) {
+                steppedDown: [Step] = [], safeMode: Bool = false, breadcrumbs: [Breadcrumb] = [], diagnostics: [String] = [],
+                native: NativeCrash? = nil) {
         self.id = Self.clean(id, limit: 60)
         self.app = app == "Apple Watch" ? "Apple Watch" : "iPhone"
         self.kind = kind
@@ -72,6 +76,11 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
         self.safeMode = safeMode
         self.breadcrumbs = Array(breadcrumbs.suffix(BreadcrumbLog.capacity))
         self.diagnostics = diagnostics.compactMap { Self.scrub($0) }
+        // Built again through NativeCrash's init: every name is cut to identifier characters, here too.
+        self.native = native.map {
+            NativeCrash(pattern: $0.pattern, source: $0.source, signal: $0.signal, mach: $0.mach, code: $0.code,
+                        exception: $0.exception, termination: $0.termination, frames: $0.frames)
+        }
     }
 
     /// Letters, digits, space, dot, comma, dash, underscore and parentheses; at most `limit` characters. No sentence
@@ -106,7 +115,7 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
     /// The card's and the list's line: "Closed unexpectedly 14 s after opening, while her mind was working."
     public var summary: String {
         switch kind {
-        case .crash: ending?.plain ?? "It closed unexpectedly."
+        case .crash: (ending?.plain ?? "It closed unexpectedly.") + (native.map { " Cause: \($0.pattern.plain)." } ?? "")
         case .hang:
             "It stopped answering for \(Int((hangSeconds ?? HangWatchdog.hangAfter).rounded())) s"
                 + (hangSubsystem.map { " while \($0.title) was working." } ?? ".")
@@ -125,6 +134,7 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
             "System: \(os)",
             "What happened: \(summary)",
         ]
+        if let native { lines += native.lines }
         if let ending {
             lines.append("Run that ended: build \(ending.build), launched "
                 + ISO8601.string(Date(timeIntervalSince1970: ending.launchedAt), timeZone: TimeZone(identifier: "UTC") ?? .current)
@@ -157,7 +167,7 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
         self.init(id: decoded.id, app: decoded.app, kind: decoded.kind, version: decoded.version, build: decoded.build,
                   device: decoded.device, os: decoded.os, madeAt: decoded.madeAt, ending: decoded.ending,
                   hangSeconds: decoded.hangSeconds, hangSubsystem: decoded.hangSubsystem, steppedDown: decoded.steppedDown,
-                  safeMode: decoded.safeMode, breadcrumbs: decoded.breadcrumbs, diagnostics: [])
+                  safeMode: decoded.safeMode, breadcrumbs: decoded.breadcrumbs, diagnostics: [], native: decoded.native)
     }
 }
 

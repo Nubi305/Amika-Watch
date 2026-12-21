@@ -81,3 +81,19 @@ Rejected: adding KSCrash now, which would contradict D-188 without a recorded de
 tools/live3d/springcheck builds AmikaCore in its own `.build`. After a merge added AmikaCore/Sources/AmikaCore/WholeNumber.swift, the live3d springcheck step failed with `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:111). Removing the `AmikaCore.build` folders under tools/live3d/springcheck/.build and rerunning passed (rc=0, 19 tests in 6 suites). check_all.sh cleans only AmikaCore/.build, so this folder does not clean itself.
 
 <!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1915 tool","f944ee1c:L1920 agent","f944ee1c:L1936 agent","f944ee1c:L1937 tool"],"by":["claude-code"]} -->
+
+## D-33605 Do not add a second hang watch; checkup's PhoneHangWatch change is left alone
+Decision: KSCrash is added for out-of-memory and watchdog kills at next launch and a symbolicated local stack, not as a second hang watch. PhoneHangWatch in AmikaPhone/Services/PhoneCrashShield.swift stays the one hang watch; checkup's branch (claude/v15-checkup) changes it, and the crash-shield worker does not touch it.
+Why: the lead's message: "Don't add a second hang watch: PhoneHangWatch stays the one. Coordinate with checkup (claude/v15-checkup), which reads hangs for its report."
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2124 tool","f944ee1c:L2191 agent","f944ee1c:L2201 agent"],"by":["claude-code"]} -->
+
+## F-crash-shield-33603 KSCrash 2.6.1 candidate: licence, modules, termination reasons
+Checked 2026-12-21 for the crash-shield one-tap report. Tags on https://github.com/kstenerud/KSCrash.git: 2.4.0, 2.5.0, 2.5.1, 2.6.0, 2.6.1 (latest). LICENSE is MIT (Copyright 2012 Karl Stenerud). Package.swift is swift-tools-version 5.9, iOS 12 minimum. The KSCrashRecording product has no report senders; network reporting lives in KSCrashSinks. Monitors include KSCrashMonitorTypeWatchdog and KSCrashMonitorTypeTermination. The app reads previousTerminationReason after installWithConfiguration:error: (cases include Hang, Crash, Thermal, CPU, Clean, Unexplained). Every module ships a PrivacyInfo.xcprivacy.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2141 tool","f944ee1c:L2145 tool","f944ee1c:L2153 agent","f944ee1c:L2158 tool","f944ee1c:L2162 tool","f944ee1c:L2169 tool","f944ee1c:L2179 tool"],"by":["claude-code"]} -->
+
+## F-merge-33600 Lead merge conflicts in docs/compile/REQUEST.md
+Merging origin/claude/epic-brown-wgr4lg into claude/v15-crash-shield conflicted in docs/compile/REQUEST.md: both sides append status lines at the same place. Resolved by keeping both sides' lines with no conflict markers left; merge committed as 40c840b9f.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2203 tool","f944ee1c:L2208 tool","f944ee1c:L2217 agent","f944ee1c:L2218 tool"],"by":["claude-code"]} -->

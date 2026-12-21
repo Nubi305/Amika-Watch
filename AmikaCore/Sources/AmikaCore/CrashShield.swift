@@ -134,7 +134,37 @@ public final class CrashShield: @unchecked Sendable {
         ShieldReport(id: report.id, app: report.app, kind: report.kind, version: report.version, build: report.build,
                      device: report.device, os: report.os, madeAt: report.madeAt, ending: report.ending,
                      hangSeconds: report.hangSeconds, hangSubsystem: report.hangSubsystem, steppedDown: report.steppedDown,
-                     safeMode: report.safeMode, breadcrumbs: report.breadcrumbs, diagnostics: payloads)
+                     safeMode: report.safeMode, breadcrumbs: report.breadcrumbs, diagnostics: payloads, native: report.native)
+    }
+
+    /// What KSCrash left about the last run (NativeCrash, read off the main thread after its install), newest first.
+    /// With a bad ending: the cause goes on the card's report (a run that froze is the watchdog's kill even with no
+    /// report). With none, a real crash still goes on the shelf, without a card: it happened out of sight (a launch
+    /// or a moment in the background). Returns the report it changed or made.
+    @discardableResult
+    public func attachNative(_ reports: [NativeCrash], now: Double) -> ShieldReport? {
+        let ending = ledger.lastEnding
+        guard let cause = NativeCrash.cause(reports: reports, ending: ending) else { return nil }
+        if ending != nil {
+            let updated: ShieldReport? = lock.withLock {
+                // The card's report; if the card was already answered, the shelf's report of this same ending.
+                guard var report = offered ?? shelf.all().first(where: { $0.kind == .crash && $0.ending == ending })
+                else { return nil }
+                report.native = cause
+                if offered != nil { offered = report }
+                return report
+            }
+            if let updated { shelf.save(updated, keeping: ledger.pendingReport) }
+            return updated
+        }
+        guard cause.source != "termination", cause.source != "breadcrumbs" else { return nil }  // a kill out of sight is normal
+        let report = lock.withLock {
+            ShieldReport(id: reportID(now), app: app, kind: .crash, version: version, build: build, device: device, os: os,
+                         madeAt: now, steppedDown: steps(), safeMode: ledger.safeMode, breadcrumbs: breadcrumbs.previousRun,
+                         native: cause)
+        }
+        shelf.save(report, keeping: ledger.pendingReport)
+        return report
     }
 
     /// Delete All: reports and breadcrumbs (the guard's levels stay: they are about this build, not about them).

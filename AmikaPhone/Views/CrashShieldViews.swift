@@ -68,7 +68,10 @@ struct CrashReportCard: View {
         }
         .amikaTheme()
         .accessibilityIdentifier("crashReportCard")
-        .task(id: report.id) { attached = await PhoneCrashShield.shared.reportForSending(report) }
+        // Again when KSCrash's cause arrives for the same report (NativeCrashCatcher reads it just after launch).
+        .task(id: "\(report.id) \(report.native?.pattern.rawValue ?? "-")") {
+            attached = await PhoneCrashShield.shared.reportForSending(report)
+        }
     }
 }
 

@@ -842,6 +842,21 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
 - **Her mind's GPU comes back at the next launch, not the next message:** Try again from the CPU rung clears the
   record at once, but PhoneMind chose GPU or CPU when it was made (once per launch); the line under Try again says so.
   From off, her mind answers again from the next message.
+- **KSCrash, the native catcher (D-27808, local-only):** not compiled by a macOS run when this was written; its forced
+  crash is to be shown on the iPhone simulator by CrashShieldUITests.testAForcedCrashShowsItsCauseAtTheNextLaunch (the
+  Compile run named in the commit after this one says whether it passed). Not run on a real iPhone or Watch.
+  - **Memory, thermal and CPU kills: not measured.** They rest on KSCrash's run records at the next launch; none has
+    been observed yet. An unexplained end adds nothing to the shield's own report.
+  - **The Watch gets less:** KSCrash 2.6.1 has no Mach or signal monitor on watchOS, so a Swift trap (the isolation
+    trap included), a bad access or an abort leaves no native cause there; Objective-C and C++ exceptions and kills
+    do. Its `-AmikaUITestForceCrash` (an index trap) can show no cause on the Watch for that reason.
+  - **Symbols:** what KSCrash finds on the device (dladdr): Swift names stay mangled, and a Release build's internal
+    functions may show as the image alone (the dSYMs are in the archive).
+  - **Not measured:** KSCrash's share of the `.ipa` (check_ipa.py still holds the 200 MB limit); the main-thread time
+    of its install at launch (a small file read and write, as KSCrash requires; its reports are read off main).
+  - **Side effects:** KSCrash's always-on resource monitor turns on battery monitoring
+    (`UIDevice.isBatteryMonitoringEnabled`); its bundled privacy manifest declares crash, performance and other
+    diagnostic data and a device ID as collected (kept on the device here), which shows in the app's privacy report.
 - **Only work in front counts (D-56405):** a crash inside her mind's work while the app is in the background (a Watch
   turn) is not counted, so a real fault there would repeat on each background turn until it shows in front.
 

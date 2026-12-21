@@ -270,9 +270,10 @@ public enum DeleteAll {
         case shareInbox
         /// iPhone and Watch Application Support/CrashShield, out of backups (Shared/AppCrashShield.swift, AmikaCore
         /// CrashShield): the breadcrumbs (event names and numbers), the run marker, the subsystem guards' levels and the
-        /// crash and hang reports. Never the person's words. Delete All removes the breadcrumbs and the reports
-        /// (CrashShield.deleteAll in PhoneCrashShield.deleteAll and wipeThisWatch); the guards' levels stay: they are
-        /// about this build, not about them.
+        /// crash and hang reports, and KSCrash's folder CrashShield/Native (Shared/NativeCrashCatcher.swift: its
+        /// reports, local-only, and its run sidecars). Never the person's words. Delete All removes the breadcrumbs, the
+        /// reports and KSCrash's reports (AppCrashShield.deleteAll in PhoneCrashShield.deleteAll and wipeThisWatch); the
+        /// guards' levels and KSCrash's run sidecars stay: they are about this build and this run, not about them.
         case crashShield
         /// Caches/errands on the Watch and the iPhone: a wrist errand's recording (ways-in step 2), kept only while it
         /// waits for the iPhone (only after they turned errands on, on the Watch). The iPhone reads it into memory and

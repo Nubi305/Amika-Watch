@@ -35,6 +35,33 @@ final class CrashShieldUITests: XCTestCase {
         XCTAssertTrue(summary.waitForNonExistence(timeout: 60), "Not now closes the card")
     }
 
+    /// KSCrash (local-only, Shared/NativeCrashCatcher.swift): the app crashes on purpose (`-AmikaUITestForceCrash`,
+    /// DEBUG builds only: an index past the end, a Swift runtime failure), then launches again on the same folder. The
+    /// card's report says the cause in plain words and carries the crashed thread's stack, with no personal content.
+    func testAForcedCrashShowsItsCauseAtTheNextLaunch() {
+        let folder = "native-\(UUID().uuidString)"
+        let crashing = XCUIApplication()
+        crashing.launchArguments = ["-AmikaUITest", "-AmikaUITestShieldFolder", folder, "-AmikaUITestForceCrash"]
+        crashing.launch()
+        XCTAssertTrue(crashing.wait(for: .notRunning, timeout: 300), "the crash made on purpose did not end the app")
+        let app = launch(["-AmikaUITestShieldFolder", folder])
+        let summary = app.descendants(matching: .any)["crashCardSummary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 60), "no crash card after the crash made on purpose")
+        app.buttons["crashCardReview"].firstMatch.tap()
+        let text = app.descendants(matching: .any)["crashCardReportText"].firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 60), "the report must be shown before it is sent")
+        // KSCrash's cause is read just after launch, off the main thread: polled for, not slept for (R-97200).
+        let cause = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "(swift_runtime)"), object: text)
+        let found = XCTWaiter().wait(for: [cause], timeout: 120) == .completed
+        print("NATIVE-CRASH-REPORT\n" + text.label)
+        XCTAssertTrue(found, "the report must say the cause KSCrash recorded")
+        XCTAssertTrue(text.label.contains("Cause: a failed safety check in the code"), "the cause in plain words")
+        XCTAssertTrue(text.label.contains("Stack (crashed thread, innermost first):"), "the crashed thread's stack")
+        shot(app, "crash-shield-native-cause")
+        app.buttons["crashCardNotNow"].tap()
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 60), "Not now closes the card")
+    }
+
     /// Safe Mode: the banner says what happened; the crisis card still shows in Chat; Try everything again leaves it.
     func testSafeModeKeepsCrisisHelpAndTryEverythingAgainLeavesIt() {
         let app = launch(["-AmikaUITestSafeMode", "-AmikaSeedCrisis", "-AmikaStartState", "plain"])
