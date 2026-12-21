@@ -216,3 +216,26 @@ Why: the lead's instruction: "Resolve three conflicts by hand. ... keep both err
 Merging lead be1084391 (batch61) into claude/v15-everywhere conflicted in AmikaCore/Sources/AmikaCore/DeleteAll.swift (`.donate(` on this branch vs the lead's `indexAppEntities` and `indexSearchableItems` in the storing-patterns line), AmikaCore/Sources/AmikaCore/WCMessage.swift (`surfacePush` vs `errandResult` in the enum, the decode and the dictionary switch) and docs/compile/REQUEST.md. AmikaPhone/Info.plist then had two `NSUserActivityTypes` keys (`INSendMessageIntent` and `app.amika.reminder`) with no conflict marker. Resolved by hand, keeping both sides, and merged into one key. `python3 .github/scripts/lint_plists.py` clean; merge commit caf9ead.
 
 <!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3092 tool","79e0347f:L3097 tool","79e0347f:L3107 tool","79e0347f:L3114 tool","79e0347f:L3127 agent"],"by":["claude-code"]} -->
+
+## D-34615 Watch: careHere and the crisis card read one homeCare property
+Decision: `careHere` and `crisisCard` in AmikaWatch/ViewModels/WatchViewModel.swift both read one `homeCare` property (lastCare ?? lateCare ?? IdeaStore.shared.care, with ErrandStore.shared.careNotice for errands), so the wrist greeting and the crisis card cannot drift apart.
+Why: the lead's review-57 round 5 message: "derive both from ONE property so they can't drift".
+Rejected: keeping two separate expressions, which is how the flagged Quick Idea and errand cases were missed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3250 tool","79e0347f:L3277 agent"],"by":["claude-code"]} -->
+
+## D-34616 Surface write guard ignores updatedAt
+Decision: the unchanged-write guard in Shared/SurfaceStore.swift compares snapshots with showsTheSame(as:) (unverified) in AmikaCore/Sources/AmikaCore/EverywhereSurfaces.swift, which compares everything except `updatedAt`.
+Why: the lead's review-57 round 5 message: the "unchanged" guard compared updatedAt, so it never held.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3250 tool","79e0347f:L3297 agent"],"by":["claude-code"]} -->
+
+## F-tests-34603 Mutation check for a source-coverage test
+To see that a test catches a dropped source: copy the file to the scratchpad, sed out one term (here the errand and idea terms in careHere/homeCare in AmikaWatch/ViewModels/WatchViewModel.swift), run `swift test --filter "everyCrisisCardSourceIsCareForTheWrist"` in AmikaCore/, check for the three "is missing" issues, then copy the backup back and check `git diff --stat`. It worked: the test reported 3 issues on the mutant.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3354 agent","79e0347f:L3355 tool"],"by":["claude-code"]} -->
+
+## F-tests-34604 Stamp-only snapshot test needs a non-mood change
+A test that builds two SurfaceSnapshot.make(...) with mood `.happy` and expects them to show the same failed: "✘ Test aNewTimeStampAloneShowsTheSame() failed after 0.020 seconds with 1 issue." The agent read `.happy` as not kept as a surface mood. It worked after the test varied the event title instead, and the suites then passed: "Test run with 21 tests in 2 suites passed".
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3336 agent","79e0347f:L3337 tool","79e0347f:L3342 agent","79e0347f:L3343 agent","79e0347f:L3344 tool"],"by":["claude-code"]} -->
