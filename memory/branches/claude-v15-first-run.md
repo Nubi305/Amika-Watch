@@ -253,3 +253,20 @@ Rejected: not stated.
 check_ipa.py now reports a problem when Payload/Amika.app/PRIVACY.md (unverified) is missing from an iPhone archive (the first-run disclaimer shows it). test_check_ipa.py has a test for it that failed before the fix; the file has 43 passing tests after it.
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5110 tool","fe57f5e4:L5116 agent","fe57f5e4:L5143 agent","fe57f5e4:L5144 tool"],"by":["claude-code"]} -->
+
+## D-12222 Her voice's part of the mind download: a paused voice stops the run, except when cellular was asked for
+Decision: In the app's download (ModelDownloads.swift), her voice downloads first and her mind after. A paused voice part ends the run (Resume goes on from the files already checked). If the person chose "Download on cellular" during the voice part, the run starts again on the cellular session. Her voice's part is never called stalled, because its files report bytes only when each file completes.
+Why: Merging lead 51d2b28 left "Download on cellular" paused for good during the voice part, since the restart only covered her mind's part. The stall check would also say "Nothing has come in for a while" after 20 s on a large voice file while bytes were still arriving.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5461 agent","fe57f5e4:L5467 agent","fe57f5e4:L5520 agent","fe57f5e4:L5564 agent","fe57f5e4:L5640 agent","fe57f5e4:L5642 tool"],"by":["claude-code"]} -->
+
+## F-build-12201 Linux swift build shows stale link errors after a merge; deleting the stale debug.yaml and description.json fixes it
+A Linux `swift build --build-tests` in AmikaCore after merging lead 51d2b28 failed at link with `undefined reference` to HandsBooking's initializer in Tests/AmikaPhoneTurnTests/HandsRound29Tests.swift. Touching Hands.swift did not help. The next build then failed with "unable to load output file map" for AmikaPhoneTurnTests.build. What worked: removing .build/x86_64-unknown-linux-gnu/debug/description.json and .build/x86_64-unknown-linux-gnu/debug.yaml, then rebuilding, which came out clean.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5364 tool","fe57f5e4:L5380 tool","fe57f5e4:L5391 tool","fe57f5e4:L5400 agent","fe57f5e4:L5401 tool"],"by":["claude-code"]} -->
+
+## F-build-12202 springcheck (tools/live3d/springcheck) fails on a stale build with 'cannot find LateFlag in scope'
+The gate's `live3d springcheck` step failed with `cannot find 'LateFlag' in scope` in AmikaCore/Sources/AmikaCore/HandsFullScreen.swift. The springcheck package pins AmikaCore by path, and its stale .build output was the cause. After its stale tools/live3d/springcheck/.build description.json and debug.yaml were removed, the gate passed (ALL PASSED, EXIT 0 on the third run, 4420 Swift tests with 1 known issue).
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5534 tool","fe57f5e4:L5538 tool","fe57f5e4:L5552 agent","fe57f5e4:L5635 tool"],"by":["claude-code"]} -->
