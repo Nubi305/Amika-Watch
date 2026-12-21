@@ -188,3 +188,19 @@ Rejected: keeping the router's own composedCare/orderScreen path.
 After merging the lead at 7cbec9104 into claude/v15-tool-mind, `swift test --filter` failed to link: "error: link command failed with exit code 1" with "undefined reference" to the HandsBooking initialiser in AmikaPhoneTurnTests/HandsRound29Tests.swift (lines 154, 155, 168, 186). What worked: `rm -rf .build/x86_64-unknown-linux-gnu/debug/AmikaPhoneTurnTests.build .build/x86_64-unknown-linux-gnu/debug/AmikaCoreTests.build`, then the same filter passed: 79 tests in 13 suites.
 
 <!-- librarian {"since":"2026-12-20","evidence":["aa0cd525:L3896 tool","aa0cd525:L3904 agent","aa0cd525:L3905 agent","aa0cd525:L3906 tool"],"by":["claude-code"]} -->
+
+## D-3813 Tool-mind: crisis-late step 10 merged; a router read is stamped with the turn before so a late flag takes its booking ba
+Decision: Merged origin/claude/v15-crisis-late (d4019321c) into claude/v15-tool-mind as 80ba03ec5. In PhoneHands.swift the router's read follows the slot's read, `startedBy` is computed from the final read via LateFlag.startedBy, and `lastReadTurn = turnId` is set. A late flag on either turn takes the booking back through LateFlag.undo. The switch stays off (D-27804); switch-off result 0 of 728 bench cases differ.
+Why: The lead's instruction: "Add a test that a late flag on a router-read turn undoes its booking through LateFlag.undo (startedBy = that turn). Keep switch-off 0 of 728 differ. Run the full gate, then push and send me the sha."
+
+<!-- librarian {"since":"2026-12-21","evidence":["aa0cd525:L4071 tool","aa0cd525:L4096 tool","aa0cd525:L4111 tool","aa0cd525:L4216 agent"],"by":["claude-code"]} -->
+
+## F-tests-3801 check_all.sh takes only the word quick; --quick is not recognised
+`.github/scripts/check_all.sh` header lists two forms: no argument (all of it) and `quick` (everything but the Bridge's full pytest and AmikaCore's swift test). `--quick` is not one of them. The agent's earlier `--quick` gates therefore ran the full suite (stated at L4268).
+
+<!-- librarian {"since":"2026-12-21","evidence":["aa0cd525:L4175 agent","aa0cd525:L4176 tool","aa0cd525:L4268 agent"],"by":["claude-code"]} -->
+
+## F-tools-3801 A cloud worker's send_message to the lead's session is refused with elevated_session_untrusted_device
+Tried: mcp__claude-code-remote__send_message from worker session aa0cd525 to the lead's session. Error: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had an owner's computer attached is refused. Nothing was sent. Worked: none in-session; the owner must send it from the Claude app on a trusted device. Same limit as F-tools-3000 (F-tools-3000).
+
+<!-- librarian {"since":"2026-12-21","evidence":["aa0cd525:L4268 agent","aa0cd525:L4273 tool"],"by":["claude-code"]} -->
