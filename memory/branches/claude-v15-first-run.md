@@ -224,3 +224,20 @@ The apple probe stops xcodebuild at 31 min with `probe: stopping xcodebuild at 3
 Compile 50703078900 (5a8290e): the lower Working half failed contrast only at the default size (amber, light and dark; the largest size had 0 failures). AUDIT-EVIDENCE lines show every label moved about 190 pt between the evidence screenshot and the audit: the audit scrolls the page, undoing clearEdges' placement. Every audit was 'still moving'. The flagged texts measured 17:1 at rest. This matches F-tests-1504 (placement cannot clear text under the navigation bar). The top half did not finish before the probe's 31-minute stop.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-12220 test09 (mind download) left out of the Compile probe
+Decision: test09 is left out of the Compile probe for first-run step 8.
+Why: its wait for movement takes 600 s on a simulator whose download is cut off with error -1, which does not fit the 31-minute probe stop.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L4803 tool","fe57f5e4:L5016 agent"],"by":["claude-code"]} -->
+
+## F-install-12201 Mind download on the CI simulator is cut off with error -1
+On the CI simulator the mind download (first-run test09) is always cut off with error -1 (URLSession). The cause is not found. The app now says 'the download was cut off (error -1). Tap Resume to try again.' test09 is left out of the Compile probe because its wait for movement takes 600 s there.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5016 agent","fe57f5e4:L4803 tool"],"by":["claude-code"]} -->
+
+## F-tools-12201 send_message from a cloud worker session is refused
+A `mcp__claude-code-remote__send_message` from the first-run worker session (claude/v15-first-run) to the lead session was refused with `elevated_session_untrusted_device`: a cloud session may not message a session that had an owner's computer attached. Nothing was sent. The report had to be given in the final message so the user can forward it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5007 tool","fe57f5e4:L5016 agent"],"by":["claude-code"]} -->
