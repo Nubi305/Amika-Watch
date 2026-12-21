@@ -82,3 +82,31 @@ Stability run 50728283292 (harness 6315d4df, app 1abfb148, seed 4242), no crash 
 Stability run 50746107326 (harness fc23e4b3, app 1abfb148, seed 4242, Release, iPhone simulator, stories260K seeded as her downloaded mind). real-path: turns 1-5 each ended with `Amika: I can't answer just now. Try me again in a moment.` and no `phoneBadge`/`liteBadge` (mind=0 lite=0); turn 6 (Stop, long text) was sent (his-lines 9, field empty) and got no line at all within 600 s with nothing busy (status none, no Stop, no queue, no draft); turn 7 the same. No crash report in either job. llama did start (its Metal shader compile warnings are in the app log), then the system log quarantined the app for high logging volume, so the reason for the fixed line is not in the job log. Not known whether the cause is the simulator (llama Metal there), the small sparse GGUF placement, or the app after the fix; crash-hunt's release probe was not run on that branch to compare. Lifecycle: relaunch 20/20, killed-mid-reply 1-3 answered (with a 600 s harness wait each for a Stop a fixed line never shows; fixed in step 6), Delete All not reached (no Send on Home within 600 s).
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-83803 crash-storm: a real-path turn fails unless her own mind answered
+Decision: in StormRealPathUITests and StormLifecycleUITests (and the soak that runs the same test), a turn whose reply does not carry the on-iPhone mark (phoneBadge) fails, instead of passing on the fixed 'I can't answer just now' line.
+Why: Fable re-review (HOLD): "A run could pass with her mind never answering." Run 50746107326 showed every reply was the fixed line with mind=0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1803 subagent","d6068725:L1830 agent","d6068725:L1896 agent"],"by":["claude-code"]} -->
+
+## D-83804 crash-storm: nightly stability.yml schedule is off until proven
+Decision: the schedule is removed from .github/workflows/stability.yml; the workflow runs on workflow_dispatch only, and a test pins that.
+Why: Fable re-review (HOLD): "The nightly would have turned on jobs with no proof." Turn it back on only after every job has run once on a Mac and real-path passes on a build where her mind answers.
+Rejected: keeping the nightly schedule during the fix work.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1803 subagent","d6068725:L1840 agent","d6068725:L1896 agent"],"by":["claude-code"]} -->
+
+## F-ci-83804 Stability release-build takes 35 to 46 min against its 60-minute timeout
+stability.yml's release-build job took 35 min (run 50697655060) and 46 min (run 50746107326) against timeout-minutes 60. Cron overlap on the same day: ci.yml 06:17 UTC, stability.yml 07:17 UTC, talkloop.yml 07:41 UTC.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1089 tool","d6068725:L1803 subagent"],"by":["claude-code"]} -->
+
+## F-ci-83805 storm_sim.sh turns off the simulator's first-keyboard tips; a tip over Stop and Send stalled a turn 600 s
+storm_sim.sh now runs defaults write for DidShowContinuousPathIntroduction and DidShowGestureKeyboardIntroduction, as art-proof.yml does. Before this, the first-keyboard tip covered Stop and Send, and in run 50712293298 turns 6, 7, 9 and 10 each waited the full 600 s for a Stop that never became tappable.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1129 agent","d6068725:L1193 tool","d6068725:L1287 agent"],"by":["claude-code"]} -->
+
+## F-tests-83800 Storm UI: dragging Chat does not dismiss the keyboard, so Delete All mid-reply is sent from Home
+In Chat the keyboard stays up over the tab bar and dragging the conversation does not put it away. Chat's scroll view has no scrollDismissesKeyboard (Home's does). The Delete All mid-reply case therefore sends its message from Home (homeSend) instead. Seen in the simulator only.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1184 tool","d6068725:L1529 agent","d6068725:L1587 agent"],"by":["claude-code"]} -->
