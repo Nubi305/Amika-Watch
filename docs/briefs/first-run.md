@@ -121,6 +121,14 @@ terms. The AI disclosure and medical note stay as they are (TECH-11). The Settin
 branch's: the lead holds it. Tests: `PrivacyTextTests` (Linux), `test_an_iphone_app_without_the_privacy_policy_fails`,
 `OnboardingUITests.testTheDisclaimerOpensThePrivacyPolicy`.
 
+### Freeze (the lead, R-27801): a first launch that never fails or confuses
+
+Lead 51d2b28 merged (her voice downloads first, with her mind). Two dead ends that merge brought, fixed: "Download on
+cellular" during her voice's part paused the run for good (the restart was asked of her mind's part only); and her
+voice's part, whose bytes come per whole file, would read as stalled ("Nothing has come in for a while") after 20 s on
+a large file. AmikaCore `MindVoicePhase`; `MindVoicePhaseTests`. The speed counts her voice and her mind together, as
+the progress does. Review-56's M1 and M2 stand as above, their tests unchanged.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

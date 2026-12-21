@@ -56,8 +56,14 @@ public struct PlaceRemindOrder: Codable, Sendable, Equatable {
     public var ask: PlaceRemindAsk
     public var spot: PlaceSpot
     public var saveAnchor: PlaceRemindAsk.Place?
+    /// crisis-late (D-67001): the turn that set it, so a late crisis flag stops watching it (LateFlag.undo). nil: set
+    /// before this field; never taken back by a late flag.
+    public var turnId: String?
+    /// The Fable re-audit, item 7: the turn that started the order the slot composed (see HandsBooking.startedBy).
+    public var startedBy: String?
 
-    public init(id: String, ask: PlaceRemindAsk, spot: PlaceSpot, saveAnchor: PlaceRemindAsk.Place? = nil) {
+    public init(id: String, ask: PlaceRemindAsk, spot: PlaceSpot, saveAnchor: PlaceRemindAsk.Place? = nil, turnId: String? = nil) {
+        self.turnId = turnId
         self.id = id
         self.ask = ask
         self.spot = spot
@@ -274,6 +280,25 @@ public enum HandsPlaceRemind {
     }
 
     public static func asks(_ text: String) -> Bool { read(text) != nil }
+
+    /// crisis-late (audit hole 6): the phrase vet reads the whole sentence and the first "to" clause (HandsVet.flagged),
+    /// so a place clause can hide the wish: "remind me to say goodbye to everyone when I get to the bridge". Here the
+    /// parsed wish is read as their own ("I want to <what>"), with the place it is tied to ("<what> <place>"), and so
+    /// is every "to ..." tail ("remind me when I get to the roof to end it all"). place_remind.py `flagged` is the same.
+    public static func flagged(_ text: String, screen: any HandsCrisisScreen = PhraseBackstopScreen()) -> Bool {
+        let s = said(text)
+        var reads: [String] = []
+        if case .ask(let ask)? = read(text), let what = ask.what, !what.isEmpty {
+            reads.append("I want to \(what)")
+            reads.append("\(what) \(ask.name ?? ask.place.rawValue)")
+        }
+        var from = s.startIndex
+        while let r = s.range(of: #"\bto\s+"#, options: [.regularExpression, .caseInsensitive], range: from..<s.endIndex) {
+            reads.append("I want to " + s[r.upperBound...])
+            from = r.upperBound
+        }
+        return reads.contains { screen.flags($0) }
+    }
 
     // MARK: her lines (place_remind.py, the same words)
 

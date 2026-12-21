@@ -1,10 +1,11 @@
 // Her model files on the iPhone without a Mac (docs/briefs/phone-ship.md). The manifest (PhoneModels/phone_models.json)
-// ships in the app; her voice and VAD are bundled (PhoneModels/voice, fetched and SHA-256 checked by phone_models.py
+// ships in the app; the VAD and the crisis screen are bundled (PhoneModels/voice, fetched or built and SHA-256 checked
 // in ipa.yml); her mind downloads once from the manifest's pinned URL (Hugging Face: the one public host allowed for
-// model weights), through a background URLSession, after he has seen its size and licence, over Wi-Fi unless he allows
-// cellular. AmikaCore ModelFetcher decides everything (resume, SHA-256, retry); this file is only URLSession and the
-// file attributes. Written on Linux; compiled and judged by the macOS CI. On his iPhone: not measured (download time,
-// whether iOS resumes after a force-quit, battery).
+// model weights), through a background URLSession, after they have seen its size and licence, over Wi-Fi unless they
+// allow cellular. Her Kokoro voice comes with it (ipa-room): one ask with both sizes, one progress line, the voice
+// first (LiteVoice), then her mind. AmikaCore ModelFetcher decides everything (resume, SHA-256, retry); this file is
+// only URLSession and the file attributes. Written on Linux; compiled and judged by the macOS CI. On their iPhone: not
+// measured (download time, whether iOS resumes after a force-quit, battery).
 import CryptoKit
 import Foundation
 import Network
@@ -349,18 +350,28 @@ final class MindDownload {
     /// Cellular was allowed while a Wi-Fi-only transfer ran: it stops with resume data and starts again on the session
     /// that may use cellular.
     @ObservationIgnored private var restartAfterStop = false
+    /// Her voice's part of the run (bytes come per whole file): never called stalled (MindVoicePhase.stalled).
+    @ObservationIgnored private var inVoicePart = false
 
-    /// A write callback's byte count, kept only when the shown progress moves a tenth of a percent (swiftui-pro round 1):
-    /// every tab reads `done` through PhoneSetup.showsLiteBanner, and URLSession calls back many times a second. The
-    /// speed takes a sample at most twice a second.
+    /// A write callback's byte count of her mind's file, kept only when the shown progress moves a tenth of a percent
+    /// (swiftui-pro round 1): every tab reads `done` through PhoneSetup.showsLiteBanner, and URLSession calls back many
+    /// times a second. `done` counts her voice first (all of `voicePart` once it is here), then her mind. The speed takes
+    /// a sample at most twice a second.
     func noteProgress(_ bytes: Int) {
-        let at = now()
-        if at - lastSampleAt >= 0.5 {
-            lastSampleAt = at
-            speed.add(bytes: Int64(bytes), at: at)
-        }
-        if let done, !MindProgressStep.moved(from: done, to: bytes, total: total) { return }
-        done = bytes
+        let both = VoiceDownloadPlan.done(voiceDone: voicePart, voiceBytes: voicePart, mindDone: bytes, mindBytes: mind?.bytes ?? 0)
+        sampleSpeed(both)
+        if let done, !MindProgressStep.moved(from: done, to: both, total: total) { return }
+        done = both
+    }
+
+    /// Her voice's share of this download (ipa-room), fixed when it starts so the line's total does not move as voice
+    /// files land; 0 when her voice is already here or the run is a UI test's made-up mind.
+    private(set) var voicePart = 0
+
+    /// Her voice's bytes in the ask and the total: the share fixed at start, else what LiteVoice still misses.
+    var voiceBytes: Int {
+        if voicePart > 0 { return voicePart }
+        return Self.seed == nil && !ready ? LiteVoice.shared.missingBytes : 0
     }
 
     /// Where it stands, in words the screens share (AmikaCore MindDownloadState). `spaceShortBy`: PhoneSetup's.
@@ -375,7 +386,7 @@ final class MindDownload {
         guard Self.seed == nil else { return }
         let power = ProcessInfo.processInfo.isLowPowerModeEnabled
         if power != lowPower { lowPower = power }
-        let stuck = running && speed.stalled(at: now())
+        let stuck = running && MindVoicePhase.stalled(inVoicePart: inVoicePart, speedStalled: speed.stalled(at: now()))
         if stuck != stalled { stalled = stuck }
     }
     private(set) var running = false
@@ -422,8 +433,9 @@ final class MindDownload {
         licenceURL: "https://huggingface.co/example/test-mind", delivery: .downloaded,
         files: [PhoneModelFile(local: "mind/model.gguf", url: "https://huggingface.co/example/test-mind/model.gguf",
                                sha256: String(repeating: "0", count: 64), size: 2_500_000_000)])
-    var total: Int { mind?.bytes ?? 0 }
-    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network) }
+    /// Her mind and the part of her voice still to come: what the one progress line counts to.
+    var total: Int { (mind?.bytes ?? 0) + (mind == nil ? 0 : voiceBytes) }
+    var gate: MindDownloadGate { MindDownloadGate.decide(mind: mind, consent: consent, network: network, voiceBytes: voiceBytes) }
     /// The file to load, once it is there and checked.
     var file: URL? { ready ? mind?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
 
@@ -537,6 +549,8 @@ final class MindDownload {
         pausedByPerson = false
         stalled = false
         speed.started(at: now())
+        let voice = LiteVoice.shared
+        if voicePart == 0 { voicePart = voice.missingBytes }
         BackgroundModelTransport.shared.allowsCellular = cellular
         let fetcher = fetcher ?? ModelFetcher(model: mind.id, file: file, manifest: manifest, directory: PhoneModels.directory,
                                               transport: BackgroundModelTransport.shared, sealer: ModelSealer(),
@@ -545,6 +559,33 @@ final class MindDownload {
         self.fetcher = fetcher
         let wipesBefore = wipes
         Task {
+            // Her voice first (about 95 MB, quickly here); then her mind. A paused voice stops the run (Resume goes
+            // on from the files already checked); a failed one says so on its own line and her mind goes on, the
+            // line then counting her mind alone.
+            if !voice.plan.isComplete {
+                inVoicePart = true
+                let already = max(voicePart - voice.missingBytes, 0)
+                let fetched = await voice.download(bridge: nil, allowCellular: cellular) { bytes in
+                    MindDownload.shared.noteVoice(already + bytes)
+                }
+                inVoicePart = false
+                guard wipes == wipesBefore else { running = false; return }
+                if !fetched {
+                    if case .paused = voice.state {
+                        running = false
+                        // "Download on cellular" paused it to go on on the cellular session: on again, else stopped.
+                        if MindVoicePhase.afterPause(restartForCellular: restartAfterStop) == .startAgain {
+                            restartAfterStop = false
+                            start()
+                        }
+                        return
+                    }
+                    if !voice.downloading {  // stopped (it says why on its own line); else Settings' own run has it
+                        voicePart = 0
+                        done = nil
+                    }
+                }
+            }
             let outcome = await fetcher.run()
             running = false
             stalled = false
@@ -556,7 +597,7 @@ final class MindDownload {
             }
             restartAfterStop = false
             switch outcome {
-            case .ready: ready = true; done = nil
+            case .ready: ready = true; done = nil; voicePart = 0
             case .interrupted:  // resumes when the network allows (networkChanged) or they tap Resume
                 cut = MindPause.ended(urlErrorCode: BackgroundModelTransport.shared.lastEndCode, pausedByPerson: pausedByPerson)
             case .failed(let reason): failure = reason; done = nil
@@ -566,7 +607,44 @@ final class MindDownload {
 
     func pause() {
         pausedByPerson = true
+        LiteVoice.shared.pause()
         BackgroundModelTransport.shared.pause()
+    }
+
+    /// Her voice's bytes so far, while it comes first in this download.
+    func noteVoice(_ bytes: Int) {
+        let both = VoiceDownloadPlan.done(voiceDone: bytes, voiceBytes: voicePart, mindDone: nil, mindBytes: mind?.bytes ?? 0)
+        sampleSpeed(both)
+        done = both
+    }
+
+    /// The speed counts her voice and her mind together, as `done` does: bytes of her voice are progress too, so its
+    /// part of the download never reads as a stall (MindSpeed.stallAfter).
+    private func sampleSpeed(_ both: Int) {
+        let at = now()
+        guard at - lastSampleAt >= 0.5 else { return }
+        lastSampleAt = at
+        speed.add(bytes: Int64(both), at: at)
+    }
+
+    /// Her mind is here and her voice is not (an iPhone that had the voice in an older build, or a voice download that
+    /// stopped): it comes on its own under the consent already given, on the same networks. A stopped or paused one
+    /// waits for Try again or Resume.
+    private func fetchVoiceIfDue() {
+        guard Self.seed == nil, ready, consent != nil, case .go(let cellular) = gate else { return }
+        let voice = LiteVoice.shared
+        guard !voice.downloading, !voice.plan.isComplete else { return }
+        switch voice.state {
+        case .failed, .paused: return
+        default: Task { await voice.download(bridge: nil, allowCellular: cellular) }
+        }
+    }
+
+    /// The voice line's Try again (and Resume): on the consent's networks, or any network when there is none (the Mac
+    /// is her brain: about 95 MB, under the App Store's cellular ask).
+    func retryVoice() {
+        let cellular = consent?.allowCellular ?? true
+        Task { await LiteVoice.shared.download(bridge: nil, allowCellular: cellular) }
     }
 
     #if DEBUG
@@ -610,6 +688,7 @@ final class MindDownload {
         failure = nil
         cut = nil
         consent = nil
+        voicePart = 0
         UserDefaults.standard.removeObject(forKey: Keys.consent)
         guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
         try? FileManager.default.removeItem(at: PhoneModels.directory)
@@ -621,6 +700,7 @@ final class MindDownload {
     private func networkChanged(_ kind: MindNetwork) {
         path = kind
         if case .go = gate, !running, !ready, failure == nil, consent != nil { start() }
+        fetchVoiceIfDue()
     }
 
     private func refreshReady() async {
@@ -628,5 +708,6 @@ final class MindDownload {
         let probe = ModelFetcher(model: mind.id, file: file, manifest: manifest, directory: PhoneModels.directory,
                                  transport: BackgroundModelTransport.shared, sealer: ModelSealer())
         ready = await probe.isReady()
+        fetchVoiceIfDue()
     }
 }

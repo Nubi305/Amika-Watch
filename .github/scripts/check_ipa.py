@@ -21,10 +21,11 @@ It fails (exit 1, one line per problem) unless the .ipa has:
   art compiled into Assets.car is not seen (CI never has the git-ignored PrivateAssets, so it cannot be compiled in);
 - a size of at most 200 MB (the .ipa file itself, compressed; docs/PHONE_FIRST.md B11, phone-ship);
 - with --models: every bundled model file of the manifest at Payload/<name>.app/PhoneModels/voice/<local>, its size
-  and SHA-256 as pinned (phone_models.py fetched or build_crisis_screen.sh built it; checked again here, in the .ipa).
-- the iPhone app's parts: her voice and VAD, the crisis screen, llama.framework and the rest, compressed and installed.
-It prints the .ipa's size, the iPhone and Watch apps' sizes (compressed and as installed) and, with --models, the
-per-asset table. Standard library only.
+  and SHA-256 as pinned (phone_models.py fetched or build_crisis_screen.sh built it; checked again here, in the .ipa),
+  and no file of a downloaded model (her mind, her Kokoro voice since ipa-room) anywhere in the .ipa.
+It prints the .ipa's size, the iPhone and Watch apps' sizes (compressed and as installed), the iPhone app's parts (the
+bundled models, the crisis screen, llama.framework, the rest), and for each app its largest files and its Mach-O
+binaries, so the next size problem names its cause (ipa-room). Standard library only.
 """
 from __future__ import annotations
 
@@ -125,7 +126,7 @@ def sizes(archive: zipfile.ZipFile, prefix: str, exclude: str | None = None) -> 
 
 # The parts of the iPhone app the size bar is about (the lead's round 3): each as compressed in the .ipa / installed.
 PARTS = [
-    ("her voice and VAD (bundled models)", "PhoneModels/voice", "PhoneModels/voice/crisis"),
+    ("bundled models but the crisis screen (the VAD, the meaning factors)", "PhoneModels/voice", "PhoneModels/voice/crisis"),
     ("crisis screen (bundled model)", "PhoneModels/voice/crisis", None),
     ("llama.framework (her mind's engine)", "Frameworks/llama.framework", None),
 ]
@@ -140,6 +141,36 @@ def parts(archive: zipfile.ZipFile, app: str) -> list[str]:
         lines.append(f"  {label}: " + (f"{mb(packed)} compressed, {mb(unpacked)} installed" if unpacked else "not in this .ipa"))
     packed, unpacked = sizes(archive, app, exclude=f"{app}/Watch")
     lines.append(f"  the rest of the iPhone app: {mb(packed - counted[0])} compressed, {mb(unpacked - counted[1])} installed")
+    return lines
+
+
+# Mach-O's first four bytes: thin 32/64-bit in either byte order, and a fat (universal) file.
+MACHO_MAGIC = {b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe",
+               b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"}
+LARGEST = 12
+
+
+def is_macho(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
+    if info.is_dir() or info.file_size < 4:
+        return False
+    with archive.open(info) as handle:
+        return handle.read(4) in MACHO_MAGIC
+
+
+def listing(archive: zipfile.ZipFile, root: str, exclude: str | None = None, count: int = LARGEST) -> list[str]:
+    """The largest files under root/ (minus exclude/) by compressed size, and every Mach-O binary there with its size:
+    what to look at first when the .ipa grows (ipa-room). Paths are shown relative to root."""
+    infos = [i for i in archive.infolist() if i.filename.startswith(root + "/") and not i.is_dir()
+             and not (exclude and i.filename.startswith(exclude + "/"))]
+    rel = lambda i: i.filename[len(root) + 1:]  # noqa: E731
+    lines = [f"  largest files in {root} (compressed / installed):"]
+    for info in sorted(infos, key=lambda i: (-i.compress_size, i.filename))[:count]:
+        lines.append(f"    {mb(info.compress_size):>9} / {mb(info.file_size):>9}  {rel(info)}")
+    binaries = sorted((i for i in infos if is_macho(archive, i)), key=lambda i: (-i.file_size, i.filename))
+    lines.append(f"  Mach-O binaries in {root}: {len(binaries)}, {mb(sum(i.compress_size for i in binaries))} compressed, "
+                 f"{mb(sum(i.file_size for i in binaries))} installed")
+    for info in binaries:
+        lines.append(f"    {mb(info.compress_size):>9} / {mb(info.file_size):>9}  {rel(info)}")
     return lines
 
 
@@ -185,6 +216,15 @@ def sha256_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
 
 def check_models(archive: zipfile.ZipFile, app: str, manifest: dict, problems: list[str]) -> None:
     infos = {i.filename: i for i in archive.infolist()}
+    # A downloaded model (her mind; her Kokoro voice since ipa-room) is never in the .ipa: a stale cache or a folder
+    # left behind would put it back over the bar without anyone choosing it.
+    for model in manifest.get("models", []):
+        if model.get("delivery") != "downloaded":
+            continue
+        for f in model.get("files", []):
+            if f.get("local") and f"{app}/PhoneModels/voice/{f['local']}" in infos:
+                problems.append(f"downloaded model file in the .ipa: {app}/PhoneModels/voice/{f['local']} "
+                                f"({model.get('id')} is delivery: downloaded)")
     for model in manifest.get("models", []):
         if model.get("delivery") != "bundled" or model.get("pending"):
             continue
@@ -248,6 +288,7 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES,
             summary.append(f"iPhone app  {app}  {phone_id}  without the Watch app: {mb(packed)} compressed, "
                            f"{mb(unpacked)} installed")
             summary.extend(parts(archive, app))
+            summary.extend(listing(archive, app, exclude=f"{app}/Watch"))
         for appex in check_extensions(archive, names, app, "iPhone app", problems, phone_id):
             summary.append(f"  extension {appex}")
         watches = bundles(names, f"{app}/Watch", ".app")
@@ -268,6 +309,7 @@ def check_ipa(path: str, manifest: dict | None = None, limit: int = LIMIT_BYTES,
                 packed, unpacked = sizes(archive, watch)
                 summary.append(f"Watch app   {watch}  {winfo.get('CFBundleIdentifier')}  {mb(packed)} compressed, "
                                f"{mb(unpacked)} installed")
+                summary.extend(listing(archive, watch))
             watch_id = str(winfo.get("CFBundleIdentifier") or "") if winfo is not None else None
             for appex in check_extensions(archive, names, watch, "Watch app", problems, watch_id):
                 summary.append(f"  extension {appex}")

@@ -241,3 +241,15 @@ On the CI simulator the mind download (first-run test09) is always cut off with 
 A `mcp__claude-code-remote__send_message` from the first-run worker session (claude/v15-first-run) to the lead session was refused with `elevated_session_untrusted_device`: a cloud session may not message a session that had an owner's computer attached. Nothing was sent. The report had to be given in the final message so the user can forward it.
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5007 tool","fe57f5e4:L5016 agent"],"by":["claude-code"]} -->
+
+## D-12221 The privacy policy is one tap from the first-run disclaimer, shown as bundled text
+Decision: The first-run disclaimer has a "Read the privacy policy" button under the terms. It opens the bundled PRIVACY.md in a sheet, read as plain paragraphs (PrivacyText), and its Done button goes back to the disclaimer. PRIVACY.md is bundled into the iPhone app through project.yml, and check_ipa.py fails an archive that lacks it.
+Why: The lead's HIG finding 4 (App Review 5.1.1): the privacy policy must be reachable inside the app.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5044 agent","fe57f5e4:L5126 agent","fe57f5e4:L5163 agent","fe57f5e4:L5204 agent","fe57f5e4:L5256 agent"],"by":["claude-code"]} -->
+
+## F-ship-12200 check_ipa.py requires PRIVACY.md in the iPhone app
+check_ipa.py now reports a problem when Payload/Amika.app/PRIVACY.md (unverified) is missing from an iPhone archive (the first-run disclaimer shows it). test_check_ipa.py has a test for it that failed before the fix; the file has 43 passing tests after it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5110 tool","fe57f5e4:L5116 agent","fe57f5e4:L5143 agent","fe57f5e4:L5144 tool"],"by":["claude-code"]} -->

@@ -109,6 +109,13 @@ final class WatchViewModel {
     }
     /// The key of the crisis card now beside her reply (CrisisCardView's announceKey).
     @ObservationIgnored private(set) var crisisCardKey: String?
+    /// crisis-late (D-67001): a late crisis flag's care for a turn before the one on screen. It stays through the
+    /// session's next turns (its own reply carries none), in memory only, gone with a new session or Delete All.
+    private(set) var lateCare: CareNotice? {
+        didSet { if lateCare != nil, lateCare != oldValue { crisisCardKey = UUID().uuidString } }
+    }
+    /// crisis-late: where each recent turn's line is in `transcript`, so a late flag replaces it.
+    @ObservationIgnored private var transcriptTurns: [String: Int] = [:]
     private var replyFallback = false
     /// The iPhone is saying this reply (docs/VOICE.md, spec 13.8): shown here, not played. Set by every chunk.
     private var replySpokenOnPhone = false
@@ -188,7 +195,7 @@ final class WatchViewModel {
 
     /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
     var crisisCard: CrisisCard? {
-        CrisisCard.forReply(lastCare, settings: settings)
+        CrisisCard.forReply(lastCare ?? lateCare, settings: settings)
     }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
@@ -251,7 +258,10 @@ final class WatchViewModel {
     }
 
     private func startListening() {
-        if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }  // spec 18.2: 5 min idle = new session
+        if Date().timeIntervalSince(lastTurnAt) > 300 {  // spec 18.2: 5 min idle = new session
+            sessionId = UUID().uuidString
+            lateCare = nil  // crisis-late: a late card stays through its session only
+        }
         talkId = UUID().uuidString
         chunkIndex = 0
         sentChunks = SentVoiceChunks()
@@ -659,6 +669,8 @@ final class WatchViewModel {
 
     private func handle(_ message: WCMessage) {
         switch message {
+        case .talkReply(let r) where r.lateFlag:
+            applyLate(receiver.receive(r, at: now))  // crisis-late: this turn's or a recent one's, after its reply
         case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):
             // watch-real: the receiver numbers her parts (AmikaCore ReplyReceiver): a duplicate is not shown or played
             // again, text is put together by number, a gap is asked for, and the whole text ends the turn only when
@@ -829,6 +841,8 @@ final class WatchViewModel {
         lastAmikaText = "Hi, I'm Amika."
         lastReplyMode = .full
         transcript = []
+        transcriptTurns = [:]
+        lateCare = nil  // crisis-late: Delete All takes the late card too
         look = .idle  // the last thing she saw (review N8)
         lastLook = nil
         replay.clear()
@@ -1445,7 +1459,17 @@ extension WatchViewModel {
 
     // MARK: a reply while the app is in the background (spec 22.5)
 
-    private func notifyReplyIfInBackground(_ text: String) {
+    /// The Fable re-audit, item 5: a late flag's turn had her first line in a notification: it goes, and when the app
+    /// is not in front her fixed line takes its place under the same id.
+    private func lateNotification(_ line: String, turnId: String) {
+        let center = UNUserNotificationCenter.current()
+        let id = BackgroundReply.identifier(turn: turnId)
+        center.removeDeliveredNotifications(withIdentifiers: [id])
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        notifyReplyIfInBackground(line, turnId: turnId)
+    }
+
+    private func notifyReplyIfInBackground(_ text: String, turnId: String? = nil) {
         guard !uiTestMode else { return }
         let active = WKApplication.shared().applicationState == .active
         guard BackgroundReply.shouldNotify(appActive: active, text: text) else { return }
@@ -1455,7 +1479,7 @@ extension WatchViewModel {
         content.body = BackgroundReply.body(text)
         // Delete All removes it with every delivered notification (wipeThisWatch).
         UNUserNotificationCenter.current()
-            .add(UNNotificationRequest(identifier: BackgroundReply.identifierPrefix + talkId, content: content, trigger: nil)) { _ in }
+            .add(UNNotificationRequest(identifier: BackgroundReply.identifier(turn: turnId ?? talkId), content: content, trigger: nil)) { _ in }
     }
 
     // MARK: storage: 7 days, 5 MB (spec 16.8, 16.10)
@@ -1773,6 +1797,7 @@ extension WatchViewModel {
                 lastAmikaText = replyText
                 UserDefaults.standard.set(replyText, forKey: Keys.lastText)
                 transcript.append(replyText)
+                transcriptTurns[talkId] = transcript.count - 1  // crisis-late: a late flag replaces it
             }
             player.stop()
             LipSyncClock.shared.stop()
@@ -1819,6 +1844,7 @@ extension WatchViewModel {
             lastAmikaText = replyText
             UserDefaults.standard.set(replyText, forKey: Keys.lastText)
             transcript.append(replyText)
+            transcriptTurns[talkId] = transcript.count - 1  // crisis-late: a late flag replaces it
             replay.finish(text: replyText, now: now)
             notifyReplyIfInBackground(replyText)  // spec 22.5: haptic + notification
             // A whole text that came while her voice parts can still come: no system voice over her own.
@@ -1832,6 +1858,35 @@ extension WatchViewModel {
             if replyVoice.endsWithText { event(.audioFinished) }
         }
         sendReplyLink(step)
+    }
+
+    /// crisis-late (D-67001; the Fable audit, items 1 and 2): a crisis flag reached a turn after her reply went out. Her
+    /// fixed line takes the place of what she said for it (on screen when it is this turn, in the transcript, as her
+    /// last line), and the card shows on whatever screen is up, also once another turn has begun (Voice Chat).
+    /// Nothing is spoken; a haptic says something changed.
+    fileprivate func applyLate(_ step: ReplyReceiver.Step) {
+        guard let late = step.late else { return }
+        // the Fable re-audit, item 5: Replay keeps her last reply (its words and voice) and its background notification
+        // showed it: both go, and the notification shows her fixed line in its place (never her earlier words)
+        replay.clear()
+        lateNotification(late.line, turnId: late.turnId)
+        if let i = transcriptTurns[late.turnId], transcript.indices.contains(i) { transcript[i] = late.line }
+        if late.current {
+            replyText = late.line
+            streaming.reset()
+            streaming.append(late.line)
+            streaming.finish(fullText: late.line)
+            replyTextFinal = true
+            if let care = late.care { lastCare = care }
+            keepOpenTurn()
+        } else if let care = late.care {
+            lateCare = TurnVerdicts.stronger(lateCare, care)  // shown with the turn on screen (`crisisCard`)
+        }
+        if transcriptTurns[late.turnId] == transcript.count - 1 || late.current {
+            lastAmikaText = late.line
+            UserDefaults.standard.set(late.line, forKey: Keys.lastText)
+        }
+        Haptics.play(.notification, enabled: settings.haptics)
     }
 
     /// A step's ask (a skipped number, a stall) and confirm (every part came: the iPhone may let go) go to the iPhone.
@@ -1860,6 +1915,7 @@ extension WatchViewModel {
             UserDefaults.standard.set(replyText, forKey: Keys.lastText)
             if !wasFinal {
                 transcript.append(replyText)
+                transcriptTurns[talkId] = transcript.count - 1  // crisis-late: a late flag replaces it
                 notifyReplyIfInBackground(replyText)  // spec 22.5: haptic + notification
             }
             replay.finish(text: replyText, now: now)

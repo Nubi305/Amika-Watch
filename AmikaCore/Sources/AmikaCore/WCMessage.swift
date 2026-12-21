@@ -231,6 +231,10 @@ public struct TalkReplyChunk: Sendable, Equatable {
     /// watch-real: this part's voice was not resent (older than ReplyLedger.voiceMaxAge, already played before a
     /// relaunch, or not kept): `audioChunk` is empty and only holds its place (key "voice_dropped").
     public var voiceDropped = false
+    /// crisis-late (D-67001): a crisis flag reached this turn after her reply went out (key "late_flag"). `textChunk`
+    /// is her fixed line in place of what she said, `care` the card: the Watch takes it after the turn is over, and
+    /// for a recent turn while another is on screen (ReplyReceiver.Step.late). Absent: false.
+    public var lateFlag = false
 
     public init(id: String, sessionId: String, textChunk: String, textIsFinal: Bool, audioChunk: Data?, audioChunkIndex: Int,
                 audioTotalChunks: Int, audioIsFinal: Bool, avatarState: String, fallback: Bool, error: String, timestamp: TimeInterval) {
@@ -466,6 +470,7 @@ extension WCMessage {
             if m.lastPart { d["last_part"] = true }
             if m.wholeText { d["whole_text"] = true }
             if m.voiceDropped { d["voice_dropped"] = true }
+            if m.lateFlag { d["late_flag"] = true }
         case .lookRequest(let m):
             d += ["id": m.id, "timestamp": m.timestamp, "source": m.source.rawValue, "camera": m.camera.rawValue]
         case .lookReply(let m):
@@ -604,6 +609,10 @@ extension WCMessage {
             }
             if case .talkReply(var reply) = self, let stop = r.string("stop_phrase").flatMap(StopPhrase.Outcome.init(rawValue:)) {
                 reply.stopPhrase = stop
+                self = .talkReply(reply)
+            }
+            if case .talkReply(var reply) = self, r.bool("late_flag") == true {
+                reply.lateFlag = true
                 self = .talkReply(reply)
             }
             if case .talkReply(var reply) = self, let part = r.int("part"), part >= 0 {

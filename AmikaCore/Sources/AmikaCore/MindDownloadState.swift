@@ -301,3 +301,17 @@ public enum MindDownloadStateText {
         done > 0 ? " \(SetupBytes.percent(done: done, of: total))% so far." : ""
     }
 }
+
+/// Her voice comes first in her mind's download (ipa-room): what the run does when that part ends, and whether the
+/// screen may call it stalled. Lead merge 51d2b28 into first-run.
+public enum MindVoicePhase {
+    public enum Next: Sendable, Equatable { case stop, startAgain }
+
+    /// Her voice's part was paused. "Download on cellular" pauses a Wi-Fi-only run to start it again on the cellular
+    /// session: then it starts again; a pause of theirs stops it.
+    public static func afterPause(restartForCellular: Bool) -> Next { restartForCellular ? .startAgain : .stop }
+
+    /// Her voice's files report their bytes only once each file is whole, so no bytes for a while is no sign of a stall
+    /// during her voice's part: only her mind's part, which reports as it comes, can be called stalled.
+    public static func stalled(inVoicePart: Bool, speedStalled: Bool) -> Bool { !inVoicePart && speedStalled }
+}

@@ -807,6 +807,9 @@ public enum LowBattery {
 public enum BackgroundReply {
     public static let title = "Amika"
     public static let identifierPrefix = "amika-reply-"
+
+    /// The notification of turn `turn`'s reply (one per turn: a late flag's fixed line replaces it under the same id).
+    public static func identifier(turn: String) -> String { identifierPrefix + turn }
     public static let maxBody = 140
 
     /// "Haptic + notification when reply arrives": only when the app is not in front and there is something to show.

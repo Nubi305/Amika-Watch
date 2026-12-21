@@ -194,6 +194,8 @@ final class PhonePlaceReminders {
     }
 
     var anchors: PlaceAnchors { core.anchors }
+    /// crisis-late (D-67001): what is watched now, each with the turn that set it (LateFlag.undo reads it).
+    var orders: [PlaceRemindOrder] { core.watches.map(\.order) }
 
     /// At launch (iOS relaunches the app in the background for a watched place's event): listens, watches again what
     /// iOS lost and stops what she no longer keeps (PlaceReminders.reconcile), and rings a leave held when the app
@@ -318,10 +320,25 @@ final class PhonePlaceReminders {
     /// The fallback: an "I'm here" from a Shortcuts automation. Her line for the automation's result.
     func imHere(_ place: String, leaving: Bool) async -> String {
         guard PhoneSoul.policy().gate("places.remind") != .refuse else { return AgentPolicy.offReply }
+        // crisis-late (audit hole 7): the backstop reads what they typed; it is never echoed
+        if PlaceReminders.imHereFlagged(place) {
+            SpeaksFirstPhone.turnRead(.flagged)
+            PhoneNeedsYou.shared.flagged("imhere-" + UUID().uuidString)
+            return PlaceReminders.imHereCrisis
+        }
+        // and the full screen, as an intent's fields are (PhoneModel.intentScreen marks her care and needs-you)
+        // (the Fable re-audit, item 2: bounded; no reading in time rings nothing)
+        if let model = PhoneIntentDoor.model {
+            switch await model.boundedScreen(place) {
+            case .unfinished: return LateFlag.couldNotFinish
+            case .read(let care?) where care.showsCard: return PlaceReminders.imHereCrisis
+            case .read: break
+            }
+        }
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date())
         let fired = await core.imHere(place, leaving: leaving, careEpisode: care)
         for fire in fired { await post(fire) }
-        return fired.isEmpty ? "No place reminder for \(place) right now." : fired.map(\.body).joined(separator: " ")
+        return PlaceReminders.imHereLine(fired: fired)
     }
 
     func remove(_ id: String) async { await core.remove(id) }
@@ -349,8 +366,10 @@ final class PhonePlaceReminders {
         content.sound = .default
         content.threadIdentifier = "amika.place-reminders"
         content.interruptionLevel = .timeSensitive
+        // the Fable re-audit, item 3: its turns, so a late flag on them takes it off the Lock Screen once it rang
+        if !fire.turns.isEmpty { content.userInfo = [LateFlag.turnKey: fire.turns] }
         // Delete All: wipeThisPhone removes every pending and delivered notification (DeleteAll.Store.notifications).
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "amika.place.\(fire.id)",
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: LateFlag.placeNotificationId(fire.id),
                                                                                 content: content, trigger: nil))
     }
 }

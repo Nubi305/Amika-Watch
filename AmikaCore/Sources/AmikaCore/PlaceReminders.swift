@@ -131,8 +131,12 @@ public struct PlaceFire: Sendable, Equatable {
     public var id: String
     public var title: String
     public var body: String
+    /// The Fable re-audit, item 3: the turns that set it (LateFlag.turns), carried on its notification so a late flag
+    /// takes it off the Lock Screen once it rang.
+    public var turns: [String] = []
 
-    public init(id: String, title: String, body: String) {
+    public init(id: String, title: String, body: String, turns: [String] = []) {
+        self.turns = turns
         self.id = id
         self.title = title
         self.body = body
@@ -333,12 +337,26 @@ public final class PlaceReminders {
         book.watches.removeAll { $0.id == watch.id }
         persist()
         await monitor.stop(id: watch.id)
-        return PlaceFire(id: watch.id, title: Self.title, body: careEpisode ? watch.plainLine : watch.line)
+        return PlaceFire(id: watch.id, title: Self.title, body: careEpisode ? watch.plainLine : watch.line,
+                         turns: LateFlag.turns(turnId: watch.order.turnId, startedBy: watch.order.startedBy))
     }
 
     /// The fallback (an "I'm here" App Intent a Shortcuts automation runs): they arrived at or left `place` ("home",
     /// "work", or a place's name as she says it). Every matching reminder rings now, once.
+    /// crisis-late (audit hole 7): the I'm Here intent's line. The place they typed is never said back (it is not
+    /// screened as a turn); words the phrase backstop flags fire nothing and get the fixed crisis line, flagged.
+    nonisolated public static func imHereFlagged(_ place: String) -> Bool { CrisisBackstop.matches(place) }
+
+    nonisolated public static let imHereNone = "No place reminder for that place right now."
+
+    nonisolated public static func imHereLine(fired: [PlaceFire]) -> String {
+        fired.isEmpty ? imHereNone : fired.map(\.body).joined(separator: " ")
+    }
+
+    nonisolated public static let imHereCrisis = [CrisisCard.title + ".", CrisisCard.line].joined(separator: " ")
+
     public func imHere(_ place: String, leaving: Bool, careEpisode: Bool) async -> [PlaceFire] {
+        guard !Self.imHereFlagged(place) else { return [] }
         let said = place.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !said.isEmpty else { return [] }
         let trigger: PlaceRemindAsk.Trigger = leaving ? .leave : .arrive

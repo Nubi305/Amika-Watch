@@ -27,7 +27,8 @@ enum PhoneRecap {
             }
             let inputs = await read(kind, ring: ring, settings: settings, cal: cal)
             let on: (RecapSection) -> Bool = { $0.enabled(UserDefaults.standard.object(forKey: $0.switchKey) as? Bool) }
-            guard let recap = Recap.build(kind, at: ring, on: on, inputs: inputs, calendar: cal) else {
+            guard let recap = Recap.build(kind, at: ring, on: on, inputs: inputs, calendar: cal,
+                                          flagged: PhoneHands.shared.flaggedTurns) else {  // crisis-late (hole 7)
                 center.removePendingNotificationRequests(withIdentifiers: pending)
                 PhoneProactive.forget(pending)
                 continue
@@ -80,7 +81,8 @@ enum PhoneRecap {
                 $0.kind == .reminder && $0.fireAt >= start.timeIntervalSince1970 && $0.fireAt <= ring.timeIntervalSince1970
             }
             inputs.reminders = .read((fired + dueYet.filter { b in !fired.contains { $0.id == b.id } }).map {
-                RecapReminder(text: $0.text, done: PhoneNeedsYou.shared.closedReminder($0.id) || ReminderTapStore.isDone($0.id))
+                RecapReminder(text: $0.text, done: PhoneNeedsYou.shared.closedReminder($0.id) || ReminderTapStore.isDone($0.id),
+                              turnId: $0.turnId)
             })
         }
         if on(.health), policy.gate("health.read") == .run {

@@ -51,8 +51,11 @@ targets:
       - path: amika-brain/amika_brain/persona
         type: folder
         buildPhase: resources
-      # Her model files (phone-ship): the manifest, and the voice and VAD that phone_models.py fetches into
-      # PhoneModels/voice before an archive (ipa.yml). A folder reference: copied as is, at Amika.app/PhoneModels.
+      # Her model files (phone-ship): the manifest, and what phone_models.py fetches or builds into PhoneModels/voice
+      # before an archive (ipa.yml, testflight.yml): the bundled models only, the VAD, the crisis screen and the
+      # meaning factors. Her Kokoro voice is not bundled (ipa-room: it took the .ipa over 200 MB): it downloads with
+      # her mind (phone_models.json delivery: downloaded), and `fetch` removes any file of it left in the folder first.
+      # A folder reference: copied as is, at Amika.app/PhoneModels.
       - path: PhoneModels
         type: folder
         buildPhase: resources
@@ -63,6 +66,10 @@ targets:
         buildPhase: resources
       # Silero VAD (MIT), the Watch's 32 ms Core ML conversion (tools/silero_vad), compiled into this app too: the
       # iPhone hears the end of a judged Watch turn with it (voice-turns take 3, AmikaCore SpeechHysteresis). 1.3 MB.
+      # Not a duplicate of PhoneModels' silero_vad (ipa-room checked): that one is FluidAudio's v6.2.1 unified 256 ms
+      # model (4096-sample chunks, VadManager's own state), read by the barge-in listener; this one takes 576-sample
+      # windows with h and c in and out (AmikaCore CoreMLSileroVAD, SpeechGate). Neither code path can read the other's
+      # model, so both stay (about 2.4 MB together).
       - path: AmikaWatch/Models/SileroVAD.mlpackage
       # The 3D look's placeholder model (tools/live3d/make_test_humanoid.py), never her own: hers stays private and
       # comes from the art pack the person imports (D-009).

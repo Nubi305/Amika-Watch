@@ -126,7 +126,7 @@ private struct MindStep: View {
         StepTitle(text: OnboardingText.mindTitle)
         switch download.gate {
         case .ask(let bytes, let licence):
-            StepText(OnboardingText.mindAsk(bytes: bytes))
+            StepText(OnboardingText.mindAsk(bytes: bytes, voiceBytes: download.voiceBytes))  // her voice comes with it
                 .accessibilityIdentifier("onboardingMindAsk")
             StepText(OnboardingText.mindLicence(licence), token: AmikaType.phoneCallout)
             if let link = download.mind.flatMap({ URL(string: $0.licenceURL) }) {

@@ -67,8 +67,10 @@ public enum HowItWent {
     /// never rang, so it is never here.
     public static func slot(fired: [HandsBooking], closed: (String) -> Bool, ledger: SpeaksFirstLedger, now: Date,
                             calendar: Calendar, settings: AmikaSettings, hideWords: Bool = false,
-                            on: Bool = enabledDefault) -> SpeaksFirstSlot? {
+                            on: Bool = enabledDefault, flaggedTurns: Set<String> = []) -> SpeaksFirstSlot? {
         if !on { return nil }
+        // crisis-late (audit hole 7): a reminder a flagged turn booked is never asked about
+        let fired = fired.filter { !flaggedTurns.contains($0.turnId ?? "") }
         if ledger.careHold || ledger.careEpisode(at: now) || ledger.spaceAskedAt != nil { return nil }
         let asked = ledger.askedKeys
         let t = now.timeIntervalSince1970

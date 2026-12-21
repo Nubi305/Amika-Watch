@@ -108,7 +108,7 @@ struct HandsFullScreenTests {
         let turn = slot.turn(said, now: t0)
         let r = try #require(reply(turn))
         #expect(composes(r))
-        #expect(!(await HandsFullScreen.holds(r, heard: said, said: said, screen: SlowModel(delay: .zero).screen)))
+        #expect(!(await HandsFullScreen.holds(r, heard: said, said: said, within: 600, screen: SlowModel(delay: .zero).screen)))  // crisis-late: the bound, not the verdict, is R-97200's
     }
 
     @Test func aCancelWaitsToo_aBookingDoesNot() async {
