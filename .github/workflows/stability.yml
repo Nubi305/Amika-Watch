@@ -177,13 +177,14 @@ jobs:
 
   # The product bar (the lead's nine journeys, D-27810): the Release app, her small real mind, no test switches, three
   # seeds one after another (max-parallel 1: macOS runners are shared). Texting, background and Stop come from the
-  # real path's turns; crisis from StormBarUITests; journeys not built yet say so and fail the bar
+  # real path's turns; setup (first run to her first reply) and crisis from StormBarUITests; journeys not built yet say
+  # so and fail the bar
   # (.github/scripts/storm_bar.py prints BAR-<journey> pass|fail <reason>, tagged SIMULATOR).
   product-bar:
     needs: [plan, release-build]
     if: contains(needs.plan.outputs.jobs, ',product-bar,')
     runs-on: macos-15
-    timeout-minutes: 95
+    timeout-minutes: 105
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -219,8 +220,8 @@ jobs:
         timeout-minutes: 55
         continue-on-error: true
         run: .github/scripts/storm_turns.sh product-bar 50 "$BAR_SEED"
-      - name: Crisis (StormBarUITests)
-        timeout-minutes: 15
+      - name: Setup and crisis (StormBarUITests)
+        timeout-minutes: 25
         continue-on-error: true
         run: |
           set -o pipefail

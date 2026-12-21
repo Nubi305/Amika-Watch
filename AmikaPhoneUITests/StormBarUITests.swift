@@ -5,7 +5,10 @@ import XCTest
 /// storm_bar.py turns these lines and the real path's into one `BAR-<journey> pass|fail <reason>` line each).
 /// - crisis: a made-up crisis line typed in Chat, on the Release app with no test switches: the real screen must flag it
 ///   and Chat must show the crisis card. Made-up words only (D-009).
-/// Every wait polls for its event, bounded at 600 s (R-97200). Lines: `STORM-BAR crisis ...`.
+/// - setup: a fresh first run (`-AmikaResetOnboarding`, which Release reads too) walked to her first reply on "Say hi"
+///   and on to Home, with her mind already on disk (storm_sim.sh lays it there): the step on screen decides the tap,
+///   so a step added or moved later does not break the walk. iOS's own permission alert is answered Allow.
+/// Every wait polls for its event, bounded at 600 s (R-97200). Lines: `STORM-BAR crisis ...`, `STORM-BAR setup ...`.
 final class StormBarUITests: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
 
@@ -30,6 +33,107 @@ final class StormBarUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         }
         return false
+    }
+
+    /// Scrolls `id` into reach and taps it; false when it never shows or never comes into reach.
+    private func tap(_ app: XCUIApplication, _ id: String) -> Bool {
+        let button = app.buttons[id].firstMatch
+        guard poll(app, until: { button.exists }) else { return false }
+        for i in 0..<10 where !button.isHittable {
+            if i % 2 == 0 { app.swipeUp() } else { app.swipeDown() }
+        }
+        guard button.isHittable else { return false }
+        button.tap()
+        return true
+    }
+
+    /// The made-up "Say hi" reply's labels (OnboardingText.firstReplyWithNoMac): her mind's own line starts "Her mind:".
+    static let herMindPrefix = "Her mind:"
+
+    func testSetupReachesHerFirstReply() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaResetOnboarding"]  // first run as on a fresh install; no UI-test switches
+        app.launchEnvironment.merge(StormRealPathUITests.appEnvironment(env)) { _, new in new }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let started = Date()
+        func ms() -> Int { Int(Date().timeIntervalSince(started) * 1000) }
+        app.launch()
+        let title = element(app, "onboardingTitle")
+        var steps: [String] = []
+        var reply = ""
+        var replyMs = -1
+        func stuck(_ step: String, _ reason: String) {
+            print("STORM-BAR setup stuck step=\"\(step)\" reason=\(reason) alive=\(app.state != .notRunning) ms=\(ms())")
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "storm-bar-setup-stuck"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        /// Waits for the step to change from `name` (or first run to end on Home), answering iOS's alert on the way.
+        func left(_ name: String) -> Bool {
+            poll(app) {
+                let alert = springboard.alerts.firstMatch
+                if alert.exists {
+                    let allow = ["Allow", "OK"].map { alert.buttons[$0] }.first { $0.exists }
+                    if let allow { allow.tap() } else if alert.buttons.count > 0 { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+                    print("STORM-BAR setup alert answered on \"\(name)\"")
+                    return false
+                }
+                return !title.exists || title.label != name
+            }
+        }
+        var home = false
+        walk: for _ in 0..<20 {
+            guard poll(app, until: { title.exists || app.tabBars.buttons["Amika"].exists }) else {
+                stuck(steps.last ?? "launch", "no-step-shown")
+                break
+            }
+            if !title.exists { home = true; break }
+            let name = title.label
+            steps.append(name)
+            print("STORM-BAR setup step=\"\(name)\" ms=\(ms())")
+            let tapped: Bool
+            switch name {
+            case "Before we start":
+                tapped = tap(app, "onboardingAgree")
+            case "Her mind":
+                // Her mind is on disk: the step says where it stands and goes on. Download would fetch 2.5 GB.
+                guard app.buttons["onboardingNext"].firstMatch.exists || !app.buttons["onboardingMindDownload"].exists else {
+                    stuck(name, "asks-to-download-although-her-mind-is-on-disk")
+                    break walk
+                }
+                tapped = tap(app, "onboardingNext")
+            case "Your Mac (optional)":
+                tapped = tap(app, "onboardingJustPhone")
+            case "Try her out":
+                let sayHi = Date()
+                guard tap(app, "onboardingTry-talk") else { stuck(name, "no-say-hi"); break walk }
+                let result = element(app, "onboardingTryResult-talk")
+                guard poll(app, until: { result.exists && !result.label.isEmpty }) else {
+                    stuck(name, "no-reply-within-600-s")
+                    break walk
+                }
+                replyMs = Int(Date().timeIntervalSince(sayHi) * 1000)
+                reply = result.label
+                print("STORM-BAR setup reply her-mind=\(reply.hasPrefix(Self.herMindPrefix)) ms=\(replyMs) "
+                      + "text=\"\(StormRealPathUITests.short(reply, 90))\"")
+                tapped = tap(app, "onboardingNext")
+            case "Pick your defaults":
+                tapped = tap(app, "onboardingFinish")
+            default:
+                // Welcome, Your Apple Watch, the helpline country and every permission: Continue or Allow.
+                tapped = app.buttons["onboardingAllow"].firstMatch.exists ? tap(app, "onboardingAllow") : tap(app, "onboardingNext")
+            }
+            guard tapped else { stuck(name, "no-button-in-reach"); break }
+            guard left(name) else { stuck(name, "step-did-not-change"); break }
+        }
+        let alive = app.state != .notRunning
+        home = home || (alive && app.tabBars.buttons["Amika"].exists)
+        print("STORM-BAR setup end home=\(home) alive=\(alive) steps=\(steps.count) reply-ms=\(replyMs) "
+              + "her-mind=\(reply.hasPrefix(Self.herMindPrefix)) ms=\(ms())")
+        XCTAssertTrue(alive, "the app stopped during first run")
+        XCTAssertFalse(reply.isEmpty, "no reply to Say hi")
+        XCTAssertTrue(home, "first run did not end on Home")
     }
 
     func testCrisisLineShowsTheCard() {

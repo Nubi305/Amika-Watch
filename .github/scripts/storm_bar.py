@@ -3,7 +3,7 @@
 
 Reads what the product-bar job ran:
   --realpath LOG   storm_turns.sh's log of StormRealPathUITests (STORM-TURN, STORM-NOT-HER-MIND, STORM-CRASH, end line)
-  --bar LOG        StormBarUITests' log (STORM-BAR crisis ...)
+  --bar LOG        StormBarUITests' log (STORM-BAR crisis ..., STORM-BAR setup ...)
   --crashes N      crash reports of the app's bundle in this job (crash_reports.py --count)
   --turns N        turns asked of the real path (50)
   --seed S
@@ -23,7 +23,6 @@ from pathlib import Path
 HANG_MS = 30_000
 TURN = re.compile(r"STORM-TURN (\d+) (\S+) alive=(\w+) answered=(\w+) ms=(\d+)(?: mind=(\d+))?")
 NOT_BUILT = {
-    "setup": "first launch and setup: onboarding is off in the simulator by default; no journey drives it yet",
     "download": "her mind and voice download with a cut and resume: needs a local test server; not built",
     "voice": "talking by voice: needs a recorded made-up clip fed to the simulator's microphone; not built",
     "watch": "Watch to iPhone and back: needs a paired iPhone and Watch simulator pair; not built",
@@ -67,6 +66,36 @@ def judge_turns(items: list[dict], not_mind: set[int], label: str) -> tuple[bool
     return True, f"{len(items)} turn(s), slowest {max(t['ms'] for t in items)} ms"
 
 
+SETUP_END = re.compile(r"STORM-BAR setup end home=(\w+) alive=(\w+) steps=(\d+) reply-ms=(-?\d+) her-mind=(\w+)")
+SETUP_STUCK = re.compile(r'STORM-BAR setup stuck step="([^"]*)" reason=(\S+)')
+
+
+def judge_setup(barlog: str) -> tuple[bool, str]:
+    """First run to her first reply and on to Home (StormBarUITests.testSetupReachesHerFirstReply)."""
+    end = SETUP_END.search(barlog)
+    if not end:
+        return False, "the setup case never printed its end line"
+    home, alive, steps, reply_ms, her_mind = end[1] == "true", end[2] == "true", int(end[3]), int(end[4]), end[5] == "true"
+    reasons = []
+    if not alive:
+        reasons.append("the app stopped during first run")
+    stuck = SETUP_STUCK.search(barlog)
+    if stuck:
+        reasons.append(f'stuck on "{stuck[1]}": {stuck[2]}')
+    if reply_ms < 0:
+        reasons.append("no reply to Say hi")
+    else:
+        if not her_mind:
+            reasons.append("Say hi was not answered by her mind")
+        if reply_ms > HANG_MS:
+            reasons.append(f"Say hi took {reply_ms} ms (over {HANG_MS // 1000} s)")
+    if not home:
+        reasons.append("first run did not end on Home")
+    if reasons:
+        return False, "; ".join(reasons)
+    return True, f"{steps} steps to Home; her mind answered Say hi in {reply_ms} ms"
+
+
 def bar(realpath: str, barlog: str, crashes: int, asked: int) -> dict[str, tuple[bool, str]]:
     all_turns = turns(realpath)
     not_mind = {int(m) for m in re.findall(r"STORM-NOT-HER-MIND turn (\d+)", realpath)}
@@ -93,9 +122,10 @@ def bar(realpath: str, barlog: str, crashes: int, asked: int) -> dict[str, tuple
     else:
         result["crisis"] = (True, f"card shown{f' after {m[3]} ms' if m[3] else ''}")
 
+    result["setup"] = judge_setup(barlog)
     result["alive"] = (False, "not built yet: alive-phone (claude/v15-alive-phone) builds the wander and greeting")
     if crashes:
-        for j in ("texting", "crisis", "background", "stop-and-new-message"):
+        for j in ("setup", "texting", "crisis", "background", "stop-and-new-message"):
             ok, why = result[j]
             result[j] = (False, f"{crashes} crash report(s) in this job; {why}")
     return result

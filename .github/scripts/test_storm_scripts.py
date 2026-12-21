@@ -511,3 +511,38 @@ def test_the_crisis_case_does_not_wait_for_a_line_after_the_card():
     mark = "let shown = poll(app) { card.exists }"
     after_card = swift[swift.index(mark) + len(mark):]
     assert "poll(app)" not in after_card, "one 600 s wait is the card's; none after it"
+
+
+SETUP_OK = ('STORM-BAR setup step="Try her out" ms=9000\n'
+            'STORM-BAR setup reply her-mind=true ms=6000 text="Her mind: Hi"\n'
+            "STORM-BAR setup end home=true alive=true steps=10 reply-ms=6000 her-mind=true ms=30000")
+
+
+def test_setup_passes_when_her_mind_answers_say_hi_and_first_run_ends_on_home():
+    ok, why = storm_bar.judge_setup(SETUP_OK)
+    assert ok and "10 steps to Home" in why and "6000 ms" in why
+    assert "setup" not in storm_bar.NOT_BUILT
+
+
+def test_setup_fails_on_a_lite_or_slow_reply_a_stuck_step_no_home_or_no_line():
+    lite = SETUP_OK.replace("her-mind=true", "her-mind=false")
+    assert storm_bar.judge_setup(lite) == (False, "Say hi was not answered by her mind")
+    slow = SETUP_OK.replace("reply-ms=6000", "reply-ms=45000")
+    assert "Say hi took 45000 ms" in storm_bar.judge_setup(slow)[1]
+    stuck = ('STORM-BAR setup stuck step="Her mind" reason=asks-to-download-although-her-mind-is-on-disk alive=true ms=5\n'
+             "STORM-BAR setup end home=false alive=true steps=3 reply-ms=-1 her-mind=false ms=9")
+    ok, why = storm_bar.judge_setup(stuck)
+    assert not ok and 'stuck on "Her mind": asks-to-download' in why and "no reply to Say hi" in why
+    assert "did not end on Home" in why
+    assert storm_bar.judge_setup("") == (False, "the setup case never printed its end line")
+    crashed = storm_bar.bar(realpath_log([(n, 9000) for n in range(1, 51)]), CRISIS_OK + "\n" + SETUP_OK, 1, 50)
+    assert not crashed["setup"][0] and "1 crash report" in crashed["setup"][1]
+
+
+def test_the_setup_case_starts_a_fresh_first_run_and_never_downloads():
+    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    case = swift[swift.index("func testSetupReachesHerFirstReply"):swift.index("func testCrisisLineShowsTheCard")]
+    assert 'app.launchArguments = ["-AmikaResetOnboarding"]' in case and "-AmikaUITest" not in case
+    assert 'tap(app, "onboardingMindDownload")' not in case, "the walk never starts a 2.5 GB download"
+    assert 'print("STORM-BAR setup end home=' in case and "springboard" in case
+    assert "sleep" not in case.lower() and "waitForExistence(timeout: " not in case
