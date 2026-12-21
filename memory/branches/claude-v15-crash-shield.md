@@ -42,3 +42,8 @@ Status: fixes applied at L782 to L804, not yet tested or gated.
 A made-up secret word "she" matched inside the fixed breadcrumb name "finished", so the privacy test failed: "Expectation failed: !((bytes → ..."kind":"finished"...).contains(word → "she") → true)". Use made-up words that are not substrings of any fixed event, subsystem or field name.
 
 <!-- librarian {"since":"2026-12-20","evidence":["f944ee1c:L348 tool","f944ee1c:L354 agent"],"by":["claude-code"]} -->
+
+## F-crash-shield-33602 ResilienceUITests airplane test cannot pass without a paired Mac
+testHomeSaysAirplaneModeAndPublicWiFi waits for 'Airplane Mode - Amika offline', but PhoneOnlyWording.linkBanner (AmikaCore Resilience.swift:260) returns nil unless macPaired, and the test seeds no bridge URL. It failed in crash-shield Compile runs 50728165119 and 50739026996 (the full 60 s wait). The code is already in base 3faa909; not run on the base (reasoned from code, not measured). Separately, core-mac stalled once in MotionSpecTests.sheReactsWithinAQuarterSecondOfThePersonFinishing (run 50739026996; passed in 50728165119), untouched by crash-shield.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
