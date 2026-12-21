@@ -2,7 +2,7 @@
 import XCTest
 
 /// Spec 23.1-j, 13.4, 18.3 (ci-guards, docs/TESTING.md): on the Watch, Digest -> thread -> Send asks "Send reply to
-/// ...?", and Yes hands the reply to the iPhone link: queued here, as a UI test has no iPhone. The Watch gets its digest
+/// ...?", and Send hands the reply to the iPhone link: queued here, as a UI test has no iPhone. The Watch gets its digest
 /// only from the iPhone, so `-AmikaSeedDigest` (DEBUG builds) seeds AmikaCore's Demo digest (made-up people).
 final class WatchReplyUITests: XCTestCase {
     @MainActor func testThreadOpenAndSend() throws {
@@ -27,9 +27,12 @@ final class WatchReplyUITests: XCTestCase {
         for _ in 0..<4 where !(send.exists && send.isHittable) { app.swipeUp() }
         XCTAssertTrue(send.isEnabled, "Send stays disabled after the suggestion filled the draft")
         send.tap()
-        let yes = app.buttons["Yes"].firstMatch
-        XCTAssertTrue(yes.waitForExistence(timeout: 5), "Send must ask for a Yes first (spec 18.3)")
-        yes.tap()
+        // Spec 18.3 asks first; HIG 7 (watch-link step 7): its buttons are Send and Cancel, not Yes / No.
+        let confirm = app.buttons["replyConfirmSend"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Send must ask first (spec 18.3)")
+        XCTAssertEqual(confirm.label, "Send")
+        XCTAssertEqual(app.buttons["replyConfirmCancel"].firstMatch.label, "Cancel")
+        confirm.tap()
         let status = app.descendants(matching: .any)["replyStatus"].firstMatch
         for _ in 0..<4 where !(status.exists && status.isHittable) { app.swipeUp() }
         XCTAssertTrue(status.waitForExistence(timeout: 5), "the reply must be sent or visibly queued, never dropped")

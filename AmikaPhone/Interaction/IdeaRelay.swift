@@ -18,6 +18,8 @@ final class IdeaRelay {
     private var flushAgain = false
     /// Bumped by wipe(): a flush started before it stops instead of sending the old outbox's ideas.
     private var wipes = 0
+    /// idea-care: told when the Bridge held an idea for care (PhoneModel shows the card).
+    @ObservationIgnored var onHeldForCare: (@MainActor (QuickIdea) -> Void)?
 
     private let defaults: UserDefaults
     private static let key = "amika.phoneIdeaOutbox"
@@ -72,6 +74,12 @@ final class IdeaRelay {
                     outbox.acknowledge(idea.id)
                     persist()
                     lastError = nil
+                } catch let error where IdeaDelivery.heldForCare(error) {
+                    // idea-care: the Bridge's crisis screen held it (422 held_for_care): dropped, and the card shows
+                    outbox.acknowledge(idea.id)
+                    persist()
+                    lastError = nil
+                    onHeldForCare?(idea)
                 } catch let error where IdeaDelivery.isPermanentRejection(error) {
                     outbox.acknowledge(idea.id)
                     persist()

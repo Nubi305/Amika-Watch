@@ -29,8 +29,8 @@ struct AmikaPhoneApp: App {
         ReminderTapStore.answer = { await PhoneReminderCountdown.answerTaps() }
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
         model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
-        // Her face and body keep care through the care episode (not only the hold: review-64 MUST 1). DEBUG: `-AmikaUITestCare` stands in for a care episode
-        // (HomeTouchUITests: a tap in care gets calm), with no flagged words needed.
+        // Her face and body keep care through the care episode (not only the hold: review-64 MUST 1). DEBUG:
+        // `-AmikaUITestCare` stands in for a care episode (HomeTouchUITests: a tap in care gets calm), no flagged words.
         #if DEBUG
         let careTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITestCare")
         AliveCareSource.reading = { careTest || SpeaksFirstPhone.careEpisode() }
@@ -95,6 +95,7 @@ struct AmikaPhoneApp: App {
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
+                        ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
                         Task { await PhoneOpenGreeting.opened(model: model) }  // alive-phone: she greets them as they come back
                     }
@@ -121,6 +122,12 @@ struct AmikaPhoneApp: App {
                     await PhoneMorningTrigger.checkSleep(settings: model.settings)
                     await PhoneRecap.plan(settings: model.settings)
                 }
+                Task { await PhoneBirthdays.pass() }
+                Task { await PhoneHerNotes.pass() }  // round 3: her own notes, through the same gate
+                Task {  // round 3: habits' check-ins for today and tomorrow, and the Watch's list
+                    await PhoneHabits.shared.pass()
+                    PhoneHabits.shared.pushToWatch()
+                }  // round 3: birthdays and our dates within the week, through the gate
                 Task {  // research idea #3: Lock Screen taps answered, firm countdowns now within reach started
                     await PhoneReminderCountdown.answerTaps()
                     PhoneReminderCountdown.catchUp()
