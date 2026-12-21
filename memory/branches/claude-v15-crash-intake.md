@@ -93,3 +93,15 @@ The leak test (`test_no_device_value_reaches_the_issue_or_its_dry_run`, in .gith
 The crash-watch dry-run (issues=dry-run (unverified), run 50695993018 on claude/v15-crash-intake at d8564492b) prints each would-be issue as `TFCRASH-ISSUE-TITLE` and `TFCRASH-ISSUE-BODY` lines in the job log, so the exact issue can be read before anything is posted. The job log still prints each crash's full timestamp (`when=`), `device=IPHONE` and `os=27.2.1`, and the issue body does not. Not changed; crash-intake offered to cut these to the day.
 
 <!-- librarian {"since":"2026-12-20","evidence":["cd54363b:L738 agent","cd54363b:L739 tool","cd54363b:L744 tool","cd54363b:L754 agent"],"by":["claude-code"]} -->
+
+## D-40007 The crash issue body keeps the device model family and the iOS/watchOS version (e.g
+Decision: the crash issue body keeps the device model family and the iOS/watchOS version (e.g. `IPHONE iOS 27.2.1`), nothing finer. The job log lines get the same day-only scrub (`issue_scrub`) as the issue, with no time of day.
+Why: the lead ruled that CI logs are public, so the job's own log lines get the same scrub as the issue; the device family and OS version are generic and needed to reproduce.
+Rejected: keeping frame addresses out (the lead kept them: they are ASLR offsets, not identifying).
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L778 tool","cd54363b:L790 agent"],"by":["claude-code"]} -->
+
+## F-crash-intake-40007 Reverting the job-log line in .github/scripts/crashwatch.py to asccrashes.scrub(l) makes python3…
+Reverting the job-log line in `.github/scripts/crash_watch.py` to `asc_crashes.scrub(l)` makes `python3 -m pytest -q -p no:cacheprovider test_crash_formats.py -k device_value` fail: assert 'TFCRASH-1 build=23 when=2026-12-19 device=IPHONE os=27.2.1' in 'TFCRASH-COUNT 1 newest shared crash(es)\nTFCRASH-1 build=23 when=2026-12-19T09:41:27.330Z device=IPHONE os=27.2.1...' (unverified) (1 failed). With `issue_scrub` restored it passes (25 passed in the crash-intake files).
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L798 tool"],"by":["claude-code"]} -->
