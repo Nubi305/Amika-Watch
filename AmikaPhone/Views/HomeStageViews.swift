@@ -235,6 +235,8 @@ private struct HomeFace: View {
     let windowWidth: CGFloat
     /// Her whole figure's width (HomeStage.wholeFigure): her body's own box, not her square. nil: her square.
     var bodyWidth: CGFloat? = nil
+    /// Her view's size, for FingerLook (a finger's point as -1...1 across her).
+    @State private var faceSize = CGSize.zero
 
     var body: some View {
         let talk = model.wiring.talk
@@ -245,6 +247,14 @@ private struct HomeFace: View {
             // She answers touch (TouchReply, alive-phone step 4): a tap, she looks up and smiles or waves; held, she
             // comes close (and walks home if she was out) while it is held, and the hold still starts a talk where
             // hold-to-talk is on. In care she only looks at them, calmly.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { faceSize = $0 }
+            // A finger moved on her: her eyes follow it (FingerLook, steal #20). Alongside the tap and the hold; a
+            // move of 8 points or more ends the hold, as before.
+            .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { drag in
+                guard let point = FingerLook.point(x: drag.location.x, y: drag.location.y,
+                                                   width: faceSize.width, height: faceSize.height) else { return }
+                AliveCue.follow(x: point.x, y: point.y)
+            })
             .onTapGesture { AliveCue.touch(.tap) }
             .onLongPressGesture(minimumDuration: 0.35) {
                 AliveCue.touch(.hold)

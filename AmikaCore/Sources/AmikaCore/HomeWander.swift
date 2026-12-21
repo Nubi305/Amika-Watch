@@ -34,7 +34,7 @@ public enum WanderPhase: String, Sendable, Equatable {
 
 /// What the view reads each frame.
 public struct WanderFrame: Sendable, Equatable {
-    /// Where she stands, -1...1 of her band's half width (0: home, at the middle).
+    /// Where she stands, -1...1 of her band's half width (0: home, at the middle); past 1 on a peek (HomeWander.peekReach).
     public var x: Double
     public var facing: WanderFacing
     public var phase: WanderPhase
@@ -46,6 +46,29 @@ public struct WanderFrame: Sendable, Equatable {
     public var mirrorClip: Bool { walking && facing == .left }
 
     public static let home = WanderFrame(x: 0, facing: .right, phase: .idle, stepPhase: 0)
+
+    /// She has slipped past the band's edge and stopped there, part hidden (steal sweep #20: she peeks from the edge).
+    public var peeking: Bool { phase == .pause && abs(x) > 1 }
+
+    /// Where her eyes go on the walk, each -1...1 (AliveDirector.look): the way she goes; out to the side when she
+    /// stops; on a peek back in toward them, from the edge. nil at home (her own idle glances).
+    public var look: (x: Double, y: Double)? {
+        switch phase {
+        case .idle: return nil
+        case .out, .back: return (facing == .right ? 0.7 : -0.7, 0.05)
+        case .pause: return peeking ? (x > 0 ? -0.8 : 0.8, 0) : (facing == .right ? 0.7 : -0.7, -0.15)
+        }
+    }
+}
+
+/// Her eyes follow a finger moved on her (steal sweep #20, idea only: its source is AGPL, R-017). A point in her view
+/// becomes -1...1 across it (x right, y down), for AliveDirector.look, which keeps it within the head's turn limit.
+public enum FingerLook {
+    public static func point(x: Double, y: Double, width: Double, height: Double) -> (x: Double, y: Double)? {
+        guard width > 0, height > 0, x.isFinite, y.isFinite else { return nil }
+        func unit(_ v: Double, _ size: Double) -> Double { min(1, max(-1, v / size * 2 - 1)) }
+        return (unit(x, width), unit(y, height))
+    }
 }
 
 /// The conditions the wander reads each frame.
@@ -91,8 +114,14 @@ public struct HomeWander: Sendable, Equatable {
     public static let pauseLength: ClosedRange<TimeInterval> = 1.5...3
     /// Steps a second (a full cycle is two steps).
     public static let cyclesPerSecond = 0.9
+    /// One walk in `peekOneIn` is a peek (steal sweep #20): she slips past the band's edge to `peekReach` (part of her
+    /// off the screen), stops there looking back in at them, and comes home. Drawn from its own random stream, so the
+    /// plain walks' draws are unchanged. Never in care, Reduce Motion, Low Power or heat (they hold her home).
+    public static let peekOneIn = 4
+    public static let peekReach = 1.35
 
     private var random: AliveRandom
+    private var peekRandom: AliveRandom
     private var phase: WanderPhase = .idle
     private var x = 0.0
     private var target = 0.0
@@ -115,6 +144,7 @@ public struct HomeWander: Sendable, Equatable {
 
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed)
+        peekRandom = AliveRandom(seed: seed ^ 0x9EE6)
         last = start
         nextAt = start + random.uniform(Self.firstWalk)
     }
@@ -198,6 +228,7 @@ public struct HomeWander: Sendable, Equatable {
         let side = random.unit() < 2.0 / 3 ? -lastSide : lastSide
         lastSide = side
         target = side * random.uniform(Self.reach)
+        if peekRandom.unit() < 1 / Double(Self.peekOneIn) { target = side * Self.peekReach }
         facing = side > 0 ? .right : .left
         phase = .out
     }

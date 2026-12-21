@@ -32,7 +32,7 @@ import Testing
             var w = HomeWander(seed: seed, start: 0)
             let frames = Self.run(&w, from: 0, to: 20)
             let far = frames.map { abs($0.1.x) }.max() ?? 0
-            #expect(far >= HomeWander.reach.lowerBound - 0.001 && far <= 1.0001, "seed \(seed): reach \(far)")
+            #expect(far >= HomeWander.reach.lowerBound - 0.001 && far <= HomeWander.peekReach + 0.0001, "seed \(seed): reach \(far)")
             let phases = frames.map(\.1.phase)
             guard let outAt = phases.firstIndex(of: .out), let pauseAt = phases.firstIndex(of: .pause),
                   let backAt = phases.firstIndex(of: .back) else {
@@ -43,7 +43,7 @@ import Testing
             #expect(frames.last?.1.x == 0 && frames.last?.1.phase == .idle, "seed \(seed)")
             // She never leaves her band, and moves smoothly (no jump larger than one frame's walk).
             for pair in zip(frames, frames.dropFirst()) {
-                #expect(abs(pair.1.1.x) <= 1.0001)
+                #expect(abs(pair.1.1.x) <= HomeWander.peekReach + 0.0001)
                 #expect(abs(pair.1.1.x - pair.0.1.x) <= HomeWander.speed / 30 + 1e-9)
             }
         }
@@ -202,5 +202,61 @@ import Testing
             #expect((walkedAt ?? .infinity) <= HomeWander.firstWalk.upperBound + 1, "seed \(seed): first walk at \(String(describing: walkedAt))")
             #expect(home, "seed \(seed): not home again by \(t)")
         }
+    }
+}
+
+// Steal sweep #20: she peeks from the screen edge, and her eyes follow a finger. Made-up clocks (R-024).
+@Suite("She peeks from the edge; her eyes follow a finger")
+struct WanderPeekTests {
+    private let calm = WanderConditions(reduceMotion: false, lowPower: false, hot: false, care: false, busy: false, hour: 14)
+
+    /// Two hours of wandering at 10 frames a second.
+    private func frames(seed: UInt64, conditions: WanderConditions) -> [WanderFrame] {
+        var wander = HomeWander(seed: seed, start: 0)
+        return stride(from: 0.0, through: 7200, by: 0.1).map { wander.frame(at: $0, conditions: conditions) }
+    }
+
+    @Test func aboutOneWalkInFourIsAPeekAndSheLooksBackInAtThem() {
+        var walks = 0, peeks = 0
+        for seed: UInt64 in 1...6 {
+            let all = frames(seed: seed, conditions: calm)
+            var wasIdle = true, peeked = false
+            for f in all {
+                if f.phase == .out, wasIdle { walks += 1; peeked = false }
+                if f.peeking, !peeked {
+                    peeks += 1; peeked = true
+                    #expect(abs(f.x - (f.x > 0 ? 1 : -1) * HomeWander.peekReach) < 1e-9)
+                    let look = f.look
+                    #expect(look.map { ($0.x > 0) == (f.x < 0) } == true, "she looks back in, toward home")
+                }
+                wasIdle = f.phase == .idle
+            }
+        }
+        #expect(walks > 40)
+        #expect(peeks > walks / 8 && peeks < walks / 2, "\(peeks) peeks in \(walks) walks")
+    }
+
+    @Test func careAndReduceMotionNeverPeek() {
+        for held in [WanderConditions(reduceMotion: true, lowPower: false, hot: false, care: false, busy: false, hour: 14),
+                     WanderConditions(reduceMotion: false, lowPower: false, hot: false, care: true, busy: false, hour: 14)] {
+            #expect(!frames(seed: 3, conditions: held).contains { $0.peeking || $0.x != 0 })
+        }
+    }
+
+    @Test func sheLooksTheWaySheGoesAndNotAtHome() {
+        #expect(WanderFrame.home.look == nil)
+        let out = WanderFrame(x: 0.4, facing: .left, phase: .out, stepPhase: 0.2)
+        #expect(out.look?.x == -0.7)
+        let stop = WanderFrame(x: 0.8, facing: .right, phase: .pause, stepPhase: 0)
+        #expect(!stop.peeking && stop.look?.x == 0.7)
+    }
+
+    @Test func aFingerBecomesAPointAcrossHer() {
+        let centre = FingerLook.point(x: 50, y: 100, width: 100, height: 200)
+        #expect(centre?.x == 0 && centre?.y == 0)
+        let corner = FingerLook.point(x: -40, y: 400, width: 100, height: 200)
+        #expect(corner?.x == -1 && corner?.y == 1)
+        #expect(FingerLook.point(x: 1, y: 1, width: 0, height: 10) == nil)
+        #expect(FingerLook.point(x: .nan, y: 1, width: 10, height: 10) == nil)
     }
 }

@@ -360,6 +360,16 @@ missing state is never an error: only blink and the "a" mouth are required by `A
 the rest herself. `ArtPackSync` reads the manifests once per change, never per frame. Tests: `PackStatesTests`
 (made-up manifests, D-009) and `HomeArtCardUITests`.
 
+## She peeks from the edge; her eyes follow a finger (steal sweep #20)
+
+One walk in four (`HomeWander.peekOneIn`, drawn from its own random stream so the plain walks are unchanged) is a
+peek: she slips past her band's edge to `peekReach` (1.35 of the band's half width, part of her past the edge), stops
+there and looks back in at them (`WanderFrame.peeking`, `WanderFrame.look`), then comes home. Care, Reduce Motion, Low
+Power and heat hold her home, so she never peeks then. A finger moved on her (8 points or more) makes her eyes follow it:
+`FingerLook.point` turns its spot into -1...1 across her, `AliveCue.follow` hands it to every face, and
+`AliveDirector.look` keeps it within her head's turn limit; not in care. The tap and the hold work as before (a move
+ends the hold). The source is AGPL: idea only (R-017). Tests: `WanderPeekTests` (made-up clocks).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

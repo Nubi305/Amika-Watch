@@ -191,6 +191,17 @@ enum AliveCue {
         if kind == .tap { taps += 1 }
     }
 
+    /// A finger moved on her (FingerLook: -1...1 across her view): her eyes follow it (steal sweep #20).
+    private(set) static var fingerSerial = 0
+    private(set) static var finger: (x: Double, y: Double) = (0, 0)
+    private(set) static var fingerDate = Date.distantPast
+
+    static func follow(x: Double, y: Double, at date: Date = Date()) {
+        finger = (x, y)
+        fingerDate = date
+        fingerSerial += 1
+    }
+
     static func letGo(at date: Date = Date()) {
         letGoSerial += 1
         letGoDate = date
@@ -243,6 +254,7 @@ final class AliveDirectorBox {
     private var heardSeen = AliveCue.heardSerial
     private var touchSeen = AliveCue.touchSerial
     private var letGoSeen = AliveCue.letGoSerial
+    private var fingerSeen = AliveCue.fingerSerial
     /// The touch she is answering (TouchReply), until it is over.
     private(set) var touch: TouchReply?
 
@@ -255,9 +267,15 @@ final class AliveDirectorBox {
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
         let walking = walk?.walking ?? false
         if director.walking != walking { director.walking = walking }
-        if let walk, walk.phase != .idle, !conditions.care {
-            director.look(x: walk.facing == .right ? 0.7 : -0.7, y: walk.phase == .pause ? -0.15 : 0.05,
-                          at: date.timeIntervalSinceReferenceDate)
+        if let look = walk?.look, !conditions.care {   // the way she goes; back in at them on a peek (#20)
+            director.look(x: look.x, y: look.y, at: date.timeIntervalSinceReferenceDate)
+        }
+        // A finger moved on her (FingerLook, steal #20): her eyes follow it. Not in care (only her calm).
+        if fingerSeen != AliveCue.fingerSerial {
+            fingerSeen = AliveCue.fingerSerial
+            if !conditions.care, date.timeIntervalSince(AliveCue.fingerDate) < 1 {
+                director.look(x: AliveCue.finger.x, y: AliveCue.finger.y, at: date.timeIntervalSinceReferenceDate)
+            }
         }
         if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
         if gestureSeen != AliveCue.gestureSerial {
