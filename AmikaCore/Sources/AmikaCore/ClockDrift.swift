@@ -48,7 +48,7 @@ public struct ClockDrift: Sendable, Equatable {
 
     /// "12 min", "2 h", "2 h 5 min", "3 days".
     static func amount(_ seconds: TimeInterval) -> String {
-        let minutes = Int((seconds / 60).rounded())
+        let minutes = WholeNumber.of(seconds / 60)  // the Mac's clock, read off the wire
         if minutes < 60 { return "\(minutes) min" }
         if minutes < 48 * 60 {
             let hours = minutes / 60

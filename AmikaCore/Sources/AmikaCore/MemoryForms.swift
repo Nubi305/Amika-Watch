@@ -135,6 +135,17 @@ public enum MemoryForms {
 
     // MARK: Text helpers
 
+    /// `a + b` and `a * b`, nil past Int (a number spelled out without end).
+    static func add(_ a: Int?, _ b: Int) -> Int? {
+        guard let a else { return nil }
+        let (sum, over) = a.addingReportingOverflow(b)
+        return over ? nil : sum
+    }
+    static func times(_ a: Int, _ b: Int) -> Int? {
+        let (product, over) = a.multipliedReportingOverflow(by: b)
+        return over ? nil : product
+    }
+
     static func rx(_ pattern: String, _ caseless: Bool = false) -> NSRegularExpression {
         try! NSRegularExpression(pattern: pattern, options: caseless ? [.caseInsensitive] : [])
     }
@@ -233,18 +244,25 @@ public enum MemoryForms {
                 if kind == "unit", last == "unit" || last == "ten", !(last == "ten" && unitsWords[word]! < 10) { break }
                 if kind == "ten", last == "unit" || last == "ten" { break }
                 if kind == "ord", last == "unit" || (last == "ten" && ordinalWords[word]! >= 10) { break }
+                // A run past Int ("hundred" ten times over, in any stored turn) ends the number at the word before,
+                // where `*` and `+` trapped on every Forget that read the turn (crash-audit item 4).
+                var nextTotal: Int? = total, nextCurrent: Int? = current
                 switch kind {
-                case "a": current = 1
-                case "unit": current += unitsWords[word]!
-                case "ten": current += tensWords[word]!
-                case "ord": current += ordinalWords[word]!; ordinal = true
+                case "a": nextCurrent = 1
+                case "unit": nextCurrent = Self.add(current, unitsWords[word] ?? 0)
+                case "ten": nextCurrent = Self.add(current, tensWords[word] ?? 0)
+                case "ord": nextCurrent = Self.add(current, ordinalWords[word] ?? 0)
                 default:
-                    let scale = scales[word]!
-                    if scale == 100 { current = (current == 0 ? 1 : current) * 100 } else {
-                        total += (current == 0 ? 1 : current) * scale
-                        current = 0
+                    let scale = scales[word] ?? 1
+                    if scale == 100 { nextCurrent = Self.times(current == 0 ? 1 : current, 100) } else {
+                        nextTotal = Self.times(current == 0 ? 1 : current, scale).flatMap { Self.add(total, $0) }
+                        nextCurrent = 0
                     }
                 }
+                guard let newTotal = nextTotal, let newCurrent = nextCurrent else { break }
+                total = newTotal
+                current = newCurrent
+                if kind == "ord" { ordinal = true }
                 used = used || kind != "a"
                 last = kind
                 end = j

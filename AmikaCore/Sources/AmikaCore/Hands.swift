@@ -210,11 +210,19 @@ public enum Hands {
         if HandsPlaceRemind.asks(flat) { return .placeReminder }
         if HandsReminder.asks(flat) { return .reminder }
         let parts = clauses(flat)
+        // The clauses that are more than "please", a "hey" or a duration, found once per turn: asked again for each
+        // clause it was parts x parts regex runs, 1.4 s on a pasted 1,300 characters of "a," (crash-audit item 5).
+        var substantive: [Int]?
+        func others(than i: Int) -> Bool {
+            let found = substantive ?? parts.indices.filter { !politeOnly.matches(parts[$0]) && !HandsSlot.onlyTime.matches(parts[$0]) }
+            substantive = found
+            return found.contains { $0 != i }
+        }
         for (i, clause) in parts.enumerated() {
             guard let order = orderClause(clause) else { continue }
             // An order with no verb ("a twenty minute bread timer", "an alarm for 6:30 for yoga") is one only when it
             // is the whole turn, give or take "please", a "hey" or its own duration (round 18): "..., that's the secret to good loaves" is talk.
-            if verbless.matches(order), parts.enumerated().contains(where: { $0.offset != i && !politeOnly.matches($0.element) && !HandsSlot.onlyTime.matches($0.element) }) {
+            if verbless.matches(order), others(than: i) {
                 continue
             }
             if let found = clauseIntent(order) { return found }
@@ -729,9 +737,10 @@ public enum HandsLine {
 
 extension Hands {
     /// Real tasks round 3: where a turn may hold two orders ("and", "and then", "then", "also", "plus", a semicolon).
-    static let joiner = HandsPattern(#"\s*[,;]?\s+(?:and then|and also|and|then|also|plus)\s+|\s*;\s*"#)
+    static let joiner = HandsPattern(#"(?:\s*[,;])?\s+(?:and then|and also|and|then|also|plus)\s+|\s*;\s*"#)
     /// The tools a half may be: what acts at once. A calendar read or add, a list read, a cancel each have their own
     /// question or permission flow, so a turn with one in it is not split.
+    static let joinersTried = 8
     static let splitTools: Set<HandsIntent> = [.reminder, .timer, .alarm, .listAdd, .weather, .places, .music, .facts, .compose]
 
     /// The two orders of a two-part ask, or nil: each half alone is an order the rules take, of the tools above, and
@@ -740,7 +749,9 @@ extension Hands {
         let flat = SpokenForms.canon(MemoryRules.straight(text))
         guard let regex = joiner.regex, takenBack.search(flat.lowercased()) == nil else { return nil }
         let ns = flat as NSString
-        for m in regex.matches(in: flat, range: NSRange(location: 0, length: ns.length)) {
+        // The first joiners only (crash-audit item 5): each is two whole reads of the turn, and a pasted page held 134
+        // "and"s and "then"s (1.4 s). A two-part order has its joiner among its first few.
+        for m in regex.matches(in: flat, range: NSRange(location: 0, length: ns.length)).prefix(Self.joinersTried) {
             let a = ns.substring(to: m.range.location).trimmingCharacters(in: .whitespacesAndNewlines)
             let b = ns.substring(from: m.range.location + m.range.length).trimmingCharacters(in: .whitespacesAndNewlines)
             // Review-48 re-check: a bare alarm or timer order ("…and set a timer") is a half too: she asks its time.

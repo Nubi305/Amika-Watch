@@ -587,14 +587,14 @@ public enum HandsReminder {
     /// own clause when what comes before it holds no time and no other reminder (bridge/reminders.py own_clause), or when
     /// its own clause carries its own time after an alarm or timer: "set an alarm for 6:10am and remind me at 9 tomorrow".
     static let orderAfterJoin = HandsPattern(
-        #"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*remind me\b)"#)
+        #"(?:\s*,)?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*remind me\b)"#)
     static let remindWord = HandsPattern(#"\bremind"#)
     static let clockOrder = HandsPattern(#"\b(?:alarms?|timers?|wake me)\b"#)
 
     /// Review-48: "remind me at 5 to call mom and set an alarm at 6am": an alarm or timer order after the reminder is
     /// its own order, so the reminder is read from the clause before it (bridge/reminders.py _CLOCK_AFTER_JOIN).
     static let clockAfterJoin = HandsPattern(
-        #"\s*,?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*(?:(?:set|start|make)\s+(?:an?\s+|my\s+|the\s+|another\s+)?(?:[\w:]+[\s-]+){0,2}?(?:alarms?|timers?)|wake me)\b)"#)
+        #"(?:\s*,)?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*(?:(?:set|start|make)\s+(?:an?\s+|my\s+|the\s+|another\s+)?(?:[\w:]+[\s-]+){0,2}?(?:alarms?|timers?)|wake me)\b)"#)
 
     static func ownClause(_ said: String) -> String {
         var text = said
