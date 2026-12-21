@@ -62,8 +62,17 @@ final class AliveJourneyUITests: XCTestCase {
         started = Date()
         let homeX = face.frame.midX
         report("walks-out", poll(app) { abs(face.frame.midX - homeX) > 20 }, since: started)
+        // Back: her figure stays still for 4 s (a pause out on her band is at most 3 s; at home she idles 25 s or
+        // more). No probe in Release: she may have been mid-walk when Home appeared, so not compared with homeX.
         started = Date()
-        report("comes-back", poll(app) { abs(face.frame.midX - homeX) <= 1 }, since: started)
+        var stillX = face.frame.midX
+        var stillSince = Date()
+        let settled = poll(app) {
+            let x = face.frame.midX
+            if abs(x - stillX) > 1 { stillX = x; stillSince = Date() }
+            return Date().timeIntervalSince(stillSince) >= 4
+        }
+        report("comes-back", settled, since: started)
 
         // 4. Touch: each answer comes back to a live app within 8 s (no hang).
         for (step, act) in [("tap", { face.tap() }), ("tap-again", { face.tap() }),

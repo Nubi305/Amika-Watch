@@ -52,7 +52,16 @@ final class HomeWanderUITests: XCTestCase {
             let probe = probe(app)
             XCTAssertTrue(face.waitForExistence(timeout: 60), "no figure on Home")
             XCTAssertTrue(probe.waitForExistence(timeout: 60), "no wander probe")
-            let home = face.frame.midX
+            // Home is where she stands idle at 0. She may already be walking when Home appears (her first walk starts
+            // 3 to 6 s after she does; Compile 50729899916 read 156.8 mid-walk for a home of 201): read home only
+            // while the probe says so, polled, bounded at 600 s.
+            var homeAt: CGFloat?
+            let begun = Date()
+            while homeAt == nil && Date().timeIntervalSince(begun) < 600 {
+                let r = reading(probe)
+                if r.phase == "idle" && r.x == 0 { homeAt = face.frame.midX } else { Thread.sleep(forTimeInterval: 0.25) }
+            }
+            let home = try XCTUnwrap(homeAt, "she was never idle at home (pack \(pack))")
             // Out: poll until she is well along her band, bounded at 600 s.
             let started = Date()
             var far = 0.0

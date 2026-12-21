@@ -21,6 +21,18 @@ final class HomeTouchUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
+    /// Her figure's midX while she is idle at home (the wander probe reads "idle 0.00"), polled, bounded at 600 s: she
+    /// may already be walking when Home appears.
+    private func homeMidX(_ app: XCUIApplication, _ face: XCUIElement) -> CGFloat? {
+        let wander = app.descendants(matching: .any)["homeWanderProbe"].firstMatch
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            if wander.exists, wander.label.hasPrefix("idle 0.00") { return face.frame.midX }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        return nil
+    }
+
     /// Polls `probe` until its label satisfies `ok`, bounded at 600 s; returns the last label.
     @discardableResult
     private func poll(_ probe: XCUIElement, _ ok: (String) -> Bool) -> String {
@@ -64,7 +76,7 @@ final class HomeTouchUITests: XCTestCase {
         let wander = element(app, "homeWanderProbe")
         XCTAssertTrue(face.waitForExistence(timeout: 60), "no figure on Home")
         XCTAssertTrue(wander.waitForExistence(timeout: 60), "no wander probe")
-        let home = face.frame.midX
+        let home = try XCTUnwrap(homeMidX(app, face), "she was never idle at home")
         // Out: poll until she is on her way out, bounded at 600 s.
         let out = poll(wander) { $0.hasPrefix("out ") || $0.hasPrefix("pause ") }
         XCTAssertTrue(out.hasPrefix("out ") || out.hasPrefix("pause "), "she never walked out: \(out)")
