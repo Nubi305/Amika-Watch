@@ -167,5 +167,6 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-21 crash-hunt: Release probe 50718324397 on a7ae8e7ce: no crash in any case; the release-probe line is taken out so main does not run the 75-minute job (add a last line "release-probe" to run it again)
 - 2026-12-21 crash-hunt stall step 1: her turn's stages in the release probe's log (STAGE-LOG lines), on mind-fullbody and mind; the next line runs it
 - 2026-12-21 crash-hunt stall step 1 result (Compile 50778812266): slow, not stalled; her 4 threads on 3 cores froze the main thread. Threads now leave a core; no-mind cases run first; the next line runs it again
+- 2026-12-21 crash-hunt lead (a)+(b): "still thinking" after 12 s with no words; the probe logs the main thread's longest gap (100 ms heartbeat, STAGE main-gap; bar under 1 s); the next line runs it
 release-probe
 - 2026-12-21 crash-hunt review-59: her mind counts only crashes in front (D-56405), one CPU crash keeps the CPU (D-56401), Try again for her mind, Watch dSYM name and testflight steps since the merge probe: AmikaPhoneUITests/DiagnosticsUITests/testCrashesAndHangsOpenFromSettingsAbout AmikaPhoneUITests/DiagnosticsUITests/testTryAgainBringsHerMindBack

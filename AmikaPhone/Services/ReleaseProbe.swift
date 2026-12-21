@@ -37,6 +37,7 @@ enum ReleaseProbe {
         let name = args.firstIndex(of: "-AmikaProbeCase").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "?"
         log.notice("STAGE launch case=\(name, privacy: .public) mind=\(mind != nil)")
         mainBeat(log)
+        mainGap(log)
         #endif
     }
 
@@ -61,6 +62,42 @@ enum ReleaseProbe {
         }
         timer.resume()
         beatTimer = timer
+    }
+
+    /// The lead's bar for the thread cap (crash-hunt): a 100 ms heartbeat on the main thread itself. Each beat notes
+    /// the time since the last; every 5 s it logs the window's longest gap ("STAGE main-gap max=... beats=..."), so the
+    /// gaps while her mind runs are read against the mind-request and mind-done stages. Bar: under 1 s.
+    private static func mainGap(_ log: Logger) {
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        let gaps = Gaps(now: ProcessInfo.processInfo.systemUptime)
+        timer.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(5))
+        timer.setEventHandler {
+            if let window = gaps.beat(now: ProcessInfo.processInfo.systemUptime) {
+                log.notice("STAGE main-gap max=\(String(format: "%.3f", window.max), privacy: .public) beats=\(window.beats)")
+            }
+        }
+        timer.resume()
+        gapTimer = timer
+    }
+
+    nonisolated(unsafe) private static var gapTimer: DispatchSourceTimer?
+
+    /// The heartbeat's window, read and moved on the main queue only.
+    private final class Gaps: @unchecked Sendable {
+        private var last: Double
+        private var windowStart: Double
+        private var max = 0.0
+        private var beats = 0
+        init(now: Double) { (last, windowStart) = (now, now) }
+        /// Notes one beat; every 5 s, the window that ended (its longest gap and beats), and a new one begins.
+        func beat(now: Double) -> (max: Double, beats: Int)? {
+            max = Swift.max(max, now - last)
+            last = now
+            beats += 1
+            guard now - windowStart >= 5 else { return nil }
+            defer { (windowStart, max, beats) = (now, 0, 0) }
+            return (max, beats)
+        }
     }
 
     /// Kept for the life of the app (a released timer source stops).

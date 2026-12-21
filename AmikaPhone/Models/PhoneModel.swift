@@ -2372,6 +2372,15 @@ extension PhoneModel {
         let label = BrainChoice.label(iPhoneWasChosen: true)
         if fromWatch, !speaks { watchStops.began(id) }  // the Watch plays her reply: its Stop says how far (round 10)
         turnStops[id] = { producer.cancel() }  // Delete All stops her reply, not only what is kept of it
+        // Crash-hunt (the lead): she never looks frozen. None of her words on screen after StillThinking.after seconds:
+        // "still thinking" in Chat and on her face, no cut and no new message; her first words or the turn's end end it.
+        let words = StillThinking.Words()
+        let still = Task { @MainActor [weak self] in
+            guard await StillThinking.wait(settled: { words.came }), let self, !Task.isCancelled, !words.came, !self.gone(id) else { return }
+            TurnStages.mark("still-thinking")
+            self.streaming.stillThinking(true)
+            self.petStillThinking(true)
+        }
         let (relay, _) = await streaming.run(events, id: id, sessionId: sessionId, speakHere: speaks, spokenOnPhone: fromWatch && speaks,
                                              fromWatch: fromWatch, speed: settings.voiceSpeed, userText: heard,
                                              crisisCard: settings.crisisCard, screened: turnVerdict, mode: label,
@@ -2379,6 +2388,7 @@ extension PhoneModel {
             // Delete All came during this turn (fable-review-app round 11): nothing more of it is timed or sent to the
             // Watch, where a late chunk would be shown, saved and announced after its wipe.
             TurnStages.markOnce("shown")
+            if !words.came { words.set(); petStillThinking(false) }
             brain.forward(id, chunk) { chunk in
                 brain.heard(id, chunk)
                 if fromWatch { connectivity.send(.talkReply(chunk)) }
@@ -2387,6 +2397,9 @@ extension PhoneModel {
         // What played at a Stop, read as run returns (fable-review-app round 6): a talk-over's next turn may run the
         // streamer again before this turn's model and her turn have settled, and that clears it.
         let heardAtStop = streaming.heardWords(id)
+        still.cancel()
+        streaming.stillThinking(false)
+        petStillThinking(false)
         TurnStages.mark("streamed", "sent=\(relay.hasSentAnything)")
         producer.cancel()  // after a Stop the model need not finish; normally it already has
         _ = await producer.value
