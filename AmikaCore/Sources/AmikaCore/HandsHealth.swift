@@ -108,7 +108,7 @@ public enum HandsHealth {
             }
         }
         if let c = current { total += c.duration }
-        return Int((total / 60).rounded())
+        return WholeNumber.of(total / 60)
     }
 
     // MARK: her lines
@@ -165,7 +165,7 @@ public enum HandsHealth {
 
     /// Heart rate: average, lowest and highest beats a minute. An average under 40 or over 100 adds the doctor note.
     public static func heartLine(average: Double, low: Double, high: Double, span: HealthAsk.Span) -> String {
-        let a = Int(average.rounded()), l = Int(low.rounded()), h = Int(high.rounded())
+        let a = WholeNumber.of(average), l = WholeNumber.of(low), h = WholeNumber.of(high)
         let range = l == h ? "" : ", between \(l) and \(h)"
         let line = "Your heart rate \(spanWords(span)) averaged \(a) beats a minute\(range), going by Health."
         return a < 40 || a > 100 ? line + " " + doctorNote : line

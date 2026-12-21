@@ -769,7 +769,10 @@ public enum Soul {
             var out = "", rest = parts[k]
             while let m = re.search(rest) {
                 let found = m.group(1) ?? ""
-                let range = rest.range(of: m.group(0) ?? "")!
+                // The match's own place when a search by Character misses it: a pronoun followed by a mark that joins
+                // its last letter (an emoji skin tone) is a whole word to the regex and no substring to `range(of:)`,
+                // and the `!` that was here trapped (crash-proof).
+                let range = rest.range(of: m.group(0) ?? "") ?? (m.start..<m.end)
                 out += String(rest[..<range.lowerBound]) + (swap[found] ?? found)
                 rest = String(rest[range.upperBound...])
             }

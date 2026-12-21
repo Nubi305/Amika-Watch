@@ -462,6 +462,10 @@ public actor BrainLearner {
             callSeconds = Array((callSeconds + [reply.seconds]).suffix(8))
             if stop.isSet || epoch != self.epoch { counts.stopped += 1; cutShort(first, stop, epoch); return }  // nothing stored
             if reply.stop == .stopped { counts.cutByPhone += 1; return }  // the governor's cut: it waits as it was (D-1)
+            // It left the queue during the call (a crisis verdict paired it with the turn after, `turnEnded`): nothing
+            // of it is stored, and the exchange now first is not taken for it (crash-proof: removeFirst() on an
+            // emptied queue trapped, and on a longer one dropped the wrong exchange and stored the flagged pair's).
+            guard queue.first?.turnId == first.turnId else { continue }
             queue.removeFirst()
             if reply.stop == .length, MemoryLearnCall.parseChecked(reply.text) == nil { counts.cutAtLength += 1; continue }
             guard let parsed = MemoryLearnCall.parseChecked(reply.text) else { counts.malformed += 1; continue }

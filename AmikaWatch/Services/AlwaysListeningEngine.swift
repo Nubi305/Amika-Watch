@@ -159,9 +159,9 @@ final class WakeCapture: @unchecked Sendable {
 
     private func consume(_ buffer: AVAudioPCMBuffer) {
         guard let converter = lock.withLock({ converter }) else { return }  // read once per buffer, under the lock
-        let ratio = output.sampleRate / buffer.format.sampleRate
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
-        guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
+        // A 0 Hz buffer (a route change mid-tap) sizes nothing, where the division trapped (crash-audit item 10).
+        guard let capacity = AudioFrames.capacity(frames: Int(buffer.frameLength), from: buffer.format.sampleRate, to: output.sampleRate),
+              let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
         let input = WakeOneShotInput(buffer)
         var error: NSError?
         let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }

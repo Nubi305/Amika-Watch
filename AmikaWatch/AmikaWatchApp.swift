@@ -21,6 +21,8 @@ struct AmikaWatchApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
+        WatchCrashShield.start()
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         WatchConnectivityManager.shared.activate()
         #if DEBUG && targetEnvironment(simulator)
@@ -60,7 +62,7 @@ struct AmikaWatchApp: App {
                     // the complication's amika://talk only opens the app; listening starts from Amika's
                     // own intent or control (TalkToAmikaIntent, IntentInbox).
                     .onOpenURL { MomentsWatch.shared.open($0) }
-                    .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
+                    .crashPrompt()  // crash-shield: "Amika closed unexpectedly. Send a report?" (step 7)
             }
         }
         // Resilience: the crash marker is set while the app is in front and cleared when it leaves (spec 21.1).
