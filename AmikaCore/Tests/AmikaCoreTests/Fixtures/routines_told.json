@@ -1,5 +1,5 @@
 {
- "note": "routines step 2 (docs/briefs/routines.md): made-up utterances, every one; tune is for building the rules, held_out is scored once",
+ "note": "routines step 2 (docs/briefs/routines.md): made-up utterances, every one; tune is for building the rules, held_out is scored once; tune_2 (review-66) tunes the rules on negation, someone else's, future and conditional, should, every other day, 24 h times, day ranges and a second sentence",
  "tune": [
   {
    "text": "weekdays I'm up at 7:15, shower, then run",
@@ -1742,6 +1742,266 @@
   },
   {
    "text": "I want to build a better evening routine",
+   "routine": null
+  }
+ ],
+ "tune_2": [
+  {
+   "text": "I normally wake up at 6:45, make tea, then walk",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "6:45"
+     },
+     {
+      "label": "make tea"
+     },
+     {
+      "label": "walk"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I always get up at 5:15, feed the hens and then coffee",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "5:15"
+     },
+     {
+      "label": "feed the hens"
+     },
+     {
+      "label": "coffee"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mon to Thu I'm up at 6, run, then shower",
+   "routine": {
+    "days": "Mon,Tue,Wed,Thu",
+    "steps": [
+     {
+      "label": "up",
+      "time": "6:00"
+     },
+     {
+      "label": "run"
+     },
+     {
+      "label": "shower"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Monday to Friday I wake at 7:25, dress, then the tram",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "7:25"
+     },
+     {
+      "label": "dress"
+     },
+     {
+      "label": "tram"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Wednesday through Friday I start at 8, then a break at 10:30",
+   "routine": {
+    "days": "Wed,Thu,Fri",
+    "steps": [
+     {
+      "label": "start",
+      "time": "8:00"
+     },
+     {
+      "label": "break",
+      "time": "10:30"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Tue-Thu I get up at 6:05, cycle to work, then coffee",
+   "routine": {
+    "days": "Tue,Wed,Thu",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "6:05"
+     },
+     {
+      "label": "cycle to work"
+     },
+     {
+      "label": "coffee"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I'm up at 05:40, stretch and then oats",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "up",
+      "time": "5:40"
+     },
+     {
+      "label": "stretch"
+     },
+     {
+      "label": "oats"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every evening at 21:15 I tidy up, then a show",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "label": "tidy up",
+      "time": "21:15"
+     },
+     {
+      "label": "show"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I wake at 6:35, yoga, then toast. I don't work weekends",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "6:35"
+     },
+     {
+      "label": "yoga"
+     },
+     {
+      "label": "toast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mon, Tue and Thu I swim at 6:15 and then breakfast. Fridays are different",
+   "routine": {
+    "days": "Mon,Tue,Thu",
+    "steps": [
+     {
+      "label": "swim",
+      "time": "6:15"
+     },
+     {
+      "label": "breakfast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I generally get up at 6:55 on weekdays, shower, then the bus",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "label": "get up",
+      "time": "6:55"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "bus"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on weekdays I never sleep past 7, then run",
+   "routine": null
+  },
+  {
+   "text": "I don't get up at 6 every day anymore, then I'm grumpy",
+   "routine": null
+  },
+  {
+   "text": "weekends I no longer wake at 8, I sleep till 10, then brunch",
+   "routine": null
+  },
+  {
+   "text": "my husband gets up at 5 every weekday, then gym",
+   "routine": null
+  },
+  {
+   "text": "my flatmate runs at 6 every morning and then showers",
+   "routine": null
+  },
+  {
+   "text": "our neighbour mows at 8 every Saturday and then washes the car",
+   "routine": null
+  },
+  {
+   "text": "next year I'll be up at 6 every day, then run",
+   "routine": null
+  },
+  {
+   "text": "from next month I'm waking at 5 on weekdays, then gym",
+   "routine": null
+  },
+  {
+   "text": "if it's sunny I walk at 7 every morning, then swim",
+   "routine": null
+  },
+  {
+   "text": "I plan to get up at 6 every weekday and then journal",
+   "routine": null
+  },
+  {
+   "text": "I should really be in bed by 10 every night and read first",
+   "routine": null
+  },
+  {
+   "text": "I ought to stretch at 7 every morning and then meditate",
+   "routine": null
+  },
+  {
+   "text": "every other morning I lift at 6, then a shake",
+   "routine": null
+  },
+  {
+   "text": "every two days I run at 7 and then stretch",
+   "routine": null
+  },
+  {
+   "text": "set my 7am alarm for Monday to Friday and then the 7:30 one",
+   "routine": null
+  },
+  {
+   "text": "I'll start running at 6 every morning and then stretching",
+   "routine": null
+  },
+  {
+   "text": "maybe weekdays I'll wake at 6 and then run",
    "routine": null
   }
  ]

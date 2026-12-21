@@ -19,6 +19,16 @@ struct ToldCase: Decodable {
 struct ToldSet: Decodable {
     var tune: [ToldCase]
     var held_out: [ToldCase]
+    /// review-66: tuning cases on negation, someone else's, future and conditional, should, every other day, 24 h times,
+    /// day ranges and a second sentence.
+    var tune_2: [ToldCase]
+
+    /// review-66: the second held-out set (Fixtures/routines_told_2.json), committed before the rules changed.
+    static func heldOut2() throws -> [ToldCase] {
+        struct Two: Decodable { var held_out_2: [ToldCase] }
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/routines_told_2", withExtension: "json"))
+        return try JSONDecoder().decode(Two.self, from: Data(contentsOf: url)).held_out_2
+    }
 
     static func load() throws -> ToldSet {
         let url = try #require(Bundle.module.url(forResource: "Fixtures/routines_told", withExtension: "json"))
@@ -88,6 +98,13 @@ struct RoutineToldTuneTests {
         #expect(s.recall >= 0.8)
     }
 
+    @Test func theSecondTuneSetMeetsTheBars() throws {
+        let s = ToldScore.score(try ToldSet.load().tune_2, show: true)
+        print("routines tune_2: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
+        #expect(s.precision >= 0.9)
+        #expect(s.recall >= 0.8)
+    }
+
     @Test func theSetIsTheSizeTheBriefAsks() throws {
         let set = try ToldSet.load()
         #expect(set.tune.count == 80)
@@ -101,6 +118,14 @@ struct RoutineToldHeldOutTests {
     @Test func theHeldOutSetMeetsTheBars() throws {
         let s = ToldScore.score(try ToldSet.load().held_out, show: true)
         print("routines held-out: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
+        #expect(s.precision >= 0.9)
+        #expect(s.recall >= 0.8)
+    }
+
+    /// review-66: the second held-out set, written and committed before the rules changed (2dbd9de), scored once.
+    @Test func theSecondHeldOutSetMeetsTheBars() throws {
+        let s = ToldScore.score(try ToldSet.heldOut2(), show: true)
+        print("routines held-out 2: precision \(s.precision) (\(s.right)/\(s.parsed)), recall \(s.recall) (\(s.right)/\(s.routines))")
         #expect(s.precision >= 0.9)
         #expect(s.recall >= 0.8)
     }
@@ -192,5 +217,64 @@ struct RoutineDoorTests {
             let gone = book.dropTurn(late)
             #expect(gone == ["r1"] && book.routines.isEmpty)
         }
+    }
+}
+
+/// review-66: each rule that keeps a told routine out (or in) has its own exact case, so turning it off fails a test.
+/// Made-up words only.
+@Suite("routines review-66: each parse guard bites")
+struct RoutineToldGuardTests {
+    @Test func anOrderIsNotARoutine() {  // Habits.order
+        #expect(RoutineTold.parse("add a habit: every morning stretch at 7, then shower") == nil)
+    }
+
+    @Test func anAskIsNotARoutine() {  // notOne
+        #expect(RoutineTold.parse("remind me every morning at 7 to stretch, then shower") == nil)
+    }
+
+    @Test func someoneElsesIsNotTheirs() {  // someoneElse
+        #expect(RoutineTold.parse("my sister gets up at 6 every morning, then runs") == nil)
+        #expect(RoutineTold.parse("our neighbour mows at 8 every Saturday and then washes the car") == nil)
+    }
+
+    @Test func aQuestionIsNotARoutine() {  // the "?"
+        #expect(RoutineTold.parse("weekdays I'm up at 7, shower, then run?") == nil)
+    }
+
+    @Test func aRoutineNeedsAClockTime() {  // steps.contains(where: \.timed)
+        #expect(RoutineTold.parse("weekdays I shower, then run") == nil)
+    }
+
+    @Test func aNeverIsNotARoutine() {  // negated
+        #expect(RoutineTold.parse("on weekdays I never wake up at 6, then run") == nil)
+    }
+
+    @Test func aPlanOrAConditionIsNotOneYet() {  // notYet
+        #expect(RoutineTold.parse("next month I'll be up at 5 every day, then the gym") == nil)
+        #expect(RoutineTold.parse("if it's sunny I walk at 7 every morning, then swim") == nil)
+    }
+
+    @Test func everyOtherDayIsNotEveryDay() {  // notEvery
+        #expect(RoutineTold.parse("I usually run at 7 every other day, then stretch") == nil)
+    }
+
+    @Test func usuallyIsEveryDay() throws {  // habitual
+        let p = try #require(RoutineTold.parse("I usually get up at 7, shower, then run"))
+        #expect(p.days == Routines.everyDay && p.steps.map(\.label) == ["get up", "shower", "run"])
+    }
+
+    @Test func aDayRangeIsEveryDayBetween() throws {  // the range in recurring and days()
+        let p = try #require(RoutineTold.parse("Mon to Thu I'm up at 6, run, then shower"))
+        #expect(p.days == [2, 3, 4, 5])
+    }
+
+    @Test func aSecondSentenceThatIsNotOneIsLeftOut() throws {  // the sentence split
+        let p = try #require(RoutineTold.parse("weekdays I get up at 7:10, walk the dog, then breakfast. I don't work weekends"))
+        #expect(p.days == Routines.weekdays && p.steps.count == 3)
+    }
+
+    @Test func aTwentyFourHourClockIsAsSaid() throws {  // clock24
+        let p = try #require(RoutineTold.parse("every day at 05:00 I do yoga, then shower"))
+        #expect(p.steps.first?.hour == 5)
     }
 }
