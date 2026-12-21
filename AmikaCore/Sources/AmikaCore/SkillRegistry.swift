@@ -208,7 +208,7 @@ public enum SkillRegistry {
               done: "Here's what I found.", failed: "I couldn't find that place."),
         Skill("place_remind", "Remind at a place", "Reminds you when you arrive at or leave a place you set.",
               [SkillInput("place", .text, required: true), SkillInput("on", .choice(["arrive", "leave"]), required: true), SkillInput("what", .text)],
-              access: .act, policy: "places.remind", alwaysAsks: true,
+              access: .act, policy: "places.remind", alwaysAsks: true, waits: true,  // Maps finds the place first
               done: "I'll remind you there.", failed: "I couldn't set that place reminder."),
         Skill("music", "Music", "Plays, skips and pauses your music.",
               [SkillInput("order", .choice(["play", "pause", "resume", "next", "previous"]), required: true),

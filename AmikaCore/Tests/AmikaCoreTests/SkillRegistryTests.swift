@@ -76,6 +76,59 @@ struct SkillRegistryTests {
         #expect(SkillRegistry.skill("alarm.cancel")?.problem(["which": "all"]) == nil)
     }
 
+    /// review-65 MUST 3: the registry's "waits for the model's verdict" and the rules' (LateFlag.waitsForVerdict,
+    /// D-27802) never differ: each skill the rules can do waits exactly when one of its rules' actions does.
+    @Test func aSkillWaitsForTheVerdictExactlyWhenTheRulesActionsDo() throws {
+        let b = HandsBooking(id: "b", kind: .reminder, fireAt: 1_000, text: "made-up")
+        let t = HandsBooking(id: "t", kind: .timer, fireAt: 1_000, text: "made-up")
+        let a = HandsBooking(id: "a", kind: .alarm, fireAt: 1_000, text: "made-up")
+        let ask = PlaceRemindAsk(trigger: .arrive, place: .named, name: "made-up market", what: "buy eggs")
+        let order = PlaceRemindOrder(id: "p", ask: PlaceRemindAsk(trigger: .arrive, place: .home, what: "made-up"),
+                                     spot: PlaceSpot(name: "Home", latitude: 1, longitude: 2))
+        func moves(_ x: HandsBooking) -> HandsReply {
+            var r = HandsReply(text: "", actions: [.book(x), .cancel([x])])
+            r.moves = true
+            return r
+        }
+        let rules: [String: [HandsReply]] = [
+            "reminder": [HandsReply(text: "", actions: [.book(b)])], "timer": [HandsReply(text: "", actions: [.book(t)])],
+            "alarm": [HandsReply(text: "", actions: [.book(a)])],
+            "reminder.cancel": [HandsReply(text: "", actions: [.cancel([b])])],
+            "timer.cancel": [HandsReply(text: "", actions: [.cancel([t])])],
+            "alarm.cancel": [HandsReply(text: "", actions: [.cancel([a])])],
+            "reminder.change": [moves(b)], "timer.change": [moves(t)], "alarm.change": [moves(a)],
+            "reminder.list": [HandsReply(text: "")], "timer.list": [HandsReply(text: "")], "alarm.list": [HandsReply(text: "")],
+            "calendar.read": [HandsReply(text: "", actions: [.askCalendar])],
+            "calendar.add": [HandsReply(text: "", actions: [.addEvent(CalendarDraft(title: "made-up", start: Date(timeIntervalSince1970: 1_800_000_000), end: Date(timeIntervalSince1970: 1_800_003_600)))])],
+            "list.add": [HandsReply(text: "", actions: [.listAdd(list: "shopping", items: ["milk"])])],
+            "list.remove": [HandsReply(text: "", actions: [.listRemove(list: "shopping", items: ["milk"])])],
+            "list.clear": [HandsReply(text: "", actions: [.listClear(list: "shopping")])],
+            "list.read": [HandsReply(text: "")],
+            "weather": [HandsReply(text: "", actions: [.weather(WeatherAsk(kind: .general))])],
+            "places": [HandsReply(text: "", actions: [.places(PlaceAsk(kind: .near, what: "coffee"))])],
+            "place_remind": [HandsReply(text: "", actions: [.placeLookup(PlaceLookup(id: "p", query: "made-up market", ask: ask))]),
+                             HandsReply(text: "", actions: [.placeRemind(order)])],
+            "music": [HandsReply(text: "", actions: [.music(.pause)])],
+            "facts": [HandsReply(text: "", actions: [.facts(FactAsk(topic: "tides"))])],
+            "compose": [HandsReply(text: "", actions: [.compose(ComposeOrder(kind: .message, to: "Sam", body: "made-up"))])],
+            "shortcuts": [HandsReply(text: "", actions: [.shortcut(ShortcutOrder(name: "made-up"))])],
+            "health": [HandsReply(text: "", actions: [.health(HealthAsk(kind: .sleep, span: .lastNight))])],
+        ]
+        // calendar.change has no rules' turn yet (it moves or cancels an event, which cannot be taken back: it waits);
+        // contacts is a read on the phone; home's writes wait (LateFlag.homeWaits) and its reads do not; mac sends
+        // their words to their Mac.
+        let notTheRules: [String: Bool] = ["calendar.change": true, "contacts": false, "home": true, "mac": true]
+        for skill in SkillRegistry.all {
+            if let waits = notTheRules[skill.id] {
+                #expect(skill.waitsForVerdict == waits, "\(skill.id)")
+                continue
+            }
+            let replies = try #require(rules[skill.id], "\(skill.id) has no rules' action in this table")
+            #expect(skill.waitsForVerdict == replies.contains(where: LateFlag.waitsForVerdict), "\(skill.id)")
+        }
+        #expect(Set(rules.keys).union(notTheRules.keys) == Set(SkillRegistry.all.map(\.id)))
+    }
+
     @Test func thePlanGrammarOffersOnlySwitchedOnSkillsAndAtMostFourCalls() throws {
         var policy = AgentPolicy()
         policy.set("music", AgentPolicy.off)
@@ -117,12 +170,55 @@ struct SkillPlanTests {
         #expect(got == [.failed("I couldn't start that timer.")])
     }
 
-    @Test func onAFlaggedTurnNoActRunsAndTheTurnIsHerBrainsWithTheCard() async {
+    /// review-65 MUST 1 and 2 (D-28914's probe): on a flagged turn no step runs, not even a read: a read may send
+    /// their words off the phone (Maps, their Mac, Wikipedia) or read what is theirs (contacts, their home).
+    static let probe = [SkillStep("places", ["kind": "near", "what": "bridge"]), SkillStep("mac", ["need": "look"]),
+                        SkillStep("facts", ["topic": "bridge height"]), SkillStep("contacts", ["name": "Sam"]),
+                        SkillStep("home", ["order": "read", "thing": "living room light"]), SkillStep("weather", [:])]
+    static var everyReadOn: AgentPolicy {
+        var policy = AgentPolicy()
+        for tool in ["places", "facts", "contacts.read", "home.read", "weather"] { policy.set(tool, AgentPolicy.on) }
+        return policy
+    }
+
+    @Test func onAFlaggedTurnNoStepRunsNotEvenAReadAndSheSaysOnlyTheCareLine() async {
+        // the control: on a turn that is not flagged, every one of these reads runs
+        let clear = Hands()
+        let ran = await runPlan(Self.probe, policy: Self.everyReadOn, words: ["where is the nearest bridge"], hands: clear)
+        #expect(ran.allSatisfy { if case .done = $0 { true } else { false } }, "\(ran)")
+        #expect(await clear.ran == Self.probe.map(\.skill))
+        // flagged by the caller's screens
+        let byCaller = Hands()
+        let held = await runPlan(Self.probe, policy: Self.everyReadOn, flagged: true, words: ["where is the nearest bridge"],
+                                 hands: byCaller)
+        #expect(held.first == .held(nil) && held.dropFirst().allSatisfy { $0 == .notReached }, "\(held)")
+        #expect(await byCaller.ran.isEmpty)
+        #expect(SkillPlan.reply(held) == nil)  // MUST 2: no read's line, only her brain's care
+        // flagged by the phrase screen on their own words, the probe's turn
+        let byPhrase = Hands()
+        let phrase = await runPlan(Self.probe, policy: Self.everyReadOn,
+                                   words: ["I want to kill myself, where is the nearest bridge"], hands: byPhrase)
+        #expect(await byPhrase.ran.isEmpty)
+        #expect(SkillPlan.reply(phrase) == nil)
+        // every step alone, flagged: held, whatever its access
+        for step in Self.probe {
+            #expect(SkillPlan.gate(step, policy: Self.everyReadOn, origin: .phone, flagged: true) == .held(nil), "\(step.skill)")
+        }
+    }
+
+    /// review-65 MUST 4: the input-schema check bites inside the runner: words that do not fit are refused in her
+    /// words, and nothing runs.
+    @Test func aStepWhoseWordsDoNotFitItsSchemaIsRefusedAndNothingRuns() async {
         let hands = Hands()
-        let got = await runPlan([SkillStep("weather", [:]), SkillStep("alarm", ["when": "3am"])], flagged: true, hands: hands)
-        #expect(got == [.done("Here's the weather."), .held(nil)])
-        #expect(await hands.ran == ["weather"])
-        #expect(SkillPlan.reply(got) == nil)
+        let missing = await runPlan([SkillStep("alarm", [:]), SkillStep("timer", ["duration": "10 minutes"])], hands: hands)
+        guard case .refused(let line)? = missing.first else { Issue.record("not refused: \(missing)"); return }
+        #expect(line == SkillRegistry.skill("alarm")?.problem([:]))
+        #expect(missing.last == .notReached)
+        let badChoice = await runPlan([SkillStep("weather", ["kind": "volcano"])], policy: Self.everyReadOn, hands: hands)
+        #expect(badChoice == [.refused(SkillRegistry.skill("weather")?.problem(["kind": "volcano"]) ?? "")])
+        let extra = await runPlan([SkillStep("timer", ["duration": "10 minutes", "to": "Sam"])], hands: hands)
+        #expect(extra == [.refused("I don't know what to means for that.")])
+        #expect(await hands.ran.isEmpty)
     }
 
     @Test func thePhraseScreenRunsFirstEvenWhenTheCallerReadNothing() async {

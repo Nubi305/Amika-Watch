@@ -5,13 +5,13 @@ import Foundation
 // at the first step that does not go ahead, and her reply says plainly what was done and what was not.
 //
 // Crisis first (R-022, D-27801, D-27802): the caller's phrase screen has read the turn before a plan exists. On a
-// flagged turn no act runs (reads may: they change nothing and send nothing), and the turn is her brain's with the
-// card. A deed that cannot be taken back, or that sends their words off the phone, waits for the model's own verdict
+// flagged turn no step runs, not even a read (a read may send their words off the phone or read what is theirs), and
+// the turn is her brain's with the card: her reply is only the care line (`reply` is nil). A deed that cannot be taken back, or that sends their words off the phone, waits for the model's own verdict
 // (LateFlag.verdictClears, bounded by LateFlag.verdictBound): flagged or no verdict in time, nothing runs. Everything
 // else a late flag takes back (LateFlag.undo), as for the rules' own turns.
 //
-// What each step is held to, in this order: its skill exists; its switch is not off; it may come from the Watch; its
-// arguments fit the input schema; the crisis rules above; ask first (their switch, or the skill's own read-back) runs
+// What each step is held to, in this order: the crisis rules above; its skill exists; its switch is not off; it may
+// come from the Watch; its arguments fit the input schema; the model's verdict when it waits for one; ask first (their switch, or the skill's own read-back) runs
 // only on their yes for this step; it ran; its result was checked. A model never chooses any of these.
 
 public struct SkillStep: Sendable, Equatable {
@@ -64,11 +64,14 @@ public enum SkillPlan {
 
     public static func gate(_ step: SkillStep, policy: AgentPolicy, origin: SkillOrigin, flagged: Bool,
                             approved: Bool? = nil) -> Gate {
+        // Crisis first (review-65 MUST 1): on a flagged turn nothing runs, not even a read: a read may send their words
+        // off the phone (Maps, Wikipedia, their Mac) or read what is theirs (contacts, Health, their home). The turn is
+        // her brain's with the card, and her reply is only that (`reply` is nil).
+        if flagged { return .held(nil) }
         guard let skill = SkillRegistry.skill(step.skill) else { return .refuse(unknownLine) }
         if let tool = skill.policyTool(step.args), policy.gate(tool) == .refuse { return .refuse(AgentPolicy.offReply) }
         if origin == .watch, !skill.fromWatch(step.args) { return .refuse(watchLine) }
         if let problem = skill.problem(step.args) { return .refuse(problem) }
-        if flagged, skill.access(step.args) == .act { return .held(nil) }
         let asks = skill.alwaysAsks(step.args) || skill.policyTool(step.args).map { policy.gate($0) == .ask } ?? false
         if asks, approved != true { return .ask }
         return .run

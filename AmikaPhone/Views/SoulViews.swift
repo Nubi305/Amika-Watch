@@ -390,6 +390,7 @@ struct DidScreen: View {
                                 .foregroundStyle(.amikaText)
                         }
                         .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("did.entry")
                     }
                 }
             }

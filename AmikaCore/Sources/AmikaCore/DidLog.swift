@@ -126,7 +126,8 @@ public struct DidLog: Codable, Sendable, Equatable {
     }
 
     /// A detail fit to keep: trimmed, one line, at most `maxDetail` characters, and nil when it looks like a secret
-    /// (a bearer token, a key, a long run of letters and digits with no space) or a number they may not want kept.
+    /// (a bearer token, a key, a long run of letters and digits with no space). Health numbers never reach it: a
+    /// Health read files no detail (`entries(for:...)` keeps a booking's name only).
     public static func clean(_ detail: String?) -> String? {
         guard let raw = detail?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
         let one = raw.split(whereSeparator: \.isNewline).joined(separator: " ")
