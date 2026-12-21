@@ -162,3 +162,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-20 crash-hunt (claude/v15-crash-hunt): Release build with the real voice, crisis screen and a real small GGUF; ReleaseProbeUITests types through the real text path and checks the app is alive after each message
 - 2026-12-20 crash-hunt 45e1e4b6b: mind crash guard, the no-answer line, Crashes and Hangs in Settings > About; gate exit 0
 release-probe
+- 2026-12-21 crash-shield 1219ba3 (claude/v15-crash-shield): breadcrumbs, bad-ending check, Safe Mode, SubsystemGuard, hang watchdog, report card, Watch reports; gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests AmikaPhoneUITests/ResilienceUITests
