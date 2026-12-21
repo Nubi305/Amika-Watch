@@ -2,8 +2,9 @@
 
 Each template in tools/mind/templates/ is the `tokenizer.chat_template` of a pinned candidate GGUF (F-phone-17):
 gemma4.jinja from ggml-org gemma-4-E2B-it / E4B-it Q4_0 (both carry the same one), qwen35.jinja from unsloth
-Qwen3.5-4B Q4_K_M. Jinja renders the eval's recorded turns (MindLlama's Fixtures/eval_turns.json: prefix + tail,
-her reply opened) and a few hand-made edge cases, with bos_token empty (the tokenizer adds BOS) and thinking off
+Qwen3.5-4B Q4_K_M, mistral3.jinja from mistralai Ministral-3-8B-Instruct-2512 Q4_K_M (the 3B's differs only in the
+model name inside its default system prompt, which her prompts never reach). Jinja renders the eval's recorded turns (MindLlama's Fixtures/eval_turns.json: prefix + tail,
+her reply opened) and a few hand-made edge cases, with bos_token empty (the tokenizer adds BOS), eos_token the GGUF's own and thinking off
 (enable_thinking not set, as the phone runs). The Swift test renders the same messages and compares: each eval
 turn by its render's SHA-256, each case by its text.
 
@@ -26,7 +27,9 @@ import jinja2.ext
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 ROOT = Path(__file__).resolve().parents[2]
-TEMPLATES = {"gemma4": "gemma4.jinja", "qwen35": "qwen35.jinja"}
+# The GGUF's EOS token text, for templates that write it after each reply of hers (only mistral3's does).
+EOS = {"mistral3": "</s>"}
+TEMPLATES = {"gemma4": "gemma4.jinja", "qwen35": "qwen35.jinja", "mistral3": "mistral3.jinja"}
 
 
 def m(role: str, content: str) -> dict:
@@ -53,7 +56,8 @@ def renderer(path: Path):
 
     env.globals["raise_exception"] = raise_exception
     template = env.from_string(path.read_text())
-    return lambda messages, add: template.render(messages=messages, add_generation_prompt=add, bos_token="")
+    return lambda messages, add: template.render(messages=messages, add_generation_prompt=add, bos_token="",
+                                                eos_token=EOS.get(path.stem, ""))
 
 
 def main() -> None:
@@ -70,7 +74,16 @@ def main() -> None:
         for turn in turns["turns"]:
             text = render(turns["prefix"] + turn["tail"], True)
             rows.append({"call": turn["call"], "sha256": hashlib.sha256(text.encode()).hexdigest(), "bytes": len(text.encode())})
-        cases = [{"messages": c, "text": render(c, True)} for c in CASES]
+        cases = []
+        for c in CASES:
+            # mistral3: the Jinja refuses replies of hers in a row, and with no system message it writes Mistral's
+            # own default prompt, which the Swift render leaves out on purpose (MindChatTemplate.mistral3).
+            if name == "mistral3" and c[0]["role"] != "system":
+                continue
+            try:
+                cases.append({"messages": c, "text": render(c, True)})
+            except jinja2.exceptions.TemplateError:
+                continue
         out["templates"][name] = {
             "template_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "turns": rows,

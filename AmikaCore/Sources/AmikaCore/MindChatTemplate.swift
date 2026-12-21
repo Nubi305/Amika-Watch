@@ -9,6 +9,7 @@ import Foundation
 ///   (mind-next: `"Hey."<end_of_of_turn>`).
 /// - `qwen35`: Qwen3.5's own template (ChatML), thinking off: her reply opens with an empty `<think>` block, as the
 ///   GGUF's Jinja does when enable_thinking is not set.
+/// - `mistral3`: Ministral 3's own template (`[SYSTEM_PROMPT]...[/SYSTEM_PROMPT][INST]...[/INST]reply</s>`), no tools.
 /// - `gguf`: the GGUF's own template as llama.cpp renders it (for gemma3 it trims each message and folds the
 ///   system prompt into the first user turn: not what the eval scored).
 /// - `auto`: the engine picks one of the above from the GGUF's own template when it loads (`detect`).
@@ -19,16 +20,18 @@ public enum MindChatTemplate: String, Sendable, Codable, CaseIterable {
     case ollamaGemma3 = "ollama-gemma3"
     case gemma4
     case qwen35
+    case mistral3
     case gguf
     case auto
 
     /// The format for a GGUF whose chat template (tokenizer.chat_template) is `ggufTemplate`: Gemma 4's turn
-    /// markers, Qwen3.5's ChatML with a think block, or else (gemma3, none, any other) Ollama's gemma3 template, which
+    /// markers, Qwen3.5's ChatML with a think block, Ministral 3's `[SYSTEM_PROMPT]` and `[INST]`, or else (gemma3, none, any other) Ollama's gemma3 template, which
     /// is what the eval scored. Never `.auto`.
     public static func detect(ggufTemplate: String?) -> MindChatTemplate {
         guard let t = ggufTemplate else { return .ollamaGemma3 }
         if t.contains("<|turn>") && t.contains("<turn|>") { return .gemma4 }
         if t.contains("<|im_start|>") && t.contains("<think>") { return .qwen35 }
+        if t.contains("[SYSTEM_PROMPT]") && t.contains("[INST]") { return .mistral3 }
         return .ollamaGemma3
     }
 
@@ -39,6 +42,7 @@ public enum MindChatTemplate: String, Sendable, Codable, CaseIterable {
         case .ollamaGemma3: return Self.ollamaGemma3(messages, openReply: openReply)
         case .gemma4: return Self.gemma4(messages, openReply: openReply)
         case .qwen35: return Self.qwen35(messages, openReply: openReply)
+        case .mistral3: return Self.mistral3(messages, openReply: openReply)
         case .gguf, .auto: return nil
         }
     }
@@ -130,6 +134,45 @@ public enum MindChatTemplate: String, Sendable, Codable, CaseIterable {
             }
         }
         if openReply { out += "<|im_start|>assistant\n<think>\n\n</think>\n\n" }
+        return out
+    }
+
+    /// Ministral 3's template (mistralai Ministral-3-3B/8B-Instruct-2512 GGUF) for plain-text messages, no tools:
+    /// a first system message as `[SYSTEM_PROMPT]` + content + `[/SYSTEM_PROMPT]`; each user message as `[INST]` +
+    /// content + `[/INST]`; each reply of hers as its content + `</s>`. Contents are not trimmed (the Jinja does not
+    /// trim them). Her reply is opened by the `[/INST]` before it, so `openReply` adds nothing.
+    ///
+    /// Two places differ from the Jinja, both on input it refuses or that her prompts never have:
+    /// - With no system message first, the Jinja writes Mistral's own default system prompt ("You are
+    ///   Ministral-3-8B-Instruct-2512 ... Le Chat"). That would give her another name, so nothing is written.
+    /// - The Jinja raises an error unless user and assistant messages alternate. Here, messages on the same side in a
+    ///   row share one turn instead, joined by a blank line: a later system message and the user messages around it
+    ///   in one `[INST]`, her replies in a row in one reply.
+    public static func mistral3(_ messages: [MindMessage], openReply: Bool) -> String {
+        var out = ""
+        var rest = messages[...]
+        if let first = rest.first, first.role == "system" {
+            out += "[SYSTEM_PROMPT]" + first.content + "[/SYSTEM_PROMPT]"
+            rest = rest.dropFirst()
+        }
+        var turns: [(hers: Bool, parts: [String])] = []
+        for message in rest {
+            let hers: Bool
+            switch message.role {
+            case "assistant": hers = true
+            case "user", "system": hers = false
+            default: continue  // the Jinja's only other role is tool, which her mind never sends
+            }
+            if let last = turns.last, last.hers == hers {
+                turns[turns.count - 1].parts.append(message.content)
+            } else {
+                turns.append((hers, [message.content]))
+            }
+        }
+        for turn in turns {
+            let text = turn.parts.joined(separator: "\n\n")
+            out += turn.hers ? text + "</s>" : "[INST]" + text + "[/INST]"
+        }
         return out
     }
 
