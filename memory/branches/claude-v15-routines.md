@@ -1,0 +1,62 @@
+---
+title: Notes from branch claude/v15-routines
+type: branch-notes
+branch: claude/v15-routines
+---
+# Notes from branch `claude/v15-routines`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-97400 Told routines are read by rules, not by her model
+Decision: a routine they tell her is drafted by fixed-pattern rules (RoutineTold), read back in fixed words, and kept only on their yes. Her mind is never asked to keep one.
+Why: the file header says "Rules first, no model call"; the brief's reason is not shown in the transcript.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L284 agent"],"by":["claude-code"]} -->
+
+## D-97401 Routine rules are tuned on the tune set only; the held-out set is scored once
+Decision: the rules were tuned on the made-up tune set (50 routines, 30 not). The held-out set (36 + 24) was written before the parser and scored once. Result: tune 50/50 both ways; held-out 36/36 both ways.
+Why: the agent wrote the held-out set first "so the held-out score is honest".
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L259 agent","65d3f358:L357 tool","65d3f358:L366 agent","65d3f358:L367 tool"],"by":["claude-code"]} -->
+
+## D-97402 Routine nudges repeat by design
+Decision: a routine's nudge names the same step each day ("Run in 20 minutes.") and is exempt from the gate's repeat check, like a habit's.
+Why: "Same text every day would trip the gate's repeat check, so the routine nudge repeats by design like a habit's."
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L664 agent"],"by":["claude-code"]} -->
+
+## D-97403 Routine alarms are one-shot per day, booked only on their yes
+Decision: after a routine is confirmed she offers one alarm; on their yes she books one-shot alarms, one per day the routine runs, today and tomorrow, through her hands (PhoneHands, AlarmKit). She never books one they did not approve.
+Why: not stated in the transcript.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L544 agent","65d3f358:L586 agent"],"by":["claude-code"]} -->
+
+## D-97404 Step 3 code moved to a worktree while the gate ran
+Decision: routines step 3 was written in a separate git worktree (`/tmp/claude-0/s/205448499159/scratchpad/wt`, branch routines-step3-wip), not in the branch's sources.
+Why: "Editing sources while the gate runs would break its Swift build, so I'm moving step 3 work into a separate worktree".
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L521 agent","65d3f358:L538 agent"],"by":["claude-code"]} -->
+
+## F-build-97400 A mutating call inside #expect fails to compile
+Tried: `#expect(book.put(r) == .kept(r))` and `#expect(book.confirm(turnId: "again") == .nothing)` in AmikaCore tests. Error: `cannot use mutating member on immutable value: '$0' is immutable`.
+Worked: call the mutating function into a `let` first (`let kept = book.put(r)`), then `#expect(kept == .kept(r))`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L305 tool","65d3f358:L310 agent"],"by":["claude-code"]} -->
+
+## F-build-97401 App Swift files can only be parse-checked on Linux
+The iPhone app files (AmikaPhone/...) cannot be compiled on this Linux box. /opt/swift/usr/bin/swiftc -parse <file> (unverified) checks syntax only. The full compile is judged by the macOS Compile job (docs/DECISIONS.md D-07).
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L413 agent","65d3f358:L452 agent","65d3f358:L706 agent"],"by":["claude-code"]} -->
+
+## F-tools-97400 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+A chained sleep is sometimes blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." A `sleep 240` followed by `tail -2` was also refused.
+But in session 65d3f358 chained sleeps ran without refusal: sleep 60; grep ... (unverified), sleep 200; grep ... (unverified), sleep 240; grep ... (unverified), sleep 280; grep ... (unverified), sleep 150; tail ... (unverified), and sleep 290; tail -4 ... (unverified) (up to 290 s). So the refusal is not consistent. If refused, wait with a background until-loop (`until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done`, run_in_background: true) or read the output file with Read.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L253 agent","65d3f358:L617 agent","65d3f358:L635 agent","65d3f358:L701 agent","65d3f358:L790 agent","65d3f358:L793 agent","65d3f358:L798 agent"],"by":["claude-code"]} -->
+
+## F-tools-97401 swift test filter must match the type or test name, not the suite title
+`swift test --skip-build --filter 'routines step 1'` ran 0 tests ("Test run with 0 tests in 0 suites passed"). `--filter 'Routine'` ran 16 tests in 3 suites and passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L324 tool","65d3f358:L330 tool"],"by":["claude-code"]} -->
