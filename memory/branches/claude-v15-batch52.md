@@ -183,3 +183,9 @@ On the CI simulator (CPU only, 3 cores): first token 122 s cold / 13 s warm, 3.5
 Why: crash-hunt's release probe 50778812266 stage log (F-crash-hunt-56407), commit 06fb82ece
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## R-27804 Amazing memory: she notes what they tell her, learns their routines, knows what's next, and sets alarms on her own
+Whatever they tell her, she keeps a note of it and can look back on it. She learns their routines (what they do, when, in what order), knows what comes next in a routine, and acts on it proactively: sets alarms, reminds, nudges, within the proactive budget (D-27809), quiet hours and crisis first (R-022). Their actual routine details stay out of the repo, tests and notes (made-up examples only).
+Why: The user, 2026-12-21: 'make sure she has an amazing memory. She needs to know my routines. If I tell her something, she
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
