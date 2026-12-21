@@ -221,10 +221,20 @@ The 12B ships as an opt-in, and the default stays gemma3 until the 12B is measur
    - The iPhone app already asks for `com.apple.developer.kernel.increased-memory-limit`
      (Config/Entitlements/AmikaPhone.entitlements).
    - Apple's App Store Connect API has no capability type for it (CapabilityType, read 2026-12-21), so CI's key
-     can't turn it on for the App ID. Automatic signing in testflight.yml may add it; that is not confirmed.
+     can't turn it on for the App ID through that API.
+   - **Uploads don't break on it (checked 2026-12-21).** The key has been in AmikaPhone.entitlements since
+     f38cf59 (2026-12-17, the errands merge), before mind-up. Every upload job since then on a commit that holds it
+     ran automatic signing in the cloud (`-allowProvisioningUpdates` with the API key), archived, exported and
+     uploaded. The latest is run 50809848222 at be10843: `** ARCHIVE SUCCEEDED **`, `Upload succeeded`,
+     `** EXPORT SUCCEEDED **`. The three failed upload jobs in that span (50470219459, 50655562666, 50727461538)
+     failed on certificates and missing extension profiles, not on this key. So no gate is needed for uploads to
+     keep working. Whether signing kept the key in the signed app, or quietly dropped it, was not read on those
+     runs; the step below reports it from the next upload on.
    - testflight.yml now reads the signed app's entitlements after the archive (`codesign -d --entitlements`, then
      `.github/scripts/memory_entitlement.py`). The run's summary says whether the key survived signing. If it didn't,
-     the summary gives the account holder's clicks, and the build still uploads.
+     the summary gives the account holder's clicks, and the build still uploads: the check has no `--strict`,
+     its line ends in `|| true`, and an unreadable file prints "not checked" and exits 0 (tests in
+     test_memory_entitlement.py).
    - docs/TESTFLIGHT_DAY.md step 3 now ticks **Increased Memory Limit** with HealthKit and App Groups. For an ID
      already registered: Identifiers > `<prefix>.amikawatch` > Capabilities > Increased Memory Limit > Save.
    - **The account holder has to do this; CI can't.** No signing secret was changed.

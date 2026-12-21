@@ -34,7 +34,8 @@ Data > **Bring her memory from a file…**. Either way, the same passphrase. Not
    them by hand, register each the same way, with **App Groups** ticked, and for
    `.watchkitapp` also **HealthKit** (the Watch reads Health, with background delivery). The iPhone app also asks for more
 memory for her mind (`increased-memory-limit`). The Identifiers page lists **Increased Memory Limit** among the
-capabilities. App Store Connect's API has no type for it, so CI can't tick it for you. If the ID was registered
+capabilities. App Store Connect's API has no type for it, so CI can't tick it for you. Uploads have signed and
+gone up with this entitlement since 2026-12-17, so it never stops a build; ticking it makes sure the signed app keeps it. If the ID was registered
 without it, open Identifiers > `<prefix>.amikawatch` > Capabilities, tick **Increased Memory Limit**, then Save. Each
 upload checks the signed app for it and says in the run's summary whether it is there
 ([TESTFLIGHT_RULES.md](TESTFLIGHT_RULES.md)).

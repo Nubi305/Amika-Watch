@@ -45,3 +45,16 @@ def test_the_app_asks_for_it_and_testflight_checks_the_signed_archive():
     flow = (ROOT / ".github/workflows/testflight.yml").read_text()
     assert "memory_entitlement.py" in flow and "codesign -d --entitlements" in flow
     assert "Increased Memory Limit" in (ROOT / "docs/TESTFLIGHT_DAY.md").read_text()
+
+
+def test_an_unreadable_file_reports_and_never_stops_the_upload(tmp_path, capsys):
+    missing = tmp_path / "none.plist"
+    assert me.main([str(missing)]) == 0
+    assert "not checked" in capsys.readouterr().out
+    assert me.main([str(missing), "--strict"]) == 1
+
+
+def test_the_upload_step_never_fails_on_the_memory_check():
+    flow = (ROOT / ".github/workflows/testflight.yml").read_text()
+    line = next(l for l in flow.splitlines() if "memory_entitlement.py" in l)
+    assert "--strict" not in line and line.rstrip().endswith("|| true")

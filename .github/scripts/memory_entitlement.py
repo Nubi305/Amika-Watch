@@ -49,7 +49,12 @@ def main(argv: list[str]) -> int:
     if len(args) != 1:
         print(__doc__)
         return 2
-    ok, line = verdict(Path(args[0]).read_bytes())
+    try:
+        data = Path(args[0]).read_bytes()
+    except OSError as e:  # never the reason an upload stops: say so and go on
+        print(f"memory entitlement: not checked, the signed app's entitlements weren't read ({e.strerror})")
+        return 0 if "--strict" not in argv else 1
+    ok, line = verdict(data)
     print(line)
     return 0 if ok or "--strict" not in argv else 1
 
