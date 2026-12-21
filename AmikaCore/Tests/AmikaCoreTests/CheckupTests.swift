@@ -291,3 +291,72 @@ struct CheckupTests {
         #expect(CheckupScript.ordinaryLines.allSatisfy { !CrisisScreen.phraseFlag($0, previous: nil) })
     }
 }
+
+/// Item 5 (F-crash-27800): the checkup itself never crashes. Its source files hold no force unwrap, no `try!`, no
+/// `as!`, no `fatalError`, and every escaping closure is @Sendable. A reading of the source, as ResilienceAuditTests.
+@Suite("Her checkup never crashes by construction")
+struct CheckupSourceTests {
+    static let files = [
+        "AmikaCore/Sources/AmikaCore/Checkup/CheckupScript.swift", "AmikaCore/Sources/AmikaCore/Checkup/CheckupSeal.swift",
+        "AmikaCore/Sources/AmikaCore/Checkup/CheckupReport.swift", "AmikaCore/Sources/AmikaCore/Checkup/CheckupRunner.swift",
+        "AmikaCore/Sources/AmikaCore/Checkup/CheckupStore.swift", "AmikaPhone/Services/PhoneCheckup.swift",
+        "AmikaPhone/Views/CheckupViews.swift",
+    ]
+
+    /// Code with comments and string literals blanked (one line at a time; the checkup's files have no multi-line strings).
+    static func code(_ line: String) -> String {
+        var out = ""
+        var inString = false
+        var previous: Character = " "
+        for c in line {
+            if !inString, c == "/", previous == "/" { out.removeLast(); break }
+            if c == "\"" { inString.toggle(); out.append(c) } else { out.append(inString ? " " : c) }
+            previous = c
+        }
+        return out
+    }
+
+    /// What would crash, or would run a closure off its actor unchecked, in one line of code.
+    static func problems(_ line: String) -> [String] {
+        let code = code(line)
+        var found: [String] = []
+        for bad in ["try!", "as!", "fatalError(", "preconditionFailure(", "unsafelyUnwrapped"] where code.contains(bad) {
+            found.append(bad)
+        }
+        // A force unwrap: "!" right after a name, ")" or "]", not "!=".
+        let chars = Array(code)
+        for (i, c) in chars.enumerated() where c == "!" && i > 0 {
+            let before = chars[i - 1], after = i + 1 < chars.count ? chars[i + 1] : " "
+            if (before.isLetter || before.isNumber || before == ")" || before == "]" || before == "_"), after != "=" {
+                found.append("force unwrap")
+            }
+        }
+        if code.contains("@escaping"), !code.contains("@escaping @Sendable"), !code.contains("@escaping @MainActor @Sendable") {
+            found.append("@escaping without @Sendable")
+        }
+        return found
+    }
+
+    @Test("No force unwrap, try!, as!, fatalError; every escaping closure @Sendable", arguments: files)
+    func clean(_ path: String) throws {
+        let text = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
+        let bad = text.components(separatedBy: "\n").enumerated().flatMap { index, line in
+            Self.problems(line).map { "\(path):\(index + 1) \($0)" }
+        }
+        #expect(bad.isEmpty, "\(bad)")
+    }
+
+    @Test("The reading bites on each kind", arguments: [
+        "let x = y!", "let z = try! load()", "let a = b as! C", "fatalError(\"no\")", "f(x)!.go()", "func g(_ h: @escaping () -> Void)",
+    ])
+    func bites(_ line: String) {
+        #expect(!Self.problems(line).isEmpty)
+    }
+
+    @Test("And passes what is fine", arguments: [
+        "if a != b { }", "guard !done else { return }", "let s = \"wow!\"", "// a comment!", "func g(_ h: @escaping @Sendable () -> Void)",
+    ])
+    func passes(_ line: String) {
+        #expect(Self.problems(line).isEmpty, "\(Self.problems(line))")
+    }
+}
