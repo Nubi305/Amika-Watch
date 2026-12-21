@@ -144,6 +144,9 @@ final class Live3DRuntime {
             status = .failed("no model in the app bundle (\(Live3DModel.placeholderName).vrm)")
             return nil
         }
+        // crash-shield step 4: a crash while her model loads and is set up sets her 3D look aside for this build.
+        AppCrashShield.shared.begin(.look3D)
+        defer { AppCrashShield.shared.end(.look3D) }
         let vrm: VRMEntity
         do {
             vrm = try await VRMEntityLoader(withURL: url).loadEntity()
