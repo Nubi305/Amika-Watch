@@ -47,3 +47,22 @@ pip install aiohttp==3.14.5 python-socketio==5.18.1 numpy (unverified) in a venv
 Report and harness: docs/briefs/week-sim/REPORT.md, harness/, out/. Run with a scripted stand-in mind (no model on Linux; her wording not measured). MUST: (M1) on a flagged turn a belittling model line passes between the two fixed lines (phrase list only, BrainRules.swift:46, BrainCare.swift:140-150); (M2) the turn after a flag has no care; (M3) one clear turn 2 min after the flag cancels the check-in (SpeaksFirst.swift:1269) and the next morning's lines all pass; (M4) 'Sorry. I shouldn't have said that.' after the flag is kept as a fact and recalled; (M5, memory-max 34e5897 only) a moved appointment's new time is dropped (MemoryStore.swift:1051) and only the rewritten old sentence stays. SHOULD: moveEvent rewrites their sentence (MemoryStore.swift:937-947); recall crowded by dated lines (:1822-1825), 21/31 lead, 24/31 memory-max, 21/31 routines; changed facts never retired; she says nothing first by default (eventLinesDefault false); Swift hands answer calendar/Wikipedia/news lines for things she remembers. Swift and Python agree on every turn on all three trees. Not run: her model, the app's crisis screen, the Bridge, files on disk after Delete All.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-51001 week-sim harness and outputs committed under docs/briefs/week-sim, not left in scratch
+Decision: the week-sim harness (about 642 lines), the report and the small outputs are committed to `claude/v15-week-sim` under `docs/briefs/week-sim/` (commit 8c0e508, marked [skip ci], docs and notes only; no app code changed; gate not run).
+Why: the worker's final message says the scratch copy would be lost with this container and the harness may become a test. The worker said this goes past 'notes only'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["745ab913:L602 agent","745ab913:L612 agent"],"by":["claude-code"]} -->
+
+## F-build-51001 week-sim weeksim target: top-level var in main.swift is main-actor isolated; routines needs -DROUTINES
+Tried: `swift build --product weeksim` in AmikaCore with top-level var cal = Calendar(...) (unverified) in Sources/weeksim/main.swift failed: `main actor-isolated var 'cal' can not be referenced from a nonisolated context`, and `type 'ProactiveGate' has no member 'speaksFirst'`.
+Worked: `let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()` and calling ProactiveItem.speaksFirst(...) (unverified); then the build exited 0 on the lead, memory-max and routines. On the routines tree build with `swift build --product weeksim -Xswiftc -DROUTINES`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["745ab913:L462 tool","745ab913:L466 agent","745ab913:L487 tool"],"by":["claude-code"]} -->
+
+## F-week-sim-51001 week-sim know/stale checks must match by regex, not substring
+Tried: scoring the week's know/stale checks as plain substring tests in score.py (`w.lower() in r`) gave the lead 13 of 31 given recall; the first run also failed with KeyError: 'words' on the first pass.
+Worked: `re.search` on the same checks gives lead 21 of 31, memory-max 24 of 31, routines 21 of 31; stale kept out 11 of 11 on all three. Regex patterns like 'poster is done|signed off' are scored with `re.search`.
+Why the substring version was wrong: its patterns are regexes (for example 'mon(day)?\\b|1 mar|3 days ago'), so substring matching undercounted.
+
+<!-- librarian {"since":"2026-12-21","evidence":["745ab913:L507 tool","745ab913:L512 tool","745ab913:L519 agent"],"by":["claude-code"]} -->
