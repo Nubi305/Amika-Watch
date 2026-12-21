@@ -81,7 +81,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   own promises (memory-time's, `MemoryRules.promisesIn`) only one to ask, remind or check in that names a time is
   booked ("I'll ask you how the exam went tomorrow"); "I'll look into that" or "I'll let you know" stays inside the
   conversation (review-53). A promise counts as asked for (outside the day's 2) only when a sentence of theirs starts
-  with a request aimed at her ("remind me…", "can you ask me…"); "don't remind me" or "I have to make sure I…" does not.
+  with a request aimed at her and names a time in that same sentence ("remind me to call Ode tomorrow", "can you check
+  in with me after the shift tomorrow?"); "don't remind me", "I have to make sure I…", "Remind me what we said…?" and
+  "Ask me anything" do not. A request whose time sits in another sentence ("Exam on Friday. Could you remind me to rest
+  the night before?") is read as hers and counted: the miss errs toward fewer unprompted lines (review-53 fourth
+  check). Her line quotes her sentence without its time words ("Coming back to what I said: I'll ask you how the exam
+  went.").
   Booked when the app is opened (memory-time's nightly pass will carry it once it lands); a late crisis flag drops the
   turn's note (PhoneHands.undo, D-67001). Not measured on a device.
 - **Habits: check-ins are booked a day ahead, when the app is opened** (remind-me round 3, 2026-12-20): each pass

@@ -123,7 +123,10 @@ public enum HerNotes {
         guard askOrCheckIn.search(text) != nil, let w = whenRe.search(text), let phrase = w.group(1),
               let named = time(phrase, at: saidAt, calendar: cal) else { return nil }
         let at = max(named, saidAt.addingTimeInterval(MemoryRules.promiseAfter))
-        var note = HerNote(id: "promise-\(n)-\(turnId)", about: String(text.prefix(aboutLimit)), raiseAt: at, source: .promised,
+        // Her sentence without its time words: it rings on the day she meant, where "tomorrow" would be wrong (review-53).
+        var said = (text.u16(0, w.start()) + " " + text.u16(w.end())).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        for p in [" .", " ,", " !", " ?", " ;"] { said = said.replacingOccurrences(of: p, with: String(p.dropFirst())) }
+        var note = HerNote(id: "promise-\(n)-\(turnId)", about: String(said.prefix(aboutLimit)), raiseAt: at, source: .promised,
                            madeAt: saidAt, turnId: turnId, promiseN: n)
         note.askedFor = askedFor
         return note
@@ -137,11 +140,17 @@ public enum HerNotes {
     /// ("don't remind me about the exam") or an aside ("I have to make sure I sleep"), review-53 MUST 2.
     static let askRequest = PyRe(#"^\s*(?:(?:please|ok(?:ay)?|amika|hey\s+amika|so|and)[\s,]+)*(?:(?:can|could|will|would)\s+you\s+(?:please\s+)?)?(?:remind\s+me|ask\s+me|check\s+(?:in|back)\s+(?:with|on)\s+me|follow\s+up\s+with\s+me|bring\s+(?:it\s+|that\s+|this\s+)?up)\b"#, [.i])
 
-    /// A promise's origin, from the person's words in its turn: did a sentence of theirs ask her for it ("remind me to
-    /// call Ode", "can you check in with me after the exam?")? Else she only inferred it ("I'll ask you how it went").
+    /// A promise's origin, from the person's words in its turn: did a sentence of theirs ask her to raise something
+    /// later ("remind me to call Ode tomorrow", "can you check in with me after the shift tomorrow?")? Only a request
+    /// aimed at her that is about later counts: one that names a time in the same sentence, as `asked` needs. "Remind me what we said
+    /// about the recipe?" or "Ask me anything, I'm bored." asks nothing for later, so her promise there is hers and
+    /// counted (review-53 fourth check). Else she only inferred it ("I'll ask you how it went").
     public static func askedFor(userText: String?) -> Bool {
         guard let text = userText, !text.isEmpty else { return false }
-        return text.split(whereSeparator: { ".!?;\n".contains($0) }).contains { askRequest.search(String($0)) != nil }
+        // `asked` itself needs a time phrase, so a request with one in the same sentence covers what `asked` reads
+        return text.split(whereSeparator: { ".!?;\n".contains($0) }).contains {
+            askRequest.search(String($0)) != nil && whenRe.search(String($0)) != nil
+        }
     }
 
     static let whenRe = PyRe(#"(?:^|\s|,)"# + when + #"(?=$|[\s,.!?])"#, [.i])

@@ -17,8 +17,9 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 - She raises each once at its time with fixed words ("You asked me to bring this up: ...", "Coming back to what I
   said: ...") through the one proactive gate, held in quiet hours, a care episode, a snooze and the check-in window
   after a flagged turn. What the person asked for (their "ask me ..." note, or a promise their own turn asked for
-  with a sentence aimed at her: "remind me to ...", "can you check in with me ..."; not "don't remind me" or an aside
-  like "I have to make sure I ...") is theirs and not counted in the day's 2; a promise only she inferred
+  with a sentence aimed at her that names a time: "remind me to ... tomorrow", "can you check in with me ... tomorrow";
+  not "don't remind me", an aside like "I have to make sure I ...", "Remind me what we said ...?" or "Ask me anything";
+  her line drops her sentence's time words) is theirs and not counted in the day's 2; a promise only she inferred
   from her reply is counted (review-53, D-66001). Nothing is taken from a flagged turn; a later flag on the turn
   drops its note, and no promise is raised after words of crisis.
 - The memory screen lists what they asked for ("She'll bring up") with Forget. At most 20; a note goes 14 days after

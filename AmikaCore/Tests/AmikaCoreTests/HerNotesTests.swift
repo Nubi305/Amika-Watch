@@ -48,7 +48,11 @@ struct HerNotesTests {
         #expect(p.source == .promised && p.turnId == "t9" && p.promiseN == 0 && p.raiseAt == at(2027, 3, 4, 19))
         let soon = promise(turnId: "t9", n: 1, text: "I'll check in later.", saidAt: wed, askedFor: false, calendar: cal)
         #expect(soon.raiseAt == wed.addingTimeInterval(MemoryRules.promiseAfter))  // "later" is 3 h: half a day first
-        #expect(HerNotes.line(p) == "Coming back to what I said: I'll ask you tomorrow evening how the talk with Kesh went.")
+        // her sentence without its time words: it rings on the day she meant, where "tomorrow" would be wrong
+        #expect(HerNotes.line(p) == "Coming back to what I said: I'll ask you how the talk with Kesh went.")
+        let friday = promise(turnId: "t9", n: 2, text: "I'm going to follow up with you on Friday about the lease.",
+                             saidAt: wed, askedFor: false, calendar: cal)
+        #expect(HerNotes.line(friday) == "Coming back to what I said: I'm going to follow up with you about the lease.")
     }
 
     // review-53 MUST 1: from a notification she can only ask; what she would do herself is never booked
@@ -192,26 +196,36 @@ struct HerNotesTests {
     }
 
     @Test func theOriginIsReadFromTheirOwnWords() {
-        for asked in ["remind me to water the ferns", "Can you check in with me after the exam?", "ask me tomorrow how it went",
-                      "please follow up with me on the budget", "Exam on Friday. Could you remind me to rest the night before?",
+        for asked in ["remind me to water the ferns tomorrow", "Can you check in with me after the exam tomorrow?",
+                      "ask me tomorrow how it went", "please follow up with me on the budget next week", "Exam on Friday. Could you remind me to rest on Thursday?",
                       "Amika, bring it up on Friday"] {
             #expect(HerNotes.askedFor(userText: asked), "\(asked)")
         }
         // review-53 MUST 2: a negation or an aside is no request aimed at her
         for inferred in ["Exam on Friday.", "I had a rough day", "my sister reminds me of mom", "", nil,
                          "Ugh, don't remind me about the exam.", "I have to make sure I sleep before the trip.",
-                         "Don't ask me about the exam", "She said to remind me later", "nobody checks in with me"] as [String?] {
+                         "Don't ask me about the exam", "She said to remind me later", "nobody checks in with me",
+                         // review-53 fourth check: a request to her that asks nothing for later
+                         "Remind me what we said about the recipe?", "Ask me anything, I'm bored.",
+                         "Remind me what we said about the recipe? I'll cook tomorrow."] as [String?] {
             #expect(!HerNotes.askedFor(userText: inferred), "\(inferred ?? "nil")")
         }
     }
 
     @Test func aNegatedRequestOrAnAsideLeavesHerPromiseCounted() {
         for (words, reply) in [("Ugh, don't remind me about the exam.", "I'll ask you how the exam went tomorrow."),
-                               ("I have to make sure I sleep before the trip.", "I'll check in tomorrow about the trip.")] {
+                               ("I have to make sure I sleep before the trip.", "I'll check in tomorrow about the trip."),
+                               ("Remind me what we said about the recipe?", "I'll ask you how the recipe turned out tomorrow."),
+                               ("Ask me anything, I'm bored.", "I'll ask you how the hike went tomorrow.")] {
             let p = promise(turnId: "t", n: 0, text: reply, saidAt: wed, askedFor: HerNotes.askedFor(userText: words), calendar: cal)
             let item = ProactiveItem.herNote(p, at: p.raiseAt)
             #expect(!p.theirs && item.kind == .herNote && item.kind.counted, "\(words)")
         }
+        // a request to her about later stays theirs, not counted
+        let shift = promise(turnId: "t", n: 0, text: "I'll check in tomorrow after your shift.", saidAt: wed,
+                            askedFor: HerNotes.askedFor(userText: "Can you check in with me after the shift tomorrow?"), calendar: cal)
+        let item = ProactiveItem.herNote(shift, at: shift.raiseAt)
+        #expect(shift.theirs && item.kind == .herNoteAsked && !item.kind.counted)
     }
 
     @Test func withTheDaysTwoSpentTheirsStillRingsAndHersWaits() {
