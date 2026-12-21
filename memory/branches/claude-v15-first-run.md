@@ -304,3 +304,26 @@ Compile 50778817644 on claude/v15-first-run at 005c260: core-mac success; apple 
 The Compile workflow 441901642 lists runs at `repos/nubi305/amika-watch/actions/workflows/441901642/runs?per_page=30`; counting runs whose status is not completed gives the queue depth. Dispatch only when that count is at most 1 (lead's rule, one Compile at a time). The count read 6 at 09:17 UTC and 1 at 10:18 UTC on 2026-12-21.
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5959 tool","fe57f5e4:L6006 tool"],"by":["claude-code"]} -->
+
+## D-12225 Her voice's part is never shown as stalled on the download screen
+Decision: `MindDownloadState.of` takes `inVoicePart`, and while her voice's part runs a quiet spell shows as still downloading with no speed. It never says "Nothing has come in" or "Paused: Low Power Mode". Her mind's part still reports a stall.
+Why: review-56 MUST 1. Her voice's largest file is 48.9 MB and the stall limit is 20 s, so below about 2.4 MB/s no byte reports for longer than the limit. The freeze fixed only the tick's flag, while the screens read `MindDownloadState.of`, which judged speed itself.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6314 tool","fe57f5e4:L6405 agent","fe57f5e4:L6519 agent"],"by":["claude-code"]} -->
+
+## D-12226 The 'Is she working?' voice line follows LiteVoice's state, not its wording
+Decision: the voice line is built from LiteVoice's download state (`WorkingVoice`), a failed or paused download reads "Download stopped", and the fix names the real button, "Download her voice (95 MB)", with "She replies in text until it is here." Tests pin all three parts in `WorkingVoiceLineTests`.
+Why: review-56 MUST 2. The screen's wording had drifted from the code (it said the voice was "iPhone's voice" while the lead said "She replies in text until it is"), so the line now comes from state, not from matching text.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6314 tool","fe57f5e4:L6459 agent","fe57f5e4:L6474 agent"],"by":["claude-code"]} -->
+
+## D-12227 WatchTurnBrain.macAway uses the step-6 rule (PhoneOnlyTurn.macAway)
+Decision: `WatchTurnBrain.macAway` now calls `PhoneOnlyTurn.macAway`, so a Mac never paired counts as away at once, with or without her mind ready. A paired Mac not heard from still counts as away only when her mind is ready. The Watch's turn and the iPhone's turn share one rule.
+Why: the gate failed on `WatchTurnBrainTests.theAppsUseIt`: the lead's `WatchTurnBrain.macAway` kept the rule from before step 6 and the PhoneModel line had changed. The worker's stated reason: "so the Watch's turn and the iPhone's share one rule".
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6577 agent","fe57f5e4:L6592 agent","fe57f5e4:L6615 agent","fe57f5e4:L6635 agent"],"by":["claude-code"]} -->
+
+## F-tests-12205 WatchTurnBrainTests.theAppsUseIt pins PhoneModel's macAway line by text
+`WatchTurnBrainTests.theAppsUseIt` reads AmikaPhone/Models/PhoneModel.swift and checks text, so after the merge of be1084391 it failed the gate (Test run with 4638 tests in 809 suites failed with 2 issues). Changing the `macAway` line in PhoneModel needs this test updated as well as MacNeedTalkTests (see F-tests-12202). Fix: update `WatchTurnBrain.macAway` and its pins to the PhoneOnlyTurn rule; the three checked strings are the four PhoneModel lines var macAway = ... (unverified), let presence = MacPresence.of(...) (unverified) and the two answerOnIPhone(...) (unverified) calls.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6577 agent","fe57f5e4:L6579 tool","fe57f5e4:L6583 agent"],"by":["claude-code"]} -->
