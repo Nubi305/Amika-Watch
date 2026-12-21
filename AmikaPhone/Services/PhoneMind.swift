@@ -43,9 +43,9 @@ enum PhoneMindFiles {
     }
 
     /// Each PhoneMind's forget, held weakly (nil once that mind is gone).
-    private nonisolated(unsafe) static var minds: [() -> (() -> Void)?] = []
+    private nonisolated(unsafe) static var minds: [@Sendable () -> (@Sendable () -> Void)?] = []
     private static let lock = NSLock()
-    static func register(_ forget: @escaping () -> (() -> Void)?) {
+    static func register(_ forget: @escaping @Sendable () -> (@Sendable () -> Void)?) {
         lock.lock(); minds.append(forget); lock.unlock()
     }
 }
@@ -103,8 +103,9 @@ final class PhoneMind: @unchecked Sendable {
         }
         governor = MindGovernor(engine: GuardedMindEngine(engine, crashGuard: Self.crashGuard), policy: policy,
                                 appActive: UIApplication.shared.applicationState == .active)
-        PhoneMindFiles.register { [weak governor] in
-            governor.map { g in { g.forget(files: PhoneMindFiles.removeFolder) } }
+        // crash-read sweep, site 4: Delete All calls these from wherever it runs; @Sendable, never main-actor checked.
+        PhoneMindFiles.register { @Sendable [weak governor] in
+            governor.map { g in { @Sendable in g.forget(files: PhoneMindFiles.removeFolder) } }
         }
         governor.setThermal(Self.thermal(ProcessInfo.processInfo.thermalState))
         let center = NotificationCenter.default

@@ -37,9 +37,12 @@ CALLS = [
     # Ours: AmikaCore keeps these closures and calls them on her turn's thread (crash-hunt, F-crash-27800: build 28
     # trapped in BrainMindModel.stream calling makeRequest made in PhoneHerMind.prepareIfReady).
     "BrainMindModel", r"BrainOnIPhone\.turn",
+    # PhoneMindFiles.deleteAll calls each registered forget from wherever Delete All runs (crash-read sweep, site 4).
+    r"PhoneMindFiles\.register",
 ]
 # `add(` is too common a name: only when the statement is about notifications.
-NOTIFICATION_ADD = re.compile(r"(UNUserNotificationCenter|\bcenter)\b[^\n;]*\.add\s*\($")
+# The chain may break across lines (crash-audit item 1: `UNUserNotificationCenter.current()` then `.add(` on the next).
+NOTIFICATION_ADD = re.compile(r"(UNUserNotificationCenter|\bcenter)\b[^\n;]*(?:\n[ \t]*(?=\.)[^\n;]*)*\.add\s*\($")
 CALL = re.compile(r"(?<![\w])(?:" + "|".join(CALLS) + r")\s*\($")
 # Handler properties the framework calls on its own queue.
 HANDLERS = re.compile(r"\b(pathUpdateHandler|stateUpdateHandler|browseResultsChangedHandler|viabilityUpdateHandler|"
@@ -265,6 +268,46 @@ def lint_source(path: str, source: str, known: set[str]) -> list[str]:
     return problems
 
 
+# The F-crash-27800 shape seen from the side that keeps the closure (crash-hunt): a type the compiler does not check
+# (`@unchecked Sendable`), or a `nonisolated(unsafe)` variable, holding a closure that is neither `@Sendable` nor
+# `@MainActor`. A literal handed to it from @MainActor code is inferred main-actor isolated, and the trap waits for the
+# first call from another thread (BrainMindModel.makeRequest, called on her reply's thread: build 28).
+UNCHECKED_DIRS = APP_DIRS + ["AmikaCore/Sources", "AmikaCore/MindLlama/Sources"]
+UNCHECKED_TYPE = re.compile(r"\b(?:class|struct|enum|extension)\s+[^{;]*?@unchecked\s+Sendable\b[^{;]*\{")
+FUNCTION_TYPE = r"\(?\s*((?:@\w+\s+)*)\((?:[^()]|\([^()]*\))*\)\s*(?:async\s+)?(?:throws\s+)?->"
+STORED_CLOSURE = re.compile(r"^[ \t]*(?:(?:public|private|fileprivate|internal|open|static|final|lazy|weak|"
+                            r"nonisolated\(unsafe\)|private\(set\)|public\(set\))\s+)*(?:let|var)\s+(\w+)\s*:\s*"
+                            + FUNCTION_TYPE, re.M)
+UNSAFE_CLOSURE = re.compile(r"\bnonisolated\(unsafe\)\s+(?:(?:public|private|fileprivate|internal|static)\s+)*"
+                            r"var\s+(\w+)\s*:\s*\[?\s*" + FUNCTION_TYPE)
+
+
+def lint_kept_closures(path: str, source: str) -> list[str]:
+    code = strip(source)
+    lines = source.split("\n")
+    found: dict[int, str] = {}
+    for match in UNCHECKED_TYPE.finditer(code):
+        brace = match.end() - 1
+        body = code[brace:matching_brace(code, brace)]
+        for stored in STORED_CLOSURE.finditer(body):  # members only: a local `let` in a method is not kept
+            if body[:stored.start()].count("{") - body[:stored.start()].count("}") == 1:
+                found[code.count("\n", 0, brace + stored.start(1)) + 1] = stored.group(1)
+    for unsafe in UNSAFE_CLOSURE.finditer(code):
+        found[code.count("\n", 0, unsafe.start(1)) + 1] = unsafe.group(1)
+    problems = []
+    for number, name in sorted(found.items()):
+        line = lines[number - 1]
+        attributes = re.search(r":\s*\[?\s*\(?\s*((?:@\w+\s+)*)\(", line)
+        if attributes and re.search(r"@(Sendable|MainActor)\b", attributes.group(1)):
+            continue
+        if COMMENT.search(line) or (number > 1 and COMMENT.search(lines[number - 2])):
+            continue
+        problems.append(f"{path}:{number}: `{name}` keeps a closure in a type the compiler does not check, and it is not "
+                        "@Sendable (F-crash-27800: one made in @MainActor code traps when called off the main thread; "
+                        "mark the type `@Sendable` or `@MainActor`, or add `// isolation: <reason>`)")
+    return problems
+
+
 def lint(root: Path) -> list[str]:
     sources = {}
     for directory in APP_DIRS:
@@ -274,6 +317,10 @@ def lint(root: Path) -> list[str]:
     problems = []
     for path, text in sources.items():
         problems += lint_source(path, text, known)
+    for directory in UNCHECKED_DIRS:
+        for path in sorted((root / directory).rglob("*.swift")) if (root / directory).is_dir() else []:
+            if ".build" not in path.parts:
+                problems += lint_kept_closures(path.relative_to(root).as_posix(), path.read_text(encoding="utf-8"))
     return problems
 
 

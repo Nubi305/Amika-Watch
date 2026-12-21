@@ -264,3 +264,92 @@ final class PhoneMind {
 """
     assert lines(old) == [5]
     assert problems(old.replace("{ url in", "{ @Sendable url in")) == []
+
+
+def test_a_notification_add_on_the_next_line_is_checked():
+    # crash-audit item 1 (Fable): WatchViewModel.notifyReplyIfInBackground broke the chain across two lines, and the
+    # old pattern needed `.add(` on the same line as UNUserNotificationCenter.
+    old = """
+@MainActor final class WatchViewModel {
+    func notify() {
+        UNUserNotificationCenter.current()
+            .add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { _ in }
+        items
+            .add(thing) { _ in }
+    }
+}
+"""
+    assert lines(old) == [5]
+    assert problems(old.replace("trigger: nil)) { _ in }", "trigger: nil)) { @Sendable _ in }")) == []
+
+
+def test_her_minds_delete_all_forget_from_main_actor_code_must_be_sendable():
+    # crash-read sweep, site 4: PhoneMindFiles.deleteAll calls each registered forget from wherever Delete All runs.
+    old = """
+@MainActor
+final class PhoneMind {
+    init() {
+        PhoneMindFiles.register { [weak governor] in
+            governor.map { g in { g.forget(files: PhoneMindFiles.removeFolder) } }
+        }
+    }
+}
+"""
+    assert lines(old) == [5]
+    assert problems(old.replace("register { [weak governor] in", "register { @Sendable [weak governor] in")) == []
+
+
+OLD_BRAIN_MIND_MODEL = """
+public final class BrainMindModel<Backend: BrainMindBackend>: BrainModel, @unchecked Sendable {
+    public let prefixCount: Int
+    let makeRequest: ([BrainMessage], Int) -> Backend.Request
+    private let lock = NSLock()
+
+    public init(_ backend: Backend, prefixCount: Int, makeRequest: @escaping ([BrainMessage], Int) -> Backend.Request) {
+        let local: (Int) -> Int = { $0 }
+        self.makeRequest = makeRequest
+    }
+}
+"""
+
+
+def test_a_closure_kept_in_an_unchecked_sendable_type_must_be_sendable():
+    # crash-hunt, F-crash-27800 from the keeping side: build 28's BrainMindModel kept a plain closure that PhoneHerMind
+    # made on the main actor, and called it on her reply's thread. A local `let` in a method is not kept.
+    found = lint_isolation.lint_kept_closures("BrainMindModel.swift", OLD_BRAIN_MIND_MODEL)
+    assert [int(p.split(":")[1]) for p in found] == [4]
+    assert "makeRequest" in found[0] and "F-crash-27800" in found[0]
+    fixed = OLD_BRAIN_MIND_MODEL.replace("let makeRequest: (", "let makeRequest: @Sendable (")
+    assert lint_isolation.lint_kept_closures("BrainMindModel.swift", fixed) == []
+    main = OLD_BRAIN_MIND_MODEL.replace("let makeRequest: (", "let makeRequest: @MainActor (")
+    assert lint_isolation.lint_kept_closures("BrainMindModel.swift", main) == []
+    reviewed = OLD_BRAIN_MIND_MODEL.replace("    let makeRequest:", "    // isolation: made by tests only, never on the main actor\n    let makeRequest:")
+    assert lint_isolation.lint_kept_closures("BrainMindModel.swift", reviewed) == []
+    checked = OLD_BRAIN_MIND_MODEL.replace("@unchecked Sendable", "Sendable")  # the compiler checks this one itself
+    assert lint_isolation.lint_kept_closures("BrainMindModel.swift", checked) == []
+
+
+def test_a_closure_in_a_nonisolated_unsafe_variable_must_be_sendable():
+    # crash-hunt review (Fable): MindLlamaEngine.onPrefixSaved and PhoneMindFiles.minds were this shape.
+    old = """
+public enum PhoneMindFiles {
+    private nonisolated(unsafe) static var minds: [() -> (() -> Void)?] = []
+    nonisolated(unsafe) public static var onPrefixSaved: ((URL) -> Void)?
+}
+"""
+    found = lint_isolation.lint_kept_closures("P.swift", old)
+    assert [int(p.split(":")[1]) for p in found] == [3, 4]
+    fixed = old.replace("[() ->", "[@Sendable () ->").replace("((URL) -> Void)?", "(@Sendable (URL) -> Void)?")
+    assert lint_isolation.lint_kept_closures("P.swift", fixed) == []
+
+
+def test_the_old_brain_mind_model_on_the_lead_is_reported():
+    # The lint bites on the file as build 28 shipped it (7cbec9104), not only on the excerpt above.
+    import subprocess
+    old = subprocess.run(["git", "show", "7cbec9104:AmikaCore/Sources/AmikaCore/BrainMindModel.swift"], cwd=ROOT,
+                         capture_output=True, text=True)
+    if old.returncode != 0:
+        import pytest
+        pytest.skip("7cbec9104 is not in this clone")
+    found = lint_isolation.lint_kept_closures("AmikaCore/Sources/AmikaCore/BrainMindModel.swift", old.stdout)
+    assert any("makeRequest" in p for p in found)

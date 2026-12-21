@@ -1480,7 +1480,7 @@ extension WatchViewModel {
         content.body = BackgroundReply.body(text)
         // Delete All removes it with every delivered notification (wipeThisWatch).
         UNUserNotificationCenter.current()
-            .add(UNNotificationRequest(identifier: BackgroundReply.identifier(turn: turnId ?? talkId), content: content, trigger: nil)) { _ in }
+            .add(UNNotificationRequest(identifier: BackgroundReply.identifier(turn: turnId ?? talkId), content: content, trigger: nil)) { @Sendable _ in }  // crash-audit item 1: called on its own queue
     }
 
     // MARK: storage: 7 days, 5 MB (spec 16.8, 16.10)

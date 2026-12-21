@@ -104,8 +104,14 @@ def test_the_key_never_reaches_the_log_or_the_repo():
     steps = load()["jobs"]["upload"]["steps"]
     assert "echo \"$ASC_KEY_P8_BASE64" not in text and "set -x" not in text
     remove = [s for s in steps if s.get("name") == "Remove the API key"]
-    assert remove and remove[0]["if"] == "always()" and steps[-1] is remove[0]
-    assert "RUNNER_TEMP/AuthKey.p8" in text and "upload-artifact" not in text
+    assert remove and remove[0]["if"] == "always()"
+    assert "RUNNER_TEMP/AuthKey.p8" in text
+    # crash-hunt: one artifact, the archive's dSYMs, and only after the key is removed; nothing else is kept.
+    after = steps[steps.index(remove[0]) + 1:]
+    assert all("upload-artifact" in s.get("uses", "") and s["with"]["path"] == "build/Amika.xcarchive/dSYMs"
+               for s in after)
+    assert text.count("upload-artifact") == len(after) == 1
+    assert "AuthKey" not in after[0]["with"]["path"] and "RUNNER_TEMP" not in after[0]["with"]["path"]
 
 
 def test_testflight_bundles_the_same_model_files_and_checks_them_before_upload():

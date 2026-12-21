@@ -344,6 +344,7 @@ public final class MemoryStore: @unchecked Sendable {
     let lock = NSRecursiveLock()
     /// The second heading's ranker (MemoryNearRanking): nil, the memory's own terms (WordNear). Set once, before use.
     nonisolated(unsafe) public var nearRanker: (any MemoryNearRanking)?
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     private var clockFunction: () -> Double
     private var db: MemoryDB?
     private var deleted = false
@@ -353,6 +354,7 @@ public final class MemoryStore: @unchecked Sendable {
     private var saidCache: [String: Set<String>] = [:]
     private var meaningCache: [String: Set<String>] = [:]
     /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
     private var protectionObserver: NSObjectProtocol?
     private let notifications: NotificationCenter
@@ -366,9 +368,11 @@ public final class MemoryStore: @unchecked Sendable {
     private var lastProtectionTry = -Double.infinity
     static let protectionRetrySeconds = 60.0
     /// Seconds since the phone started (a test sets its own): the throttle's clock, not the day she goes by.
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     var uptime: () -> Double = { ProcessInfo.processInfo.systemUptime }
 
     /// The eval and tests set the day; her brain uses the real time.
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     public var clock: () -> Double {
         get { lock.lock(); defer { lock.unlock() }; return clockFunction }
         set { lock.lock(); clockFunction = newValue; lock.unlock() }
@@ -1954,6 +1958,7 @@ public final class MemoryStore: @unchecked Sendable {
     public var files: [URL] { ["", "-wal", "-shm", "-journal"].map { URL(fileURLWithPath: path.path + $0) } }
 
     /// How a file is removed; a test makes it fail (memory.py's test of a wipe that cannot remove the file).
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     var removeItem: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
 
     /// The files are removed in memory.py's order; the first that cannot be removed stops it and is thrown.
