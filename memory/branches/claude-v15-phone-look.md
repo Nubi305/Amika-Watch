@@ -117,3 +117,47 @@ Checked by grep: AmikaWidgets, AmikaComplication and the pet Live Activity conte
 Lead (phone-look): print first-token time with an image, peak memory and projector load time from the macOS runner (core-mac) in the Compile log. The lead's words: "Linux CPU 33 s isn't the phone's number." Linux CPU timings are not reported as the phone's numbers.
 
 <!-- librarian {"since":"2026-12-20","evidence":["f8b42a70:L1082 tool"],"by":["claude-code"]} -->
+
+## D-11606 Phone-look picture turns: her eyes on the iPhone first, the Mac's Look only as fallback
+Decision: a picture (Chat camera or Photos, a shared photo, the Watch's look, the Camera tab's Look Now) goes to her eyes on the iPhone first. The paired Mac's Look is used only when the iPhone cannot look, and the answer is labelled 'Your Mac looked'. The screen runs before her look, and a flag undoes the look.
+Why: R-021 phone-first: "Phone first: her brain, memory, voice and crisis screening run on my iPhone 17 Pro Max (iOS 27.2.1)." The phone-look brief (docs/briefs/phone-look.md) sets this order.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L1905 agent","f8b42a70:L2107 agent"],"by":["claude-code"]} -->
+
+## D-11607 Phone-look Chat buttons: 44-pt icons, missing-eyes line in an alert and as the value, not always shown
+Decision: Chat's Camera and Photos are 44-pt icon buttons beside Talk. When she cannot look, the line appears in an alert (with Open Settings > Her Mind) and as each button's accessibility value. The always-shown line and link are removed.
+Why: Compile 50712883195 on 4b9ed02 failed the apple job's accessibility audit on the Chat row ("small hit area, clipped labels"); the agent's own report says the always-shown line and link failed the audit. Fixed in 0eb6c22; Compile 50728206681 green.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L2355 tool","f8b42a70:L2385 agent","f8b42a70:L2494 agent","f8b42a70:L2555 agent"],"by":["claude-code"]} -->
+
+## D-11608 Flagged picture turn gets the fixed crisis words, never her model's
+Decision: when a shared or Watch picture with no turn of its own is flagged, she says LookOnPhone.flaggedLine: the fixed crisis words (as IntentDoor's crisis reply with no card). Her model's words and anything she saw are never said on a flag.
+Why: the crisis rule (a flagged turn never gets her model's words); the agent wrote this in LookOnPhone.swift to match it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L1832 agent"],"by":["claude-code"]} -->
+
+## F-ci-11601 compile_probe.py refuses `look-bench` as a probe name
+Putting probe: ... look-bench (unverified) on the last line of docs/compile/REQUEST.md fails: `probe refused: not an iPhone test name: 'look-bench'` (exit 2). Fix: put `look-bench` on an earlier line and keep the `probe:` line last, with `-only-testing:AmikaPhoneUITests/LookCameraUITests` and `-only-testing:AmikaPhoneUITests/LookUITests`. Validate with `python3 -I .github/scripts/compile_probe.py docs/compile/REQUEST.md`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L2086 tool","f8b42a70:L2092 agent","f8b42a70:L2097 tool"],"by":["claude-code"]} -->
+
+## F-ci-11602 UI tests may not use key paths to element properties (test_art_proof)
+`.github/scripts/test_art_proof.py::test_ui_tests_use_no_key_paths_to_element_properties` fails on allElementsBoundByIndex.map(\.label) (unverified): the scripts pytest reports LookCameraUITests.swift: [...]; use a closure such as map { $0.label } (unverified). Use `.map { $0.label }`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L2451 tool","f8b42a70:L2458 agent"],"by":["claude-code"]} -->
+
+## F-phone-look-11606 Phone-look numbers on GitHub's hosted macOS VM (core-mac look job), not an iPhone
+Compile 50712883195 look job, Gemma 3 4B with a made-up test image (she described it correctly): projector load 2.94 s CPU / 1.75 s Metal; first token with an image 109 s CPU / 130 s Metal; peak memory 3573 MB CPU / 3682 MB Metal (whole process). A virtual machine, not the phone's numbers.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L2434 tool"],"by":["claude-code"]} -->
+
+## F-tests-11601 Source-reading tests pin exact app text, so any change to PhoneModel's turn code breaks them in the gate
+Changing the iPhone app's turn code (PhoneModel.swift, LookViews, ChatStatusBar) fails source-reading tests that check exact strings: NothingDoneTests, TurnDoorTests (3 tests), StreamCareTests, EasySetupTests, DeleteAllDuringLearnTests, ShareLearnTests (`source.contains("let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply")`), PhoneTurnCrisisEndingsTests. The gate reports each as a failure (e.g. "Expectation failed: (answer → "func answerOnIPhone(id: String, sessionId: ..."). Update each to the new text in the same commit; the app itself is compiled only on the macOS runner.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L2137 agent","f8b42a70:L2223 agent","f8b42a70:L2246 agent","f8b42a70:L2266 tool","f8b42a70:L2279 agent"],"by":["claude-code"]} -->
+
+## F-tools-11600 A sleep chained with grep or tail ran fine in this session (contradicts the blocked-sleep notes)
+sleep 240; tail -5 <file> (unverified) (L2102), sleep 540; tail -3 <file> (unverified) (L2112) and sleep 595; grep -E ... <file> (unverified) ran and returned normal output, up to 598 s with a 620000 ms timeout. The blocked-sleep notes (F-tools-2504 and others) say chained sleeps are refused; in this session they were not. Verify before relying on either.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f8b42a70:L2102 agent","f8b42a70:L2112 agent","f8b42a70:L2124 agent","f8b42a70:L2473 agent"],"by":["claude-code"]} -->
