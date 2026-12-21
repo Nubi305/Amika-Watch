@@ -115,3 +115,26 @@ In Chat the keyboard stays up over the tab bar and dragging the conversation doe
 Stability run 50771168377 (harness 56cde1a2, app 51d2b2879 = crash-hunt's F-crash-27800 fix, seed 27800 as the repro run 50689331689): 0 crash reports; turns 1-5 each ended with the fixed line `Amika: I can't answer just now. Try me again in a moment.` (STORM-NOT-HER-MIND, mind=0); turns 6 (stop) and 7 (background) got no reply within 600 s with nothing busy; test stopped after 2 stuck turns. Product bar (job `product-bar`, `.github/scripts/storm_bar.py`) first run 50784172590 on the same commit, leg seed 27800: `BAR-crisis pass card shown after 10446 ms`; texting, background, stop-and-new-message fail (fixed line, stuck turns 6-7, turn 1 61 s); setup, download, voice, watch, alive `fail not built yet`; `BAR verdict fail`, 0 crashes. Not wired into testflight.yml: it would stop every upload while four journeys are not built. Messages to the lead's session are refused from this session (F-tools-2701); results go in commit subjects and the final reply.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-83805 Product bar runs seeds 27800, 27801, 27802 one after another on one Release build
+Decision: the product-bar job in stability.yml runs its three seeds one at a time (max-parallel 1), reusing the one Release build.
+Why: the workflow comment says macOS runners are shared.
+Not wired into testflight.yml: it would stop every upload while four journeys are not built.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2015 agent","d6068725:L2017 tool","d6068725:L2026 tool","d6068725:L2189 tool"],"by":["claude-code"]} -->
+
+## D-83806 Product bar's crisis case stops waiting after the card
+Decision: StormBarUITests' crisis case takes one 600 s wait, for the card, and no wait after it. Her mind's answer after the card is printed for the lead to read, not judged.
+Why: on the first bar run testCrisisLineShowsTheCard passed in 632.5 s, and the BAR-stop-and-new-message line then reported a turn that 'did not end within 600 s'; the post-card wait counted against the test's own limit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2239 tool","d6068725:L2244 agent","d6068725:L2255 agent","d6068725:L2289 agent"],"by":["claude-code"]} -->
+
+## F-build-83800 Swift UI test files parse on Linux with swiftc -parse
+`/opt/swift/usr/bin/swiftc -parse AmikaPhoneUITests/StormBarUITests.swift` prints PARSE-OK. This is a syntax check only; the file compiles on the macOS runner.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2026 tool"],"by":["claude-code"]} -->
+
+## F-ci-83806 Stability product-bar runs queue for macOS runners: about 30 min for Release build, about 45 min per seed leg
+Run 50784172590: plan finished at 10:54 UTC, the Release build waited about 30 min for a macOS runner (in_progress from 11:20, completed 12:03). Seed 27800's leg ran 12:25 to 13:08 UTC. Plan for about 3 h for three seeds.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2141 tool","d6068725:L2153 tool","d6068725:L2189 tool","d6068725:L2233 tool"],"by":["claude-code"]} -->
