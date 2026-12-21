@@ -352,17 +352,19 @@ final class MindDownload {
     func choose(_ new: HerMindChoice) {
         guard Self.seed == nil, new != choice, !running, choices.contains(new) else { return }
         memoryNote = nil
+        MindLoadGuard.storeNote(nil, .standard)
         switchTo(new)
     }
 
-    /// Why the memory guard (MindLoadGuard) kept her current mind, for Settings; nil until it does, and cleared by the
-    /// person's next choice.
-    private(set) var memoryNote: String?
+    /// Why the memory guard (MindLoadGuard) sent her back to her current mind, for Settings; kept in UserDefaults so
+    /// it is still said after a relaunch, and cleared by the person's next choice or Delete All.
+    private(set) var memoryNote: String? = MindDownload.seed != nil ? nil : MindLoadGuard.storedNote(.standard)
 
-    /// The new mind's file is there, but the app has less memory than its measured peak (PhoneHerMind.prepareIfReady):
-    /// it is not loaded, she goes back to her current mind, and Settings says why.
+    /// The governor refused to load the new mind's file: the app had less memory than its measured peak, or no
+    /// reading (PhoneMind's loadCheck, on every load). She goes back to her current mind, and Settings says why.
     func stayOnCurrent(note: String) {
         memoryNote = note
+        MindLoadGuard.storeNote(note, .standard)
         guard choice == .new else { return }
         switchTo(.current)
     }
@@ -572,7 +574,16 @@ final class MindDownload {
         consent = nil
         voicePart = 0
         UserDefaults.standard.removeObject(forKey: Keys.consent)
-        guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else { return }
+        // Pinned (review-63): a fresh start is on her current mind, the default, and Settings' memory note goes too.
+        HerMindChoice.forget(.standard)
+        memoryNote = nil
+        let wasNew = choice != .current
+        if Self.seed == nil { choice = .current }
+        guard ModelKeep.removesFiles(setting: UserDefaults.standard.object(forKey: ModelKeep.key) as? Bool) else {
+            // Files kept: `ready` was the 12B's file; it is read again for her current mind's.
+            if wasNew, Self.seed == nil { ready = false; firstCheck = Task { await refreshReady() } }
+            return
+        }
         try? FileManager.default.removeItem(at: PhoneModels.directory)
         fetcher = nil
         ready = false

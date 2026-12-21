@@ -178,7 +178,8 @@ public struct CheckupReport: Codable, Sendable, Equatable {
     /// The open model families her mind can be (phone_models.json, phone-bakeoff's candidates).
     public static let modelFamilies = ["gemma", "qwen", "llama", "phi", "smollm", "mistral", "granite", "ministral"]
     /// What may follow the family: version and size marks only.
-    static let modelMarks: Set<String> = ["it", "instruct", "chat", "gguf", "k", "m", "s", "l", "xl", "f16", "bf16", "mlx"]
+    /// "qat": quantization-aware trained (her new mind, gemma-4-12b-it-qat-q4_0; mind-up).
+    static let modelMarks: Set<String> = ["it", "instruct", "chat", "gguf", "k", "m", "s", "l", "xl", "f16", "bf16", "mlx", "qat"]
 
     static func model(_ s: String?) -> String? {
         guard let s, (1...64).contains(s.count),

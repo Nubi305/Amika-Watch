@@ -244,20 +244,41 @@ The 12B ships as an opt-in, and the default stays gemma3 until the 12B is measur
    peer's request alone. Its reply, 2026-12-21:
    - Either the lead confirms step 2 to checkup, and checkup adds a mind-only run there; or mind-up builds it on this
      branch against checkup's API after the merge. Both are one implementation.
-   - The report header already names the mind (CheckupEnvironment's mind field is the chosen file's name, from
-     `MindDownload.shared.mind`). Adding the sha is a one-field change.
+   - The report header names the mind: CheckupEnvironment's mind field is the chosen file's name, from
+     `MindDownload.shared.mind`. For the 12B (`gemma-4-12b-it-qat-q4_0`), that was true only after review-63 MUST 3,
+     which added `qat` to `CheckupReport.modelMarks`. Before that, the header read `mind none`. Test:
+     `CheckupTests.modelShape`.
+   - Her checkup's file check reads only the chosen mind's file (`PhoneModelManifest.checkupFiles`). Before review-63,
+     it took both minds' files as one set, so anyone without both files read "checksum bad". Test:
+     `HerMindChoiceTests.herCheckupReadsOnlyTheChosenMindsFile`.
    - `CheckupRunner.run(progress:)` has no subset yet. A `run(only:)` would gate steps inside `runSealed` and stay
      inside `CheckupSeal.$active`.
 
    **Waiting on: checkup's merge, or the lead's word to checkup.** No code for it is on this branch, so there is no
    second copy.
-3. **The memory guard.** `MindLoadGuard` (AmikaCore, ModelFetch.swift), wired in `PhoneHerMind.prepareIfReady`.
-   - Before the new mind is made from its file, the app reads `os_proc_available_memory()`. If that is under the
-     12B's measured peak (7.82 GB), the 12B isn't loaded: `MindDownload.stayOnCurrent` sets her back to her current
-     mind, and Settings says why ("mindChoiceMemoryNote").
-   - Her current mind is never held back this way (D-1514).
-   - No reading (0, as off a device) loads as before.
-   - Tests: `HerMindChoiceTests.theNewMindLoadsOnlyWithItsMeasuredMemoryFree`.
+3. **The memory guard.** `MindLoadGuard` (AmikaCore, ModelFetch.swift), asked by `MindGovernor`'s `loadCheck`
+   (PhoneMind.swift) before **every load of the model file**. That covers the first reply, each reload after the
+   300 s idle unload or a memory warning, and a GPU/CPU reload. (review-63 MUST 2 replaced the first version, which
+   checked only when the mind object was made in `PhoneHerMind.prepareIfReady`. Nothing loads at that point.)
+   - The reading (`os_proc_available_memory()`) is taken after the governor has unloaded its own old model.
+     Settings > Her mind and Delete All first release the old mind's model (`PhoneHerMind.releaseMind`, which calls
+     `MindGovernor.release`); its turn has settled and its learner is paused. Only then is a new mind made.
+   - A mind whose measured peak is above her current mind's loads only with that peak free (the 12B: 7.82 GB). No
+     reading, or a reading of 0, does not load it.
+   - A refused load never reaches llama.cpp, so no crash marker is set. The shared crash guard's rung for her current
+     mind is untouched. The reply throws `MindLoadShort`, and `MindDownload.stayOnCurrent` puts her back on her
+     current mind. Settings says why ("mindChoiceMemoryNote"), and the note is kept in UserDefaults
+     (`amika.mind.memoryNote`), so it is still there after a relaunch. It clears at the person's next choice or at
+     Delete All.
+   - Her current mind is never held back this way (D-1514). A file with no measured peak isn't held back either.
+   - Delete All forgets the choice (pinned): a fresh start is on her current mind, the default.
+   - Tests that show each guard bites:
+     - `MindGovernorLoadCheckTests`: the first load is refused and the engine is never asked to load; the reload after
+       an idle unload is refused when memory drops; the reading is never taken with a model loaded; `release` unloads.
+     - `HerMindChoiceTests`: `theNewMindLoadsOnlyWithItsMeasuredMemoryFree` (no reading and 0 refuse the 12B), and
+       `whySheSteppedBackOutlivesARelaunchAndDeleteAllForgetsTheChoice`.
+   - The app wiring (PhoneMind, PhoneHerMind, ModelDownloads) is checked by `swiftc -parse` and by Compile. It has not
+     been run on an iPhone.
 4. **crash-hunt's bound (`MindBound.onDevice`: first token 120 s, quiet 30 s, provisional).**
    - Quiet 30 s suits the 12B: even on this CPU it writes a token every 0.6 s.
    - The first token is where it could miss. Its first token is the engine load plus the prefill of her prompt, and

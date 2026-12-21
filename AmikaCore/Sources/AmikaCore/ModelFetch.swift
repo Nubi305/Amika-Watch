@@ -30,6 +30,18 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
 
     public func model(_ id: String) -> PhoneModelEntry? { models.first { $0.id == id } }
 
+    /// The files her checkup reads for a role (review-63 MUST 3): for her mind, only the chosen mind's file (an
+    /// id not in this manifest, as a release probe's placed mind, reads her current one), never both minds as one
+    /// set, which read "checksum bad" for anyone without both; every file of any other role.
+    public func checkupFiles(role: String, chosenMindID: String?) -> [PhoneModelFile] {
+        var entries = models.filter { $0.role == role }
+        if role == "mind" {
+            let id = entries.contains { $0.id == chosenMindID } ? chosenMindID : "mind"
+            entries = entries.filter { $0.id == id }
+        }
+        return entries.flatMap(\.files).filter { $0.size > 0 }
+    }
+
     /// Her mind: nil until phone-bakeoff fills in its file (pending).
     public var mind: PhoneModelEntry? { model(PhoneModelEntry.mindID).flatMap { $0.isReady ? $0 : nil } }
 
@@ -158,6 +170,13 @@ public enum HerMindChoice: String, Codable, Sendable, CaseIterable {
     }
 
     public func store(_ defaults: UserDefaults) { defaults.set(rawValue, forKey: Self.key) }
+
+    /// Delete All (mind-up, the review's pin): the choice and the guard's note go with everything else, so a fresh
+    /// start is on her current mind, the default, and never asks to fetch the 12B again on its own.
+    public static func forget(_ defaults: UserDefaults) {
+        defaults.removeObject(forKey: key)
+        MindLoadGuard.storeNote(nil, defaults)
+    }
 
     /// The choices Settings offers with this manifest: both when the new mind is in it and filled in, else none
     /// (no picker is shown).
@@ -702,18 +721,40 @@ public enum MindLoadGuard {
         case stayOnCurrent(needed: UInt64, available: UInt64)
     }
 
-    public static func verdict(choice: HerMindChoice, sha256: String?, availableBytes: UInt64?) -> Verdict {
-        guard choice == .new, let availableBytes, availableBytes > 0 else { return .load }
+    /// Asked before each load of a model file (MindGovernor's loadCheck: the first reply, after every idle unload or
+    /// memory warning, after a reload), with what this app may still use now (os_proc_available_memory). A mind whose
+    /// measured peak is above her current mind's (the 12B) loads only with that peak free; no reading, or a reading of
+    /// 0, does not load it. Her current mind, and any file no bigger, is never held back (D-1514: that check warns).
+    public static func verdict(sha256: String?, availableBytes: UInt64?) -> Verdict {
         let needed = MindMemory.needed(forMindSHA256: sha256)
-        return availableBytes >= needed ? .load : .stayOnCurrent(needed: needed, available: availableBytes)
+        guard needed > MindMemory.needed else { return .load }
+        let available = availableBytes ?? 0
+        return available >= needed ? .load : .stayOnCurrent(needed: needed, available: available)
     }
 
     /// What Settings says after the guard kept her current mind.
     public static func line(needed: UInt64, available: UInt64) -> String {
-        "The new mind needs about \(SetupBytes.text(Int64(needed))) of memory, and this iPhone gave Amika "
-            + "\(SetupBytes.text(Int64(available))) when she tried to load it, so she stayed on her current mind. "
-            + "Closing other apps or restarting the iPhone can free memory; then choose the new mind again."
+        let gave = available == 0 ? "this iPhone didn't say how much memory Amika could use"
+            : "this iPhone gave Amika \(SetupBytes.text(Int64(available)))"
+        return "The new mind needs about \(SetupBytes.text(Int64(needed))) of memory, and \(gave) when she tried to "
+            + "load it, so she went back to her current mind. Closing other apps or restarting the iPhone can free "
+            + "memory; then choose the new mind again."
     }
+
+    /// Why she stepped back, kept until the person chooses a mind again or Delete All runs, so Settings still says it
+    /// after a relaunch.
+    public static let noteKey = "amika.mind.memoryNote"
+    public static func storedNote(_ defaults: UserDefaults) -> String? { defaults.string(forKey: noteKey) }
+    public static func storeNote(_ note: String?, _ defaults: UserDefaults) {
+        if let note { defaults.set(note, forKey: noteKey) } else { defaults.removeObject(forKey: noteKey) }
+    }
+}
+
+/// A load MindLoadGuard refused: the model file was not loaded (no llama.cpp work began, so no crash marker is set).
+public struct MindLoadShort: Error, Equatable, Sendable {
+    public let needed: UInt64
+    public let available: UInt64
+    public init(needed: UInt64, available: UInt64) { self.needed = needed; self.available = available }
 }
 
 /// Settings > Her mind's choice (mind-up): each mind by name and its file's real size, and what the new one trades.

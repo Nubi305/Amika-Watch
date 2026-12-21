@@ -121,15 +121,41 @@ struct HerMindChoiceTests {
     @Test func theNewMindLoadsOnlyWithItsMeasuredMemoryFree() {
         let g12 = "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"
         let gemma3 = "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
-        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: 5_000_000_000)
+        #expect(MindLoadGuard.verdict(sha256: g12, availableBytes: 5_000_000_000)
             == .stayOnCurrent(needed: 7_816_986_624, available: 5_000_000_000))
-        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: 7_816_986_624) == .load)
-        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: nil) == .load, "no reading: as before")
-        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: 0) == .load)
-        // Her current mind is never held back by the guard, even short of its bar (D-1514).
-        #expect(MindLoadGuard.verdict(choice: .current, sha256: gemma3, availableBytes: 1_000_000_000) == .load)
+        #expect(MindLoadGuard.verdict(sha256: g12.uppercased(), availableBytes: 5_000_000_000) != .load)
+        #expect(MindLoadGuard.verdict(sha256: g12, availableBytes: 7_816_986_624) == .load)
+        // No reading, or a reading of 0, never loads the 12B (the review's SHOULD).
+        #expect(MindLoadGuard.verdict(sha256: g12, availableBytes: nil) == .stayOnCurrent(needed: 7_816_986_624, available: 0))
+        #expect(MindLoadGuard.verdict(sha256: g12, availableBytes: 0) == .stayOnCurrent(needed: 7_816_986_624, available: 0))
+        #expect(MindLoadGuard.line(needed: 7_816_986_624, available: 0).contains("didn't say how much memory"))
+        // Her current mind, or a file with no measured peak, is never held back by the guard, even short (D-1514).
+        #expect(MindLoadGuard.verdict(sha256: gemma3, availableBytes: 1_000_000_000) == .load)
+        #expect(MindLoadGuard.verdict(sha256: gemma3, availableBytes: nil) == .load)
+        #expect(MindLoadGuard.verdict(sha256: "00", availableBytes: 0) == .load)
         let line = MindLoadGuard.line(needed: 7_816_986_624, available: 5_000_000_000)
         #expect(line.contains(SetupBytes.text(7_816_986_624)) && line.contains(SetupBytes.text(5_000_000_000)))
-        #expect(line.contains("stayed on her current mind"))
+        #expect(line.contains("went back to her current mind"))
+    }
+
+    @Test func whySheSteppedBackOutlivesARelaunchAndDeleteAllForgetsTheChoice() throws {
+        let defaults = try #require(UserDefaults(suiteName: "mind-up-\(UUID().uuidString)"))
+        MindLoadGuard.storeNote("short", defaults)
+        HerMindChoice.new.store(defaults)
+        #expect(MindLoadGuard.storedNote(defaults) == "short", "read back as a relaunch would")
+        HerMindChoice.forget(defaults)
+        #expect(HerMindChoice.stored(defaults) == .current)
+        #expect(MindLoadGuard.storedNote(defaults) == nil)
+    }
+
+    /// review-63 MUST 3: her checkup reads only the chosen mind's file, so someone with one mind's file reads it as good.
+    @Test func herCheckupReadsOnlyTheChosenMindsFile() {
+        let voice = Self.entry("kokoro", sha: "c", size: 10, role: "voice")
+        let m = Self.manifest([Self.current, Self.new, voice])
+        #expect(m.checkupFiles(role: "mind", chosenMindID: PhoneModelEntry.mindID).map(\.sha256) == [String(repeating: "a", count: 64)])
+        #expect(m.checkupFiles(role: "mind", chosenMindID: PhoneModelEntry.mindNewID).map(\.sha256) == [String(repeating: "b", count: 64)])
+        #expect(m.checkupFiles(role: "mind", chosenMindID: "release-probe").map(\.sha256) == [String(repeating: "a", count: 64)])
+        #expect(m.checkupFiles(role: "mind", chosenMindID: nil).count == 1)
+        #expect(m.checkupFiles(role: "voice", chosenMindID: PhoneModelEntry.mindNewID).count == 1)
     }
 }

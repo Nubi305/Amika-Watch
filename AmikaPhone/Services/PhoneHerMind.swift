@@ -153,9 +153,16 @@ final class PhoneHerMind {
         let learner = learner
         self.learner = nil
         await learner?.pause()
+        releaseMind()
+        prepareIfReady()
+    }
+
+    /// Her model goes now (review-63): unloaded before the next mind's governor reads the memory free, not when the
+    /// last task holding the old governor ends. A learn call still inside it keeps it until it ends (release is false).
+    private func releaseMind() {
+        if let mind, !mind.governor.release() { Self.log.notice("her mind: old model busy, it goes when its call ends") }
         PhonePocket.shared.attachMind(nil)
         mind = nil
-        prepareIfReady()
     }
 
     /// Makes her mind if her model file is there and checked and it is not made yet. Cheap when it is: called before
@@ -173,13 +180,8 @@ final class PhoneHerMind {
         guard let persona = PhoneSoul.persona() ?? (try? BrainPersona.bundled(.main)) else { return Self.log.error("her mind: no persona in the app") }
         // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
         guard let store = memory() else { return Self.log.error("her mind: memory store not opened") }  // never his words or a path
-        // The lead's memory guard (mind-up): the new mind is made only with its measured peak free; short, she stays on
-        // her current mind (MindDownload.stayOnCurrent makes it again from that file) and Settings says why.
-        if mind == nil, case let .stayOnCurrent(needed, available) = MindLoadGuard.verdict(
-            choice: MindDownload.shared.choice, sha256: sha, availableBytes: PhonePocket.availableMemory()) {
-            Self.log.error("her mind: the new mind not loaded, memory short")
-            return MindDownload.shared.stayOnCurrent(note: MindLoadGuard.line(needed: needed, available: available))
-        }
+        // The memory guard (mind-up, review-63) is not here: making her mind loads nothing. Her governor asks it before
+        // every load of the file (PhoneMind's loadCheck): the first reply, and each reload after an idle unload.
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
         self.mind = mind
         PhonePocket.shared.attachMind(mind.governor)
@@ -308,6 +310,7 @@ final class PhoneHerMind {
         self.store = nil
         await learner?.wipe()  // what waits is dropped and its queue file removed; a call in flight stores nothing
         store?.close()
+        releaseMind()  // Delete All puts her back on her current mind (MindDownload.wipe): the 12B's model is not reused
         MemoryLearnedCards.shared.clear()
         PhoneMemoryFiles.deleteAll()
     }
