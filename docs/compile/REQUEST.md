@@ -191,3 +191,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-21 crash-shield ead186b (claude/v15-crash-shield): the card's Review is a plain button; airplane wait 60 s with a log line; gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests AmikaPhoneUITests/ResilienceUITests
 - 2026-12-21 crash-shield 87e4be2 (claude/v15-crash-shield): after the lead merge 26b92e0; Safe Mode, breadcrumbs, report card; gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests
 - 2026-12-21 crash-shield 51ff4f86f (claude/v15-crash-shield): KSCrash local-only native catcher (iPhone and Watch), cause and stack on the card, forced test-only crash; gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests
+- 2026-12-21 crash-shield f9b4e3050 (claude/v15-crash-shield): KSCrash forced-crash test folds the report before Not now (run 50866924079 showed the cause); gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests
