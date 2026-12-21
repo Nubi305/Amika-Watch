@@ -304,3 +304,22 @@ Tried: `swift test --filter "MindGovernorTests|MindBound|MindCut|AmikaPhoneTurnT
 Worked: `touch Tests/AmikaPhoneTurnTests/GovernorTests.swift`, then the same command; 41 tests in 6 suites passed.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4285 tool","b6165ddf:L4291 agent","b6165ddf:L4292 tool"],"by":["claude-code"]} -->
+
+## D-56418 Still-thinking line after 12 s with no words; clears at her first words, not her first token
+Decision: Chat and her face show "Amika is still thinking..." after 12 s with none of her words on screen. Stop stays; nothing is cut or added. It clears when her first words show on screen, not at her first token.
+Why: release probe 50778812266 had her first token about 122 to 125 s after the request but first words on screen at 227 s. Clearing at the first token would have returned to plain thinking with nothing visible for about 100 s.
+Rejected: clearing at the first token, the lead's wording in the cross-session message.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4394 tool","b6165ddf:L4567 agent","b6165ddf:L4497 agent","b6165ddf:L4523 agent"],"by":["claude-code"]} -->
+
+## D-56419 Her mind's thread cap and time bounds (06fb82ece)
+Decision: her mind on the phone uses at most one thread fewer than the device has cores (the 17 Pro Max gets 4 of its 6). Her first-token limit is 180 s; the silence limit between tokens is 30 s.
+Why: on probe 50778812266 her 4 mind threads on a 3-core runner froze the app's main thread for 15 to 38 s at a time. The first token came at 122 s cold, so the old 120 s limit would have cut a slow but working reply. The slowest measured gap was 5.9 s, so 30 s is about 5 times that.
+Rejected: the old 120 s first-token limit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4372 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56408 Probe 50778812266 timings for her mind on the simulator
+Her mind on the simulator (probe 50778812266): model load 25 s; first token 122 s after the request cold (97 s of that reading 26 messages), 13 s to first token when the model is loaded; 3.5 to 5.9 s per token after that, never stopped. The app's main thread stopped for 15 to 38 s at a time (about 619 of 700 s in the mind case, 583 s in the mind-fullbody case). With no mind installed there were no pauses over 1 s. The probe runner has 3 cores; the iPhone 17 Pro Max has 6 and normally runs her mind on the GPU, not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4372 agent"],"by":["claude-code"]} -->
