@@ -35,6 +35,10 @@ final class PhoneCrashShield {
         guard !started else { return }
         started = true
         let shield = self.shield
+        // Marked before anything else App.init makes can crash (re-review: a crash while the app was being made, or
+        // while its first screen opened, never counted, so Safe Mode could not break a launch loop). Not in a prewarm:
+        // iOS may run App.init and then keep the process asleep for hours, with nothing ever in front.
+        if ProcessInfo.processInfo.environment["ActivePrewarm"] != "1" { shield.ledger.markLaunching() }
         AliveArtLibrary.shield = ArtPackShield(
             allows: { AppCrashShield.allows(.artPack) },
             begin: { AppCrashShield.shared.begin(.artPack) },
@@ -55,17 +59,24 @@ final class PhoneCrashShield {
             AppCrashShield.shared.breadcrumbs.flush()
             AppCrashShield.shared.ledger.leftFront()
         })
+        // A scene connecting is a launch for the front (a launch into the background, a Watch wake or a refresh,
+        // connects none): the launch mark becomes the front, and the watchdog watches the first screen being made.
+        observers.append(center.addObserver(forName: UIScene.willConnectNotification, object: nil, queue: nil) { @Sendable _ in
+            AppCrashShield.shared.cameToFront()
+            PhoneHangWatch.shared.setActive(true)
+        })
         shield.breadcrumbs.thermal(ProcessInfo.processInfo.thermalState.rawValue)
         PhoneHangWatch.shared.start()
-        // Not read here: App.init runs before UIApplicationMain, when UIApplication.shared is not there yet (review).
-        // On the first turn of the main queue it is: a launch for the front is "inactive" then, before its scene is
-        // active, and is marked at once, so a crash while the first screen opens counts (the crash loop the brief is
-        // about). A launch into the background is not marked until a scene comes to the front.
-        DispatchQueue.main.async { @Sendable in
+        // UIApplication.shared is not read in App.init (it runs before UIApplicationMain). Two seconds on, a launch
+        // still marked with the app in the background connected no scene: it was a launch into the background, which
+        // proves nothing either way (not measured: a background launch suspended within those 2 s and then ended by
+        // the system would count as an early bad ending; docs/known-issues.md).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { @Sendable in
             MainActor.assumeIsolated {
-                guard UIApplication.shared.applicationState != .background else { return }
-                AppCrashShield.shared.ledger.cameToFront()
-                PhoneHangWatch.shared.setActive(true)
+                let ledger = AppCrashShield.shared.ledger
+                guard ledger.launching, UIApplication.shared.applicationState == .background else { return }
+                ledger.launchWasBackground()
+                AppCrashShield.shared.breadcrumbs.record(.background)
             }
         }
     }
@@ -75,7 +86,7 @@ final class PhoneCrashShield {
         switch phase {
         case .active:
             shield.breadcrumbs.foreground()
-            shield.ledger.cameToFront()
+            shield.cameToFront()
             PhoneHangWatch.shared.setActive(true)
         case .background:
             PhoneHangWatch.shared.setActive(false)  // suspended is not hung (review: a false hang after each return)
@@ -86,9 +97,12 @@ final class PhoneCrashShield {
         }
     }
 
-    /// The card's report with Apple's latest crash and hang payloads attached (made when the person looks at it).
-    func reportForSending(_ report: ShieldReport) -> ShieldReport {
-        shield.withDiagnostics(report, DeviceDiagnostics.shared.crashAndHangPayloads())
+    /// The card's report with Apple's latest crash and hang payloads attached (made once, off the main thread, when the
+    /// card opens: reading MetricKit's files is disk work).
+    nonisolated func reportForSending(_ report: ShieldReport) async -> ShieldReport {
+        await Task.detached(priority: .userInitiated) {
+            AppCrashShield.shared.withDiagnostics(report, DeviceDiagnostics.shared.crashAndHangPayloads())
+        }.value
     }
 
     /// The card was closed (Done or Not now): it is not offered again; the report stays in Crashes and Hangs.

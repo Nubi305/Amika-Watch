@@ -135,7 +135,7 @@ final class WatchResilience {
         switch phase {
         case .active:
             shield.breadcrumbs.foreground()
-            shield.ledger.cameToFront()
+            shield.cameToFront()
         case .background:
             shield.breadcrumbs.background()
             shield.ledger.leftFront()

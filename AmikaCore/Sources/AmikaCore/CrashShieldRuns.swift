@@ -17,7 +17,8 @@ import Foundation
 public struct BadEnding: Codable, Sendable, Equatable {
     public var build: String
     public var launchedAt: Double
-    /// Seconds from its launch to its last breadcrumb (nil: it left none).
+    /// Seconds it was in front: from the last time it came to the front (its launch, for a launch for the front) to
+    /// the last sign of life (its last breadcrumb or heartbeat). nil: it left none.
     public var ranFor: Double?
     public var subsystem: ShieldSubsystem?
     /// Its last breadcrumb was a hang: the system most likely ended it for not answering (the watchdog's 8 s).
@@ -73,6 +74,14 @@ public final class RunLedger: @unchecked Sendable {
         var aliveFor: Double?
         /// The report the card offers, until the person answers it (kept across launches that never reach the front).
         var pendingReport: String?
+        /// Seconds from launch the run last came to the front: "how long it ran" counts from here, so a run woken in
+        /// the background (the Watch, a prewarm) twenty minutes before the person opened it still crashes "early"
+        /// (re-review: the loop never reached two otherwise).
+        var frontedAt: Double?
+        /// Set at launch, before anything else runs (`markLaunching`): a crash while the app is being made (its init,
+        /// the first screen) counts, though no scene is in front yet. Cleared when the launch proves to be one into
+        /// the background (`launchWasBackground`), or becomes the real front (`cameToFront`).
+        var launchMark: Bool?
     }
 
     private let lock = NSLock()
@@ -96,7 +105,7 @@ public final class RunLedger: @unchecked Sendable {
         var ending: BadEnding?
         if state.running, !ignorePrevious {
             let last = previous.last
-            let ranFor = [last?.t, state.aliveFor].compactMap { $0 }.max()
+            let ranFor = [last?.t, state.aliveFor].compactMap { $0 }.max().map { max(0, $0 - (state.frontedAt ?? 0)) }
             ending = BadEnding(build: state.build, launchedAt: state.launchedAt, ranFor: ranFor,
                                subsystem: guardCrash ?? previous.lastUnfinished,
                                froze: last?.kind == .hang)
@@ -113,6 +122,8 @@ public final class RunLedger: @unchecked Sendable {
         state.running = false
         state.fronted = false
         state.aliveFor = nil
+        state.frontedAt = nil
+        state.launchMark = nil
         state.build = build
         state.launchedAt = now
         lastEnding = ending
@@ -125,20 +136,63 @@ public final class RunLedger: @unchecked Sendable {
         if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
     }
 
-    /// The app is in front: a crash from here on is a bad ending.
-    public func cameToFront() {
+    /// The app is in front: a crash from here on is a bad ending. `at`: seconds since launch (CrashShield passes its
+    /// breadcrumb clock); "how long it ran" counts from the latest time it came to the front.
+    public func cameToFront(at secondsSinceLaunch: Double = 0) {
         lock.withLock {
-            guard !state.running else { return }
+            if state.running {
+                // Already marked: the launch mark becomes the real front, counted from launch.
+                if state.launchMark == true {
+                    state.launchMark = nil
+                    save()
+                }
+                return
+            }
             state.running = true
             state.fronted = true
+            state.frontedAt = secondsSinceLaunch
             save()
         }
     }
 
-    /// Off the main thread every few seconds while in front (the iPhone's hang watchdog): how long this run has lived.
+    /// At launch, before anything that can crash (the iPhone's App.init; not a prewarm, which may sleep for hours):
+    /// counted as in front from launch until `launchWasBackground` says otherwise.
+    public func markLaunching() {
+        lock.withLock {
+            guard !state.running else { return }
+            state.running = true
+            state.fronted = true
+            state.frontedAt = 0
+            state.launchMark = true
+            save()
+        }
+    }
+
+    /// The launch was into the background (no scene came, the app is in the background): no evidence either way,
+    /// as for any run that never came to the front.
+    public func launchWasBackground() {
+        lock.withLock {
+            guard state.launchMark == true else { return }
+            state.running = false
+            state.fronted = false
+            state.frontedAt = nil
+            state.launchMark = nil
+            save()
+        }
+    }
+
+    /// Whether the launch mark is still waiting (tests, and the app's check that a scene came).
+    public var launching: Bool { lock.withLock { state.launchMark == true } }
+
+    /// Off the main thread every few seconds while in front (the iPhone's hang watchdog, the Watch's timer): how long
+    /// this run has lived. Written every 5 s for the first two minutes in front (the early window is 60 s), then once
+    /// a minute: the report's "closed N s after opening" needs no finer.
     public func heartbeat(secondsSinceLaunch: Double) {
         lock.withLock {
             guard state.running else { return }
+            let inFront = secondsSinceLaunch - (state.frontedAt ?? 0)
+            let step: Double = inFront < 120 ? 5 : 60
+            if let last = state.aliveFor, secondsSinceLaunch - last < step - 0.5 { return }
             state.aliveFor = secondsSinceLaunch
             save()
         }
@@ -172,7 +226,8 @@ public final class RunLedger: @unchecked Sendable {
     /// launch starts in Safe Mode; 0: it only offers the report). Written into a fresh folder before the shield is made.
     public static func seedDiedInFront(folder: URL, build: String, streak: Int) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let state = State(build: build, running: true, launchedAt: 0, badStreak: streak, safeMode: false, fronted: true)
+        let state = State(build: build, running: true, launchedAt: 0, badStreak: streak, safeMode: false, fronted: true,
+                          frontedAt: 0)
         if let data = try? JSONEncoder().encode(state) {
             try? data.write(to: folder.appendingPathComponent("run.json"), options: .atomic)
         }

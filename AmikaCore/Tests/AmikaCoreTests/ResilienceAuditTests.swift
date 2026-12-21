@@ -161,8 +161,13 @@ struct ResilienceAuditTests {
         let watchFirst = try #require(watch.range(of: "WatchCrashShield.start()")).lowerBound
         let watchWC = try #require(watch.range(of: "WatchConnectivityManager.shared.activate()")).lowerBound
         #expect(watchFirst < watchWC)
-        #expect(try Self.source("AmikaWatch/Services/WatchResilience.swift").contains("AppCrashShield.shared.ledger.cameToFront()")
-            || (try Self.source("AmikaWatch/Services/WatchResilience.swift")).contains("shield.ledger.cameToFront()"))
+        #expect(try Self.source("AmikaWatch/Services/WatchResilience.swift").contains("shield.cameToFront()"))
+        // The iPhone marks its launch before anything else App.init makes, and a scene connecting promotes the mark.
+        let phoneShield = try Self.source("AmikaPhone/Services/PhoneCrashShield.swift")
+        let mark = try #require(phoneShield.range(of: "shield.ledger.markLaunching()")).lowerBound
+        let hook = try #require(phoneShield.range(of: "AliveArtLibrary.shield = ArtPackShield(")).lowerBound
+        #expect(mark < hook)
+        #expect(phoneShield.contains("UIScene.willConnectNotification") && phoneShield.contains("ledger.launchWasBackground()"))
     }
 
     @Test func aNewerProtocolVersionIsLoggedOnBothSides() throws {

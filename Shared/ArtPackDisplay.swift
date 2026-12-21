@@ -208,13 +208,17 @@ final class AliveArtLibrary {
     static var shield: ArtPackShield?
 
     private init() {
-        (art, fullBody) = Self.loadGuarded()
+        let loaded = Self.loadGuarded()  // two plain assignments: @Observable's init accessors (re-review)
+        art = loaded.0
+        fullBody = loaded.1
     }
 
     func reload() {
         AliveImageCache.clear()
         AliveClipCache.clear()
-        (art, fullBody) = Self.loadGuarded()
+        let loaded = Self.loadGuarded()
+        art = loaded.0
+        fullBody = loaded.1
     }
 
     private static func loadGuarded() -> (AliveArtSet?, AliveArtSet?) {

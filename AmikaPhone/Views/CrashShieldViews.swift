@@ -16,6 +16,8 @@ struct CrashReportCard: View {
     /// from in the same tap (review).
     let answered: () -> Void
     @State private var showsText = false
+    /// The report with Apple's crash and hang payloads attached, read off the main thread once the card is up.
+    @State private var attached: ShieldReport?
     /// Send report was tapped: the share sheet opened (whether it was sent there is the person's, unseen here).
     @State private var shareOpened = false
 
@@ -31,14 +33,14 @@ struct CrashReportCard: View {
                 }
                 Section {
                     DisclosureGroup(ShieldReportText.reviewButton, isExpanded: $showsText) {
-                        Text(report.text)
+                        Text((attached ?? report).text)
                             .font(.caption.monospaced())
                             .foregroundStyle(.amikaText)
                             .textSelection(.enabled)
                             .accessibilityIdentifier("crashCardReportText")
                     }
                     .accessibilityIdentifier("crashCardReview")
-                    ShareLink(item: report.text, subject: Text("Amika crash report"), preview: SharePreview("Amika crash report")) {
+                    ShareLink(item: (attached ?? report).text, subject: Text("Amika crash report"), preview: SharePreview("Amika crash report")) {
                         Label(ShieldReportText.sendButton, systemImage: "square.and.arrow.up")
                     }
                     .simultaneousGesture(TapGesture().onEnded {
@@ -59,6 +61,7 @@ struct CrashReportCard: View {
         }
         .amikaTheme()
         .accessibilityIdentifier("crashReportCard")
+        .task(id: report.id) { attached = await PhoneCrashShield.shared.reportForSending(report) }
     }
 }
 
@@ -67,8 +70,9 @@ private struct CrashShieldCardPresenter: ViewModifier {
     @Bindable var shield = PhoneCrashShield.shared
 
     func body(content: Content) -> some View {
-        content.sheet(item: $shield.offer) { report in
-            CrashReportCard(report: shield.reportForSending(report), fromTestFlight: shield.fromTestFlight) {
+        // A swipe down answers it as Not now does (re-review: otherwise the card came back at every launch).
+        content.sheet(item: $shield.offer, onDismiss: { shield.answered() }) { report in
+            CrashReportCard(report: report, fromTestFlight: shield.fromTestFlight) {
                 shield.answered()
             }
         }
@@ -185,7 +189,7 @@ struct ShieldReportScreen: View {
             }
         }
         .amikaScreenBackground()
-        .task { attached = PhoneCrashShield.shared.reportForSending(stored) }
+        .task { attached = await PhoneCrashShield.shared.reportForSending(stored) }
         .navigationTitle(report.summary)
         .navigationBarTitleDisplayMode(.inline)
     }

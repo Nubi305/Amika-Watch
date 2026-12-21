@@ -188,6 +188,92 @@ struct CrashShieldTests {
         #expect(next.ledger.lastEnding != nil && next.ledger.lastEnding?.subsystem == nil)
     }
 
+    @Test func aCrashWhileTheAppIsBeingMadeCountsAndALoopOfThemStartsSafeMode() {
+        let dir = folder()
+        for _ in 0..<2 {
+            let run = launch(dir)
+            run.ledger.markLaunching()  // App.init, first: no scene yet
+            run.begin(.artPack)  // the first screen loads a pack that traps
+            run.breadcrumbs.waitForQueuedWrite()
+        }
+        let safe = launch(dir)
+        #expect(safe.safeMode && safe.ledger.badStreak == 2)
+        #expect(safe.guards.level(.artPack) == .off)  // stepped down though no scene had come to the front
+        #expect(safe.offer?.kind == .crash)
+    }
+
+    @Test func aLaunchIntoTheBackgroundIsNoEvidenceAndAScenePromotesTheMark() {
+        let dir = folder()
+        let first = launch(dir)
+        first.ledger.cameToFront()
+        first.begin(.testOnly)
+        first.breadcrumbs.waitForQueuedWrite()
+        let woken = launch(dir)  // a Watch wake: marked, then no scene came
+        #expect(woken.ledger.badStreak == 1)
+        woken.ledger.markLaunching()
+        #expect(woken.ledger.launching)
+        woken.ledger.launchWasBackground()
+        #expect(!woken.ledger.launching && !woken.ledger.running)
+        let opened = launch(dir)  // the streak and the card were carried
+        #expect(opened.ledger.badStreak == 1 && opened.offer != nil)
+        opened.ledger.markLaunching()
+        opened.cameToFront()  // the scene came: the mark is the front now
+        #expect(!opened.ledger.launching && opened.ledger.running)
+        opened.ledger.launchWasBackground()  // too late to undo it
+        #expect(opened.ledger.running)
+    }
+
+    @Test func earlyCountsFromComingToTheFrontNotFromTheLaunch() {
+        let dir = folder()
+        let clock = Clock()
+        for _ in 0..<2 {
+            let run = launch(dir, clock: clock)
+            clock.advance(1200)  // woken in the background twenty minutes before the person opens it
+            run.breadcrumbs.foreground()
+            run.cameToFront()
+            clock.advance(3)
+            run.begin(.testOnly)  // dies 3 s after opening
+            run.breadcrumbs.waitForQueuedWrite()
+        }
+        let next = launch(dir, clock: clock)
+        #expect(next.ledger.lastEnding?.ranFor == 3 && next.ledger.lastEnding?.early == true)
+        #expect(next.safeMode)
+    }
+
+    @Test func theHeartbeatWritesEvery5SecondsAtFirstThenOnceAMinute() throws {
+        let dir = folder()
+        let run = launch(dir)
+        run.ledger.cameToFront(at: 0)
+        func stored() throws -> Double? {
+            let data = try Data(contentsOf: dir.appendingPathComponent("run.json"))
+            return try JSONDecoder().decode(RunLedger.State.self, from: data).aliveFor
+        }
+        run.ledger.heartbeat(secondsSinceLaunch: 5)
+        run.ledger.heartbeat(secondsSinceLaunch: 7)  // too soon: not written
+        #expect(try stored() == 5)
+        run.ledger.heartbeat(secondsSinceLaunch: 10)
+        #expect(try stored() == 10)
+        run.ledger.heartbeat(secondsSinceLaunch: 125)
+        run.ledger.heartbeat(secondsSinceLaunch: 150)  // past two minutes: once a minute
+        #expect(try stored() == 125)
+        run.ledger.heartbeat(secondsSinceLaunch: 185)
+        #expect(try stored() == 185)
+    }
+
+    @Test func hangsNeverPushOutTheReportTheCardStillOffers() {
+        let dir = folder()
+        let first = launch(dir)
+        first.ledger.cameToFront()
+        first.begin(.testOnly)
+        first.breadcrumbs.waitForQueuedWrite()
+        let next = launch(dir)
+        let card = try? #require(next.offer)
+        for i in 0..<30 { next.recordHang(seconds: 9, now: 1_800_000_100 + Double(i)) }
+        #expect(next.shelf.all().count == ShieldReportShelf.limit)
+        #expect(next.shelf.all().contains { $0.id == card?.id })
+        #expect(launch(dir).offer?.id == card?.id)
+    }
+
     @Test func theBreadcrumbsNameTheSubsystemWhenNoGuardDid() {
         let dir = folder()
         let first = launch(dir)

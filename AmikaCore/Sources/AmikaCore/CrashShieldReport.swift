@@ -174,16 +174,19 @@ public struct ShieldReportShelf: Sendable {
 
     private func url(_ id: String) -> URL { directory.appendingPathComponent("report-\(ShieldReport.clean(id, limit: 60)).json") }
 
-    public func save(_ report: ShieldReport) {
-        Self.lock.withLock { saveLocked(report) }
+    /// `keeping`: a report never dropped to make room (the one the card still offers).
+    public func save(_ report: ShieldReport, keeping: String? = nil) {
+        Self.lock.withLock { saveLocked(report, keeping: keeping) }
     }
 
-    private func saveLocked(_ report: ShieldReport) {
+    private func saveLocked(_ report: ShieldReport, keeping: String?) {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         guard let data = try? JSONEncoder().encode(report) else { return }
         try? data.write(to: url(report.id), options: .atomic)
         let all = self.all()
-        for old in all.dropFirst(Self.limit) { try? FileManager.default.removeItem(at: url(old.id)) }
+        let kept = all.contains { $0.id == keeping } ? 1 : 0
+        let others = all.filter { $0.id != keeping }
+        for old in others.dropFirst(Self.limit - kept) { try? FileManager.default.removeItem(at: url(old.id)) }
     }
 
     /// Newest first (by madeAt, then id).
@@ -201,7 +204,7 @@ public struct ShieldReportShelf: Sendable {
         Self.lock.withLock {
             guard var report = all().first(where: { $0.id == id }) else { return }
             report.sent = true
-            saveLocked(report)
+            saveLocked(report, keeping: nil)
         }
     }
 

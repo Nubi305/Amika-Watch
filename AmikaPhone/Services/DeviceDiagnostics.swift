@@ -68,12 +68,13 @@ final class DeviceDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked S
     /// them before they are shown or sent). None under the UI tests.
     func crashAndHangPayloads(limit: Int = 5) -> [String] {
         guard !Self.underUITest else { return [] }
-        return store.files().reversed().compactMap { url -> String? in
+        // Lazy: only the newest files are read, up to `limit` that hold a crash or a hang (re-review).
+        return Array(store.files().reversed().lazy.compactMap { url -> String? in
             guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8),
                   text.contains("crashDiagnostics") || text.contains("hangDiagnostics") else { return nil }
             return text
         }
-        .prefix(limit).map { $0 }
+        .prefix(limit))
     }
 
     /// The Debug screen's Delete Diagnostics, and Delete All (PhoneModel.wipeThisPhone).

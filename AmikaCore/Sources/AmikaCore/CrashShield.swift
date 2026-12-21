@@ -99,6 +99,9 @@ public final class CrashShield: @unchecked Sendable {
     /// The report of the last run's bad ending, until the person answers the card (Send or Not now).
     public var offer: ShieldReport? { lock.withLock { offered } }
 
+    /// The app came to the front (scenePhase active): the ledger counts "how long it ran" from now.
+    public func cameToFront() { ledger.cameToFront(at: breadcrumbs.now) }
+
     public func answeredOffer() {
         lock.withLock { offered = nil }
         ledger.setPendingReport(nil)
@@ -115,7 +118,7 @@ public final class CrashShield: @unchecked Sendable {
                          madeAt: now, hangSeconds: seconds, hangSubsystem: blamed, steppedDown: steps(),
                          safeMode: ledger.safeMode, breadcrumbs: breadcrumbs.crumbs)
         }
-        shelf.save(report)
+        shelf.save(report, keeping: ledger.pendingReport)  // a stuttering run never pushes out the card's report
         return report
     }
 

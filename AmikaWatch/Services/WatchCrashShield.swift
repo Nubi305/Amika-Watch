@@ -18,5 +18,12 @@ enum WatchCrashShield {
             end: { AppCrashShield.shared.end(.artPack) })
         shield.breadcrumbs.screen(.watchFace)
         shield.breadcrumbs.thermal(ProcessInfo.processInfo.thermalState.rawValue)
+        // The heartbeat (re-review: a long session whose last breadcrumb was its first second counted as "early"):
+        // every 5 s on the main run loop while the app runs; the ledger writes only while in front, and less often
+        // after two minutes. A suspended app's timer does not fire, and that is right.
+        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { @Sendable _ in
+            let shield = AppCrashShield.shared
+            shield.ledger.heartbeat(secondsSinceLaunch: shield.breadcrumbs.now)
+        }
     }
 }
