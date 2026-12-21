@@ -108,6 +108,47 @@ struct CheckupTests {
         #expect(CheckupResult(.mindFirstToken, value: 3_500, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs)).verdict == .fail)
     }
 
+    @Test("Sealed learner: her real learner resumed from inside the checkup leaves the person's queue whole; outside it learns it")
+    func sealedLearner() async throws {
+        typealias T = BrainLearnTests
+        let store = try BrainMemoryStoreTests.store(), file = LearnQueueFile(folder: try LearnQueueFileTests.folder())
+        let first = LearnQueueFileTests.learner(T.FakeLearnMind { T.answer($0) }, store, file, idle: .seconds(60))
+        await T.talk(T.sister, store, first)
+        await T.talk(T.work, store, first)
+        let mind = T.FakeLearnMind { T.answer($0) }
+        let again = LearnQueueFileTests.learner(mind, store, file)
+        let facts = try store.facts().map(\.text)
+        // As her mind made by the checkup would: a Task {} started inside the seal carries it (review B1).
+        await CheckupSeal.$active.withValue(true) {
+            await Task { await again.resume() }.value
+            await again.turnEnded(T.sister, verdict: nil)  // and a turn's end, sealed, queues nothing
+        }
+        await again.settled()
+        #expect(mind.prompts.isEmpty)
+        #expect(await again.queued == 2 && file.load().count == 2, "the person's words still wait")
+        #expect(try store.facts().map(\.text) == facts)
+        await again.resume()  // the next resume outside the checkup
+        await again.settled()
+        #expect(mind.prompts.count == 2)
+        #expect(try store.facts().count > facts.count)
+    }
+
+    @Test("Sealed store: a fact her learner found is refused inside the checkup and stored outside it")
+    func sealedLearnInferred() throws {
+        let store = try BrainMemoryStoreTests.store()
+        let item = MemoryJSON.string("His sister Wren lives in Galway.")
+        #expect(throws: CheckupSeal.Refused.self) {
+            try CheckupSeal.$active.withValue(true) { try store.learnInferred([item], said: "my sister Wren lives in Galway") }
+        }
+        #expect(try store.facts().isEmpty)
+        #expect(try store.learnInferred([item], said: "my sister Wren lives in Galway") == 1)
+    }
+
+    @Test("A number past Int's range is clamped, not a trap")
+    func hugeNumber() {
+        #expect(CheckupResult(.mindLoad, value: 1e300, unit: .ms, bar: nil).line.hasPrefix("mind load: 1000000000000000 ms"))
+    }
+
     @Test("Hangs and crashes: crash-shield's counts fail their bars, and a watch that is off is not measured, not 0")
     func hangsAndCrashes() async {
         let probes = FakeCheckupProbes()

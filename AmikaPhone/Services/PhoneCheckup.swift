@@ -99,12 +99,24 @@ struct PhoneCheckupProbes: CheckupProbes {
                                   tokens: counts.generatedTokens)
     }
 
-    /// Her model's reply off the main thread; the checkup's Cancel (or a step's bound) stops it.
+    /// Her model's reply off the main thread, with a ticket of its own: the checkup's Cancel (or a step's bound) stops
+    /// this reply only, whether it is in the engine or still waiting behind her real Talk, and never cuts her Talk
+    /// (review B2: the ticketless stop cuts whichever reply holds the engine).
     private static func reply(_ mind: PhoneMind, _ request: MindRequest) async throws -> (MindCounts, MindStop) {
-        try await withTaskCancellationHandler {
-            try await mind.reply(request) { @Sendable _ in true }
+        let governor = mind.governor
+        let ticket = governor.ticket()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                Thread.detachNewThread {
+                    do {
+                        continuation.resume(returning: try governor.reply(request, ticket: ticket) { _ in true })
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                }
+            }
         } onCancel: {
-            mind.stop()
+            governor.stop(ticket)
         }
     }
     #else

@@ -270,7 +270,7 @@ public enum DeleteAll {
         case shareInbox
         /// iPhone Application Support/Checkups, out of backups: her checkup's last 5 reports (numbers, her model's
         /// name, the versions; nothing of the person's; AmikaPhone/Services/PhoneCheckup.swift). Deleted by
-        /// PhoneCheckupFiles.store.deleteAll() in Delete All, and by Settings > About > Run her checkup > Delete All.
+        /// CheckupModel.shared.wipe() in Delete All, and by Settings > About > Run her checkup > Delete All.
         case checkups
         /// iPhone and Watch Application Support/CrashShield, out of backups (Shared/AppCrashShield.swift, AmikaCore
         /// CrashShield): the breadcrumbs (event names and numbers), the run marker, the subsystem guards' levels and the

@@ -36,7 +36,11 @@ final class CheckupModel {
     func cancel() { task?.cancel() }
 
     private func finish(_ report: CheckupReport) {
-        entries = PhoneCheckupFiles.store.add(report, at: Date())
+        if discardRun {
+            discardRun = false  // Delete All came during the run: its report is not kept
+        } else {
+            entries = PhoneCheckupFiles.store.add(report, at: Date())
+        }
         running = false
         progress = nil
         task = nil
@@ -45,6 +49,18 @@ final class CheckupModel {
 
     func deleteAll() {
         guard !running else { return }
+        PhoneCheckupFiles.store.deleteAll()
+        entries = []
+    }
+
+    /// The app's Delete All: a run in progress is cancelled and its report not kept, and the screen shows none.
+    @ObservationIgnored private var discardRun = false
+
+    func wipe() {
+        if running {
+            discardRun = true
+            task?.cancel()
+        }
         PhoneCheckupFiles.store.deleteAll()
         entries = []
     }

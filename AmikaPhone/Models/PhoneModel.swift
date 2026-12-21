@@ -1388,7 +1388,7 @@ extension PhoneModel {
         Her3DModel.shared.deleteAll()  // her own 3D model, imported from Files (DeleteAll.Store.her3DModel)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
-        PhoneCheckupFiles.store.deleteAll()  // her checkup's kept reports (DeleteAll.Store.checkups)
+        CheckupModel.shared.wipe()  // her checkup's kept reports, and a run in progress (DeleteAll.Store.checkups)
         PhoneCrashShield.shared.deleteAll()  // crash-shield: its reports and breadcrumbs (DeleteAll.Store.crashShield)
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)

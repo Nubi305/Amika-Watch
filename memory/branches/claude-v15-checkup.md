@@ -28,3 +28,32 @@ Compile 50728750193 on ee44260: the apple job failed on `CheckupUITests/testChec
 Tried: `timeout 600 swift test --skip-build --filter "CheckupTests"` as one run in AmikaCore; it returned `Exit code 143` and `Terminated`. Then each test ran alone with `timeout 60`, and CheckupTests/cancelled (unverified) waited out its whole bound because CheckupWait did not act on cancellation. Fixed with a cancellation handler in CheckupRunner.swift. After that the filter ran in about 3 s (`Test run with 16 tests in 1 suite passed`). Run filtered suites one test at a time with a per-test timeout.
 
 <!-- librarian {"since":"2026-12-21","evidence":["47456756:L419 tool","47456756:L426 agent","47456756:L438 agent","47456756:L443 tool","47456756:L449 agent","47456756:L450 tool"],"by":["claude-code"]} -->
+
+## D-52702 Checkup reads hangs and crashes from crash-shield, not a second watch
+Decision: the checkup's hang count comes from crash-shield's PhoneHangWatch, read through a checkup window (pings every 0.1 s while her checkup runs; each answer over the bar counts once). Its crash and hang counts come from crash-shield's ledger, not from a separate DeviceDiagnostics read.
+Why: crash-hunt's message: "crash-shield already has a hang watch (PhoneHangWatch), so read from it, don't add a second one." The lead's commit 26b92e056 defines PhoneHangWatch.
+Rejected: a second hang watch inside the checkup.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1061 tool","47456756:L1088 agent","47456756:L1163 agent","47456756:L1170 agent","47456756:L1182 agent"],"by":["claude-code"]} -->
+
+## D-52703 Checkup times one real reply per mind turn and reports no answer as TIMED OUT
+Decision: each of the checkup's mind turns runs under CheckupWait with the turn limit. A turn with no answer within its bar is reported TIMED OUT with the note "no answer within the bar", and the checkup goes on to the end.
+Why: crash-hunt found that her on-device reply can stall with no time bound, and asked the checkup to run one real reply with a timer (message at L1061).
+Note: crash-hunt asked for the wording "answered in N s" or "no answer after N s"; this wording is not yet matched (see next).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1061 tool","47456756:L1235 agent","47456756:L1239 tool"],"by":["claude-code"]} -->
+
+## F-build-52700 swift test fails if a test file is edited while the build runs
+Editing AmikaCore/Tests/AmikaCoreTests/CheckupTests.swift while a background `swift test --filter "Checkup"` was still building failed the build with: "error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/CheckupTests.swift' was modified during the build" then "error: fatalError". Fix: let the build finish, then rerun; the rerun passed 20 of 20.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1250 agent","47456756:L1269 tool","47456756:L1277 agent","47456756:L1315 tool"],"by":["claude-code"]} -->
+
+## F-ci-52701 lint_crash allow-list entries must match the exact sleep line
+After the sleep line in AmikaPhone/Services/PhoneCrashShield.swift changed, lint_crash.py failed with: "lint_crash.py ALLOWED: nothing in AmikaPhone/Services/PhoneCrashShield.swift has `Thread.sleep(forTimeInterval: 0.5)` any more: take the entry out" and "blocking wait: Thread.sleep(forTimeInterval: lock.withLock { windowOpen } ? 0.1 : 0.5)". Fix: hoist the interval to let interval: TimeInterval = ... (unverified) and update the allow-list entry with its reason; lint_crash then printed "crash classes: none outside the allow-list in 463 files" and rc=0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1291 tool","47456756:L1296 agent","47456756:L1302 agent","47456756:L1303 tool"],"by":["claude-code"]} -->
+
+## F-merge-52700 git merge refuses when memory notes have uncommitted changes
+`git merge --no-ff --no-commit 26b92e056` failed with: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl". Fix: commit the memory/ changes first ("Notes: checkup notes [skip ci]"), then the merge ran and gave three conflicts (DeleteAll.swift, PhoneModel.swift, docs/compile/REQUEST.md).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1090 tool","47456756:L1095 agent","47456756:L1096 tool"],"by":["claude-code"]} -->

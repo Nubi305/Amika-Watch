@@ -190,7 +190,10 @@ final class PhoneHerMind {
     /// Her checkup (PhoneCheckup): her model alone, once her file is there and checked; nil otherwise. The checkup
     /// asks it directly, never her turn, her memory, her learner or her history (docs/briefs/checkup.md item 3).
     func mindForCheckup() -> PhoneMind? {
-        prepareIfReady()
+        // Her turn and learner, if this is the first to make them, are made outside the checkup's seal: the Task {}
+        // that resumes her learner would carry it, and her real learn queue would be asked and its facts refused
+        // (review B1; BrainLearner also leaves its queue alone when sealed). Only the checkup's own work is sealed.
+        CheckupSeal.$active.withValue(false) { prepareIfReady() }
         return mind
     }
 

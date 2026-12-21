@@ -126,6 +126,10 @@ public actor BrainLearner {
     /// Her mind is loaded and the app is in front (a launch, a return from the background): what waits is asked
     /// after `idle` of quiet.
     public func resume() {
+        // A resume from inside her checkup (a Task {} started there carries the seal) leaves what waits untouched: the
+        // sealed store would refuse each fact after its exchange left the queue, and the person's words would be lost.
+        // The next resume outside the checkup asks them (review B1).
+        guard !CheckupSeal.active else { return }
         paused = false
         if learnsHisWords && !owedLearned { learnOwedAtLaunch() }
         if !queue.isEmpty { learnLater() }
@@ -419,7 +423,7 @@ public actor BrainLearner {
     }
 
     private func learnLater() {
-        guard running == nil, !paused else { return }
+        guard running == nil, !paused, !CheckupSeal.active else { return }  // sealed: it waits for the next turn (resume)
         let stop = LearnStop()
         self.stop = stop
         let epoch = epoch

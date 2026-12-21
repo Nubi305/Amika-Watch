@@ -203,7 +203,7 @@ public struct CheckupReport: Codable, Sendable, Equatable {
     static func number(_ value: Double, _ unit: CheckupUnit) -> String {
         let n: String
         switch unit {
-        case .ms, .mb, .count: n = String(Int(value.rounded()))
+        case .ms, .mb, .count: n = String(Int(min(max(value, -1e15), 1e15).rounded()))  // clamped: Int() traps past Int.max
         case .tokensPerSecond: n = String(format: "%.1f", value)
         case .percent: n = String(format: "%.1f", value * 100)
         case .ratio: n = String(format: "%.2f", value)
