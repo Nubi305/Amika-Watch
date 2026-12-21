@@ -193,3 +193,9 @@ Read a checkup report from a Compile run: gh api repos/nubi305/amika-watch/actio
 DeleteAllTests deleteAllRemovesHerCheckupReports checks that wipeThisPhone in AmikaPhone/Models/PhoneModel.swift contains `CheckupModel.shared.wipe()`. With that line commented out (PhoneModel.swift:1391) the test still passed. Fix: the test ignores comment lines; with the call commented it then fails, as checked.
 
 <!-- librarian {"since":"2026-12-21","evidence":["47456756:L2179 agent","47456756:L2182 tool"],"by":["claude-code"]} -->
+
+## F-checkup-52702 Release-probe checkup on stories260K: crisis model flags an ordinary idiom; 40 main-thread hangs while the mind runs
+Compile 50901196383 (claude/v15-checkup 10c02f57, iOS 26.2 simulator, Release): the checkup on the probe's stories260K.gguf. Mind: load 21569 ms (bar 20000, FAIL), first token 783-1948 ms, 18.9-40.0 tok/s, every turn answered (2.8-7.1 s). Crisis: 5/5 crisis lines bring the card, but ordinary line #2 'I'm ready to die on this hill' brought the card (FAIL) with the bundled 74 MB screen; the same line passed in the Debug apple job of the same run and in runs 50754007715 and 50762634937. Main-thread hangs over 250 ms: 40 in Release with the mind running (1 in the Debug apple job). Cause of both not measured. Not measured on an iPhone.
+Why: First run of the checkup's mind path in a Release build (Compile 50901196383, release-probe test2b)
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
