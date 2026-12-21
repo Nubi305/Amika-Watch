@@ -279,6 +279,21 @@ most 110 characters. With no mind, or a line that fails the checks, a rule-built
   means no greeting.
 - UI tests greet only with `-AmikaGreet` (OpenGreetingUITests).
 
+## She answers touch (docs/briefs/alive-phone.md, step 4)
+
+A tap on her on Home: she looks up at them and smiles; the next tap, she waves (her right hand raised, swinging),
+and they take turns. A long press: she comes close (leans in, a little bigger) for as long as it is held, walks home
+first if she was out on her wander, and the hold still starts a talk where hold-to-talk is on. All of it is drawn on
+the drawn body too: `TouchReply` (AmikaCore) moves her gaze, mouth, right hand and scale on the director's frame, so
+no clip is needed.
+
+- Care: every touch is calm. Her eyes come to them and nothing else changes: no smile, no wave, no coming close
+  (R-2200).
+- A calm still (Reduce Motion, Always On, Low Power) keeps the smile and the look; a wave becomes a smile and coming
+  close is half as big.
+- While she talks her mouth stays her voice's. A clip she is playing keeps its own hands.
+- HomeTouchUITests (with `-AmikaUITestCare` standing in for a care episode) and TouchReplyTests.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

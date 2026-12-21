@@ -37,6 +37,17 @@ enum HomeWanderSwitch {
 @MainActor
 final class HomeWanderBox {
     var wander = HomeWander(seed: UInt64.random(in: 0...UInt64.max), start: Date().timeIntervalSinceReferenceDate)
+    private var touchSeen = AliveCue.touchSerial
+
+    /// Where she is now. A long press on her (AliveCue.touch(.hold)) calls her home first (TouchReply: she comes close).
+    func frame(at date: Date, conditions: WanderConditions) -> WanderFrame {
+        let t = date.timeIntervalSinceReferenceDate
+        if touchSeen != AliveCue.touchSerial {
+            touchSeen = AliveCue.touchSerial
+            if AliveCue.touchKind == .hold, date.timeIntervalSince(AliveCue.touchDate) < 1 { wander.callHome(at: t) }
+        }
+        return wander.frame(at: t, conditions: conditions)
+    }
 }
 
 /// Moves her figure along her band: `lane` points either side of home. A lane under 8 points (her figure fills the
@@ -51,7 +62,7 @@ struct HomeWanderModifier: ViewModifier {
         if HomeWanderSwitch.enabled, lane >= 8 {
             TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
                 let conditions = HomeWanderSwitch.conditions(reduceMotion: reduceMotion, state: state)
-                let walk = box.wander.frame(at: context.date.timeIntervalSinceReferenceDate, conditions: conditions)
+                let walk = box.frame(at: context.date, conditions: conditions)
                 // UI tests read where she is in her walk (HomeWanderUITests), from the band's corner: outside her
                 // figure, so a picture of her never holds it. VoiceOver hears her state as before.
                 ZStack(alignment: .topLeading) {
@@ -74,9 +85,14 @@ private struct HomeWanderProbe: View {
     var body: some View {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-AmikaWander") {
-            Text("\(walk.phase.rawValue) \(String(format: "%.2f", walk.x))")
-                .font(.caption2)
-                .accessibilityIdentifier("homeWanderProbe")
+            VStack(alignment: .leading) {
+                Text("\(walk.phase.rawValue) \(String(format: "%.2f", walk.x))")
+                    .accessibilityIdentifier("homeWanderProbe")
+                // Her last answer to a touch, and how many she has made (TouchReply, HomeTouchUITests).
+                Text("\(AliveTouchProbe.last) \(AliveTouchProbe.count)")
+                    .accessibilityIdentifier("homeTouchProbe")
+            }
+            .font(.caption2)
         }
         #endif
     }

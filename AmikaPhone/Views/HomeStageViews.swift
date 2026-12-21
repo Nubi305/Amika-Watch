@@ -240,10 +240,17 @@ private struct HomeFace: View {
         HomeAvatar(state: model.petState, size: size, windowWidth: windowWidth, bodyWidth: bodyWidth,
                    client: { try? model.client() })
             .contentShape(Rectangle())
+            // She answers touch (TouchReply, alive-phone step 4): a tap, she looks up and smiles or waves; held, she
+            // comes close (and walks home if she was out) while it is held, and the hold still starts a talk where
+            // hold-to-talk is on. In care she only looks at them, calmly.
+            .onTapGesture { AliveCue.touch(.tap) }
             .onLongPressGesture(minimumDuration: 0.35) {
+                AliveCue.touch(.hold)
                 guard canHold else { return }
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
                 model.wiring.talkTapped()
+            } onPressingChanged: { pressing in
+                if !pressing { AliveCue.letGo() }
             }
             // Offered only when it works (swiftui-pro round 2): with hold off (Always Listening on) "Talk" did nothing.
             .accessibilityHint(canHold ? "Swipe up or down for Talk" : "")

@@ -172,6 +172,30 @@ enum AliveCue {
         gestureDate = date
     }
 
+    /// A touch on her (TouchReply: a tap smiles or waves, a long press brings her close, care gets calm). Every face
+    /// on screen answers it; `letGo()` ends a long press. A touch older than a second is not acted on later.
+    private(set) static var touchSerial = 0
+    private(set) static var touchKind: TouchKind = .tap
+    private(set) static var touchDate = Date.distantPast
+    private(set) static var letGoSerial = 0
+    private(set) static var letGoDate = Date.distantPast
+    /// Taps before this touch, so they take turns (smile, wave, smile...).
+    private(set) static var tapsBefore = 0
+    private static var taps = 0
+
+    static func touch(_ kind: TouchKind, at date: Date = Date()) {
+        touchSerial += 1
+        touchKind = kind
+        touchDate = date
+        tapsBefore = taps
+        if kind == .tap { taps += 1 }
+    }
+
+    static func letGo(at date: Date = Date()) {
+        letGoSerial += 1
+        letGoDate = date
+    }
+
     /// The person's loudness while she listens (VoiceActivity's level, 0...1, one reading a mic buffer): every face
     /// on screen hears it, nods after their pauses and readies to answer when they stop (AmikaCore ListenCues). Only
     /// the last second is kept; a face reads each reading once.
@@ -193,6 +217,20 @@ enum AliveCue {
     }
 }
 
+#if DEBUG
+/// DEBUG, UI tests only: her last answer to a touch (TouchReply) and how many she has made, for HomeTouchUITests.
+@MainActor
+enum AliveTouchProbe {
+    private(set) static var last = "none"
+    private(set) static var count = 0
+
+    static func answered(_ answer: TouchAnswer) {
+        last = answer.rawValue
+        count += 1
+    }
+}
+#endif
+
 /// Holds one face's director across frames (a TimelineView body is re-evaluated, the director must persist).
 @MainActor
 final class AliveDirectorBox {
@@ -203,6 +241,10 @@ final class AliveDirectorBox {
     private var nodSeen = AliveCue.nodSerial
     private var gestureSeen = AliveCue.gestureSerial
     private var heardSeen = AliveCue.heardSerial
+    private var touchSeen = AliveCue.touchSerial
+    private var letGoSeen = AliveCue.letGoSerial
+    /// The touch she is answering (TouchReply), until it is over.
+    private(set) var touch: TouchReply?
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
@@ -251,8 +293,36 @@ final class AliveDirectorBox {
         if let walk, walk.walking, frame.body.clip == nil, !frame.still, !conditions.care {
             frame.body = frame.body.stepping(phase: walk.stepPhase)
         }
+        frame = answerTouch(frame, at: date, conditions: conditions)
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
+    }
+
+    /// A touch on her (AliveCue.touch): her answer laid over the frame while it lasts (TouchReply).
+    private func answerTouch(_ frame: AliveFrame, at date: Date, conditions: AliveConditions) -> AliveFrame {
+        let t = date.timeIntervalSinceReferenceDate
+        if touchSeen != AliveCue.touchSerial {
+            touchSeen = AliveCue.touchSerial
+            if date.timeIntervalSince(AliveCue.touchDate) < 1 {
+                let kind = AliveCue.touchKind
+                let reply = TouchReply(kind: kind, at: t, care: conditions.care, still: frame.still,
+                                       taps: AliveCue.tapsBefore)
+                touch = reply
+                #if DEBUG
+                AliveTouchProbe.answered(reply.answer)
+                #endif
+            }
+        }
+        if letGoSeen != AliveCue.letGoSerial {
+            letGoSeen = AliveCue.letGoSerial
+            touch?.letGo(at: t)
+        }
+        guard let reply = touch else { return frame }
+        if reply.done(at: t) {
+            touch = nil
+            return frame
+        }
+        return reply.apply(to: frame, at: t)
     }
 }
 

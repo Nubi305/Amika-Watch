@@ -103,6 +103,8 @@ public struct HomeWander: Sendable, Equatable {
     private var stepPhase = 0.0
     /// The side of the last walk: the next goes the other way more often than not.
     private var lastSide = 1.0
+    /// A long press called her home (callHome): she finishes the walk back even while busy (it starts a talk).
+    private var called = false
 
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed)
@@ -119,6 +121,7 @@ public struct HomeWander: Sendable, Equatable {
             phase = .idle
             x = 0
             stepPhase = 0
+            called = false
             nextAt = max(nextAt, t + gap(conditions))
             return current
         }
@@ -127,7 +130,7 @@ public struct HomeWander: Sendable, Equatable {
             if conditions.busy { nextAt = max(nextAt, t + 2) }
             if t >= nextAt { startWalk() }
         case .out, .back:
-            if conditions.busy { break }
+            if conditions.busy && !called { break }
             let dir: Double = target > x ? 1 : -1
             let step = Self.speed * dt
             if abs(target - x) <= step {
@@ -139,6 +142,7 @@ public struct HomeWander: Sendable, Equatable {
                     x = 0
                     phase = .idle
                     stepPhase = 0
+                    called = false
                     nextAt = t + gap(conditions)
                 }
             } else {
@@ -153,8 +157,25 @@ public struct HomeWander: Sendable, Equatable {
                 facing = x > 0 ? .left : .right
             }
         }
-        if conditions.busy { return WanderFrame(x: x, facing: facing, phase: phase == .idle ? .idle : .pause, stepPhase: 0) }
+        if conditions.busy && !called { return WanderFrame(x: x, facing: facing, phase: phase == .idle ? .idle : .pause, stepPhase: 0) }
         return current
+    }
+
+    /// A long press on her (TouchReply): she walks home if she is out, even while busy (the press starts a talk),
+    /// and starts no new walk for `stay` seconds.
+    public mutating func callHome(at t: TimeInterval, stay: TimeInterval = 8) {
+        switch phase {
+        case .out, .pause:
+            phase = .back
+            target = 0
+            facing = x > 0 ? .left : .right
+            called = true
+        case .back:
+            called = true
+        case .idle:
+            break
+        }
+        nextAt = max(nextAt, t + stay)
     }
 
     private var current: WanderFrame {
