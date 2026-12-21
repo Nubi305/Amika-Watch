@@ -401,6 +401,7 @@ public final class BrainSession {
             }
             let rest = reader.finish()
             if !rest.isEmpty { take(rest, more: false) }
+            TurnStages.mark("reply-read", "said=\(said.count)")  // crash-hunt: the stages after her model, to the turn's end
             var deedEnds = true
             if inbox {
                 let (mine, didFire) = BrainStoryCare.repair(own, his: text, words: storyWords)
@@ -465,6 +466,7 @@ public final class BrainSession {
                     }
                 }
             }
+            TurnStages.mark("repaired", "said=\(said.count)")
             if said.isEmpty { throw EmptyReply() }
             let raw = BrainReply.tagged(said)
             if proactive {
@@ -476,6 +478,7 @@ public final class BrainSession {
             let kept = BrainKeptTurn(turnId: turnId, text: text, reply: said.map(\.text).joined(separator: " "), raw: raw, kind: kind, sent: sent)
             history.append(kept)
             let name = memory.keep(kept, flagged: crisis)  // a flagged turn teaches her nothing (round 10)
+            TurnStages.mark("kept")
             if kind == "talk" && !name.isEmpty && BrainPersona.plainName(name) != persona.userName { persona.userName = BrainPersona.plainName(name) }
             result.kept = kept
             result.segments = said

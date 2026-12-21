@@ -33,6 +33,16 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     private var readTurn = 0
     /// Settings: how fast the system voice reads a sentence that came without her voice.
     var speed = VoiceSpeed.normal
+    /// Crash-hunt (VoiceBound): each sentence's bound. A sentence that never calls back stops her voice for the turn,
+    /// so her turn ends (`untilIdle` returns) with her words on screen, never a Stop that stays up.
+    private let watch = VoiceWatch { seconds, fire in
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+            fire()
+        }
+    }
+    /// The sentence the system voice is reading, for its bound after a pause.
+    private var readingText = ""
 
     override init() {
         super.init()
@@ -86,6 +96,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         guard isSpeaking else { return }
         MouthTrace.note("stream pause")
         paused = true
+        watch.ended()  // a paused sentence is not stuck; resume arms it again
         player?.pause()
         if reading { speech.pauseSpeaking(at: .immediate) }
     }
@@ -94,8 +105,10 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         guard paused else { return }
         paused = false
         if reading {
+            watch.start(VoiceBound.read(readingText, rate: speed.speechRate)) { [weak self] in self?.stuck("system voice") }
             if !speech.continueSpeaking() { sentenceEnded() }
         } else if let player {
+            watch.start(VoiceBound.played(player.duration - player.currentTime)) { [weak self] in self?.stuck("her voice") }
             if !player.play() { sentenceEnded() }
         } else {
             playNext()
@@ -104,6 +117,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 
     func stop() {
         MouthTrace.note("stream stop")
+        watch.ended()
         readTurn += 1
         waiting.removeAll()
         if let player { VoiceMouth.shared.stop(owner: ObjectIdentifier(player)) }
@@ -137,6 +151,7 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 MouthTrace.note("stream sentence: \(pcm.count) bytes, play() \(played), \(waiting.count) waiting")
                 if played {
                     player = next
+                    watch.start(VoiceBound.played(next.duration)) { [weak self] in self?.stuck("her voice") }
                     startedWords += words
                     return
                 }
@@ -145,6 +160,9 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
                 // The voice is looked up off main (SystemVoice; on the Watch the lookup held main for 34 s).
                 // `reading` holds the queue meanwhile; stop() during the lookup cancels the sentence.
                 reading = true
+                readingText = text
+                TurnStages.mark("voice-system")
+                watch.start(VoiceBound.read(text, rate: speed.speechRate)) { [weak self] in self?.stuck("system voice") }
                 startedWords += BrainHeard.words(text)
                 let turn = readTurn
                 SystemVoice.withEnglish { [weak self] voice in
@@ -162,7 +180,15 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
         releaseWaiters()
     }
 
+    /// A sentence past its bound (VoiceBound): her voice stops for this turn, so the turn can end; her words stay.
+    private func stuck(_ what: String) {
+        MouthTrace.note("stream sentence stuck (\(what)): her voice stops for this turn")
+        TurnStages.mark("voice-stuck", "what=\(what)")
+        stop()
+    }
+
     private func sentenceEnded() {
+        watch.ended()
         MouthTrace.note("stream sentence ended: \(waiting.count) waiting, reading \(reading)")
         if let player { VoiceMouth.shared.ended(owner: ObjectIdentifier(player)) }
         finishedSeconds += player?.duration ?? 0
@@ -418,6 +444,7 @@ final class StreamingRelay {
         } catch {
             // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
         }
+        TurnStages.mark("relay-read")  // crash-hunt: the stream's end; her voice may still play
         if !diverted, wipedSerial != serial {  // a turn Delete All ended sends nothing more, its close included
             if relay.isRunning { await readAgain() }  // Stop or a broken stream closes the turn here
             let now = Date().timeIntervalSince1970
@@ -426,7 +453,8 @@ final class StreamingRelay {
         }
         if speakHere, voice.isSpeaking, !stopped {
             status.phase = .speaking
-            await voice.untilIdle()  // a queued message never cuts her off; Stop does
+            await voice.untilIdle()  // a queued message never cuts her off; Stop does (and VoiceBound, a stuck sentence)
+            TurnStages.mark("voice-idle")
         }
         draft.reset()
         status.phase = .idle

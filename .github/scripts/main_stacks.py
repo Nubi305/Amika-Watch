@@ -5,7 +5,9 @@ The release probe's 100 ms heartbeat (ReleaseProbe.mainGap) says how long the ap
 not what it was doing. compile.yml's release-probe job samples the app every 20 s while the probe runs
 (`sample <pid> 2`); this prints, per file, the main thread's frames that were on its stack in at least `--share` of
 the samples, so a long gap names the code that held the main thread. A path ending in mach_msg under CFRunLoop is a
-main thread that was idle. Prints only frames and counts, never what anyone typed.
+main thread that was idle. Any other thread of the app whose heavy path runs the app's code and does not end in a
+wait is printed too (a turn that hangs with main free: a loop that never ends). Prints only frames and counts, never
+what anyone typed.
 
     python3 .github/scripts/main_stacks.py build/samples/*.txt
 """
@@ -20,24 +22,44 @@ THREAD = re.compile(r"^\s{4}(\d+)\s+Thread_\S+")
 FRAME = re.compile(r"^([\s+!:|]*)(\d+)\s+(.*)$")
 
 
-def main_path(text: str, share: float = 0.3, width: int = 200, limit: int = 60) -> list[str]:
-    """The main thread's frames seen in at least `share` of its samples, indented by depth."""
-    lines = text.splitlines()
-    start = next((i for i, l in enumerate(lines) if THREAD.match(l) and "com.apple.main-thread" in l), None)
-    if start is None:
-        return []
+WAITS = re.compile(r"__psynch_cvwait|semaphore_wait|mach_msg|__workq_kernreturn|kevent|__ulock_wait|__semwait|"
+                   r"_pthread_wqthread|start_wqthread|__select|nanosleep")
+
+
+def heavy(lines: list[str], start: int, share: float, width: int, limit: int) -> tuple[int, list[str], str]:
+    """One thread's frames seen in at least `share` of its samples: (samples, indented frames, its deepest frame)."""
     total = int(THREAD.match(lines[start]).group(1))
-    out = [f"main thread: {total} samples"]
+    out, leaf = [], ""
     for line in lines[start + 1:]:
         if THREAD.match(line) or not line.strip() or line.startswith("Total number in stack"):
             break
         m = FRAME.match(line)
         if not m or int(m.group(2)) < share * total:
             continue
-        depth = len(m.group(1)) // 2
-        out.append((f"{' ' * min(depth, 40)}{m.group(2)} {m.group(3)}")[:width])
-        if len(out) > limit:
-            break
+        leaf = m.group(3)
+        if len(out) < limit:
+            depth = len(m.group(1)) // 2
+            out.append((f"{' ' * min(depth, 40)}{m.group(2)} {m.group(3)}")[:width])
+    return total, out, leaf
+
+
+def main_path(text: str, share: float = 0.3, width: int = 200, limit: int = 60) -> list[str]:
+    """The main thread's frames seen in at least `share` of its samples, indented by depth; then any other thread
+    whose heavy path runs the app's code (`(in Amika)`) and ends in no wait: a thread that was busy, not parked."""
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if THREAD.match(l)]
+    main = next((i for i in starts if "com.apple.main-thread" in lines[i]), None)
+    if main is None:
+        return []
+    total, frames, _ = heavy(lines, main, share, width, limit)
+    out = [f"main thread: {total} samples"] + frames
+    for i in starts:
+        if i == main:
+            continue
+        total, frames, leaf = heavy(lines, i, share, width, limit)
+        if any("(in Amika)" in f for f in frames) and leaf and not WAITS.search(leaf):
+            name = re.sub(r"^\s*\d+\s+", "", lines[i]).strip()[:120]
+            out += [f"busy thread {name}: {total} samples"] + frames
     return out
 
 

@@ -18,6 +18,12 @@ Call graph:
     +     100 tiny  (in Amika) + 1  [0x7]
     1800 Thread_32000   DispatchQueue_2: llama  (serial)
     + 1800 llama_decode  (in llama) + 1  [0x8]
+    900 Thread_33000
+    + 900 BrainSession.turn  (in Amika) + 4  [0x9]
+    +   880 BrainReply.read  (in Amika) + 8  [0xa]
+    700 Thread_34000
+    + 700 Task.run  (in Amika) + 4  [0xb]
+    +   690 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0xc]
 
 Total number in stack (recursive counted multiple times):
 """
@@ -44,3 +50,10 @@ def test_the_command_labels_each_file(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "MAIN-STACK 163749" in out and "MAIN-STACK   main thread: 1800 samples" in out
     assert "MAIN-STACK   no main thread in this sample" in out
+
+
+def test_a_busy_thread_in_the_app_is_printed_and_a_parked_one_is_not():
+    text = "\n".join(ms.main_path(SAMPLE))
+    assert "busy thread Thread_33000: 900 samples" in text and "BrainReply.read" in text
+    assert "Thread_34000" not in text  # parked in a wait
+    assert "llama_decode" not in text  # busy, but none of the app's own code

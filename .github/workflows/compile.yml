@@ -279,8 +279,12 @@ jobs:
           # crash-hunt: the app's main thread, sampled for 2 s every 20 s, so a heartbeat gap names its code
           # (main_stacks.py prints them below; each file is named for the host clock, as the stage log's times are).
           mkdir -p build/samples
-          ( while true; do sleep 20; P=$(pgrep -x Amika | head -1); [ -n "$P" ] && sample "$P" 2 -mayDie \
-              -file "build/samples/$(date +%H%M%S).txt" > /dev/null 2>&1; done ) &
+          # Never ends on a failure (probe 50860889840: one failed `sample` ended the loop under bash -e, and no file
+          # was made); its errors go to build/samples.log, printed below.
+          ( set +e; while true; do sleep 20; P=$(pgrep -x Amika | head -1)
+              if [ -n "$P" ]; then F="build/samples/$(date +%H%M%S).txt"; sample "$P" 2 -mayDie -file "$F" >> build/samples.log 2>&1 \
+                || sudo -n sample "$P" 2 -mayDie -file "$F" >> build/samples.log 2>&1 || echo "sample $P failed: $?" >> build/samples.log; else echo "$(date +%H%M%S) no Amika process" >> build/samples.log; fi
+            done ) &
           SAMPLER=$!
           trap 'kill $SAMPLER 2>/dev/null || true; pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
           TEST_RUNNER_AMIKA_PROBE=1 TEST_RUNNER_AMIKA_PROBE_MIND="$PROBE_MIND" TEST_RUNNER_AMIKA_PROBE_MIND_SHA="$PROBE_MIND_SHA" \
@@ -303,6 +307,7 @@ jobs:
         # crash-hunt (lead's (b)): what held her main thread; frames on its stack in at least 30% of each 2 s sample.
         if: always() && steps.ask.outputs.run == 'yes'
         run: |
+          sort build/samples.log 2>/dev/null | uniq -c | sort -rn | head -20 | sed 's/^/SAMPLER /' || true
           ls build/samples/*.txt > /dev/null 2>&1 || { echo "no main-thread samples"; exit 0; }
           python3 .github/scripts/main_stacks.py build/samples/*.txt | cut -c1-220 | head -6000 || true
           exit 0
