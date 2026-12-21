@@ -53,3 +53,19 @@ Memory eval testkit/evals/amika_evals/character/memory_max.py (cases memory-max-
 Reading all facts per sentence in _changed_too / changedToo made the Swift test 'recall and filing with 10,000 facts and 5,000 turns' fail (filing p95 95 ms > 80). Gate on _TAKEN_BACK_DAY/_MOVED_HOUSE/_DONE matching first; then it passes. Any change to memory.py's learn_from that shifts recall blocks also needs amika-brain/tools/phone_turn_vectors.sh (brain_turns.json) re-recorded, not only tools/memory_vectors.py.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-54301 ForgetThat tests assert the moved football event's words, not the old line
+Decision: ForgetThatTests.swift (otherCorrectionsAndFactsStay) and amika-brain/tests/test_memory_life.py check that the moved football event's words say 'football is on thursday' from that turn, instead of the old 'football is on Thursday' line.
+Why: memory-max step 4 closes the old fact and the moved event carries its words from that turn; the old assertion failed in the full gate (ForgetThatTests.swift:63, 'otherCorrectionsAndFactsStay() recorded an issue', 1 issue). Fixed and rerun: 18 tests pass.
+
+<!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L1105 agent","87e2473a:L1113 tool","87e2473a:L1117 tool","87e2473a:L1121 agent","87e2473a:L1122 tool"],"by":["claude-code"]} -->
+
+## F-ci-54300 Compile 50861812500 on claude/v15-memory-max: core-mac got no macOS runner
+Compile 50861812500 on ba9ed00: apple succeeded, release-probe succeeded, core-mac was cancelled at its 25-minute limit (started 17:47:48Z, ended 18:12:46Z). Its annotation said `failure: The job was not acquired by Runner of type hosted even after multiple attempts`, with a notice about longer macOS arm64 queue times. So AmikaCore's tests on a Mac did not run for that sha; a rerun is needed once macOS runners free up.
+
+<!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L1259 tool","87e2473a:L1280 tool","87e2473a:L1286 tool","87e2473a:L1303 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54302 A memory.py change that moves a recall block needs phone_turn_vectors.sh re-recorded
+Changing memory.py's learn_from so a recall block changes makes amika-brain/tests/test_brain_swift.py::test_turn_vectors_are_current fail with `brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py`. Re-record with `amika-brain/tools/phone_turn_vectors.sh` (rewrites BrainRules.swift, Fixtures/brain_turns.json, context_lines.json, recall_sets.json), not only tools/memory_vectors.py. Then `phone_turn_vectors.sh --check` prints 'is current' for each file.
+
+<!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L955 tool","87e2473a:L1003 tool","87e2473a:L1071 agent"],"by":["claude-code"]} -->
