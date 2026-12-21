@@ -55,6 +55,9 @@ struct MomentsSettingsSection: View {
     @AppStorage(RecapSection.health.switchKey) private var recapHealth = RecapSection.health.defaultOn
     @AppStorage(RecapSection.weather.switchKey) private var recapWeather = RecapSection.weather.defaultOn
     @AppStorage(RecapSection.herSent.switchKey) private var recapHerSent = RecapSection.herSent.defaultOn
+    /// Round 3: birthdays and our dates (on by default), and contacts' birthdays (off until they turn it on).
+    @AppStorage(PhoneBirthdays.switchKey) private var remindDates = true
+    @AppStorage(PhoneBirthdays.contactsKey) private var datesFromContacts = false
     /// iOS's Show Previews is "Never" (read when the section shows): the switch's default.
     @State private var iosHidesPreviews = false
 
@@ -75,6 +78,12 @@ struct MomentsSettingsSection: View {
                 .accessibilityIdentifier("herReminderWordsToggle")
             Toggle(HowItWent.switchTitle, isOn: $asksHowItWent)
                 .accessibilityIdentifier("asksHowItWentToggle")
+            Toggle(PhoneBirthdays.switchTitle, isOn: $remindDates)
+                .accessibilityIdentifier("remindDatesToggle")
+            if remindDates {
+                Toggle(PhoneBirthdays.contactsTitle, isOn: $datesFromContacts)
+                    .accessibilityIdentifier("datesFromContactsToggle")
+            }
             Toggle(RecapKind.evening.switchTitle, isOn: $eveningRecap)
                 .accessibilityIdentifier("eveningRecapToggle")
             Toggle(RecapKind.weekly.switchTitle, isOn: $weeklyRecap)
@@ -116,6 +125,11 @@ struct MomentsSettingsSection: View {
         .onChange(of: [eveningRecap, weeklyRecap, recapCalendar, recapReminders, recapHealth, recapWeather, recapHerSent]) {
             Task { await PhoneRecap.plan(settings: model.settings) }  // research idea #7: booked or taken back now
         }
+        .onChange(of: remindDates) { _, on in
+            if !on { datesFromContacts = false }  // review-53: the contacts switch goes off with it
+            Task { await PhoneBirthdays.pass() }  // round 3: booked or taken back now
+        }
+        .onChange(of: datesFromContacts) { _, on in Task { await PhoneBirthdays.contactsSwitched(on) } }  // iOS asks here
         .onChange(of: asksHowItWent) { _, on in
             guard !on else { return }
             let book = SpeaksFirstPhone.book, now = Date()
@@ -243,6 +257,16 @@ enum SpeaksFirstPhone {
         let at = doorClock.time(turnId, now: now)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
+        // round 3: birthdays and our dates, read against this turn's own time; a flagged turn tells nothing, and a
+        // flag on a turn drops what it told (D-67001: crisis-late's late-flag entry calls dropTurn once it lands)
+        switch screened {
+        case .clear: if let words { PhoneBirthdays.heard(words, turnId: turnId, at: at) }
+        case .flagged:
+            PhoneBirthdays.dropTurn(turnId)
+            PhoneHabits.shared.dropTurn(turnId)  // a habit that turn named goes too
+            PhoneHerNotes.dropTurn(turnId)  // and a note she took from that turn
+        case .unknown: break
+        }
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
     }
 

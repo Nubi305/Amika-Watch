@@ -194,6 +194,7 @@ enum LiteListener {
 /// Holds one action (cancel the recognition) so another task can run it once. The lock makes it safe to share.
 private final class Cancel: @unchecked Sendable {
     private let lock = NSLock()
+    // isolation: set by LiteAmika's own non-isolated recognition code, never a literal from @MainActor code
     private var action: (() -> Void)?
 
     func set(_ action: @escaping () -> Void) {

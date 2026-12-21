@@ -147,7 +147,9 @@ struct CrisisLateWaitTests {
         #expect(hands.contains("let again = LateFlag.stamped(again, turn: turnId)"))
         // items 8 and 5
         #expect(hands.contains("center.removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger)"))
-        #expect(hands.contains("histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty, refused: kinds))"))
+        // remind-me: the turn's dates, habits and her notes go too, and count as taken back
+        #expect(hands.contains("let undid = !undo.isEmpty || datesGone || habitsGone || notesGone"))
+        #expect(hands.contains("histories.replace(turn, with: LateFlag.line(undone: undid, refused: kinds))"))
         #expect(model.contains("chat[i] = ChatLine(fromAmika: true, text: line, at: chat[i].at, mode: chat[i].mode, care: care, turnId: id)"))
         // item 10
         #expect(model.contains("PhoneHands.shared.fullVerdict = { [weak self] id, text in await self?.turnVerdict(id, text, deed: true) }"))

@@ -8,7 +8,8 @@ import Foundation
 // throws. A marker found at launch means the app ended inside that work: it counts as one crash there, for this
 // build. Each crash steps her down one rung for the rest of this build: GPU -> CPU -> no mind of hers (Lite, the Mac
 // or the fixed line answer; the crisis card never needs her mind, R-022). A new build (a fix) starts again at the GPU.
-// A swipe-away during a reply counts too: then she is slower (CPU) on this build, never wrong.
+// Only a run that ended in front counts (D-56405): a swipe-away or an iOS reclaim during a reply in the background
+// steps nothing down (SubsystemGuard reads RunLedger.diedInFront).
 // Never the user's words, a path or a token here: the files hold a rung, a build and counts.
 
 /// What her mind may run on now, after the crashes this build had (`MindCrashGuard`).

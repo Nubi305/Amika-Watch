@@ -198,6 +198,8 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
+        case .habitDone(let habit):
+            PhoneHabits.shared.done(habit)  // round 3: Done on a habit's check-in (the Lock Screen or the Watch's mirror)
         case .needsYou(let item, let answer):
             // Needs you: Done or Later (1 hour) from the reminder's notification, through the same store call.
             PhoneNeedsYou.shared.attach(model)
@@ -290,6 +292,7 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
 
 /// The delegate's completion handler, carried into the main-actor task that finishes the action.
 private struct NotificationCompletion: @unchecked Sendable {
+    // isolation: holds the framework's own completion handler as given, never a literal from @MainActor code
     let call: () -> Void
     init(_ call: @escaping () -> Void) { self.call = call }
 }

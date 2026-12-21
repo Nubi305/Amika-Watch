@@ -115,6 +115,9 @@ final class PhoneModel {
     @ObservationIgnored private var door: DoorTurn?
     /// Door callers waiting, in the order they came (round 32-9): the first goes when nothing is busy.
     @ObservationIgnored private var doorWaiters: [String] = []
+    /// review-53 MUST 3: a door caller's ear for its turn's late verdict (the screen told `unknown` first, then ended),
+    /// by turn id; told once, then gone (and gone TurnDoor.lateWait after the turn ends, if none came).
+    @ObservationIgnored private var lateTells: [String: @MainActor (TurnDoor.Screened) -> Void] = [:]
     /// Watch turns under way (round 32-4), by id: the door waits for them as for the iPhone's own. Every exit of a
     /// Watch turn ends its hold (a `defer`); Delete All clears them; a hold past TurnDoor.Holds.limit is not waited on.
     @ObservationIgnored private var watchTurns = TurnDoor.Holds()
@@ -157,6 +160,8 @@ final class PhoneModel {
     /// device. Nothing of his words is kept.
     private(set) var busyNotice = DeleteAll.Notice()
     @ObservationIgnored private var heldIdeas: [QuickIdea] = []
+    /// watch-link step 9: which Quick Ideas were taken (acked) or are being screened (AmikaCore QuickIdeaArrivals).
+    @ObservationIgnored private var ideaArrivals = QuickIdeaArrivals()
     /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
     @ObservationIgnored private var liteUploadsInFlight = 0
     @ObservationIgnored private var liteWipes = 0
@@ -680,16 +685,25 @@ final class PhoneModel {
             }
             Task { await PhoneHandoffNotifier.deliver(handoff) }
         case .quickIdea(let idea):
+            // watch-link step 9: deduped here, after screening (not at the link gate): a copy of one taken already is
+            // acked again; one being screened or held is left to that run; an unread one is screened again.
+            switch ideaArrivals.arrive(idea.id, now: Date().timeIntervalSince1970) {
+            case .screen: break
+            case .ackAgain: ackIdea(idea.id); return
+            case .ignore: return
+            }
             switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
             case .forward: acceptIdea(idea)
             case .hold: heldIdeas.append(idea)  // said after Delete All was pressed: after the wipe, it goes on
             case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
-                connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+                ackIdea(idea.id)
             }
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
         case .herSent(let m):  // her-messages step 4: the She sent log and its pause on the Watch
             PhoneHerMessages.shared.handleWatch(m)
+        case .habits(let m):  // round 3: their habits on the Watch, and its Done (PhoneHabits.handle)
+            PhoneHabits.shared.handle(m)
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
@@ -1064,6 +1078,10 @@ final class PhoneModel {
 
     func flushIdeas() async {
         guard !ideaRelay.outbox.isEmpty, let bridge = try? client() else { return }
+        // idea-care: the Bridge's own screen held one for care: the card, never only "refused was dropped"
+        ideaRelay.onHeldForCare = { [weak self] idea in
+            Task { await self?.ideaHeldForCare(idea.id, IdeaDelivery.heldCare) }
+        }
         await ideaRelay.flush(using: bridge)
     }
     // MARK: - Amika Lab (docs/LAB.md)
@@ -1346,14 +1364,65 @@ extension PhoneModel {
         })
         PhoneOnboarding.shared.deletedAll()  // spec 20.2: first-run starts again (Onboarding/PhoneOnboarding.swift)
         if let handsKept { outcome.line += " " + handsKept }  // round 30b (33-7): shown, not dropped
+        if let spotlight = ReminderIndex.notClearedLine { outcome.line += " " + spotlight }  // re-review SHOULD 9
         return outcome
     }
 
-    /// v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+    /// v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge. idea-care: only once the
+    /// full crisis screen has read it (acceptScreenedIdea).
     private func acceptIdea(_ idea: QuickIdea) {
-        ideaRelay.receive(idea)
-        connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
-        Task { await flushIdeas() }
+        Task { [weak self] in await self?.acceptScreenedIdea(idea) }
+    }
+
+    /// idea-care (docs/briefs/idea-care.md): the full screen reads the idea (intentScreen: a flag marks her care and
+    /// needs-you) before the relay keeps it. Flagged: not kept or forwarded, still acked so the Watch forgets its copy,
+    /// and the card shows as a late flag's does. No reading in time: not acked, so the Watch keeps it and sends it
+    /// again (it is read then); nothing of it is kept here unread.
+    private func acceptScreenedIdea(_ idea: QuickIdea) async {
+        guard case .read(let screened) = await boundedScreen(idea.text) else {
+            ideaArrivals.unread(idea.id)  // watch-link step 9: the Watch's next copy is screened, not dropped
+            return
+        }
+        // Delete All may have begun while the screen read it: the same rule as on arrival
+        switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
+        case .forward: break
+        case .hold: heldIdeas.append(idea); return
+        case .drop: ackIdea(idea.id); return
+        }
+        switch QuickIdeaDoor.arrive(idea, care: screened) {
+        case .keep(let kept):
+            ideaRelay.receive(kept)
+            ackIdea(kept.id)
+            Task { await flushIdeas() }
+        case .care(let notice):
+            // intentScreen already marked her care and needs-you when its own verdict flagged; the phrase screen's did not
+            await ideaHeldForCare(idea.id, notice, marked: screened?.showsCard == true)
+            ackIdea(idea.id)
+        case .nothing:
+            ackIdea(idea.id)
+        }
+    }
+
+    /// The Watch may forget the idea: taken here (a later copy is acked again, not handled again).
+    private func ackIdea(_ id: String) {
+        ideaArrivals.acked(id, now: Date().timeIntervalSince1970)
+        connectivity.sendOrQueue(.quickIdeaAck(id: id, timestamp: Date().timeIntervalSince1970))
+    }
+
+    /// idea-care: a flagged Quick Idea (this iPhone's screen, or the Bridge's held-for-care 422): a flag for her care
+    /// and needs-you, the card put up in the app with the late card's notification (nothing when the card is off in
+    /// Settings), and the Watch's late care line (fixed words, never the idea's), sent before the ack so the Watch
+    /// still knows the idea.
+    func ideaHeldForCare(_ id: String, _ care: CareNotice, marked: Bool = false) async {
+        if !marked {
+            SpeaksFirstPhone.turnRead(.flagged)
+            PhoneNeedsYou.shared.flagged("idea-" + id)
+        }
+        connectivity.send(.talkReply(QuickIdeaDoor.watchCare(id: id, care: care, timestamp: Date().timeIntervalSince1970)))
+        if let card = CrisisCard.forReply(care, settings: settings) {
+            AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+            await AmikaNotifications.shared.postLateCard()
+        }
     }
 
     /// `-AmikaUITestDeleteBusy`: what the Bridge would answer with OpenAmika busy, and then forced.
@@ -1404,9 +1473,14 @@ extension PhoneModel {
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneWristErrands.shared.wipe()  // ways-in: an errand recording that arrived from the Watch and waits here
+        await ReminderIndex.wipe()  // review-53 MUST 5: Spotlight's copy of her reminders (a failure is said: notClearedLine)
         PhoneHome.shared.wipe()  // smart-home: their list of what she may change, every cached name, the home held in memory
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
+        Task { await PhoneHabits.shared.wipe() }  // round 3: the habits' check-ins (the list goes with the private files)
+        Task { await PhoneBirthdays.wipe() }  // round 3: the dates' lines booked (the list goes with the private files)
+        Task { await PhoneHerNotes.wipe() }  // round 3: her own notes' bookings (the notes go with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
         PhoneLeaveTime.wipe()  // remind-me: the leave-time nudges kept (their notifications go below)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
@@ -1660,7 +1734,9 @@ extension PhoneModel {
             bookReminder(done.reminder)  // wrist part 4
         }
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
-        if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id)) }
+        if let line = relay.chatLine {
+            chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id))
+        }
         // speaks-first: a turn the Bridge's screen (or the phrase backstop on their words) flagged holds her first words
         // too, whatever the card switch says; a Bridge "clear" lifts nothing.
         let words = relay.userText ?? (relay.transcript.isEmpty ? nil : relay.transcript)
@@ -1670,6 +1746,11 @@ extension PhoneModel {
         if answered { doorMark(relay.id, .kept) }  // the Mac answered it: a plain turn (anything else is a fallback line)
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
     }
+
+    /// ways-in: an errand recorded on the Watch begins its turn here (PhoneWristErrands), so a Delete All after it
+    /// fences its result; and its word to the Watch goes through the same reply fence, now or queued.
+    func errandBegan(_ id: String) { connectivity.began(id) }
+    func errandToWatch(_ push: ErrandResultPush) { connectivity.sendOrQueue(.errandResult(push)) }
 
     /// The composer's Send. While she is busy the message waits in the queue (the status bar counts it).
     func sendTyped() {
@@ -1756,10 +1837,14 @@ extension PhoneModel {
     /// begun, the turn runs to its end on its own task, whatever its caller does.
     /// Returns this turn's own line in Chat (its `care` the card beside it) and what kind of turn it was
     /// (TurnDoor.Kind), or nil when she said nothing for it or Delete All emptied Chat meanwhile.
+    /// `onLate`: the verdict that ends a screen first told `unknown` (review-53 MUST 3: an errand's wrist must get a
+    /// late flag's card), told at most once, up to TurnDoor.lateWait after the turn.
     func turn(text: String?, pcm: Data?, source: TurnDoor.Source, carried: CareNotice? = nil,
-              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in }) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
+              onScreened: @escaping @MainActor (TurnDoor.Screened) -> Void = { _ in },
+              onLate: (@MainActor (TurnDoor.Screened) -> Void)? = nil) async -> (line: ChatLine, kind: TurnDoor.Kind, hands: HandsOutcome?)? {
         guard TurnDoor.accepts(text: text, pcm: pcm) else { return nil }
         let id = UUID().uuidString
+        listenLate(id, onLate)
         connectivity.began(id)  // 39-1: fenced from its entry: a Delete All while it waits its place drops it
         // crisis-late (the lead's ruling): an intent's pre-check flagged these words: the turn's own screen gives that
         // verdict, so its hands book nothing, her reply is the crisis reply with the card, and her care episode starts
@@ -1797,6 +1882,7 @@ extension PhoneModel {
         doorWaiters.removeAll { $0 == ticket }
         door = DoorTurn(id: id, screened: onScreened)
         await Task { await self.phoneTurn(text: text, pcm: pcm, id: id, source: source) }.value  // the caller's cancel does not cut it
+        noLateComing(id)
         let line = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)
         let kind = door?.kind ?? .fallback
         // Round 30b (the lead): what the hands did with this turn (acted, asked, refused, nothing), read once here.
@@ -1844,9 +1930,25 @@ extension PhoneModel {
         PhoneCrisisScreen.shared.status == .on && verdicts.screenRead(id, text)
     }
 
+    /// review-53 MUST 3: a door caller's ear for its turn's late verdict, never kept past the turn's longest late wait.
+    private func listenLate(_ id: String, _ onLate: (@MainActor (TurnDoor.Screened) -> Void)?) {
+        guard let onLate else { return }
+        lateTells[id] = onLate
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(TurnDoor.queueWait + TurnDoor.lateWait + 60))
+            self?.lateTells[id] = nil
+        }
+    }
+
+    /// review-53: the turn closed and no late verdict is coming: its late ear hears `unknown` now, not after a wait.
+    private func noLateComing(_ id: String) {
+        if !reports.isOpen(id), let late = lateTells.removeValue(forKey: id) { late(.unknown) }
+    }
+
     private func deliver(_ id: String, _ told: TurnDoor.Reports.Tell) {
         if case .flagged = told.result { PhoneNeedsYou.shared.flagged(id) }  // needs-you: the quiet hour after a flag
         if told.first, door?.id == id { door?.screened(told.result) }
+        if !told.first, let late = lateTells.removeValue(forKey: id) { late(told.result) }
         onScreened?(id, told.source, told.result)
         if case .flagged(let care) = told.result {
             Task { await flaggedLate(id, care, first: told.first, source: told.source) }
