@@ -94,3 +94,8 @@ Chosen: Qwen3-4B Q4_K_M (Apache-2.0, free, R-001), no-think, planner v1 (up to 4
 Why: her-skills step 1 (docs/briefs/her-skills.md): numbers in evals/real_tasks/HER_SKILLS.md
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-merge-22000 A sha from a branch fetch may be missing; fetch all remotes before merging a lead sha
+`git fetch -q origin claude/v15-batch52` did not bring the lead's sha 26b92e056; `git merge --no-edit 26b92e056` failed with `fatal: Not a valid object name 26b92e056`. `git branch -r --contains 26b92e056` showed it on origin/claude/v15-batch58 and origin/claude/v15-crash-proof. After `git fetch -q origin` (all branches), `git merge --no-edit 26b92e056` merged cleanly.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1226 agent","7874e387:L1229 tool","7874e387:L1234 agent","7874e387:L1235 tool","7874e387:L1245 tool"],"by":["claude-code"]} -->
