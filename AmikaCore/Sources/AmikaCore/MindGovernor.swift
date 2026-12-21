@@ -138,10 +138,12 @@ public final class MindGovernor: @unchecked Sendable {
     /// The same, with a `ticket` (from `ticket()`): `stop(ticket)` cuts this reply only.
     public func reply(_ request: MindRequest, ticket: MindTicket?, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         cond.lock()
+        if busy || resigning { TurnStages.mark("engine-wait", "busy=\(busy) resigning=\(resigning) learn=\(ticket != nil)") }
         while busy || resigning {
             if let ticket, stoppedTickets.contains(ticket) { break }
             cond.wait()
         }
+        TurnStages.mark("engine-free", "learn=\(ticket != nil)")
         if let ticket, stoppedTickets.contains(ticket) {
             stoppedTickets.remove(ticket)
             liveTickets.remove(ticket)
@@ -169,9 +171,11 @@ public final class MindGovernor: @unchecked Sendable {
         while true {
             attempt += 1
             guard let (compute, loadMs) = try enterEngine() else {
+                TurnStages.mark("engine-stopped-in-load")
                 cond.lock(); _lastTurn = nil; cond.unlock()
                 return (MindCounts(), .stopped)  // stopped while it loaded: the engine never ran it
             }
+            TurnStages.mark("engine-in", "compute=\(compute) loadMs=\(loadMs.map { String(Int($0)) } ?? "none") attempt=\(attempt)")
             let result: (MindCounts, MindStop)
             do {
                 result = try engine.reply(request) { piece in
@@ -211,8 +215,12 @@ public final class MindGovernor: @unchecked Sendable {
                 return (compute, loadMs)
             }
             let threads = policy.threads(thermal: thermal)
+            TurnStages.mark("engine-load", "compute=\(compute) threads=\(threads)")
             if let ms = try loadUnlocked(compute, threads: threads, wanted: { self.policy.compute(appActive: self.appActive, thermal: self.thermal) }) {
                 loadMs = (loadMs ?? 0) + ms
+                TurnStages.mark("engine-loaded", "ms=\(Int(ms))")
+            } else {
+                TurnStages.mark("engine-load-cut", "wanted=\(policy.compute(appActive: appActive, thermal: thermal))")
             }
         }
     }

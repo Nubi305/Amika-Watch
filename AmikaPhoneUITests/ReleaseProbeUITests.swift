@@ -86,7 +86,7 @@ final class ReleaseProbeUITests: XCTestCase {
     /// One case: launch with `arguments`, then each message, the last two sent back to back (one while she answers).
     private func run(_ case_: String, _ extra: [String]) {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaProbeRealTurn"] + extra
+        app.launchArguments = ["-AmikaUITest", "-AmikaProbeRealTurn", "-AmikaProbeCase", case_] + extra  // the stage log names the case
         app.launch()
         guard alive(app, case_, "launch") else { return }
         app.tabBars.buttons["Chat"].tap()

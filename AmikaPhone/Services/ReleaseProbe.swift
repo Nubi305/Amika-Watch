@@ -8,6 +8,7 @@
 import AmikaCore
 import CryptoKit
 import Foundation
+import os
 
 enum ReleaseProbe {
     #if targetEnvironment(simulator)
@@ -22,6 +23,54 @@ enum ReleaseProbe {
     #else
     static let active = false
     static let mind: (path: String, sha256: String)? = nil
+    #endif
+
+    /// crash-hunt stall step 1: with the probe on, her turn's stages (TurnStages: a stage, seconds, a count; never
+    /// words) go to the unified log under amika.phone / stage, which Compile's release-probe job prints. A device build
+    /// compiles none of it.
+    static func startStageLog() {
+        #if targetEnvironment(simulator)
+        guard active else { return }
+        let log = Logger(subsystem: "amika.phone", category: "stage")
+        TurnStages.sink = { line in log.notice("\(line, privacy: .public)") }
+        let args = ProcessInfo.processInfo.arguments
+        let name = args.firstIndex(of: "-AmikaProbeCase").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "?"
+        log.notice("STAGE launch case=\(name, privacy: .public) mind=\(mind != nil)")
+        mainBeat(log)
+        #endif
+    }
+
+    #if targetEnvironment(simulator)
+    /// Slow or stalled (the lead's step 1): every 2 s a timer off the main thread asks the main thread to answer and
+    /// logs how long it took when that is over 0.25 s, and a beat every 20 s. A main thread starved by her body's
+    /// animation shows as lag; a reply waiting on her engine shows as no lag and no tokens.
+    private static func mainBeat(_ log: Logger) {
+        let queue = DispatchQueue(label: "amika.probe.beat")
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        let beats = Counter()
+        timer.schedule(deadline: .now() + 2, repeating: 2)
+        timer.setEventHandler {
+            let asked = ProcessInfo.processInfo.systemUptime
+            let n = beats.next()
+            DispatchQueue.main.async {
+                let lag = ProcessInfo.processInfo.systemUptime - asked
+                if lag > 0.25 || n % 10 == 0 {
+                    log.notice("STAGE main-beat n=\(n) lag=\(String(format: "%.3f", lag), privacy: .public)")
+                }
+            }
+        }
+        timer.resume()
+        beatTimer = timer
+    }
+
+    /// Kept for the life of the app (a released timer source stops).
+    nonisolated(unsafe) private static var beatTimer: DispatchSourceTimer?
+
+    /// The beat's count, read and moved on the beat's own queue only.
+    private final class Counter: @unchecked Sendable {
+        private var n = 0
+        func next() -> Int { n += 1; return n }
+    }
     #endif
 
     /// The seeded UI-test shortcuts are skipped when the probe asks for the real path.
