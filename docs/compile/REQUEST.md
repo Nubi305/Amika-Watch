@@ -170,3 +170,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-21 crash-hunt lead (a)+(b): "still thinking" after 12 s with no words; the probe logs the main thread's longest gap (100 ms heartbeat, STAGE main-gap; bar under 1 s); the next line runs it
 release-probe
 - 2026-12-21 crash-hunt review-59: her mind counts only crashes in front (D-56405), one CPU crash keeps the CPU (D-56401), Try again for her mind, Watch dSYM name and testflight steps since the merge probe: AmikaPhoneUITests/DiagnosticsUITests/testCrashesAndHangsOpenFromSettingsAbout AmikaPhoneUITests/DiagnosticsUITests/testTryAgainBringsHerMindBack
+- 2026-12-21 crash-hunt step 3: her reply to a long or emoji-only message comes on screen (Chat follows each new line); the still-thinking turn's wiring rides along. probe: AmikaPhoneUITests/ChatFollowsUITests/testHerReplyToALongMessageComesOnScreen
