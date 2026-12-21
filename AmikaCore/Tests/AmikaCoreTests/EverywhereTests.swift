@@ -183,6 +183,24 @@ struct SurfaceTimelineTests {
         #expect(SurfaceTimeline.entry(at: at(2026, 12, 21, 10), snapshot: s, quiet: quiet, calendar: cal, clock: .twelve).line == nil)
     }
 
+    /// review-57 round 5: a refresh that only stamps a new time is the same snapshot (no write, no widget reload);
+    /// any change they would see is not.
+    @Test func aNewTimeStampAloneShowsTheSame() throws {
+        func make(_ now: Date, title: String = "made-up", care: Bool = false) -> SurfaceSnapshot {
+            SurfaceSnapshot.make(mood: .idle, events: [CalendarEvent(title: title, start: at(2026, 12, 21, 10))],
+                                 reminders: [], done: [], careEpisode: care, showPreviews: false, replyWaiting: false, now: now)
+        }
+        let first = make(at(2026, 12, 21, 9)), later = make(at(2026, 12, 21, 9, 5))
+        #expect(first.updatedAt != later.updatedAt && first.encoded() != later.encoded())
+        #expect(first.showsTheSame(as: later))
+        #expect(!first.showsTheSame(as: make(at(2026, 12, 21, 9, 5), title: "made-up two")))
+        #expect(!first.showsTheSame(as: make(at(2026, 12, 21, 9, 5), care: true)))
+        let store = try EverywhereFlagTests.source("Shared/SurfaceStore.swift")
+        #expect(store.contains("stored.showsTheSame(as: snapshot)"), "the write guard compares the time stamp again")
+        let showcase = try EverywhereFlagTests.source("Shared/SurfaceShowcase.swift")
+        #expect(!showcase.contains(")!") && !showcase.contains("\")!"), "a force unwrap is back in the showcase")
+    }
+
     @Test func standByBreathesAtNightOneEntryEachQuarterHour() {
         let built = SurfaceTimeline.build(now: at(2026, 12, 21, 22), snapshot: snap([]), quiet: quiet, calendar: cal,
                                           clock: .twelve, breathing: true)
@@ -514,8 +532,34 @@ struct EverywhereFlagTests {
         let line = try #require(app.split(separator: "\n").first { $0.contains(".watchEverywhere(careHere:") })
         #expect(line.contains("model.careHere"), "the greeting and the dimmed screen miss a late flag's care")
         let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        #expect(model.contains("var careHere: Bool { (lastCare ?? lateCare) != nil }"))
+        #expect(model.contains("var homeCare: CareNotice? { lastCare ?? lateCare ?? IdeaStore.shared.care }"))
+        #expect(model.contains("var careHere: Bool { homeCare != nil || ErrandStore.shared.careNotice != nil }"))
         let everywhere = try Self.source("AmikaWatch/Services/WatchEverywhere.swift")
         #expect(everywhere.contains("SurfaceAlwaysOn.coversHome(dimmed: dimmed, care: careHere())"))
+    }
+
+    /// review-57 round 5: whatever a crisis card on the Watch reads is care for the greeting and the dimmed screen.
+    /// Every `CrisisCard.forReply(<source>,` in the view model names a source careHere (or homeCare under it) reads.
+    @Test func everyCrisisCardSourceIsCareForTheWrist() throws {
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        let lines = model.split(separator: "\n").map(String.init)
+        let careHere = try #require(lines.first { $0.contains("var careHere: Bool {") })
+        let homeCare = try #require(lines.first { $0.contains("var homeCare: CareNotice? {") })
+        let covered = careHere + homeCare
+        let sources = lines.compactMap { line -> String? in
+            guard let r = line.range(of: "CrisisCard.forReply(") else { return nil }
+            let rest = line[r.upperBound...]
+            return rest.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }
+        }
+        #expect(sources.count >= 2, "the view model's crisis cards were not found")
+        for source in sources {
+            let parts = source.components(separatedBy: "??").map { $0.trimmingCharacters(in: .whitespaces) }
+            for part in parts {
+                #expect(covered.contains(part), "\(part) shows a crisis card but is not care for the wrist")
+            }
+        }
+        for part in ["lastCare", "lateCare", "IdeaStore.shared.care", "ErrandStore.shared.careNotice"] {
+            #expect(covered.contains(part), "\(part) is missing from careHere")
+        }
     }
 }

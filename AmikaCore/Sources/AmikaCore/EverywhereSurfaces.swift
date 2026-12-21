@@ -69,6 +69,14 @@ public struct SurfaceSnapshot: Codable, Sendable, Equatable {
         return (try? encoder.encode(self)) ?? Data()
     }
 
+    /// True when the two show the same thing: everything but `updatedAt`, which every refresh stamps anew
+    /// (review-57 round 5: the "unchanged" write guard compared it too, so it never held).
+    public func showsTheSame(as other: SurfaceSnapshot) -> Bool {
+        var a = self, b = other
+        (a.updatedAt, b.updatedAt) = (.distantPast, .distantPast)
+        return a == b
+    }
+
     public static func decode(_ data: Data?) -> SurfaceSnapshot? {
         guard let data else { return nil }
         let decoder = JSONDecoder()

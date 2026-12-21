@@ -195,12 +195,17 @@ final class WatchViewModel {
 
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
 
-    /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
-    /// Care is here: this Watch's last turn was flagged, or a late flag landed on an earlier one (review-57 M3).
-    var careHere: Bool { (lastCare ?? lateCare) != nil }
+    /// The care behind Home's crisis card: this Watch's last turn, a late flag on an earlier one (review-57 M3), or a
+    /// flagged Quick Idea (idea-care), in that order.
+    var homeCare: CareNotice? { lastCare ?? lateCare ?? IdeaStore.shared.care }
 
+    /// Care is here when any crisis card on this Watch has a verdict to read: Home's (homeCare) or a flagged errand's.
+    /// The wrist greeting and the dimmed screen read this (review-57 round 5), so they never cover a card.
+    var careHere: Bool { homeCare != nil || ErrandStore.shared.careNotice != nil }
+
+    /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
     var crisisCard: CrisisCard? {
-        CrisisCard.forReply(lastCare ?? lateCare ?? IdeaStore.shared.care, settings: settings)  // idea-care: a flagged idea's too
+        CrisisCard.forReply(homeCare, settings: settings)
     }
 
     /// ways-in: the crisis card for a flagged errand (its own verdict), or nil.

@@ -16,9 +16,9 @@ enum SurfaceStore {
 
     static func write(_ snapshot: SurfaceSnapshot) {
         guard let defaults = PetStore.shared else { return }
-        let data = snapshot.encoded()
-        guard data != defaults.data(forKey: SurfaceSnapshot.key) else { return }  // unchanged: no reload spent
-        defaults.set(data, forKey: SurfaceSnapshot.key)
+        // unchanged but for its time stamp: no write, no reload spent (review-57 round 5)
+        if let stored = read(), stored.showsTheSame(as: snapshot) { return }
+        defaults.set(snapshot.encoded(), forKey: SurfaceSnapshot.key)
         WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
         WidgetCenter.shared.reloadTimelines(ofKind: complicationKind)
     }

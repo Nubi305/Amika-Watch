@@ -8,11 +8,11 @@ struct SurfaceShowcase: View {
     /// One fixed morning in New York, so every screenshot shows the same entries (R-024).
     static let calendar: Calendar = {
         var c = Calendar(identifier: .gregorian)
-        c.timeZone = TimeZone(identifier: "America/New_York")!
+        c.timeZone = TimeZone(identifier: "America/New_York") ?? .gmt
         return c
     }()
     static func at(_ h: Int, _ m: Int = 0) -> Date {
-        calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: h, minute: m))!
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: h, minute: m)) ?? Date(timeIntervalSince1970: 0)
     }
     static func snapshot(previews: Bool, care: Bool = false) -> SurfaceSnapshot {
         SurfaceSnapshot.make(mood: .idle,
