@@ -17,3 +17,46 @@ Why: the her-morning brief (docs/briefs/her-morning.md) says she has tomorrow re
 This Linux box has 4 cores and 15 GB RAM (`nproc`, `free -g`). `swift build --build-tests` in AmikaCore/ compiled 412 steps (the build log in the session's scratchpad reached 152/412 and then 258/412). Run it as a background job with `timeout 3000` and a log file, with `export PATH=/opt/swift/usr/bin:$PATH` first. /opt/swift/usr/bin/swiftc -parse <file> (unverified) works as a syntax check on AmikaPhone files, which do not build here (F-build-26802).
 
 <!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L104 agent","7e5dfe6a:L108 tool","7e5dfe6a:L152 agent","7e5dfe6a:L171 agent","7e5dfe6a:L221"],"by":["claude-code"]} -->
+
+## D-34701 MemoryNightTask stays a non-isolated enum
+Decision: MemoryNightTask stays a plain enum without @MainActor; only the shared nightly pass is isolated.
+Why: marking that enum @MainActor would crash, because iOS calls the BGTask handler off the main thread.
+Rejected: @MainActor on the whole enum.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L458 tool","7e5dfe6a:L462 agent"],"by":["claude-code"]} -->
+
+## D-34702 Checkup reports hours since iOS last ran the nightly pass, nothing more
+Decision: the checkup gets one line: hours since iOS last ran her nightly pass. It does not say whether a pack was made.
+Why: a pack result could reveal a care episode in a report they send.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L331 agent"],"by":["claude-code"]} -->
+
+## D-34703 Tomorrow's pack is empty when the day's first words read as low
+Decision: TomorrowPack returns no context parts when the person's words in this turn read as low, even when not flagged.
+Why: if the day's first words are low but not flagged (for example 'I feel hopeless'), her prompt would still list events and follow-ups; she answers the words, not the calendar.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L347 agent"],"by":["claude-code"]} -->
+
+## D-34704 Second road to the nightly pass: TidyMemoryIntent for a Shortcuts automation
+Decision: an AppIntent (TidyMemoryIntent) runs the same nightly pass from a Shortcuts automation (charger connected, bedtime) when iOS has not granted the background task. Running it again tidies nothing twice (same 20-hour gap).
+Why: the comment in the file: when iOS has not granted the background task.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L454 agent"],"by":["claude-code"]} -->
+
+## F-apple-docs-34700 Apple docs readable as JSON through web-fetch
+Apple's pages are JavaScript. Their JSON works: `https://developer.apple.com/tutorials/data/documentation/<path>.json` returned HTTP 200 for the appintents LongRunningIntent pages, the activitykit and usernotifications pages. Two pages returned 404 (not named in the report). No page read says whether a notification still shows in Notification Center when its Focus predicate is false.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L394 subagent","7e5dfe6a:L484 subagent"],"by":["claude-code"]} -->
+
+## F-apps-34700 App Intent description cannot contain 'iphone'
+Apple rejects an App Intent description that contains the word 'iphone'. The repo's lint_intent_text.py checks it: 'Saves an idea for Amika. It is sent to your iPhone when it is near.' cannot contain 'iphone'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L369 tool"],"by":["claude-code"]} -->
+
+## F-tools-34700 rsync is not installed here; copy trees with tar
+`rsync` is not installed in this container: `/bin/bash: line 4: rsync: command not found`. Copy a source tree with tar cf - --exclude=.build --exclude=.git --exclude=.venv --exclude=node_modules <dirs> | tar xf - -C <dir> (unverified), which worked (53M copied).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7e5dfe6a:L430 tool","7e5dfe6a:L439 agent"],"by":["claude-code"]} -->
