@@ -328,7 +328,14 @@ final class PhonePlaceReminders {
             return PlaceReminders.imHereCrisis
         }
         // and the full screen, as an intent's fields are (PhoneModel.intentScreen marks her care and needs-you)
-        if let care = await PhoneIntentDoor.model?.intentScreen(place), care.showsCard { return PlaceReminders.imHereCrisis }
+        // (the Fable re-audit, item 2: bounded; no reading in time rings nothing)
+        if let model = PhoneIntentDoor.model {
+            switch await model.boundedScreen(place) {
+            case .unfinished: return LateFlag.couldNotFinish
+            case .read(let care?) where care.showsCard: return PlaceReminders.imHereCrisis
+            case .read: break
+            }
+        }
         let care = SpeaksFirstPhone.book.careEpisode(turn: nil, at: Date())
         let fired = await core.imHere(place, leaving: leaving, careEpisode: care)
         for fire in fired { await post(fire) }
@@ -363,8 +370,10 @@ final class PhonePlaceReminders {
         content.sound = .default
         content.threadIdentifier = "amika.place-reminders"
         content.interruptionLevel = .timeSensitive
+        // the Fable re-audit, item 3: its turns, so a late flag on them takes it off the Lock Screen once it rang
+        if !fire.turns.isEmpty { content.userInfo = [LateFlag.turnKey: fire.turns] }
         // Delete All: wipeThisPhone removes every pending and delivered notification (DeleteAll.Store.notifications).
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "amika.place.\(fire.id)",
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: LateFlag.placeNotificationId(fire.id),
                                                                                 content: content, trigger: nil))
     }
 }

@@ -482,8 +482,16 @@ final class PhoneModel {
             guard item.kind == .photo, let photo else {
                 // crisis-late (audit hole 12): the turn's full screen reads the shared words before her line, and a
                 // flag keeps them out of her context
-                let screened = item.kind == .photo ? nil : await turnVerdict("share-" + item.id, item.text ?? "")
+                // the Fable re-audit, item 2: bounded (LateFlag.verdictBound); no reading in time keeps them out too
+                let shareId = "share-" + item.id, words = item.text ?? ""
+                let read: LateFlag.Screened = item.kind == .photo ? .read(nil)
+                    : await LateFlag.screened { [weak self] in await self?.turnVerdict(shareId, words) }
                 guard !watchDoor.refusesTurns else { return }  // Delete All ran while the screen read
+                guard case .read(let screened) = read else {
+                    PhoneShare.shared.markFlagged(item.id)  // fails closed: nothing of it reaches her context
+                    chat.append(ChatLine(fromAmika: true, text: LateFlag.couldNotRead, at: Date(), turnId: shareId))
+                    continue
+                }
                 if screened?.showsCard == true { PhoneShare.shared.markFlagged(item.id) }
                 let her = ShareInbox.herLine(item, screened: screened)
                 chat.append(ChatLine(fromAmika: true, text: her, at: Date(), turnId: "share-" + item.id))
@@ -1841,14 +1849,14 @@ extension PhoneModel {
     /// nothing, so the undo finds nothing; its reply already carried the card to the Watch.
     private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?) async {
         guard !gone(id) else { return }  // Delete All already took everything of it
-        let undone = await PhoneHands.shared.undo(turn: id)
+        let (undone, refused) = await PhoneHands.shared.undo(turn: id)
         await PhoneSurfaces.refresh()  // review-57 M1: the widgets and the Watch face lose what the undo took back
         await PhoneHerMind.shared.flaggedLate(id)
         // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
         await PhoneRecap.wipe()
         await PhoneRecap.plan(settings: settings)
         guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }
-        let line = LateFlag.line(undone: undone)
+        let line = LateFlag.line(undone: undone, refused: refused)  // the re-audit, item 4: never "stopped" what iOS kept
         if !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
             // the card beside her fixed line, in Chat, on every late flag (the Fable audit, item 6; never her model's words).
             // Item 5: it takes the place of her earlier line for the turn ("Okay. I'll remind you …").
@@ -1860,7 +1868,7 @@ extension PhoneModel {
         }
         if let session = watchSessions.last(where: { $0.id == id })?.session {
             connectivity.send(.talkReply(LateFlag.watchCare(id: id, sessionId: session, care: care,
-                                                            timestamp: Date().timeIntervalSince1970, undone: undone)))
+                                                            timestamp: Date().timeIntervalSince1970, undone: undone, refused: refused)))
         }
         // the Fable audit, item 7: Siri and Shortcuts spoke and went; the card is put up in the app and a notification
         // with its fixed words brings them to it (nothing when the card is off in Settings: the Chat line stays)
@@ -2413,6 +2421,12 @@ extension PhoneModel {
 
     /// crisis-late (audit hole 4): an intent's fields, uncut, read by the turn's screen with no turn made (before a
     /// question back, or when the turn's words were cut). A flag counts as a flagged turn's for her care and needs-you.
+    /// The Fable re-audit, item 2: `intentScreen` within LateFlag.verdictBound (a memory Fix, the "I'm here" intent):
+    /// no reading in time is `unfinished`, and the caller does nothing.
+    func boundedScreen(_ text: String) async -> LateFlag.Screened {
+        await LateFlag.screened { [weak self] in await self?.intentScreen(text) }
+    }
+
     func intentScreen(_ text: String) async -> CareNotice? {
         let id = "intent-screen-" + UUID().uuidString
         let care = await turnVerdict(id, text)
