@@ -1206,7 +1206,9 @@ extension PhoneModel {
         }
     }
 
-    fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil) async {
+    /// `lead`: said before Lite's answer (MindCut.leadLine after her mind's bound cut it); with Lite failing, said alone.
+    fileprivate func liteText(id: String, sessionId: String, text: String, why: LiteReason, original: TalkResponse? = nil,
+                              lead: String? = nil) async {
         // The Mac is away: her hands on this iPhone still keep her word (docs/briefs/phone-hands.md), model or not.
         TurnStages.mark("lite-text")
         let screened = await turnVerdict(id, text)
@@ -1223,7 +1225,10 @@ extension PhoneModel {
         }
         liteAvailability = lite.availability
         TurnStages.mark("lite-hands-done", "lite=\(liteAvailability.isAvailable)")
-        guard liteAvailability.isAvailable else { return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original) }
+        guard liteAvailability.isAvailable else {
+            if lead != nil { return relay(await onPhone(.lite(MindCut.aloneLine), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite) }
+            return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
+        }
         liteDraft = ""
         do {
             // D-65 on this path too (AmikaCore Honesty): Lite's model is not amika-brain, so the rule is applied here.
@@ -1240,13 +1245,14 @@ extension PhoneModel {
             guard !gone(id) else { return }  // 36-1: Lite's turn from before Delete All is not filed
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
             doorMark(id, .kept)  // Lite answered and it was filed: a plain turn
-            await relayLite(answer, id: id, sessionId: sessionId, userText: text, original: original)
+            await relayLite(lead.map { "\($0) \(answer)" } ?? answer, id: id, sessionId: sessionId, userText: text, original: original)
             saveLiteHistory()
         } catch LiteError.refused {
             liteDraft = ""
             relay(await onPhone(.lite(LiteText.refused(macPaired: macPaired)), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
         } catch {
             liteDraft = ""
+            if lead != nil { return relay(await onPhone(.lite(MindCut.aloneLine), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite) }
             await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
         }
     }
@@ -2302,7 +2308,7 @@ extension PhoneModel {
             snapshots = MacAway.withHer(awayLine, herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here),
                                                                     includeHealth: settings.healthContext,
                                                                     extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,
-                                                                    turnId: id) { ending.kept = $0.turn.kept; withhold(id) })
+                                                                    turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) })
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
         } else if route.path == .her, let herTurn = herMind.turn {
@@ -2319,7 +2325,7 @@ extension PhoneModel {
             let offered = turnVerdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
             snapshots = herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
                                           closed: offered.map(ForgetSpoken.line(offered:)),
-                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; withhold(id) }
+                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
@@ -2423,6 +2429,17 @@ extension PhoneModel {
                 self.relay(await onPhone(line, id: id, userText: heard, original: nil), id: id, sessionId: sessionId)
                 return true
             }
+            if herEnding.cut {  // crash-hunt stall step 2: her bound cut her mind before a word
+                switch MindCut.next(sentAnything: false, macAway: macAway, rungAvailable: lite.availability.isAvailable) {
+                case .mac: return false  // the Mac takes the same turn
+                case .nextRung:
+                    await liteText(id: id, sessionId: sessionId, text: heard, why: liteSwitch.reason ?? .pcAsleep, lead: MindCut.leadLine)
+                    return true
+                case .lineAlone, .endWithPartLine:
+                    self.relay(await onPhone(.lite(MindCut.aloneLine), id: id, userText: heard, original: nil), id: id, sessionId: sessionId, mode: .lite)
+                    return true
+                }
+            }
             if !macAway { return false }  // the model refused or failed before a word: the Mac takes the same turn
             // The Mac is not there either: Lite's error path (never a canned refusal in her voice).
             await liteUnavailable(id: id, sessionId: sessionId, why: liteSwitch.reason ?? .pcAsleep, userText: heard, original: nil)
@@ -2438,6 +2455,8 @@ extension PhoneModel {
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))
+            // crash-hunt stall step 2: her bound cut her reply partway: what she said stands, and she says why it ends
+            if herEnding.cut { chat.append(ChatLine(fromAmika: true, text: MindCut.partLine, at: Date(), mode: label, turnId: id)) }
             var finished = false
             if case .finished(let done) = relay.outcome { finished = !done.fallback }
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))

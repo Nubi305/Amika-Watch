@@ -136,7 +136,8 @@ struct ShareLearnTests {
         let root = DeleteAllTests.repo
         let source = (try? String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)) ?? ""
         #expect(source.contains("let filed = sharedNotes.isEmpty ? line.text : ShareInbox.filedReply"))
-        #expect(source.contains("{ ending.kept = $0.turn.kept; withhold(id) }"))
+        // her kept turn and the cut (crash-hunt stall step 2) are read in the callback, then withhold, with no hop
+        #expect(source.contains("{ ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }"))
         #expect(source.contains("withhold = await PhoneHerMind.shared.withhold(id)"))
         let mind = (try? String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHerMind.swift"), encoding: .utf8)) ?? ""
         #expect(mind.contains("await learner.withhold(turnId)"))
