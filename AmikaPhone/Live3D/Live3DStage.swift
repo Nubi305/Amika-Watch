@@ -176,6 +176,8 @@ final class Live3DRuntime {
         let camera = Self.camera(framing: vrm.visualBounds(relativeTo: nil), facing: s)
         apply(director.frame(at: 0, input: input))
         // Every frame, after animations and before VRMKit's constraints, gaze and spring bones read the pose.
+        // isolation: VRMKit 0.12.0 types this handler @MainActor and calls it from its RealityKit System under
+        // MainActor.assumeIsolated (VRMEntity.setUpdateHandler; crash-read sweep, site 5, read on its source).
         vrm.setUpdateHandler({ [weak self] dt in self?.tick(dt) }, at: .afterAnimation)
         status = .ready
         return [vrm, light, camera]

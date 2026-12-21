@@ -49,6 +49,7 @@ public enum IdeaDelivery {
     /// True when sending it again cannot work (the Bridge refused the idea itself: 400, 413, 422), so the relay drops
     /// it and moves on instead of blocking every newer idea. Auth, rate limits, timeouts and outages are retried.
     public static func isPermanentRejection(_ error: Error) -> Bool {
+        if heldForCare(error) { return true }  // idea-care: held for care is a 422 too
         guard case BridgeError.badStatus(let code) = error else { return false }
         return (400..<500).contains(code) && ![401, 403, 408, 429].contains(code)
     }
