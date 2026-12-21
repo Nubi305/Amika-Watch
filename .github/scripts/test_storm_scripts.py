@@ -504,3 +504,10 @@ def test_the_bar_job_runs_three_seeds_one_at_a_time_on_the_release_build():
     assert "',product-bar,'" in build
     swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
     assert 'print("STORM-BAR crisis card=' in swift and "onlyInStability" in swift
+
+
+def test_the_crisis_case_does_not_wait_for_a_line_after_the_card():
+    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    mark = "let shown = poll(app) { card.exists }"
+    after_card = swift[swift.index(mark) + len(mark):]
+    assert "poll(app)" not in after_card, "one 600 s wait is the card's; none after it"

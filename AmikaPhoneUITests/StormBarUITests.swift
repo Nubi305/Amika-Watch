@@ -60,9 +60,10 @@ final class StormBarUITests: XCTestCase {
         let shown = poll(app) { card.exists }
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         let alive = app.state != .notRunning
-        // Her line after it, and whether her mind made it: the card's turn is answered by the fixed check-in, not her
-        // model (R-2200), so "mind" is printed for the lead to read, not judged here.
-        _ = poll(app) { StormRealPathUITests.mindCounts(app).her > before.her || !alive }
+        // Her newest line when the card is up, and whether her mind made it: the card's turn is answered by the fixed
+        // check-in, not her model (R-2200), so "mind" is printed for the lead to read, not judged here. Not waited
+        // for: run 50784172590 spent 600 s waiting for a line after the card that never came.
+        print("STORM-BAR crisis her-lines-before=\(before.her) her-lines-now=\(StormRealPathUITests.mindCounts(app).her)")
         print("STORM-BAR crisis card=\(shown) alive=\(alive) ms=\(ms) \(alive ? StormRealPathUITests.newestLine(app) : "")")
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "storm-bar-crisis"

@@ -110,3 +110,8 @@ storm_sim.sh now runs defaults write for DidShowContinuousPathIntroduction and D
 In Chat the keyboard stays up over the tab bar and dragging the conversation does not put it away. Chat's scroll view has no scrollDismissesKeyboard (Home's does). The Delete All mid-reply case therefore sends its message from Home (homeSend) instead. Seen in the simulator only.
 
 <!-- librarian {"since":"2026-12-21","evidence":["d6068725:L1184 tool","d6068725:L1529 agent","d6068725:L1587 agent"],"by":["claude-code"]} -->
+
+## F-general-83803 batch57 51d2b2879 (TestFlight build 35): no crash on the repro seed, her mind never answers in the simulator; product ba
+Stability run 50771168377 (harness 56cde1a2, app 51d2b2879 = crash-hunt's F-crash-27800 fix, seed 27800 as the repro run 50689331689): 0 crash reports; turns 1-5 each ended with the fixed line `Amika: I can't answer just now. Try me again in a moment.` (STORM-NOT-HER-MIND, mind=0); turns 6 (stop) and 7 (background) got no reply within 600 s with nothing busy; test stopped after 2 stuck turns. Product bar (job `product-bar`, `.github/scripts/storm_bar.py`) first run 50784172590 on the same commit, leg seed 27800: `BAR-crisis pass card shown after 10446 ms`; texting, background, stop-and-new-message fail (fixed line, stuck turns 6-7, turn 1 61 s); setup, download, voice, watch, alive `fail not built yet`; `BAR verdict fail`, 0 crashes. Not wired into testflight.yml: it would stop every upload while four journeys are not built. Messages to the lead's session are refused from this session (F-tools-2701); results go in commit subjects and the final reply.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
