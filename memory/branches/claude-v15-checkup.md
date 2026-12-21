@@ -111,9 +111,9 @@ On the full gate (gate5) run on the checkup tree, the only failed step was 'live
 <!-- librarian {"since":"2026-12-21","evidence":["47456756:L1540 tool","47456756:L1546 tool","47456756:L1554 tool","47456756:L1558 tool","47456756:L1563 agent"],"by":["claude-code"]} -->
 
 ## F-ci-52702 Checkup Delete All confirm tap hit the list's button under the dialog
-On Compile 50740572050 (claude/v15-checkup @ d94160f) the apple Probe's CheckupUITests.testCheckupRunsEndToEndAndReportsNumbersOnly failed at CheckupUITests.swift:69 with "Failed to not hittable: Button ... identifier: 'checkupDeleteAll', label: 'Delete All Reports'": the confirmation dialog's button was tapped through the list's button. Fix in b60972fa: the dialog's button has its own identifier `checkupDeleteAllConfirm`, and the test taps that. The same run's checkup report was 17 pass, 1 fail, 0 timed out, 0 error, 11 not measured, with crisis lines 10 of 10 PASS.
+On Compile 50740572050 (claude/v15-checkup @ d94160f) the apple Probe's CheckupUITests.testCheckupRunsEndToEndAndReportsNumbersOnly failed at CheckupUITests.swift:69 with "Failed to not hittable: Button ... identifier: 'checkupDeleteAll', label: 'Delete All Reports'": the confirmation dialog's button was tapped through the list's button. The fix b60972fa gave the dialog's button its own identifier `checkupDeleteAllConfirm`, and the test taps that. That did not hold: Compile 50754007715 on 9787001 failed at the same line (CheckupUITests.swift:69, XCTAssertTrue failed) after the identifier-only fix. Fixed in 18cbd1e0 by showing Delete All Reports as an alert (see the decision on the alert). Check: Compile 50762634937 on 42e77735.
 
-<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1496 tool","47456756:L1500 tool","47456756:L1509 agent","47456756:L1524 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-21","evidence":["47456756:L1496 tool","47456756:L1500 tool","47456756:L1509 agent","47456756:L1524 agent","47456756:L1722 tool","47456756:L1741 agent","47456756:L1753 agent"],"by":["claude-code"]} -->
 
 ## F-checkup-52700 A Task {} started inside the checkup's seal carries it into her real life
 Fable review B1 (claude/v15-checkup): a Task {} created under CheckupSeal.$active true inherits the seal. PhoneHerMind.prepareIfReady, reached first through mindForCheckup, resumed her real BrainLearner sealed: each queued exchange was dequeued, then learnInferred refused it, so the person's words were lost. Fix: mindForCheckup runs prepareIfReady under CheckupSeal.$active.withValue(false), and BrainLearner.resume and learnLater return while sealed (test CheckupTests.sealedLearner bites). B2: background mind callers use governor.ticket() and stop(ticket); the ticketless MindGovernor.stop() cuts whichever reply holds the engine, the person's Talk included. The checkup reads crash-shield's PhoneHangWatch through openCheckupWindow and closeCheckupWindow, never a second watch (lead's direction).
@@ -136,3 +136,20 @@ Why: Fable review B1 on claude/v15-checkup: a Task started under the seal inheri
 The checkup gate step for tools/live3d/springcheck failed with exit 1 after the crash-proof merge ('cannot find WholeNumber in scope', see F-build-52702). The cause was a stale build cache in tools/live3d/springcheck/.build. Fix: `rm -rf .build` and rerun `swift test` with PATH=/opt/swift/usr/bin:$PATH; the rerun gave 'Test run with 19 tests in 6 suites passed after 73.751 seconds'. .build is gitignored (.gitignore:26) and holds no tracked files.
 
 <!-- librarian {"since":"2026-12-21","evidence":["47456756:L1588 tool","47456756:L1593 agent","47456756:L1594 agent","47456756:L1609 tool","47456756:L1614 agent"],"by":["claude-code"]} -->
+
+## D-52710 Checkup's Delete All Reports confirmation is an alert, not a confirmationDialog
+Decision: the checkup's Delete All Reports asks with an alert (Delete All Reports, destructive, and Cancel), and the test taps the alert's button.
+Why: Compile 50754007715 failed at CheckupUITests.swift:69 after the identifier-only fix b60972fa; the agent read it as the iOS 26 confirmation popover hiding its button. DigestWiringViews already uses an alert for this reason.
+Rejected: the identifier-only fix b60972fa, which failed on run 50754007715.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1722 tool","47456756:L1735 tool","47456756:L1741 agent"],"by":["claude-code"]} -->
+
+## F-checkup-52701 Compile 50754007715 on 9787001: checkup numbers on the iOS 26.2 simulator
+Compile 50754007715 on claude/v15-checkup at 9787001: the checkup report read 17 pass, 1 fail, 0 timed out, 0 error, 11 not measured. The fail line is launch cold 7342 ms against the bar of 2000 ms. Crisis lines were 10 of 10 (commit message of 18cbd1e0). Measured on the simulator only; the phone is not measured.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1722 tool","47456756:L1753 agent"],"by":["claude-code"]} -->
+
+## F-ci-52703 On iOS 26 a confirmationDialog is a popover that hides its buttons
+On iOS 26 a confirmationDialog opens as a popover from the button that triggers it, and the popover hides its Cancel button (CI run 47009983251, noted in DigestWiringViews.swift). Use an alert for any confirmation that must show a way out. Checkup's dialog did the same to its Delete All Reports button (Compile 50754007715).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1735 tool","47456756:L1722 tool"],"by":["claude-code"]} -->
