@@ -66,7 +66,9 @@ final class PhoneConnectivityManager: NSObject {
             return
         }
         WCSession.default.delegate = self
-        WCSession.default.activate()
+        AppCrashShield.shared.breadcrumbs.record(.started, subsystem: .watchSession)  // crash-shield: a breadcrumb pair
+        WCSession.default.activate()  // returns at once; the answer comes later (never left open: review)
+        AppCrashShield.shared.breadcrumbs.record(.finished, subsystem: .watchSession)
     }
 
     /// Round 49-3: Delete All's fixed line for a Watch turn refused during a wipe, also to one begun before it (its
@@ -212,6 +214,26 @@ final class PhoneConnectivityManager: NSObject {
 
     nonisolated private static func setupHelloError(_ failed: @escaping @MainActor @Sendable () -> Void) -> @Sendable (Error) -> Void {
         { _ in Task { @MainActor in failed() } }
+    }
+
+    /// Her checkup's Watch ping (PhoneCheckup, docs/briefs/checkup.md): setup's hello with the checkup's own id, which
+    /// the Watch answers with that id and shows nowhere. `done` gets whether the ack carried the id, or the error.
+    nonisolated static func checkupPing(id: String, done: @escaping @Sendable (Result<Bool, Error>) -> Void) {
+        let hello = SetupWire.hello(id: id, timestamp: Date().timeIntervalSince1970).dictionary()
+        WCSession.default.sendMessage(hello, replyHandler: checkupPingReply(id, done),
+                                      errorHandler: AmikaLog.sendFailed("checkup_ping", then: checkupPingError(done)))
+    }
+
+    nonisolated private static func checkupPingReply(_ id: String, _ done: @escaping @Sendable (Result<Bool, Error>) -> Void)
+        -> @Sendable ([String: Any]) -> Void {
+        { reply in
+            guard case .helloAck(let ack, _)? = SetupWire(dictionary: reply) else { return done(.success(false)) }
+            done(.success(ack == id))
+        }
+    }
+
+    nonisolated private static func checkupPingError(_ done: @escaping @Sendable (Result<Bool, Error>) -> Void) -> @Sendable (Error) -> Void {
+        { error in done(.failure(error)) }
     }
 
     /// Replies that must arrive even if the Watch is away.
@@ -417,6 +439,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
             Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
+            return
+        }
+        if let report = ShieldReport(wire: dictionary) {  // crash-shield step 7: a report the person sent from the Watch
+            Task { @MainActor in PhoneCrashShield.shared.receivedFromWatch(report) }
             return
         }
         if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the Watch's crash report

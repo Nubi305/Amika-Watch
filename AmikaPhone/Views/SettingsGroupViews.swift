@@ -67,6 +67,7 @@ struct SettingsGroupScreen: View {
                 AppearanceSettingsSection()
             case .about:
                 AboutSettingsSection()
+                CrashReportsSettingsSection()  // crash-hunt: their crash and hang reports, in every build
                 DebugSettingsSection(model: model)
             }
         }
@@ -319,6 +320,7 @@ struct AboutSettingsSection: View {
             LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")
             ShowSetupAgainRow()  // spec 16.2: first-run again (Onboarding/OnboardingViews.swift)
             SideloadExpiryRow()
+            CheckupRow()  // she tests herself on this iPhone and the Watch (CheckupViews.swift)
             // The notices of what the apps ship (THIRD_PARTY_NOTICES.md, bundled): a licence condition (MIT, Apache-2.0).
             NavigationLink(LicensesText.title) { LicensesScreen() }
                 .accessibilityIdentifier("licensesLink")
@@ -359,6 +361,36 @@ struct LicensesScreen: View {
         .amikaScreenBackground()
         .navigationTitle(LicensesText.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// crash-hunt (docs/briefs/crash-hunt.md): the crash and hang reports MetricKit kept on this iPhone, one tap from
+/// Settings > About in every build (TestFlight's too), not only under Debug Info. Nothing is sent: Share hands them to
+/// the share sheet only when they tap it (D-188).
+struct CrashReportsSettingsSection: View {
+    var body: some View {
+        Section {
+            NavigationLink(DiagnosticsText.section) { CrashReportsScreen() }
+                .accessibilityIdentifier("crashReportsLink")
+        } footer: {
+            Text(DiagnosticsText.note).foregroundStyle(.amikaText)
+        }
+    }
+}
+
+/// The crash and hang reports on a screen of their own (DiagnosticsSection, as Debug Info shows it).
+struct CrashReportsScreen: View {
+    var body: some View {
+        Form {
+            ShieldStepDownSection()  // crash-shield: what stepped down on this build, each with Try again
+            ShieldReportsSection()  // crash-shield: the reports kept here (this iPhone's and the Watch's), each sendable
+            DiagnosticsSection(diagnostics: DeviceDiagnostics.shared)
+        }
+        .scrollEdgeEffectHidden(true, for: .bottom)
+        .amikaScreenBackground()
+        .navigationTitle(DiagnosticsText.section)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 

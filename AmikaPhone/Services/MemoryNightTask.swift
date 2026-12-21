@@ -15,19 +15,25 @@ enum MemoryNightTask {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoryNight.identifier, using: nil) { given in
             nonisolated(unsafe) let task = given  // BGTask is not Sendable: only completed once, from the work below
             schedule()  // the next night first, whatever this one does
-            let work = Task { @MainActor in
-                var done = false
-                if let store = PhoneHerMind.shared.memory() {
+            // Completed once: by the pass, or at expiry, whichever is first (crash-audit item 6: iOS ends an app whose
+            // task is still open when its time runs out). The pass is one transaction: cut short, none of it is kept.
+            let first = FirstOnly()
+            let finish: @Sendable (Bool) -> Void = { done in if first.take() { task.setTaskCompleted(success: done) } }
+            task.expirationHandler = { finish(false) }
+            Task { @MainActor in
+                guard let store = PhoneHerMind.shared.memory() else { return finish(false) }
+                // Off main: the pass reads and writes the whole memory file (MemoryStore is locked).
+                let done = await Task.detached(priority: .background) { () -> Bool in
                     do {
                         try MemoryNight.run(store, now: Date().timeIntervalSince1970)
-                        done = true
+                        return true
                     } catch {
-                        log.error("memory night: pass failed")  // never his words or a path
+                        log.error("memory night: pass failed")  // never their words or a path
+                        return false
                     }
-                }
-                task.setTaskCompleted(success: done)
+                }.value
+                finish(done)
             }
-            task.expirationHandler = { work.cancel() }  // one transaction a step: what is done stays done
         }
     }
 

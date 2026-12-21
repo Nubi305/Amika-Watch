@@ -164,6 +164,11 @@ final class PhoneHerMind {
         // 42-1: never while Delete All runs (`wiping`), nor before one the app was killed in has finished: her mind is
         // not made again on the memory being deleted.
         guard turn == nil, !lettingGo, !wiping, !DeleteAll.Unfinished.pending(.standard), let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
+        // crash-hunt: the app died inside her mind's work on the CPU too, on this build: her mind stays off until the
+        // next build; Lite, the Mac or the fixed line answers, and the crisis card needs no mind (R-022).
+        guard PhoneMind.crashGuard.rung != .off else { return Self.log.error("her mind: off on this build after crashes") }
+        // crash-shield: in Safe Mode her mind is not started (Lite, the Mac or Safe Mode's line answers; crisis works).
+        guard AppCrashShield.allows(.mind) else { return Self.log.notice("her mind: resting in Safe Mode") }
         // her character from SOUL.md (PhoneSoul): the bundled persona until the person changes it
         guard let persona = PhoneSoul.persona() ?? (try? BrainPersona.bundled(.main)) else { return Self.log.error("her mind: no persona in the app") }
         // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
@@ -204,6 +209,16 @@ final class PhoneHerMind {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
+    }
+
+    /// Her checkup (PhoneCheckup): her model alone, once her file is there and checked; nil otherwise. The checkup
+    /// asks it directly, never her turn, her memory, her learner or her history (docs/briefs/checkup.md item 3).
+    func mindForCheckup() -> PhoneMind? {
+        // Her turn and learner, if this is the first to make them, are made outside the checkup's seal: the Task {}
+        // that resumes her learner would carry it, and her real learn queue would be asked and its facts refused
+        // (review B1; BrainLearner also leaves its queue alone when sealed). Only the checkup's own work is sealed.
+        CheckupSeal.$active.withValue(false) { prepareIfReady() }
+        return mind
     }
 
     /// Her memory, opened once and shared by her turn and the memory screen (MemoryViews.swift): two connections
