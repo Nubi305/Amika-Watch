@@ -125,5 +125,6 @@ struct AmikaWidgetsBundle: WidgetBundle {
         AmikaPetLiveActivity()
         ReminderCountdownLiveActivity()
         TalkControlPhone()  // ways in: Control Center, the Lock Screen and the Action Button
+        HerPauseControl()  // her-messages step 4: one tap pauses her answering and sending texts
     }
 }

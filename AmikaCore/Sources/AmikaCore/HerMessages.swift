@@ -350,12 +350,14 @@ public enum HerMessages {
         public var threads: [String: Conversation] = [:]
         /// Step 3: what waits to go out through the person's Amika Send shortcut (HerMessagesOutbox).
         public var outbox: [Outgoing] = []
+        /// Step 4: the "She sent" log, oldest first: her own words and who she sent them to (HerMessagesSentLog).
+        public var sentLog: [SentEntry] = []
 
         public static let keepHeld = 20
 
         public init() {}
 
-        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads, outbox }
+        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads, outbox, sentLog }
 
         /// Each part on its own: a part an older or newer build wrote differently is started fresh, never the
         /// person's choices with it.
@@ -366,6 +368,7 @@ public enum HerMessages {
             held = (try? c.decode([Held].self, forKey: .held)) ?? []
             threads = (try? c.decode([String: Conversation].self, forKey: .threads)) ?? [:]
             outbox = (try? c.decode([Outgoing].self, forKey: .outbox)) ?? []
+            sentLog = (try? c.decode([SentEntry].self, forKey: .sentLog)) ?? []
         }
 
         /// What one decision changes: the ledger, the contact a flag marks, a held reply and their thread.
@@ -384,6 +387,12 @@ public enum HerMessages {
             if let id = decision.contactId, settings.contacts.contains(where: { $0.id == id }) {
                 let lines = sending ? decision.lines : decision.lines.filter { $0.from != .her }
                 for line in lines { threads[id, default: Conversation()].add(line) }
+            }
+            // step 4: her reply goes in the "She sent" log (only when the iPhone returned it to the automation)
+            if sending, case .send(let id, let text) = decision.outcome,
+               let contact = settings.contacts.first(where: { $0.id == id }) {
+                let at = decision.lines.last { $0.from == .her }?.at ?? decision.ledger.lastReached ?? Date()
+                sentLog = HerMessages.logged(sentLog, SentEntry(contactId: id, name: contact.name, text: text, at: at, how: .reply))
             }
         }
 
@@ -404,6 +413,7 @@ public enum HerMessages {
             ledger.echoes[id] = nil
             threads[id] = nil
             outbox.removeAll { $0.contactId == id }
+            sentLog.removeAll { $0.contactId == id }
         }
     }
 

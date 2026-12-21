@@ -286,6 +286,13 @@ extension HerMessages.State {
             threads[contact, default: HerMessages.Conversation()].add(HerMessages.Line(from: .her, text: item.text, at: now))
             ledger.echoes[contact, default: []].append(.init(fingerprint: HerMessages.fingerprint(item.text), at: now))
         }
+        let how: HerMessages.SentEntry.How = switch item.kind {
+        case .ordered: .ordered
+        case .timed: .timed
+        case .approved: .approved
+        }
+        sentLog = HerMessages.logged(sentLog, HerMessages.SentEntry(contactId: item.contactId, name: item.name, text: item.text,
+                                                                    at: now, how: how))
         return item
     }
 

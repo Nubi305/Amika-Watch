@@ -88,6 +88,9 @@ enum PhoneRecap {
         if on(.health), policy.gate("health.read") == .run {
             inputs.health = await PhoneHealth.recap(from: start, to: ring, days: kind == .evening ? 1 : 7)
         }
+        if on(.herSent) {  // her-messages step 4: who she texted, read from her log (never the words)
+            inputs.herSent = .read(HerMessages.sent(PhoneHerMessages.shared.state.sentLog, for: kind, at: ring, calendar: cal))
+        }
         if kind == .evening, on(.weather), settings.weatherContext, policy.gate("weather") == .run {
             let tomorrow = cal.date(byAdding: .day, value: 1, to: day) ?? ring
             inputs.weather = (await PhoneMorningDay.weather(on: tomorrow)).map { .read($0) } ?? .failed

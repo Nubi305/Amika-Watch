@@ -28,7 +28,9 @@ struct HerMessagesScreen: View {
             Section {
                 Toggle("Reply for Me", isOn: binding(\.enabled))
                     .accessibilityIdentifier("herMessages.enabled")
-                Toggle("Pause Everything", isOn: binding(\.paused))
+                // step 4: one tap pauses answering and sending; the same pause as the Control Center control and the Watch
+                Toggle("Pause Everything", isOn: Binding(get: { messages.state.settings.paused },
+                                                         set: { messages.setPaused($0) }))
                     .accessibilityIdentifier("herMessages.paused")
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     Text(HerMessages.status(messages.state.ledger, enabled: settings.enabled, paused: settings.paused, now: context.date))
@@ -85,6 +87,20 @@ struct HerMessagesScreen: View {
                 }
             }
 
+            if !messages.state.sentLog.isEmpty {
+                // step 4: the She sent log (her own words, a week at most; also in the evening recap and on the Watch)
+                Section("She Sent") {
+                    ForEach(messages.state.sentNewestFirst.prefix(20)) { entry in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("To \(entry.name): \(entry.text)")
+                            Text(entry.at.formatted(date: .abbreviated, time: .shortened)).font(.footnote)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("herMessages.sent")
+                    }
+                }
+            }
+
             Section {
                 Toggle("She Sends for Me", isOn: binding(\.sendsForMe))
                     .accessibilityIdentifier("herMessages.sendsForMe")
@@ -125,6 +141,7 @@ struct HerMessagesScreen: View {
         }
         .navigationTitle("Reply for Me")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { messages.syncPause() }  // step 4: a pause from Control Center shows here
         .amikaScreenBackground()
         .sheet(item: $editing, onDismiss: {
             guard let send = pendingSend else { return }

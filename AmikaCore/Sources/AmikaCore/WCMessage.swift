@@ -64,6 +64,8 @@ public enum WCMessage: Sendable, Equatable {
     case replyLink(ReplyLinkMessage)
     /// needs-you (NeedsYouLink.swift): additive; an older build reads these as `.unknown` and ignores them.
     case needsYou(NeedsYouMessage)
+    /// her-messages step 4: the "She sent" log on the Watch, and its one-tap pause (HerMessagesSentLog.swift).
+    case herSent(HerSentMessage)
     case unknown(type: String)
 
     public var type: String {
@@ -105,6 +107,7 @@ public enum WCMessage: Sendable, Equatable {
         case .reminderSet: ReminderPush.type
         case .replyLink(let m): m.type
         case .needsYou(let m): m.type
+        case .herSent(let m): m.type
         case .unknown(let type): type
         }
     }
@@ -536,6 +539,8 @@ extension WCMessage {
             d += m.fields
         case .needsYou(let m):
             d += m.fields
+        case .herSent(let m):
+            d += m.fields
         case .unknown:
             break
         }
@@ -704,6 +709,9 @@ extension WCMessage {
         case _ where NeedsYouMessage.types.contains(type):
             guard let m = NeedsYouMessage(type: type, dictionary: d) else { return nil }
             self = .needsYou(m)
+        case _ where HerSentMessage.types.contains(type):
+            guard let m = HerSentMessage(type: type, dictionary: d) else { return nil }
+            self = .herSent(m)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

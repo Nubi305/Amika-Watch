@@ -26,6 +26,8 @@ public enum RecapKind: String, Codable, Sendable, CaseIterable {
 
 public enum RecapSection: String, Codable, Sendable, CaseIterable {
     case calendar, reminders, health, weather
+    /// her-messages step 4: who she texted for them, and how often (never the words).
+    case herSent
 
     public var switchKey: String { "amika.recap.section.\(rawValue)" }
     public var title: String {
@@ -34,6 +36,7 @@ public enum RecapSection: String, Codable, Sendable, CaseIterable {
         case .reminders: "Reminders done and waiting"
         case .health: "Health summary"
         case .weather: "Weather"
+        case .herSent: "Who she texted for you"
         }
     }
     /// The health summary is off until they turn it on; the rest are on.
@@ -74,9 +77,13 @@ public struct RecapInputs: Sendable, Equatable {
     public var health: RecapRead<[RecapHealthNumber]> = .off
     /// Tomorrow's weather (evening only).
     public var weather: RecapRead<MorningWeather> = .off
+    /// What she sent today (evening) or this week (weekly): her-messages' "She sent" log.
+    public var herSent: RecapRead<[HerMessages.SentEntry]> = .off
 
     public init(calendar: RecapRead<[CalendarEvent]> = .off, reminders: RecapRead<[RecapReminder]> = .off,
-                health: RecapRead<[RecapHealthNumber]> = .off, weather: RecapRead<MorningWeather> = .off) {
+                health: RecapRead<[RecapHealthNumber]> = .off, weather: RecapRead<MorningWeather> = .off,
+                herSent: RecapRead<[HerMessages.SentEntry]> = .off) {
+        self.herSent = herSent
         self.calendar = calendar
         self.reminders = reminders
         self.health = health
@@ -152,6 +159,12 @@ public enum Recap {
                 guard kind == .evening else { continue }
                 switch inputs.weather {
                 case .read(let w): add(section, weather(w, fahrenheit: fahrenheit))
+                case .failed: failed.append(section)
+                case .off: break
+                }
+            case .herSent:
+                switch inputs.herSent {
+                case .read(let sent): add(section, HerMessages.recapLine(sent, kind: kind))
                 case .failed: failed.append(section)
                 case .off: break
                 }

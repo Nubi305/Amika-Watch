@@ -51,6 +51,51 @@ final class PhoneHerMessages {
 
     private func save() {
         PhonePrivateFiles.write(PrivateFiles.herMessages, try? JSONEncoder().encode(state))
+        shareChanges()
+    }
+
+    // MARK: - Step 4: one tap pauses everything; the She sent log on the Watch
+
+    /// What the control and the Watch were last given: the pause, on or off, and the log's newest line.
+    private var sharedKey: String?
+
+    /// After each save: the App Group's pause flag in step with her settings (the control shows it) and, when the pause
+    /// or the log changed, the Watch's list.
+    private func shareChanges() {
+        let now = "\(state.settings.paused)|\(state.settings.enabled || state.settings.sendsForMe)|"
+            + "\(state.sentLog.last?.id ?? "")|\(state.sentLog.count)"
+        guard now != sharedKey else { return }
+        sharedKey = now
+        HerPauseFlag.set(state.settings.paused)
+        pushToWatch()
+    }
+
+    /// The control's choice (it may have run outside the app), taken before she answers, sends or hands one out.
+    func syncPause() {
+        guard let flag = HerPauseFlag.stored(), flag != state.settings.paused else { return }
+        update { _ = $0.takePause(flag) }
+    }
+
+    /// Settings' switch and the Watch's button: one tap, everything (answering, sending, the shortcut's next message).
+    func setPaused(_ paused: Bool) {
+        update { _ = $0.takePause(paused) }
+    }
+
+    /// The Watch's messages (PhoneModel.handle).
+    func handleWatch(_ message: HerSentMessage) {
+        switch message {
+        case .request:
+            syncPause()
+            pushToWatch()
+        case .pause(_, _, let paused):
+            setPaused(paused)
+        case .push:
+            break
+        }
+    }
+
+    private func pushToWatch() {
+        PhoneConnectivityManager.shared.send(.herSent(HerSentMessage.push(state, now: Date())))
     }
 
     /// The setup screen's changes: saved at once.
@@ -72,6 +117,7 @@ final class PhoneHerMessages {
 
     private func handle(_ message: String, _ sender: String) async -> String {
         guard !PhoneIntentDoor.deleting else { return "" }
+        syncPause()  // step 4: the Control Center control's pause, taken first
         let name = PhoneIntentDoor.model?.persona.userName
         let now = Date()
         // step 2: her thread with them and the person's standing orders go into her draft (HerMessages.prompt)
@@ -110,7 +156,8 @@ final class PhoneHerMessages {
     }
 
     private func stillSends(to id: String, at now: Date) -> Bool {
-        state.settings.enabled && !state.settings.paused
+        syncPause()
+        return state.settings.enabled && !state.settings.paused
             && state.settings.contacts.contains { $0.id == id && !$0.flagged && $0.answered(at: now) }
     }
 
@@ -214,6 +261,7 @@ final class PhoneHerMessages {
     /// At launch: what waits to be sent goes when the app comes in front (a timed send's tap, the app opened).
     func start() {
         guard activeObserver == nil else { return }
+        shareChanges()  // the control shows her pause from the first launch of this build
         activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
                                                                 queue: .main) { @Sendable _ in
             Task { @MainActor in await PhoneHerMessages.shared.appActive() }
@@ -222,6 +270,7 @@ final class PhoneHerMessages {
 
     func appActive() async {
         guard !PhoneIntentDoor.deleting else { return }
+        syncPause()
         var missed: [HerMessages.Outgoing] = []
         update { missed = $0.dropMissed(now: Date()) }
         for item in missed {
@@ -239,6 +288,7 @@ final class PhoneHerMessages {
     /// Books their order: who it goes to (a person she answers, or their contact's number), then now (the shortcut
     /// runs) or at its time (a notification then). Her line for the turn.
     func queueSend(_ order: HerMessages.SendOrder) async -> String {
+        syncPause()
         guard !state.settings.paused else { return HerMessages.pausedLine }
         let now = Date()
         var name = order.to
@@ -329,6 +379,7 @@ final class PhoneHerMessages {
     /// the next one due; "" when none.
     func handOut() -> String {
         guard !PhoneIntentDoor.deleting else { return "" }
+        syncPause()
         if let id = inFlight, let item = state.outbox.first(where: { $0.id == id && $0.handed != nil }) {
             return HerMessages.payload(item)
         }
@@ -341,6 +392,7 @@ final class PhoneHerMessages {
 
     /// The newest held reply she may offer as it is (#23), for the shortcut to ask the person about.
     func offerableHeld() -> HerMessages.Held? {
+        syncPause()
         guard !state.settings.paused else { return nil }
         return state.held.last(where: HerMessages.offerable)
     }
@@ -404,6 +456,8 @@ final class PhoneHerMessages {
         sendLine = nil
         inFlight = nil
         probe = nil
+        sharedKey = nil
+        HerPauseFlag.clear()  // step 4: the control's flag goes with her settings
         PhonePrivateFiles.file(PrivateFiles.herMessages).remove()
     }
 }

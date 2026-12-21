@@ -688,6 +688,8 @@ final class PhoneModel {
             }
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
+        case .herSent(let m):  // her-messages step 4: the She sent log and its pause on the Watch
+            PhoneHerMessages.shared.handleWatch(m)
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone

@@ -115,3 +115,9 @@ Building HerMessagesOutbox.swift failed with `error: cannot call value of non-fu
 After adding `amika.herMessages.held` and `amika.herMessages.due` to NotificationCatalog (AmikaCore/Sources/AmikaCore/Alerts.swift), `oneCatalogHoldsEveryCategoryOnce` (AlertsTests.swift:84) failed with `Expectation failed: (Set(actionIds).count → 18) == (actionIds.count → 19)`. So one action id now appears twice across categories. Cause not yet confirmed; the fix is pending in the worker's next step.
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1857 tool"],"by":["claude-code"]} -->
+
+## D-46507 her-messages step 4: She sent log keeps her words only; recap names, Watch her words cut
+The She sent log (HerMessages.State.sentLog) keeps only her own sent words, the name, time and kind, a week and 60 at most; Forget a person removes theirs. The evening/weekly recap names who she texted and how often, never the words (the Lock Screen may show it). The Watch gets up to 10 lines in memory only, her words cut at 120, never a contact's message. One pause: Settings, the Control Center control (App Group flag HerMessages.pauseKey, taken by the app before she answers, sends or hands one out) and the Watch's button.
+Why: D-009 keeps contacts' messages on the phone; the brief asks for the log in the recap and on the Watch
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
