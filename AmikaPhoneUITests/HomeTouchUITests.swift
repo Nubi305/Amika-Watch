@@ -8,6 +8,14 @@ import XCTest
 final class HomeTouchUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
+        // A long press may start hold-to-talk and ask for the microphone or speech: answer so the test goes on.
+        addUIInterruptionMonitor(withDescription: "permission") { alert in
+            for title in ["Allow", "OK"] where alert.buttons[title].exists {
+                alert.buttons[title].tap()
+                return true
+            }
+            return false
+        }
     }
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
