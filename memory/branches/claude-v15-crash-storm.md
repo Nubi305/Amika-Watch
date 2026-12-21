@@ -67,3 +67,8 @@ Run 50697655060, job watch-monkey (StormWatchMonkeyUITests, seed 4242): STORM-WA
 The Storm step that reads her-mind lines with `log show --info --last 60m` (subsystem amika.phone, category her-mind) printed nothing in run 50689331689, although her mind was placed and made. It is a dead end for proving her mind ran; the worker used the phoneBadge (on-iPhone badge) instead.
 
 <!-- librarian {"since":"2026-12-21","evidence":["d6068725:L702 subagent","d6068725:L782"],"by":["claude-code"]} -->
+
+## F-general-83800 crash-storm run 50712293298 on crash-hunt fix 1abfb148: no crash; some replies never end
+Stability run 50712293298 (harness 0da7298e, app 1abfb148, seed 4242). real-path: 10 turns, zero crashes, zero crash reports: F-crash-27800 does not reproduce on the fix (on the lead 7cbec910 it crashed turns 1, 2, 3 every time). Turns 1-5 and 8 ended (9-48 s); turns 6 (stop), 7 (background), 9 (while-answering), 10 (background) each waited 600 s; the 55 min step limit ended the job before the end line. lifecycle: no crash; killed-mid-reply 1-3 ok, 4 answered after a 600 s wait, 5 did not answer within 600 s; delete-all-mid-reply never reached Settings ("no Settings tab": the keyboard was up over the tab bar); job hit its 45 min limit before relaunch 20 ran. Not yet known whether the unended turns are the app (status stuck busy) or the harness: the next run prints STORM-STUCK with Chat's status, Stop, queue, draft, keyboard and keyboard tip. storm_sim.sh did not turn off the simulator's first-keyboard tip (art-proof.yml does); added.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

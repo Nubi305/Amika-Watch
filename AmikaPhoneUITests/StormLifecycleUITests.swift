@@ -7,7 +7,9 @@ import XCTest
 /// - killed mid-reply 5 times, and her next turn after each still answers;
 /// - Delete All mid-reply;
 /// - background and back mid-reply is in StormRealPathUITests.
-/// Every wait polls for its event, bounded at 600 s (R-97200). Lines: `STORM-LIFE case n result`.
+/// Every wait polls for its event, bounded at 600 s (R-97200). Lines: `STORM-LIFE case n result`, and `STORM-STUCK`
+/// with what Chat showed when a turn did not end. XCTest runs the cases in name order, so the names put the bounded
+/// ones first: run 50712293298 spent its 45 minutes on two stuck turns and never ran the 20 relaunches.
 final class StormLifecycleUITests: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
 
@@ -75,7 +77,7 @@ final class StormLifecycleUITests: XCTestCase {
         XCTAssertEqual(failures, 0, "\(failures) of 20 launches did not reach Chat alive")
     }
 
-    func testKilledMidReplyThenAnswersAgain() {
+    func testWhenKilledMidReplySheAnswersAgain() {
         let app = XCUIApplication()
         var failures = 0
         for n in 1...5 {
@@ -85,7 +87,14 @@ final class StormLifecycleUITests: XCTestCase {
             let reached = launchToChat(app)
             let answered = reached && answers(app, "Hi again")
             print("STORM-LIFE killed-mid-reply \(n) relaunched=\(reached) next-turn-answered=\(answered) alive=\(app.state != .notRunning)")
-            if !answered { failures += 1 }
+            if !answered {
+                failures += 1
+                print("STORM-STUCK killed-mid-reply \(n): \(StormRealPathUITests.screenState(app))")
+                // One turn that never ends is the finding; four more would spend the job's time on it.
+                print("STORM-LIFE killed-mid-reply stopped after relaunch \(n): her next turn did not end")
+                app.terminate()
+                break
+            }
             app.terminate()
         }
         XCTAssertEqual(failures, 0, "\(failures) of 5 relaunches after a kill mid-reply did not answer")
@@ -96,12 +105,22 @@ final class StormLifecycleUITests: XCTestCase {
         XCTAssertTrue(launchToChat(app), "Chat not reached")
         XCTAssertTrue(send(app, "Write me a long poem about the sea."))
         _ = poll(app) { self.element(app, "chatStop").exists }
+        // The keyboard is still up from typing, over the tab bar (run 50712293298: "no Settings tab"); Chat's
+        // transcript is dragged down as a person would to put it away, and what was there is printed when it stays.
+        let settingsTab = app.tabBars.buttons["Settings"]
+        if app.keyboards.count > 0 { app.scrollViews.firstMatch.swipeDown() }
+        KeyboardTip.dismiss(app)
+        // XCTest waits for the drag's animation to end, so this reads the state after it; no wait is added here.
+        guard app.keyboards.count == 0 || (settingsTab.exists && settingsTab.isHittable) else {
+            print("STORM-LIFE delete-all-mid-reply not-reached: the Settings tab stayed under the keyboard; \(StormRealPathUITests.screenState(app))")
+            return XCTFail("the Settings tab stayed under the keyboard in Chat")
+        }
         SettingsNav.open(.privacy, in: app)
         let button = app.buttons["deleteAllButton"]
         var swipes = 0
         while !(button.exists && button.isHittable) && swipes < 10 { app.swipeUp(); swipes += 1 }
         guard button.exists && button.isHittable else {
-            print("STORM-LIFE delete-all-mid-reply: Delete All not reached")
+            print("STORM-LIFE delete-all-mid-reply not-reached: no Delete All button; \(StormRealPathUITests.screenState(app))")
             return XCTFail("Delete All not reached")
         }
         button.tap()
@@ -122,7 +141,7 @@ final class StormLifecycleUITests: XCTestCase {
         XCTAssertTrue(alive, "the app stopped during Delete All mid-reply")
     }
 
-    func testWhatTheSimulatorCannotDo() {
+    func testCannotDoInTheSimulator() {
         for (what, why) in [
             ("airplane-mode", "the iOS Simulator has no airplane mode; it shares the Mac's network"),
             ("low-power", "Low Power Mode cannot be set in the iOS Simulator"),

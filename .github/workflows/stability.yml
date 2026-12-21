@@ -273,8 +273,8 @@ jobs:
       - name: Verdict (every case ran to its end; no crash report)
         if: always() && steps.run.outcome != 'skipped'
         run: |
-          .github/scripts/storm_gate.sh build/lifecycle.log 'STORM-LIFE relaunch 20 ' 'STORM-LIFE killed-mid-reply 5 ' \
-            'STORM-LIFE delete-all-mid-reply alive=' 'STORM-NOT-RUN airplane-mode'
+          .github/scripts/storm_gate.sh build/lifecycle.log 'STORM-LIFE relaunch 20 ' 'STORM-LIFE killed-mid-reply (5 |stopped)' \
+            'STORM-LIFE delete-all-mid-reply (alive=|not-reached)' 'STORM-NOT-RUN airplane-mode'
 
   # Item 5: 200 turns in one run with the small real mind; the app's memory at turns 1, 50, 100 and 200, its growth
   # and her short turns' speed judged against set bounds (storm_soak.py).

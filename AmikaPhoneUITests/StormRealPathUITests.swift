@@ -28,6 +28,7 @@ final class StormRealPathUITests: XCTestCase {
     static let emoji = ["😀🎉❤️👍🏽", "🌧️☕️📚", "🙃", "👩🏽‍💻🧑‍🍳🐈‍⬛", "🇯🇵🍣✨"]
     static let markerFolder = "/tmp/amika-storm"
     static let crashLimit = 3  // each relaunch after a crash costs minutes; three tell whether it is every reply
+    static let stuckLimit = 2  // turns that did not end within 600 s each; two are a finding, more spend the job
 
     private var env: [String: String] { ProcessInfo.processInfo.environment }
 
@@ -108,6 +109,23 @@ final class StormRealPathUITests: XCTestCase {
         add(attachment)
     }
 
+    /// What Chat shows, for a turn that did not end (made-up chat only, no identifiers): her status line, Stop, the
+    /// queue, her streaming draft, her lines, the keyboard and its first-use tip. It tells a stuck reply (Stop still
+    /// up, status "speaking" or "thinking") from a harness that could not see the end.
+    static func screenState(_ app: XCUIApplication) -> String {
+        guard app.state == .runningForeground else { return "app-state=\(app.state.rawValue)" }
+        let any = app.descendants(matching: .any)
+        let status = any.matching(identifier: "chatStatus").firstMatch
+        let stop = any.matching(identifier: "chatStop").firstMatch
+        let tip = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", KeyboardTip.text)).firstMatch
+        let lines = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
+        let statusLabel = status.exists ? status.label.replacingOccurrences(of: "\n", with: " ") : "none"
+        return "status=\"\(statusLabel.prefix(60))\" stop=\(stop.exists ? (stop.isHittable ? "tappable" : "covered") : "none")"
+            + " queued=\(any.matching(identifier: "queueSendNow").count) draft=\(any.matching(identifier: "streamingDraft").count > 0)"
+            + " her-lines=\(lines) her-mind-lines=\(any.matching(identifier: "phoneBadge").count)"
+            + " keyboard=\(app.keyboards.count > 0) keyboard-tip=\(tip.exists)"
+    }
+
     // MARK: one turn
 
     /// Runs one turn of `kind`; true when she ended it (a line from her, nothing still streaming).
@@ -130,8 +148,11 @@ final class StormRealPathUITests: XCTestCase {
         case .stop:
             guard type(app, Self.long) else { return false }
             let stop = element(app, "chatStop")
-            if poll(app, until: { stop.exists && stop.isHittable }), stop.exists { stop.tap() }
-            return poll(app) { !stop.exists }
+            // Stop while it is there; a reply that ends before Stop could be tapped is not a hang (run 50712293298
+            // waited 600 s on a Stop that never became tappable, turn 6).
+            guard poll(app, until: { (stop.exists && stop.isHittable) || ended() }) else { return false }
+            if stop.exists && stop.isHittable { stop.tap() } else { print("STORM-NOTE stop: her reply ended before Stop could be tapped") }
+            return poll(app) { !stop.exists && !self.element(app, "queueSendNow").exists }
         case .background:
             guard type(app, rng.pick(Self.short)) else { return false }
             _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
@@ -187,8 +208,16 @@ final class StormRealPathUITests: XCTestCase {
             }
             if !answered {
                 unanswered += 1
+                print("STORM-STUCK turn \(n) \(kind.rawValue) seed=\(seed) after \(ms) ms: \(Self.screenState(app))")
                 shot(app, "storm-turn-\(n)-\(kind.rawValue)")
+                // Two turns that never end are a finding already; more would only spend the job's time (run 50712293298
+                // spent 40 of its 55 minutes on four of them and never reached its end line).
+                if unanswered >= Self.stuckLimit {
+                    print("STORM-REALPATH stopped after \(unanswered) turns that did not end")
+                    break
+                }
             }
+            KeyboardTip.dismiss(app)  // the keyboard's first-use tip can cover Stop and Send
         }
         mark(-1)  // the run's end: not a turn the job reads as crashed
         let ownMind = running(app) ? app.descendants(matching: .any).matching(identifier: "phoneBadge").count : 0

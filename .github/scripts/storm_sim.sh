@@ -9,6 +9,11 @@ APP="$PRODUCTS/$CONFIG-iphonesimulator/Amika.app"
 SIM=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
 xcrun simctl boot "$SIM" 2>/dev/null || true
 xcrun simctl bootstatus "$SIM" -b > /dev/null 2>&1 || true
+# No first-keyboard tip over Stop and Send (once per fresh simulator; art-proof.yml does the same). Run 50712293298
+# waited 600 s for a Stop that never became tappable with the keyboard up.
+for k in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+  xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences "$k" -bool true || true
+done
 BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
 xcrun simctl install "$SIM" "$APP"
 DATA=$(xcrun simctl get_app_container "$SIM" "$BUNDLE" data)

@@ -190,6 +190,9 @@ case "$FAKE_MODE:$first" in
   caught:1)  # the test saw the crash itself, relaunched, ran to its end and failed its assert
     report 1; echo "STORM-REALPATH end crashes=1"; echo -1 > /tmp/amika-storm/turn; exit 65 ;;
   stop:1) echo 2 > /tmp/amika-storm/turn; exit 65 ;;
+  stuck:1)  # two turns never ended: the test stopped itself, printed its end line and failed (run 50712293298)
+    echo "STORM-REALPATH stopped after 2 turns that did not end"; echo "STORM-REALPATH end crashes=0 unanswered=2"
+    echo -1 > /tmp/amika-storm/turn; exit 65 ;;
   noend:*) echo -1 > /tmp/amika-storm/turn; exit 0 ;;
   *) echo -1 > /tmp/amika-storm/turn; echo "STORM-REALPATH end crashes=0"; echo "** TEST SUCCEEDED **"; exit 0 ;;
 esac
@@ -238,6 +241,13 @@ def test_a_stop_with_no_crash_report_is_said_and_fails(tmp_path):
     done, firsts = run_turns(tmp_path, "stop")
     assert firsts == ["1", "3"]
     assert "STORM-STOPPED real turn 2: the test failed with no crash report" in done.stdout
+    assert "crashes=0" in done.stdout and done.returncode == 1
+
+
+def test_stuck_turns_fail_the_run_and_are_not_run_again(tmp_path):
+    done, firsts = run_turns(tmp_path, "stuck")
+    assert firsts == ["1"], "a run that stopped on stuck turns reached its end: nothing is started again"
+    assert "stopped after 2 turns that did not end" in done.stdout and "the test failed with no crash report" in done.stdout
     assert "crashes=0" in done.stdout and done.returncode == 1
 
 
@@ -310,3 +320,53 @@ def test_the_footprint_is_read_after_its_label_and_sampled_once_past_each_mark(t
         "STORM-FOOTPRINT turn 200 mb 1.2 (phys_footprint, sampled at turn 200)",
     ]
     assert storm_soak.FOOT.findall(out) == [("1", "1.2"), ("50", "1.2"), ("100", "1.2"), ("200", "1.2")]
+
+
+import re  # noqa: E402
+
+
+def test_the_simulator_has_no_keyboard_tip_before_the_app_runs():
+    script = (ROOT / ".github/scripts/storm_sim.sh").read_text()
+    tips = script.index("DidShowContinuousPathIntroduction")
+    assert script.index('bootstatus "$SIM"') < tips < script.index('simctl install "$SIM"')
+    assert "DidShowGestureKeyboardIntroduction" in script
+
+
+def test_the_lifecycle_gate_reads_what_the_cases_print():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    line = next(l for l in workflow.splitlines() if "storm_gate.sh build/lifecycle.log" in l)
+    nxt = workflow.splitlines()[workflow.splitlines().index(line) + 1]
+    patterns = re.findall(r"'([^']+)'", line + nxt)
+    printed = [
+        "STORM-LIFE relaunch 20 reached-chat=true alive-after-2s=true",
+        "STORM-LIFE killed-mid-reply 5 relaunched=true next-turn-answered=true alive=true",
+        "STORM-LIFE killed-mid-reply stopped after relaunch 2: her next turn did not end",
+        "STORM-LIFE delete-all-mid-reply alive=true",
+        "STORM-LIFE delete-all-mid-reply not-reached: the Settings tab stayed under the keyboard; status=none",
+        "STORM-NOT-RUN airplane-mode: the iOS Simulator has no airplane mode",
+    ]
+    for pattern in patterns:
+        assert any(re.search(pattern, p) for p in printed), pattern
+    killed = next(p for p in patterns if "killed" in p)
+    assert re.search(killed, printed[2]) and not re.search(killed, "STORM-LIFE killed-mid-reply 4 relaunched=true")
+    swift = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
+    for said in ("STORM-LIFE killed-mid-reply stopped after relaunch", "STORM-LIFE delete-all-mid-reply not-reached:",
+                 "STORM-LIFE delete-all-mid-reply alive=", "STORM-LIFE relaunch ", "STORM-NOT-RUN "):
+        assert said in swift, said
+
+
+def test_the_lifecycle_cases_run_bounded_ones_first():
+    # XCTest runs a class's cases in name order; the one that can wait 600 s on a stuck turn goes last.
+    swift = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
+    names = re.findall(r"func (test\w+)\(", swift)
+    assert sorted(names)[0] == "testCannotDoInTheSimulator"
+    assert sorted(names)[-1] == "testWhenKilledMidReplySheAnswersAgain"
+    assert sorted(names).index("testRelaunchTwentyTimes") < sorted(names).index("testWhenKilledMidReplySheAnswersAgain")
+
+
+def test_a_stuck_turn_prints_what_chat_showed_and_stops_the_run():
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    assert "STORM-STUCK turn" in swift and "screenState(app)" in swift
+    assert "static let stuckLimit = 2" in swift and "turns that did not end" in swift
+    for shown in ("status=", "stop=", "queued=", "draft=", "her-lines=", "keyboard=", "keyboard-tip="):
+        assert shown in swift, shown
