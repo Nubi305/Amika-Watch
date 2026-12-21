@@ -23,16 +23,18 @@ final class ReleaseProbeUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func herLines(_ app: XCUIApplication) -> XCUIElementQuery {
-        app.descendants(matching: .any).matching(identifier: "chatHerLine")
-    }
-
-    /// The bottom-most chat line on screen is hers. Chat is a lazy list: a bubble scrolled off is not in the
-    /// accessibility tree, so a count of her lines can stay flat while she answers (probe 50685594947: 1 -> 1 after
-    /// "long", each such wait ran to its 600 s bound). The last line on screen is read instead.
-    private func lastLineIsHers(_ app: XCUIApplication) -> Bool {
-        let lines = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", ["chatHerLine", "chatHisLine"]))
-        return lines.allElementsBoundByIndex.last?.identifier == "chatHerLine"
+    /// The chat lines on screen, top to bottom, from one snapshot of the app (a query then an index raced the list:
+    /// probe 50703768283, "No matches found for Element at index 8"). Chat is a lazy list: a bubble scrolled off is
+    /// not in the tree, so the last line on screen is read, not a count (probe 50685594947: 1 -> 1 after "long").
+    private func linesOnScreen(_ app: XCUIApplication) -> [(id: String, label: String)] {
+        guard let root = try? app.snapshot() else { return [] }
+        var out: [(id: String, label: String)] = []
+        var stack: [XCUIElementSnapshot] = [root]
+        while let node = stack.popLast() {
+            if node.identifier == "chatHerLine" || node.identifier == "chatHisLine" { out.append((node.identifier, node.label)) }
+            stack.append(contentsOf: node.children.reversed())
+        }
+        return out
     }
 
     private func screenshot(_ app: XCUIApplication, _ name: String) {
@@ -43,7 +45,7 @@ final class ReleaseProbeUITests: XCTestCase {
         add(shot)
     }
 
-    /// Polls until `done` or 600 s (R-97200); false when the app stopped running meanwhile.
+    /// Polls until `done` or 600 s (R-97200); false when it timed out or the app stopped running meanwhile.
     private func poll(_ app: XCUIApplication, until done: () -> Bool) -> Bool {
         let started = Date()
         while Date().timeIntervalSince(started) < 600 {
@@ -51,7 +53,7 @@ final class ReleaseProbeUITests: XCTestCase {
             if done() { return true }
             Thread.sleep(forTimeInterval: 0.5)
         }
-        return app.state == .runningForeground
+        return false
     }
 
     private func alive(_ app: XCUIApplication, _ case_: String, _ step: String) -> Bool {
@@ -90,14 +92,22 @@ final class ReleaseProbeUITests: XCTestCase {
                 guard send(app, "And one more thing while you answer.") else { XCTFail("\(case_): second send"); return }
             }
             let sent = Date()
-            let answered = poll(app) { !element(app, "chatStop").exists && lastLineIsHers(app) }
+            let answered = poll(app) { !element(app, "chatStop").exists && linesOnScreen(app).last?.id == "chatHerLine" }
             guard alive(app, case_, message.name) else {
                 screenshot(app, "probe-\(case_)-\(message.name)-dead")
                 return
             }
-            let last = herLines(app).allElementsBoundByIndex.last?.label ?? "(none)"
-            print("PROBE \(case_) \(message.name): answered=\(answered) after=\(Int(Date().timeIntervalSince(sent)))s her-lines=\(herLines(app).count) last=\(last.prefix(160))")
-            XCTAssertTrue(answered, "\(case_): no line from her for \(message.name) and no end of the turn within 600 s")
+            let lines = linesOnScreen(app)
+            let last = lines.last.map { "\($0.id == "chatHerLine" ? "her" : "his"): \($0.label)" } ?? "(none)"
+            print("PROBE \(case_) \(message.name): answered=\(answered) after=\(Int(Date().timeIntervalSince(sent)))s lines-on-screen=\(lines.count) last=\(last.prefix(160))")
+            guard answered else {
+                // What was still going: a Stop button is a turn still running (a spin), none is a turn that ended
+                // with no line of hers.
+                print("PROBE \(case_) \(message.name): NOT ANSWERED in 600 s; stop shown=\(element(app, "chatStop").exists) queued=\(element(app, "queueSendNow").exists)")
+                screenshot(app, "probe-\(case_)-\(message.name)-unanswered")
+                XCTFail("\(case_): no line from her for \(message.name) and no end of the turn within 600 s")
+                return  // the next messages would only queue behind it; the job's time goes to the next case
+            }
         }
         // The queued message is answered too.
         _ = poll(app) { !element(app, "chatStop").exists && !element(app, "queueSendNow").exists }
