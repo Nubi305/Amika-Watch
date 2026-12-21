@@ -21,10 +21,12 @@ struct PhoneRootView: View {
         TabView(selection: $navigator.tab) {
             Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) {
                 HomeView(model: model).demoModeBanner(model.isDemoMode && !HomeBisect.hides("banner"))
+                    .safeModeBanner()  // crash-shield: Safe Mode, or a step-down said once
                     .liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner, home: true)  // review E1: Later, no Mac
             }
             Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) {
                 ChatView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
+                    .safeModeBanner()
             }
             Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) {
                 PhoneDigestView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
@@ -43,6 +45,9 @@ struct PhoneRootView: View {
         // bar: the large titles lay wholly under the yellow (Settings' "Settings" at y 119-159, banner 0-199, CI run
         // 47091853132). On the TabView itself it didn't inset the tabs' content on iOS 26 (lead run 46865233056).
         .amikaAppLock()
+        .onChange(of: navigator.tab, initial: true) { _, tab in  // crash-shield: the screen, as a fixed name
+            AppCrashShield.shared.breadcrumbs.screen(ShieldScreen.of(tab))
+        }
     }
 }
 

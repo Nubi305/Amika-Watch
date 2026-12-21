@@ -150,6 +150,8 @@ final class PhoneHerMind {
         // crash-hunt: the app died inside her mind's work on the CPU too, on this build: her mind stays off until the
         // next build; Lite, the Mac or the fixed line answers, and the crisis card needs no mind (R-022).
         guard PhoneMind.crashGuard.rung != .off else { return Self.log.error("her mind: off on this build after crashes") }
+        // crash-shield: in Safe Mode her mind is not started (Lite, the Mac or Safe Mode's line answers; crisis works).
+        guard AppCrashShield.allows(.mind) else { return Self.log.notice("her mind: resting in Safe Mode") }
         // her character from SOUL.md (PhoneSoul): the bundled persona until the person changes it
         guard let persona = PhoneSoul.persona() ?? (try? BrainPersona.bundled(.main)) else { return Self.log.error("her mind: no persona in the app") }
         // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.

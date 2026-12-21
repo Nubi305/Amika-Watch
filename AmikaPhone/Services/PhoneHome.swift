@@ -105,7 +105,8 @@ final class PhoneHome: NSObject, HMHomeManagerDelegate {
 
     /// crisis-late (D-67002): a question of hers waits for their answer, which may write (their yes): the turn waits
     /// for the model's own verdict first (LateFlag.homeWaits).
-    var awaitsYes: Bool { waiting.pending != nil }
+    /// The Fable delta audit, SHOULD 3: `text` is their yes to her question that waits (what would write).
+    func answersYes(_ text: String) -> Bool { LateFlag.answersYes(text, pending: waiting.pending) }
 
     // MARK: Settings
 

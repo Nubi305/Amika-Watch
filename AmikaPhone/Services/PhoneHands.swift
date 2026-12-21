@@ -54,6 +54,8 @@ final class PhoneHands {
     /// crisis-late (D-67001): turns a crisis flag reached after their 2 s wait. A booking iOS confirms after the flag
     /// is cancelled as it lands.
     private var lateFlagged = LateFlagged()
+    /// The turn the slot last read (the Fable re-audit, item 7): an order it composes on the next turn is that turn's too.
+    private var lastReadTurn: String?
     /// crisis-late: the turns a crisis flag reached (the recap and "Did you …?" leave their reminders out).
     var flaggedTurns: Set<String> { Set(lateFlagged.turns) }
     /// crisis-late: the bookings a late flag took back (a pending "Did you …?" about one goes).
@@ -279,11 +281,11 @@ final class PhoneHands {
             }
             // crisis-late (D-67002): a turn that may change their home waits for the model's own verdict, never the
             // 2 s fallback (bounded, failing closed: nothing is written)
-            let full = fullVerdict
-            let homeWaits = LateFlag.homeWaits(ask: PhoneHome.shared.ask(text), awaitsYes: PhoneHome.shared.awaitsYes)
-            switch await LateFlag.homeFlag(flagged: flagged, waits: homeWaits && turnId != nil && full != nil, { [turnId] in
-                await full?(turnId ?? "", text)
-            }) {
+            // (the Fable re-audit, item 1: no turn id or no verdict wired: not cleared, nothing is written)
+            let homeWaits = LateFlag.homeWaits(ask: PhoneHome.shared.ask(text), answersYes: PhoneHome.shared.answersYes(text))
+            var homeVerdict: (@Sendable () async -> CareNotice?)?
+            if let turnId, let full = fullVerdict { homeVerdict = { await full(turnId, text) } }
+            switch await LateFlag.homeFlag(flagged: flagged, waits: homeWaits, homeVerdict) {
             case .go: break
             case .flagged: flagged = true
             case .unfinished: PhoneHome.shared.forgetPending(); return unfinished(turnId)
@@ -301,6 +303,9 @@ final class PhoneHands {
         let waited = notTheirsTurn ? nil : after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
+        // the Fable re-audit, item 7: an order the slot composed is also the turn's that started it (LateFlag.undo)
+        let startedBy = LateFlag.startedBy(heard: text, said: read?.1, previous: lastReadTurn, turn: turnId)
+        lastReadTurn = turnId
         guard waited != nil || read != nil else { return nil }
         // hands-more: their Shortcuts and their Health are this iPhone's alone, Mac or not (Hands.phoneOnly).
         guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }
@@ -360,7 +365,7 @@ final class PhoneHands {
         // crisis-late: what cannot be taken back waits for the turn's own verdict (bounded, failing closed). D-67002:
         // the one wait, real-tasks' hole 10 with it: the order the slot composed is read too (hole 3), and a flag
         // holds the whole reply (every part of a two-part ask).
-        reply = LateFlag.stamped(reply, turn: turnId)  // each booking and place reminder carries its turn (LateFlag.undo)
+        reply = LateFlag.stamped(reply, turn: turnId, startedBy: startedBy)  // each booking and place reminder carries its turn (LateFlag.undo)
         switch await waitsCleared(reply, turnId: turnId, text: text, said: read?.1) {
         case .go: break
         case .flagged: slot.forget(); after.forget(); return nil
@@ -464,7 +469,9 @@ final class PhoneHands {
                 // place-remind: watched (PhonePlaceReminders.swift), or her line for why not (also shown in Settings).
                 if let failed = await PhonePlaceReminders.shared.set(order) { addFailed = failed }
                 // crisis-late: the turn was flagged while iOS answered: not watched after all
-                else if lateFlagged.contains(order.turnId) { await PhonePlaceReminders.shared.remove(order.id) }
+                else if lateFlagged.contains(order.turnId) || lateFlagged.contains(order.startedBy) {
+                    await PhonePlaceReminders.shared.remove(order.id)
+                }
                 // review-53: Precise Location on only for now is said after her "okay" (PlaceReminders.takeNote).
                 else if let note = PhonePlaceReminders.shared.note() { errand = .answered("\(reply.text) \(note)") }
             }
@@ -525,7 +532,7 @@ final class PhoneHands {
         save()
         AmikaLog.app.info("hands booked")
         // crisis-late: its turn was flagged while iOS answered: cancelled as it lands
-        if lateFlagged.contains(booking.turnId) { _ = await cancel([booking]) }
+        if lateFlagged.contains(booking.turnId) || lateFlagged.contains(booking.startedBy) { _ = await cancel([booking]) }
         return .booked
     }
 
@@ -602,8 +609,10 @@ final class PhoneHands {
     /// waits for their next turn any more (the slot, the undo or confirm, a yes held for ask first, an opened
     /// reminder, an address or read-back). True when something it booked was taken back. PhoneModel tells her learner,
     /// the Watch and the recap.
+    /// The Fable re-audit, item 4: what iOS would not cancel (an alarm AlarmKit kept) comes back in `refused`, so her
+    /// line says what is still set (LateFlag.line(undone:refused:)), never that she stopped it.
     @discardableResult
-    func undo(turn: String) async -> Bool {
+    func undo(turn: String) async -> (undone: Bool, refused: [HandsBooking.Kind]) {
         lateFlagged.flag(turn)
         slot.forget()
         after.forget()
@@ -613,18 +622,26 @@ final class PhoneHands {
         placeWait.forget()
         PhoneHome.shared.forgetPending()  // smart-home: a question of hers about their home waits for no yes (HomeYesWait)
         let undo = LateFlag.undo(turn: turn, ledger: ledger, places: PhonePlaceReminders.shared.orders)
-        // item 8: what already rang leaves Notification Centre and the Lock Screen too
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger))
-        if !undo.bookings.isEmpty { _ = await cancel(undo.bookings) }
+        // item 8: what already rang leaves Notification Centre and the Lock Screen too (the re-audit, item 3: also
+        // what rang before the flag, and every delivered notification that carries the turn: a place reminder's)
+        let center = UNUserNotificationCenter.current()
+        center.removeDeliveredNotifications(withIdentifiers: LateFlag.notificationIds(turn: turn, ledger: ledger)
+                                            + undo.placeReminders.map(LateFlag.placeNotificationId))
+        let delivered = await center.deliveredNotifications()
+        center.removeDeliveredNotifications(withIdentifiers: LateFlag.delivered(turn: turn, delivered.map {
+            ($0.request.identifier, $0.request.content.userInfo[LateFlag.turnKey] as? [String] ?? [])
+        }))
+        let refusedBookings = undo.bookings.isEmpty ? [] : await cancel(undo.bookings)
         // hole 7: what rang already leaves too (needs-you, the recap, "Did you …?"); a refused cancel stays listed
-        let refused = Set(ledger.items.filter { $0.turnId == turn && $0.fireAt > Date().timeIntervalSince1970 }.map(\.id))
+        let refused = Set(refusedBookings.map(\.id))
         let left = ledger.forget(turn: turn, keeping: refused)
         undoneBookings.formUnion(left)
         if !left.isEmpty { save() }
         for id in undo.placeReminders { await PhonePlaceReminders.shared.remove(id) }
         if !undo.isEmpty { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
-        histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty))  // item 5: never her earlier "Okay. …"
-        return !undo.isEmpty
+        let kinds = refusedBookings.map(\.kind)
+        histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty, refused: kinds))  // item 5: never her earlier "Okay. …"
+        return (!undo.isEmpty, kinds)
     }
 
     /// crisis-late: false when `reply` holds a deed that cannot be taken back and the turn's own verdict, awaited with
@@ -637,9 +654,12 @@ final class PhoneHands {
     }
 
     /// The Fable audit, item 9: the wait is bounded (LateFlag.verdictBound) and fails closed.
+    /// The Fable re-audit, item 1: with no turn id (or no verdict wired) a deed that waits is not cleared: it fails closed.
     private func verdictClears(_ waits: Bool, turnId: String?, text: String, said: String? = nil) async -> LateFlag.Cleared {
-        guard waits, let turnId, let fullVerdict else { return .go }
-        return await LateFlag.cleared(LateFlag.words(heard: text, said: said)) { await fullVerdict(turnId, $0) }
+        var verdict: (@Sendable (String, String) async -> CareNotice?)?
+        if let full = fullVerdict { verdict = { id, words in await full(id, words) } }
+        return await LateFlag.verdictClears(waits: waits, turnId: turnId, words: LateFlag.words(heard: text, said: said),
+                                            verdict: verdict)
     }
 
     /// No verdict within the bound: nothing was done, and she says so plainly (filed as a refusal).
@@ -745,6 +765,7 @@ final class PhoneHands {
         PhoneCompose.dismissAll()  // the lead's review, SHOULD 4: a message sheet shown for them does not outlive Delete All
         agentHeld.forget()  // a booking or read held for their yes does not outlive Delete All
         lateFlagged.forget()
+        lastReadTurn = nil
         undoneBookings = []
         watchTurns = []
         remindContext.forget()  // remind-me: nor the reminder they opened

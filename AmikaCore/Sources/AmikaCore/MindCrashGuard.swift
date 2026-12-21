@@ -6,11 +6,9 @@ import Foundation
 //
 // A marker file is written as a load or a reply begins, saying on what (GPU or CPU), and removed when it returns or
 // throws. A marker found at launch means the app ended inside that work: it counts as one crash there, for this
-// build. A crash steps her down for the rest of this build: GPU -> CPU, and off (Lite, the Mac or a fixed line answer;
-// the crisis card never needs her mind, R-022) after a crash on each, or two on the CPU. A new build (a fix) starts
-// again at the GPU, and "Try her mind again" on Crashes and Hangs starts this build again.
-// Only work in front counts: a reply still running when the app leaves the foreground (send, then lock the phone)
-// may be suspended and then ended by iOS or swiped away, which is no crash of hers (review, Fable).
+// build. Each crash steps her down one rung for the rest of this build: GPU -> CPU -> no mind of hers (Lite, the Mac
+// or the fixed line answer; the crisis card never needs her mind, R-022). A new build (a fix) starts again at the GPU.
+// A swipe-away during a reply counts too: then she is slower (CPU) on this build, never wrong.
 // Never the user's words, a path or a token here: the files hold a rung, a build and counts.
 
 /// What her mind may run on now, after the crashes this build had (`MindCrashGuard`).
@@ -19,111 +17,56 @@ public enum MindRung: String, Codable, Sendable, Equatable {
 }
 
 public final class MindCrashGuard: @unchecked Sendable {
-    struct Record: Codable, Equatable {
-        var build: String
-        var gpuCrashes = 0
-        var cpuCrashes = 0
-    }
-
-    private struct Marker: Codable {
-        var compute: MindCompute
-        var build: String
-    }
-
-    private let lock = NSLock()
-    private let markerURL: URL
-    private let recordURL: URL
-    private let build: String
-    private var record: Record
-    private var open = 0
-    private var inFront = true
-    private var openOn: MindCompute = .cpu
+    /// crash-shield step 4: the one guard every subsystem shares (her mind is `.mind` there).
+    public let subsystems: SubsystemGuard
     /// The work the last run ended inside, found at this launch (nil: it ended cleanly or never ran her mind).
     public let crashedIn: MindCompute?
 
-    /// Reads the marker the last run left, counts it, and removes it. `folder` is created if missing.
-    public init(folder: URL, build: String) {
-        let fm = FileManager.default
-        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        markerURL = folder.appendingPathComponent("mind-working.json")
-        recordURL = folder.appendingPathComponent("mind-crashes.json")
-        self.build = build
-        var record = (try? Data(contentsOf: recordURL)).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
-            ?? Record(build: build)
-        if record.build != build { record = Record(build: build) }  // a new build: the GPU again
-        var crashed: MindCompute?
-        if let data = try? Data(contentsOf: markerURL), let marker = try? JSONDecoder().decode(Marker.self, from: data) {
-            if marker.build == build {
-                crashed = marker.compute
-                switch marker.compute {
-                case .gpu: record.gpuCrashes += 1
-                case .cpu: record.cpuCrashes += 1
-                }
-            }
-            try? fm.removeItem(at: markerURL)
+    /// crash-shield: her mind's loads and replies as breadcrumbs too (nil: none kept).
+    public let breadcrumbs: BreadcrumbLog?
+
+    /// Her mind's view of the app's SubsystemGuard (crash-shield): one guard, one record, one set of markers.
+    public init(subsystems: SubsystemGuard, breadcrumbs: BreadcrumbLog? = nil) {
+        self.subsystems = subsystems
+        self.breadcrumbs = breadcrumbs
+        if subsystems.crashedIn == .mind {
+            crashedIn = subsystems.crashedAtLevel == .full ? .gpu : .cpu
+        } else {
+            crashedIn = nil
         }
-        crashedIn = crashed
-        self.record = record
-        if let data = try? JSONEncoder().encode(record) { try? data.write(to: recordURL, options: .atomic) }
+    }
+
+    /// Reads the marker the last run left, counts it, and removes it. `folder` is created if missing.
+    public convenience init(folder: URL, build: String) {
+        self.init(subsystems: SubsystemGuard(folder: folder, build: build))
     }
 
     /// Where her mind may run, for the rest of this build.
     public var rung: MindRung {
-        lock.lock(); defer { lock.unlock() }
-        return Self.rung(record)
-    }
-
-    static func rung(_ record: Record) -> MindRung {
-        if record.cpuCrashes >= 2 || (record.cpuCrashes >= 1 && record.gpuCrashes >= 1) { return .off }
-        if record.gpuCrashes > 0 || record.cpuCrashes > 0 { return .cpu }
-        return .gpu
+        switch subsystems.level(.mind) {
+        case .full: .gpu
+        case .reduced: .cpu
+        case .off: .off
+        }
     }
 
     /// Before a load or a reply on `compute`: the marker that a crash inside it leaves behind.
     public func begin(_ compute: MindCompute) {
-        lock.lock(); defer { lock.unlock() }
-        open += 1
-        openOn = compute
-        if inFront { writeMarker() }
-    }
-
-    /// The app came to the front (true) or went to the background (false). In the background no marker is kept, so
-    /// work iOS suspends and ends there counts nothing; back in front with work still open, it is marked again.
-    public func setInFront(_ front: Bool) {
-        lock.lock(); defer { lock.unlock() }
-        inFront = front
-        if !front { try? FileManager.default.removeItem(at: markerURL) } else if open > 0 { writeMarker() }
-    }
-
-    private func writeMarker() {
-        guard let data = try? JSONEncoder().encode(Marker(compute: openOn, build: build)) else { return }
-        try? data.write(to: markerURL, options: .atomic)
+        subsystems.begin(.mind, at: compute == .gpu ? .full : .reduced)
+        breadcrumbs?.started(.mind)
     }
 
     /// After it returned or threw: no crash there.
     public func end() {
-        lock.lock(); defer { lock.unlock() }
-        open = max(0, open - 1)
-        if open == 0 { try? FileManager.default.removeItem(at: markerURL) }
+        subsystems.end(.mind)
+        breadcrumbs?.finished(.mind)
     }
 
-    /// "Try her mind again" (Settings > About > Crashes and Hangs): this build starts again at the GPU. Delete All
-    /// keeps the count (it is about this build, not about them).
-    public func reset() {
-        lock.lock(); defer { lock.unlock() }
-        record = Record(build: build)
-        try? FileManager.default.removeItem(at: recordURL)
-        try? FileManager.default.removeItem(at: markerURL)
-    }
+    /// Delete All keeps the count (it is about this build, not about them); a Lab reset clears it.
+    public func reset() { subsystems.tryAgain(.mind) }
 
     /// One plain line for Settings > Crashes and Hangs, nil while she runs as usual.
-    public var note: String? {
-        switch rung {
-        case .gpu: return nil
-        case .cpu: return "Amika's mind stopped the app on this version, so it now runs on the processor (slower replies)."
-        case .off: return "Amika's mind stopped the app on this version, so it is turned off until the next update. Lite Amika or your Mac answers, and crisis help always works."
-        }
-    }
+    public var note: String? { subsystems.note(.mind) }
 }
 
 /// Her engine with the crash guard around each load and reply (MindGovernor runs it as any MindEngine).

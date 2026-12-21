@@ -33,7 +33,7 @@ struct NoAnswerLineTests {
         let why = NoAnswerWhy.of(mindReady: true, downloading: false, done: nil, total: 0, mindOff: true, lite: .available)
         #expect(why == .mindOffAfterCrash(liteOff: false))
         #expect(NoMacText.line(why).contains("after a crash"))
-        #expect(NoMacText.line(why).contains("Try Her Mind Again"))  // the way back on this build (review, Fable)
+        #expect(NoMacText.line(why).contains("Try again in Settings > About > Crashes and Hangs"))  // the way back on this build (review, Fable)
         #expect(!NoMacText.mentionsMac(NoMacText.line(why)))
     }
 
@@ -52,5 +52,17 @@ struct NoAnswerLineTests {
         // a model's words are never swapped
         let hers = TalkResponse(text: "The Brooklyn Bridge is lovely.", avatarState: "happy")
         #expect(NoMacText.shown(hers, original: nil, paired: false, why: .mindNotDownloaded(liteOff: false)) == hers)
+    }
+}
+
+/// crash-shield: in Safe Mode, a person with no Mac and no Lite reads why her mind is resting and what to do.
+@Suite("No-answer line in Safe Mode")
+struct NoAnswerSafeModeTests {
+    @Test func safeModeSaysWhyAndHowToLeaveIt() {
+        let why = NoAnswerWhy.of(mindReady: true, downloading: false, done: nil, total: 0, mindOff: false,
+                                 lite: .appleIntelligenceNotEnabled, safeMode: true)
+        #expect(why == .safeMode)
+        let line = NoMacText.line(why)
+        #expect(line.contains("Safe Mode") && line.contains("Try everything again") && line.contains("crisis help"))
     }
 }

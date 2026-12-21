@@ -832,6 +832,7 @@ final class WatchViewModel {
         // shown, saved, spoken or announced after Delete All.
         talkId = ""
         receiver = ReplyReceiver()
+        AppCrashShield.shared.deleteAll()  // crash-shield: its reports and breadcrumbs (DeleteAll.Store.crashShield)
         UserDefaults.standard.removeObject(forKey: "amika.replyOpenTurn")  // watch-real: no open turn is asked for again
         replyTextFinal = false
         replyText = ""
@@ -1459,7 +1460,17 @@ extension WatchViewModel {
 
     // MARK: a reply while the app is in the background (spec 22.5)
 
-    private func notifyReplyIfInBackground(_ text: String) {
+    /// The Fable re-audit, item 5: a late flag's turn had her first line in a notification: it goes, and when the app
+    /// is not in front her fixed line takes its place under the same id.
+    private func lateNotification(_ line: String, turnId: String) {
+        let center = UNUserNotificationCenter.current()
+        let id = BackgroundReply.identifier(turn: turnId)
+        center.removeDeliveredNotifications(withIdentifiers: [id])
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        notifyReplyIfInBackground(line, turnId: turnId)
+    }
+
+    private func notifyReplyIfInBackground(_ text: String, turnId: String? = nil) {
         guard !uiTestMode else { return }
         let active = WKApplication.shared().applicationState == .active
         guard BackgroundReply.shouldNotify(appActive: active, text: text) else { return }
@@ -1469,7 +1480,7 @@ extension WatchViewModel {
         content.body = BackgroundReply.body(text)
         // Delete All removes it with every delivered notification (wipeThisWatch).
         UNUserNotificationCenter.current()
-            .add(UNNotificationRequest(identifier: BackgroundReply.identifierPrefix + talkId, content: content, trigger: nil)) { _ in }
+            .add(UNNotificationRequest(identifier: BackgroundReply.identifier(turn: turnId ?? talkId), content: content, trigger: nil)) { _ in }
     }
 
     // MARK: storage: 7 days, 5 MB (spec 16.8, 16.10)
@@ -1856,6 +1867,10 @@ extension WatchViewModel {
     /// Nothing is spoken; a haptic says something changed.
     fileprivate func applyLate(_ step: ReplyReceiver.Step) {
         guard let late = step.late else { return }
+        // the Fable re-audit, item 5: Replay keeps her last reply (its words and voice) and its background notification
+        // showed it: both go, and the notification shows her fixed line in its place (never her earlier words)
+        replay.clear()
+        lateNotification(late.line, turnId: late.turnId)
         if let i = transcriptTurns[late.turnId], transcript.indices.contains(i) { transcript[i] = late.line }
         if late.current {
             replyText = late.line

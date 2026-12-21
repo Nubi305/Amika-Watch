@@ -31,10 +31,12 @@ def test_every_bridge_file_is_listed_with_the_same_pin_and_a_huggingface_url():
         assert f["url"] == f"https://huggingface.co/{b['repo']}/resolve/{b['revision']}/{b['path']}"
 
 
-def test_voice_and_vad_are_bundled_with_licences_and_the_mind_waits_for_phone_bakeoff():
+def test_voice_downloads_vad_stays_bundled_with_licences_and_the_mind_waits_for_phone_bakeoff():
+    # ipa-room (the lead's ruling): her Kokoro voice downloads with her mind; the VAD and the crisis screen stay bundled.
     models = {m["id"]: m for m in pm.load()["models"]}
-    for mid in ("kokoro_ane", "kokoro_g2p", "kokoro_lexicon", "silero_vad"):
-        assert models[mid]["delivery"] == "bundled" and models[mid]["licence"] and models[mid]["licence_url"]
+    for mid in ("kokoro_ane", "kokoro_g2p", "kokoro_lexicon"):
+        assert models[mid]["delivery"] == "downloaded" and models[mid]["licence"] and models[mid]["licence_url"]
+    assert models["silero_vad"]["delivery"] == "bundled" and models["silero_vad"]["licence_url"]
     assert models["kokoro_ane"]["licence"] == "Apache-2.0" and models["silero_vad"]["licence"] == "MIT"
     mind = models["mind"]
     # phone-bakeoff's provisional pick (the lead, 2026-12-05): swapped with set-file when it is scored.
@@ -43,12 +45,18 @@ def test_voice_and_vad_are_bundled_with_licences_and_the_mind_waits_for_phone_ba
     assert mind["licence"] == "Gemma Terms of Use"
     screen = models["crisis_screen"]
     assert screen["delivery"] == "bundled" and "pending" not in screen and screen["licence"] == "MIT"
+    assert models["meaning_factors"]["delivery"] == "bundled"
 
 
-def test_voice_total_is_the_known_95_9_mb():
-    files = pm.bundled_files(pm.load())
-    assert sum(f["size"] for f in files if not f.get("built_by")) == 95_873_120
-    assert sum(f["size"] for f in files) == 95_873_120 + 77_266_688 + 2_669_440  # with the crisis screen and meaning
+def test_bundled_is_the_vad_and_the_built_files_and_her_voice_is_the_known_94_8_mb():
+    manifest = pm.load()
+    files = pm.bundled_files(manifest)
+    assert sum(f["size"] for f in files if not f.get("built_by")) == 1_063_425  # the VAD alone
+    assert sum(f["size"] for f in files) == 1_063_425 + 77_266_688 + 2_669_440  # with the crisis screen and meaning
+    voice = [f for m in manifest["models"] if m["role"] == "voice" for f in m["files"]]
+    assert sum(f["size"] for f in voice) == 94_809_695 and all(f["url"].startswith("https://huggingface.co/") for f in voice)
+    # fetch() bundles none of them: the .ipa never carries her voice.
+    assert not {f["local"] for f in voice} & {f["local"] for f in files}
 
 
 @pytest.mark.parametrize("change, expected", [
@@ -205,3 +213,24 @@ def test_every_workflow_that_fetches_builds_the_meaning_factors_first():
         for at in fetches:
             before = text[:at]
             assert before.rfind("build_meaning_factors.sh PhoneModels/voice") > before.rfind("phone_models.py fetch"), name
+
+
+def test_fetch_first_removes_files_that_are_not_bundled_ones(tmp_path):
+    # ipa-room: PhoneModels/voice is copied into the app whole, so her Kokoro voice left there from an older manifest
+    # (a cache, a local fetch) must go before the archive; bundled and built files stay.
+    data = b"vad"
+    manifest = {"schema": 1, "allowed_hosts": pm.ALLOWED_HOSTS, "models": [
+        {"id": "silero_vad", "delivery": "bundled", "files": [{"local": "silero/v.bin", "url": "https://huggingface.co/v",
+                                                               "sha256": hashlib.sha256(data).hexdigest(), "size": 3}]},
+        {"id": "crisis_screen", "delivery": "bundled", "files": [{"local": "crisis/s.bin", "url": "", "built_by": "x",
+                                                                  "sha256": "0" * 64, "size": 1}]},
+        {"id": "kokoro_ane", "delivery": "downloaded", "files": [{"local": "kokoro/k.bin", "url": "https://huggingface.co/k",
+                                                                  "sha256": "0" * 64, "size": 1}]},
+    ]}
+    for local, content in (("silero/v.bin", data), ("crisis/s.bin", b"s"), ("kokoro/k.bin", b"k"), ("kokoro/deep/x", b"x")):
+        (tmp_path / local).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / local).write_bytes(content)
+    assert pm.prune(manifest, tmp_path) == ["kokoro/deep/x", "kokoro/k.bin"]
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")) == [
+        "crisis", "crisis/s.bin", "silero", "silero/v.bin"]  # the emptied folders go too
+    assert pm.prune(manifest, tmp_path / "absent") == []
