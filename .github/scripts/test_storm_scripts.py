@@ -368,5 +368,23 @@ def test_a_stuck_turn_prints_what_chat_showed_and_stops_the_run():
     swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
     assert "STORM-STUCK turn" in swift and "screenState(app)" in swift
     assert "static let stuckLimit = 2" in swift and "turns that did not end" in swift
-    for shown in ("status=", "stop=", "queued=", "draft=", "her-lines=", "keyboard=", "keyboard-tip="):
+    for shown in ("status=", "stop=", "queued=", "draft=", "her-lines=", "his-lines=", "lite-lines=", "send=", "field=",
+                  "keyboard=", "keyboard-tip="):
         assert shown in swift, shown
+
+
+def test_each_turn_says_which_mind_answered_and_her_first_words():
+    swift = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    turn_line = next(l for l in swift.splitlines() if 'print("STORM-TURN' in l)
+    assert "newestLine(app)" in turn_line
+    body = swift[swift.index("static func newestLine"):]
+    body = body[:body.index("\n    }\n")]
+    for said in ("mind=", "lite=", "her=", "phoneBadge", "liteBadge", "short(text, 70)"):
+        assert said in body, said
+
+
+def test_delete_all_is_sent_from_home_where_the_keyboard_can_be_put_away():
+    swift = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
+    case = swift[swift.index("func testDeleteAllMidReply"):swift.index("func testCannotDoInTheSimulator")]
+    assert case.index('Tabs.open("Amika"') < case.index('"homeInput"') < case.index('"homeSend"') < case.index("SettingsNav.open")
+    assert "swipeDown()" in case and "not-reached" in case

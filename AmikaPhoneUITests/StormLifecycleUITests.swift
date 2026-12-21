@@ -103,17 +103,24 @@ final class StormLifecycleUITests: XCTestCase {
     func testDeleteAllMidReply() {
         let app = XCUIApplication()
         XCTAssertTrue(launchToChat(app), "Chat not reached")
-        XCTAssertTrue(send(app, "Write me a long poem about the sea."))
-        _ = poll(app) { self.element(app, "chatStop").exists }
-        // The keyboard is still up from typing, over the tab bar (run 50712293298: "no Settings tab"); Chat's
-        // transcript is dragged down as a person would to put it away, and what was there is printed when it stays.
+        // Sent from Home, not Chat: in Chat the keyboard stays over the tab bar and dragging the conversation does not
+        // put it away (run 50728283292: "keyboard=true" after the drag, no Settings tab). Home's stage puts it away
+        // when dragged (scrollDismissesKeyboard), as a person would before going to Settings mid-reply.
+        Tabs.open("Amika", in: app)
+        let input = element(app, "homeInput")
+        guard poll(app, until: { input.exists && input.isHittable }) else { return XCTFail("no message field on Home") }
+        input.tap()
+        input.typeText("Write me a long poem about the sea.")
+        let send = element(app, "homeSend")
+        guard poll(app, until: { send.exists && send.isHittable }) else { return XCTFail("no Send on Home") }
+        send.tap()
         let settingsTab = app.tabBars.buttons["Settings"]
         if app.keyboards.count > 0 { app.scrollViews.firstMatch.swipeDown() }
         KeyboardTip.dismiss(app)
         // XCTest waits for the drag's animation to end, so this reads the state after it; no wait is added here.
         guard app.keyboards.count == 0 || (settingsTab.exists && settingsTab.isHittable) else {
-            print("STORM-LIFE delete-all-mid-reply not-reached: the Settings tab stayed under the keyboard; \(StormRealPathUITests.screenState(app))")
-            return XCTFail("the Settings tab stayed under the keyboard in Chat")
+            print("STORM-LIFE delete-all-mid-reply not-reached: the Settings tab stayed under the keyboard on Home; \(StormRealPathUITests.screenState(app))")
+            return XCTFail("the Settings tab stayed under the keyboard on Home")
         }
         SettingsNav.open(.privacy, in: app)
         let button = app.buttons["deleteAllButton"]

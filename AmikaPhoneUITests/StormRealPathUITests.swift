@@ -120,10 +120,32 @@ final class StormRealPathUITests: XCTestCase {
         let tip = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", KeyboardTip.text)).firstMatch
         let lines = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
         let statusLabel = status.exists ? status.label.replacingOccurrences(of: "\n", with: " ") : "none"
+        let input = any.matching(identifier: "chatInput").firstMatch
+        let typed = input.exists ? ((input.value as? String) ?? "") : "no field"
         return "status=\"\(statusLabel.prefix(60))\" stop=\(stop.exists ? (stop.isHittable ? "tappable" : "covered") : "none")"
             + " queued=\(any.matching(identifier: "queueSendNow").count) draft=\(any.matching(identifier: "streamingDraft").count > 0)"
-            + " her-lines=\(lines) her-mind-lines=\(any.matching(identifier: "phoneBadge").count)"
+            + " her-lines=\(lines) his-lines=\(any.matching(identifier: "chatHisLine").count)"
+            + " her-mind-lines=\(any.matching(identifier: "phoneBadge").count) lite-lines=\(any.matching(identifier: "liteBadge").count)"
+            + " send=\(any.matching(identifier: "chatSend").firstMatch.exists) field=\"\(Self.short(typed, 30))\""
             + " keyboard=\(app.keyboards.count > 0) keyboard-tip=\(tip.exists)"
+    }
+
+    /// One line of at most `limit` characters, for the log.
+    static func short(_ text: String, _ limit: Int) -> String {
+        String(text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\"", with: "'").prefix(limit))
+    }
+
+    /// Her newest whole line and which mind made it: "phone" ("on iPhone" badge), "lite", or "none" (no badge: not
+    /// made on the iPhone, e.g. a fixed line). Run 50728283292 ended five turns with her-mind-lines=0; this says what
+    /// she said instead. Made-up chat on a tiny made-up-story model only (D-009): no one's words.
+    static func newestLine(_ app: XCUIApplication) -> String {
+        guard app.state == .runningForeground else { return "her=none" }
+        let any = app.descendants(matching: .any)
+        let lines = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'"))
+        let count = lines.count
+        let text = count > 0 ? lines.element(boundBy: count - 1).label : ""
+        return "mind=\(any.matching(identifier: "phoneBadge").count) lite=\(any.matching(identifier: "liteBadge").count)"
+            + " her=\"\(short(text, 70))\""
     }
 
     // MARK: one turn
@@ -195,7 +217,7 @@ final class StormRealPathUITests: XCTestCase {
             let ms = Int(Date().timeIntervalSince(started) * 1000)
             slowest = max(slowest, ms)
             let alive = app.state != .notRunning
-            print("STORM-TURN \(n) \(kind.rawValue) alive=\(alive) answered=\(answered) ms=\(ms)")
+            print("STORM-TURN \(n) \(kind.rawValue) alive=\(alive) answered=\(answered) ms=\(ms) \(alive ? Self.newestLine(app) : "")")
             if !alive {
                 crashes += 1
                 print("STORM-CRASH turn \(n) \(kind.rawValue) seed=\(seed): the app stopped running")
