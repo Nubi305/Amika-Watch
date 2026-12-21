@@ -208,6 +208,15 @@ final class PhoneHands {
            let said = PhoneHabits.shared.line(for: text, turnId: turnId) {
             return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
         }
+        // routines step 2: a routine they tell her ("weekdays I'm up at 7:15, shower, then run") is read back, and kept
+        // on their yes only; never an App Intent's turn. A flagged turn, a care episode or the check-in window keep and
+        // say nothing (RoutineDoor drops a draft then), so the crisis screen is always before any routine is kept.
+        if !notTheirsTurn,
+           let said = PhoneRoutines.shared.line(for: text, turnId: turnId,
+                                                flagged: HandsVet.care(bridge: nil, screened: screened) != nil,
+                                                held: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
+            return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
+        }
         // round 3: they ask her to bring something up later ("ask me tomorrow how the interview went"), her fixed
         // line; the same doors as the habit above ("remind me" stays theirs: a reminder, not her note)
         if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
@@ -658,7 +667,8 @@ final class PhoneHands {
         let datesGone = PhoneBirthdays.dropTurn(turn)
         let habitsGone = PhoneHabits.shared.dropTurn(turn)
         let notesGone = PhoneHerNotes.dropTurn(turn)
-        let undid = !undo.isEmpty || datesGone || habitsGone || notesGone
+        let routinesGone = PhoneRoutines.shared.dropTurn(turn)  // routines: one told or confirmed on that turn
+        let undid = !undo.isEmpty || datesGone || habitsGone || notesGone || routinesGone
         if undid { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
         let kinds = refusedBookings.map(\.kind)
         histories.replace(turn, with: LateFlag.line(undone: undid, refused: kinds))  // item 5: never her earlier "Okay. …"

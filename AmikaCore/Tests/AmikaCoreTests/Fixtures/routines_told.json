@@ -1,0 +1,1748 @@
+{
+ "note": "routines step 2 (docs/briefs/routines.md): made-up utterances, every one; tune is for building the rules, held_out is scored once",
+ "tune": [
+  {
+   "text": "weekdays I'm up at 7:15, shower, then run",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "7:15",
+      "label": "get up"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "run"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every morning I get up at 6:30, make coffee and walk the dog",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "6:30",
+      "label": "get up"
+     },
+     {
+      "label": "coffee"
+     },
+     {
+      "label": "walk the dog"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on weekends I sleep in until 9, then pancakes, then the farmers market",
+   "routine": {
+    "days": "weekends",
+    "steps": [
+     {
+      "time": "9:00",
+      "label": "get up"
+     },
+     {
+      "label": "pancakes"
+     },
+     {
+      "label": "farmers market"
+     }
+    ]
+   }
+  },
+  {
+   "text": "My morning routine: wake up at 7, stretch for 10 minutes, shower, breakfast",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "7:00",
+      "label": "get up"
+     },
+     {
+      "duration": 10,
+      "label": "stretch"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "breakfast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mondays and Thursdays I go to the gym at 6pm and then cook dinner",
+   "routine": {
+    "days": "Mon,Thu",
+    "steps": [
+     {
+      "time": "18:00",
+      "label": "gym"
+     },
+     {
+      "label": "cook dinner"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every night at 10 I brush my teeth, read for 20 minutes, then lights out",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "22:00",
+      "label": "brush my teeth"
+     },
+     {
+      "duration": 20,
+      "label": "read"
+     },
+     {
+      "label": "lights out"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekday mornings: alarm at 6:45, coffee, emails, out the door by 8",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:45",
+      "label": "get up"
+     },
+     {
+      "label": "coffee"
+     },
+     {
+      "label": "emails"
+     },
+     {
+      "time": "8:00",
+      "label": "out the door"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Each weekday I wake at 5:30, meditate for 15 minutes and then journal",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "5:30",
+      "label": "get up"
+     },
+     {
+      "duration": 15,
+      "label": "meditate"
+     },
+     {
+      "label": "journal"
+     }
+    ]
+   }
+  },
+  {
+   "text": "my evening routine is dinner at 7, dishes, then a walk",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "19:00",
+      "label": "dinner"
+     },
+     {
+      "label": "dishes"
+     },
+     {
+      "label": "walk"
+     }
+    ]
+   }
+  },
+  {
+   "text": "On Saturdays I get up at 8, clean the flat and do laundry",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "time": "8:00",
+      "label": "get up"
+     },
+     {
+      "label": "clean the flat"
+     },
+     {
+      "label": "laundry"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Tuesdays at 7pm I have choir, then I grab a drink with Sam",
+   "routine": {
+    "days": "Tue",
+    "steps": [
+     {
+      "time": "19:00",
+      "label": "choir"
+     },
+     {
+      "label": "drink with sam"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays: up at 6, gym, shower, work at 8:30",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:00",
+      "label": "get up"
+     },
+     {
+      "label": "gym"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "time": "8:30",
+      "label": "work"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every day I take my meds at 8am and then have breakfast",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "8:00",
+      "label": "meds"
+     },
+     {
+      "label": "breakfast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Sundays I call my mom at 11 and then go for a long bike ride",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "time": "11:00",
+      "label": "call my mom"
+     },
+     {
+      "label": "bike ride"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I usually get up at 7 on weekdays, feed the cat, then catch the 7:40 bus",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "7:00",
+      "label": "get up"
+     },
+     {
+      "label": "feed the cat"
+     },
+     {
+      "time": "7:40",
+      "label": "bus"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every morning: water the plants at 7, yoga for 20 minutes, then oatmeal",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "7:00",
+      "label": "water the plants"
+     },
+     {
+      "duration": 20,
+      "label": "yoga"
+     },
+     {
+      "label": "oatmeal"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weeknights I start cooking at 6, eat at 7, then homework with the kids",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "18:00",
+      "label": "cooking"
+     },
+     {
+      "time": "19:00",
+      "label": "eat"
+     },
+     {
+      "label": "homework with the kids"
+     }
+    ]
+   }
+  },
+  {
+   "text": "My bedtime routine is a bath at 9:30, then tea, then bed by 10:30",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "21:30",
+      "label": "bath"
+     },
+     {
+      "label": "tea"
+     },
+     {
+      "time": "22:30",
+      "label": "bed"
+     }
+    ]
+   }
+  },
+  {
+   "text": "On Wednesdays I swim at 6:30 am and then head to the office",
+   "routine": {
+    "days": "Wed",
+    "steps": [
+     {
+      "time": "6:30",
+      "label": "swim"
+     },
+     {
+      "label": "office"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every weekday I'm up at 6:15, I make lunches, drop the kids at school at 8",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:15",
+      "label": "get up"
+     },
+     {
+      "label": "lunches"
+     },
+     {
+      "time": "8:00",
+      "label": "drop the kids"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Fridays after work at 5 I go grocery shopping, then pizza night",
+   "routine": {
+    "days": "Fri",
+    "steps": [
+     {
+      "time": "17:00",
+      "label": "grocery shopping"
+     },
+     {
+      "label": "pizza night"
+     }
+    ]
+   }
+  },
+  {
+   "text": "each morning at 6 I run 5k, then shower and have a smoothie",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "6:00",
+      "label": "run"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "smoothie"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I wake up at 7:30, check the news, take the dog out",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "7:30",
+      "label": "get up"
+     },
+     {
+      "label": "news"
+     },
+     {
+      "label": "dog"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every Sunday evening at 6 I plan the week, then prep meals for an hour",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "time": "18:00",
+      "label": "plan the week"
+     },
+     {
+      "duration": 60,
+      "label": "prep meals"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I'm up at 5 every day, pray, then coffee on the porch",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "5:00",
+      "label": "get up"
+     },
+     {
+      "label": "pray"
+     },
+     {
+      "label": "coffee"
+     }
+    ]
+   }
+  },
+  {
+   "text": "my weekend routine: brunch at 10, a hike, then a nap",
+   "routine": {
+    "days": "weekends",
+    "steps": [
+     {
+      "time": "10:00",
+      "label": "brunch"
+     },
+     {
+      "label": "hike"
+     },
+     {
+      "label": "nap"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every weekday at 12:30 I eat lunch and then walk for 15 minutes",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "12:30",
+      "label": "lunch"
+     },
+     {
+      "duration": 15,
+      "label": "walk"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mon Wed Fri I lift at 7am, then protein shake, then work",
+   "routine": {
+    "days": "Mon,Wed,Fri",
+    "steps": [
+     {
+      "time": "7:00",
+      "label": "lift"
+     },
+     {
+      "label": "protein shake"
+     },
+     {
+      "label": "work"
+     }
+    ]
+   }
+  },
+  {
+   "text": "most nights at 11 I journal and then put on a podcast to fall asleep",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "23:00",
+      "label": "journal"
+     },
+     {
+      "label": "podcast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Weekdays I leave home at 8:15, then the train, then work at 9",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "8:15",
+      "label": "leave home"
+     },
+     {
+      "label": "train"
+     },
+     {
+      "time": "9:00",
+      "label": "work"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every morning I wake up at 6, drink a glass of water, then stretch",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "6:00",
+      "label": "get up"
+     },
+     {
+      "label": "water"
+     },
+     {
+      "label": "stretch"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on Thursdays I have therapy at 4pm and then I go for a walk",
+   "routine": {
+    "days": "Thu",
+    "steps": [
+     {
+      "time": "16:00",
+      "label": "therapy"
+     },
+     {
+      "label": "walk"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every evening at 8:30 I tidy the kitchen, then watch an episode, then bed",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "20:30",
+      "label": "tidy the kitchen"
+     },
+     {
+      "label": "episode"
+     },
+     {
+      "label": "bed"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I get up at 6:50, shave, get dressed, then breakfast",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:50",
+      "label": "get up"
+     },
+     {
+      "label": "shave"
+     },
+     {
+      "label": "dressed"
+     },
+     {
+      "label": "breakfast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Saturday mornings at 9 I go to the pool, then coffee with Lee",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "time": "9:00",
+      "label": "pool"
+     },
+     {
+      "label": "coffee with lee"
+     }
+    ]
+   }
+  },
+  {
+   "text": "each night I set out my clothes at 9, then read, then sleep at 10",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "21:00",
+      "label": "clothes"
+     },
+     {
+      "label": "read"
+     },
+     {
+      "time": "22:00",
+      "label": "sleep"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every weekday at 3:15 I pick up the kids, snack, then piano practice",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "15:15",
+      "label": "pick up the kids"
+     },
+     {
+      "label": "snack"
+     },
+     {
+      "label": "piano practice"
+     }
+    ]
+   }
+  },
+  {
+   "text": "My routine on weekdays: wake at 7, feed the baby, then shower",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "7:00",
+      "label": "get up"
+     },
+     {
+      "label": "feed the baby"
+     },
+     {
+      "label": "shower"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every day at 9pm I take my pills and then floss",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "21:00",
+      "label": "pills"
+     },
+     {
+      "label": "floss"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Tuesdays and Thursdays I run at 6am, stretch, then shower",
+   "routine": {
+    "days": "Tue,Thu",
+    "steps": [
+     {
+      "time": "6:00",
+      "label": "run"
+     },
+     {
+      "label": "stretch"
+     },
+     {
+      "label": "shower"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekends I get up around 8, walk the dog for 30 minutes, then breakfast",
+   "routine": {
+    "days": "weekends",
+    "steps": [
+     {
+      "time": "8:00",
+      "label": "get up"
+     },
+     {
+      "duration": 30,
+      "label": "walk the dog"
+     },
+     {
+      "label": "breakfast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every morning at 7:45 I journal, then make tea, then check my calendar",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "7:45",
+      "label": "journal"
+     },
+     {
+      "label": "tea"
+     },
+     {
+      "label": "calendar"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weeknights at 9 I do the dishes and then fold laundry",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "21:00",
+      "label": "dishes"
+     },
+     {
+      "label": "laundry"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every Monday at 10 I have a team call, then I write the weekly report",
+   "routine": {
+    "days": "Mon",
+    "steps": [
+     {
+      "time": "10:00",
+      "label": "team call"
+     },
+     {
+      "label": "weekly report"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on Sundays I go to church at 10 and then lunch with my parents",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "time": "10:00",
+      "label": "church"
+     },
+     {
+      "label": "lunch with my parents"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I wake up at 6:20, make the bed, then a cold shower",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:20",
+      "label": "get up"
+     },
+     {
+      "label": "make the bed"
+     },
+     {
+      "label": "cold shower"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every night at 10:15 I lock up, turn off the lights, then bed",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "22:15",
+      "label": "lock up"
+     },
+     {
+      "label": "lights"
+     },
+     {
+      "label": "bed"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every Friday at 7 we have movie night and then I call my sister",
+   "routine": {
+    "days": "Fri",
+    "steps": [
+     {
+      "time": "19:00",
+      "label": "movie night"
+     },
+     {
+      "label": "call my sister"
+     }
+    ]
+   }
+  },
+  {
+   "text": "my morning routine is up at 5:45, run 30 minutes, shower, coffee",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "5:45",
+      "label": "get up"
+     },
+     {
+      "duration": 30,
+      "label": "run"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "coffee"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I start work at 9, break at 11, lunch at 1",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "9:00",
+      "label": "work"
+     },
+     {
+      "time": "11:00",
+      "label": "break"
+     },
+     {
+      "time": "13:00",
+      "label": "lunch"
+     }
+    ]
+   }
+  },
+  {
+   "text": "set an alarm for 7:15 tomorrow",
+   "routine": null
+  },
+  {
+   "text": "remind me to take my meds at 8am every day",
+   "routine": null
+  },
+  {
+   "text": "new habit: drink water at 9am",
+   "routine": null
+  },
+  {
+   "text": "yesterday I got up at 7, showered, then went for a run",
+   "routine": null
+  },
+  {
+   "text": "tomorrow I'm up at 5 for my flight, then a taxi, then the airport",
+   "routine": null
+  },
+  {
+   "text": "what's my routine tomorrow?",
+   "routine": null
+  },
+  {
+   "text": "I used to get up at 6 every day and run",
+   "routine": null
+  },
+  {
+   "text": "I wish I could get up at 6 and go to the gym",
+   "routine": null
+  },
+  {
+   "text": "I'm so tired today",
+   "routine": null
+  },
+  {
+   "text": "can you tell me a joke",
+   "routine": null
+  },
+  {
+   "text": "I went to the gym, then had lunch with Pat",
+   "routine": null
+  },
+  {
+   "text": "this morning I woke up at 7 and made pancakes",
+   "routine": null
+  },
+  {
+   "text": "what should I do this weekend?",
+   "routine": null
+  },
+  {
+   "text": "every time I see her I feel nervous",
+   "routine": null
+  },
+  {
+   "text": "I love my morning coffee",
+   "routine": null
+  },
+  {
+   "text": "my sister runs every morning",
+   "routine": null
+  },
+  {
+   "text": "set a timer for 20 minutes",
+   "routine": null
+  },
+  {
+   "text": "I have a dentist appointment at 3pm on Tuesday",
+   "routine": null
+  },
+  {
+   "text": "remind me at 6pm to call my mom",
+   "routine": null
+  },
+  {
+   "text": "weekdays are hard for me",
+   "routine": null
+  },
+  {
+   "text": "I hate getting up early",
+   "routine": null
+  },
+  {
+   "text": "Should I run before or after breakfast?",
+   "routine": null
+  },
+  {
+   "text": "ask me tomorrow how the interview went",
+   "routine": null
+  },
+  {
+   "text": "we had pizza and watched a movie last night",
+   "routine": null
+  },
+  {
+   "text": "on Monday I have a meeting at 10, then lunch with the team",
+   "routine": null
+  },
+  {
+   "text": "my alarm didn't go off this morning",
+   "routine": null
+  },
+  {
+   "text": "I need to start a morning routine",
+   "routine": null
+  },
+  {
+   "text": "help me make a habit of walking 20 minutes at 7pm",
+   "routine": null
+  },
+  {
+   "text": "the kids woke up at 6 and then we went to the park",
+   "routine": null
+  },
+  {
+   "text": "I can't sleep, I keep thinking about work",
+   "routine": null
+  }
+ ],
+ "held_out": [
+  {
+   "text": "weekdays I'm up at 6:40, coffee, then a quick run",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:40",
+      "label": "get up"
+     },
+     {
+      "label": "coffee"
+     },
+     {
+      "label": "run"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every morning I wake up at 7:20, feed the fish and water the garden",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "7:20",
+      "label": "get up"
+     },
+     {
+      "label": "feed the fish"
+     },
+     {
+      "label": "water the garden"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on weekends I get up at 9:30, then a long breakfast, then the park",
+   "routine": {
+    "days": "weekends",
+    "steps": [
+     {
+      "time": "9:30",
+      "label": "get up"
+     },
+     {
+      "label": "breakfast"
+     },
+     {
+      "label": "park"
+     }
+    ]
+   }
+  },
+  {
+   "text": "My morning routine: up at 6, meditate for 10 minutes, shower, toast",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "6:00",
+      "label": "get up"
+     },
+     {
+      "duration": 10,
+      "label": "meditate"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "toast"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Mondays and Wednesdays I do pilates at 6:30pm then make dinner",
+   "routine": {
+    "days": "Mon,Wed",
+    "steps": [
+     {
+      "time": "18:30",
+      "label": "pilates"
+     },
+     {
+      "label": "dinner"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every night at 9:45 I wash my face, read for 30 minutes, then sleep",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "21:45",
+      "label": "wash my face"
+     },
+     {
+      "duration": 30,
+      "label": "read"
+     },
+     {
+      "label": "sleep"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekday mornings: alarm at 6:10, coffee, the news, then the bus at 7",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:10",
+      "label": "get up"
+     },
+     {
+      "label": "coffee"
+     },
+     {
+      "label": "news"
+     },
+     {
+      "time": "7:00",
+      "label": "bus"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Each weekday I wake at 5:50, pray for 15 minutes and then read",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "5:50",
+      "label": "get up"
+     },
+     {
+      "duration": 15,
+      "label": "pray"
+     },
+     {
+      "label": "read"
+     }
+    ]
+   }
+  },
+  {
+   "text": "my evening routine is a walk at 6:30, dinner, then the dishes",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "18:30",
+      "label": "walk"
+     },
+     {
+      "label": "dinner"
+     },
+     {
+      "label": "dishes"
+     }
+    ]
+   }
+  },
+  {
+   "text": "On Sundays I get up at 8:30, mow the lawn and wash the car",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "time": "8:30",
+      "label": "get up"
+     },
+     {
+      "label": "mow the lawn"
+     },
+     {
+      "label": "wash the car"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Wednesdays at 8pm I have book club, then I call my brother",
+   "routine": {
+    "days": "Wed",
+    "steps": [
+     {
+      "time": "20:00",
+      "label": "book club"
+     },
+     {
+      "label": "call my brother"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays: up at 5:30, swim, breakfast, work at 8",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "5:30",
+      "label": "get up"
+     },
+     {
+      "label": "swim"
+     },
+     {
+      "label": "breakfast"
+     },
+     {
+      "time": "8:00",
+      "label": "work"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every day I take my vitamins at 7am and then have coffee",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "7:00",
+      "label": "vitamins"
+     },
+     {
+      "label": "coffee"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Saturdays I visit my grandma at 2 and then go to the library",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "time": "14:00",
+      "label": "visit my grandma"
+     },
+     {
+      "label": "library"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I usually wake up at 6:30 on weekdays, make lunch, then drive to work",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:30",
+      "label": "get up"
+     },
+     {
+      "label": "lunch"
+     },
+     {
+      "label": "drive to work"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every morning: open the blinds at 6:45, stretch for 5 minutes, then eggs",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "6:45",
+      "label": "open the blinds"
+     },
+     {
+      "duration": 5,
+      "label": "stretch"
+     },
+     {
+      "label": "eggs"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weeknights I get home at 6, change, then cook",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "18:00",
+      "label": "get home"
+     },
+     {
+      "label": "change"
+     },
+     {
+      "label": "cook"
+     }
+    ]
+   }
+  },
+  {
+   "text": "My bedtime routine is a shower at 10, then herbal tea, then lights out at 11",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "22:00",
+      "label": "shower"
+     },
+     {
+      "label": "tea"
+     },
+     {
+      "time": "23:00",
+      "label": "lights out"
+     }
+    ]
+   }
+  },
+  {
+   "text": "On Fridays I cycle to work at 7:30 and then grab a bagel",
+   "routine": {
+    "days": "Fri",
+    "steps": [
+     {
+      "time": "7:30",
+      "label": "cycle to work"
+     },
+     {
+      "label": "bagel"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every weekday I'm up at 6:05, I pack the bags, walk the kids to school at 7:50",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "6:05",
+      "label": "get up"
+     },
+     {
+      "label": "pack the bags"
+     },
+     {
+      "time": "7:50",
+      "label": "walk the kids"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Thursdays after work at 5:30 I go climbing, then ramen",
+   "routine": {
+    "days": "Thu",
+    "steps": [
+     {
+      "time": "17:30",
+      "label": "climbing"
+     },
+     {
+      "label": "ramen"
+     }
+    ]
+   }
+  },
+  {
+   "text": "each morning at 5:45 I row for 20 minutes, then shower and a shake",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "duration": 20,
+      "time": "5:45",
+      "label": "row"
+     },
+     {
+      "label": "shower"
+     },
+     {
+      "label": "shake"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I wake up at 7:10, check my messages, take out the trash",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "7:10",
+      "label": "get up"
+     },
+     {
+      "label": "messages"
+     },
+     {
+      "label": "trash"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every Saturday morning at 8 I plan meals, then shop for an hour",
+   "routine": {
+    "days": "Sat",
+    "steps": [
+     {
+      "time": "8:00",
+      "label": "plan meals"
+     },
+     {
+      "duration": 60,
+      "label": "shop"
+     }
+    ]
+   }
+  },
+  {
+   "text": "I'm up at 4:30 every day, coffee, then I write",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "4:30",
+      "label": "get up"
+     },
+     {
+      "label": "coffee"
+     },
+     {
+      "label": "write"
+     }
+    ]
+   }
+  },
+  {
+   "text": "my weekend routine: yoga at 9, brunch, then a movie",
+   "routine": {
+    "days": "weekends",
+    "steps": [
+     {
+      "time": "9:00",
+      "label": "yoga"
+     },
+     {
+      "label": "brunch"
+     },
+     {
+      "label": "movie"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Every weekday at 1 I have lunch and then a 10 minute walk",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "13:00",
+      "label": "lunch"
+     },
+     {
+      "duration": 10,
+      "label": "walk"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Tue Thu Sat I lift at 6am, then breakfast, then work",
+   "routine": {
+    "days": "Tue,Thu,Sat",
+    "steps": [
+     {
+      "time": "6:00",
+      "label": "lift"
+     },
+     {
+      "label": "breakfast"
+     },
+     {
+      "label": "work"
+     }
+    ]
+   }
+  },
+  {
+   "text": "most nights at 10:30 I meditate and then listen to music",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "22:30",
+      "label": "meditate"
+     },
+     {
+      "label": "music"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Weekdays I leave at 7:45, then the subway, then the office at 8:30",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "7:45",
+      "label": "leave"
+     },
+     {
+      "label": "subway"
+     },
+     {
+      "time": "8:30",
+      "label": "office"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every morning I get up at 6:15, drink lemon water, then journal",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "6:15",
+      "label": "get up"
+     },
+     {
+      "label": "lemon water"
+     },
+     {
+      "label": "journal"
+     }
+    ]
+   }
+  },
+  {
+   "text": "on Mondays I have physio at 3pm and then I rest",
+   "routine": {
+    "days": "Mon",
+    "steps": [
+     {
+      "time": "15:00",
+      "label": "physio"
+     },
+     {
+      "label": "rest"
+     }
+    ]
+   }
+  },
+  {
+   "text": "every evening at 7:30 I clean up, then call my partner, then read",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "19:30",
+      "label": "clean up"
+     },
+     {
+      "label": "call my partner"
+     },
+     {
+      "label": "read"
+     }
+    ]
+   }
+  },
+  {
+   "text": "weekdays I get up at 7:05, brush my teeth, get dressed, then cereal",
+   "routine": {
+    "days": "weekdays",
+    "steps": [
+     {
+      "time": "7:05",
+      "label": "get up"
+     },
+     {
+      "label": "brush my teeth"
+     },
+     {
+      "label": "dressed"
+     },
+     {
+      "label": "cereal"
+     }
+    ]
+   }
+  },
+  {
+   "text": "Sunday mornings at 9:30 I go to the market, then coffee with Ana",
+   "routine": {
+    "days": "Sun",
+    "steps": [
+     {
+      "time": "9:30",
+      "label": "market"
+     },
+     {
+      "label": "coffee with ana"
+     }
+    ]
+   }
+  },
+  {
+   "text": "each night I lay out the kids' clothes at 8, then a story, then bed at 8:30",
+   "routine": {
+    "days": "every day",
+    "steps": [
+     {
+      "time": "20:00",
+      "label": "clothes"
+     },
+     {
+      "label": "story"
+     },
+     {
+      "time": "20:30",
+      "label": "bed"
+     }
+    ]
+   }
+  },
+  {
+   "text": "set an alarm for 6:40 on weekdays",
+   "routine": null
+  },
+  {
+   "text": "remind me every morning at 7 to stretch",
+   "routine": null
+  },
+  {
+   "text": "new habit: stretch at 7am",
+   "routine": null
+  },
+  {
+   "text": "last Saturday I got up at 9, had brunch, then saw a movie",
+   "routine": null
+  },
+  {
+   "text": "tomorrow I'm up at 4 for the hike, then the drive, then the trailhead",
+   "routine": null
+  },
+  {
+   "text": "what's next today?",
+   "routine": null
+  },
+  {
+   "text": "I used to swim every morning at 6 before work",
+   "routine": null
+  },
+  {
+   "text": "I wish I could wake up at 5 and write",
+   "routine": null
+  },
+  {
+   "text": "I feel lonely tonight",
+   "routine": null
+  },
+  {
+   "text": "what's the weather like",
+   "routine": null
+  },
+  {
+   "text": "we went to the beach, then grabbed ice cream",
+   "routine": null
+  },
+  {
+   "text": "this morning I got up at 8 and went for a walk",
+   "routine": null
+  },
+  {
+   "text": "any ideas for dinner tonight?",
+   "routine": null
+  },
+  {
+   "text": "every time it rains I feel sad",
+   "routine": null
+  },
+  {
+   "text": "I love the smell of rain",
+   "routine": null
+  },
+  {
+   "text": "my dad walks the dog every evening",
+   "routine": null
+  },
+  {
+   "text": "set a timer for 10 minutes",
+   "routine": null
+  },
+  {
+   "text": "I have a haircut at 4 on Friday",
+   "routine": null
+  },
+  {
+   "text": "remind me at 9pm to take my pills",
+   "routine": null
+  },
+  {
+   "text": "Mondays are the worst",
+   "routine": null
+  },
+  {
+   "text": "Is it better to shower in the morning or at night?",
+   "routine": null
+  },
+  {
+   "text": "help me make a habit of reading at 9pm",
+   "routine": null
+  },
+  {
+   "text": "on Friday I have a call at 2, then a flight at 6",
+   "routine": null
+  },
+  {
+   "text": "I want to build a better evening routine",
+   "routine": null
+  }
+ ]
+}

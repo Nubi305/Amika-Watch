@@ -1449,6 +1449,7 @@ extension PhoneModel {
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
         Task { await PhoneHabits.shared.wipe() }  // round 3: the habits' check-ins (the list goes with the private files)
+        PhoneRoutines.shared.wiped()  // routines: the list on the memory screen (the book goes with the private files)
         Task { await PhoneBirthdays.wipe() }  // round 3: the dates' lines booked (the list goes with the private files)
         Task { await PhoneHerNotes.wipe() }  // round 3: her own notes' bookings (the notes go with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)

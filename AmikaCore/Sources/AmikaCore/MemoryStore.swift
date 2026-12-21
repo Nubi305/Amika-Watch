@@ -2048,7 +2048,11 @@ public final class MemoryStore: @unchecked Sendable {
     /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
     /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), the facts'
     /// meaning vectors (`vec`, blanked in the copy), and what she keeps in RAM to be quick (made again from the rows).
-    public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
+    /// `files`: small files of theirs kept beside her memory that travel with it (routines: PrivateFiles.routines), by
+    /// name; each rides in the copy's meta as one row (`keptFilePrefix` + name, base64), and `takeKeptFiles` hands them
+    /// back after an import.
+    public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations,
+                             files: [String: Data] = [:]) throws -> Data {
         guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
         let snapshot = snapshotFile("export")
         defer { MemoryStore.removeSnapshot(snapshot) }
@@ -2064,6 +2068,11 @@ public final class MemoryStore: @unchecked Sendable {
             // No meaning vector leaves the phone (docs/MEANING.md): it is made again from the text, belongs to this
             // app's encoder, and would grow the file they keep. The copy only; her live store keeps its vectors.
             try copy.query("UPDATE facts SET vec = NULL")
+            try copy.query("DELETE FROM meta WHERE name LIKE ? ESCAPE '\\'", [.text(MemoryStore.keptFileLike)])
+            for (name, data) in files.sorted(by: { $0.key < $1.key }) {
+                try copy.query("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)",
+                               [.text(MemoryStore.keptFilePrefix + name), .text(data.base64EncodedString())])
+            }
             try copy.query("VACUUM")
             copy.close()
         }
@@ -2071,6 +2080,23 @@ public final class MemoryStore: @unchecked Sendable {
         let plain = try Data(contentsOf: snapshot)
         MemoryStore.removeSnapshot(snapshot)
         return try MemoryExport.seal(plain, passphrase: passphrase, sealer: sealer, iterations: iterations)
+    }
+
+    /// The meta rows that carry an exported file of theirs (`exportMemory`'s `files`).
+    public static let keptFilePrefix = "kept_file:"
+    static var keptFileLike: String { keptFilePrefix.replacingOccurrences(of: "_", with: "\\_") + "%" }
+
+    /// After an import: the files that came inside it (routines), by name, taken out of her memory's meta so they are
+    /// kept in one place only (the caller writes them to her private folder). Empty for a file without any.
+    public func takeKeptFiles() throws -> [String: Data] {
+        lock.lock(); defer { lock.unlock() }
+        var out: [String: Data] = [:]
+        for row in try read("SELECT name, value FROM meta WHERE name LIKE ? ESCAPE '\\'", [.text(MemoryStore.keptFileLike)]) {
+            guard let name = row[0].text, let value = row[1].text, let data = Data(base64Encoded: value) else { continue }
+            out[String(name.dropFirst(MemoryStore.keptFilePrefix.count))] = data
+        }
+        try write("DELETE FROM meta WHERE name LIKE ? ESCAPE '\\'", [.text(MemoryStore.keptFileLike)])
+        return out
     }
 
     /// Brings back a memory they exported. Into an empty memory (a fresh install) it goes straight in; a memory that

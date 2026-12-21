@@ -256,6 +256,7 @@ enum SpeaksFirstPhone {
             PhoneBirthdays.dropTurn(turnId)
             PhoneHabits.shared.dropTurn(turnId)  // a habit that turn named goes too
             PhoneHerNotes.dropTurn(turnId)  // and a note she took from that turn
+            PhoneRoutines.shared.dropTurn(turnId)  // routines: one told or confirmed on that turn, or her draft from it
         case .unknown: break
         }
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)

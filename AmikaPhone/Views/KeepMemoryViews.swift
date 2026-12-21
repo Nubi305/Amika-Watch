@@ -98,6 +98,8 @@ enum PhoneMemoryKeeper {
         do {
             let got = try await run { try $0.importMemory(opened: memory, replacing: replacing) }
             model?.memoryReplaced()
+            // routines: the book that came inside the file, taken out of her memory's meta into her private folder
+            if let files = try? await run({ try $0.takeKeptFiles() }) { PhoneRoutines.shared.restore(files) }
             return got
         } catch let after as MemoryStore.ReplacedThenFailed {
             model?.memoryReplaced()  // committed: her memory is the file's, whatever failed after
@@ -425,9 +427,10 @@ struct KeepMemoryExportSheet: View {
         working = true
         failure = nil
         let phrase = passphrase
+        let files = PhoneRoutines.shared.exportFiles()  // routines: their routines travel inside the sealed file
         Task {
             do {
-                let data = try await PhoneMemoryKeeper.run { try $0.exportMemory(passphrase: phrase, sealer: PhoneMemoryKeeper.sealer) }
+                let data = try await PhoneMemoryKeeper.run { try $0.exportMemory(passphrase: phrase, sealer: PhoneMemoryKeeper.sealer, files: files) }
                 file = AmikaMemoryFile(data: data)
                 saving = true
             } catch {
