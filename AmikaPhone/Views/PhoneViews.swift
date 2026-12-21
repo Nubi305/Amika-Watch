@@ -21,10 +21,12 @@ struct PhoneRootView: View {
         TabView(selection: $navigator.tab) {
             Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) {
                 HomeView(model: model).demoModeBanner(model.isDemoMode && !HomeBisect.hides("banner"))
+                    .safeModeBanner()  // crash-shield: Safe Mode, or a step-down said once
                     .liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner, home: true)  // review E1: Later, no Mac
             }
             Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) {
                 ChatView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
+                    .safeModeBanner()
             }
             Tab("Digest", systemImage: "envelope.fill", value: PhoneTab.digest) {
                 PhoneDigestView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
@@ -43,6 +45,9 @@ struct PhoneRootView: View {
         // bar: the large titles lay wholly under the yellow (Settings' "Settings" at y 119-159, banner 0-199, CI run
         // 47091853132). On the TabView itself it didn't inset the tabs' content on iOS 26 (lead run 46865233056).
         .amikaAppLock()
+        .onChange(of: navigator.tab, initial: true) { _, tab in  // crash-shield: the screen, as a fixed name
+            AppCrashShield.shared.breadcrumbs.screen(ShieldScreen.of(tab))
+        }
     }
 }
 
@@ -85,7 +90,7 @@ struct HomeView: View {
             .frame(width: outer.size.width, height: outer.size.height, alignment: .topLeading)
             .onChange(of: visible, initial: true) { _, height in if !keyboardUp { restHeight = height } }
         }
-        #if DEBUG
+        #if DEBUG || targetEnvironment(simulator)  // the Release probe runs on the simulator; never a device build
         .task { ArtPackSync.shared.installUITestFullBodyPack() }  // -AmikaUITestFullBodyPack only
         #endif
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -207,6 +212,7 @@ struct ChatView: View {
                     }
                     ForEach(lines) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+                            .accessibilityIdentifier(line.fromAmika ? "chatHerLine" : "chatHisLine")  // crash-hunt's probe reads her lines
                         if line.fromAmika, line.id == lines.last?.id { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
                         if line.mode.madeOnIPhone && line.fromAmika {
                             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
