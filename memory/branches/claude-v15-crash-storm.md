@@ -181,3 +181,43 @@ Grep of .github for `simctl pair` finds nothing; watch-monkey only builds the Wa
 Attempt to save a finding with 612.6 ms failed: "Not saved: 612.6 isn't in this session's transcript or the project's files, so it may be mistyped." The transcript value was 612624 ms. Fix: save with the exact value from the transcript.
 
 <!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2895 tool","d6068725:L2898 agent"],"by":["claude-code"]} -->
+
+## D-83810 Build 40 product-bar seeds cancelled; build 45 run requested for steps 9 and 10
+Decision: cancel the queued build-40 seeds 27801 and 27802 of run 50819969869, and request a product-bar run on build 45 (`be1084391`), seeds 27800-27802, steps 9 and 10 only.
+Why: the lead's message said to run the bar on build 45 instead of build 40; the lead wrote: "Run the product bar once with steps 9 and 10 (setup and download journeys), but on the current lead be1084391 (TestFlight build 45)". The agent's reason for the cancel: "every seed so far has matched".
+Rejected: finishing build 40's seeds.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2939 agent","d6068725:L2953 agent","d6068725:L2954 agent","d6068725:L2955 tool"],"by":["claude-code"]} -->
+
+## D-83811 Voice and watch journeys built as product-bar steps 11-12; unmeasured journeys fail as NOT-MEASURED
+Decision: steps 11 (voice: StormVoiceUITests, loopback mic via storm_voice.sh with macOS `say`) and 12 (watch: StormWatchBarUITests on a pair from storm_pair.py) are built into stability.yml product-bar. The Watch test runner is built in the release-build job so the three seeds share one build. storm_bar.py fails a journey the runner could not measure as `NOT-MEASURED`; NOT_BUILT is empty.
+Why: the lead asked for "the last two journeys (voice, watch) as steps 11-12"; the bar must not pass on work it never ran.
+Rejected: a separate Watch build job per seed (not needed; the three seeds share one build).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2939 agent","d6068725:L3045 agent","d6068725:L3059 agent","d6068725:L3134 agent","d6068725:L3210 agent","d6068725:L3223 agent","d6068725:L3244 agent","d6068725:L3255 agent"],"by":["claude-code"]} -->
+
+## F-ci-83807 Release build's xctestrun lookup must name the phone runner
+In stability.yml and storm_turns.sh, `ls build/dd/Build/Products/*.xctestrun | head -1` picks whichever runner is first. With a Watch test runner built in the same folder it can pick the wrong one, so the lookup is now `ls build/dd/Build/Products/AmikaPhone*.xctestrun | head -1`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3228 agent","d6068725:L3173 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83804 Product bar on build 45: her mind never answers on the Release simulator run
+Run 50845376292 (build 45, lead `be1084391`), seed 27800, job 156968580618: turns 1 to 5 were each answered only with the fixed line I couldn't answer that just now. Try me again; if it keeps happ... (unverified) with mind=0 lite=0. Turn 6 (Stop) was not answered (612933 ms) and turn 7 (background) did not end within 600 s (615014 ms). Verdict FAIL, crashes=0, failed=setup,download,texting,voice,watch,background,stop-and-new-message. Same symptom as F-general-83802 (her mind never answers in the simulator).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3390 tool"],"by":["claude-code"]} -->
+
+## F-tools-83802 git grep options must come before the pattern
+`git grep -n 'struct WatchLiteBadge' -A16 be1084391 -- AmikaWatch` failed with `fatal: unable to resolve revision: -A16`. The working form is `git grep -n -A16 'struct WatchLiteBadge' be1084391 -- AmikaWatch`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3164 agent","d6068725:L3156 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83805 Build 45 product bar, seed 27800 (SIMULATOR): setup asks to download, download stalls at 3% after resume
+Run 50845376292, product-bar seed 27800, job 156968580618, on be1084391 (TestFlight build 45), SIMULATOR, stories260K stand-in model seeded (1185376 bytes placed). 0 crashes.
+Texting: turns 1-5 took 69309, 20852, 11657, 20222, 19749 ms; every reply was TalkFlow's mindNotReady line ("I couldn't answer that just now..."), mind=0. Turns 6 (612933 ms) and 7 (615014 ms) stuck: no reply, keyboard up, his-lines=7, her-lines=7.
+Crisis: pass, 8312 ms.
+Setup: fail. Stuck on the onboarding "Her mind" step, which shows Download/Later although the model file and its .fetch.json are on disk: MindDownloadGate.decide returns .ask whenever no MindDownloadConsent matching the file's sha256 is saved (UserDefaults), and the seed writes none. Open question for the lead: seed the consent too, or treat this as the app's behaviour.
+Download: fail. Row read "Ready to download (2.6 GB)"; cellular off by default: true; paused at 1% (45511 ms), resumed from 3% (51719 ms), so resume kept its bytes; then "Downloading her mind: 3% of 2.6 GB" for 600 s, never ready. Cellular NOT-MEASURED.
+Voice and watch: not built into that harness (they came later, f4951eb6). Seeds 27801 and 27802 were still queued at the time of this note.
+Why: Baseline the lead asked for on be1084391 (TestFlight build 45), run 50845376292, job 156968580618.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
