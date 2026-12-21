@@ -11,6 +11,8 @@ import SwiftUI
 struct HerMessagesScreen: View {
     private let messages = PhoneHerMessages.shared
     @State private var newName = ""
+    /// The name field: let go once a person is added, so the keyboard leaves the rest of the screen in reach.
+    @FocusState private var nameFocused: Bool
     @State private var editing: HerMessages.Held?
     @State private var sendLine: String?
     /// The edit sheet's Send: the message sheet comes up once the edit sheet has gone (one presented at a time).
@@ -57,12 +59,14 @@ struct HerMessagesScreen: View {
                 HStack {
                     TextField("Name as in Contacts, or number", text: $newName)
                         .textContentType(.name)
+                        .focused($nameFocused)
                         .accessibilityIdentifier("herMessages.newName")
                     Button("Add") {
                         let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !name.isEmpty, settings.contact(for: name) == nil else { return }
                         messages.update { $0.settings.contacts.append(HerMessages.Contact(name: name)) }
                         newName = ""
+                        nameFocused = false
                     }
                     .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("herMessages.add")

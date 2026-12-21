@@ -24,6 +24,10 @@ final class HerMessagesUITests: XCTestCase {
         field.tap()
         field.typeText(name)
         app.buttons["herMessages.add"].firstMatch.tap()
+        // The keyboard goes once the person is added: Reach's drags start near the bottom, where it was (Compile
+        // 50819062346: 40 drags on the keyboard moved nothing).
+        let keyboardGone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
+        wait(for: [keyboardGone], timeout: 600)
 
         let step = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Under Sender", name)).firstMatch
         let reached = Reach.element(step, in: app, drags: 40, below: { true })  // below She Sends for Me (step 3)
@@ -96,11 +100,12 @@ final class HerMessagesUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 600) || app.state == .runningBackgroundSuspended,
                       "the app went to the background")
         // Until the background task expires and iOS suspends the app (a poll, bounded); then back in front either way.
-        let suspended = app.wait(for: .runningBackgroundSuspended, timeout: 300)
+        let suspended = app.wait(for: .runningBackgroundSuspended, timeout: 120)
         app.activate()
         XCTAssertTrue(probe.waitForExistence(timeout: 600))
         let recorded = expectation(for: NSPredicate(format: "label CONTAINS %@", "remaining="), evaluatedWith: probe)
         wait(for: [recorded], timeout: 600)
-        print("her-messages background, not measured: an iPhone's own limits. Simulator (suspended=\(suspended)): \(probe.label)")
+        // "MEASURE " is what compile.yml's log filter lets through (Compile 50819062346 dropped a line without it).
+        print("MEASURE her-messages background in the simulator (suspended=\(suspended)): \(probe.label); not measured: an iPhone's own limits")
     }
 }

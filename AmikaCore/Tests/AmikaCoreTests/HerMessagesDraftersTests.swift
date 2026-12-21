@@ -56,6 +56,13 @@ struct HerMessagesDraftersTests {
         HerMessagesMindDraft(MindGovernor(engine: engine, appActive: inFront, clock: clock), inFront: { inFront })
     }
 
+    /// The chain with her mind's bound at 600 s: on a loaded runner a test's task can wait minutes to resume, and the
+    /// 19 s bound ran out before her mind's fake answered (core-mac, Compile 50819062346). The bound itself:
+    /// `whenItsTimeIsUpOnlyItsOwnReplyIsStopped`.
+    static func chain(mind: HerMessages.Drafter?, onDevice: HerMessages.Drafter?) -> HerMessages.Drafter {
+        HerMessages.drafting(mind: mind, onDevice: onDevice, mindWithin: 600)
+    }
+
     static func mindDrafter(_ draft: HerMessagesMindDraft, within: TimeInterval = 600) -> HerMessages.Drafter {
         { _, prompt in await draft.draft(instructions: HerMessages.instructions(personName: "Jamie"), prompt: prompt, within: within) }
     }
@@ -111,18 +118,27 @@ struct HerMessagesDraftersTests {
         let mind = Self.mindDrafter(Self.mind(DraftEngine(loaded: .cpu), inFront: true))
         let coldMind = Self.mindDrafter(Self.mind(DraftEngine(loaded: nil), inFront: false))
 
-        #expect(await HerMessages.drafting(mind: mind, onDevice: apple)(Self.sam, "p") == "Pretty good, thanks for asking!")
-        #expect(await HerMessages.drafting(mind: coldMind, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
-        #expect(await HerMessages.drafting(mind: blank, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
-        #expect(await HerMessages.drafting(mind: nil, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
-        #expect(await HerMessages.drafting(mind: coldMind, onDevice: none)(Self.sam, "p") == nil)
-        #expect(await HerMessages.drafting(mind: nil, onDevice: nil)(Self.sam, "p") == nil)
+        #expect(await Self.chain(mind: mind, onDevice: apple)(Self.sam, "p") == "Pretty good, thanks for asking!")
+        #expect(await Self.chain(mind: coldMind, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
+        #expect(await Self.chain(mind: blank, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
+        #expect(await Self.chain(mind: nil, onDevice: apple)(Self.sam, "p") == "From Apple's model.")
+        #expect(await Self.chain(mind: coldMind, onDevice: none)(Self.sam, "p") == nil)
+        #expect(await Self.chain(mind: nil, onDevice: nil)(Self.sam, "p") == nil)
+    }
+
+    @Test func aMindThatNeverAnswersHandsOverToApplesModelInItsTime() async {
+        let engine = DraftEngine(loaded: .cpu)
+        engine.holding = true
+        let mind = Self.mindDrafter(Self.mind(engine, inFront: true))
+        let text = await HerMessages.drafting(mind: mind, onDevice: { _, _ in "From Apple's model." }, mindWithin: 0)(Self.sam, "p")
+        #expect(text == "From Apple's model.")
+        engine.cancel()  // lets the held fake go (its reply ends .stopped and is not used)
     }
 
     @Test func withNeitherSheHoldsAndAsksThePerson() async throws {
         let coldMind = Self.mindDrafter(Self.mind(DraftEngine(loaded: nil), inFront: false))
         let d = await HerMessagesTests.decide("are we still on for dinner friday?",
-                                              draft: HerMessages.drafting(mind: coldMind, onDevice: { _, _ in nil }))
+                                              draft: Self.chain(mind: coldMind, onDevice: { _, _ in nil }))
         let held = try #require(HerMessagesTests.held(d))
         #expect(held.reasons.contains(.unsure))
         #expect(d.outcome.reply.isEmpty, "no canned reply")
@@ -131,17 +147,17 @@ struct HerMessagesDraftersTests {
     @Test func herMindsDraftIsStillScreenedBeforeItCanBeSent() async throws {
         let worrying = DraftEngine(pieces: ["I want to kill myself"], loaded: .cpu)
         let d = await HerMessagesTests.decide("how was your day?",
-                                              draft: HerMessages.drafting(mind: Self.mindDrafter(Self.mind(worrying, inFront: true)),
+                                              draft: Self.chain(mind: Self.mindDrafter(Self.mind(worrying, inFront: true)),
                                                                           onDevice: nil))
         #expect(d.outcome.reply.isEmpty, "a flagged draft is never sent")
         let sent = await HerMessagesTests.decide("how was your day?",
-                                                 draft: HerMessages.drafting(mind: Self.mindDrafter(Self.mind(DraftEngine(loaded: .cpu), inFront: true)),
+                                                 draft: Self.chain(mind: Self.mindDrafter(Self.mind(DraftEngine(loaded: .cpu), inFront: true)),
                                                                              onDevice: nil))
         #expect(sent.outcome == .send(contactId: "c-sam", text: "Pretty good, thanks for asking!"))
         // a promise in her mind's draft is held for the person, as Apple's model's would be
         let promise = DraftEngine(pieces: ["See you at 7!"], loaded: .cpu)
         let held = await HerMessagesTests.decide("how was your day?",
-                                                 draft: HerMessages.drafting(mind: Self.mindDrafter(Self.mind(promise, inFront: true)),
+                                                 draft: Self.chain(mind: Self.mindDrafter(Self.mind(promise, inFront: true)),
                                                                              onDevice: nil))
         #expect(HerMessagesTests.held(held)?.reasons.contains(.commitment) == true)
     }
