@@ -173,3 +173,8 @@ Replaces F-tools-26804.
 A Bash call with no timeout set was moved to the background after 120 s: `Command did not complete within its 120s timeout and was moved to the background (ID: b7ahql5qw)` (L2876, L3060). A call with a 600000 ms or 1600000 ms timeout was moved after 600 s (L3137). Read the output file with Read or tail; do not start a second copy while it runs.
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2876 agent","a9cf9f7b:L3060 tool","a9cf9f7b:L3137 tool"],"by":["claude-code"]} -->
+
+## F-ci-46503 Compile run log drops print lines that do not match its filter
+compile.yml's probe step pipes xcodebuild output through `grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP"`. A test print that does not start with one of those (e.g. her-messages background, not measured: ... (unverified)) never reaches the job log. Compile 50819062346 ran the background-limits test, but its line was lost, and the run's logs were not saved as an artifact. Fix: start the print with `MEASURE ` (done in HerMessagesUITests.swift, b9d22fbc2).
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3257 tool","a9cf9f7b:L3268 tool","a9cf9f7b:L3272 agent","a9cf9f7b:L3273 agent","a9cf9f7b:L3301 tool"],"by":["claude-code"]} -->
