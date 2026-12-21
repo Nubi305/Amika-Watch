@@ -181,7 +181,7 @@ final class PhoneHerMind {
         // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
         // teaches her nothing, also when the flag came after her keep).
         turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared,
-                                  learnsAtKeep: false) {
+                                  learnsAtKeep: false) { @Sendable in
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")

@@ -131,8 +131,10 @@ final class WatchViewModel {
         connectivity.onMessage = { [weak self] in self?.handle($0) }
         connectivity.onReachability = { [weak self] reachable in
             self?.iPhoneReachable = reachable
-            self?.banner = reachable ? nil : "iPhone not connected"
+            // ways-in take 6: no line on the flip itself; WatchResilience says "not connected" past the grace.
+            if reachable, self?.banner == "iPhone not connected" { self?.banner = nil }
             if reachable { IdeaStore.shared.resendWaiting() }  // Quick Ideas dictated while the iPhone was away
+            if reachable { ErrandStore.shared.resendWaiting() }  // ways-in: errands recorded while the iPhone was away
             if reachable { self?.askForMissedParts() }  // watch-real: her reply's parts sent while it was away
             WatchResilience.shared.linkChanged()  // resilience: the spec's line for where the iPhone is (spec 17.5, 22.5)
         }
@@ -195,7 +197,12 @@ final class WatchViewModel {
 
     /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
     var crisisCard: CrisisCard? {
-        CrisisCard.forReply(lastCare ?? lateCare, settings: settings)
+        CrisisCard.forReply(lastCare ?? lateCare ?? IdeaStore.shared.care, settings: settings)  // idea-care: a flagged idea's too
+    }
+
+    /// ways-in: the crisis card for a flagged errand (its own verdict), or nil.
+    var errandCrisisCard: CrisisCard? {
+        CrisisCard.forReply(ErrandStore.shared.careNotice, settings: settings)
     }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
@@ -261,6 +268,7 @@ final class WatchViewModel {
         if Date().timeIntervalSince(lastTurnAt) > 300 {  // spec 18.2: 5 min idle = new session
             sessionId = UUID().uuidString
             lateCare = nil  // crisis-late: a late card stays through its session only
+            IdeaStore.shared.clearCare()  // idea-care: so does a flagged idea's
         }
         talkId = UUID().uuidString
         chunkIndex = 0
@@ -682,6 +690,12 @@ final class WatchViewModel {
 
     private func handle(_ message: WCMessage) {
         switch message {
+        case .talkReply(let r) where r.lateFlag && IdeaStore.shared.sentRecently(r.id):
+            // idea-care: the iPhone's full screen flagged a Quick Idea the phrase screen let through: it was not kept
+            // there; its card shows here (Home, the Quick Idea screen), with a haptic, nothing spoken. Not a reply's
+            // part: QuickIdeaDoor.lateCare takes only the iPhone's one fixed idea line (its own session)
+            if let care = QuickIdeaDoor.lateCare(r) { IdeaStore.shared.flagged(care); crisisCardKey = UUID().uuidString }
+            Haptics.play(.notification, enabled: settings.haptics)
         case .talkReply(let r) where r.lateFlag:
             applyLate(receiver.receive(r, at: now))  // crisis-late: this turn's or a recent one's, after its reply
         case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):
@@ -796,10 +810,14 @@ final class WatchViewModel {
             if let run = micRun { (micOnFile ? fileRecorder.pipeline : recorder.pipeline).holdThisPause(run: run) }
         case .reminderSet(let push):
             ReminderBooking.book(push)  // wrist part 4: her reminder, on the wrist at its time
+        case .errandResult(let push):
+            ErrandStore.shared.received(push)  // ways-in: where an errand from the wrist stands (WristErrandWatch.swift)
         case .calendarPush(let push):
             DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
         case .needsYou(let m):
             NeedsYouWatchModel.shared.handle(m)  // needs-you's list from the iPhone (NeedsYouWatchView.swift)
+        case .habits(let m):
+            HabitsWatchModel.shared.handle(m)  // round 3: their habits from the iPhone (HabitsWatchView.swift)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
@@ -868,12 +886,14 @@ final class WatchViewModel {
         lookId = ""
         pendingLook = nil
         streaming = StreamingText()
+        HabitsWatchModel.shared.wipe()  // round 3: their habits (memory only)
         ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
         NeedsYouWatchModel.shared.wipe()  // needs-you's list (memory only)
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)
         IdeaStore.shared.wipe()
+        ErrandStore.shared.wipe()  // ways-in: every errand recording waiting on this Watch, and its file
         Task { await HourlyScheduler.shared.wipe() }
         Task { await ReminderBooking.wipe() }
         wipeVoiceRoutes()  // voice at :00: her line stops, Companion Mode ends, the armed alarm and the Lab hours go
@@ -1314,12 +1334,14 @@ extension WatchViewModel {
 
     // MARK: typed fallback when the mic is denied (spec 16.10)
 
-    func sendTyped(_ draft: String) {
-        guard let text = TypedTalk.cleaned(draft), TypedTalk.canSend(during: talk.state) else { return }
+    /// True when the words went to the iPhone (an errand's choice says so: WristErrandWatch).
+    @discardableResult
+    func sendTyped(_ draft: String) -> Bool {
+        guard let text = TypedTalk.cleaned(draft), TypedTalk.canSend(during: talk.state) else { return false }
         guard connectivity.isReachable || uiTestMode else {
             event(.tapTalk(reachable: false, micAllowed: true))  // "iPhone not connected - check Bluetooth" + Retry
             Haptics.play(.failure, enabled: settings.haptics)
-            return
+            return false
         }
         streaming.reset()
         if Date().timeIntervalSince(lastTurnAt) > 300 { sessionId = UUID().uuidString }
@@ -1335,16 +1357,18 @@ extension WatchViewModel {
         replay.clear()
         event(.typedSent)
         Haptics.play(.success, enabled: settings.haptics)
-        guard !uiTestMode else { return }
+        guard !uiTestMode else { return true }
         player.reset()
         receiver.begin(talkId, at: now)
         holdTalk()  // her answer is heard (watch-real: off the main thread, let go at the turn's end)
         WatchPresence.shared.typedSent(text, settings: settings)  // presence: "Mm." / "Hmm." while she thinks
-        let request = TextRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
+        // ways-in take 1: in parts, as a Talk asks, so the iPhone's own brain answers it with no Mac (WatchTurnBrain).
+        let request = WatchTurnBrain.textRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
         let turn = talkId
         connectivity.send(.textRequest(request)) { [weak self] _ in
             Task { @MainActor in self?.typedGaveUp(turn) }
         }
+        return true
     }
 
     /// watch-link step 8: the link gave up on a typed line. Only that turn, still waiting, with no care on screen.
@@ -1509,7 +1533,7 @@ extension WatchViewModel {
         content.body = BackgroundReply.body(text)
         // Delete All removes it with every delivered notification (wipeThisWatch).
         UNUserNotificationCenter.current()
-            .add(UNNotificationRequest(identifier: BackgroundReply.identifier(turn: turnId ?? talkId), content: content, trigger: nil)) { _ in }
+            .add(UNNotificationRequest(identifier: BackgroundReply.identifier(turn: turnId ?? talkId), content: content, trigger: nil)) { @Sendable _ in }  // crash-audit item 1: called on its own queue
     }
 
     // MARK: storage: 7 days, 5 MB (spec 16.8, 16.10)

@@ -18,9 +18,9 @@ enum PhoneIntentDoor {
     /// Said when an intent runs before the app has made its model (not expected: init sets it first).
     static let notReady = "Amika is still starting. Open Amika, then ask again."
 
-    static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil) async -> IntentAnswer {
+    static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil) async -> IntentAnswer {
         guard let model else { return IntentAnswer(spoken: notReady, open: .home, flagged: false) }
-        return await IntentDoor.run(kind, words: words, list: list, door: { await model.intentTurn($0) },
+        return await IntentDoor.run(kind, words: words, list: list, when: when, door: { await model.intentTurn($0) },
                                     card: { CrisisCard.forReply($0, settings: model.settings) },
                                     screen: { await model.intentScreen($0) },  // crisis-late: uncut, before any ask back
                                     flaggedDoor: { said, care in  // the lead: a flagged turn from the start, not waited for
@@ -28,20 +28,30 @@ enum PhoneIntentDoor {
                                     })
     }
 
-    /// Where the app shows the answer (AppNavigator: the tab, or the crisis card), then, only when the answer asks for
-    /// the front (`IntentAnswer.foreground`: never on a flagged turn, reviewer round 38-2), the intent's
-    /// continueInForeground. True when the app was brought to the front; false when the system did not allow it or it
-    /// was not asked, and the spoken answer then makes no claim that it opened (IntentDoor.afterOpening).
-    static func openIfNeeded(_ answer: IntentAnswer, foreground: () async throws -> Void) async -> Bool {
-        guard let link = answer.open else { return false }
-        AppNavigator.shared.open(link, care: answer.care)  // the tab (or this turn's card) first
-        guard answer.foreground else { return false }
-        do {
-            try await foreground()
-            return true
-        } catch {
+    /// An App Intent's whole perform() (ways-in take 4: AmikaCore SiriToolRun, tested there with no app): its values
+    /// read again, one turn through the one door, the answer shown by AppNavigator (the tab, or the crisis card), the
+    /// app brought to the front only when the answer asks (`IntentAnswer.foreground`: never on a flagged turn, reviewer
+    /// round 38-2), and the spoken line, which makes no claim that it opened when the system did not allow it.
+    static func perform(_ tool: SiriTool, foreground: () async throws -> Void) async -> IntentAnswer {
+        let show: (AmikaLink, CareNotice?) -> Void = { AppNavigator.shared.open($0, care: $1) }
+        guard let model else {
+            let answer = IntentAnswer(spoken: notReady, open: .home, flagged: false)
+            let opened = await SiriToolRun.open(answer, show: show) { try await front(foreground) }
+            return IntentDoor.afterOpening(answer, opened: opened)
+        }
+        return await SiriToolRun.perform(tool, ledger: PhoneHands.shared.ledger.items, door: { await model.intentTurn($0) },
+                                         card: { CrisisCard.forReply($0, settings: model.settings) },
+                                         screen: { await model.intentScreen($0) },
+                                         flaggedDoor: { said, care in  // the lead: a flagged turn from the start, not waited for
+                                             Task { _ = await model.intentTurn(said, carried: care) }
+                                         }, show: show, foreground: { try await front(foreground) })
+    }
+
+    /// The system's continueInForeground, logged when it does not bring the app.
+    private static func front(_ foreground: () async throws -> Void) async throws {
+        do { try await foreground() } catch {
             AmikaLog.app.info("intent: app not brought to the front")
-            return false
+            throw error
         }
     }
 
@@ -59,7 +69,8 @@ enum PhoneIntentDoor {
 
 #if DEBUG && targetEnvironment(simulator)
 /// The Compile probe (AmikaCore IntentProbe; AmikaPhoneUITests WaysInUITests): `-AmikaUITestAsk <words>` runs Ask's
-/// route once through the one door, a few seconds after launch, and shows its summary. DEBUG simulator builds only.
+/// route, `-AmikaUITestIntent "<kind>|<words>|<extra>"` any intent's, once through the one door, a few seconds after
+/// launch, and shows its summary and its snippet card. DEBUG simulator builds only.
 @MainActor @Observable
 final class IntentProbeRun {
     static let shared = IntentProbeRun()
@@ -67,11 +78,12 @@ final class IntentProbeRun {
     private var started = false
 
     func startIfAsked() {
-        guard !started, let words = IntentProbe.words(in: ProcessInfo.processInfo.arguments) else { return }
+        guard !started, let run = IntentProbe.run(in: ProcessInfo.processInfo.arguments) else { return }
         started = true
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))  // the model and its door are set up at launch
-            let answer = await PhoneIntentDoor.run(.ask, words: words)
+            let answer = await PhoneIntentDoor.run(run.kind, words: run.words, list: run.list, when: run.when)
+            ReminderIndex.refresh()
             result = IntentProbe.summary(answer)
         }
     }
@@ -81,7 +93,12 @@ struct IntentProbeLine: View {
     let probe = IntentProbeRun.shared
     var body: some View {
         if let result = probe.result {
-            Text(result).font(.caption2).accessibilityIdentifier(IntentProbe.resultId)
+            VStack(spacing: 4) {
+                Text(result).font(.caption2).accessibilityIdentifier(IntentProbe.resultId)
+                // The snippet card Siri would show for it (SiriSnippetCard), for the screenshot.
+                SiriSnippetCard(title: "Siri", symbol: "sparkles", line: result.components(separatedBy: " spoken=").dropFirst().joined())
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            }
         }
     }
 }
@@ -106,17 +123,26 @@ extension PhoneModel {
         guard let words = ChatQueue.clean(text) else { return nil }
         let box = IntentTurnBox()
         let task = Task { @MainActor [weak self] in
-            let done = await self?.turn(text: words, pcm: nil, source: .intent, carried: carried, onScreened: { box.screened($0) })
+            // onLate (review-53): the screen's own late verdict, as the trailing closure.
+            let done = await self?.turn(text: words, pcm: nil, source: .intent, carried: carried, onScreened: { box.screened($0) }) {
+                box.late($0)
+            }
             box.finished(done.map { IntentTurnLine(text: $0.line.text, care: $0.line.care, lineId: $0.line.turnId,
                                                    kept: $0.kind == .kept) })
         }
         let screened = await withTaskCancellationHandler { await box.firstScreen() } onCancel: { task.cancel() }
         guard let screened else { return nil }
-        return IntentTurnStart(screen: screened) {
+        return IntentTurnStart(screen: screened, line: {
             let clock = ContinuousClock(), deadline = clock.now + Self.intentTurnWait
             while !box.done, clock.now < deadline, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
             return box.line
-        }
+        }, late: {
+            // review-53: an unknown first screen waits for its late verdict (TurnDoor.lateWait at most); a turn that
+            // closed with none coming says so at once (PhoneModel.turn tells `unknown`).
+            let clock = ContinuousClock(), deadline = clock.now + .seconds(TurnDoor.lateWait)
+            while !box.lateTold, clock.now < deadline, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+            return box.lateResult
+        })
     }
 }
 
@@ -129,6 +155,14 @@ final class IntentTurnBox {
     private var waiting: CheckedContinuation<TurnDoor.Screened?, Never>?
     private(set) var done = false
     private(set) var line: IntentTurnLine?
+    private(set) var lateTold = false
+    private(set) var lateResult: TurnDoor.Screened?
+
+    /// The screen's late verdict after an `unknown`, or `unknown` when the turn closed with none coming.
+    func late(_ result: TurnDoor.Screened) {
+        guard !lateTold else { return }
+        (lateTold, lateResult) = (true, result)
+    }
 
     /// The first screen decides what the intent says. After `unknown` the door may tell once more (round 32: the screen
     /// finished late); the intent has already answered with the unscreened line, so nothing more is spoken: the app

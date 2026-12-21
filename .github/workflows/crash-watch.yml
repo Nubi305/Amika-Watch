@@ -1,0 +1,97 @@
+# crash-watch: the crashes testers share from TestFlight, every 6 hours and by hand (docs/TESTFLIGHT_CRASHES.md).
+# crash_watch.py reads them from App Store Connect, symbolicates the app's own frames with the dSYMs that the
+# TestFlight run for that build kept (when the UUIDs match; otherwise it says so), groups them by signature and keeps
+# one GitHub issue per signature (label `crash`): opened when new, a comment when it comes again, closed once a newer
+# build has been on TestFlight for 3 days with no crash of it.
+#
+# Linux only, a few minutes. The log and the issues are public: nothing personal is printed or written (no name,
+# e-mail address, device name, identifier or comment text). The crash logs and dSYMs stay in the job's temp folder.
+# Scheduled runs write issues (apply); a run by hand only says what it would write unless asked to apply.
+# Secrets: the TestFlight ones (testflight.yml); without them it says so and does nothing.
+name: crash-watch
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      issues:
+        description: "dry-run: print what would be written to GitHub issues. apply: write them. off: print the crashes only"
+        required: false
+        type: choice
+        options: ["dry-run", "apply", "off"]
+        default: "dry-run"
+      newest:
+        description: "how many of the newest shared crashes to read"
+        required: false
+        default: "50"
+
+concurrency:
+  group: crash-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      PREFIX: ${{ vars.AMIKA_BUNDLE_PREFIX }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Are the TestFlight secrets set?
+        id: secrets
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          missing=""
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 PREFIX; do
+            eval "value=\${$name:-}"
+            [ -n "$value" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "crash-watch is not set up (missing:$missing): nothing was read." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: API key (written to the runner's temp folder, removed at the end)
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          umask 077
+          if printf '%s' "$ASC_KEY_P8_BASE64" | grep -q -- "-----BEGIN PRIVATE KEY-----"; then
+            printf '%s\n' "$ASC_KEY_P8_BASE64" > "$RUNNER_TEMP/AuthKey.p8"
+          else
+            printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8" \
+              || { echo "ASC_KEY_P8_BASE64 is neither the .p8 file's text nor its base64"; exit 1; }
+          fi
+          openssl pkey -in "$RUNNER_TEMP/AuthKey.p8" -noout 2>/dev/null \
+            || { echo "ASC_KEY_P8_BASE64 does not hold a private key: paste the whole .p8 file, from -----BEGIN to the end"; exit 1; }
+      - name: Crashes, symbols, signatures, issues (TFCRASH- lines)
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUES: ${{ github.event_name == 'schedule' && 'apply' || inputs.issues }}
+          NEWEST: ${{ inputs.newest }}
+        run: |
+          set -o pipefail
+          printf '%s' "$PREFIX" | grep -Eq '^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$' || { echo "AMIKA_BUNDLE_PREFIX must look like com.example, without .amikawatch"; exit 1; }
+          case "$ISSUES" in dry-run|apply|off) ;; *) ISSUES=dry-run;; esac
+          printf '%s' "$NEWEST" | grep -Eq '^[0-9]{1,3}$' || NEWEST=50
+          echo "symbolizer: $(command -v atos || command -v llvm-symbolizer || ls /usr/bin/llvm-symbolizer-* 2>/dev/null | tail -1 || echo none); swift demangle: $(command -v swift || echo none)"
+          cd .github/scripts
+          python3 crash_watch.py "$PREFIX.amikawatch" "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$RUNNER_TEMP/AuthKey.p8" --newest "$NEWEST" --issues "$ISSUES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

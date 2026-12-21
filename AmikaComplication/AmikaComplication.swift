@@ -134,6 +134,7 @@ struct AmikaComplicationBundle: WidgetBundle {
     var body: some Widget {
         AmikaPetComplication()
         TalkControl()
+        ErrandControl()  // ways-in: one tap from the wrist starts an errand
         AmikaNextEventComplication()  // docs/CONTEXT.md
     }
 }

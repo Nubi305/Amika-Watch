@@ -84,4 +84,33 @@ final class DiagnosticsUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
     }
+
+    /// crash-hunt (review-59 SHOULD 2): her mind stepped down to the CPU on this build shows its line, the next-launch
+    /// note and Try again; Try again brings her mind back and the line goes.
+    func testTryAgainBringsHerMindBack() {
+        let app = launch(["-AmikaUITestMindSteppedDown"])
+        SettingsNav.open(.about, in: app)
+        let link = element(app, "crashReportsLink")
+        reach(app, link, swipes: 16)
+        XCTAssertTrue(link.waitForExistence(timeout: 10), "no Crashes and Hangs in Settings > About")
+        link.tap()
+        let note = element(app, "mindCrashNote")
+        XCTAssertTrue(note.waitForExistence(timeout: 10), "no line for her mind on Crashes and Hangs")
+        XCTAssertTrue(note.label.contains("processor"), "line was '\(note.label)'")
+        XCTAssertTrue(element(app, "tryAgainMindNextLaunch").exists, "no word that the graphics chip comes back next launch")
+        let again = app.buttons["tryAgain-mind"]
+        XCTAssertTrue(again.waitForExistence(timeout: 10), "no Try again for her mind")
+        again.tap()
+        XCTAssertTrue(waitGone(note), "her mind's line stayed after Try again")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "settings-try-her-mind-again"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Polls until the element is gone (R-97200: bounded at 600 s, never a fixed wait).
+    private func waitGone(_ element: XCUIElement) -> Bool {
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
+        return XCTWaiter.wait(for: [gone], timeout: 600) == .completed
+    }
 }
