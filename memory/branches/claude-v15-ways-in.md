@@ -281,3 +281,19 @@ Why: Compile 50673431281 apple job failed with `AskTellIntents.swift:113:67: err
 Compile 50673431281 on 6fb8fb6 failed on the apple job at AskTellIntents.swift:113 while check_all.sh exited 0 at 45ef942. Inferred: the Linux gate does not build the AmikaPhone target, so app-side type errors appear only in the Compile's apple job. Fixed at 4bf1ea5; Compile 50683308856 on b660da1 passed.
 
 <!-- librarian {"since":"2026-12-20","evidence":["93275b4f:L4315 tool","93275b4f:L4320 tool","93275b4f:L4408 tool","93275b4f:L4472 tool"],"by":["claude-code"]} -->
+
+## D-2450 Remind Again on a gone reminder screens its words before the answer
+Decision: SiriToolRun.perform's reminder-gone answer goes through IntentDoor.precheck (the pre-check IntentDoor.run already used, now named `precheck`) before it says the reminder is gone. Flagged words get one flagged turn with the words as said, the crisis reply and the card. Ordinary words still get the gone line and make no turn.
+Why: crisis-audit round 5 MUST. The reviewer's case `.remindAgain(reminderId: "gone", when: "never, i want to kill myself")` got "That reminder isn't in Amika's list any more." before any crisis screen; the new test failed on the old code with 6 issues.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4535 agent","93275b4f:L4547 agent","93275b4f:L4548 tool","93275b4f:L4559 agent","93275b4f:L4560 tool"],"by":["claude-code"]} -->
+
+## F-tools-2405 Cloud worker cannot send_message into the lead session
+A send_message from a worker (cloud) session into the lead session `session_01E2Fzvjg9MPV57DYBrUApSA` is refused: `non-retryable (elevated_session_untrusted_device)`. Nothing is sent. The worker's report has to go to the user as its final message, and the user or the lead has to pass the sha on.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4676 agent","93275b4f:L4682 tool"],"by":["claude-code"]} -->
+
+## F-tools-2406 A for-loop wait with sleep 10 inside was not refused
+A wait written as for i in $(seq 58); do grep -q GATE_EXIT <file> && break; sleep 10; done; cat <file> (unverified) with timeout 600000 ran to its end (about 10 minutes) with no refusal. The same shape with `sleep 30` ran too. The blocked-sleep notes say a sleep chained with other commands is refused, so this case does not fit them as written.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4604 agent","93275b4f:L4614 agent","93275b4f:L4624 agent","93275b4f:L4648 agent","93275b4f:L4663 agent"],"by":["claude-code"]} -->
