@@ -1,0 +1,104 @@
+// Runs on the macOS runner: Compile's probe (Debug), and crash-storm's stability.yml (Release) once it lists the class;
+// not compiled in the Linux container.
+import XCTest
+
+/// The "she's alive" journey for crash-storm's product bar (docs/briefs/alive-phone.md, Tests): the person opens the
+/// app and she is alive on Home, and nothing in it crashes or hangs. Only what a Release build shows is read (no DEBUG
+/// probe): her picture, where her figure is, Home's bubble and the card. Each step prints `STORM-ALIVE <step> ok|FAIL
+/// <seconds>`; a hang over 8 s after a touch fails. The drawn body only (no pack, D-009); the hour is fixed (R-024).
+/// Every wait polls for its event, bounded at 600 s (R-97200).
+///
+/// 1. Home appears and her picture changes within 10 s.  2. She greets them.  3. She walks out along her band and comes
+/// back.  4. A tap, a second tap and a long press: she answers, the app stays up.  5. Background and back five times.
+/// 6. The "import her art" card shows (no pack), and Not Now ends it.
+final class AliveJourneyUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    /// Polls until `done`, bounded at `bound` (at most 600 s); false if the app stopped running.
+    private func poll(_ app: XCUIApplication, bound: TimeInterval = 600, _ done: () -> Bool) -> Bool {
+        let started = Date()
+        while Date().timeIntervalSince(started) < min(bound, 600) {
+            if app.state == .notRunning { return false }
+            if app.state == .runningForeground, done() { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return false
+    }
+
+    private func report(_ step: String, _ ok: Bool, since started: Date) {
+        print("STORM-ALIVE \(step) \(ok ? "ok" : "FAIL") \(String(format: "%.1f", Date().timeIntervalSince(started)))")
+        XCTAssertTrue(ok, "she's alive: \(step)")
+    }
+
+    func testShesAlive() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaWander", "-AmikaGreet", "-AmikaArtCard", "-amika.artCard.done", "NO",
+                               "-AmikaPetState", "idle", "-AmikaHour", "14"]
+        app.launch()
+        let face = element(app, "amikaFace")
+
+        // 1. Home, and her picture changes within 10 s of it.
+        var started = Date()
+        let home = poll(app) { face.exists }
+        report("home", home, since: started)
+        guard home else { return }
+        started = Date()
+        let first = face.screenshot().pngRepresentation
+        let moved = poll(app) { face.screenshot().pngRepresentation != first }
+        report("frames-change", moved && Date().timeIntervalSince(started) <= 10, since: started)
+
+        // 2. She greets them: the bubble leaves the empty Chat's prompt.
+        started = Date()
+        let bubble = element(app, "homeHerLine")
+        report("greets", poll(app) { bubble.exists && !bubble.label.contains("Say Hi to Amika to start") }, since: started)
+
+        // 3. She walks out (her figure moves along her band) and comes back home.
+        started = Date()
+        let homeX = face.frame.midX
+        report("walks-out", poll(app) { abs(face.frame.midX - homeX) > 20 }, since: started)
+        started = Date()
+        report("comes-back", poll(app) { abs(face.frame.midX - homeX) <= 1 }, since: started)
+
+        // 4. Touch: each answer comes back to a live app within 8 s (no hang).
+        for (step, act) in [("tap", { face.tap() }), ("tap-again", { face.tap() }),
+                            ("long-press", { face.press(forDuration: 1.2) })] as [(String, () -> Void)] {
+            started = Date()
+            act()
+            report(step, poll(app, bound: 8) { face.exists }, since: started)
+        }
+        // A long press may ask for the microphone (hold to talk): answer it so the journey goes on.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+
+        // 5. Background and back, five times: she is there each time.
+        for round in 1...5 {
+            started = Date()
+            XCUIDevice.shared.press(.home)
+            app.activate()
+            report("background-\(round)", poll(app) { face.exists }, since: started)
+        }
+
+        // 6. No pack: the card shows; Not Now ends it.
+        started = Date()
+        let card = element(app, "artCard")
+        let shown = poll(app) { card.exists }
+        report("art-card", shown, since: started)
+        if shown {
+            started = Date()
+            element(app, "artCardDismiss").tap()
+            report("art-card-dismissed", poll(app) { !card.exists }, since: started)
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "shes-alive"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertEqual(app.state, .runningForeground, "the app is not up at the end of the journey")
+    }
+}

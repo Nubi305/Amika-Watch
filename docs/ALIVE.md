@@ -303,6 +303,21 @@ kept (imported or from the Mac), ends it for good (`amika.artCard.done`): removi
 back. It never shows in a care episode. She wanders, greets and answers touch with the drawn body either way.
 ArtCardTests (AmikaCore) and HomeArtCardUITests (`-AmikaArtCard` lets it show under UI tests).
 
+## Cheap and safe, and the "she's alive" journey (docs/briefs/alive-phone.md, step 6)
+
+- Frame budget: the wander asks where she is 30 times a second only while she is out on a walk; at home (between
+  walks, or held home) once a second (`HomeWander.frameInterval`). Her face keeps its own rate (AliveDirector).
+  Clip frames decode through AliveClipCache (ClipFrameCache, at most 64 MB, never the whole clip), the walk clip
+  included.
+- Low Power, a hot phone (thermal state serious or critical) and Reduce Motion cut the walk; Reduce Motion and Low
+  Power keep her smaller moves (a calm still: a wave becomes a smile, coming close is half as big).
+- Care: no walk, no greeting, no card, and a touch gets only her eyes (R-2200).
+- No `!`, `try!` or `fatalError` (lint_crash at 0); framework callbacks `@Sendable` (lint_isolation).
+- `AliveJourneyUITests.testShesAlive` is the journey for crash-storm's product bar: Home, frames within 10 s, the
+  greeting, a walk out and back, two taps and a long press with no hang over 8 s, background and back five times,
+  the card and Not Now; one `STORM-ALIVE <step> ok|FAIL <s>` line each. It reads only what Release shows, so
+  stability.yml can run it on the Release build (`-only-testing:AmikaPhoneUITests/AliveJourneyUITests`).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

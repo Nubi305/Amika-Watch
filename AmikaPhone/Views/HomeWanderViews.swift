@@ -56,11 +56,13 @@ struct HomeWanderModifier: ViewModifier {
     let lane: CGFloat
     let state: PetState
     @State private var box = HomeWanderBox()
+    /// She is home (HomeWander.frameInterval): the band is asked once a second, not 30 times.
+    @State private var settled = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         if HomeWanderSwitch.enabled, lane >= 8 {
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+            TimelineView(.animation(minimumInterval: settled ? HomeWander.frameInterval(.home) : 1.0 / 30)) { context in
                 let conditions = HomeWanderSwitch.conditions(reduceMotion: reduceMotion, state: state)
                 let walk = box.frame(at: context.date, conditions: conditions)
                 // UI tests read where she is in her walk (HomeWanderUITests), from the band's corner: outside her
@@ -71,6 +73,7 @@ struct HomeWanderModifier: ViewModifier {
                         .offset(x: CGFloat(walk.x) * lane)
                     HomeWanderProbe(walk: walk)
                 }
+                .onChange(of: walk.phase == .idle, initial: true) { _, idle in settled = idle }
             }
         } else {
             content

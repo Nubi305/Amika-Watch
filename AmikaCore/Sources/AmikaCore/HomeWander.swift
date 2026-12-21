@@ -106,6 +106,13 @@ public struct HomeWander: Sendable, Equatable {
     /// A long press called her home (callHome): she finishes the walk back even while busy (it starts a talk).
     private var called = false
 
+    /// How often the view asks where she is (frame budget, alive-phone step 6): 30 a second while she is out on a
+    /// walk, once a second while she is home (between walks, or held home by Reduce Motion, Low Power, heat or care),
+    /// where nothing of the wander moves. A walk starts at most a second late; a long press is answered by her face.
+    public static func frameInterval(_ frame: WanderFrame) -> TimeInterval {
+        frame.phase == .idle ? 1 : 1.0 / 30
+    }
+
     public init(seed: UInt64, start: TimeInterval) {
         random = AliveRandom(seed: seed)
         last = start

@@ -179,4 +179,28 @@ import Testing
         let pose = care.pose(at: 1, state: .idle, breath: 0, headX: 0, headRoll: 0, hour: 14, care: true)
         #expect(pose.clip == nil)
     }
+
+    /// Frame budget: once a second at home, 30 a second only while she walks or pauses out on her band; at one frame a
+    /// second, the first walk still starts at most a second late and a walk still comes home.
+    @Test func homeAsksOnceASecondAndAWalkThirtyTimes() {
+        #expect(HomeWander.frameInterval(.home) == 1)
+        #expect(HomeWander.frameInterval(WanderFrame(x: 0.3, facing: .right, phase: .out, stepPhase: 0.2)) == 1.0 / 30)
+        #expect(HomeWander.frameInterval(WanderFrame(x: 0.8, facing: .right, phase: .pause, stepPhase: 0)) == 1.0 / 30)
+        #expect(HomeWander.frameInterval(WanderFrame(x: 0.4, facing: .left, phase: .back, stepPhase: 0.5)) == 1.0 / 30)
+        for seed in UInt64(0)..<50 {
+            var w = HomeWander(seed: seed, start: 0)
+            var t = 0.0
+            var frame = w.frame(at: t, conditions: WanderConditions())
+            var walkedAt: TimeInterval?
+            var home = false
+            while t < 40, !home {
+                t += HomeWander.frameInterval(frame)
+                frame = w.frame(at: t, conditions: WanderConditions())
+                if frame.walking, walkedAt == nil { walkedAt = t }
+                if walkedAt != nil, frame.phase == .idle { home = frame.x == 0 }
+            }
+            #expect((walkedAt ?? .infinity) <= HomeWander.firstWalk.upperBound + 1, "seed \(seed): first walk at \(String(describing: walkedAt))")
+            #expect(home, "seed \(seed): not home again by \(t)")
+        }
+    }
 }
