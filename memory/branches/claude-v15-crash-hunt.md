@@ -342,3 +342,25 @@ Why: Release probe 50806131934 relayed her reply to the 'long' message (stage lo
 Release probe 50806131934 on 06fb82ece, with her mind limited to 2 threads on the 3-core runner: writing went from about 4 s to about 0.08 s per token; first token 76 s from a cold start and 14 s warm; first reply on screen in 112 s (the run before, nothing came within 600 s). Main-thread pauses while her mind ran fell from 15 to 38 s to at most 3.8 s, measured with the older 2 s check. The no-mind cases also paused up to 10.8 s, so not all of the pause is her mind. The 100 ms heartbeat added in 9f515567f gives the real figure; Compile 50835857965 on 3519da08d carries it. The bar is 1 s.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4808 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56411 Release probe 50835857965: every case answers; main-thread gaps up to 29 s while her mind runs
+Compile 50835857965 on 3519da08d (threads=2, runner 3 cores, probe mind Qwen2.5-0.5B q4_0): all four ReleaseProbe cases passed and ChatFollowsUITests passed. Every message, including long and emoji-only, got her line on screen (no-mind 1-4 s; mind 50-94 s).
+Her mind: cold load 24.9 s, first token 67 s after the request cold, 4.6-17 s warm (25 s once when it waited on her learner, engine-wait learn=true); 220 tokens in 14-30 s after the first (about 0.06-0.13 s/token); every reply stopped at the 220-token cap (stop=length). still-thinking fired 6 times at 11-13 s.
+Main-thread gap (100 ms heartbeat, max per 5 s window): while her mind runs, max 29.2 s (mind) and 12.9 s (mind-fullbody), median about 2 s, over 1 s in 46 of 54 windows. With no mind: max 3.3 s and 8.7 s, over 1 s in 17 of 37. Bar under 1 s: not met. The 29.2 s gap ran from about her 10th token to her 210th; tokens 20-210 came at 0.06 s each during it, so it was not her mind's compute starving main. Cause not identified; the next probe samples main every 20 s (main_stacks.py).
+"streamed" lands 6-24 s after mind-done in every mind turn.
+The probe's 0.5B model drifts and once echoed prompt-like text; that says nothing about her real model.
+Why: Lead's (b) asked for the main thread's longest gap with a bar under 1 s; this is the first measurement with the 100 ms h
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56421 Release probe samples the app's main thread every 20 s
+Decision: compile.yml's release-probe job runs `sample <pid> 2` on the app every 20 s while the probe runs; main_stacks.py prints the main thread's heavy path as MAIN-STACK lines after the run.
+Why: the 100 ms heartbeat (STAGE main-gap) shows how long the main thread stalled (max 29.2 s while her mind runs, bar 1 s) but not what it was doing.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4945 agent","b6165ddf:L4957 agent","b6165ddf:L4962 tool","b6165ddf:L4988 agent","b6165ddf:L4996 agent"],"by":["claude-code"]} -->
+
+## F-tests-56403 Script tests collection fails without httpx; run with --ignore
+`python3 -m pytest -q .github/scripts/` stops at collection: `ImportError while importing test module '/home/user/Amika-Watch/.github/scripts/test_watch_reply.py'` with `E   ModuleNotFoundError: No module named 'httpx'`. This was already the case before the crash-hunt change. Run `python3 -m pytest -q .github/scripts/ --ignore=.github/scripts/test_watch_reply.py` instead (714 passed, 2 skipped in 216 s) until httpx is installed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4967 tool","b6165ddf:L4972 agent","b6165ddf:L5012 tool"],"by":["claude-code"]} -->
