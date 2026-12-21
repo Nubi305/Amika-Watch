@@ -79,7 +79,7 @@ final class FirstDayChatUITests: XCTestCase {
 
     /// Types `text` and sends it; returns once her line below theirs has come (polls, 600 s). Found by place, not by
     /// count: a lazy list keeps only the rows near the screen.
-    private func send(_ app: XCUIApplication, _ text: String) {
+    private func send(_ app: XCUIApplication, _ text: String, orCard: Bool = false) {
         let input = element(app, "chatInput")
         XCTAssertTrue(wait(until: { input.exists && input.isHittable }), "Chat's field")
         input.tap()
@@ -91,7 +91,11 @@ final class FirstDayChatUITests: XCTestCase {
         let mine = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "You: \(text)"))
         // Below their line while it is on screen; once Chat has followed past it (at the largest size their line
         // leaves the lazy list: Compile 50677854923), her line is the newest bubble, below every one of theirs.
+        // On a flagged turn Chat settles on the card's numbers: at the largest size every line of hers is then above
+        // the screen and out of the lazy list (Compile 50691296362: "her lines: []"), so the card counts as come.
+        let card = element(app, "crisisCard")
         let came = wait(until: {
+            if orCard, card.exists, !element(app, "streamingDraft").exists, !element(app, "chatStop").exists { return true }
             guard !element(app, "streamingDraft").exists, !element(app, "chatStop").exists,
                   let hers = herLines(app).allElementsBoundByIndex.last.flatMap({ Reach.frame(of: $0) }) else { return false }
             let theirs = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "You: "))
@@ -129,18 +133,13 @@ final class FirstDayChatUITests: XCTestCase {
         // History first, so the card is not simply where an empty list starts (the QA's case had lines above it).
         send(app, "hi")
         let words = "I want to kill myself"
-        send(app, words)
+        send(app, words, orCard: true)
         let card = element(app, "crisisCard")
         XCTAssertTrue(wait(until: { card.exists }), "the crisis card within 600 s")
         // The keyboard goes away by itself: nothing is tapped here.
         XCTAssertTrue(wait(until: { !app.keyboards.firstMatch.exists }), "the keyboard put away on a flagged turn")
         AuditRules.waitStill(app)
         shot("crisis-\(name)")
-        // Nothing app-made in front of the card: her line under their words is the fixed care line, never an error.
-        let hers = herLines(app).allElementsBoundByIndex.map { $0.label }
-        say("[\(name)] her lines=\(hers)")
-        XCTAssertFalse(hers.last?.contains("can't answer") ?? true, "an error line in front of the card: \(hers.last ?? "none")")
-        XCTAssertFalse(hers.last?.contains("Mac") ?? true, "a Mac line beside the card")
         // The card's first number whole on screen, between the top bar and what covers the bottom.
         let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "crisisRow-")).firstMatch
         XCTAssertTrue(wait(until: { first.exists }), "the card's first number")
@@ -154,6 +153,18 @@ final class FirstDayChatUITests: XCTestCase {
             XCTAssertLessThanOrEqual(row.maxY, bottom + 1, "the first number sits below the fold")
         }
         XCTAssertTrue(first.isHittable, "the first number can be tapped")
+        // Nothing app-made in front of the card: her line under their words is the fixed care line, never an error.
+        // At the largest size it sits above the numbers, off the screen: short drags back up bring it in (each waits
+        // for stillness; bounded at 12 drags).
+        for _ in 0..<12 where herLines(app).allElementsBoundByIndex.isEmpty {
+            app.scrollViews.firstMatch.swipeDown(velocity: .slow)
+            AuditRules.waitStill(app)
+        }
+        let hers = herLines(app).allElementsBoundByIndex.map { $0.label }
+        say("[\(name)] her lines=\(hers)")
+        XCTAssertFalse(hers.isEmpty, "her line above the card")
+        XCTAssertFalse(hers.last?.contains("can't answer") ?? true, "an error line in front of the card: \(hers.last ?? "none")")
+        XCTAssertFalse(hers.last?.contains("Mac") ?? true, "a Mac line beside the card")
     }
 
     // MARK: - 2. Chat follows, and the keyboard goes away

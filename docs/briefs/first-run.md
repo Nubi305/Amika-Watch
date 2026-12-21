@@ -102,6 +102,11 @@ after their Pause, and otherwise why it stopped: "the connection dropped", or "c
 code (`MindPause.connectionLost`, `.cutOff`), Resume in each. The Working halves keep lines off the bars' edges
 before each audit (iOS 26's scroll edge effect faded a line there).
 
+After Compile 50691296362 (Chat followed every line, Return and Done put the keyboard away, the default-size card and
+the no-Mac refresh passed): at the largest size Chat settles on the numbers with every line of hers above the screen,
+so the test's wait takes the card as come and then drags back up to read the care line; the Working edge drags carry
+the touch slop (a 9-point drag moved nothing and the direction flipped back and forth).
+
 UI tests: `FirstDayChatUITests` (made-up words, default and largest size); the QA's `FirstDayUITests` (from
 claude/v15-first-day-qa, unchanged) for its first reply, crisis line and mind download on this branch. Linux:
 `CrisisBackstopTests`, `FirstDayChatSourceTests`. Not measured on a device: the keyboard and scroll on a real iPhone,

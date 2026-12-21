@@ -238,8 +238,13 @@ final class WorkingUITests: XCTestCase {
     /// moved wholly past the edge, up first, and down when the list is at its end; at most four short held drags.
     private func clearEdges(_ app: XCUIApplication, _ screen: String) {
         let edge: CGFloat = 24
+        // A held drag loses about 10 points to the touch slop before the list moves, so a drag of a few points moved
+        // nothing and the direction flipped back and forth (Compile 50691296362: drag -9, 112, -9, 112, the line never
+        // cleared). Every drag is at least `least` long and carries the slop on top of what it needs.
+        let slop: CGFloat = 12
+        let least: CGFloat = 32
         var up = true
-        for _ in 0..<4 {
+        for _ in 0..<8 {
             let band = Reach.band(app)
             let frames = app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.compactMap { Reach.frame(of: $0) }
             let cutAtTop = frames.filter { $0.minY < band.top - 1 && $0.maxY > band.top + 1 }.max { $0.maxY < $1.maxY }
@@ -248,9 +253,10 @@ final class WorkingUITests: XCTestCase {
             let atTop = cutAtTop != nil
             // Up: the line goes wholly under the top bar, or wholly above the faded band. Down: wholly below the top
             // bar, or wholly under the tab bar (the audit's own rule for a line there, D-25).
-            let dy: CGFloat = up
-                ? -(atTop ? line.maxY - band.top + 6 : line.maxY - (band.bottom - edge) + 6)
+            let need: CGFloat = up
+                ? (atTop ? line.maxY - band.top + 6 : line.maxY - (band.bottom - edge) + 6)
                 : (atTop ? band.top - line.minY + 6 : band.bottom - line.minY + 6)
+            let dy = (up ? -1 : 1) * max(need + slop, least)
             print("AUDIT-WORKING-EDGE [\(screen)] line at y \(Int(line.minY))...\(Int(line.maxY)), band \(Int(band.top))...\(Int(band.bottom)): drag \(Int(dy))")
             let before = AuditRules.frames(app)
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy > 0 ? 0.35 : 0.7))
