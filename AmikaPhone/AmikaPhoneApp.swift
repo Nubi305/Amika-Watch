@@ -60,6 +60,9 @@ struct AmikaPhoneApp: App {
                         .task {
                             PhoneOpenGreeting.rootShown = true
                             await PhoneOpenGreeting.opened(model: model)
+                            #if DEBUG
+                            await PhoneAttention.uiTestCall(model: model)  // -AmikaUITestCall only
+                            #endif
                         }
                 }
                     .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink

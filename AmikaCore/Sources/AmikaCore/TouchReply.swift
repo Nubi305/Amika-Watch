@@ -11,6 +11,7 @@ import Foundation
 // Rules, each tested in TouchReplyTests:
 // - A tap's answer lasts `tapLength`; a hold's lasts while held and eases out over `release` after.
 // - Taps take turns: smile, then wave, then smile (the first tap smiles).
+// - A call for attention (alive-phone step 3) lasts `callLength`: she comes close, smiles and waves at once.
 // - Care: every touch is `.calm`: eyes on them, nothing else changes (no smile, no hand, no scale).
 // - A calm still (Reduce Motion, Always On, Low Power) keeps the smile and the look and drops the moves: a wave
 //   becomes a smile, coming close is half as big.
@@ -18,6 +19,8 @@ import Foundation
 
 public enum TouchKind: String, Sendable, Equatable {
     case tap, hold
+    /// Not a touch: she calls for their attention (AttentionCall: something of hers rang with the app open).
+    case call
 }
 
 public enum TouchAnswer: String, Sendable, Equatable, CaseIterable {
@@ -27,6 +30,8 @@ public enum TouchAnswer: String, Sendable, Equatable, CaseIterable {
     case wave
     /// She comes close while they hold her.
     case comeClose
+    /// She calls for their attention: she comes to the front, close, smiles and waves.
+    case callOut
     /// A care episode: her eyes on them, nothing else.
     case calm
 }
@@ -34,6 +39,8 @@ public enum TouchAnswer: String, Sendable, Equatable, CaseIterable {
 public struct TouchReply: Sendable, Equatable {
     /// How long a tap's answer shows.
     public static let tapLength: TimeInterval = 1.8
+    /// How long her call for attention shows (she walks home first: HomeWander.callHome).
+    public static let callLength: TimeInterval = 4
     /// Easing in, and out (a tap's last part; a hold's after it is let go).
     public static let rise: TimeInterval = 0.25
     public static let release: TimeInterval = 0.45
@@ -59,6 +66,8 @@ public struct TouchReply: Sendable, Equatable {
             answer = .calm
         } else if kind == .hold {
             answer = .comeClose
+        } else if kind == .call {
+            answer = .callOut
         } else {
             answer = taps % 2 == 1 && !still ? .wave : .smile
         }
@@ -75,6 +84,7 @@ public struct TouchReply: Sendable, Equatable {
         let end: TimeInterval?
         switch kind {
         case .tap: end = start + Self.tapLength
+        case .call: end = start + Self.callLength
         case .hold: end = releasedAt.map { $0 + Self.release }
         }
         guard let end else { return smooth(rising) }
@@ -86,6 +96,7 @@ public struct TouchReply: Sendable, Equatable {
     public func done(at t: TimeInterval) -> Bool {
         switch kind {
         case .tap: return t >= start + Self.tapLength
+        case .call: return t >= start + Self.callLength
         case .hold: return releasedAt.map { t >= $0 + Self.release } ?? false
         }
     }
@@ -96,7 +107,7 @@ public struct TouchReply: Sendable, Equatable {
         guard e > 0 else { return frame }
         var out = frame
         func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * e }
-        // Her eyes come to them: up a little for a smile or a wave, level when she is close, straight on in care.
+        // Her eyes come to them: up a little for a smile or a wave, level when she is close or calls, straight on in care.
         let lookY = answer == .smile || answer == .wave ? Self.lookUp : 0
         out.gazeX = mix(frame.gazeX, 0)
         out.gazeY = mix(frame.gazeY, lookY)
@@ -109,8 +120,11 @@ public struct TouchReply: Sendable, Equatable {
             out.mouthMix = 1
             out.jaw = 0
         }
+        if answer == .callOut {
+            out = Self.comeClose(out, from: frame, e)
+        }
         switch answer {
-        case .wave where !frame.still && frame.body.clip == nil:
+        case .wave where !frame.still && frame.body.clip == nil, .callOut where !frame.still && frame.body.clip == nil:
             let target = ArmPose.raise.targets.right
             let swing = Self.waveSwing * sin(2 * Double.pi * Self.waveRate * (t - start))
             out.body.handRight = VPoint(mix(frame.body.handRight.x, target.x + swing), mix(frame.body.handRight.y, target.y))
@@ -118,16 +132,34 @@ public struct TouchReply: Sendable, Equatable {
             out.body.sleeveSwingRight += 6 * e * sin(2 * Double.pi * Self.waveRate * (t - start))
             out.body.fidget = nil
         case .comeClose:
-            out.scale = frame.scale * (1 + Self.closeScale * (frame.still ? 0.5 : 1) * e)
-            out.body.leanIn = max(frame.body.leanIn, e)
+            out = Self.comeClose(out, from: frame, e)
         default:
             break
         }
         return out
     }
 
+    private static func comeClose(_ out: AliveFrame, from frame: AliveFrame, _ e: Double) -> AliveFrame {
+        var close = out
+        close.scale = frame.scale * (1 + closeScale * (frame.still ? 0.5 : 1) * e)
+        close.body.leanIn = max(frame.body.leanIn, e)
+        return close
+    }
+
     private func smooth(_ x: Double) -> Double {
         let c = max(0, min(1, x))
         return c * c * (3 - 2 * c)
+    }
+}
+
+/// She calls for attention (docs/briefs/alive-phone.md, step 3): with the app open, a line of hers that rings (a
+/// speaks-first line within the budget, D-27809, or a reminder that comes due) brings her to the front: she walks home,
+/// comes close and waves (TouchReply `.call`) while Home's bubble says it. With the app closed it stays the
+/// notification it is (everywhere's work gives it her face). Her other notifications (the hourly, alerts, bedtime,
+/// the summary) do not call her.
+public enum AttentionCall {
+    public static func calls(identifier: String, thread: String) -> Bool {
+        identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix)
+            || identifier.hasPrefix(ReminderPlan.prefix) || thread == ReminderPlan.threadIdentifier
     }
 }

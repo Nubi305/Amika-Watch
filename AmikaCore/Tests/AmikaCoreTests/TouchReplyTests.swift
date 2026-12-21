@@ -153,4 +153,38 @@ import Testing
             }
         }
     }
+
+    @Test func aCallComesCloseWavesAndSmilesForItsLength() {
+        let frame = Self.base()
+        let call = TouchReply(kind: .call, at: 100, care: false, still: false)
+        #expect(call.answer == .callOut)
+        let raise = ArmPose.raise.targets.right
+        for t in stride(from: 100.6, to: 100 + TouchReply.callLength - TouchReply.release, by: 0.4) {
+            let out = call.apply(to: frame, at: t)
+            #expect(abs(out.scale / frame.scale - (1 + TouchReply.closeScale)) < 1e-9, "close at \(t)")
+            #expect(out.body.handShapeRight == .wave && abs(out.body.handRight.y - raise.y) < 1, "waves at \(t)")
+            #expect(out.mouth == .smile)
+            #expect(abs(out.gazeX) < 1e-9 && abs(out.gazeY) < 1e-9, "eyes on them at \(t)")
+        }
+        #expect(call.done(at: 100 + TouchReply.callLength))
+        #expect(call.apply(to: frame, at: 100 + TouchReply.callLength) == frame)
+    }
+
+    @Test func aCallInCareIsCalmAndACalmStillDropsTheWave() {
+        #expect(TouchReply(kind: .call, at: 0, care: true, still: false).answer == .calm)
+        let still = Self.base(still: true)
+        let out = TouchReply(kind: .call, at: 100, care: false, still: true).apply(to: still, at: 101)
+        #expect(out.body.handRight == still.body.handRight, "no wave on a calm still")
+        #expect(abs(out.scale / still.scale - (1 + TouchReply.closeScale / 2)) < 1e-9)
+        #expect(out.mouth == .smile)
+    }
+
+    @Test func onlyHerSpokenLinesAndRemindersCallForAttention() {
+        #expect(AttentionCall.calls(identifier: SpeaksFirstPlan.identifierPrefix + "x", thread: ""))
+        #expect(AttentionCall.calls(identifier: ReminderPlan.prefix + "x", thread: ""))
+        #expect(AttentionCall.calls(identifier: "other", thread: ReminderPlan.threadIdentifier))
+        #expect(!AttentionCall.calls(identifier: AlertNotificationContent.identifierPrefix + "x", thread: ""))
+        #expect(!AttentionCall.calls(identifier: EveningSummaryPlan.identifier, thread: ""))
+        for id in BedtimeNotice.allIdentifiers { #expect(!AttentionCall.calls(identifier: id, thread: "")) }
+    }
 }

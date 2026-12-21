@@ -279,6 +279,16 @@ most 110 characters. With no mind, or a line that fails the checks, a rule-built
   means no greeting.
 - UI tests greet only with `-AmikaGreet` (OpenGreetingUITests).
 
+## She calls for attention (docs/briefs/alive-phone.md, step 3, in the app)
+
+With the app open, when a line of hers rings (a speaks-first line within the proactive budget, D-27809, or a
+reminder that comes due: `AttentionCall`), she comes to them: she walks home along her band to the front
+(`HomeWander.callHome`), comes close, smiles and waves for 4 s (`TouchReply` `.call`; the pack's wave clip when it has
+one), while Home's bubble says the line (filed into Chat as it rings). Her other notifications (the hourly, alerts,
+bedtime, the summary) do not call her. In care her call is calm: no walk, no wave (R-2200). With the app closed the
+line stays the notification it is; giving that notification her face is everywhere's work (its API, once merged).
+HomeAttentionUITests (`-AmikaUITestCall` rings a made-up line 8 s after Home shows) and TouchReplyTests.
+
 ## She answers touch (docs/briefs/alive-phone.md, step 4)
 
 A tap on her on Home: she looks up at them and smiles; the next tap, she waves (her right hand raised, swinging),

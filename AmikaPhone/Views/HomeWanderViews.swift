@@ -39,12 +39,13 @@ final class HomeWanderBox {
     var wander = HomeWander(seed: UInt64.random(in: 0...UInt64.max), start: Date().timeIntervalSinceReferenceDate)
     private var touchSeen = AliveCue.touchSerial
 
-    /// Where she is now. A long press on her (AliveCue.touch(.hold)) calls her home first (TouchReply: she comes close).
+    /// Where she is now. A long press on her, or her call for attention, calls her home first (TouchReply: she comes close).
     func frame(at date: Date, conditions: WanderConditions) -> WanderFrame {
         let t = date.timeIntervalSinceReferenceDate
         if touchSeen != AliveCue.touchSerial {
             touchSeen = AliveCue.touchSerial
-            if AliveCue.touchKind == .hold, date.timeIntervalSince(AliveCue.touchDate) < 1 { wander.callHome(at: t) }
+            // A long press, or her call for attention (PhoneAttention): she walks home, to the front.
+            if AliveCue.touchKind != .tap, date.timeIntervalSince(AliveCue.touchDate) < 1 { wander.callHome(at: t) }
         }
         return wander.frame(at: t, conditions: conditions)
     }
