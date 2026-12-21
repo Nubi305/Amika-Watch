@@ -286,6 +286,14 @@ final class ArtPackSync {
     /// drawn here head to shoes (never her picture, D-009), kept as if imported from a file, so Home draws a pack's
     /// whole figure on the simulator. Once a launch.
     func installUITestFullBodyPack() {
+        // `-AmikaUITestNoPack` (HomeArtCardUITests): a pack an earlier test kept on this simulator goes first, so the
+        // card's "no pack" case starts with none. Once a launch.
+        if !Self.uiTestPackDone, ProcessInfo.processInfo.arguments.contains("-AmikaUITestNoPack") {
+            Self.uiTestPackDone = true
+            ArtPackFiles.deleteAll()
+            changed()
+            return
+        }
         guard !Self.uiTestPackDone, ProcessInfo.processInfo.arguments.contains("-AmikaUITestFullBodyPack"),
               let store = ArtPackFiles.store else { return }
         Self.uiTestPackDone = true

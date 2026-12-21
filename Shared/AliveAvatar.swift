@@ -195,6 +195,11 @@ enum AliveCue {
         touchArea = kind == .tap ? area : nil
         if kind == .tap { taps += 1 }
         if kind != .call { touchKnows = familiar(at: date) }
+        #if DEBUG
+        // In care her face is a calm still (its frames pause), so no frame answers: nothing changes, which is the calm
+        // answer. The probe hears it here; a face does not count it again (answerTouch).
+        if AliveCareSource.now { AliveTouchProbe.answered(.calm) }
+        #endif
     }
 
     /// Counts a touch toward her familiarity with them (TouchFamiliarity) and says whether she knew them before it.
@@ -348,7 +353,7 @@ final class AliveDirectorBox {
                                        taps: AliveCue.tapsBefore, area: AliveCue.touchArea, knows: AliveCue.touchKnows)
                 touch = reply
                 #if DEBUG
-                AliveTouchProbe.answered(reply.answer)
+                if !conditions.care { AliveTouchProbe.answered(reply.answer) }   // care: AliveCue.touch counted it
                 #endif
             }
         }

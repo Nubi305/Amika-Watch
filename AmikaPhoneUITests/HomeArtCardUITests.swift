@@ -10,11 +10,14 @@ final class HomeArtCardUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// `fresh`: the card's "done" mark starts cleared (a launch argument, so a run before this one does not count).
+    /// `fresh`: the card's "done" mark starts cleared and no pack is kept (launch arguments, so a run before this one
+    /// does not count).
     private func launch(_ extra: [String] = [], fresh: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaArtCard", "-AmikaWander", "-AmikaPetState", "idle", "-AmikaHour", "14"]
-            + (fresh ? ["-amika.artCard.done", "NO"] : []) + extra
+            + (fresh ? ["-amika.artCard.done", "NO"] : [])
+            // No pack an earlier test kept on this simulator (the made-up one), unless this launch installs it.
+            + (fresh && !extra.contains("-AmikaUITestFullBodyPack") ? ["-AmikaUITestNoPack"] : []) + extra
         app.launch()
         return app
     }

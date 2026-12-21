@@ -61,15 +61,16 @@ final class HomeAttentionUITests: XCTestCase {
         let wander = element(app, "homeWanderProbe")
         XCTAssertTrue(face.waitForExistence(timeout: 60), "no figure on Home")
         XCTAssertTrue(wander.waitForExistence(timeout: 60), "no wander probe")
-        let home = try XCTUnwrap(homeMidX(app, face), "she was never idle at home")
+        _ = try XCTUnwrap(homeMidX(app, face), "she was never idle at home")
         let called = poll(touch) { $0.hasPrefix("callOut") }
         XCTAssertTrue(called.hasPrefix("callOut"), "she did not call: \(called)")
         let bubble = element(app, "homeHerLine")
         let said = poll(bubble) { $0.contains("Your tea break is now") }
         XCTAssertTrue(said.contains("Your tea break is now"), "the bubble does not say it: \(said)")
-        let back = poll(wander) { $0.hasPrefix("idle ") }
-        XCTAssertTrue(back.hasPrefix("idle "), "she did not come to the front: \(back)")
-        XCTAssertEqual(face.frame.midX, home, accuracy: 1, "she is not at the front (home)")
+        // At the front: home, x 0 (her figure's pixels move when the bubble appears, so the probe says where she is;
+        // Compile 50766469509 read 201 against 156.8 while she stood at home).
+        let back = poll(wander) { $0.hasPrefix("idle 0.00") }
+        XCTAssertTrue(back.hasPrefix("idle 0.00"), "she did not come to the front: \(back)")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "home-attention-call"
         shot.lifetime = .keepAlways
