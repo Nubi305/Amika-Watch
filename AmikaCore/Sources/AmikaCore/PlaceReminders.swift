@@ -131,8 +131,12 @@ public struct PlaceFire: Sendable, Equatable {
     public var id: String
     public var title: String
     public var body: String
+    /// The Fable re-audit, item 3: the turns that set it (LateFlag.turns), carried on its notification so a late flag
+    /// takes it off the Lock Screen once it rang.
+    public var turns: [String] = []
 
-    public init(id: String, title: String, body: String) {
+    public init(id: String, title: String, body: String, turns: [String] = []) {
+        self.turns = turns
         self.id = id
         self.title = title
         self.body = body
@@ -333,7 +337,8 @@ public final class PlaceReminders {
         book.watches.removeAll { $0.id == watch.id }
         persist()
         await monitor.stop(id: watch.id)
-        return PlaceFire(id: watch.id, title: Self.title, body: careEpisode ? watch.plainLine : watch.line)
+        return PlaceFire(id: watch.id, title: Self.title, body: careEpisode ? watch.plainLine : watch.line,
+                         turns: LateFlag.turns(turnId: watch.order.turnId, startedBy: watch.order.startedBy))
     }
 
     /// The fallback (an "I'm here" App Intent a Shortcuts automation runs): they arrived at or left `place` ("home",

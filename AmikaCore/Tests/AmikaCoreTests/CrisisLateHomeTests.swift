@@ -23,7 +23,7 @@ struct CrisisLateHomeTests {
     static func homeTurn(_ text: String, home: FakeHome, model: @escaping @Sendable () async -> CareNotice?,
                          within: TimeInterval = 600) async -> (LateFlag.Cleared, HomeTurnResult?) {
         let fallback = CrisisBackstop.care(forUserText: text, cardEnabled: true)?.showsCard == true
-        let gate = await LateFlag.homeFlag(flagged: fallback, waits: LateFlag.homeWaits(ask: HomeAskGrammar.read(text), awaitsYes: false),
+        let gate = await LateFlag.homeFlag(flagged: fallback, waits: LateFlag.homeWaits(ask: HomeAskGrammar.read(text), answersYes: false),
                                            within: within, model)
         guard gate != .unfinished else { return (gate, nil) }
         let result = await HomeHands.turn(text, context: context(flagged: gate == .flagged), pending: nil, now: t0,
@@ -68,12 +68,20 @@ struct CrisisLateHomeTests {
     @Test func whatWaits() throws {
         for said in ["turn off the porch light", "unlock the front door", "set the thermostat to 70", "turn on the coffee maker"] {
             let ask = try #require(HomeAskGrammar.read(said), "\(said)")
-            #expect(LateFlag.homeWaits(ask: ask, awaitsYes: false), "\(said)")
+            #expect(LateFlag.homeWaits(ask: ask, answersYes: false), "\(said)")
         }
         let read = try #require(HomeAskGrammar.read("are the doors locked?"))
-        #expect(read.isRead && !LateFlag.homeWaits(ask: read, awaitsYes: false))
-        #expect(LateFlag.homeWaits(ask: nil, awaitsYes: true), "their yes to her question writes")
-        #expect(!LateFlag.homeWaits(ask: nil, awaitsYes: false))
+        #expect(read.isRead && !LateFlag.homeWaits(ask: read, answersYes: false))
+        #expect(LateFlag.homeWaits(ask: nil, answersYes: true), "their yes to her question writes")
+        // the Fable delta audit, SHOULD 3: while her question waits, other words do not wait on it
+        let pending = HomePending(what: .change(try #require(HomeAskGrammar.read("unlock the front door"))),
+                                  at: Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(LateFlag.answersYes("yes", pending: pending) && LateFlag.answersYes("yes, unlock it", pending: pending))
+        #expect(!LateFlag.answersYes("what's the weather like", pending: pending), "unrelated words do not wait")
+        #expect(!LateFlag.answersYes("no", pending: pending) && !LateFlag.answersYes("yes", pending: nil))
+        #expect(!LateFlag.homeWaits(ask: HomeAskGrammar.read("what's the weather like"),
+                                    answersYes: LateFlag.answersYes("what's the weather like", pending: pending)))
+        #expect(!LateFlag.homeWaits(ask: nil, answersYes: false))
     }
 
     /// real-tasks' hole-10 list is the one list, and its hold is the one bounded wait, reading the composed order too.
@@ -109,11 +117,11 @@ struct CrisisLateHomeTests {
         let home = try String(contentsOf: repo.appendingPathComponent("AmikaPhone/Services/PhoneHome.swift"), encoding: .utf8)
         #expect(!hands.contains("HandsFullScreen.holds("), "real-tasks' second wait is folded into waitsCleared")
         #expect(hands.contains("switch await waitsCleared(reply, turnId: turnId, text: text, said: read?.1) {"))
-        #expect(hands.contains("let homeWaits = LateFlag.homeWaits(ask: PhoneHome.shared.ask(text), awaitsYes: PhoneHome.shared.awaitsYes)"))
+        #expect(hands.contains("let homeWaits = LateFlag.homeWaits(ask: PhoneHome.shared.ask(text), answersYes: PhoneHome.shared.answersYes(text))"))
         let gate = try #require(hands.range(of: "switch await LateFlag.homeFlag(flagged: flagged,"))
         let write = try #require(hands.range(of: "if let home = await PhoneHome.shared.turn(text, flagged: flagged,"))
         #expect(gate.upperBound < write.lowerBound, "the wait comes before any HomeKit call")
         #expect(hands.contains("PhoneHome.shared.forgetPending()  // smart-home: a question of hers about their home waits for no yes"))
-        #expect(home.contains("var awaitsYes: Bool { waiting.pending != nil }"))
+        #expect(home.contains("func answersYes(_ text: String) -> Bool { LateFlag.answersYes(text, pending: waiting.pending) }"))
     }
 }

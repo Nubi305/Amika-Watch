@@ -77,20 +77,4 @@ struct WatchLinkRows: View {
     }
 }
 
-/// "Amika crashed last time - Send report?" [Send] [Dismiss] (spec 21.1).
-private struct PhoneCrashPrompt: ViewModifier {
-    @Bindable var resilience = PhoneResilience.shared
-
-    func body(content: Content) -> some View {
-        content.alert(CrashMarker.prompt, isPresented: $resilience.crashOffer) {
-            Button(CrashMarker.sendButton) { resilience.sendCrashReport() }
-            Button(CrashMarker.dismissButton, role: .cancel) { resilience.dismissCrash() }
-        } message: {
-            Text("The report holds the app and iOS versions only.")
-        }
-    }
-}
-
-extension View {
-    func crashPrompt() -> some View { modifier(PhoneCrashPrompt()) }
-}
+// crash-shield: the old "Amika crashed last time" alert is the report card now (CrashShieldViews.swift).

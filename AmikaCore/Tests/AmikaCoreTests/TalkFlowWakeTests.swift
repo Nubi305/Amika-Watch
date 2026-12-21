@@ -60,8 +60,8 @@ struct TalkFlowWakeTests {
     @Test("The iPhone's made-here lines and error lines pass through NoMacText")
     func appCallsNoMacText() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(try SeamLitePathTests.body(of: "onPhone", in: model).contains("NoMacText.shown(reply, original: original, paired: macPaired)"))
-        #expect(try SeamLitePathTests.body(of: "errorLine", in: model).contains("NoMacText.shown(message, paired: macPaired)"))
+        #expect(try SeamLitePathTests.body(of: "onPhone", in: model).contains("NoMacText.shown(reply, original: original, paired: macPaired, why: noAnswerWhy)"))
+        #expect(try SeamLitePathTests.body(of: "errorLine", in: model).contains("NoMacText.shown(message, paired: macPaired, why: noAnswerWhy)"))
     }
 
     @Test("One macPaired on PhoneModel, phone-ship's (a UI test's stand-in Bridge counts as paired)")
@@ -138,7 +138,7 @@ struct NoMacTextModelWordsTests {
     func onPhoneGuard() throws {
         let model = try TalkFlowWakeTests.source("AmikaPhone/Models/PhoneModel.swift")
         let body = try SeamLitePathTests.body(of: "onPhone", in: model)
-        #expect(body.contains("NoMacText.shown(reply, original: original, paired: macPaired)"))
+        #expect(body.contains("NoMacText.shown(reply, original: original, paired: macPaired, why: noAnswerWhy)"))
         #expect(!body.contains("NoMacText.shown(reply.text"))
     }
 }

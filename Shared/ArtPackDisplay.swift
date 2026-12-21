@@ -141,19 +141,36 @@ struct AliveArtSet {
     }
 }
 
-/// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time. Bounded
-/// by the pack (clip frames go through AliveClipCache instead); emptied on reload and on a memory warning (the next
-/// draw decodes what it needs again).
+/// Decoded pack images, by path: a face redraws 20 to 30 times a second and must not read files each time. At most
+/// `capBytes` decoded, the least recently drawn going first (crash-audit item 12: watchOS has no memory warning, so a
+/// large pack stayed decoded whole); clip frames go through AliveClipCache instead. Emptied on reload and on a memory
+/// warning (the next draw decodes what it needs again).
 @MainActor
 enum AliveImageCache {
-    private static var images: [String: AmikaPlatformImage] = [:]
+    #if os(watchOS)
+    static let capBytes = 24 * 1024 * 1024
+    #else
+    static let capBytes = 96 * 1024 * 1024
+    #endif
+    private static var images = ByteLRU<String, AmikaPlatformImage>(capBytes: capBytes)
 
     static func image(at url: URL) -> AmikaPlatformImage? {
-        if let image = images[url.path] { return image }
+        if let image = images.value(url.path) { return image }
         AliveMemoryWarning.watch()
         guard let image = AmikaPlatformImage(contentsOfFile: url.path) else { return nil }
-        images[url.path] = image
+        images.insert(url.path, image, bytes: decodedBytes(image))
         return image
+    }
+
+    /// Its pixels at 4 bytes each.
+    static func decodedBytes(_ image: AmikaPlatformImage) -> Int {
+        #if canImport(UIKit)
+        let scale = image.scale
+        #else
+        let scale: CGFloat = 1
+        #endif
+        let pixels = Double(image.size.width * scale) * Double(image.size.height * scale)
+        return pixels.isFinite ? Int(min(max(pixels * 4, 0), 1e12)) : 0
     }
 
     /// How many images it holds (tests).
@@ -185,6 +202,13 @@ enum AliveMemoryWarning {
     }
 }
 
+/// AliveArtLibrary's crash-shield hook: closures, so this file needs nothing of the apps (the Mac compiles it too).
+struct ArtPackShield {
+    let allows: @MainActor () -> Bool
+    let begin: @MainActor () -> Void
+    let end: @MainActor () -> Void
+}
+
 /// The art the alive players draw on this device. Reloaded when a pack is committed or deleted.
 @MainActor
 @Observable
@@ -195,16 +219,31 @@ final class AliveArtLibrary {
     /// Her whole body (a "phone-full" set: iPhone and Mac), when the pack has one. The Watch keeps the bust.
     private(set) var fullBody: AliveArtSet?
 
+    /// crash-shield (AppCrashShield, set by the iPhone and Watch apps at launch; the Mac and the widgets leave it nil):
+    /// whether her art pack may load (Safe Mode and its guard), and the guard's marker around each load, so a pack
+    /// that crashes the app is set aside for the stand-in on this build (docs/briefs/crash-shield.md step 4).
+    static var shield: ArtPackShield?
+
     private init() {
-        art = AliveArtSet.load(targets: AliveArt.targets)
-        fullBody = Self.loadFullBody()
+        let loaded = Self.loadGuarded()  // two plain assignments: @Observable's init accessors (re-review)
+        art = loaded.0
+        fullBody = loaded.1
     }
 
     func reload() {
         AliveImageCache.clear()
         AliveClipCache.clear()
-        art = AliveArtSet.load(targets: AliveArt.targets)
-        fullBody = Self.loadFullBody()
+        let loaded = Self.loadGuarded()
+        art = loaded.0
+        fullBody = loaded.1
+    }
+
+    private static func loadGuarded() -> (AliveArtSet?, AliveArtSet?) {
+        guard let shield else { return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody()) }
+        guard shield.allows() else { return (nil, nil) }  // the stand-in: her drawn look
+        shield.begin()
+        defer { shield.end() }
+        return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody())
     }
 
     private static func loadFullBody() -> AliveArtSet? {

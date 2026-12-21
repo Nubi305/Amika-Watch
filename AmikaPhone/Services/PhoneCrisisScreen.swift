@@ -25,7 +25,9 @@ enum PhoneCrisisScreen {
     /// Reads the file off the main thread at launch so the first turn does not wait; logs the status only.
     static func warmUp() {
         Task.detached(priority: .utility) {
+            AppCrashShield.shared.begin(.crisisScreen)  // crash-shield: a breadcrumb only (crisis never steps down, R-022)
             let status = shared.load()
+            AppCrashShield.shared.end(.crisisScreen)
             log.info("crisis screen: \(status.rawValue, privacy: .public)")
         }
     }

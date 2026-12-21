@@ -69,8 +69,11 @@ public enum OnboardingText {
     public static let mindLaterNote = "You can download it any time from the Setup card on Home."
     public static func mindDownload(bytes: Int) -> String { "Download (\(MindDownloadText.megabytes(bytes)))" }
     /// The step's ask: the size in GB and Wi-Fi unless cellular is allowed, in two short sentences; the licence next.
-    public static func mindAsk(bytes: Int) -> String {
-        "Her mind is a \(SetupBytes.text(Int64(bytes))) download. It needs Wi-Fi unless you allow cellular."
+    /// `voiceBytes`: the part of `bytes` that is her voice, which comes with her mind (ipa-room).
+    public static func mindAsk(bytes: Int, voiceBytes: Int = 0) -> String {
+        voiceBytes > 0
+            ? "Her mind and voice are a \(SetupBytes.text(Int64(bytes))) download (her voice \(MindDownloadText.megabytes(voiceBytes))). It needs Wi-Fi unless you allow cellular."
+            : "Her mind is a \(SetupBytes.text(Int64(bytes))) download. It needs Wi-Fi unless you allow cellular."
     }
     public static func mindLicence(_ licence: String) -> String { "Licence: \(licence)." }
     /// Try her's Look and Digest with her mind and no Mac: made-up samples, labelled, never "Demo".

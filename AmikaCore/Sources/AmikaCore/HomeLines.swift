@@ -296,9 +296,9 @@ extension HomeHands {
         }
 
         static func degrees(_ c: Double, fahrenheit: Bool) -> String {
-            if fahrenheit { return "\(Int((c * 9 / 5 + 32).rounded()))\u{00B0}F" }
+            if fahrenheit { return "\(WholeNumber.of(c * 9 / 5 + 32))\u{00B0}F" }
             let half = (c * 2).rounded() / 2
-            return half == half.rounded() ? "\(Int(half))\u{00B0}C" : "\(half)\u{00B0}C"
+            return half == half.rounded() ? "\(WholeNumber.of(half))\u{00B0}C" : "\(half)\u{00B0}C"
         }
 
         static func state(_ value: HomeValue, fahrenheit: Bool) -> String {
