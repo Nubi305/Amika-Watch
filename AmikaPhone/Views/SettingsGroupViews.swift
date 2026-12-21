@@ -379,11 +379,25 @@ struct CrashReportsSettingsSection: View {
 
 /// The crash and hang reports on a screen of their own (DiagnosticsSection, as Debug Info shows it).
 struct CrashReportsScreen: View {
+    #if canImport(MindLlama)
+    @State private var mindNote = PhoneMind.crashGuard.note
+    #endif
+
     var body: some View {
         Form {
             #if canImport(MindLlama)
-            if let note = PhoneMind.crashGuard.note {  // her mind stepped down after a crash on this build
-                Section { Text(note).foregroundStyle(.amikaText).accessibilityIdentifier("mindCrashNote") }
+            if let note = mindNote {  // her mind stepped down after a crash on this build
+                Section {
+                    Text(note).foregroundStyle(.amikaText).accessibilityIdentifier("mindCrashNote")
+                    // The way back on this build (review, Fable): a crash again steps her down again.
+                    Button("Try Her Mind Again") {
+                        PhoneMind.crashGuard.reset()
+                        mindNote = nil
+                    }
+                    .accessibilityIdentifier("mindCrashRetry")
+                } footer: {
+                    Text("From your next message. If it stops the app again, it steps down again.")
+                }
             }
             #endif
             DiagnosticsSection(diagnostics: DeviceDiagnostics.shared)

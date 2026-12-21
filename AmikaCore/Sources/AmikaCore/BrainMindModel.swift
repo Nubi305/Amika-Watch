@@ -29,7 +29,7 @@ public final class BrainMindModel<Backend: BrainMindBackend>: BrainModel, @unche
     public let prefixCount: Int
     /// Made in the app's @MainActor code (PhoneHerMind.prepareIfReady) and called by `stream` on her turn's thread:
     /// @Sendable, so it is never inferred main-actor isolated and checked there (crash-hunt, F-crash-27800: build 28
-    /// trapped here when he texted her).
+    /// trapped here when they texted her).
     let makeRequest: @Sendable ([BrainMessage], Int) -> Backend.Request
     private let lock = NSLock()
     private var _last: (counts: Backend.Counts, stop: Backend.Stop)?

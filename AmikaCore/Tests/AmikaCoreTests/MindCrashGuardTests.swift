@@ -68,4 +68,35 @@ struct MindCrashGuardTests {
         after.reset()
         #expect(after.rung == .gpu && MindCrashGuard(folder: dir, build: "28").rung == .gpu)
     }
+
+    /// Review (Fable, crash-hunt): a reply still running when they leave the app (send, then lock the phone) may be
+    /// suspended and then reclaimed by iOS, or swiped away. That is not a crash of hers and counts nothing.
+    @Test func workLeftRunningInTheBackgroundIsNoCrash() {
+        let dir = folder()
+        let running = MindCrashGuard(folder: dir, build: "28")
+        running.begin(.cpu)
+        running.setInFront(false)  // the app went to the background mid-reply, then iOS ended it
+        #expect(MindCrashGuard(folder: dir, build: "28").crashedIn == nil)
+        let background = MindCrashGuard(folder: dir, build: "28")
+        background.setInFront(false)
+        background.begin(.cpu)  // a Watch turn while the app is in the background, ended by iOS
+        #expect(MindCrashGuard(folder: dir, build: "28").rung == .gpu)
+        let back = MindCrashGuard(folder: dir, build: "28")
+        back.begin(.gpu)
+        back.setInFront(false)
+        back.setInFront(true)  // in front again with the reply still running: a crash now counts
+        #expect(MindCrashGuard(folder: dir, build: "28").crashedIn == .gpu)
+    }
+
+    /// One crash on the CPU alone (no GPU crash before it) steps her to the CPU, not off: off needs a crash on each,
+    /// or two on the CPU.
+    @Test func oneCPUCrashAloneKeepsHerOnTheCPU() {
+        let dir = folder()
+        MindCrashGuard(folder: dir, build: "28").begin(.cpu)
+        let once = MindCrashGuard(folder: dir, build: "28")
+        #expect(once.crashedIn == .cpu && once.rung == .cpu)
+        once.begin(.cpu)
+        #expect(MindCrashGuard(folder: dir, build: "28").rung == .off)
+    }
 }
+

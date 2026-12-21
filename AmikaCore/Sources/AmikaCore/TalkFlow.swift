@@ -84,9 +84,9 @@ public enum NoMacText {
         case .mindDownloading(let percent):
             return "My mind is still downloading" + (percent.map { " (\($0)%)" } ?? "") + ". I'll answer as soon as it's here."
         case .mindOffAfterCrash(let liteOff):
-            return "My mind is off on this version after a crash. The next update brings it back." + (liteOff ? intelligence : "")
+            return "My mind is off on this version after a crash. Turn it back on with Try Her Mind Again in Settings > About > Crashes and Hangs, or wait for the next update." + (liteOff ? intelligence : "")
         case .mindNotReady:
-            return line
+            return "I couldn't answer that just now. Try me again; if it keeps happening, restart the app, and you can share what happened from Settings > About > Crashes and Hangs."
         }
     }
 

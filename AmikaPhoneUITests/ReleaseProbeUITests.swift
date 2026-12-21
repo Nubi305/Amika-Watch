@@ -8,7 +8,10 @@ import XCTest
 /// one, an emoji-only one and one while she is still answering, and checks after each that the app is still running.
 /// Every wait polls for its event, bounded at 600 s (R-97200). Each line it prints starts with "PROBE ".
 final class ReleaseProbeUITests: XCTestCase {
-    override func setUp() {
+    override func setUpWithError() throws {
+        // Only Compile's release-probe job runs these (it sets AMIKA_PROBE): ci.yml's UI shards run every class not
+        // listed as slow, and these take minutes in a Release build made for them (review, Fable).
+        guard ProcessInfo.processInfo.environment["AMIKA_PROBE"] == "1" else { throw XCTSkip("the Release probe runs in Compile's release-probe job") }
         continueAfterFailure = true  // one case's crash is reported; the next message still runs on a relaunch
     }
 
@@ -27,6 +30,12 @@ final class ReleaseProbeUITests: XCTestCase {
     /// probe 50703768283, "No matches found for Element at index 8"). Chat is a lazy list: a bubble scrolled off is
     /// not in the tree, so the last line on screen is read, not a count (probe 50685594947: 1 -> 1 after "long").
     private func linesOnScreen(_ app: XCUIApplication) -> [(id: String, label: String)] {
+        // .snapshot() is main-actor isolated (Xcode 26); XCTest runs this on the main thread (SettingsNav's shape).
+        MainActor.assumeIsolated { Self.linesOnMain(app) }
+    }
+
+    @MainActor
+    private static func linesOnMain(_ app: XCUIApplication) -> [(id: String, label: String)] {
         guard let root = try? app.snapshot() else { return [] }
         var out: [(id: String, label: String)] = []
         var stack: [XCUIElementSnapshot] = [root]

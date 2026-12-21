@@ -6,9 +6,11 @@ import Foundation
 //
 // A marker file is written as a load or a reply begins, saying on what (GPU or CPU), and removed when it returns or
 // throws. A marker found at launch means the app ended inside that work: it counts as one crash there, for this
-// build. Each crash steps her down one rung for the rest of this build: GPU -> CPU -> no mind of hers (Lite, the Mac
-// or the fixed line answer; the crisis card never needs her mind, R-022). A new build (a fix) starts again at the GPU.
-// A swipe-away during a reply counts too: then she is slower (CPU) on this build, never wrong.
+// build. A crash steps her down for the rest of this build: GPU -> CPU, and off (Lite, the Mac or a fixed line answer;
+// the crisis card never needs her mind, R-022) after a crash on each, or two on the CPU. A new build (a fix) starts
+// again at the GPU, and "Try her mind again" on Crashes and Hangs starts this build again.
+// Only work in front counts: a reply still running when the app leaves the foreground (send, then lock the phone)
+// may be suspended and then ended by iOS or swiped away, which is no crash of hers (review, Fable).
 // Never the user's words, a path or a token here: the files hold a rung, a build and counts.
 
 /// What her mind may run on now, after the crashes this build had (`MindCrashGuard`).
@@ -34,6 +36,8 @@ public final class MindCrashGuard: @unchecked Sendable {
     private let build: String
     private var record: Record
     private var open = 0
+    private var inFront = true
+    private var openOn: MindCompute = .cpu
     /// The work the last run ended inside, found at this launch (nil: it ended cleanly or never ran her mind).
     public let crashedIn: MindCompute?
 
@@ -70,8 +74,8 @@ public final class MindCrashGuard: @unchecked Sendable {
     }
 
     static func rung(_ record: Record) -> MindRung {
-        if record.cpuCrashes > 0 { return .off }
-        if record.gpuCrashes > 0 { return .cpu }
+        if record.cpuCrashes >= 2 || (record.cpuCrashes >= 1 && record.gpuCrashes >= 1) { return .off }
+        if record.gpuCrashes > 0 || record.cpuCrashes > 0 { return .cpu }
         return .gpu
     }
 
@@ -79,7 +83,20 @@ public final class MindCrashGuard: @unchecked Sendable {
     public func begin(_ compute: MindCompute) {
         lock.lock(); defer { lock.unlock() }
         open += 1
-        guard let data = try? JSONEncoder().encode(Marker(compute: compute, build: build)) else { return }
+        openOn = compute
+        if inFront { writeMarker() }
+    }
+
+    /// The app came to the front (true) or went to the background (false). In the background no marker is kept, so
+    /// work iOS suspends and ends there counts nothing; back in front with work still open, it is marked again.
+    public func setInFront(_ front: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        inFront = front
+        if !front { try? FileManager.default.removeItem(at: markerURL) } else if open > 0 { writeMarker() }
+    }
+
+    private func writeMarker() {
+        guard let data = try? JSONEncoder().encode(Marker(compute: openOn, build: build)) else { return }
         try? data.write(to: markerURL, options: .atomic)
     }
 
@@ -90,7 +107,8 @@ public final class MindCrashGuard: @unchecked Sendable {
         if open == 0 { try? FileManager.default.removeItem(at: markerURL) }
     }
 
-    /// Delete All keeps the count (it is about this build, not about them); a Lab reset clears it.
+    /// "Try her mind again" (Settings > About > Crashes and Hangs): this build starts again at the GPU. Delete All
+    /// keeps the count (it is about this build, not about them).
     public func reset() {
         lock.lock(); defer { lock.unlock() }
         record = Record(build: build)
@@ -102,7 +120,7 @@ public final class MindCrashGuard: @unchecked Sendable {
     public var note: String? {
         switch rung {
         case .gpu: return nil
-        case .cpu: return "Amika's mind stopped the app while using the graphics chip, so on this version it runs on the processor (slower replies)."
+        case .cpu: return "Amika's mind stopped the app on this version, so it now runs on the processor (slower replies)."
         case .off: return "Amika's mind stopped the app on this version, so it is turned off until the next update. Lite Amika or your Mac answers, and crisis help always works."
         }
     }

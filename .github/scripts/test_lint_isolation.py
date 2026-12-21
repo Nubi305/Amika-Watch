@@ -248,3 +248,19 @@ final class PhoneHerMind {
     assert lines(old) == [5, 9]
     fixed = old.replace("{ messages, prefix in", "{ @Sendable messages, prefix in").replace("learnsAtKeep: false) {", "learnsAtKeep: false) { @Sendable in")
     assert problems(fixed) == []
+
+
+def test_the_prefix_saved_callback_from_main_actor_code_must_be_sendable():
+    # crash-hunt review (Fable): MindLlamaEngine.onPrefixSaved is called on her reply's thread when her prefix is saved.
+    old = """
+@MainActor
+final class PhoneMind {
+    init() {
+        MindLlamaEngine.onPrefixSaved = { url in
+            try? FileManager.default.setAttributes([:], ofItemAtPath: url.path)
+        }
+    }
+}
+"""
+    assert lines(old) == [5]
+    assert problems(old.replace("{ url in", "{ @Sendable url in")) == []

@@ -745,8 +745,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
         return true
     }
 
-    /// Called with each new prefix file (the iPhone sets its file protection: readable after first unlock).
-    nonisolated(unsafe) public static var onPrefixSaved: ((URL) -> Void)?
+    /// Called with each new prefix file (the iPhone sets its file protection: readable after first unlock), on her
+    /// reply's thread: @Sendable, so a literal set from @MainActor code is never main-actor isolated (crash-hunt).
+    nonisolated(unsafe) public static var onPrefixSaved: (@Sendable (URL) -> Void)?
 
     /// Her sampling as a llama.cpp sampler chain: repeat penalty, top-k, top-p, min-p, temperature, then a seeded
     /// draw; greedy at temperature 0.

@@ -97,7 +97,7 @@ final class PhoneMind: @unchecked Sendable {
         config.sideSequence = side > 0
         config.sideContextTokens = side
         engine = MindLlamaEngine(config: config)
-        MindLlamaEngine.onPrefixSaved = { url in
+        MindLlamaEngine.onPrefixSaved = { @Sendable url in
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
         }
@@ -115,6 +115,15 @@ final class PhoneMind: @unchecked Sendable {
         })
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { @Sendable _ in
             governor.appDidBecomeActive()
+        })
+        // crash-hunt: only her work in front counts as a crash (iOS may end a reply suspended in the background).
+        let crashGuard = Self.crashGuard
+        crashGuard.setInFront(UIApplication.shared.applicationState != .background)
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { @Sendable _ in
+            crashGuard.setInFront(false)
+        })
+        observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { @Sendable _ in
+            crashGuard.setInFront(true)
         })
         observers.append(center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { @Sendable _ in
             governor.memoryWarning()

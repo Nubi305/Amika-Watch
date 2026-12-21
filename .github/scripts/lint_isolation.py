@@ -44,7 +44,9 @@ CALL = re.compile(r"(?<![\w])(?:" + "|".join(CALLS) + r")\s*\($")
 # Handler properties the framework calls on its own queue.
 HANDLERS = re.compile(r"\b(pathUpdateHandler|stateUpdateHandler|browseResultsChangedHandler|viabilityUpdateHandler|"
                       r"betterPathUpdateHandler|newConnectionHandler|interruptionHandler|invalidationHandler|"
-                      r"stoppedHandler|resetHandler|expirationHandler)\s*=\s*$")
+                      r"stoppedHandler|resetHandler|expirationHandler|"
+                      # Ours: MindLlamaEngine calls it on her reply's thread (crash-hunt review).
+                      r"onPrefixSaved)\s*=\s*$")
 
 MAIN_ACTOR_BASES = re.compile(r"\b(View|App|Scene|ViewModifier|Widget|WidgetBundle|UIViewController|UIView|"
                               r"UIViewRepresentable|UIViewControllerRepresentable|WKInterfaceObjectRepresentable|"
