@@ -155,3 +155,25 @@ lead):** a skills-bench line in checkup that runs `apple_plan` on a device with 
 
 Qwen3-4B: `Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b`. Granite: `ibm-granite/granite-4.0-1b-GGUF@638f3dd95f5183fadecdc7b57064b5f7eb6f8b87`.
 gemma: `ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e`. The runs are in `plan_runs/`.
+
+## Step 2: one skill registry (first part)
+
+- `AmikaCore/SkillRegistry.swift`: every skill her hands brain may plan (30, the bench's tool names), each with a
+  name, a plain description, an input schema, its permission (read / act / ask first / never from the Watch), the
+  AGENT.md switch that gates it, whether it waits for the crisis model's verdict, and honest done / failed lines.
+  `planSchema` builds the planner's grammar from it, over the switched-on skills only. Apple Home's permission
+  depends on the call: a lock, an unlock or a door always asks first and is never done from the Watch, which is
+  where held-out's 3 wrong acts were.
+- `AmikaCore/SkillPlan.swift`: a plan runs one step at a time. Before each step: the phrase screen has read the
+  turn (it runs inside, whatever the caller read); its switch; the Watch; its input schema; on a flagged turn no
+  act runs; a deed that cannot be undone, or sends their words off the phone, waits for the model's verdict
+  (`LateFlag.verdictClears`); ask first stops at her read-back until their yes. After it runs, its result is
+  checked before the next step; a failure or a failed check stops the plan and she says what was not done.
+- `AmikaCore/HandsPlanner.swift`: the hands brain behind one interface (`HandsPlanner`), and `PlanChoice`, the
+  same "the model only adds to the rules" rule the bench scored.
+- Settings > Skills (`SkillsScreen`): every phone skill with its switch, what it does, its permission, and the
+  skills that share its AGENT.md switch. Turning one on never skips the read-back of a tool off by default.
+- Tests: 17 in `SkillRegistryTests.swift` (Linux); `test_plan.py` checks every skill the planner can call is in the
+  registry with the same required inputs.
+- **Not done yet:** the phone's turn does not run plans through `SkillPlan` yet, and no model planner is loaded
+  on the phone (the rules' plan is the only one). Wiring both into PhoneHands is the next part of step 2.

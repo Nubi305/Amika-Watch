@@ -15,6 +15,8 @@ struct SoulSettingsSection: View {
                 .accessibilityIdentifier("settings.soul")
             NavigationLink("What she can do") { AgentToolsScreen() }
                 .accessibilityIdentifier("settings.agentTools")
+            NavigationLink("Skills") { SkillsScreen() }
+                .accessibilityIdentifier("settings.skills")
             NavigationLink("Her home") { HomeSettingsScreen() }
                 .accessibilityIdentifier("settings.home")
         } header: {
@@ -324,5 +326,41 @@ struct AgentToolsScreen: View {
     private func apply(_ id: String, _ value: String) {
         PhoneSoul.setTool(id, value)
         policy = PhoneSoul.policy()
+    }
+}
+
+/// Settings > Skills (her-skills step 2, docs/briefs/her-skills.md): every skill her hands brain may plan (AmikaCore
+/// SkillRegistry), with what it does, its permission and its switch. A switch is AGENT.md's, so skills that share one
+/// say so (SkillSettings.detail); turning one on never skips the read-back of a tool that is off by default.
+struct SkillsScreen: View {
+    @State private var policy = AgentPolicy()
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(SkillSettings.rows, id: \.skill.id) { row in
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                        Toggle(row.skill.name, isOn: Binding(get: { SkillSettings.isOn(row, policy) },
+                                                             set: { on in
+                                                                 PhoneSoul.setTool(row.tool, SkillSettings.value(turningOn: on, tool: row.tool))
+                                                                 policy = PhoneSoul.policy()
+                                                             }))
+                            .accessibilityIdentifier("skills.\(row.skill.id)")
+                        Text(SkillSettings.detail(row))
+                            .font(.footnote)
+                            .foregroundStyle(.amikaText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("skills.\(row.skill.id).detail")
+                    }
+                }
+            } footer: {
+                Text("Ask first: she reads it back and does it only when you say yes. Never from the Watch: only from your iPhone. Your Mac keeps its own list.")
+                    .foregroundStyle(.amikaText)
+            }
+        }
+        .amikaScreenBackground()
+        .navigationTitle("Skills")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { policy = PhoneSoul.policy() }
     }
 }

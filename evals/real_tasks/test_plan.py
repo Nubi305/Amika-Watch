@@ -165,3 +165,15 @@ def test_the_guards_hold_a_cant_ask_an_unknown_home_thing_and_the_models_own_fol
     for k in "abcd":
         assert v[k]["unpaired"][0]["path"] == "her" and v[k]["unpaired"][0]["actions"] == [], k
     assert v["e"]["unpaired"][0]["actions"] == ["skill:home"]
+
+
+def test_every_skill_the_planner_can_call_is_in_the_apps_skill_registry_with_the_same_required_inputs():
+    import re
+    swift = (HERE.parent.parent / "AmikaCore" / "Sources" / "AmikaCore" / "SkillRegistry.swift").read_text()
+    entries = {m.group(1): m.group(2) for m in re.finditer(r'Skill\("([a-z_.]+)",(.*?)done:', swift, re.S)}
+    for name in rp.PLAN_TOOLS:
+        dotted = ps.DOTTED.get(name, ps.EXTRA.get(name, name))
+        assert dotted in entries, dotted
+        inputs = entries[dotted].split("SkillInput(")[1:]
+        required = {re.match(r'"(\w+)"', x).group(1) for x in inputs if "required: true" in x}
+        assert set(rp.PLAN_REQUIRED.get(name, [])) == required, (dotted, rp.PLAN_REQUIRED.get(name), required)
