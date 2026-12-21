@@ -144,6 +144,11 @@ SOFTWARE.
   the session that wrote this). What they ask of an app that has a person's phone download the model (a notice, a
   copy of the terms, passing on the use restrictions) is therefore **not verified** here; read them before any
   release beyond the person's own devices.
+- `gemma-4-12b-it-qat-q4_0.gguf` from https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf at revision
+  29d097773436b69ff9feafd636ab4cf873786537 (`PhoneModels/phone_models.json`, id `mind_new`): the opt-in second mind
+  of Settings > Her mind > Which mind (mind-up, docs/MIND_UP.md). The default stays Gemma 3 4B; this file is
+  downloaded only if the person picks the new mind and agrees. Its model card (README at that revision, read
+  2026-12-21) says `license: apache-2.0`: Apache License 2.0, full text https://www.apache.org/licenses/LICENSE-2.0
 
 ## Model files bundled in the iPhone app
 

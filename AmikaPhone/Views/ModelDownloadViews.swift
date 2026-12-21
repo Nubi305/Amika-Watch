@@ -10,11 +10,47 @@ import AmikaCore
 /// (probe run 47531554516). Alone, the card fits the screen at the default size and the audit has nothing to scroll.
 struct MindDownloadScreen: View {
     var body: some View {
-        Form { MindDownloadSection() }
+        Form {
+            MindChoiceSection()
+            MindDownloadSection()
+        }
             .headerProminence(.increased)
             .amikaScreenBackground()
             .navigationTitle(MindDownloadText.title)
             .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Which of her two minds she runs (mind-up): shown only when this build's manifest has both. Not while a download
+/// runs: the choice would start another under it. Each mind is named with its file's real size.
+struct MindChoiceSection: View {
+    private var download: MindDownload { .shared }
+
+    var body: some View {
+        if !download.choices.isEmpty {
+            Section {
+                Picker(HerMindChoiceText.title, selection: Binding(get: { download.choice }, set: { download.choose($0) })) {
+                    ForEach(download.choices, id: \.self) { choice in
+                        Text(HerMindChoiceText.line(choice, entry: download.entry(for: choice)) ?? choice.rawValue)
+                            .tag(choice)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                .disabled(download.running)
+                .accessibilityIdentifier("mindChoice")
+            } header: {
+                Text(HerMindChoiceText.title)
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let memory = HerMindChoiceText.memoryLine(entry: download.entry(for: download.choice),
+                                                                 availableBytes: PhonePocket.availableMemory()) {
+                        Text(memory).foregroundStyle(.amikaText)
+                    }
+                    Text(HerMindChoiceText.footer).foregroundStyle(.amikaText)
+                }
+            }
+        }
     }
 }
 

@@ -33,6 +33,13 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
     /// Her mind: nil until phone-bakeoff fills in its file (pending).
     public var mind: PhoneModelEntry? { model(PhoneModelEntry.mindID).flatMap { $0.isReady ? $0 : nil } }
 
+    /// Her mind as the person chose it in Settings (mind-up): the new one when it is in this manifest and filled in,
+    /// else her current one, so a choice never leaves her without a mind a build can fetch.
+    public func mind(for choice: HerMindChoice) -> PhoneModelEntry? {
+        if choice == .new, let new = model(PhoneModelEntry.mindNewID), new.isReady, new.role == "mind" { return new }
+        return mind
+    }
+
     /// Only a filled, safe file on an allowed host over https is ever fetched.
     public func isFetchable(_ file: PhoneModelFile) -> Bool {
         guard let url = URL(string: file.url), url.scheme == "https", let host = url.host,
@@ -71,6 +78,8 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
 
 public struct PhoneModelEntry: Codable, Sendable, Equatable {
     public static let mindID = "mind"
+    /// The new mind offered beside her current one (mind-up, docs/MIND_UP.md); the person chooses (HerMindChoice).
+    public static let mindNewID = "mind_new"
 
     public enum Delivery: String, Codable, Sendable { case bundled, downloaded }
 
@@ -128,6 +137,33 @@ public struct PhoneModelFile: Codable, Sendable, Equatable {
         self.sha256 = sha256
         self.size = size
         self.builtBy = builtBy
+    }
+}
+
+// MARK: - which mind: the one she has, or the new one
+
+/// Settings > Her mind (mind-up): her current mind, or the new one the eval found smarter and slower. The default is
+/// the current one until the lead and a reviewer say otherwise. Each mind has its own file on the iPhone: choosing one
+/// does not delete the other's, and choosing back uses it again without a download.
+public enum HerMindChoice: String, Codable, Sendable, CaseIterable {
+    case current
+    case new
+
+    public static let key = "amika.mind.choice"
+    public static let defaultChoice: HerMindChoice = .current
+
+    /// The stored choice, or the default when none is stored or it is not one of these.
+    public static func stored(_ defaults: UserDefaults) -> HerMindChoice {
+        defaults.string(forKey: key).flatMap(HerMindChoice.init(rawValue:)) ?? defaultChoice
+    }
+
+    public func store(_ defaults: UserDefaults) { defaults.set(rawValue, forKey: Self.key) }
+
+    /// The choices Settings offers with this manifest: both when the new mind is in it and filled in, else none
+    /// (no picker is shown).
+    public static func offered(by manifest: PhoneModelManifest?) -> [HerMindChoice] {
+        guard let manifest, manifest.mind != nil, manifest.mind(for: .new)?.id == PhoneModelEntry.mindNewID else { return [] }
+        return allCases
     }
 }
 
@@ -637,6 +673,35 @@ public enum ModelKeep {
 }
 
 // MARK: - words on screen
+
+/// Settings > Her mind's choice (mind-up): each mind by name and its file's real size, and what the new one trades.
+public enum HerMindChoiceText {
+    public static let title = "Which mind"
+    /// The models the manifest pins, by their file's SHA-256; another file is named by the choice alone.
+    static let names = ["882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863": "Gemma 3 4B",
+                        "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b": "Gemma 4 12B"]
+
+    /// "Current: Gemma 3 4B, 2.5 GB"; nil when the manifest has no file for it.
+    public static func line(_ choice: HerMindChoice, entry: PhoneModelEntry?) -> String? {
+        guard let entry, let file = entry.files.first else { return nil }
+        let which = choice == .current ? "Current" : "New"
+        let name = names[file.sha256].map { ": \($0)" } ?? ""
+        return "\(which)\(name), \(MindDownloadText.megabytes(entry.bytes))"
+    }
+
+    public static let footer = "The new mind did better than the current one in Amika's own tests of how she talks, "
+        + "and it is slower to answer and needs more space and memory. How fast it is on an iPhone has not been measured yet. "
+        + "Each mind keeps its own file: choosing one does not delete the other."
+
+    /// Under the picker: the memory warning for the chosen mind (its own measured bar, MindMemory.needed(forMindSHA256:)),
+    /// or nil when there is enough or no reading. It never blocks the choice, as the setup's check never blocks.
+    public static func memoryLine(entry: PhoneModelEntry?, availableBytes: UInt64?) -> String? {
+        let bar = MindMemory.needed(forMindSHA256: entry?.files.first?.sha256)
+        let verdict = MindMemory.verdict(availableBytes: availableBytes, needed: bar)
+        guard case .tooLittle = verdict else { return nil }
+        return MindMemory.line(verdict, needed: bar)
+    }
+}
 
 public enum MindDownloadText {
     public static let title = "Her mind on this iPhone"

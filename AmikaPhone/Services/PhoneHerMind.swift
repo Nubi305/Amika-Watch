@@ -141,6 +141,23 @@ final class PhoneHerMind {
         prepareIfReady()
     }
 
+    /// Settings > Her mind changed (mind-up): her turn in flight finishes on the model it began on; then her learner
+    /// pauses (what waits for its learn call stays in its file, and the next learner reads it) and the model goes, so
+    /// two never sit in memory together. The chosen mind is made at once if its file is here and checked, else after
+    /// its download. Her memory stays open.
+    func mindChanged() async {
+        guard !wiping else { return }
+        let old = turn
+        turn = nil
+        await old?.settled()
+        let learner = learner
+        self.learner = nil
+        await learner?.pause()
+        PhonePocket.shared.attachMind(nil)
+        mind = nil
+        prepareIfReady()
+    }
+
     /// Makes her mind if her model file is there and checked and it is not made yet. Cheap when it is: called before
     /// each turn and when the download ends.
     func prepareIfReady() {
@@ -294,6 +311,7 @@ final class PhoneHerMind {
     func soulChanged() {}  // no mind of hers here: nothing to make again
 
     func takeBack() { lettingGo = false }
+    func mindChanged() async {}  // no mind of hers here to change
     func prepareIfReady() {}
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}

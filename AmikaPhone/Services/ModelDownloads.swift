@@ -334,7 +334,34 @@ final class MindDownload {
     /// Bumped by wipe(): a run begun before Delete All ends without setting `ready` or `failure` (review S1).
     @ObservationIgnored private var wipes = 0
 
-    var mind: PhoneModelEntry? { Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind }
+    var mind: PhoneModelEntry? { Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind(for: choice) }
+
+    /// Settings > Her mind (mind-up, docs/MIND_UP.md): her current mind or the new one. The default is the current one.
+    private(set) var choice: HerMindChoice = MindDownload.seed != nil ? .current : HerMindChoice.stored(.standard)
+    /// The choices Settings shows: none (no picker) unless this build's manifest has both minds.
+    var choices: [HerMindChoice] { Self.seed != nil ? [] : HerMindChoice.offered(by: PhoneModels.manifest) }
+    /// The file each choice would load, for the picker's names and sizes.
+    func entry(for choice: HerMindChoice) -> PhoneModelEntry? { PhoneModels.manifest?.mind(for: choice) }
+
+    /// He chose a mind in Settings. Not while a download runs (Settings disables the picker then). Each mind keeps its
+    /// own file; one not here yet asks first, with its own size and licence (the consent is per file). Her turn in
+    /// flight ends on the model it began on; then that model goes and the chosen one is made from its own file
+    /// (PhoneHerMind.mindChanged): one model in memory at a time.
+    func choose(_ new: HerMindChoice) {
+        guard Self.seed == nil, new != choice, !running, choices.contains(new) else { return }
+        new.store(.standard)
+        choice = new
+        wipes += 1  // a run begun for the other mind ends without setting `ready` or `failure`
+        fetcher = nil
+        failure = nil
+        done = nil
+        voicePart = 0
+        ready = false
+        firstCheck = Task {
+            await refreshReady()
+            await PhoneHerMind.shared.mindChanged()
+        }
+    }
 
     #if DEBUG
     /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
