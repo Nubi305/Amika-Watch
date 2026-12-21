@@ -10,6 +10,8 @@ struct AmikaPhoneApp: App {
         #if DEBUG
         UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
         #endif
+        // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
+        PhoneCrashShield.shared.start()
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
@@ -69,7 +71,7 @@ struct AmikaPhoneApp: App {
                         }
                         .amikaTheme()
                     }
-                    .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
+                    .crashShieldCard()  // crash-shield: "Amika closed unexpectedly. Send a report?" (step 6)
                     // amika://crisis (ways-in, reviewer rounds 38-3a and 43-3): the card at once, over whatever is on
                     // screen (a sheet already up, first run), in a window of its own (CrisisCardCover).
                     .modifier(CrisisCardPresenter())
@@ -92,6 +94,7 @@ struct AmikaPhoneApp: App {
         // background refresh (spec 18.6), not only when the Watch reports in (review B2).
         .onChange(of: scenePhase) { _, phase in
             PhoneResilience.shared.sceneChanged(phase)  // resilience: the crash marker follows the app in and out of the front
+            PhoneCrashShield.shared.sceneChanged(phase)  // crash-shield: breadcrumbs written, the running marker cleared
             if phase == .active, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
                 Task { await HourlyClipRenderer.shared.prepareNextHour() }
                 BedtimePhone.plan()  // heart (D-62, review r7 B-N4): a night left out of the plan comes back on a later day

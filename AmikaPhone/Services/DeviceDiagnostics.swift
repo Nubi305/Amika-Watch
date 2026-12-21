@@ -64,6 +64,19 @@ final class DeviceDiagnostics: NSObject, MXMetricManagerSubscriber, @unchecked S
 
     func shareText() -> String { store.shareText(now: Date()) }
 
+    /// crash-shield step 6: the newest saved payloads that hold a crash or a hang, as they came (ShieldReport scrubs
+    /// them before they are shown or sent). None under the UI tests.
+    func crashAndHangPayloads(limit: Int = 5) -> [String] {
+        guard !Self.underUITest else { return [] }
+        // Lazy: only the newest files are read, up to `limit` that hold a crash or a hang (re-review).
+        return Array(store.files().reversed().lazy.compactMap { url -> String? in
+            guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8),
+                  text.contains("crashDiagnostics") || text.contains("hangDiagnostics") else { return nil }
+            return text
+        }
+        .prefix(limit))
+    }
+
     /// The Debug screen's Delete Diagnostics, and Delete All (PhoneModel.wipeThisPhone).
     /// The time is kept (DeleteAll.keptKeys), so the next launch does not save the deleted reports again.
     func deleteAll() {

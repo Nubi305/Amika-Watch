@@ -63,4 +63,25 @@ final class DiagnosticsUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("None on this iPhone"), "row was '\(row.label)'")
         XCTAssertFalse(element(app, "shareDiagnosticsButton").exists, "Share Diagnostics with nothing to share")
     }
+
+    /// crash-hunt: Crashes and Hangs is one tap from Settings > About (not only under Debug Info), with Share there.
+    func testCrashesAndHangsOpenFromSettingsAbout() {
+        let app = launch(["-AmikaUITestDiagnostics"])
+        SettingsNav.open(.about, in: app)
+        let link = element(app, "crashReportsLink")
+        reach(app, link, swipes: 16)
+        XCTAssertTrue(link.waitForExistence(timeout: 10), "no Crashes and Hangs in Settings > About")
+        link.tap()
+        let row = element(app, "diagnosticsRow")
+        reach(app, row)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Crashes and Hangs shows no row")
+        XCTAssertTrue(row.label.contains("bad memory access"), "row was '\(row.label)'")
+        let share = element(app, "shareDiagnosticsButton")
+        reach(app, share)
+        XCTAssertTrue(share.exists, "no Share Diagnostics on Crashes and Hangs")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "settings-crashes-and-hangs"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }

@@ -147,6 +147,8 @@ extension AliveManifest {
         public static let fps = 24.0
         public static let defaultFeather = 12.0
         public static let maxFrames = 240
+        /// The largest canvas side a clip may ask for, in points: past it a size reads as an Int trap (crash-audit item 16).
+        public static let maxCanvas = Double(ClipVideo.maxSide)
         /// A video clip's crossfade with the idle body at its rest pose, frames.
         public static let videoFade: ClosedRange<Int> = 2...4
         public static let defaultVideoFade = 3
@@ -191,7 +193,10 @@ extension AliveManifest {
         public func problem() -> String? {
             if BodyClipName(rawValue: name) == nil { return "clip \(name): unknown name" }
             if frames.isEmpty || frames.count > Self.maxFrames { return "clip \(name): frames" }
-            if canvas.width <= 0 || canvas.height <= 0 { return "clip \(name): canvas" }
+            // Bounded above too (crash-audit item 16): a canvas of 1e19 passed here and trapped as an Int later.
+            if !(canvas.width > 0 && canvas.width <= Self.maxCanvas && canvas.height > 0 && canvas.height <= Self.maxCanvas) {
+                return "clip \(name): canvas"
+            }
             if neckTrack.count != frames.count { return "clip \(name): neck_track needs one point per frame" }
             if let video {
                 if !Self.plainVideoName(video) { return "clip \(name): video \(video)" }

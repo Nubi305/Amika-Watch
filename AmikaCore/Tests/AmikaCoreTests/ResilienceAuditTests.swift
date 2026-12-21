@@ -147,8 +147,27 @@ struct ResilienceAuditTests {
         for file in ["AmikaPhone/AmikaPhoneApp.swift", "AmikaWatch/AmikaWatchApp.swift"] {
             let text = try Self.source(file)
             #expect(text.contains("sceneChanged("), "\(file) does not tell the crash marker when it leaves the front")
-            #expect(text.contains(".crashPrompt()"), "\(file)")
         }
+        // crash-shield: the question after a bad ending is the shield's (the iPhone's card, the Watch's alert), and
+        // the shield is made first at launch, before anything it guards starts.
+        let phone = try Self.source("AmikaPhone/AmikaPhoneApp.swift")
+        #expect(phone.contains(".crashShieldCard()") && phone.contains("PhoneCrashShield.shared.sceneChanged("))
+        let phoneInit = try #require(phone.range(of: "init() {")).upperBound
+        let phoneFirst = try #require(phone.range(of: "PhoneCrashShield.shared.start()")).lowerBound
+        let phoneWC = try #require(phone.range(of: "PhoneConnectivityManager.shared.activate()")).lowerBound
+        #expect(phoneInit < phoneFirst && phoneFirst < phoneWC)
+        let watch = try Self.source("AmikaWatch/AmikaWatchApp.swift")
+        #expect(watch.contains(".crashPrompt()"))
+        let watchFirst = try #require(watch.range(of: "WatchCrashShield.start()")).lowerBound
+        let watchWC = try #require(watch.range(of: "WatchConnectivityManager.shared.activate()")).lowerBound
+        #expect(watchFirst < watchWC)
+        #expect(try Self.source("AmikaWatch/Services/WatchResilience.swift").contains("shield.cameToFront()"))
+        // The iPhone marks its launch before anything else App.init makes, and a scene connecting promotes the mark.
+        let phoneShield = try Self.source("AmikaPhone/Services/PhoneCrashShield.swift")
+        let mark = try #require(phoneShield.range(of: "shield.ledger.markLaunching()")).lowerBound
+        let hook = try #require(phoneShield.range(of: "AliveArtLibrary.shield = ArtPackShield(")).lowerBound
+        #expect(mark < hook)
+        #expect(phoneShield.contains("UIScene.willEnterForegroundNotification") && !phoneShield.contains("UIScene.willConnectNotification") && phoneShield.contains("ledger.launchWasBackground()"))
     }
 
     @Test func aNewerProtocolVersionIsLoggedOnBothSides() throws {
