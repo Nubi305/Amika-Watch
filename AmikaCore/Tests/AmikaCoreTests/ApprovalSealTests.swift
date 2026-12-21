@@ -83,7 +83,7 @@ struct ApprovalSealTests {
     @Test func theIPhonesCheck() {
         let seal = ApprovalSeal.seal(approval)
         #expect(ApprovalSeal.check(seal: seal, current: approval) == .matches)
-        #expect(ApprovalSeal.check(seal: seal, current: nil) == .changed)  // gone since: not decided
+        #expect(ApprovalSeal.check(seal: seal, current: nil) == .gone)  // gone since: not decided, already handled
         #expect(ApprovalSeal.check(seal: nil, current: approval) == .unsealed)  // an older Watch app
         #expect(ApprovalSeal.check(seal: "", current: approval) == .unsealed)
     }

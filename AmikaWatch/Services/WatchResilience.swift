@@ -56,7 +56,14 @@ final class WatchResilience {
             }
         }
         connectivity.onRetrySent = { [weak self] message in
-            if case .lookRequest(let ask) = message { self?.model?.lookRetried(id: ask.id) }
+            switch message {
+            case .lookRequest(let ask): self?.model?.lookRetried(id: ask.id)
+            case .replyRequest(let ask): self?.model?.replyLink(.resent(id: ask.id))  // watch-link step 8
+            default: break
+            }
+        }
+        connectivity.onRequeued = { [weak self] message in  // watch-link step 8: still pending, not "Not sent"
+            if case .replyRequest(let ask) = message { self?.model?.replyLink(.requeued(id: ask.id)) }
         }
         connectivity.onGaveUp = { [weak self] message, expired in self?.gaveUp(message, expired: expired) }
         guard !uiTest else {
@@ -129,7 +136,10 @@ final class WatchResilience {
         case .replyRequest, .sendToPhone:
             // The user is waiting on these: say it. (A digest or approvals refresh that failed just stays as it was.)
             // watch-link step 3: one that may have reached the iPhone is "not sure", never "not sent".
-            let text = WatchLinkText.gaveUp(WatchConnectivityManager.shared.outcomeOfGiveUp(message))
+            let outcome = WatchConnectivityManager.shared.outcomeOfGiveUp(message)
+            // watch-link step 8: the thread screen says the same as the banner ("not sure" keeps its Retry, same id).
+            if case .replyRequest(let ask) = message { model.replyLink(.gaveUp(id: ask.id, outcome)) }
+            let text = WatchLinkText.gaveUp(outcome)
             model.setLinkBanner(text, replacing: nil)
             lastLinkBanner = text
             Haptics.play(.failure, enabled: model.settings.haptics)

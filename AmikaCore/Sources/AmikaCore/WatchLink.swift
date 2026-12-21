@@ -275,6 +275,9 @@ public struct ActionOnce: Sendable, Equatable {
 
     public private(set) var inFlight: Set<String> = []
     public private(set) var landed: Set<String> = []
+    /// watch-link step 8 (review-60 SHOULD): requests that came while the first was on its way, by key. Each is
+    /// answered with the first one's result, so a second tap is never left waiting.
+    public private(set) var waiting: [String: [String]] = [:]
 
     public init() {}
 
@@ -294,14 +297,24 @@ public struct ActionOnce: Sendable, Equatable {
         return .run
     }
 
-    public mutating func finish(_ key: String, landed didLand: Bool) {
+    /// A request that got `.inFlight`: it is answered when the first one finishes.
+    public mutating func wait(_ key: String, requestId: String) {
+        guard inFlight.contains(key), !(waiting[key] ?? []).contains(requestId) else { return }
+        waiting[key, default: []].append(requestId)
+    }
+
+    /// The first request finished. Returns the request ids that waited on it, to be answered with its result.
+    @discardableResult
+    public mutating func finish(_ key: String, landed didLand: Bool) -> [String] {
         inFlight.remove(key)
         if didLand { landed.insert(key) }
+        return waiting.removeValue(forKey: key) ?? []
     }
 
     public mutating func removeAll() {
         inFlight = []
         landed = []
+        waiting = [:]
     }
 }
 
@@ -334,4 +347,62 @@ public struct LinkFreshness: Sendable, Equatable {
     }
 
     public mutating func removeAll() { heardAt = nil }
+}
+
+/// What a receiver sends back for a repeat it drops (watch-link step 8, review-60 MUST 2). A Quick Idea comes by
+/// transferUserInfo, which has no reply to ack with: its ack is a `quick_idea_ack` message. The first copy's ack may be
+/// lost, and the Watch sends the idea again until it hears one, so a repeat is acked again here, at the gate, without
+/// being handled again (nil for everything else: its link reply already acks it).
+public enum LinkRepeat {
+    public static func answer(to dictionary: [String: Any], now: TimeInterval) -> WCMessage? {
+        guard dictionary["type"] as? String == "quick_idea", let id = dictionary["id"] as? String, !id.isEmpty else { return nil }
+        return .quickIdeaAck(id: id, timestamp: now)
+    }
+}
+
+/// The Watch's decisions on their way (watch-link step 8, review-60 SHOULD): request id -> target. One the link gave
+/// up on is kept a while, so a result that comes late still settles the card instead of being ignored.
+public struct ActionRequests: Sendable, Equatable {
+    public static let keepLateFor: TimeInterval = 10 * 60
+    public static let maxLate = 50
+
+    public struct Late: Sendable, Equatable {
+        public var target: String
+        public var at: TimeInterval
+    }
+
+    public private(set) var open: [String: String] = [:]
+    public private(set) var gaveUp: [String: Late] = [:]
+
+    public init() {}
+
+    public mutating func sent(_ id: String, target: String) { open[id] = target }
+
+    /// The link gave up: the target, once (nil when its result already came). Kept for a late result.
+    public mutating func gaveUp(_ id: String, now: TimeInterval) -> String? {
+        guard let target = open.removeValue(forKey: id) else { return nil }
+        prune(now: now)
+        gaveUp[id] = Late(target: target, at: now)
+        return target
+    }
+
+    /// The iPhone's result: its target, and whether it came after the Watch gave up on it. Nil when not from here.
+    public mutating func answered(_ id: String, now: TimeInterval) -> (target: String, late: Bool)? {
+        if let target = open.removeValue(forKey: id) { return (target, false) }
+        prune(now: now)
+        if let late = gaveUp.removeValue(forKey: id) { return (late.target, true) }
+        return nil
+    }
+
+    public mutating func removeAll() {
+        open = [:]
+        gaveUp = [:]
+    }
+
+    private mutating func prune(now: TimeInterval) {
+        gaveUp = gaveUp.filter { now - $0.value.at <= Self.keepLateFor }
+        while gaveUp.count >= Self.maxLate, let oldest = gaveUp.min(by: { $0.value.at < $1.value.at })?.key {
+            gaveUp[oldest] = nil
+        }
+    }
 }

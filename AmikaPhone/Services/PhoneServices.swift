@@ -219,6 +219,17 @@ final class PhoneConnectivityManager: NSObject {
     /// Replies that must arrive even if the Watch is away.
     func sendOrQueue(_ message: WCMessage) {
         guard replies.allows(message) else { return }  // the queued copy is fenced too
+        // watch-link step 8: an answer (action_result, reply_result...) waits in the outbox until the Watch acks it;
+        // the queued copy still goes for a Watch app that is not running (the Watch drops the repeat by its link id).
+        if WatchOutbox.isAnswer(message) {
+            outboxKeep(message)
+            if WCSession.default.isReachable {
+                outboxFlush()
+            } else {
+                WCSession.default.transferUserInfo(message.dictionary())
+            }
+            return
+        }
         if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
     }
 
@@ -437,6 +448,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         }
         // watch-link: a Watch action sent again (a retry whose first reply was lost, RetryQueue's copy) is taken once.
         guard phoneLinkSeen.receive(dictionary: dictionary, now: Date().timeIntervalSince1970) == .deliver else {
+            // watch-link step 8: a repeat Quick Idea is acked again (its first ack may be lost), never handled again.
+            if let ack = LinkRepeat.answer(to: dictionary, now: Date().timeIntervalSince1970) {
+                Task { @MainActor in self.sendOrQueue(ack) }
+            }
             return AmikaLog.link.debug("repeat dropped: \(dictionary["type"] as? String ?? "?", privacy: .public)")
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }

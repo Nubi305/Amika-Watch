@@ -143,18 +143,25 @@ final class SparksModel {
                 // watch-link step 2: the approval covers only the card the Watch showed. Read it again now; anything
                 // changed (or gone) voids the decision, and the Watch shows the new card.
                 if ask.cardSeal != nil, !uiTestMode { await refresh() }
-                if ApprovalSeal.check(seal: ask.cardSeal, current: approvals.first { $0.id == ask.approvalId }) == .changed {
-                    once.finish(key, landed: false)
-                    send(ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: false, error: ApprovalSeal.cardChanged))
+                switch ApprovalSeal.check(seal: ask.cardSeal, current: approvals.first { $0.id == ask.approvalId }) {
+                case .changed:
+                    answer(key, landed: false, ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: false,
+                                                                error: ApprovalSeal.cardChanged))
                     return
+                case .gone:  // watch-link step 8: decided elsewhere or expired: "Already handled" on the Watch
+                    answer(key, landed: true, ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: false,
+                                                               error: ApprovalSeal.goneError))
+                    return
+                case .matches, .unsealed:
+                    break
                 }
                 let approval = approvals.first { $0.id == ask.approvalId }
                     ?? Approval(id: ask.approvalId, source: .bridge, title: "", detail: "", createdAt: "")
                 let result = await decide(approval, ask.decision)
                 PhoneNeedsYou.shared.refresh()  // needs-you: a decision from the Watch leaves the iPhone's list at once
-                once.finish(key, landed: result.decisionLanded)
-                send(ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: result.ok, result: result.result,
-                                      error: result.error))
+                answer(key, landed: result.decisionLanded,
+                       ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: result.ok, result: result.result,
+                                        error: result.error))
             }
         case .jobStop(let ask):
             guard let key = ActionOnce.key(for: message), beginOnce(key, requestId: ask.id, target: Job(id: ask.job, server: ask.server, task: "", state: .running).key) else { return }
@@ -162,9 +169,8 @@ final class SparksModel {
                 let job = jobs.first { $0.server == ask.server && $0.id == ask.job }
                     ?? Job(id: ask.job, server: ask.server, task: "", state: .running)
                 let result = await stop(job)
-                once.finish(key, landed: result.ok)
-                send(ActionResultPush(id: ask.id, timestamp: now, target: job.key, ok: result.ok, result: result.result,
-                                      error: result.error))
+                answer(key, landed: result.ok, ActionResultPush(id: ask.id, timestamp: now, target: job.key, ok: result.ok,
+                                                                result: result.result, error: result.error))
             }
         default:
             break
@@ -178,11 +184,22 @@ final class SparksModel {
         case .run:
             return true
         case .inFlight:
+            once.wait(key, requestId: requestId)  // watch-link step 8: answered with the first one's result
             return false
         case .alreadyLanded:
             send(ActionResultPush(id: requestId, timestamp: now, target: target, ok: false, error: "already_decided"))
             return false
         }
+    }
+
+    /// The decision (or stop) finished: its result goes to its request and to each that waited on it.
+    private func answer(_ key: String, landed: Bool, _ result: ActionResultPush) {
+        for waiter in once.finish(key, landed: landed) {
+            var copy = result
+            copy.id = waiter
+            send(copy)
+        }
+        send(result)
     }
 
     private func send(_ result: ActionResultPush) {

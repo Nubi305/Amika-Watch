@@ -801,6 +801,33 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
 - **Blame is a best guess:** with no guard open, the newest unfinished breadcrumb is named, which can be a long download
   that had nothing to do with it.
 
+## Watch link (docs/briefs/watch-link.md; branch claude/v15-watch-link)
+
+Built and tested on Linux (AmikaCore, a fake session); the apps are checked by the macOS Compile. Not measured on a real
+iPhone or Watch. Review-60 (Fable) found these; step 8 fixed its four MUST items and the first four SHOULD items
+(a typed turn's give-up, the iPhone's answers in WatchOutbox, a second decision in flight, "Already handled"). Left:
+
+- **The link timer can spin:** `LinkSender.nextWake` returns now for an attempt past its deadline while it is still in
+  flight, so the Watch's timer wakes every 50 ms for up to `attemptTimeout` (30 s) until that attempt times out.
+- **Clock changes:** setting the clock forward by 26 h makes `LinkReceiver` forget every id it has seen (a repeat after
+  that is taken again); a link status heard while the clock was ahead stays "fresh" after it is set back
+  (`LinkFreshness.heard` keeps the later time).
+- **Age-out is memory only:** `LinkFreshness` starts empty at each launch, and the Watch's `bridgeConnected` starts
+  true, so right after a launch the Bridge reads as connected until the iPhone's first status comes.
+- **Seen ids, early and wiped:** the iPhone saves a message's id before the message is handled (an app killed between
+  the two drops the message, and its repeat is dropped too); Delete All clears the seen ids, so a copy of an older
+  action still on its way after a Delete All is taken again.
+- **The Watch-app network scan:** `WatchNetworkRule.bannedInWatchApp` does not list NetService, DNSService,
+  getStreamsToHost or a synchronous `Data(contentsOf:)` on a URL.
+- **A repeat Quick Idea held during Delete All:** the iPhone's gate acks a repeat at once (step 8), also when the first
+  copy is only held in memory while a wipe runs (`heldIdeas`); if the iPhone app is ended in that moment the idea is
+  gone though the Watch forgot it.
+- **A reply the iPhone took, then retried:** Retry sends the same id; when the iPhone already has it, it drops the copy
+  and sends no second `reply_result`, so the thread says "not sure" again until the first result comes (if it ever
+  does). Nothing is sent twice.
+- **Not run:** the Watch UI tests for step 7's labels and titles and step 8's wording run in ci.yml, which was not
+  dispatched from this branch (R-011).
+
 ## Not measured
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner

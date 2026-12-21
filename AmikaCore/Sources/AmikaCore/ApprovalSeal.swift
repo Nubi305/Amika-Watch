@@ -67,8 +67,11 @@ public enum ApprovalSeal {
     public enum Check: Sendable, Equatable {
         /// The card is what the user saw: decide.
         case matches
-        /// Something changed, or the approval is gone: do not decide.
+        /// Something changed: do not decide (the Watch shows the new card).
         case changed
+        /// The iPhone no longer has the approval (decided elsewhere, expired): do not decide, and say it is already
+        /// handled (watch-link step 8, review-60 SHOULD: not "changed since you saw it").
+        case gone
         /// An older Watch app sent no seal: decided as before (the iPhone cannot tell).
         case unsealed
     }
@@ -76,13 +79,19 @@ public enum ApprovalSeal {
     /// The iPhone's check, against the approval as it is now (nil when it no longer has it).
     public static func check(seal: String?, current: Approval?) -> Check {
         guard let seal, !seal.isEmpty else { return .unsealed }
-        guard let current else { return .changed }
+        guard let current else { return .gone }
         return Self.seal(current) == seal ? .matches : .changed
     }
 }
 
 /// The Watch's card while a new list comes: the approval on screen changed (same id, other content), so a hold in
 /// progress is void and the new card shows from the start; or it is gone (decided elsewhere, expired).
+extension ApprovalSeal {
+    /// The error the iPhone answers a decision on a gone approval with: the Watch reads it as already handled
+    /// (ActionResult.alreadyHandled) and drops the card.
+    public static let goneError = "unknown_approval"
+}
+
 public enum CardAfterPush: Sendable, Equatable {
     case same
     case changed(Approval)
