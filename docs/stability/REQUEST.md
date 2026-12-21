@@ -13,3 +13,5 @@ run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 424
 run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
 - 2026-12-21 third run on the fix 1abfb148 (step 5's harness): which mind answered each turn, and why turn 6 got no reply
 run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
+- 2026-12-21 the lead's ask: real-path on batch57 51d2b2879 (TestFlight build 35, crash-hunt's fix), same seed as the repro run 50689331689
+run: real-path app: 51d2b2879b55b474f52b3c0836879365b1e7ffa5 seed: 27800
