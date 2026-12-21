@@ -124,3 +124,9 @@ The person (2026-12-21): "Remember, she has to be a proactive companion, a proac
 Why: The person's own words, 2026-12-21.
 
 <!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93202 person"],"by":["agent"]} -->
+
+## D-27810 Being visibly alive is part of the working product: she lives, wanders and calls for attention in the app
+The person's words (2026-12-21): "She is not moving or being active or being like a real companion. Why is that? She's supposed to be alive. She's supposed to be active. She's supposed to be trying to talk to me or get my attention. She is not walking around inside the application or outside the application." So R-27801's product bar gains a ninth journey: on opening the app she greets them and moves (frames change, she walks, she looks at them), with or without her private art pack. alive-phone builds her life on the iPhone; everywhere's presence outside the app (Dynamic Island, Live Activity, Lock Screen, StandBy, notifications with her face, the Watch face) is what iOS allows outside the app: no app may draw over the Home Screen or other apps.
+Why: The person (2026-12-21): she is not moving, not active, not trying to talk to them or get their attention, not walking a
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
