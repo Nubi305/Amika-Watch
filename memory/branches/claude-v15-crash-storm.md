@@ -1,0 +1,69 @@
+---
+title: Notes from branch claude/v15-crash-storm
+type: branch-notes
+branch: claude/v15-crash-storm
+---
+# Notes from branch `claude/v15-crash-storm`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## F-crash-83800 Stability run 50689331689 reproduced F-crash-27800 on the lead 7cbec9104, with no app switch
+stability.yml's real-path job (Release build for the simulator, stories260K seeded where her downloaded mind goes by storm_seed_mind.py, no -AmikaUITest) crashed on the first typed turn: EXC_BREAKPOINT in _dispatch_assert_queue_fail <- _swift_task_checkIsolatedSwift <- closure #1 in PhoneHerMind.prepareIfReady() (PhoneHerMind.swift:158) <- BrainMindModel.stream (BrainMindModel.swift:43) <- BrainFittingModel.stream's Task; symbolicated with the build's own dSYM by crash_reports.py --dsym. The same stack as the device report crash-intake read. XCTest ends a UI test at its first query after the app crashes, so storm_turns.sh restarts the test from the next turn.
+Why: The lead asked crash-storm to prove its real-path job reproduces the TestFlight crash before crash-hunt's fix lands.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## F-crash-83801 The apps' crash reports are named Amika-*.ips, not AmikaPhone: crash_reports.py's old default read none
+PRODUCT_NAME is Amika for both the iPhone and the Watch app, so the process and its .ips report are 'Amika'. crash_reports.py defaulted to --app AmikaPhone, so compile.yml's crash step and crash-hunt's release probe could print CRASH-NONE while a report existed. crash-storm changed the default to 'Amika' and added --bundle (keeps iPhone and Watch apart) and --dsym (symbolicates by image UUID).
+Why: Seen in Stability run 50689331689: the report file was Amika-2026-12-20-231121.ips.
+
+<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## D-83800 Storm real-path test runs the app with no test switches: a seeded small GGUF stands in for her downloaded mind
+Decision: the crash-storm real-path job (StormRealPathUITests) launches the Release app with no UI-test switch. storm_seed_mind.py puts the pinned small GGUF (stories260K) where her downloaded mind goes, so the app runs the path a TestFlight install runs.
+Why: the lead's brief asks for "the Release app as TestFlight ships it, with no test switch at all"; the worker wrote that the path "runs exactly the TestFlight path".
+Rejected: the `-AmikaProbeRealTurn` switch that crash-hunt's ReleaseProbe uses (a simulator-only switch, not the TestFlight path).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L33 tool","d6068725:L154 agent","d6068725:L200 agent","d6068725:L208 agent"],"by":["claude-code"]} -->
+
+## D-83801 Storm UI tests skip unless STORM_RUN=1, so the ordinary ci.yml UI jobs do not run them
+Decision: every Storm UI test calls XCTSkip unless STORM_RUN=1 is set, which only stability.yml sets.
+Why: the Fable review said HOLD because "merging would put the Storm tests into the ordinary CI UI suites"; ci.yml runs every AmikaPhoneUITests and AmikaWatchUITests class.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L702 subagent","d6068725:L780 agent"],"by":["claude-code"]} -->
+
+## D-83802 Every stability job is gated by storm_gate.sh: its end lines must print and no crash report may appear
+Decision: storm_gate.sh fails a job when its test log lacks the lines that say the test ran to its end, or when the app left a crash report during the job. It polls for the report up to STORM_GATE_WAIT seconds (default 90).
+Why: xcodebuild exits 0 when -only-testing matches nothing (the script's own comment), and a crash report is written some seconds after the crash (run 50689331689: about 25 s after the test failed).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L734 agent","d6068725:L554 tool","d6068725:L702 subagent"],"by":["claude-code"]} -->
+
+## F-ci-83800 Every AmikaPhoneUITests and AmikaWatchUITests class runs in ci.yml's ordinary UI jobs; a job-only test must XCTSkip with
+ci.yml runs `xcodebuild test -scheme AmikaPhone` and the Watch UI tests in its ordinary jobs; only the SLOW classes are skipped in one shard. A test meant for one job must XCTSkip when its environment variable is missing. Pattern: AmikaPhoneUITests/FirstEveningUITests.swift:116 (the pairing-link skip).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L702 subagent","d6068725:L714 tool"],"by":["claude-code"]} -->
+
+## F-ci-83801 Every workflow job that runs xcodegen must fetch llama.xcframework first (test_xcodegen_fetches_llama.py)
+The test test_every_xcodegen_comes_after_the_fetch fails when a job runs xcodegen without tools/mind/fetch_llama_xcframework.sh before it. It caught the watch-monkey job in stability.yml; fixed by an actions/cache step and the fetch step before xcodegen (e79a8496).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L469 tool","d6068725:L472 agent","d6068725:L479 agent"],"by":["claude-code"]} -->
+
+## F-ci-83802 stability.yml's iPhone Release build-for-testing takes about 27 to 28 minutes on macos-15
+Run 50689331689: the release-build step ran from about 22:36 to 23:03 UTC (27 min) before packing. Run 50697655060 had the same length. The real-path job after the build took about 50 s per attempt on the lead run.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L518 tool","d6068725:L523 agent","d6068725:L530 agent","d6068725:L845 tool"],"by":["claude-code"]} -->
+
+## F-ci-83803 storm_overlay.sh rejects a short commit sha: `fatal: Needed a single revision`
+A stability request with app `7cbec910f` (a short-sha typo) made storm_overlay.sh fail in 20 s: `fatal: Needed a single revision`, and the job exits 128. After the fix it names the missing commit: `STORM-APP no commit or branch named 7cbec910f`. Use the full sha in docs/stability/REQUEST.md.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L392 tool","d6068725:L397 tool","d6068725:L419 tool"],"by":["claude-code"]} -->
+
+## F-crash-83802 Watch monkey on claude/v15-crash-storm e79a8496 passed: 258 steps in 10 minutes, no crash, no hang
+Run 50697655060, job watch-monkey (StormWatchMonkeyUITests, seed 4242): STORM-WATCH-MONKEY end steps=258 crashes=0 hangs=0 slowest-answer-s=0.9. Passed in 611 s. Not measured on a real Watch.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L816 tool","d6068725:L821 agent"],"by":["claude-code"]} -->
+
+## F-tools-83800 A log show check for her-mind lines printed nothing in the Storm run, so it cannot prove her mind ran
+The Storm step that reads her-mind lines with `log show --info --last 60m` (subsystem amika.phone, category her-mind) printed nothing in run 50689331689, although her mind was placed and made. It is a dead end for proving her mind ran; the worker used the phoneBadge (on-iPhone badge) instead.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L702 subagent","d6068725:L782"],"by":["claude-code"]} -->
