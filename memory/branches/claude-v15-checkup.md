@@ -57,3 +57,44 @@ After the sleep line in AmikaPhone/Services/PhoneCrashShield.swift changed, lint
 `git merge --no-ff --no-commit 26b92e056` failed with: "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl". Fix: commit the memory/ changes first ("Notes: checkup notes [skip ci]"), then the merge ran and gave three conflicts (DeleteAll.swift, PhoneModel.swift, docs/compile/REQUEST.md).
 
 <!-- librarian {"since":"2026-12-21","evidence":["47456756:L1090 tool","47456756:L1095 agent","47456756:L1096 tool"],"by":["claude-code"]} -->
+
+## D-52704 Learner resume inside the checkup seal leaves the queue untouched
+Decision: BrainLearner.resume() (unverified) does nothing to the queue when called inside the checkup seal; the next resume outside the seal learns what waits.
+Why: the sealed store refuses each fact after its exchange has left the queue, so the person's words would be lost (fix for Fable blocker B1).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1389 agent"],"by":["claude-code"]} -->
+
+## D-52705 Her mind for the checkup is made outside the seal
+Decision: PhoneHerMind.mindForCheckup() (unverified) makes her turn and learner outside the checkup seal, so the Task that resumes her learner does not carry the seal.
+Why: the Task {} that resumes her learner would carry CheckupSeal and her real learn queue would be lost (Fable blocker B1).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1410 agent"],"by":["claude-code"]} -->
+
+## D-52706 Checkup report is discarded if Delete All came during the run
+Decision: CheckupModel.finish (unverified) discards the run's report when Delete All came during the run (discardRun), and Delete All wipes through `CheckupModel.shared.wipe()`.
+Why: the code comment says "Delete All came during the run: its report is not kept"; the report must not be kept after a wipe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1424 agent","47456756:L1425 tool"],"by":["claude-code"]} -->
+
+## F-build-52701 Cold AmikaCore swift test build on Linux takes about 422 s
+A cold AmikaCore `swift test` build on this Linux box took 422 s (checkup review, Fable subagent). Plan the wait for the first run after a clean .build.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1349 subagent"],"by":["claude-code"]} -->
+
+## F-memory-52700 Checkup seal leaks into her real learner: a Task started in the sealed run inherits CheckupSeal.active
+A `Task {}` started inside the sealed checkup task inherits `CheckupSeal.active`. `PhoneHerMind.prepareIfReady` (PhoneHerMind.swift:173) starts her real learner that way via `mindForCheckup()`. Measured on Linux with a scratch probe (`swift test --filter ZZReviewProbeTests`): sealed `learner.resume()` with 2 queued exchanges gave asked 2, factsStored 0, and the queue and file were emptied, so the person's queued words were lost.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1349 subagent"],"by":["claude-code"]} -->
+
+## F-mind-52700 Ticketless MindGovernor.stop() cuts whoever is in the engine
+`MindGovernor.stop()` (MindGovernor.swift:283) cuts whichever reply is in the engine. Background callers must use `ticket()` and `stop(ticket)`. PhoneCheckup.swift:141 used the ticketless `stop()` in the checkup's Cancel, so Cancel could cut a real Talk (Fable review blocker B2).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1349 subagent","47456756:L1395 tool"],"by":["claude-code"]} -->
+
+## F-tests-52701 Sealed-learner test bites when the seal guards are removed
+The new CheckupTests sealed-learner test fails when the BrainLearn.swift and MemoryStore.swift seal guards are removed (3 issues at CheckupTests.swift:127, 128, 133). The files were restored from backup afterward.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1443 tool"],"by":["claude-code"]} -->

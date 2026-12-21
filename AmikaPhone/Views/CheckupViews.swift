@@ -131,6 +131,7 @@ struct CheckupScreen: View {
         .navigationTitle("Her checkup")
         .confirmationDialog("Delete all checkup reports on this iPhone?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete All Reports", role: .destructive) { model.deleteAll() }
+                .accessibilityIdentifier("checkupDeleteAllConfirm")
         }
     }
 }
