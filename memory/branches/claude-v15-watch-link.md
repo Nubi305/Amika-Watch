@@ -88,3 +88,20 @@ Why: 'the queue keeps refilling, so requiring an empty queue could hold my dispa
 Four full gates chained in one background Bash (gate_chain.sh) ran past its 2-hour limit during step 5's AmikaCore swift test and were stopped. No leftover gate process was found afterwards. Run one full gate per background call (each takes about 40 min on 4 CPUs) and read its log with grep for '^EXIT'.
 
 <!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1203 agent","9e13c75c:L1407 agent","9e13c75c:L1408 agent"],"by":["claude-code"]} -->
+
+## D-31207 Watch HIG 6-8 fixes: named Deny, neutral Later, Send/Cancel, screen titles (watch-link step 7)
+Decision: On the Watch approval card the X is now a named Deny, with an explicit Approve and a neutral Later. Later calls the existing leaveCard(), which marks the card left-screen: it stays pending and reachable from Needs you. The reply confirmation says Send / Cancel instead of Yes / No. The five main Watch screens (Talk, Digest, the message thread, Look, Settings) get navigation titles from AmikaCore's WatchScreenTitle. Each has a UI test; WatchHIGWordsTests holds the sources to the words on Linux.
+Why: The lead's Apple Human Interface Guidelines audit (HIG 6-8), relayed by a cross-session message and checked against the code by the worker before it acted.
+Rejected: Not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1699 agent","9e13c75c:L1777 agent","9e13c75c:L1908 agent","9e13c75c:L1909 tool","9e13c75c:L1892 tool"],"by":["claude-code"]} -->
+
+## F-build-31201 AmikaCore approval types: ApprovalRisk has only low and high; ApprovalSource has bridge, openamikaCall, openamikaJob
+Finding: In AmikaCore, `ApprovalRisk` has only `low` and `high` (no `.medium`); `ApprovalSource` cases are `bridge`, `openamikaCall` (raw `openamika_call`) and `openamikaJob` (raw `openamika_job`), with no `.openClaw`. `ApprovalQueue` is built with ApprovalQueue(pending:) (unverified); it has no replace(with:) (unverified). A Linux test using the wrong names failed with "type 'ApprovalRisk' has no member 'medium'". Fix: use the real names, as WatchHIGWordsTests now does.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1886 tool","9e13c75c:L1885 agent","9e13c75c:L1891 agent","9e13c75c:L1892 tool"],"by":["claude-code"]} -->
+
+## F-merge-31200 Merging the lead fails while memory/.records.jsonl has uncommitted changes
+Finding: `git merge --no-edit 26b92e056` aborted with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge." Fix that worked: commit the notes (`git add memory && git commit`) first, then merge; the merge then completed with no conflicts (891dd10).
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1747 tool","9e13c75c:L1752 tool"],"by":["claude-code"]} -->
