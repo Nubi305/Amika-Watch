@@ -178,3 +178,44 @@ A Bash call with no timeout set was moved to the background after 120 s: `Comman
 compile.yml's probe step pipes xcodebuild output through `grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP"`. A test print that does not start with one of those (e.g. her-messages background, not measured: ... (unverified)) never reaches the job log. Compile 50819062346 ran the background-limits test, but its line was lost, and the run's logs were not saved as an artifact. Fix: start the print with `MEASURE ` (done in HerMessagesUITests.swift, b9d22fbc2).
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3257 tool","a9cf9f7b:L3268 tool","a9cf9f7b:L3272 agent","a9cf9f7b:L3273 agent","a9cf9f7b:L3301 tool"],"by":["claude-code"]} -->
+
+## D-46510 Crisis audit round 9: incoming texts go through the crisis screen; worried or unscreened ones reach the person at once
+Decision: an incoming text is read by the same CrisisScreen as her turns before anything else (HerMessages decide). A worried or unscreened text is held and reaches the person at once (`HerMessages.reachesAtOnce`, time-sensitive). Hold reasons added: money, code, address, commitment, legal/medical, bot question. Why: a cross-session review (crisis-audit round 9, MUST 3) found worrying texts were auto-answered; before the fix the made-up set answered two of them ("tell mom i love her. goodbye", "he said he would kill me"). After: 78 worrying, 0 sent.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3615 agent","a9cf9f7b:L3652 agent","a9cf9f7b:L3689 tool","a9cf9f7b:L3707 agent","a9cf9f7b:L3749 agent"],"by":["claude-code"]} -->
+
+## D-46511 Her time bounds take an injected timer; tests fire it
+Decision: both draft time bounds (her mind, then Apple's on-device model) take an injected timer `HerMessages.After`. The app uses a real GCD timer; tests use a manual timer they fire themselves. Her mind's bound in tests is 600 s. Why: the 19 s real bound ran out before her mind's fake answered on core-mac (Compile 50819062346), per the comment in HerMessagesDraftersTests.swift.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3586 tool","a9cf9f7b:L3574 agent","a9cf9f7b:L3590 agent"],"by":["claude-code"]} -->
+
+## D-46512 Ledger changes made while drafting are merged, not replaced
+Decision: HerMessages.State.apply (unverified) merges the decision's ledger into the current one rather than overwriting it, so echoes and sends recorded while she drafted are kept. Why: a review SHOULD: `state.apply` overwrote ledger echoes added while drafting.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3803 agent","a9cf9f7b:L3804 agent"],"by":["claude-code"]} -->
+
+## F-ci-46504 core-mac job cancelled with no macOS runner: capacity, not a test failure
+Compile 50856077143 (her-messages 8ca2c3f): core-mac status 'cancelled' and it never ran. GitHub's annotation: 'The job was not acquired by Runner of type hosted even after multiple attempts' and 'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.' apple and release-probe ran green. Re-dispatch when runners free up; do not read it as a test result.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3395 tool","a9cf9f7b:L3412 agent","a9cf9f7b:L3413 tool"],"by":["claude-code"]} -->
+
+## F-her-messages-46503 Simulator background limits are not the device's
+In the simulator, the her-messages background check printed `MEASURE her-messages background in the simulator (suspended=false): remaining=unbounded available=nil footprint=76MB appleModel=modelNotReady herMind=none appleDraft=none in 0.0s`. iOS never suspended the app in 120 s, and the simulator reports no memory limit. The real time and memory limits, Apple model draft time and her mind's draft time stay not measured until a device run.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3407 tool","a9cf9f7b:L3420 agent"],"by":["claude-code"]} -->
+
+## F-her-messages-46504 A plan ask is held as a commitment after crisis-audit round 9
+After the hold rules were added, 'are you around this week' and 'hey are you still up for the movie later?' are held (reason commitment) and not sent. Tests use ordinary texts instead ('how's your week going', 'hey how was the movie last night?'). Any test that expects an auto-reply to a plan ask will fail.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3759 tool","a9cf9f7b:L3771 agent","a9cf9f7b:L3776 tool"],"by":["claude-code"]} -->
+
+## F-tests-46505 A screen-count test sees her own draft as a third call
+In HerMessagesCrisisSetTests, a test that counted what the screen read expected two entries. The screen also reads her draft afterwards, so the list had three. Fixed by checking `seen.words.prefix(2)`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L3676 tool","a9cf9f7b:L3687 agent","a9cf9f7b:L3688 agent"],"by":["claude-code"]} -->
+
+## D-46513 Her texts: review-65 guards (group hold, shortcut hand-out settles, approval to sender, flag cancels drafts)
+A group thread (sender naming 2+ people: comma, semicolon, &, 'and', 'and N others'; not a contact named exactly so) is held with reason .group and no draft, after the crisis screen. A text the shortcut's Next Message to Send step took (Outgoing.given) is never given again: the next run, or HerMessages.wordBackWithin (120 s) with no word back, logs it as sent in She sent (its next step was Send Message). A held reply is approved only to Held.sender, exactly; a held item with no sender (older file) is not approvable. A flag on a contact removes every .approved outbox item to them; the person's own ordered/timed texts stay. Echo guard keeps the exact sent text's fingerprint and her folded words; a message containing her words of >=12 letters/digits, or the signature line, is her echo. Incoming texts are screened as written and in screenForm (apostrophe-less, txt-speak expanded).
+Why: review-65 and crisis-audit r9 MUSTs on claude/v15-her-messages
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

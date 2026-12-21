@@ -36,11 +36,14 @@ extension HerMessages {
         public var made: Date
         /// Given to the shortcut at this time: never given twice (no text goes out twice).
         public var handed: Date?
+        /// The shortcut's Next Message to Send step took it at this time: the shortcut's next step sends it. With no
+        /// word back (the shortcut run on its own has no x-callback), it counts as sent (review-65 MUST 7).
+        public var given: Date?
 
         public init(id: String = UUID().uuidString, kind: Kind, contactId: String? = nil, name: String, to: String,
-                    text: String, due: Date, made: Date, handed: Date? = nil) {
-            (self.id, self.kind, self.contactId, self.name, self.to, self.text, self.due, self.made, self.handed) =
-                (id, kind, contactId, name, to, text, due, made, handed)
+                    text: String, due: Date, made: Date, handed: Date? = nil, given: Date? = nil) {
+            (self.id, self.kind, self.contactId, self.name, self.to, self.text, self.due, self.made, self.handed, self.given) =
+                (id, kind, contactId, name, to, text, due, made, handed, given)
         }
     }
 
@@ -50,6 +53,8 @@ extension HerMessages {
     /// Past its time by more than this and never handed: not sent (a stale text never goes out by surprise); the
     /// person is told.
     public static let sendWindow: TimeInterval = 30 * 60
+    /// A text the shortcut took with no word back by then went with that run (Shortcuts' word back comes in seconds).
+    public static let wordBackWithin: TimeInterval = 2 * 60
     /// The furthest ahead a timed send is booked.
     public static let furthestAhead: TimeInterval = 7 * 24 * 3600
 
@@ -245,9 +250,11 @@ extension HerMessages.State {
     /// waits to be sent now, and is no longer held. nil when it is not one she may offer, or it is gone.
     public mutating func approve(held id: String, now: Date) -> HerMessages.Outgoing? {
         guard let held = held.first(where: { $0.id == id }), HerMessages.offerable(held), let draft = held.draft,
+              let sender = held.sender, !sender.isEmpty,
               let contact = settings.contacts.first(where: { $0.id == held.contactId }), !contact.flagged else { return nil }
+        // to the one who wrote, exactly (crisis-audit r9 MUST 6), never to the contact's name or first handle
         let item = HerMessages.Outgoing(kind: .approved, contactId: contact.id, name: contact.name,
-                                        to: contact.handles.first ?? contact.name, text: draft, due: now, made: now)
+                                        to: sender, text: draft, due: now, made: now)
         dismiss(held: id)
         queue(item)
         return item
@@ -258,10 +265,37 @@ extension HerMessages.State {
     public mutating func handNext(now: Date) -> HerMessages.Outgoing? {
         guard !settings.paused else { return nil }
         dropMissed(now: now)
+        // a draft of hers to a contact who is flagged is never handed (MUST 9; `flag` also cancels it)
+        let flagged = Set(settings.contacts.filter(\.flagged).map(\.id))
+        outbox.removeAll { $0.kind == .approved && $0.contactId.map(flagged.contains) == true }
         guard let i = outbox.indices.filter({ outbox[$0].handed == nil && outbox[$0].due <= now })
             .min(by: { outbox[$0].due < outbox[$1].due }) else { return nil }
         outbox[i].handed = now
         return outbox[i]
+    }
+
+    /// The shortcut's Next Message to Send step (review-65 MUST 7). A text an earlier run took with no word back went
+    /// with that run (its next step was Send Message): it is logged in She sent and never given again. Then the one the
+    /// app opened the shortcut for, else the next due; `went` holds those just logged.
+    public mutating func giveToShortcut(now: Date) -> (next: HerMessages.Outgoing?, went: [HerMessages.Outgoing]) {
+        let went = settleGiven(now: now, olderThan: 0)
+        guard !settings.paused else { return (nil, went) }
+        dropMissed(now: now)
+        if let i = outbox.indices.filter({ outbox[$0].handed != nil && outbox[$0].given == nil })
+            .min(by: { (outbox[$0].handed ?? now) < (outbox[$1].handed ?? now) }) {
+            outbox[i].given = now
+            return (outbox[i], went)
+        }
+        guard let next = handNext(now: now), let i = outbox.firstIndex(where: { $0.id == next.id }) else { return (nil, went) }
+        outbox[i].given = now
+        return (outbox[i], went)
+    }
+
+    /// Texts the shortcut took at least `olderThan` ago with no word back: logged as sent (they went with that run).
+    @discardableResult
+    public mutating func settleGiven(now: Date, olderThan: TimeInterval) -> [HerMessages.Outgoing] {
+        let ids = outbox.filter { $0.handed != nil && $0.given.map { now.timeIntervalSince($0) >= olderThan } == true }.map(\.id)
+        return ids.compactMap { sent($0, now: now) }
     }
 
     /// Whether one waits to be sent now.
@@ -272,6 +306,7 @@ extension HerMessages.State {
     /// Those whose time passed unsent: taken out, and given back for her to tell the person.
     @discardableResult
     public mutating func dropMissed(now: Date) -> [HerMessages.Outgoing] {
+        settleGiven(now: now, olderThan: HerMessages.wordBackWithin)  // a text the shortcut took is never dropped unlogged
         let missed = outbox.filter { now.timeIntervalSince($0.due) > HerMessages.sendWindow
             && ($0.handed == nil || now.timeIntervalSince($0.handed ?? now) > HerMessages.sendWindow) }
         outbox.removeAll { item in missed.contains { $0.id == item.id } }
@@ -284,7 +319,7 @@ extension HerMessages.State {
         let item = outbox.remove(at: i)
         if let contact = item.contactId, settings.contacts.contains(where: { $0.id == contact }) {
             threads[contact, default: HerMessages.Conversation()].add(HerMessages.Line(from: .her, text: item.text, at: now))
-            ledger.echoes[contact, default: []].append(.init(fingerprint: HerMessages.fingerprint(item.text), at: now))
+            ledger.echoes[contact, default: []].append(HerMessages.echo(sent: item.text, at: now))
         }
         let how: HerMessages.SentEntry.How = switch item.kind {
         case .ordered: .ordered
@@ -300,6 +335,7 @@ extension HerMessages.State {
     public mutating func notSent(_ id: String) -> HerMessages.Outgoing? {
         guard let i = outbox.firstIndex(where: { $0.id == id && $0.handed != nil }) else { return nil }
         outbox[i].handed = nil
+        outbox[i].given = nil
         return outbox[i]
     }
 

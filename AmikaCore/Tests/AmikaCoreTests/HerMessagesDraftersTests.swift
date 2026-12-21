@@ -52,19 +52,51 @@ struct HerMessagesDraftersTests {
     static let sam = HerMessagesTests.sam
     static let clock: @Sendable () -> Date = { HerMessagesTests.noon }
 
-    static func mind(_ engine: DraftEngine, inFront: Bool) -> HerMessagesMindDraft {
-        HerMessagesMindDraft(MindGovernor(engine: engine, appActive: inFront, clock: clock), inFront: { inFront })
+    /// The bounds' timer here: nothing fires on the real clock (R-024, R-97200). A test that means time to run out
+    /// calls `fire()`; every other never sees it fire (Compile 50819062346: a real 19 s bound ran out on a loaded runner).
+    final class ManualTimer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var pending: [(TimeInterval, @Sendable () -> Void)] = []
+        private var fired = false
+        var after: HerMessages.After {
+            { seconds, fire in
+                self.lock.lock()
+                let now = self.fired
+                if !now { self.pending.append((seconds, fire)) }
+                self.lock.unlock()
+                if now { fire() }
+            }
+        }
+        var asked: [TimeInterval] { lock.lock(); defer { lock.unlock() }; return pending.map(\.0) }
+        /// Time is up: what waits fires, and anything set from now on fires at once.
+        func fire() {
+            lock.lock()
+            fired = true
+            let due = pending
+            pending = []
+            lock.unlock()
+            for (_, f) in due { f() }
+        }
     }
 
-    /// The chain with her mind's bound at 600 s: on a loaded runner a test's task can wait minutes to resume, and the
-    /// 19 s bound ran out before her mind's fake answered (core-mac, Compile 50819062346). The bound itself:
-    /// `whenItsTimeIsUpOnlyItsOwnReplyIsStopped`.
-    static func chain(mind: HerMessages.Drafter?, onDevice: HerMessages.Drafter?) -> HerMessages.Drafter {
-        HerMessages.drafting(mind: mind, onDevice: onDevice, mindWithin: 600)
+    static func mind(_ engine: DraftEngine, inFront: Bool, timer: ManualTimer = ManualTimer()) -> HerMessagesMindDraft {
+        HerMessagesMindDraft(MindGovernor(engine: engine, appActive: inFront, clock: clock), inFront: { inFront }, after: timer.after)
     }
 
-    static func mindDrafter(_ draft: HerMessagesMindDraft, within: TimeInterval = 600) -> HerMessages.Drafter {
-        { _, prompt in await draft.draft(instructions: HerMessages.instructions(personName: "Jamie"), prompt: prompt, within: within) }
+    /// The chain, on a timer that never fires unless the test fires it.
+    static func chain(mind: HerMessages.Drafter?, onDevice: HerMessages.Drafter?,
+                      timer: ManualTimer = ManualTimer()) -> HerMessages.Drafter {
+        HerMessages.drafting(mind: mind, onDevice: onDevice, after: timer.after)
+    }
+
+    static func mindDrafter(_ draft: HerMessagesMindDraft) -> HerMessages.Drafter {
+        { _, prompt in await draft.draft(instructions: HerMessages.instructions(personName: "Jamie"), prompt: prompt) }
+    }
+
+    /// Polls (bounded at 600 s, R-97200) until `done`.
+    static func until(_ done: () -> Bool) async {
+        let end = Date().addingTimeInterval(600)
+        while !done(), Date() < end { try? await Task.sleep(nanoseconds: 1_000_000) }
     }
 
     @Test func herMindDraftsFromOneMessageWithNothingOfHersKept() async throws {
@@ -106,8 +138,16 @@ struct HerMessagesDraftersTests {
     @Test func whenItsTimeIsUpOnlyItsOwnReplyIsStopped() async {
         let engine = DraftEngine(loaded: .cpu)
         engine.holding = true
-        let text = await Self.mind(engine, inFront: true).draft(instructions: "r", prompt: "p", within: 0.05)
-        #expect(text == nil, "what it said before the stop is not used")
+        let timer = ManualTimer()
+        let draft = Self.mind(engine, inFront: true, timer: timer)
+        async let text = draft.draft(instructions: "r", prompt: "p")
+        await Self.until { engine.requests.count == 1 }  // in the engine
+        #expect(timer.asked == [HerMessages.mindWithin], "its own share of the time")
+        #expect(engine.cancels == 0, "nothing is stopped before its time")
+        timer.fire()
+        #expect(await text == nil, "what it said before the stop is not used")
+        #expect(engine.cancels == 1)
+        timer.fire()  // after it ended: its ticket names nothing, and nothing more is stopped
         #expect(engine.cancels == 1)
     }
 
@@ -129,9 +169,13 @@ struct HerMessagesDraftersTests {
     @Test func aMindThatNeverAnswersHandsOverToApplesModelInItsTime() async {
         let engine = DraftEngine(loaded: .cpu)
         engine.holding = true
-        let mind = Self.mindDrafter(Self.mind(engine, inFront: true))
-        let text = await HerMessages.drafting(mind: mind, onDevice: { _, _ in "From Apple's model." }, mindWithin: 0)(Self.sam, "p")
-        #expect(text == "From Apple's model.")
+        let chainTimer = ManualTimer()
+        let mind = Self.mindDrafter(Self.mind(engine, inFront: true))  // its own stop never fires here
+        async let text = Self.chain(mind: mind, onDevice: { _, _ in "From Apple's model." }, timer: chainTimer)(Self.sam, "p")
+        await Self.until { engine.requests.count == 1 }
+        #expect(chainTimer.asked == [HerMessages.mindWithin + 1])
+        chainTimer.fire()
+        #expect(await text == "From Apple's model.")
         engine.cancel()  // lets the held fake go (its reply ends .stopped and is not used)
     }
 

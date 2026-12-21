@@ -257,7 +257,8 @@ final class PhoneHands {
         // "be warm with Mom", "reply to Alex for me today"), on this iPhone only, Mac or not. A flagged turn keeps nothing
         // (her brain answers, with the card); an order changes what she will send later, so it waits for the turn's own
         // verdict (one late-flag path, D-27801/D-27802: kept only once cleared, never kept and then undone).
-        if let order = PhoneHerMessages.shared.command(text) {
+        // review-65 MUST 8: never an App Intent's turn (it cannot add a contact or an order for them)
+        if !notTheirsTurn, let order = PhoneHerMessages.shared.command(text) {
             after.forget()
             slot.forget()
             guard HandsVet.care(bridge: nil, screened: screened) == nil else { return nil }
@@ -275,7 +276,8 @@ final class PhoneHands {
         // her-messages step 3: "text Sam I'm on my way", "text Mom at 6 that …", with She Sends for Me on: sent through
         // their Amika Send shortcut with no second tap (off, the message sheet below takes it). A text cannot be taken
         // back: it waits for the turn's own verdict, bounded, like every deed here (D-27801/D-27802).
-        if let send = PhoneHerMessages.shared.sendOrder(text) {
+        // review-65 MUST 8: never an App Intent's turn (it cannot queue a text)
+        if !notTheirsTurn, let send = PhoneHerMessages.shared.sendOrder(text) {
             after.forget()
             slot.forget()
             guard HandsVet.care(bridge: nil, screened: screened) == nil else { return nil }

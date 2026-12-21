@@ -19,15 +19,35 @@ extension HerMessages {
     /// Her mind's draft at most this many tokens (a text, not a letter: `maxReply` characters).
     public static let mindTokens = 120
 
+    /// Runs `fire` once `seconds` have gone: the bounds here. The app's is a GCD timer (as Deadline's: a timer task needs
+    /// a free pool thread, and a pool full of blocking work has none); tests give their own and fire it themselves, so
+    /// no test hangs on the real clock (R-024, R-97200: a loaded runner can stall a test's task past any real bound).
+    public typealias After = @Sendable (_ seconds: TimeInterval, _ fire: @escaping @Sendable () -> Void) -> Void
+    public static let gcdAfter: After = { seconds, fire in
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, seconds), execute: fire)
+    }
+
     /// The draft: her mind first, then Apple's on-device model; nil from both (she holds and asks).
-    /// `mind` is bounded by `mindWithin` here as well as by its own stop.
-    public static func drafting(mind: Drafter?, onDevice: Drafter?, mindWithin: TimeInterval = mindWithin) -> Drafter {
+    /// `mind` is bounded by `mindWithin` (+1 s for its own stop to land) here as well as by its own stop.
+    public static func drafting(mind: Drafter?, onDevice: Drafter?, mindWithin: TimeInterval = mindWithin,
+                                after: @escaping After = gcdAfter) -> Drafter {
         { contact, prompt in
-            if let mind, let text = await Deadline.value(within: mindWithin + 1, { await mind(contact, prompt) }), usable(text) {
+            if let mind, let text = await bounded(within: mindWithin + 1, after: after, { await mind(contact, prompt) }),
+               usable(text) {
                 return text
             }
             if let onDevice, let text = await onDevice(contact, prompt), usable(text) { return text }
             return nil
+        }
+    }
+
+    /// `work`'s value, or nil once `after` fires first; the work runs on and its value is dropped.
+    static func bounded(within seconds: TimeInterval, after: After,
+                        _ work: @escaping @Sendable () async -> String?) async -> String? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            let once = OnceText(continuation)
+            Task { once.resume(await work()) }
+            after(seconds) { once.resume(nil) }
         }
     }
 
@@ -48,10 +68,13 @@ public final class HerMessagesMindDraft: @unchecked Sendable {
     public let governor: MindGovernor
     /// Whether the app is in front now (a load is allowed only then).
     private let inFront: @Sendable () -> Bool
+    private let after: HerMessages.After
 
-    public init(_ governor: MindGovernor, inFront: @escaping @Sendable () -> Bool) {
+    public init(_ governor: MindGovernor, inFront: @escaping @Sendable () -> Bool,
+                after: @escaping HerMessages.After = HerMessages.gcdAfter) {
         self.governor = governor
         self.inFront = inFront
+        self.after = after
     }
 
     /// Her draft, or nil: her model not loaded in the background, the time up, a stop, a failure or nothing said.
@@ -61,9 +84,9 @@ public final class HerMessagesMindDraft: @unchecked Sendable {
         let governor = governor
         let ticket = governor.ticket()
         let request = HerMessages.mindRequest(instructions: instructions, prompt: prompt, seed: seed)
-        // The bound is a GCD timer (as Deadline's): it stops this reply only, wherever it is (waiting, loading, running).
-        let timer = DispatchWorkItem { governor.stop(ticket) }
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, seconds), execute: timer)
+        // The bound (`after`) stops this reply only, wherever it is (waiting, loading, running); once it has ended, the
+        // ticket names nothing and the stop does nothing.
+        after(seconds) { governor.stop(ticket) }
         let text: String? = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 let collected = TextBox()
@@ -76,8 +99,21 @@ public final class HerMessagesMindDraft: @unchecked Sendable {
                 }
             }
         }
-        timer.cancel()
         return text.flatMap { HerMessages.usable($0) ? $0 : nil }
+    }
+}
+
+/// One resume of a continuation, from whichever comes first.
+private final class OnceText: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<String?, Never>?
+    init(_ continuation: CheckedContinuation<String?, Never>) { self.continuation = continuation }
+    func resume(_ value: String?) {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        lock.unlock()
+        c?.resume(returning: value)
     }
 }
 

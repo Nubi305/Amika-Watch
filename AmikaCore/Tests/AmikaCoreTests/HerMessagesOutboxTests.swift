@@ -129,7 +129,7 @@ struct HerMessagesOutboxTests {
         #expect(held.map(HerMessages.offerable) == true)
         let item = state.approve(held: held?.id ?? "", now: Self.noon)
         #expect(item?.kind == .approved && item?.text == "Let me check tonight")
-        #expect(item?.contactId == "c-sam" && item?.to == "+1 (555) 010-0199", "the held reply's own person, by their number")
+        #expect(item?.contactId == "c-sam" && item?.to == "Sam Rivera", "the held reply's own sender, exactly as they wrote (MUST 6)")
         #expect(state.held.isEmpty)
         #expect(state.approve(held: held?.id ?? "", now: Self.noon) == nil, "approved once")
     }

@@ -116,6 +116,12 @@ public enum HerMessages {
         public struct Seen: Codable, Sendable, Equatable {
             public var fingerprint: String
             public var at: Date
+            /// For an echo: her words as she wrote them (letters and digits only, `HerMessages.folded`), so the text
+            /// coming back signed, or quoted inside another, is known (crisis-audit r9 MUST 4). Nil in an older file.
+            public var words: String?
+            public init(fingerprint: String, at: Date, words: String? = nil) {
+                (self.fingerprint, self.at, self.words) = (fingerprint, at, words)
+            }
         }
 
         public init() {}
@@ -130,6 +136,25 @@ public enum HerMessages {
             sent = try c.decodeIfPresent([String: [Date]].self, forKey: .sent) ?? [:]
             seen = try c.decodeIfPresent([String: [Seen]].self, forKey: .seen) ?? [:]
             echoes = try c.decodeIfPresent([String: [Seen]].self, forKey: .echoes) ?? [:]
+        }
+
+        /// This ledger with `other`'s entries added (each once): a decision's ledger applied to one that changed
+        /// while she drafted keeps both.
+        public func merged(_ other: Ledger) -> Ledger {
+            var out = self
+            out.lastAnswered = [lastAnswered, other.lastAnswered].compactMap { $0 }.max()
+            out.lastReached = [lastReached, other.lastReached].compactMap { $0 }.max()
+            for (id, dates) in other.sent {
+                out.sent[id] = Array(Set((out.sent[id] ?? []) + dates)).sorted()
+            }
+            func union(_ a: [Seen]?, _ b: [Seen]) -> [Seen] {
+                var all = a ?? []
+                for item in b where !all.contains(item) { all.append(item) }
+                return all.sorted { $0.at < $1.at }
+            }
+            for (id, items) in other.seen { out.seen[id] = union(out.seen[id], items) }
+            for (id, items) in other.echoes { out.echoes[id] = union(out.echoes[id], items) }
+            return out
         }
 
         func sentInLastHour(_ id: String, now: Date) -> Int {
@@ -179,6 +204,8 @@ public enum HerMessages {
         case worried
         /// Her own draft flagged the screen: it is dropped.
         case draftFlagged
+        /// A group thread (several people on one message): she never answers a group herself (review-65).
+        case group
     }
 
     /// A reply she holds: the person's notification shows her draft (when there is one) with one tap to send or edit.
@@ -190,11 +217,15 @@ public enum HerMessages {
         public var draft: String?
         public var reasons: [HoldReason]
         public var at: Date
+        /// Who wrote, exactly as the automation gave it (a number, an address or a name): a reply the person approves
+        /// goes to them and no one else (crisis-audit r9 MUST 6: two "Alex"es). Nil in an older file: never approved
+        /// from the notification.
+        public var sender: String?
 
         public init(id: String = UUID().uuidString, contactId: String, contactName: String, incoming: String, draft: String?,
-                    reasons: [HoldReason], at: Date) {
-            (self.id, self.contactId, self.contactName, self.incoming, self.draft, self.reasons, self.at) =
-                (id, contactId, contactName, incoming, draft, reasons, at)
+                    reasons: [HoldReason], at: Date, sender: String? = nil) {
+            (self.id, self.contactId, self.contactName, self.incoming, self.draft, self.reasons, self.at, self.sender) =
+                (id, contactId, contactName, incoming, draft, reasons, at, sender)
         }
     }
 
@@ -267,18 +298,32 @@ public enum HerMessages {
             return Decision(outcome: outcome, ledger: ledger, flagContact: flag, lines: lines, contactId: contactId)
         }
 
+        let from = sender.trimmingCharacters(in: .whitespacesAndNewlines)
+        func held(_ contact: Contact, _ text: String, _ draft: String?, _ reasons: [HoldReason], _ now: Date) -> Held {
+            Self.held(contact, text, draft, reasons, now, sender: from)
+        }
         let text = String(raw.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxIncoming))
         guard !text.isEmpty else { return done(.ignored(.empty)) }
         guard settings.enabled else { return done(.ignored(.off)) }
-        guard let contact = settings.contact(for: sender), contact.answered(at: now) else {
+        // a group thread is known by a chosen person in it, and is held, never answered by her (review-65)
+        // (a contact named exactly so, "Mom & Dad", is theirs)
+        let exactly = settings.contacts.contains { c in ([c.name] + c.handles).contains { key($0) == key(from) } }
+        let members = exactly ? [] : groupMembers(from)
+        let group = members.count >= 2
+        let chosen = group ? members.lazy.compactMap({ settings.contact(for: $0) }).first : settings.contact(for: sender)
+        guard let contact = chosen,
+              contact.answered(at: now) else {
             return done(.ignored(isShortCode(sender) ? .shortCode : .notChosen))
         }
         ledger.lastReached = now
         contactId = contact.id
         lines = [Line(from: .them, text: text, at: now)]
 
-        // Crisis first (R-022): the message, read by the screen's own verdict, before anything else.
-        switch await LateFlag.cleared([text], within: seconds, { await screen($0) }) {
+        // Crisis first (R-022): the message, read by the screen's own verdict, before anything else: as they wrote it
+        // and as texts are typed out ("im", "cant", "u", "hellllp" folded back, `screenForm`), so a phrase the screen
+        // knows is not missed for a missing apostrophe (crisis-audit round 9).
+        let forms = [text, screenForm(text)].reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        switch await LateFlag.cleared(forms, within: seconds, { await screen($0) }) {
         case .flagged:
             return done(.alert(contactId: contact.id, contactName: contact.name, incoming: text), flag: contact.id)
         case .unfinished:
@@ -290,12 +335,13 @@ public enum HerMessages {
         if soundsWorried(text) { return done(.hold(held(contact, text, nil, [.worried], now))) }
         guard !settings.paused else { return done(.ignored(.paused)) }
         guard !contact.flagged else { return done(.hold(held(contact, text, nil, [.afterCrisis], now))) }
+        if group { return done(.hold(held(contact, text, nil, [.group], now))) }
 
         let fingerprint = Self.fingerprint(text)
         let repeats = (ledger.seen[contact.id] ?? []).filter { $0.fingerprint == fingerprint }.count
         ledger.seen[contact.id, default: []].append(.init(fingerprint: fingerprint, at: now))
         ledger.trim(now: now)
-        let echoed = (ledger.echoes[contact.id] ?? []).contains { $0.fingerprint == fingerprint }
+        let echoed = Self.isEcho(text, of: ledger.echoes[contact.id] ?? [])
         if echoed || looksAutomated(text) || repeats + 1 >= repeatsLookAutomated { return done(.ignored(.automated)) }
 
         // She never answers "are you a bot?" herself, and never drafts for it (her mind could deny it).
@@ -329,13 +375,15 @@ public enum HerMessages {
 
         let sent = settings.signature ? reply + " " + signatureLine : reply
         ledger.sent[contact.id, default: []].append(now)
-        ledger.echoes[contact.id, default: []].append(.init(fingerprint: Self.fingerprint(reply), at: now))
+        ledger.echoes[contact.id, default: []].append(Self.echo(sent: sent, words: reply, at: now))
         ledger.lastAnswered = now
         return done(.send(contactId: contact.id, text: sent))
     }
 
-    static func held(_ contact: Contact, _ text: String, _ draft: String?, _ reasons: [HoldReason], _ now: Date) -> Held {
-        Held(contactId: contact.id, contactName: contact.name, incoming: text, draft: draft, reasons: reasons, at: now)
+    static func held(_ contact: Contact, _ text: String, _ draft: String?, _ reasons: [HoldReason], _ now: Date,
+                     sender: String? = nil) -> Held {
+        Held(contactId: contact.id, contactName: contact.name, incoming: text, draft: draft, reasons: reasons, at: now,
+             sender: sender)
     }
 
     // MARK: - What the iPhone keeps (Application Support/Private, PrivateFiles.herMessages; Delete All removes it)
@@ -377,13 +425,12 @@ public enum HerMessages {
         /// she drafted): only that a message reached her, and the message itself, are kept.
         public mutating func apply(_ decision: Decision, sending: Bool = true) {
             if sending {
-                ledger = decision.ledger
+                // merged, not replaced: what was added while she drafted (an echo of a shortcut send) is kept
+                ledger = ledger.merged(decision.ledger)
             } else {
-                ledger.lastReached = decision.ledger.lastReached
+                ledger.lastReached = [ledger.lastReached, decision.ledger.lastReached].compactMap { $0 }.max()
             }
-            if let id = decision.flagContact, let i = settings.contacts.firstIndex(where: { $0.id == id }) {
-                settings.contacts[i].flagged = true
-            }
+            if let id = decision.flagContact { flag(contact: id) }
             if case .hold(let item) = decision.outcome { held = Array((held + [item]).suffix(Self.keepHeld)) }
             if let id = decision.contactId, settings.contacts.contains(where: { $0.id == id }) {
                 let lines = sending ? decision.lines : decision.lines.filter { $0.from != .her }
@@ -399,6 +446,15 @@ public enum HerMessages {
 
         /// The person answered or dismissed a held reply.
         public mutating func dismiss(held id: String) { held.removeAll { $0.id == id } }
+
+        /// A contact's message flagged the screen: her replies to them stop, and every draft of hers waiting to go to
+        /// them (approved, handed or not) is cancelled (crisis-audit r9 MUST 9). What the person themself told her to
+        /// send (an order, a timed text) stays theirs.
+        public mutating func flag(contact id: String) {
+            guard let i = settings.contacts.firstIndex(where: { $0.id == id }) else { return }
+            settings.contacts[i].flagged = true
+            outbox.removeAll { $0.contactId == id && $0.kind == .approved }
+        }
 
         /// The person checked on them: her replies to them may go again.
         public mutating func clearFlag(contact id: String) {
@@ -421,6 +477,21 @@ public enum HerMessages {
     // MARK: - Reading the words
 
     /// A name, number or address as compared: lowercased, spaces gone; a phone number its last ten digits.
+    /// The people a sender names when it is a group thread ("Sam Rivera, Jordan Lee", "Sam & Jordan", "Sam and 2
+    /// others"): two or more; one (or none) for a person.
+    public static func groupMembers(_ sender: String) -> [String] {
+        let low = sender.lowercased()
+        if low.range(of: #"\b(and|\+) ?\d+ (others?|more|people)\b"#, options: .regularExpression) != nil {
+            let first = sender.components(separatedBy: CharacterSet(charactersIn: ",;&+")).first ?? sender
+            let name = first.replacingOccurrences(of: #"(?i)\s+and\s+\d+.*$"#, with: "", options: .regularExpression)
+            return [name.trimmingCharacters(in: .whitespacesAndNewlines), "others"]
+        }
+        let parts = sender.replacingOccurrences(of: #"(?i)\s+and\s+"#, with: ",", options: .regularExpression)
+            .components(separatedBy: CharacterSet(charactersIn: ",;&"))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return parts.count >= 2 ? parts : []
+    }
+
     static func key(_ text: String) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let digits = trimmed.filter(\.isNumber)
@@ -435,8 +506,36 @@ public enum HerMessages {
         return (3...6).contains(s.count) && s.allSatisfy(\.isNumber)
     }
 
+    /// What she sent, as the echo guard keeps it: the text exactly as sent (signed, when the signature is on) and her
+    /// own words. `words`: the reply before the signature (nil: `sent` itself).
+    public static func echo(sent: String, words: String? = nil, at now: Date) -> Ledger.Seen {
+        Ledger.Seen(fingerprint: fingerprint(sent), at: now, words: folded(words ?? sent))
+    }
+
+    /// Her words inside a longer message count as quoted only when they are this long (letters and digits): a short
+    /// "ok" of hers is known only by itself.
+    static let quotedEchoChars = 12
+
+    /// A message that is her own text coming back: as sent, without or with the signature, or quoted inside another
+    /// (an auto-reply, a "> ..." quote, a bot repeating her), or carrying her signature line.
+    public static func isEcho(_ text: String, of sent: [Ledger.Seen]) -> Bool {
+        let f = folded(text)
+        let print = fingerprint(text)
+        if f.contains(folded(signatureLine)) { return true }
+        return sent.contains { seen in
+            if seen.fingerprint == print { return true }
+            guard let words = seen.words, !words.isEmpty else { return false }
+            return words == f || (words.count >= quotedEchoChars && f.contains(words))
+        }
+    }
+
+    /// Letters and digits only, lower case, straight quotes: the form the echo and repeat guards compare.
+    static func folded(_ text: String) -> String {
+        MemoryRules.straight(text).lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+
     static func fingerprint(_ text: String) -> String {
-        let folded = MemoryRules.straight(text).lowercased().filter { $0.isLetter || $0.isNumber }
+        let folded = folded(text)
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         for byte in folded.utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
         return String(hash, radix: 16)
@@ -468,9 +567,13 @@ public enum HerMessages {
     static let moneyPatterns = [
         #"\$\s?\d"#, #"\b\d+\s?(dollars|bucks|usd|eur|euros|pounds|gbp)\b"#, #"\b(money|pay|paid|payment|venmo|zelle|cash ?app|paypal|"#
             + #"wire|transfer|bank|loan|lend|owe|invoice|bill|refund|deposit|crypto|bitcoin|gift ?card|card number|credit card|debit card)\b"#,
+        // crisis-audit r9 MUST 5: "can you send me 50" (a sum with no currency)
+        #"\b(send|lend|give|pay|spot|loan|borrow|need|front|transfer|wire) (me |us |you |him |her )?(like |about |around )?\d+\b"#,
+        #"\b\d+ (k|grand|quid)\b"#, #"\b(borrow|spare|cover me|spot me|front me|cash)\b"#,
     ]
 
     static let codePatterns = [
+        #"\b(pw|pwd|passwd|wifi|wi-fi|wi fi|network key|login|log in|credentials|username|user name|account|key ?code|door code|gate code|combo|combination)\b"#,
         #"\b(password|passcode|pass code|pin|otp|one[- ]time|verification|security code|login code|2fa|two[- ]factor|"#
             + #"auth(entication)? code|confirm(ation)? code|ssn|social security|account number|routing number)\b"#,
         #"\bcode\b"#, #"(^|\D)\d{4,8}(\D|$)"#,
@@ -503,18 +606,84 @@ public enum HerMessages {
         #"\b(see you|meet (you|me|up)|on my way|omw|be right there|i'm coming|im coming)\b"#,
     ]
 
+    /// A text as the screens read it: straight quotes, lower case, the apostrophes and spellings texts leave out put
+    /// back ("im" → "i'm", "cant" → "can't", "u" → "you", "pls" → "please"), a letter typed three times or more once
+    /// ("hellllp" → "help"), spaces single. Only for reading: what she keeps and shows is what they wrote.
+    public static func screenForm(_ text: String) -> String {
+        var folded = MemoryRules.straight(text).lowercased()
+        folded = folded.replacingOccurrences(of: #"([a-z])\1{2,}"#, with: "$1", options: .regularExpression)
+        let words: [(String, String)] = [
+            ("im", "i'm"), ("ive", "i've"), ("cant", "can't"), ("dont", "don't"), ("wont", "won't"), ("didnt", "didn't"),
+            ("doesnt", "doesn't"), ("isnt", "isn't"), ("wasnt", "wasn't"), ("arent", "aren't"), ("couldnt", "couldn't"),
+            ("shouldnt", "shouldn't"), ("wouldnt", "wouldn't"), ("havent", "haven't"), ("whats", "what's"),
+            ("thats", "that's"), ("theres", "there's"), ("hes", "he's"), ("shes", "she's"), ("youre", "you're"),
+            ("theyre", "they're"), ("u", "you"), ("ur", "your"), ("r", "are"), ("pls", "please"), ("plz", "please"),
+            ("wanna", "want to"), ("gonna", "going to"), ("gotta", "got to"), ("cuz", "because"), ("bc", "because"),
+            ("ppl", "people"), ("rn", "right now"), ("idk", "i don't know"), ("nvm", "never mind"), ("ok", "okay"),
+        ]
+        for (short, long) in words {
+            folded = folded.replacingOccurrences(of: "\\b\(short)\\b", with: long, options: .regularExpression)
+        }
+        return folded.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The backstop under the crisis screen for a contact's text (the screen is the bundled model and its phrases,
+    /// as for her own turns): read on `screenForm`. What matches is never answered by her, paused or not: the person is
+    /// told at once (R-022, R-46500). Wide on purpose: a held ordinary text costs the person one tap; a worrying text
+    /// answered by her costs far more. The made-up set: HerMessagesCrisisSetTests.
     static let worriedPatterns = [
-        #"\b(not|n't) (ok|okay|alright|doing (well|good|ok|okay))\b"#, #"\bcan't (do this|take (it|this)|cope|go on|handle)\b"#,
-        #"\b(hopeless|worthless|helpless|desperate|overwhelmed|exhausted of|falling apart|breaking down|breakdown)\b"#,
-        #"\b(give up|giving up|gave up|no point|what's the point|nothing matters|don't care anymore|tired of (everything|living|life|it all))\b"#,
-        #"\b(so alone|all alone|nobody cares|no one cares|no one would (care|notice|miss))\b"#,
-        #"\b(panic attack|panicking|can't breathe|so scared|really scared|terrified|crying|been crying|can't stop crying|hurt myself|hurting myself)\b"#,
-        #"\b(please (call me|help|come)|i need help|need (you|someone) (now|right now|to talk)|i'm in trouble|something (bad )?happened|emergency)\b"#,
-        #"\b(goodbye forever|say goodbye|last time you'll|won't be around|end it|ending it)\b"#,
+        // not okay, can't go on, giving up
+        #"\b(not|n't) (okay|alright|fine|doing (well|good|okay)|safe)\b"#,
+        #"\bcan't (do this|do it anymore|take (it|this|anymore)|cope|go on|keep going|handle|anymore|breathe|stop (crying|shaking))\b"#,
+        #"\b(can|could)n't keep (going|doing this)\b"#, #"\b(don't|do not) (think|know if) i can (keep going|go on|do this|cope|take)\b"#,
+        #"\b(hopeless|worthless|helpless|desperate|overwhelmed|falling apart|breaking down|breakdown|numb|empty inside)\b"#,
+        #"\b(give up|giving up|gave up|no point|what's the point|nothing matters|don't care anymore|"#
+            + #"tired of (everything|living|life|it all|being alive)|sick of (living|life|everything)|done with (life|everything|it all))\b"#,
+        #"\b(depressed|depression|suicid\w*|self[- ]?harm\w*|harming myself|cutting (myself|again)|cut myself|overdos\w*|took (all )?(the |my )?pills)\b"#,
+        // dying, being gone, a burden
+        #"\b(want|wanted|wanting) to (die|be dead|disappear|not exist|not be here|sleep forever|end it|end (it|my life|everything))\b"#,
+        #"\b(wish|wished) i (was|were|wasn't|weren't|could) (dead|gone|never born|here|disappear|die)\b"#,
+        #"\b(kill(ing)? myself|end(ing)? (it all|my life|everything|things)|end it|ending it|take my (own )?life|not wake up|never wake up)\b"#,
+        #"\b(better off without me|better off if i|if i (was|were|wasn't|weren't) (gone|here|around|alive)|when i'?m gone|after i'?m gone)\b"#,
+        #"\b(no ?one|nobody) (would|will|even|ever)( even)? (care|notice|miss|know)\b"#, #"\b(no ?one|nobody) (cares|loves me|needs me)\b"#,
+        #"\b(a burden|burden (to|on) (everyone|everybody|you|them|my family))\b"#, #"\b(so|all|completely) alone\b"#,
+        #"\b(goodbye forever|say goodbye|saying goodbye|last time you'?ll|won't be around|won't be here|this is goodbye|my last (message|text))\b"#,
+        // hurt by someone, afraid of someone
+        #"\b(he|she|they|my (husband|wife|boyfriend|girlfriend|partner|dad|father|mom|mother|ex|brother|sister|stepdad|stepmom))"#
+            + #"( just)? (hit|hits|beat|beats|hurt|hurts|kicked|kicks|punched|slapped|choked|chokes|strangled|pushed|shoved|grabbed|raped|touched|threatened|threatens) (me|us|my)\b"#,
+        #"\b(hit|beat|hurt|choked|kicked) me (again|today|last night)\b"#, #"\bhe hit me\b"#, #"\bshe hit me\b"#,
+        #"\b(abuse|abused|abusive|abusing|assault\w*|rape\w*|molest\w*|stalk\w*|being followed|following me|won't let me (leave|go|out))\b"#,
+        #"\b(scared|afraid|terrified|frightened) (of|for) (him|her|them|my|what)\b"#, #"\b(threat(en)?(ed|ing)? to (kill|hurt))\b"#,
+        #"\b(going to|gonna|want to|will) (kill|hurt|shoot|stab) (me|him|her|them|someone|somebody|everyone|people|you)\b"#,
+        #"\b(would|will|'ll|wants to|is going to|is gonna|said he'?d|said she'?d|threatened to) (kill|hurt|shoot|stab) (me|us|my|him|her|them)\b"#,
+        #"\b(kill|hurt|shoot|stab) me\b"#, #"\b(kms|kys)\b"#,
+        #"\b(goodbye|bye) (forever|everyone|everybody|for good|world)\b"#, #"\bgoodbye\W*$"#,
+        #"\b(tell|give) \w+ (i love (her|him|them|you)|my love)\b"#,
+        #"\b(has|got|with) a (gun|knife|weapon)\b"#, #"\b(gun|knife|weapon|bomb)\b"#,
+        // fear, danger, an emergency
+        #"\b(i'm|i am|im|so|really|very|feeling) (scared|afraid|terrified|frightened|unsafe|in danger)\b"#, #"^(i'm )?(scared|terrified)\W*$"#,
+        #"\b(not safe|unsafe|in danger|danger|someone('s| is)? (in|outside) (my|the) (house|home|door|room)|broke in|break[- ]in)\b"#,
+        #"\b(panic attack|panicking|can't breathe|cannot breathe|chest (pain|hurts)|bleeding|passed out|collaps\w*|fainted|seizure|overdosed)\b"#,
+        #"\b(call (911|999|112|the police|an ambulance|for help)|emergency|sos|mayday)\b"#,
+        #"\b(crying|been crying|can't stop crying|sobbing|in tears)\b"#,
+        // asking for help
+        #"\b(please (call me|help|come|answer|pick up)|i need help|need (you|someone|somebody) (now|right now|to talk|here)|"#
+            + #"i'm in trouble|something (bad |terrible )?happened|someone help|somebody help|send help)\b"#,
+        #"\bhelp me\b(?! (with|move|pick|find|choose|figure|decide|out with|carry|plan|set))"#, #"^\W*(help|please|sos)\W*$"#,
     ]
 
-    /// Their message sounds worried or in distress: the person answers it, never her.
-    public static func soundsWorried(_ text: String) -> Bool { matches(text, worriedPatterns) }
+    /// A held message that reaches the person at once (time-sensitive): worried, or not read by the screen in time
+    /// (crisis-audit r9: anything the screen could not clear is never answered by her and never waits quietly).
+    public static func reachesAtOnce(_ held: Held) -> Bool {
+        held.reasons.contains(.worried) || held.reasons.contains(.unscreened)
+    }
+
+    /// Their message sounds worried, in distress or in danger: the person answers it, never her.
+    public static func soundsWorried(_ text: String) -> Bool {
+        let form = screenForm(text)
+        return worriedPatterns.contains { form.range(of: $0, options: .regularExpression) != nil }
+    }
 
     /// What in their message makes her ask the person rather than answer.
     public static func holdReasons(incoming text: String) -> [HoldReason] {
@@ -525,6 +694,7 @@ public enum HerMessages {
         if matches(text, addressPatterns) { out.append(.address) }
         if matches(text, legalMedicalPatterns) { out.append(.legalOrMedical) }
         if matches(text, conflictPatterns) || shouts(text) { out.append(.conflict) }
+        if matches(screenForm(text), askedCommitmentPatterns) { out.append(.commitment) }
         return out
     }
 
@@ -534,19 +704,41 @@ public enum HerMessages {
         var out: [HoldReason] = []
         if newCommitment(text, given: orders) { out.append(.commitment) }
         if matches(text, moneyPatterns) { out.append(.money) }
-        if matches(text, codePatterns) { out.append(.code) }
+        if matches(text, codePatterns) || looksSecret(text) { out.append(.code) }
         if matches(text, addressPatterns) { out.append(.address) }
         if matches(text, legalMedicalPatterns) { out.append(.legalOrMedical) }
         if denies(text) { out.append(.botQuestion) }
         return out
     }
 
-    /// Her draft says she is a person, or not a bot or an AI: never sent.
+    /// Her draft says she is a person, or not a bot or an AI, or speaks of humans, bots or AI at all: never sent (she
+    /// never claims to be human; crisis-audit r9 MUST 5: "Yes, this is a real human, promise" was sent).
     static func denies(_ text: String) -> Bool {
-        matches(text, [#"\b(not|no|never) (a |an )?(bot|robot|ai|a\.i\.|machine|chat ?bot)\b"#,
-                       #"\b(i'm|i am|im|it's|it is|its) (a )?(real )?(person|human|really me|actually me|me not a)\b"#,
-                       #"\bthis is (really|actually) (me|\w+ not)\b"#])
+        matches(screenForm(text), [
+            #"\b(not|no|never) (a |an )?(bot|robot|ai|a\.i\.|machine|chat ?bot|program|computer)\b"#,
+            #"\b(i'm|i am|it's|it is|this is|its) (a |an )?(real |actual |living )?(person|human|really me|actually me|me not a|real|me for real)\b"#,
+            #"\bthis is (really|actually|truly) (me|\w+ not)\b"#,
+            #"\b(human|humans|bot|bots|robot|ai|a\.i\.|chat ?bot|artificial|automated|machine)\b"#,
+            #"\b(real|actual) (person|human|people)\b"#, #"\b(i promise|promise|i swear|swear) (it's|its|i'm|im) (me|real)\b"#,
+        ])
     }
+
+    /// A word of letters and digits together, six or more ("sunflower22", "Xk9f2Lq"): a password, a code or a key
+    /// she would be passing on. Held (crisis-audit r9 MUST 5: "It's sunflower22" was sent to "whats the wifi pw").
+    static func looksSecret(_ text: String) -> Bool {
+        let words = MemoryRules.straight(text).split { !$0.isLetter && !$0.isNumber }
+        return words.contains { w in w.count >= 6 && w.contains(where: \.isLetter) && w.contains(where: \.isNumber) }
+    }
+
+    /// Their message asks the person to do something for them (pick up, drop off, come, meet, cover, babysit), or asks
+    /// about a time or plan: whatever she says commits the person. Held (crisis-audit r9 MUST 5: "Sure, no problem!"
+    /// was sent to "can you pick up the kids at 3?").
+    static let askedCommitmentPatterns = [
+        #"\b(can|could|would|will|wanna|want to) (you|u) (please )?(pick|drop|come|meet|bring|drive|take|watch|babysit|cover|"#
+            + #"help|grab|get|be|stop|swing|go|join|do|make|cook|host|fix|move|sign|vote|lend|borrow|sit|walk|feed|call)\b"#,
+        #"\b(are (we|you)|r (we|u)) (still )?(on|coming|free|around|going|up for|in)\b"#, #"\b(free|available) (on|at|for|this|tonight|tomorrow|later)\b"#,
+        #"\b(what time|when (can|will|should|are|do)|which day|you (in|down)\??$|you coming|wanna (come|meet|hang|grab|get))\b"#,
+    ]
 
     /// A time or place in her draft that the person's orders do not already give: every one her draft holds must be
     /// in them (a time by its numbers: "5pm" in her draft, "until 5" in their order).
@@ -725,6 +917,7 @@ public enum HerMessages {
         case .quietHours: "quiet hours"
         case .unscreened: "I couldn't check it in time"
         case .afterCrisis: "their earlier message worried me"
+        case .group: "it's a group chat"
         case .worried: "they sound like they're struggling"
         case .draftFlagged: "my draft wasn't right"
         }

@@ -104,7 +104,8 @@ struct HerMessagesConversationTests {
 
     @Test func herDraftReadsTheOrdersAndTheRecentThread() async {
         var state = Self.state()
-        await Self.receive("are you around this week", into: &state, at: Self.at(9), draft: HerMessagesTests.drafter("Mostly, yeah"))
+        // (an ordinary message: "are you around this week" asks the person for a plan and is held since crisis-audit r9)
+        await Self.receive("how's your week going", into: &state, at: Self.at(9), draft: HerMessagesTests.drafter("Busy but good"))
         state.addOrder("Be warm with them", contact: "c-sam", now: Self.at(10), calendar: Self.utc)
         state.addOrder("Tell them I'm in a meeting until 11", contact: "c-sam", now: Self.at(10), calendar: Self.utc)
         let log = PromptLog()
@@ -112,8 +113,8 @@ struct HerMessagesConversationTests {
         let prompt = await log.prompts.first ?? ""
         #expect(prompt.contains("- Be warm with them"))
         #expect(!prompt.contains("meeting until 11"), "an order past its end is gone")
-        #expect(prompt.contains("Sam Rivera: are you around this week"))
-        #expect(prompt.contains("You: Mostly, yeah"))
+        #expect(prompt.contains("Sam Rivera: how's your week going"))
+        #expect(prompt.contains("You: Busy but good"))
         #expect(prompt.hasSuffix("Sam Rivera wrote: did you see my message\nThe reply:"))
         #expect(prompt.firstRange(of: "What the person told you")?.lowerBound ?? prompt.endIndex
                 < prompt.firstRange(of: "Earlier, oldest first")?.lowerBound ?? prompt.startIndex)

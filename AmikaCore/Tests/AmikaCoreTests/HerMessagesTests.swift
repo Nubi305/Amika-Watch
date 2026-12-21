@@ -60,7 +60,10 @@ struct HerMessagesTests {
     // MARK: who she answers
 
     @Test func sheAnswersAChosenPersonAndTheAutomationSendsIt() async {
-        let d = await Self.decide("hey are you still up for the movie later?")
+        // crisis-audit r9: "are you still up for the movie later?" asks the person for a plan, and is held for them
+        let plan = await Self.decide("hey are you still up for the movie later?")
+        #expect(Self.held(plan)?.reasons == [.commitment])
+        let d = await Self.decide("hey how was the movie last night?")
         #expect(d.outcome == .send(contactId: "c-sam", text: "Sounds good, thanks!"))
         #expect(d.outcome.reply == "Sounds good, thanks!")
         #expect(d.ledger.lastAnswered == Self.noon)

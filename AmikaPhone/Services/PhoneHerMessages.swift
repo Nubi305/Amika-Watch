@@ -144,7 +144,8 @@ final class PhoneHerMessages {
         case .hold(let held):
             // A worried message reaches them at once; quiet hours are shown without a sound. A draft she may offer as it
             // is gets Send on the notification (#23).
-            let level: UNNotificationInterruptionLevel = held.reasons.contains(.worried) ? .timeSensitive
+            // crisis-audit r9: a message the screen could not read in time reaches them as a worried one does.
+            let level: UNNotificationInterruptionLevel = HerMessages.reachesAtOnce(held) ? .timeSensitive
                 : held.reasons.contains(.quietHours) ? .passive : .active
             let offered = HerMessages.offerable(held)
             await notify(id: HerMessages.heldId(held.id), title: HerMessages.holdTitle(held), body: HerMessages.holdBody(held),
@@ -227,7 +228,9 @@ final class PhoneHerMessages {
 
     /// A held reply: the message sheet, prefilled with her draft, to them; the person taps Send there.
     func send(_ held: HerMessages.Held, text: String) async -> HandsErrandResult {
-        let to = state.settings.contacts.first { $0.id == held.contactId }.map { $0.handles.first ?? $0.name } ?? held.contactName
+        // to the one who wrote (crisis-audit r9 MUST 6); an older held reply has no sender: the contact, as before
+        let to = held.sender ?? state.settings.contacts.first { $0.id == held.contactId }.map { $0.handles.first ?? $0.name }
+            ?? held.contactName
         let result = await PhoneCompose.result(ComposeOrder(kind: .message, to: to, body: text))
         if !result.failed { dismiss(held) }  // the sheet is up with her words; a failure keeps it held
         return result
@@ -296,7 +299,12 @@ final class PhoneHerMessages {
         guard !PhoneIntentDoor.deleting else { return }
         syncPause()
         var missed: [HerMessages.Outgoing] = []
-        update { missed = $0.dropMissed(now: Date()) }
+        var went: [HerMessages.Outgoing] = []
+        update {
+            went = $0.settleGiven(now: Date(), olderThan: HerMessages.wordBackWithin)
+            missed = $0.dropMissed(now: Date())
+        }
+        for item in went { loggedSent(item) }
         for item in missed {
             await notify(id: HerMessages.dueId(item.id), title: "Not sent", body: HerMessages.missedLine(item), level: .active)
         }
@@ -404,14 +412,23 @@ final class PhoneHerMessages {
     func handOut() -> String {
         guard !PhoneIntentDoor.deleting else { return "" }
         syncPause()
-        if let id = inFlight, let item = state.outbox.first(where: { $0.id == id && $0.handed != nil }) {
-            return HerMessages.payload(item)
-        }
-        var next: HerMessages.Outgoing?
-        update { next = $0.handNext(now: Date()) }
-        guard let next else { return "" }
+        // review-65 MUST 7: a text is given to one run only; one an earlier run took with no word back went with it,
+        // and is logged in She sent here
+        var given: (next: HerMessages.Outgoing?, went: [HerMessages.Outgoing]) = (nil, [])
+        update { given = $0.giveToShortcut(now: Date()) }
+        for item in given.went { loggedSent(item) }
+        guard let next = given.next else { return "" }
         inFlight = next.id
         return HerMessages.payload(next)
+    }
+
+    /// A text that went with a run of the shortcut that never said so: She sent has it, and she says so quietly.
+    private func loggedSent(_ item: HerMessages.Outgoing) {
+        if inFlight == item.id { inFlight = nil }
+        let line = HerMessages.sentLine(item)
+        sendLine = line
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [HerMessages.dueId(item.id)])
+        Task { await notify(id: HerMessages.dueId(item.id), title: "Sent", body: line, level: .passive) }
     }
 
     /// The newest held reply she may offer as it is (#23), for the shortcut to ask the person about.
@@ -427,7 +444,7 @@ final class PhoneHerMessages {
         var item: HerMessages.Outgoing?
         update { s in
             guard let approved = s.approve(held: heldId, now: Date()) else { return }
-            if let i = s.outbox.firstIndex(where: { $0.id == approved.id }) { s.outbox[i].handed = Date() }
+            if let i = s.outbox.firstIndex(where: { $0.id == approved.id }) { (s.outbox[i].handed, s.outbox[i].given) = (Date(), Date()) }
             item = s.outbox.first { $0.id == approved.id }
         }
         guard let item else { return "" }
