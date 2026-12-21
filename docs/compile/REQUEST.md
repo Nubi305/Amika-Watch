@@ -190,3 +190,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - ways-in crisis-audit round 5 MUST (claude/v15-ways-in): Remind again on a gone reminder screens its when first; every Siri tool once with snippet cards probe: AmikaPhoneUITests/SiriToolsUITests
 - ways-in after the lead merge at 51d2b28 (claude/v15-ways-in): round 5 MUST (Remind again on a gone reminder screens its when first) on the lead's bounded intent screen; every Siri tool once with snippet cards probe: AmikaPhoneUITests/SiriToolsUITests
 - watch-alive review-64 (claude/v15-watch-alive b90eec243): lead 439fe3452 merged; Watch face in care, check-in card in care, PNG and full-body pause with wrist down and Low Power, WristTapUITests; full gate exit 0
+- watch-alive review-64 fix (claude/v15-watch-alive 1c08bd226): care conditions computed outside the ViewBuilder (50895849753: 'type () cannot conform to View' in AliveAvatar.swift); quick gate exit 0, full gate exit 0 on b90eec243
