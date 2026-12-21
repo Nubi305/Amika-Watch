@@ -393,6 +393,16 @@ them after 12; it never cools for their being away. It is kept under `amika.touc
 UI tests start from none. Care is calm wherever she is touched. Tests: `TouchAreaTests` and
 `HomeTouchUITests.testAPatOnHerHeadIsShyBeforeSheKnowsThem`.
 
+## Her behaviour as one state machine (steal sweep #19)
+
+`HerBehaviour` (AmikaCore) names her states on Home (home, walking, stopped, peeking, touched, calling, talking, calm),
+reads the current one from the parts (`HerBehaviour.of(walk:touch:state:care:)`: care first, then a call, a touch,
+her talking, the walk) and lists the next states each allows. Every state gives way to `calm`; `calm` leads only home
+or to her answer when their clear turn ends the episode, so she never walks, peeks, waves or calls straight out of
+care (R-2200). `HerBehaviourTests` drives the real HomeWander and TouchReply through six made-up hours with walks,
+peeks, taps, holds, calls, talks and care episodes, and finds no change the machine refuses. It is a checked spec: the
+parts keep their own rules, and nothing in the app consults it at run time.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
