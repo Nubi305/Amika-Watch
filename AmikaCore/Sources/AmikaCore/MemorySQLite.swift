@@ -108,7 +108,7 @@ public enum MemoryValue: Equatable, Sendable {
     var int: Int64? {
         switch self {
         case .int(let i): return i
-        case .real(let d): return Int64(d)
+        case .real(let d): return Int64(exactly: d.rounded(.towardZero))  // a REAL past Int64 from an imported file trapped (crash-audit 17)
         default: return nil
         }
     }

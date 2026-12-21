@@ -58,7 +58,7 @@ public enum MorningDay {
     public static func weather(_ w: MorningWeather?, fahrenheit: Bool = false) -> String? {
         guard let w else { return nil }
         if snowCodes.contains(w.code) { return "Snow's likely, so wrap up." }
-        if w.maxC > hot { return "It gets hot, up to \(Int((fahrenheit ? w.maxC * 9 / 5 + 32 : w.maxC).rounded())) degrees." }
+        if w.maxC > hot { return "It gets hot, up to \(WholeNumber.of(fahrenheit ? w.maxC * 9 / 5 + 32 : w.maxC)) degrees." }
         if w.minC < cold { return "It drops below freezing." }
         if rainCodes.contains(w.code) || (w.rainChance ?? 0) >= rainLikely { return "Rain's likely, so take a coat." }
         return nil
