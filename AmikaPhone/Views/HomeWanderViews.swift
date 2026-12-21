@@ -72,7 +72,7 @@ struct HomeWanderModifier: ViewModifier {
                     content
                         .environment(\.homeWalk, walk)
                         .offset(x: CGFloat(walk.x) * lane)
-                    HomeWanderProbe(walk: walk)
+                    HomeWanderProbe(walk: walk, touch: HomeWanderProbe.touchLine)
                 }
                 .onChange(of: walk.phase == .idle, initial: true) { _, idle in settled = idle }
             }
@@ -85,6 +85,17 @@ struct HomeWanderModifier: ViewModifier {
 /// DEBUG, UI tests only: her wander phase as an element's value. Nothing in Release.
 private struct HomeWanderProbe: View {
     let walk: WanderFrame
+    /// Her last answer to a touch, read each tick and passed in: a static read inside `body` is skipped while `walk`
+    /// stays the same (in care she is held home, so it always does: Compile 50782303153 read "none 0" there).
+    let touch: String
+
+    static var touchLine: String {
+        #if DEBUG
+        "\(AliveTouchProbe.last) \(AliveTouchProbe.count)"
+        #else
+        ""
+        #endif
+    }
 
     var body: some View {
         #if DEBUG
@@ -93,7 +104,7 @@ private struct HomeWanderProbe: View {
                 Text("\(walk.phase.rawValue) \(String(format: "%.2f", walk.x))")
                     .accessibilityIdentifier("homeWanderProbe")
                 // Her last answer to a touch, and how many she has made (TouchReply, HomeTouchUITests).
-                Text("\(AliveTouchProbe.last) \(AliveTouchProbe.count)")
+                Text(touch)
                     .accessibilityIdentifier("homeTouchProbe")
             }
             .font(.caption2)
