@@ -38,3 +38,8 @@ Why: the lead's crash lint asked for a timer-driven loop instead of a sleeping r
 Lead, as relayed in a cross-session message: "A render thread that sleeps needs an ALLOWED entry with why it can't hang main, like MainStallWatch's, so prefer a CADisplayLink- or timer-driven loop." The crash lint (`.github/scripts/lint_crash.py`) must stay at 0 on worker code.
 
 <!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L634 tool"],"by":["claude-code"]} -->
+
+## F-float-92701 UI tests: a UserDefaults value given as a launch argument outranks what the app writes
+Compile 50744074219: FloatUITests launched with -amika.float.enabled NO; tapping Let her out called UserDefaults.set(true) but the probe still read off (the argument domain outranks the app's domain), and @AppStorage on the offer never saw Not now. Use a reset flag the app acts on (-AmikaUITestFloatReset removes the keys) when a test needs the app to change the value; launch-argument defaults only for values the test never expects to change.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
