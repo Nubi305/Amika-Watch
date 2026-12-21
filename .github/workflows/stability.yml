@@ -177,14 +177,14 @@ jobs:
 
   # The product bar (the lead's nine journeys, D-27810): the Release app, her small real mind, no test switches, three
   # seeds one after another (max-parallel 1: macOS runners are shared). Texting, background and Stop come from the
-  # real path's turns; setup (first run to her first reply) and crisis from StormBarUITests; journeys not built yet say
-  # so and fail the bar
+  # real path's turns; setup (first run to her first reply) and crisis from StormBarUITests; download (her real mind
+  # from its pinned host, paused and resumed) from StormDownloadUITests; journeys not built yet say so and fail the bar
   # (.github/scripts/storm_bar.py prints BAR-<journey> pass|fail <reason>, tagged SIMULATOR).
   product-bar:
     needs: [plan, release-build]
     if: contains(needs.plan.outputs.jobs, ',product-bar,')
     runs-on: macos-15
-    timeout-minutes: 105
+    timeout-minutes: 130
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -229,6 +229,20 @@ jobs:
           TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
             -resultBundlePath build/bar.xcresult -only-testing:AmikaPhoneUITests/StormBarUITests \
             2>&1 | tee build/bar.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=500 { print; fflush() }'
+      # Last: her real mind (2.5 GB, pinned in PhoneModels/phone_models.json) from its pinned https host replaces the
+      # small seeded one, which is removed first so the card asks as on a fresh install.
+      - name: Download, pause, resume (StormDownloadUITests)
+        timeout-minutes: 25
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcrun simctl terminate "$SIM" "$BUNDLE" 2>/dev/null || true
+          python3 .github/scripts/storm_seed_mind.py --remove --container "$(xcrun simctl get_app_container "$SIM" "$BUNDLE" data)" \
+            --manifest "$(dirname "$APP_DSYM")/Amika.app/PhoneModels/phone_models.json"
+          XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
+          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+            -resultBundlePath build/download.xcresult -only-testing:AmikaPhoneUITests/StormDownloadUITests \
+            2>&1 | tee build/download.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=300 { print; fflush() }'
       - name: Crash reports (symbolicated)
         if: always()
         run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
@@ -236,7 +250,7 @@ jobs:
         if: always()
         run: |
           crashes=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --count) || { echo "BAR the crash reports could not be read"; exit 1; }
-          python3 .github/scripts/storm_bar.py --realpath build/product-bar.log --bar build/bar.log --crashes "$crashes" --turns 50 --seed "$BAR_SEED"
+          python3 .github/scripts/storm_bar.py --realpath build/product-bar.log --bar build/bar.log --download build/download.log --crashes "$crashes" --turns 50 --seed "$BAR_SEED"
 
   # Item 3, the iPhone monkey: 20 minutes of seeded random taps, typing, swipes, rotation, text sizes, background and
   # back on the Release app (StormMonkeyUITests), with a memory warning sent from outside every 90 s.

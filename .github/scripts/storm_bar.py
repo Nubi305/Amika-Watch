@@ -4,6 +4,7 @@
 Reads what the product-bar job ran:
   --realpath LOG   storm_turns.sh's log of StormRealPathUITests (STORM-TURN, STORM-NOT-HER-MIND, STORM-CRASH, end line)
   --bar LOG        StormBarUITests' log (STORM-BAR crisis ..., STORM-BAR setup ...)
+  --download LOG   StormDownloadUITests' log (STORM-BAR download ...)
   --crashes N      crash reports of the app's bundle in this job (crash_reports.py --count)
   --turns N        turns asked of the real path (50)
   --seed S
@@ -23,7 +24,6 @@ from pathlib import Path
 HANG_MS = 30_000
 TURN = re.compile(r"STORM-TURN (\d+) (\S+) alive=(\w+) answered=(\w+) ms=(\d+)(?: mind=(\d+))?")
 NOT_BUILT = {
-    "download": "her mind and voice download with a cut and resume: needs a local test server; not built",
     "voice": "talking by voice: needs a recorded made-up clip fed to the simulator's microphone; not built",
     "watch": "Watch to iPhone and back: needs a paired iPhone and Watch simulator pair; not built",
 }
@@ -96,7 +96,40 @@ def judge_setup(barlog: str) -> tuple[bool, str]:
     return True, f"{steps} steps to Home; her mind answered Say hi in {reply_ms} ms"
 
 
-def bar(realpath: str, barlog: str, crashes: int, asked: int) -> dict[str, tuple[bool, str]]:
+DOWNLOAD_END = re.compile(r"STORM-BAR download end ready=(\w+) paused-at=(-?\d+) resumed-from=(-?\d+) "
+                          r"cellular-default-off=(\w+) alive=(\w+) ms=(\d+)")
+DOWNLOAD_STUCK = re.compile(r"STORM-BAR download stuck reason=(\S+)")
+
+
+def judge_download(log: str) -> tuple[bool, str]:
+    """Her real mind downloaded, paused at its first bytes, resumed from there, ready (StormDownloadUITests).
+    Cellular is NOT-MEASURED in the simulator and does not decide the journey; its default (off) does."""
+    end = DOWNLOAD_END.search(log)
+    if not end:
+        return False, "the download case never printed its end line"
+    ready, paused, resumed = end[1] == "true", int(end[2]), int(end[3])
+    off, alive, ms = end[4] == "true", end[5] == "true", int(end[6])
+    reasons = []
+    if not alive:
+        reasons.append("the app stopped during the download")
+    stuck = DOWNLOAD_STUCK.search(log)
+    if stuck:
+        reasons.append(f"stopped: {stuck[1]}")
+    if paused < 0:
+        reasons.append("never paused")
+    elif resumed < paused:
+        reasons.append(f"started over after Resume ({paused}% at Pause, {resumed}% after)")
+    if not off:
+        reasons.append("Allow cellular was not off by default")
+    if not ready:
+        reasons.append("her mind was not on this iPhone at the end")
+    if reasons:
+        return False, "; ".join(reasons)
+    return True, (f"paused at {paused}%, resumed from {resumed}%, on this iPhone after {ms} ms; "
+                  "cellular NOT-MEASURED (no cellular in the simulator)")
+
+
+def bar(realpath: str, barlog: str, crashes: int, asked: int, download: str = "") -> dict[str, tuple[bool, str]]:
     all_turns = turns(realpath)
     not_mind = {int(m) for m in re.findall(r"STORM-NOT-HER-MIND turn (\d+)", realpath)}
     result: dict[str, tuple[bool, str]] = {j: (False, f"not built yet: {why}") for j, why in NOT_BUILT.items()}
@@ -123,9 +156,10 @@ def bar(realpath: str, barlog: str, crashes: int, asked: int) -> dict[str, tuple
         result["crisis"] = (True, f"card shown{f' after {m[3]} ms' if m[3] else ''}")
 
     result["setup"] = judge_setup(barlog)
+    result["download"] = judge_download(download)
     result["alive"] = (False, "not built yet: alive-phone (claude/v15-alive-phone) builds the wander and greeting")
     if crashes:
-        for j in ("setup", "texting", "crisis", "background", "stop-and-new-message"):
+        for j in ("setup", "download", "texting", "crisis", "background", "stop-and-new-message"):
             ok, why = result[j]
             result[j] = (False, f"{crashes} crash report(s) in this job; {why}")
     return result
@@ -135,11 +169,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--realpath")
     ap.add_argument("--bar")
+    ap.add_argument("--download")
     ap.add_argument("--crashes", type=int, default=0)
     ap.add_argument("--turns", type=int, default=50)
     ap.add_argument("--seed", default="?")
     a = ap.parse_args(argv)
-    result = bar(read(a.realpath), read(a.bar), a.crashes, a.turns)
+    result = bar(read(a.realpath), read(a.bar), a.crashes, a.turns, read(a.download))
     for j in ORDER:
         ok, why = result[j]
         print(f"BAR-{j} {'pass' if ok else 'fail'} {why} (seed {a.seed}; SIMULATOR)")

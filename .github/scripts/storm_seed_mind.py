@@ -9,6 +9,8 @@ manifest's byte count and <local>.fetch.json records that file's SHA-256 as chec
 reads tensors by their offsets in the header, so the bytes after the small model's last tensor are never read.
 
     python3 storm_seed_mind.py --container DIR --gguf FILE [--manifest PhoneModels/phone_models.json]
+    python3 storm_seed_mind.py --container DIR --remove [--manifest ...]   (the product bar's download journey: the
+        card asks as on a fresh install; removes the model, its record and any partial download beside it)
 
 Prints one STORM-SEED line: sizes only, never a path of the runner.
 """
@@ -47,13 +49,31 @@ def seed(container: Path, gguf: bytes, file: dict) -> Path:
     return target
 
 
+def remove(container: Path, file: dict) -> int:
+    """Removes her mind's file and everything named after it beside it (record, partial, resume data). Returns the count."""
+    target = container / "Library" / "Application Support" / "PhoneModels" / file["local"]
+    gone = 0
+    if target.parent.is_dir():
+        for path in target.parent.iterdir():
+            if path.name == target.name or path.name.startswith(target.name + "."):
+                path.unlink()
+                gone += 1
+    return gone
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--container", required=True, type=Path)
-    parser.add_argument("--gguf", required=True, type=Path)
+    parser.add_argument("--gguf", type=Path)
+    parser.add_argument("--remove", action="store_true")
     parser.add_argument("--manifest", type=Path, default=ROOT / "PhoneModels" / "phone_models.json")
     args = parser.parse_args(argv)
     file = mind_file(json.loads(args.manifest.read_text()))
+    if args.remove:
+        print(f"STORM-SEED mind removed: {remove(args.container, file)} file(s)")
+        return 0
+    if args.gguf is None:
+        parser.error("--gguf is needed unless --remove")
     data = args.gguf.read_bytes()
     if data[:4] != b"GGUF":
         print("STORM-SEED failed: the small model is not a GGUF file")

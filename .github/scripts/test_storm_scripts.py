@@ -546,3 +546,52 @@ def test_the_setup_case_starts_a_fresh_first_run_and_never_downloads():
     assert 'tap(app, "onboardingMindDownload")' not in case, "the walk never starts a 2.5 GB download"
     assert 'print("STORM-BAR setup end home=' in case and "springboard" in case
     assert "sleep" not in case.lower() and "waitForExistence(timeout: " not in case
+
+
+def test_remove_takes_her_mind_and_its_record_and_partials_and_nothing_else(tmp_path):
+    file = storm_seed_mind.mind_file(MANIFEST)
+    target = storm_seed_mind.seed(tmp_path, b"GGUF" + b"\0" * 60, file)
+    (target.parent / (target.name + ".partial")).write_bytes(b"x")
+    keep = target.parent / "other.bin"
+    keep.write_bytes(b"y")
+    assert storm_seed_mind.remove(tmp_path, file) == 3
+    assert not target.exists() and keep.exists()
+    assert storm_seed_mind.remove(tmp_path / "none", file) == 0
+
+
+DOWNLOAD_OK = ("STORM-BAR download paused at=3 ms=9000\nSTORM-BAR download resumed from=5 ms=9500\n"
+               "STORM-BAR download end ready=true paused-at=3 resumed-from=5 cellular-default-off=true alive=true ms=90000")
+
+
+def test_download_passes_paused_and_resumed_from_its_bytes_and_says_cellular_is_not_measured():
+    ok, why = storm_bar.judge_download(DOWNLOAD_OK)
+    assert ok and "paused at 3%, resumed from 5%" in why and "cellular NOT-MEASURED" in why
+    assert "download" not in storm_bar.NOT_BUILT
+
+
+def test_download_fails_on_a_restart_no_pause_cellular_on_not_ready_or_no_line():
+    restart = DOWNLOAD_OK.replace("resumed-from=5", "resumed-from=0")
+    assert "started over after Resume (3% at Pause, 0% after)" in storm_bar.judge_download(restart)[1]
+    early = ("STORM-BAR download stuck reason=ended-before-pause-could-be-tapped status=\"x\" ms=1\n"
+             "STORM-BAR download end ready=true paused-at=-1 resumed-from=-1 cellular-default-off=true alive=true ms=5")
+    ok, why = storm_bar.judge_download(early)
+    assert not ok and "ended-before-pause" in why and "never paused" in why
+    on = DOWNLOAD_OK.replace("cellular-default-off=true", "cellular-default-off=false")
+    assert "Allow cellular was not off by default" in storm_bar.judge_download(on)[1]
+    assert "not on this iPhone" in storm_bar.judge_download(DOWNLOAD_OK.replace("ready=true", "ready=false"))[1]
+    assert storm_bar.judge_download("") == (False, "the download case never printed its end line")
+
+
+def test_the_download_step_removes_the_seeded_mind_then_runs_last_and_the_bar_reads_it():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
+    step = job[job.index("StormDownloadUITests)"):job.index("Crash reports (symbolicated)")]
+    run = step[step.index("run: |"):]
+    assert run.index("storm_seed_mind.py --remove") < run.index("-only-testing:AmikaPhoneUITests/StormDownloadUITests")
+    assert job.index("StormBarUITests") < job.index("StormDownloadUITests"), "setup and crisis use the seeded mind"
+    assert "--download build/download.log" in job
+    swift = (ROOT / "AmikaPhoneUITests/StormDownloadUITests.swift").read_text()
+    assert "launchArguments" not in swift, "the Release app with no test switches"
+    assert 'print("STORM-BAR download end ready=' in swift and "STORM-NOT-MEASURED download cellular" in swift
+    assert "sleep" not in swift.lower() and "waitForExistence(timeout: " not in swift
+    assert "status.label" not in swift.replace("status.exists ? status.label", ""), "an absent label fails the test"
