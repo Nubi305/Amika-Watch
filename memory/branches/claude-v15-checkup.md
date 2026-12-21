@@ -199,3 +199,10 @@ Compile 50901196383 (claude/v15-checkup 10c02f57, iOS 26.2 simulator, Release): 
 Why: First run of the checkup's mind path in a Release build (Compile 50901196383, release-probe test2b)
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-52716 Release probe runs the checkup as test2bCheckupWithHerMind, between the no-mind cases and the mind waits
+Decision: the checkup's release-probe case is named `test2bCheckupWithHerMind`, so XCTest runs it after test1TextWithNoMind and test2TextWithNoMindAndFullBodyPack and before test3TextWithHerMind and test4TextWithHerMindAndFullBodyPack.
+Why: the lead's name order runs the quick no-mind cases first so the job's 75 minutes reach them before the mind cases' 600 s waits (Compile 50778812266 ran out inside no-mind); the merge of lead f9c35491 kept that order.
+Rejected: naming the checkup test1 or leaving it after the mind cases, which would put it past the job's time limit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2253 agent","47456756:L2254 agent","47456756:L2255 tool","47456756:L2260 agent"],"by":["claude-code"]} -->
