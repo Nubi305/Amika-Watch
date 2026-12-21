@@ -64,8 +64,8 @@ final class CheckupUITests: XCTestCase {
         reach(app, delete)
         XCTAssertTrue(delete.waitForExistence(timeout: 10), "no Delete All Reports")
         delete.tap()
-        // The dialog's own button (the list's button under it has the same label).
-        let confirm = app.buttons["checkupDeleteAllConfirm"]
+        // The alert's own button (the list's button under it has the same label).
+        let confirm = app.alerts.buttons["Delete All Reports"]
         XCTAssertTrue(poll { confirm.exists && confirm.isHittable }, "no confirmation for Delete All Reports")
         confirm.tap()
         XCTAssertTrue(poll { !report.exists }, "the report stayed after Delete All")

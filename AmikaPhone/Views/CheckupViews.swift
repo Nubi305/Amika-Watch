@@ -129,9 +129,11 @@ struct CheckupScreen: View {
         }
         .amikaScreenBackground()
         .navigationTitle("Her checkup")
-        .confirmationDialog("Delete all checkup reports on this iPhone?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        // An alert, not a confirmationDialog: on iOS 26 the dialog is a popover from the button (CI run 50754007715
+        // never found its button; DigestWiringViews met the same, run 47009983251), and an alert has a plain Cancel.
+        .alert("Delete all checkup reports on this iPhone?", isPresented: $confirmDelete) {
             Button("Delete All Reports", role: .destructive) { model.deleteAll() }
-                .accessibilityIdentifier("checkupDeleteAllConfirm")
+            Button("Cancel", role: .cancel) {}
         }
     }
 }
