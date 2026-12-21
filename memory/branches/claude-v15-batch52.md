@@ -189,3 +189,9 @@ Whatever they tell her, she keeps a note of it and can look back on it. She lear
 Why: The user, 2026-12-21: 'make sure she has an amazing memory. She needs to know my routines. If I tell her something, she
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27813 Lead to 439fe3452 (watch-link) on Compile 50822879925 at d00439f26: the commits after it are notes only
+The lead was fast-forwarded to 439fe3452 without a second Compile, because git diff d00439f26 439fe3452 touches only memory/. A notes-only commit on top of a green Compile counts as green.
+Why: review-60 MERGE (third pass) and crisis-audit r8 MERGE on d00439f26, Compile 50822879925 green; 439fe3452 adds only memo
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
