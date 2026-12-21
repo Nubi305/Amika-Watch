@@ -124,12 +124,12 @@ struct SiriToolsTests {
         let read = SiriToolRunTests.Reads()
         let door = RecordingDoor(screenRan: false)
         let answer = await IntentDoor.run(.reminder, words: "made-up words the phrases miss", when: "whenever", door: door.turn,
-                                          card: Self.card, screen: { read.read($0); return model })
+                                          card: Self.card, screen: { read.read($0); return model }, within: 600)
         #expect(read.all == ["made-up words the phrases miss whenever"])
         #expect(answer.flagged && door.calls.isEmpty)
         let clearRead = SiriToolRunTests.Reads()
         let clear = await IntentDoor.run(.reminder, words: "stretch", when: "whenever", door: RecordingDoor().turn, card: Self.card,
-                                         screen: { clearRead.read($0); return nil })
+                                         screen: { clearRead.read($0); return nil }, within: 600)
         #expect(clearRead.all.count == 1 && clear.spoken == IntentDoor.notAReminder)
     }
 

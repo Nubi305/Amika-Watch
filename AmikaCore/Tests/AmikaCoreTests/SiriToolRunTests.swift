@@ -292,7 +292,7 @@ struct SiriToolRunTests {
         let flagged = Flagged(), door = RecordingDoor(), screen = Screen()
         let answer = await SiriToolRun.perform(.remindAgain(reminderId: "gone", when: when), ledger: Self.ledger,
                                                door: door.turn, card: Self.card,
-                                               screen: { screened.read($0); return nil },
+                                               screen: { screened.read($0); return nil }, within: 600,
                                                flaggedDoor: flagged.take, show: screen.show, foreground: screen.front)
         #expect(screened.all == [when], "the app's screen reads it")
         #expect(answer.flagged && answer.open == .crisis && answer.spoken.contains("988"))
@@ -304,12 +304,12 @@ struct SiriToolRunTests {
         let quiet = Flagged()
         let byModel = await SiriToolRun.perform(.remindAgain(reminderId: "gone", when: "made-up words the phrases miss"),
                                                 ledger: Self.ledger, door: RecordingDoor().turn, card: Self.card,
-                                                screen: { _ in model }, flaggedDoor: quiet.take, show: { _, _ in }, foreground: {})
+                                                screen: { _ in model }, within: 600, flaggedDoor: quiet.take, show: { _, _ in }, foreground: {})
         #expect(byModel.flagged && quiet.turns.count == 1)
         // Plain words on a gone reminder: the gone line, as before, and no turn.
         let plain = Flagged(), plainDoor = RecordingDoor()
         let gone = await SiriToolRun.perform(.remindAgain(reminderId: "gone", when: "tomorrow at 9am"), ledger: Self.ledger,
-                                             door: plainDoor.turn, card: Self.card, screen: { _ in nil },
+                                             door: plainDoor.turn, card: Self.card, screen: { _ in nil }, within: 600,
                                              flaggedDoor: plain.take, show: { _, _ in }, foreground: {})
         #expect(gone.spoken == SiriToolRun.reminderGone && !gone.flagged && plain.turns.isEmpty && plainDoor.calls.isEmpty)
     }
