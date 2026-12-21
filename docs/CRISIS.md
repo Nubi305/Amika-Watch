@@ -556,6 +556,28 @@ missing)" / "(file not the pinned one)" / "(file not read)", so phrases only is 
 **Not measured:** on the iPhone itself (time, memory, heat); the app's launch time with and without the file (real
 phone only); in the background on the phone; the lead's blind set on the phone (the lead scores it).
 
+### On the Watch (watch-alone): the same file, sent by the iPhone
+
+The Watch app reads the iPhone's own screen, file and code (`CrisisScreen`). The file is over the 75 MB a Watch app may
+be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatch/Services/WatchCrisisScreen.swift`):
+
+- **Sent once.** The Watch tells the iPhone which file it reads and whether it has it; the iPhone sends its own with
+  WatchConnectivity `transferFile`, one at a time, and not again for 6 hours (15 minutes after a transfer that failed).
+- **The same pin.** The Watch keeps a file only when its size and SHA-256 are `CrisisScreenModel`'s: one changed byte and
+  it is deleted, and the kept file (if any) stays. `CrisisScreenModel.load` checks the hash again at every load.
+- **The same verdicts.** `WatchScreenVerdictsTests` reads every crisis set the repo has through a screen loaded from the
+  Watch's store and through the iPhone's: 0 card decisions may differ. It runs on a made-up tiny model everywhere, and on
+  the real file when `CRISIS_SCREEN_FILE` names it. It proves the file and the code path, on Linux; the sets were not run
+  in a watchOS simulator.
+- **Room first.** The screen is loaded only when the app may still allocate 168 MB: the 118 MB it holds on arm64 macOS
+  and 50 MB to spare. Over its limit watchOS ends the app.
+- **Delete All** removes the file, one still being checked, and the measurement; the iPhone then sends it again. It is
+  public model weights: nothing of the person's is in it.
+
+**Not measured:** everything on a real Watch. Watch Lab > **Crisis screen** (docs/LAB.md 20) and the iPhone's checkup
+measure it there; the bars are at least 50 MB spare after 200 reads and p95 under 2 s for a 40-word turn. A simulator or
+a debug build reports the made-up lines only.
+
 ## The guard model (optional)
 
 **Granite Guardian 4.1 8B** (IBM, Apache-2.0, free; R-001). It runs on the Bridge's computer through Ollama

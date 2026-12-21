@@ -1,5 +1,5 @@
 // Settings > About > Run her checkup (docs/briefs/checkup.md): she tests herself on this iPhone and the Watch with
-// made-up lines, about 5 minutes, and shows a plain-text report to share with the lead. Nothing of the person's goes
+// made-up lines, about 5 to 10 minutes, and shows a plain-text report to share with the lead. Nothing of the person's goes
 // into it or comes out of it (AmikaCore Checkup*). Written on Linux; compiled by the macOS CI.
 import AmikaCore
 import SwiftUI
@@ -81,7 +81,7 @@ struct CheckupScreen: View {
     var body: some View {
         List {
             Section {
-                Text("She tests herself on this iPhone and your Watch with made-up lines: her mind, her voice, the crisis screen, the Watch and the files she needs. About 5 minutes; keep the app open. Nothing of yours is used, and the report holds only numbers, her model's name and the versions.")
+                Text("She tests herself on this iPhone and your Watch with made-up lines: her mind, her voice, the crisis screen, the Watch and the files she needs. About 5 to 10 minutes; keep the app open, here and on your Watch. Nothing of yours is used, and the report holds only numbers, her model's name and the versions.")
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(.amikaText)
                 if model.running {

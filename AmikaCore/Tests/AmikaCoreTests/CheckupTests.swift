@@ -44,6 +44,12 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     func crisisCard(_ line: String) async -> Bool { note("crisis"); return crisis(line) }
     func watch() async -> CheckupWatch { note("watch"); return watchState }
     func watchPing(id: String) async throws -> Bool { note("ping"); return id.hasPrefix("checkup-") }
+    var watchScreenReport: WatchScreenReport? = {
+        var r = WatchScreenReport(state: .done, place: .watch, reads: 200)
+        (r.p95Ms, r.spareMB, r.batteryUsed, r.wrongLines) = (640, 72, 0.01, 0)
+        return r
+    }()
+    func watchScreen() async throws -> WatchScreenReport? { note("watchScreen"); return watchScreenReport }
     func files() async -> [CheckupFile] {
         note("files")
         return [CheckupFile(kind: .mind, bytes: 2_500_000_000, checksumGood: true),

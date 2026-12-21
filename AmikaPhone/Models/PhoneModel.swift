@@ -1467,6 +1467,7 @@ extension PhoneModel {
         await AmikaNotifications.shared.wipe()  // alert notifications and the pending Look
         AlertsFetcher.shared.wipe()  // the alerts cursor (AmikaNotifications.wipe does it too; harmless twice)
         PetStore.clear()
+        WatchScreenSync.shared.deleteAll()  // the crisis screen's file on its way to the Watch (DeleteAll.Store.watchCrisisScreen)
         ArtPackSync.shared.deleteAll()  // her art from the PC, here and on the Watch (DeleteAll.Store.artPack)
         Her3DModel.shared.deleteAll()  // her own 3D model, imported from Files (DeleteAll.Store.her3DModel)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)

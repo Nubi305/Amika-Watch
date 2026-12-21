@@ -890,6 +890,7 @@ final class WatchViewModel {
         ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
         NeedsYouWatchModel.shared.wipe()  // needs-you's list (memory only)
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
+        WatchCrisisScreen.shared.deleteAll()  // the crisis screen's file (DeleteAll.Store.watchCrisisScreen); then asks for it again
         ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)
         IdeaStore.shared.wipe()

@@ -613,6 +613,25 @@ down any such text exactly: it is what a drop list would hold.
 Report: per sound and per device, tries that gave text out of 10, and the texts. Also: whether "Hey Amika"
 woke her on any of them (count it under 9's false wakes too).
 
+### 20. Crisis screen on the Watch (Watch, up to 7 minutes; watch-alone)
+
+Whether the iPhone's full crisis screen fits on this Watch (docs/CRISIS.md "On the Watch"). The iPhone's checkup asks for
+the same run, so one of the two is enough.
+
+1. Open the iPhone app and the Watch app once, and leave them near each other. The iPhone sends the file (about 77 MB);
+   how long that takes on a real pair is **not measured**. Until it is there the page says "Not on this Watch yet."
+2. Watch Lab > **Crisis screen** > **Measure**. Keep the page open, off the charger. It reads made-up turns 200 times.
+3. Write down what the page says:
+
+| Line | Bar |
+|---|---|
+| Made-up lines decided wrongly | 0 |
+| A 40-word turn, slowest 1 in 20 | under 2000 ms |
+| Memory spare | at least 50 MB |
+| Battery used | none; the Watch gives whole percents |
+
+"Not enough memory to load it" is a fail. A debug build or the simulator says "not measured" for all but the first line.
+
 ## Checked automatically on CI
 
 The `wc-pair` job of `.github/workflows/ci.yml` pairs an iPhone and a Watch simulator, runs both apps, and has

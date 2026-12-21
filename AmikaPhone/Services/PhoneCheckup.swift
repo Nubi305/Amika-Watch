@@ -158,6 +158,19 @@ struct PhoneCheckupProbes: CheckupProbes {
         }
     }
 
+    /// Asks the Watch every 2 s until its run has ended; the runner's bound ends the asking. A question that fails (the
+    /// wrist went down) is asked again: the Watch goes on with the same run.
+    func watchScreen() async throws -> WatchScreenReport? {
+        let id = "checkup-\(UUID().uuidString)"
+        while true {
+            let answer: Result<WatchScreenReport?, Error> = await withCheckedContinuation { continuation in
+                PhoneConnectivityManager.watchScreenMeasure(id: id) { continuation.resume(returning: $0) }
+            }
+            if case .success(let report) = answer, report?.state != .running { return report }
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+        }
+    }
+
     func files() async -> [CheckupFile] {
         guard let manifest = PhoneModels.manifest else { return [] }
         let roots = [PhoneModels.directory] + (PhoneModels.bundledVoice.map { [$0] } ?? [])

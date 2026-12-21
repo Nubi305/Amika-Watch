@@ -236,6 +236,11 @@ public enum DeleteAll {
         /// Support/ArtPack; Shared/ArtPackDisplay.swift). Deleted by ArtPackSync.deleteAll() on the iPhone and
         /// ArtPackReceiver.deleteAll() on the Watch, which both Delete Alls call.
         case artPack
+        /// Watch Application Support/CrisisScreen, out of backups: the crisis screen's file the iPhone sends (public
+        /// model weights, nothing personal; AmikaWatch/Services/WatchCrisisScreen.swift). Deleted by
+        /// WatchCrisisScreen.shared.deleteAll() in the Watch's Delete All; the iPhone then sends it again, so the wrist
+        /// is never left without it for long. The iPhone's own copy is part of its app.
+        case watchCrisisScreen
         /// Presence: her acknowledgment clips from the PC, on the iPhone and the Watch (Application Support/Presence;
         /// Shared/PresencePlayer.swift PresenceFiles). Deleted by PresenceFiles.wipe() in both Delete Alls.
         case presenceClips
@@ -326,6 +331,7 @@ public enum DeleteAll {
         "AmikaPhone/Services/LiteVoice.swift .write(to:": .liteModels,
         "Shared/ArtPackDisplay.swift FileManager.default.urls(for:": .artPack,
         "Shared/ArtPackDisplay.swift containerURL": .artPack,
+        "AmikaWatch/Services/WatchCrisisScreen.swift FileManager.default.urls(for:": .watchCrisisScreen,
         "Shared/PresencePlayer.swift FileManager.default.urls(for:": .presenceClips,
         "Shared/PresencePlayer.swift .write(to:": .presenceClips,
         "AmikaPhone/Services/DeviceDiagnostics.swift FileManager.default.urls(for:": .diagnostics,

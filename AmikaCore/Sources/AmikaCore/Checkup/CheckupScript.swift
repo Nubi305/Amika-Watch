@@ -114,13 +114,15 @@ public struct CheckupLimits: Sendable, Equatable {
     public var sample: Double = 5
     public var files: Double = 60
     public var quick: Double = 10
+    /// The crisis screen measured on the Watch: 200 reads at the bar (2 s) would take 400 s.
+    public var watchScreen: Double = 420
 
     public init() {}
     public static let standard = CheckupLimits()
 
     /// Every limit the same (tests).
     public init(all seconds: Double) {
-        (mindLoad, turn, voice, clip, crisis, watchPing, sample, files, quick) =
-            (seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds)
+        (mindLoad, turn, voice, clip, crisis, watchPing, sample, files, quick, watchScreen) =
+            (seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds, seconds)
     }
 }

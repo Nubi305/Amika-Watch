@@ -41,3 +41,8 @@ Tried: `.run(screen) { seen.append($0.reads) }` in AmikaCore/Tests/AmikaCoreTest
 A Bash call with a long `cat` or `sed` returned Output too large (30.5KB). Full output saved to: /root/.claude/projects/.../tool-results/...txt (unverified) and only a preview. Read the saved file with narrower `sed -n` ranges or `grep -n`, and keep each Bash call to a few files.
 
 <!-- librarian {"since":"2026-12-21","evidence":["64a08754:L256 tool"],"by":["claude-code"]} -->
+
+## F-watch-63601 The Watch has no words of a spoken Talk turn: only typed or dictated words can be screened there
+A Watch Talk is audio streamed to the iPhone, which does the speech-to-text; the Watch app holds no recogniser. So with the iPhone away the on-Watch crisis screen can read a Quick Idea and a turn typed or dictated into Type instead (TextRequest), not a spoken Talk (docs/briefs/watch-alone.md step 2).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

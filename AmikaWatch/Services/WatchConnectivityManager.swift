@@ -324,6 +324,7 @@ final class WatchConnectivityManager: NSObject {
             for wire in shieldReportsWaiting { WCSession.default.transferUserInfo(wire) }
             shieldReportsWaiting = []
         }
+        if activated { WatchCrisisScreen.shared.activated() }  // watch-alone: the crisis screen's file, here or asked for
         if activated { ArtPackReceiver.hello() }  // which art suits this screen, and what is kept (docs/ALIVE.md)
         // Easy setup: the last stage the iPhone left in the context, also when it came while this app was not running.
         if activated, case .status(let stage, _)? = SetupWire.status(inContext: WCSession.default.receivedApplicationContext) {
@@ -366,6 +367,11 @@ extension WatchConnectivityManager: WCSessionDelegate {
             replyHandler(SetupWire.helloAck(id: id, timestamp: Date().timeIntervalSince1970).dictionary())
             return
         }
+        // Her checkup on the iPhone measures the crisis screen on this Watch: starts the run, or says how it stands.
+        if case .measure(let id)? = WatchScreenWire(dictionary: message) {
+            replyHandler(WatchScreenWire.measured(id: id, WatchCrisisScreen.shared.measure(id: id)).dictionary())
+            return
+        }
         deliver(message)  // a repeat is not handed on, and is acked all the same (watch-link)
         replyHandler(LinkWire.linkId(of: message).map(LinkWire.ack) ?? [:])
     }
@@ -385,6 +391,9 @@ extension WatchConnectivityManager: WCSessionDelegate {
     /// file is gone once this returns: keep it now.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
         if WatchPresence.receivedFile(file.fileURL, metadata: file.metadata ?? [:]) { return }  // presence clips
+        if case .file(let sha256)? = WatchScreenWire(dictionary: file.metadata ?? [:]) {  // the crisis screen (watch-alone)
+            return WatchCrisisScreen.shared.received(sha256: sha256, file: file.fileURL)
+        }
         if let art = ArtPackWire(dictionary: file.metadata ?? [:]) {
             if ArtPackReceiver.received(art, file: file.fileURL) {
                 Task { @MainActor in ArtPackReceiver.changed() }

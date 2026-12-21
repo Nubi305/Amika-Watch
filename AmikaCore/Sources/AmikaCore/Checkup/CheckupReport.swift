@@ -24,6 +24,9 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case notInThisBuild = "not in this build"
     case hangWatchOff = "hang watch off"
     case noAnswer = "no answer within the bar"
+    case debugBuild = "debug build"
+    case damaged = "damaged, being sent again"
+    case noRoom = "not enough memory to load it"
 }
 
 public enum CheckupUnit: String, Codable, Sendable, Equatable {
@@ -47,6 +50,11 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case crisisVerdictTime = "crisis verdict time, slowest"
     case watchReachable = "Watch reachable"
     case watchRoundTrip = "Watch ping round trip"
+    case watchScreenFile = "file: crisis screen on the Watch"
+    case watchScreenLines = "Watch crisis screen, made-up lines wrong"
+    case watchScreenTime = "Watch crisis screen, 40-word turn, slowest 1 in 20"
+    case watchScreenMemory = "Watch memory spare after 200 reads"
+    case watchScreenBattery = "Watch battery used by 200 reads"
     case fileMind = "file: her mind"
     case fileVoice = "file: her voice"
     case fileCrisis = "file: crisis screen"
