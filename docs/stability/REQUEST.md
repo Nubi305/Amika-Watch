@@ -9,3 +9,5 @@ run: real-path app: 7cbec91045e167faac7a79bcde7b65375a354679 seed: 27800
 run: real-path,lifecycle,watch-monkey app: 7cbec91045e167faac7a79bcde7b65375a354679 seed: 4242
 - 2026-12-21 pass proof: the same seed on crash-hunt's fix 1abfb148 (makeRequest @Sendable); real-path should answer all 50 turns from her mind, and lifecycle's message cases should pass
 run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
+- 2026-12-21 again on the fix 1abfb148 with step 4's harness: run 50712293298 had no crash but four turns that never ended; this one prints what Chat showed on each
+run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
