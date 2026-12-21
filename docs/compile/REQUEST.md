@@ -191,3 +191,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - her-skills step 2 part 1 (claude/v15-her-skills): Settings > Skills (SkillsScreen), SkillRegistry, SkillPlan; gate exit 0
 - 2026-12-21 her-skills step 2 (part 2): What I did log, Settings > What I did, PhoneHands files every act (49c4fedad)
 - 2026-12-21 her-skills review-65 (claude/v15-her-skills): a flagged turn runs no plan step, not even a read; registry waits tied to LateFlag; UI tests for Settings > Skills and What I did; lead epic-brown-wgr4lg merged; gate exit 0 probe: AmikaPhoneUITests/SkillsSettingsUITests
+- 2026-12-21 her-skills review-65 UI test fix (claude/v15-her-skills): Skills switch flipped in list order, relaunch past the keyboard; gate exit 0 probe: AmikaPhoneUITests/SkillsSettingsUITests
