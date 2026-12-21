@@ -144,7 +144,7 @@ struct RoutineDoorTests {
         #expect(said == "Your morning routine, weekdays: get up at 7:15, shower, then run. Keep it?")
         #expect(book.routines.isEmpty && book.draft != nil)
         let kept = RoutineDoor.turn("yes", flagged: false, held: false, book: &book, id: "r2", now: RoutineFixture.date(), turnId: "t2")
-        #expect(kept == "Kept. I know your morning routine now.")
+        #expect(kept == "Kept. I know your morning routine now. Want me to set a 7:15 alarm on weekdays?")
         #expect(book.routines.count == 1 && book.routines[0].confirmed && book.routines[0].turnId == "t2")
     }
 

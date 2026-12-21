@@ -24,17 +24,18 @@ import Foundation
 
 /// What she would say first.
 public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
-    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn
+    case morning, followUp, asked, howItWent, leave, recap, birthday, habit, herNote, herNoteAsked, checkIn, routine
 
     /// Counted in the daily budget. A leave nudge is tied to the calendar they let her read and its time is the point:
     /// it is held only by the quiet window, repeats and a snooze, never by the budget. Ruling D-66001: a recap is asked
     /// for (they switched it on themselves): not counted either. Round 3 (the lead): a date she marks is counted.
     /// Review-53 (D-66001, D-27803): her note or promise the person asked for ("remind me to ...", "ask me tomorrow how it
     /// went") is theirs (`herNoteAsked`): not counted; one only she inferred from her own reply (`herNote`) is.
+    /// routines step 4: a routine's nudge ("Run in 20 minutes.") is hers, unprompted: counted.
     public var counted: Bool {
         switch self {
         case .leave, .recap, .habit, .herNoteAsked: false
-        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn: true
+        case .morning, .followUp, .asked, .howItWent, .birthday, .herNote, .checkIn, .routine: true
         }
     }
     /// Held in a care episode. The check-in is the one line an episode allows (R-2200); a leave nudge is practical and
@@ -44,7 +45,8 @@ public enum ProactiveKind: String, Codable, Sendable, CaseIterable {
     public var heldInCare: Bool { self != .checkIn }
     /// Round 3: a habit's check-in says the same words every day by design: never a repeat, and one habit's line never
     /// replaces another's (each keeps its Done). A date's line names its own person: it replaces no other either.
-    public var repeatsByDesign: Bool { self == .habit }
+    /// routines step 4: a routine's nudge names the same step each day ("Run in 20 minutes."): never a repeat either.
+    public var repeatsByDesign: Bool { self == .habit || self == .routine }
     public var replacesUnread: Bool { self != .habit && self != .birthday }
 }
 

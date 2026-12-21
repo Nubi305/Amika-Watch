@@ -57,6 +57,10 @@ public struct Routine: Sendable, Equatable, Codable, Identifiable {
     public var createdAt: Date
     /// The turn it was told or confirmed in: a late crisis flag on that turn drops it (D-67001).
     public var turnId: String?
+    /// The alarm they approved for it (step 3), or nil: she never books one they did not say yes to.
+    public var alarm: RoutineAlarm?
+    /// She asked once whether to set its alarm; she does not ask again.
+    public var alarmOffered: Bool = false
 
     public init(id: String, name: String, days: [Int], steps: [RoutineStep], source: RoutineSource,
                 confirmed: Bool = false, paused: Bool = false, createdAt: Date, turnId: String? = nil) {
@@ -138,9 +142,23 @@ public enum Routines {
 
 /// Their routines on this phone, and the one she has drafted and waits for their yes on.
 public struct RoutineBook: Sendable, Equatable, Codable {
-    public private(set) var routines: [Routine] = []
+    public internal(set) var routines: [Routine] = []
     /// A routine she read back and waits on: kept only on their yes (`confirm`), dropped on anything else.
     public private(set) var draft: Routine?
+    /// The routine whose alarm she just offered, waiting on their yes for one turn (step 3).
+    public internal(set) var alarmOffer: String?
+    /// The routine alarms booked through her hands (step 3), to withdraw when they are no longer planned.
+    public internal(set) var alarmsBooked: [RoutineAlarmBooked] = []
+    /// The nudges booked through the gate (step 4), by identifier, with when they ring.
+    public internal(set) var nudgesBooked: [String: Date] = [:]
+    /// Steps they skipped (step 6), within RoutineAdapt.window days.
+    public internal(set) var skips: [RoutineSkip] = []
+    /// Her question after a third skip, waiting one turn on their answer.
+    public internal(set) var adaptAsk: RoutineAdaptAsk?
+    /// Step 5: she asked once whether to keep the morning routine she saw; never again.
+    public internal(set) var suggestedWake = false
+    /// Step 5: her suggestion, waiting on their answer.
+    public internal(set) var suggestion: RoutineSuggestion?
 
     public init() {}
 
@@ -211,6 +229,10 @@ public struct RoutineBook: Sendable, Equatable, Codable {
         if draft?.turnId == turnId { draft = nil }
         let gone = routines.filter { $0.turnId == turnId }.map(\.id)
         routines.removeAll { $0.turnId == turnId }
+        if let offer = alarmOffer, gone.contains(offer) { alarmOffer = nil }
+        // an alarm approved on that turn goes too (its bookings carry the turn, so LateFlag.undo cancels them; the
+        // next plan withdraws any that are left)
+        for i in routines.indices where routines[i].alarm?.turnId == turnId { routines[i].alarm = nil }
         return gone
     }
 
@@ -230,5 +252,29 @@ public struct RoutineStore: Sendable {
 
     public func save(_ book: RoutineBook, files: ProtectedFolders) {
         file.write(try? JSONEncoder().encode(book), files: files)
+    }
+}
+
+/// routines step 7: the memory screen's Edit, made safe before it is kept: each step's words trimmed and cut, a step
+/// left with no words taken out (one is always kept), times in range, the name never empty, the days cleaned. An alarm
+/// they approved keeps its own time: an edit never moves what rings without their say.
+public enum RoutineEdit {
+    public static func cleaned(_ r: Routine) -> Routine {
+        var out = r
+        let ws = CharacterSet.whitespacesAndNewlines
+        let name = r.name.trimmingCharacters(in: ws)
+        out.name = String((name.isEmpty ? Routines.name(startHour: r.start?.hour) : name).prefix(Routines.nameLimit))
+        out.days = Routines.cleanDays(r.days)
+        var steps = r.steps.map { s -> RoutineStep in
+            var s = s
+            s.label = String(s.label.trimmingCharacters(in: ws).prefix(Routines.labelLimit))
+            if let h = s.hour, !(0...23).contains(h) { s.hour = nil; s.minute = nil }
+            if let m = s.minute, !(0...59).contains(m) { s.minute = 0 }
+            if s.hour == nil { s.minute = nil }
+            return s
+        }.filter { !$0.label.isEmpty }
+        if steps.isEmpty { steps = Array(r.steps.prefix(1)) }
+        out.steps = Array(steps.prefix(Routines.maxSteps))
+        return out
     }
 }

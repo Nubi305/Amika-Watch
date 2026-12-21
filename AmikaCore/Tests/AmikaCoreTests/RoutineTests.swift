@@ -245,3 +245,29 @@ struct RoutineStoreTests {
         #expect(none.isEmpty)
     }
 }
+
+@Suite("routines step 7: the memory screen's edit")
+struct RoutineEditTests {
+    @Test func anEditIsCleanedBeforeItIsKept() {
+        var r = RoutineFixture.morning()
+        r.name = "   "
+        r.days = []
+        r.steps[1].label = "  "
+        r.steps[2].label = "  a long run by the river  "
+        r.steps[2].hour = 31
+        r.alarm = RoutineAlarm(hour: 7, minute: 15, turnId: "t")
+        r.steps[0].hour = 6
+        let out = RoutineEdit.cleaned(r)
+        #expect(out.name == "Morning routine")
+        #expect(out.days == Routines.everyDay)
+        #expect(out.steps.map(\.label) == ["get up", "a long run by the river"])
+        #expect(out.steps[1].hour == nil)
+        #expect(out.alarm?.hour == 7)  // the approved alarm keeps its time
+    }
+
+    @Test func oneStepIsAlwaysKept() {
+        var r = RoutineFixture.morning()
+        for i in r.steps.indices { r.steps[i].label = "" }
+        #expect(RoutineEdit.cleaned(r).steps.count == 1)
+    }
+}

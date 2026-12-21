@@ -507,6 +507,8 @@ struct MemoryView: View {
             // round 3: birthdays and our dates, each with Forget
             MemoryDatesSection(dates: $dates)
             MemoryNotesSection(notes: $notes)
+            // routines step 7: their routines, each with Edit, Pause and Forget
+            MemoryRoutinesSection()
             // ways-in step 1: her reminders, each with a screen Siri can see ("remind me about this").
             MemoryRemindersSection()
             // memory-time: what she said she would do, and what became of it

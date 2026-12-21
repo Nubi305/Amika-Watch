@@ -251,22 +251,37 @@ extension PyRe {
     }
 }
 
-/// One turn through the told-routine door (step 2), on the iPhone after the crisis screen: her fixed line, or nil when
-/// the turn is not hers to answer here. A flagged turn (`flagged`: the turn's own verdict showed care) keeps nothing
-/// and drafts nothing, and drops a draft that waited; so does a turn in a care episode or the check-in window after a
-/// flagged turn (`held`), and no routine line is said then.
+/// One turn through the routine door (steps 2 and 3), on the iPhone after the crisis screen: her fixed line, or nil
+/// when the turn is not hers to answer here. A flagged turn (`flagged`: the turn's own verdict showed care) keeps
+/// nothing, drafts nothing, approves no alarm and stops none, and drops a draft or an offer that waited; so does a turn
+/// in a care episode or the check-in window after a flagged turn (`held`), and no routine line is said then.
 public enum RoutineDoor {
     public static func turn(_ text: String, flagged: Bool, held: Bool, book: inout RoutineBook, id: String, now: Date,
-                            turnId: String?) -> String? {
+                            turnId: String?, calendar: Calendar = .current) -> String? {
         if flagged || held {
             book.dropDraft()
+            book.dropOffer()
+            book.dropAdapt()
+            book.dropSuggestion()
             return nil
+        }
+        if book.suggestion != nil {
+            if let yes = RoutineTold.answer(text) { return book.answerSuggestion(yes, id: id, now: now, turnId: turnId) }
+            book.dropSuggestion()  // asked once: not an answer, so nothing is kept
+        }
+        if book.adaptAsk != nil {
+            if let yes = RoutineTold.answer(text) { return book.answerAdapt(yes) }
+            book.dropAdapt()
+        }
+        if book.alarmOffer != nil {
+            if let yes = RoutineTold.answer(text) { return book.answerOffer(yes, turnId: turnId) }
+            book.dropOffer()  // not an answer: no alarm, and the turn is read as any other
         }
         if book.draft != nil {
             switch RoutineTold.answer(text) {
             case true?:
                 switch book.confirm(turnId: turnId) {
-                case .kept(let r): return RoutineTold.keptLine(r)
+                case .kept(let r): return RoutineTold.keptLine(r) + (book.offerAlarm(r.id).map { " " + $0 } ?? "")
                 case .full: return RoutineTold.fullLine
                 case .nothing: return nil
                 }
@@ -277,9 +292,27 @@ public enum RoutineDoor {
                 book.dropDraft()  // not an answer: the draft goes, and the turn is read as any other
             }
         }
+        if RoutineNext.asks(text), let said = RoutineNext.answer(book, now: now, calendar: calendar) { return said }
+        if let (r, s) = RoutineAdapt.skipped(text, book: book, now: now, calendar: calendar) {
+            return book.skip(routineId: r.id, stepId: s.id, now: now, calendar: calendar) ?? RoutineAdapt.skippedLine(s)
+        }
+        let stopping = RoutineAlarms.stopping(text, in: book.routines)
+        if !stopping.isEmpty, let said = book.stopAlarms(stopping) { return said }
+        if RoutineAlarms.off(text), let said = book.skipTomorrow(now: now, calendar: calendar) { return said }
         guard let parsed = RoutineTold.parse(text) else { return nil }
         let draft = parsed.routine(id: id, now: now, turnId: turnId)
         book.propose(draft)
         return RoutineTold.readBack(draft)
+    }
+
+    /// Whether this turn would take an alarm back (a stop, or a skip of tomorrow's): such a turn waits for the turn's
+    /// own full verdict first (LateFlag.waitsForVerdict's rule: a cancel cannot be undone, D-67002).
+    public static func cancels(_ text: String, book: RoutineBook, now: Date, calendar: Calendar = .current) -> Bool {
+        if book.alarmOffer != nil || book.adaptAsk != nil || book.suggestion != nil, RoutineTold.answer(text) != nil { return false }
+        if book.draft != nil, RoutineTold.answer(text) != nil { return false }
+        if !RoutineAlarms.stopping(text, in: book.routines).isEmpty { return true }
+        guard RoutineAlarms.off(text) else { return false }
+        var copy = book
+        return copy.skipTomorrow(now: now, calendar: calendar) != nil
     }
 }

@@ -76,6 +76,7 @@ final class PhoneHands {
                 PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
                 PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
                 PhoneHerNotes.careBegan()  // round 3: and her own notes booked (a later pass books them again)
+                PhoneRoutines.shared.careBegan()  // routines: and the routine nudges (their alarms still ring)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
@@ -211,11 +212,31 @@ final class PhoneHands {
         // routines step 2: a routine they tell her ("weekdays I'm up at 7:15, shower, then run") is read back, and kept
         // on their yes only; never an App Intent's turn. A flagged turn, a care episode or the check-in window keep and
         // say nothing (RoutineDoor drops a draft then), so the crisis screen is always before any routine is kept.
-        if !notTheirsTurn,
-           let said = PhoneRoutines.shared.line(for: text, turnId: turnId,
-                                                flagged: HandsVet.care(bridge: nil, screened: screened) != nil,
-                                                held: SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())) {
-            return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
+        // Step 3: their yes to her alarm offer books it (one-shot alarms for today and tomorrow, stamped with the yes
+        // turn); "stop the 7:15 alarms" and "I'm off tomorrow" take alarms back, so they wait for the turn's full verdict
+        // first (LateFlag's rule for a cancel, D-67002).
+        if !notTheirsTurn {
+            let routines = PhoneRoutines.shared
+            let flagged = HandsVet.care(bridge: nil, screened: screened) != nil
+            let held = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
+            if !flagged, !held, RoutineDoor.cancels(text, book: routines.book, now: Date()) {
+                switch await verdictClears(true, turnId: turnId, text: text) {
+                case .go: break
+                case .flagged: return nil
+                case .unfinished: return unfinished(turnId)
+                }
+            }
+            let offered = routines.book.alarmOffer
+            if var said = routines.line(for: text, turnId: turnId, flagged: flagged, held: held) {
+                let booked = await routines.pass()
+                if lateFlagged.contains(turnId) { return nil }  // flagged while iOS booked: the undo took them back
+                // never her "Okay" for an alarm that won't ring: when this turn's yes approved it, the approval is taken back
+                if let offered, routines.book.alarmOffer == nil, routines.book.routine(offered)?.alarm != nil, !booked {
+                    await routines.withdrawAlarm(offered)
+                    said = HandsLine.alarmNotAllowed
+                }
+                return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
+            }
         }
         // round 3: they ask her to bring something up later ("ask me tomorrow how the interview went"), her fixed
         // line; the same doors as the habit above ("remind me" stays theirs: a reminder, not her note)
@@ -537,6 +558,17 @@ final class PhoneHands {
     }
 
     typealias Booked = HandsBookResult  // round 30b: AmikaCore's, for HandsLine.acted
+
+    /// routines step 3: an alarm of a routine they approved, booked as any alarm of hers (her list, AlarmKit, a late
+    /// flag on the approving turn cancels it). True once booked.
+    func bookRoutineAlarm(_ booking: HandsBooking) async -> Bool { await book(booking) == .booked }
+
+    /// routines step 3: routine alarms no longer planned (stopped, skipped, paused, forgotten) are cancelled.
+    func cancelRoutineAlarms(_ ids: [String]) async {
+        let wanted = Set(ids)
+        let bookings = ledger.items.filter { wanted.contains($0.id) }
+        if !bookings.isEmpty { _ = await cancel(bookings) }
+    }
 
     /// .booked once it is booked: never her "Okay" for something that will not ring.
     private func book(_ booking: HandsBooking) async -> Booked {
