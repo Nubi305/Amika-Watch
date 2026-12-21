@@ -50,3 +50,46 @@ https://huggingface.co/api/models/<repo>?expand[]=gguf (unverified) returns the 
 After `mind_new` was pinned, `.github/scripts/test_check_ipa.py:370` failed: `assert bars["mind"] == sum(f["size"] for f in mind["files"])` gave `9465637152 == 2489757856`. The gate's scripts pytest step exited 1 (gate3). The size report counts the new mind's bytes into the bar, but the test's expectation counts only the current mind. Fix pending.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1101 tool","7eb367e1:L1110 tool","7eb367e1:L1114 agent"],"by":["claude-code"]} -->
+
+## F-mind-20604 Gemma 4 12B bars, Qwen3-4B fails follow-up; memory peaks per mind (Linux)
+character.yml brains=swift seeds 1,2 on 81cb9db, Linux runners. Held-out: gemma3 50753085700 0.685/0.676; Gemma 4 12B QAT Q4_0 50753103524 0.741/0.729 (+0.056/+0.053). Follow-up: gemma3 8/8 and 7/8; 12B 50753137643 8/8 and 8/8, 0 early, 0 again (reply_s_max 519-551 s on runner CPU); Qwen3-4B Q4_K_M no-think 50761507458 7/8 and 5/8 with 2 raised again after answered: fails the follow-up bar, so it is out as one model for chat and hands. Peak RSS on Linux CPU, llama-server b13004 ctx 4096 ub 512 one seq no repack, ~2430-token turn (tools/mind/peak_memory.sh): gemma3 2,926,223,360 B; Qwen3-4B 3,265,748,992 B; 12B 7,816,986,624 B (prompt 8.8 tok/s, reply 1.73 tok/s, 4 threads). 12B + Qwen3-4B ~11.1 GB: no fit on a 12 GB phone. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-20602 Each mind's memory bar is its own measured peak, by GGUF sha256
+Decision: MindMemory.needed(forMindSHA256:) (unverified) gives the current Gemma 3 4B its bar of 3,012,100,096 B (the Mac runner figure, unchanged) and the Gemma 4 12B QAT Q4_0 (sha 93567e57… (unverified)) 7,816,986,624 B, its Linux peak RSS at the phone engine's shape. A file with no measured figure falls back to `needed`.
+Why: the 12B peaks at about 7.8 GB on Linux, so the Gemma 3 bar would under-warn it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1489 agent","7eb367e1:L1490 tool","7eb367e1:L1523 agent","7eb367e1:L1533 agent","7eb367e1:L1475 tool"],"by":["claude-code"]} -->
+
+## D-20603 The IPA size report counts only the default mind
+Decision: `check_ipa.setup_bars` and QUICKSTART's space numbers count only the default mind (id `mind`); `mind_new` is left out.
+Why: `mind_new` is downloaded only by someone who picks it in Settings, so it does not belong in the default install's numbers.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1163 agent","7eb367e1:L1175 agent"],"by":["claude-code"]} -->
+
+## D-20604 Qwen3-4B's held-out run cancelled after it failed follow-up
+Decision: cancel held-out run 50761556766 (Qwen3-4B Q4_K_M, no-think). The held-out set stays sealed for candidates still in.
+Why: 'Qwen3-4B already fails a bar, so I'm cancelling its held-out run. The held-out set is sealed and shouldn't be spent on a candidate that's out.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1640 agent","7eb367e1:L1641 agent"],"by":["claude-code"]} -->
+
+## F-build-20600 llama.cpp b13004 llama-server builds on this Linux box from source
+git clone --depth 1 --branch b13004 https://github.com/ggml-org/llama.cpp (unverified), then `cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_NATIVE=ON`, then `cmake --build build -j 3 --target llama-server` produced build/bin/llama-server (`[100%] Built target llama-server`). This worked where installing llama-cpp-python through pip was refused (F-tools-1909).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1318 agent","7eb367e1:L1386 tool"],"by":["claude-code"]} -->
+
+## F-mind-20605 Peak RSS per mind on Linux, llama-server b13004 at the phone engine's shape
+`tools/mind/peak_memory.sh MODEL.gguf TAG` (needs LLAMA_SERVER) runs ctx 4096, batch and ubatch 512, one sequence, 4 threads, no repack, server cache off, and one ~2,430-token chat turn. VmRSS after the turn: gemma3 Q4_K_M 2,926,223,360 B (prompt 74 tok/s, reply 5.8 tok/s); Qwen3-4B Q4_K_M 3,265,748,992 B (59 tok/s, 4.0 tok/s); Gemma 4 12B QAT Q4_0 7,816,986,624 B (8.8 tok/s, 1.7 tok/s). 12B plus Qwen3-4B is about 11.1 GB. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1474 agent","7eb367e1:L1475 tool","7eb367e1:L1587 agent"],"by":["claude-code"]} -->
+
+## F-mind-20606 Qwen3-4B's GGUF chat template matches qwen35's render on the turns
+Qwen3-4B Q4_K_M's embedded template renders the same as `qwen35.jinja` on all 50 turn rows, and on 5 of 6 edge cases. The one that differs keeps untrimmed system and user text (qwen35 trims it).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1282 agent","7eb367e1:L1283 tool"],"by":["claude-code"]} -->
+
+## F-tools-20600 A check_all gate and a 12B llama-server together got a process OOM-killed
+Running check_all.sh while the 12B bench's llama-server was running: 'the kernel killed at least one process for lack of memory', and the bench failed with `http.client.RemoteDisconnected: Remote end closed connection without response`. Run them one after the other on this 15 GB box.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1431 tool","7eb367e1:L1437 agent"],"by":["claude-code"]} -->
