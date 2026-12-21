@@ -82,3 +82,20 @@ Tried: RoutineAdapt.swift and RoutineAlarms.swift assign to `routines`, declared
 Tried: `git merge --ff-only routines-step3-wip` from the lead checkout failed with `fatal: Not possible to fast-forward, aborting.` because claude/v15-routines had the context-librarian notes commit 7b61203 on top. Worked: `git cherry-pick -n routines-step3-wip` put the worktree's changes on the branch, staged and uncommitted.
 
 <!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L905 tool","65d3f358:L910 agent","65d3f358:L911 tool"],"by":["claude-code"]} -->
+
+## D-97407 Routine ask after skips names no count
+Decision: the ask after skips no longer states how many times something was skipped; the comment in RoutineAdapt.swift says it is never a count of what they missed and says nothing about how they are.
+Why: the memory sweep's do-not list (no inference about how they are doing, no streaks or guilt), applied in commit 015cadc: 'no count in the ask after skips'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1064 tool","65d3f358:L1097 agent","65d3f358:L1098 tool","65d3f358:L1102 agent"],"by":["claude-code"]} -->
+
+## D-97408 No alarm for a learned routine
+Decision: a routine she learned from signals gets no alarm (commit 015cadc: 'no alarm for a learned routine').
+Why: the memory sweep's do-not list: AlarmKit for nudges or learned routines overrides silent mode and Focus (doc-checked). Note: D-97403 (one-shot alarms on a yes) is not edited here; its scope against 015cadc is not checked in this session and must be before the Compile.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1074 tool","65d3f358:L1102 agent"],"by":["claude-code"]} -->
+
+## F-routines-97400 Memory sweep do-not list for routines and alarms
+From the memory and routine sweep (docs/research/MEMORY_SWEEP_2026-12-21.md on origin/claude/v15-memory-sweep): AlarmKit has no watchOS (the Watch gets a tap or notification, not an alarm); AlarmKit overrides silent mode and Focus; its repeats are weekly; it needs authorization and NSAlarmKitUsageDescription. AlarmKit for nudges or learned routines is on the do-not list. Do not infer how someone is doing from a broken routine or short sleep, never name it or feed it to the crisis screen; nothing from flagged turns; no raw HealthKit or motion data stored, only the derived routine row; no streaks or guilt. Not verified (no API found): reading Sleep Schedule or Sleep Score, seeing which Focus is on, creating a Shortcuts automation, running at a set minute in the background. Ideas only (R-017).
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1064 tool","65d3f358:L1074 tool"],"by":["claude-code"]} -->
