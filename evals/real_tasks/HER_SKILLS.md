@@ -4,6 +4,29 @@ The brief: `docs/briefs/her-skills.md` step 1. Free models only (R-001). Every l
 one fixed clock, Tue 2026-12-01 13:05 UTC (R-024). Numbers measured on Linux CPU (4 threads, llama.cpp b13004),
 **not on a phone**: phone speed and memory are "not measured" below.
 
+## Score another model as her hands brain (for mind-up and anyone else)
+
+Any GGUF with a chat template that llama.cpp's `llama-server` runs (b13004 here): the planner, the request check and
+the guards stay the same, only `--model` changes. Python with `amika-watch-bridge/requirements.txt` installed.
+
+    export LLAMA_SERVER=/path/to/llama.cpp/build/bin/llama-server
+    cd evals/real_tasks
+    # 1. the runs (dev to choose; multi-step dev about 12 min, bench dev about 1 h on 4 CPU threads)
+    python3 run_plan.py --model /path/to/model.gguf --tag mymodel --set cases_multistep.jsonl --no-think
+    python3 run_plan.py --model /path/to/model.gguf --tag mymodel --set cases_dev.jsonl --no-think
+    # 2. the rules' verdicts the combined way needs (Linux Swift 6.2 at /opt/swift, or set SWIFT=)
+    ./run_swift.sh cases_dev.jsonl,cases_heldout.jsonl && python3 run_python.py cases_dev.jsonl cases_heldout.jsonl
+    cp plan_runs/swift_multistep.json plan_runs/swift_multistep_heldout.json out/
+    # 3. the scores, the chosen way (rules first, the model's plan when it does more)
+    python3 plan_score.py out/plan_mymodel_cases_multistep.json --set multistep --way multi_model
+    python3 plan_score.py out/plan_mymodel_cases_dev.json --set dev --way multi_model
+
+`--no-think` turns a thinking model's thinking off (Qwen3's `enable_thinking`); other templates ignore it. The bars to
+beat are the chosen row's below: bench dev 289/309 with talk 0/102; multi-step dev 39/60 with talk 4/20. The held-out
+sets (`cases_heldout.jsonl`, `cases_multistep_heldout.jsonl`) are spent for Qwen3-4B; score a new candidate on them
+once, after its setup is frozen on dev. A model shared with her chat mind would be the same file with no extra
+memory; step 2 keeps the hands brain behind one interface, so the swap is one line of configuration.
+
 ## What was compared
 
 | candidate | licence | file | how it runs here |
