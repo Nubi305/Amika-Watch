@@ -212,3 +212,9 @@ Lead claude/epic-brown-wgr4lg fast-forwarded f9c35491e -> fb84ea9c9 (float). Tes
 Why: review-61 third pass said MERGE at ad04ebeff; gate exit 0 (4719 Swift) and Compile 50910941154 green on all three jobs.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27816 Wave 3 (2026-12-21): freeze-root, week-sim, watch-mind (Fable) and her-morning (Opus); crash-shield adds the KSCrash han
+freeze-root (Fable, read-only): rank the freeze's causes from release-probe stack samples and code, with a proof plan; crash-hunt builds the fix. week-sim (Fable, read-only): a made-up week through AmikaCore and the Python twin, scoring the lead and the memory-max and routines branches. watch-mind (Fable): is a free on-Watch model real on watchOS 27, how the crisis screen would run there, verdict and first step. her-morning (Opus): tomorrow's pack in the nightly pass, a LongRunningIntent road, an ImUp intent, a scheduled Live Activity, a Focus filter; proactive gate, care and Delete All on each. crash-shield: the local-only KSCrash watchdog (hangs >= 250 ms with backtraces) and kill detection in the one-tap report, so the person's phone shows real freeze stacks.
+Why: The user asked again for maximum ambition. The biggest gap to a working product (R-27801) is the main thread stopping up
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
