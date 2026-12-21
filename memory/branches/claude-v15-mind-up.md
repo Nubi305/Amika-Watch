@@ -93,3 +93,8 @@ Qwen3-4B Q4_K_M's embedded template renders the same as `qwen35.jinja` on all 50
 Running check_all.sh while the 12B bench's llama-server was running: 'the kernel killed at least one process for lack of memory', and the bench failed with `http.client.RemoteDisconnected: Remote end closed connection without response`. Run them one after the other on this 15 GB box.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1431 tool","7eb367e1:L1437 agent"],"by":["claude-code"]} -->
+
+## F-mind-20607 Gemma 4 12B on her-skills' multi-step dev beats Qwen3-4B
+her-skills bench multi-step dev (cases_multistep.jsonl, 60 tasks + 20 talk), run_plan.py request v3 no-think, Linux CPU, llama-server b13004 no repack, swa-full, cache-ram 0: 12B model alone 45/60 all right, talk 0/20, order 12/14; multi_model 42/60, talk 3/20. Qwen3-4B (her-skills' file): 42/60 talk 1/20; 39/60 talk 4/20. Bench dev (439) and held-out not run. Without swa-full a Gemma 4 SWA model re-reads the planner prompt each call (25 cases unfinished in 105 min); with repack llama-server holds 13.9 GB at ctx 8192 x2. Run file docs/mind_up_runs/plan_gemma4-12b_cases_multistep.json.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

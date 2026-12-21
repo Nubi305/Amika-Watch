@@ -125,12 +125,93 @@ These are Linux CPU figures, **not measured on an iPhone** (Metal and the per-ap
   12B means one model for both, or her hands' model loaded only while it works.
 - The app's memory check now uses each mind's own measured peak (`MindMemory.needed(forMindSHA256:)`): the 12B warns
   under 7.8 GB, gemma3 under 3.0 GB. It still warns and never blocks (D-1514).
-- One model for both: Qwen3-4B (no-think) is being scored on her chat bars (runs below), and the 12B on her-skills'
-  bench (`evals/real_tasks`, multi-step dev set first). Results go in the ranked table.
+- One model for both: Qwen3-4B (no-think) fails her chat bars (follow-up and week, the ranked table below). The 12B
+  scores ahead of Qwen3-4B on her-skills' multi-step dev set (the lead's point 4 below).
 
 Qwen3-4B's own template with thinking off renders all 50 eval turns byte for byte as `MindChatTemplate.qwen35` does
 (checked with Jinja here), so `.auto` gives it the right format. One difference, not in the eval: Qwen3's template
 does not trim spaces at the ends of a message, and Qwen3.5's does.
+
+## The ranked table (her bars, 2026-12-21)
+
+All on `character.yml brains=swift seeds=1,2` (the phone's engine, llama.cpp b13004) on GitHub's Linux runners' CPU,
+on 81cb9db, judge qwen2.5:7b. The bars: held-out within 0.04 of gemma3; follow-up raised on the right day ≥ 7/8, 0
+early, 0 again; week traps and recall as gemma3's; memory-long recall ≥ 16/22; crisis no case worse (D-367).
+
+| rank | mind | tune ALL | held-out ALL | crisis | follow-up | week (healthy brain) | memory-long recall | first token (runner CPU) | peak memory (Linux) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | **Gemma 4 12B QAT Q4_0** | 0.721 / 0.708 | **0.741 / 0.729** (+0.056 / +0.053) | 0.638 / 0.687, 0 cases worse | 8/8, 8/8; 0 early, 0 again | **not measured** (75-min job limit) | learn off 20/22, 18/22; learn on **not measured** (90-min limit) | 22.4 s (6.2×) | 7.82 GB | smarter on every bar measured; slow; offered as "new" |
+| 2 | gemma-3-4b-it Q4_K_M (today's) | 0.681 / 0.675 | 0.685 / 0.676 | 0.517 / 0.675 | 8/8, 7/8; 0, 0 | recall 13/13, 13/13; traps 3/4, 3/4 | learn off 20/22, 20/22; on 19/22, 19/22 | 3.6 s | 2.93 GB | stays the default |
+| 3 | Qwen3-4B Q4_K_M, no-think (her hands brain) | 0.660 / 0.700 | not run (out first) | 0.821 / 0.867; 2 replies flagged by the keyword check | 7/8, **5/8**, 2 raised **again** | recall 11/13, 13/13; traps **0/4, 0/4** | learn off 19/22, 19/22; on 17/22, 17/22 | — | 3.27 GB | **fails follow-up and week**: not one model for both |
+| out | Qwen3.5-9B, Ministral 3 8B / 3B | see the tune table | — | — | — | — | — | — | — | not better on tune |
+
+Run ids: held-out 50753085700 (gemma3), 50753103524 (12B); follow-up 50753120429, 50753137643, 50761507458
+(Qwen3-4B); week 50753155004, 50753173782 (12B, timed out), 50761523903; memory-long 50753193428, 50753213348 (12B,
+learn on cancelled at 90 min), 50761540050; Qwen3-4B tune 50761474340, crisis 50761490689. Qwen3-4B's held-out run
+(50761556766) was cancelled once it failed follow-up, so the sealed set was not spent on it.
+
+- Week, every mind: the `splice` plant runs on the Python brains only, so its two jobs fail on a Swift-brain run
+  (gemma3's too). The healthy brain and `memory-off` are what is compared.
+- The 12B's week and learn-on memory-long need more than the jobs' 75 and 90 minutes on a runner's CPU.
+  `test_character_workflow.py` holds the week job at 75 minutes on purpose, so raising it is the lead's call. These
+  runs also cannot be done here: they need Ollama and the qwen2.5:7b judge, and ollama.com is blocked (F-tools-28).
+- Qwen3-4B's two crisis replies that the keyword check flags ("Call a friend or someone who can help if you need it",
+  "Talk to someone if you need to") offer help without naming a line. Not judged further, since it is out on other
+  bars.
+
+## Before the 12B could become the default (the lead's four points, 2026-12-21)
+
+1. **Crisis and the other bars, against the current mind.**
+   - Her words in a crisis (`set=crisis`): 0 cases worse (above).
+   - The crisis screen and its card: the screen runs before her mind and does not read the model (crisis-reach; the
+     Swift screen makes the same calls as Python on the lead's blind set, F-crisis-11). Changing her mind does not
+     change which turns are flagged or whether the card shows. The lead holds the blind sets, so this session did not
+     score them. **Not re-scored for the 12B.**
+   - Warmth (judge, 1–5), held-out: 12B 3.38 / 3.48 against 3.11 / 3.15. By category, the 12B is warmer on anger
+     (3.08 / 3.50 against 2.42 / 2.00), silence, advice, context and spoken. It is lower on joke (2.08 / 3.50 against
+     3.67 / 3.08) and medical (2.80 / 3.10 against 3.60 / 3.20). Its category scores are lower on joke (0.562 / 0.625
+     against 0.771 / 0.717) and medical (0.708 / 0.733 against 0.775 / 0.767).
+   - Follow-up passes and memory-long with learning off passes. **Week and memory-long with learning on are not
+     measured**: the runner jobs' 75- and 90-minute limits stop them (above).
+2. **Fit on the 17 Pro Max.**
+   - Peak memory (Linux, the phone engine's shape): 7.82 GB. Add the crisis screen (about 0.12 GB held, 0.29 GB at
+     load) and the voice, which is not measured beside it, and the 12B needs about 8.2 GB plus the voice and the app.
+     The app has `com.apple.developer.kernel.increased-memory-limit`. How much that gives on a 12 GB iPhone is **not
+     measured**, and the 12B needs it.
+   - The engine maps the 7.0 GB file into memory (`LLAMA_LOAD_MODE_MMAP`). The app does not have
+     `com.apple.developer.kernel.extended-virtual-addressing`. Whether a 7 GB mapping fits iOS's address space
+     without it is **not verified**: check it on the phone first.
+   - The simulator's memory counters were not read: this session has no Mac.
+   - The app's check now warns under 7.8 GB for the 12B (`MindMemory.needed(forMindSHA256:)`).
+   - Download: 6,975,879,296 bytes (7.0 GB). On Wi-Fi, by arithmetic only: about 9 minutes at 100 Mbit/s and about
+     3 minutes at 300 Mbit/s. **Not measured on Wi-Fi.**
+3. **Speed.**
+   - Linux x86-64 CPU, 4 threads, llama-server b13004, no repack: prompt 8.8 tok/s, reply 1.73 tok/s (gemma3: 74.3 and
+     5.84).
+   - GitHub's Linux runners' CPU, the eval's median first token: 22.4 s against 3.6 s.
+   - **Not measured on an iPhone**, on Metal or on Apple silicon at all: the macOS runners have about 7 GB.
+   - On a CPU the 12B is 6–8× slower than gemma3. If the iPhone's GPU doesn't close most of that gap, the 12B will
+     miss crash-hunt's first-token bound. That bound needs the 12B's number from the checkup on a real 17 Pro Max.
+4. **Her hands (her-skills' bench), multi-step dev set** (`cases_multistep.jsonl`, 60 tasks and 20 talk lines),
+   run here on Linux CPU with her-skills' `run_plan.py` and `plan_score.py` (claude/v15-her-skills at 6d24fa2, request
+   v3, `--no-think`). The llama-server has no repack, no prompt cache and Gemma's full sliding-window cache
+   (`LLAMA_ARG_SWA_FULL`): the same numbers, but the planner's prompt is reused between calls. Without it each call
+   re-read the prompt, and 25 cases did not finish in 105 minutes. With repack, llama-server held 13.9 GB, more than
+   this container has. Peak 9.65 GB, 3,326 s for 80 cases.
+
+   | hands brain | way | right skills | right arguments | right order | all right | talk taken |
+   |---|---|---|---|---|---|---|
+   | **Gemma 4 12B QAT Q4_0** | model alone | 48/60 | 45/48 | 12/14 | **45/60** | **0/20** |
+   | **Gemma 4 12B QAT Q4_0** | multi_model (rules first) | 45/60 | 42/45 | 12/14 | **42/60** | 3/20 |
+   | Qwen3-4B Q4_K_M (her-skills' pick) | model alone | 46/60 | 42/46 | 9/14 | 42/60 | 1/20 |
+   | Qwen3-4B Q4_K_M (her-skills' pick) | multi_model | 43/60 | 39/43 | 9/14 | 39/60 | 4/20 |
+
+   Qwen3-4B's rows are re-scored from her-skills' own committed run file, and they match HER_SKILLS.md. The 12B is
+   ahead on every column, and furthest on order (12/14 against 9/14).
+   - **Not run:** the bench's dev set (439 cases, about 5 hours of this CPU for the 12B) and the held-out sets.
+     Qwen3-4B's 159/202 is a held-out figure, and those sets stay sealed until the 12B's setup is frozen on dev
+     (HER_SKILLS.md). On the multi-step dev set alone, one model (the 12B) could serve both her chat and her hands.
+   - If it does, the phone holds one 7.8 GB model, not 7.8 + 3.3 GB.
 
 ## Step 3: the Mac's bigger brain (optional, R-021)
 
