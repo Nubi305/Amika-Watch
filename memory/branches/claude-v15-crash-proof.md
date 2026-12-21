@@ -143,3 +143,20 @@ WatchRealSourceTests, ModelFetchTests and others read ../AmikaPhone and ../Phone
 Restore the old files with git show <sha>^2:<path> (unverified), add a shim for any missing symbol, then run one test per process with `swift test --skip-build --filter`, because a trap ends the whole run. Earlier attempts with git stash were refused by the auto-mode classifier (see F-tools-2309).
 
 <!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1019 agent","b81a74c1:L1748 subagent"],"by":["claude-code"]} -->
+
+## D-75111 Thread.sleep in PhoneHangWatch.run is allowed in the crash lint
+Decision: `.github/scripts/lint_crash.py` has one allow-list entry for `Thread.sleep(forTimeInterval: 0.5)` in `AmikaPhone/Services/PhoneCrashShield.swift` (the iPhone hang watch's run(), on its own Thread "PhoneHangWatch", started in start(), never main). Added by the lead in `claude/v15-batch58` (26b92e056); merged into claude/v15-crash-proof (7857956, pushed as c53f2a2).
+Why: the sleep runs off the main thread, the same design as MainStallWatch on the Watch; the agent read the code and agreed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L2013 agent","b81a74c1:L2019 tool","b81a74c1:L2024 agent","b81a74c1:L2038 tool"],"by":["claude-code"]} -->
+
+## F-crash-75108 Odd whitespace in orders: oneSpace fixes the reading, not the cost
+Before SpokenForms.oneSpace (d5e6a49), a tab, NBSP or double space inside an order gave nil for 1,576 of about 20,000 variants where the plain sentence gave an order. After it, the differential found no change in reading for 4,553 single-spaced order sentences across Hands.intent, Hands.twoParts and HandsReminder.ownClause.
+The order patterns' `\s+` around joiners take time that grows with the square of a whitespace run's length: 20,000 spaces took 43 s, 33 s and 21 s on three runs (crash-proof S1). oneSpace folds each run to one character.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1904 subagent","b81a74c1:L1914 tool"],"by":["claude-code"]} -->
+
+## F-hands-75100 Leading whitespace stops an order from being read
+`Hands.intent` returns nil for an order with leading whitespace, e.g. "  Amika, how much did I sleep?  " (the trimmed sentence reads as health). Same on ae9de07 and d5e6a49; not caused by claude/v15-crash-proof. All 29 such cases in the reviewer's corpus read the same before and after. Not fixed on this branch; needs an owner (S9 in docs/reports/crash-proof-2026-12-21.md).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L1904 subagent","b81a74c1:L1912 agent"],"by":["claude-code"]} -->
