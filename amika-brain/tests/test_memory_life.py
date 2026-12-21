@@ -456,7 +456,8 @@ def test_forget_that_keeps_other_corrections_and_facts(life):
     tell(life, "2026-10-21", "Forget that.")
     left = _everything(life)
     assert not [line for line in left if "interview" in line]
-    assert any("football is on Thursday" in line for line in left), left
+    # the correction moved the football event (memory-max step 4): its words now say Thursday, from that turn
+    assert any("football is on thursday" in line.lower() for line in left), left
     assert any("cousin" in line for line in left), left
 
 

@@ -43,3 +43,13 @@ python -m pytest -n 8 (unverified) fails in amika-watch-bridge/.venv with `No mo
 A timeout 900 ... (unverified) inside a Bash call did not stop the tool moving the call to background at about 120 s: "Command did not complete within its 120s timeout and was moved to the background". This conflicts with the 600 s figure in F-tools-26804. Read the output file instead of starting a second copy.
 
 <!-- librarian {"since":"2026-12-21","evidence":["87e2473a:L532 tool","87e2473a:L639 tool"],"by":["claude-code"]} -->
+
+## F-memory-max-54300 memory-max eval: lead vs steps 2-4 (held-out scored once)
+Memory eval testkit/evals/amika_evals/character/memory_max.py (cases memory-max-dev/heldout, 100 messages + 60 questions each, no model). Lead be10843: held-out correct 0.755, false 0.050, don't-know 0.909. claude/v15-memory-max steps 2-4: held-out correct 0.898, false 0.033, don't-know 0.909, crisis notes 0 (scored once; do not re-score for steps 2-4). Remaining held-out misses: 'pushed' not a change word, Kiln Row move gives no before-window, 'Hi, I'm Callum' not kept as name, meaning questions need embeddings. Details in docs/MEMORY_MAX.md.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-memory-max-54301 MemoryStore changedToo must be gated by its regexes (Swift speed test)
+Reading all facts per sentence in _changed_too / changedToo made the Swift test 'recall and filing with 10,000 facts and 5,000 turns' fail (filing p95 95 ms > 80). Gate on _TAKEN_BACK_DAY/_MOVED_HOUSE/_DONE matching first; then it passes. Any change to memory.py's learn_from that shifts recall blocks also needs amika-brain/tools/phone_turn_vectors.sh (brain_turns.json) re-recorded, not only tools/memory_vectors.py.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

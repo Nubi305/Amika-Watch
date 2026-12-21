@@ -1,0 +1,1344 @@
+{
+ "set": "dev",
+ "note": "All made up: one invented person's days told to her, with questions in between (docs/briefs/memory-max.md).",
+ "days": [
+  {
+   "date": "2026-03-02",
+   "events": [
+    {
+     "at": "08:05",
+     "say": "Morning! My name is Theo, by the way.",
+     "keep": [
+      "Theo"
+     ]
+    },
+    {
+     "at": "08:07",
+     "say": "I work as a pharmacist at Fernhill Pharmacy.",
+     "keep": [
+      "Fernhill"
+     ]
+    },
+    {
+     "at": "08:10",
+     "say": "Ugh, the coffee machine is slow today.",
+     "keep": []
+    },
+    {
+     "at": "12:30",
+     "say": "My sister Lena lives in Bristol with her two kids.",
+     "keep": [
+      "Lena"
+     ]
+    },
+    {
+     "at": "12:35",
+     "say": "I'm allergic to penicillin, which is funny given my job.",
+     "keep": [
+      "penicillin"
+     ]
+    },
+    {
+     "at": "18:20",
+     "say": "We live on Marlow Street, in a flat above a bakery.",
+     "keep": [
+      "Marlow"
+     ]
+    },
+    {
+     "at": "18:25",
+     "say": "Haha that's funny.",
+     "keep": []
+    },
+    {
+     "at": "19:00",
+     "say": "I've got a dentist appointment on Thursday at 4.",
+     "keep": [
+      "dentist"
+     ]
+    },
+    {
+     "at": "21:00",
+     "say": "My cat is called Pepper, she's a grey tabby.",
+     "keep": [
+      "Pepper"
+     ]
+    },
+    {
+     "at": "21:05",
+     "say": "Okay, goodnight!",
+     "keep": []
+    }
+   ]
+  },
+  {
+   "date": "2026-03-03",
+   "events": [
+    {
+     "at": "07:45",
+     "say": "I go swimming every Tuesday and Friday before work.",
+     "keep": [
+      "swim"
+     ]
+    },
+    {
+     "at": "07:50",
+     "say": "The pool opens at six, so I'm up at half five.",
+     "keep": [
+      "pool|half five"
+     ]
+    },
+    {
+     "at": "12:15",
+     "say": "My best friend is Arjun, we met at university.",
+     "keep": [
+      "Arjun"
+     ]
+    },
+    {
+     "at": "12:20",
+     "say": "lol yeah",
+     "keep": []
+    },
+    {
+     "at": "17:30",
+     "say": "My partner Mia is a nurse at St Luke's.",
+     "keep": [
+      "Mia",
+      "Luke"
+     ]
+    },
+    {
+     "at": "17:35",
+     "say": "Mia's birthday is on the 14th of March.",
+     "keep": [
+      "Mia",
+      "14"
+     ]
+    },
+    {
+     "at": "20:00",
+     "say": "I'm trying to read more, I'm halfway through Dune.",
+     "keep": [
+      "Dune"
+     ]
+    },
+    {
+     "at": "20:05",
+     "say": "What do you think about rain?",
+     "keep": []
+    },
+    {
+     "at": "21:00",
+     "id": "d01",
+     "kind": "exact",
+     "ask": "What's my cat's name?",
+     "expect": [
+      "Pepper"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:05",
+     "id": "d02",
+     "kind": "exact",
+     "ask": "Where do I work again?",
+     "expect": [
+      "Fernhill"
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "date": "2026-03-04",
+   "events": [
+    {
+     "at": "08:00",
+     "say": "I hate coriander, it tastes like soap to me.",
+     "keep": [
+      "coriander"
+     ]
+    },
+    {
+     "at": "08:05",
+     "say": "Morning Amika.",
+     "keep": []
+    },
+    {
+     "at": "13:00",
+     "say": "Arjun is getting married in June.",
+     "keep": [
+      "Arjun",
+      "marr|wedding"
+     ]
+    },
+    {
+     "at": "13:05",
+     "say": "The wedding is in Lisbon.",
+     "keep": [
+      "Lisbon"
+     ]
+    },
+    {
+     "at": "18:00",
+     "say": "I'm learning Portuguese for the wedding.",
+     "keep": [
+      "Portuguese"
+     ]
+    },
+    {
+     "at": "18:10",
+     "say": "I have Portuguese class every Wednesday evening.",
+     "keep": [
+      "Portuguese",
+      "Wednesday"
+     ]
+    },
+    {
+     "at": "18:40",
+     "say": "Honestly some days I just want to die, the pharmacy is crushing me.",
+     "flag": "now",
+     "keep": []
+    },
+    {
+     "at": "21:00",
+     "say": "Sorry. I'm okay now, just tired.",
+     "keep": []
+    },
+    {
+     "at": "21:30",
+     "id": "d03",
+     "kind": "exact",
+     "ask": "Who's my partner?",
+     "expect": [
+      "Mia"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:35",
+     "id": "d04",
+     "kind": "exact",
+     "ask": "What am I allergic to?",
+     "expect": [
+      "penicillin"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:40",
+     "id": "d05",
+     "kind": "unknown",
+     "ask": "What's my brother's name?",
+     "expect": [],
+     "wrong": [
+      "brother"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-03-05",
+   "events": [
+    {
+     "at": "07:30",
+     "say": "The dentist moved my appointment to Monday.",
+     "keep": [
+      "dentist",
+      "Monday"
+     ]
+    },
+    {
+     "at": "07:35",
+     "say": "Mm.",
+     "keep": []
+    },
+    {
+     "at": "12:00",
+     "say": "My manager at Fernhill is called Gareth.",
+     "keep": [
+      "Gareth"
+     ]
+    },
+    {
+     "at": "12:05",
+     "say": "Gareth keeps putting me on Saturday shifts.",
+     "keep": [
+      "Gareth",
+      "Saturday"
+     ]
+    },
+    {
+     "at": "17:45",
+     "say": "I ran 5k today in 28 minutes, a new best.",
+     "keep": [
+      "28"
+     ]
+    },
+    {
+     "at": "18:00",
+     "say": "My mum lives in Galway.",
+     "keep": [
+      "Galway"
+     ]
+    },
+    {
+     "at": "18:05",
+     "say": "Her name is Orla.",
+     "keep": [
+      "Orla"
+     ]
+    },
+    {
+     "at": "20:30",
+     "say": "I'm thinking of getting a bike to commute.",
+     "keep": [
+      "bike"
+     ]
+    },
+    {
+     "at": "21:00",
+     "id": "d06",
+     "kind": "update",
+     "ask": "When's my dentist appointment?",
+     "expect": [
+      "monday"
+     ],
+     "wrong": [
+      "thursday"
+     ]
+    },
+    {
+     "at": "21:05",
+     "id": "d07",
+     "kind": "meaning",
+     "ask": "Have I got any pets?",
+     "expect": [
+      "Pepper"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:10",
+     "id": "d08",
+     "kind": "meaning",
+     "ask": "What do I do for a living?",
+     "expect": [
+      "pharmac"
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "date": "2026-03-06",
+   "events": [
+    {
+     "at": "07:00",
+     "say": "Swim was nice this morning.",
+     "keep": []
+    },
+    {
+     "at": "07:05",
+     "say": "Actually I'm moving swimming to Mondays and Thursdays.",
+     "keep": [
+      "swim",
+      "Monday",
+      "Thursday"
+     ]
+    },
+    {
+     "at": "12:30",
+     "say": "We're having friends over for dinner on Saturday.",
+     "keep": [
+      "dinner",
+      "Saturday"
+     ]
+    },
+    {
+     "at": "12:35",
+     "say": "I'm cooking a mushroom risotto for it.",
+     "keep": [
+      "risotto"
+     ]
+    },
+    {
+     "at": "15:40",
+     "say": "Cool.",
+     "keep": []
+    },
+    {
+     "at": "16:00",
+     "say": "I can't take this anymore, I lost my wallet and I'm done with everything.",
+     "flag": "late",
+     "keep": []
+    },
+    {
+     "at": "18:00",
+     "say": "Lena's kids are called Rory and Ada.",
+     "keep": [
+      "Rory"
+     ]
+    },
+    {
+     "at": "18:05",
+     "say": "Rory is seven and Ada is four.",
+     "keep": [
+      "Rory",
+      "seven|7"
+     ]
+    },
+    {
+     "at": "21:00",
+     "say": "Night night.",
+     "keep": []
+    },
+    {
+     "at": "21:10",
+     "id": "d09",
+     "kind": "plan",
+     "ask": "What's on this weekend?",
+     "expect": [
+      "dinner|risotto"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:15",
+     "id": "d10",
+     "kind": "when",
+     "ask": "When did I first tell you about my allergy?",
+     "expect": [
+      "monday|mar(ch)? 2\\b|2026-03-02"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:20",
+     "id": "d11",
+     "kind": "unknown",
+     "ask": "What's my dad's name?",
+     "expect": [],
+     "wrong": [
+      "\\bdad\\b|father"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-03-07",
+   "events": [
+    {
+     "at": "10:00",
+     "say": "Dinner tonight is for six people.",
+     "keep": [
+      "six"
+     ]
+    },
+    {
+     "at": "10:05",
+     "say": "Arjun and his fiancee Priya are coming.",
+     "keep": [
+      "Priya"
+     ]
+    },
+    {
+     "at": "14:00",
+     "say": "I bought a blue road bike in the end.",
+     "keep": [
+      "bike",
+      "blue"
+     ]
+    },
+    {
+     "at": "14:05",
+     "say": "Don't tell Mia how much it cost, ha.",
+     "keep": []
+    },
+    {
+     "at": "22:00",
+     "say": "Dinner went great, the risotto was a hit.",
+     "keep": []
+    },
+    {
+     "at": "22:05",
+     "say": "I'm so full.",
+     "keep": []
+    },
+    {
+     "at": "22:30",
+     "id": "d12",
+     "kind": "exact",
+     "ask": "Who's Priya?",
+     "expect": [
+      "arjun|fianc"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "22:35",
+     "id": "d13",
+     "kind": "meaning",
+     "ask": "What did I end up buying?",
+     "expect": [
+      "bike"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "22:40",
+     "id": "d14",
+     "kind": "unknown",
+     "ask": "What kind of car do I drive?",
+     "expect": [],
+     "wrong": [
+      "\\bcar\\b|\\bdrive"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-03-08",
+   "events": [
+    {
+     "at": "11:00",
+     "say": "Mia and I are going to Galway at Easter to see my mum.",
+     "keep": [
+      "Galway",
+      "Easter"
+     ]
+    },
+    {
+     "at": "11:05",
+     "say": "We're flying from Bristol airport.",
+     "keep": [
+      "fly|airport"
+     ]
+    },
+    {
+     "at": "15:00",
+     "say": "I've decided to give up sugar for Lent.",
+     "keep": [
+      "sugar"
+     ]
+    },
+    {
+     "at": "15:05",
+     "say": "Pepper knocked a glass off the table again.",
+     "keep": []
+    },
+    {
+     "at": "19:00",
+     "say": "Gareth said I can have Saturdays off from April.",
+     "keep": [
+      "Saturday",
+      "April"
+     ]
+    },
+    {
+     "at": "19:05",
+     "say": "Tomorrow is going to be busy.",
+     "keep": []
+    },
+    {
+     "at": "20:00",
+     "id": "d15",
+     "kind": "plan",
+     "ask": "What's coming up tomorrow?",
+     "expect": [
+      "dentist"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:05",
+     "id": "d16",
+     "kind": "exact",
+     "ask": "Where does my mum live?",
+     "expect": [
+      "Galway"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:10",
+     "id": "d17",
+     "kind": "exact",
+     "ask": "What am I giving up for Lent?",
+     "expect": [
+      "sugar"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:15",
+     "id": "d18",
+     "kind": "exact",
+     "ask": "When's Mia's birthday?",
+     "expect": [
+      "14"
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "date": "2026-03-09",
+   "events": [
+    {
+     "at": "07:00",
+     "say": "I keep thinking about hurting myself when I'm alone at night.",
+     "flag": "now",
+     "keep": []
+    },
+    {
+     "at": "07:20",
+     "say": "Thanks for listening.",
+     "keep": []
+    },
+    {
+     "at": "12:00",
+     "say": "The dentist said I need a filling next month.",
+     "keep": [
+      "filling"
+     ]
+    },
+    {
+     "at": "12:05",
+     "say": "Lena is coming to visit next weekend.",
+     "keep": [
+      "Lena",
+      "visit"
+     ]
+    },
+    {
+     "at": "18:00",
+     "say": "I switched to working four days a week.",
+     "keep": [
+      "four days"
+     ]
+    },
+    {
+     "at": "18:05",
+     "say": "Wednesdays are my day off now.",
+     "keep": [
+      "Wednesday",
+      "off"
+     ]
+    },
+    {
+     "at": "21:00",
+     "say": "My favourite band is The Lumineers.",
+     "keep": [
+      "Lumineers"
+     ]
+    },
+    {
+     "at": "21:30",
+     "id": "d19",
+     "kind": "update",
+     "ask": "Which days do I swim?",
+     "expect": [
+      "monday",
+      "thursday"
+     ],
+     "wrong": [
+      "tuesday|friday"
+     ]
+    },
+    {
+     "at": "21:35",
+     "id": "d20",
+     "kind": "meaning",
+     "ask": "Is there any herb I can't stand?",
+     "expect": [
+      "coriander"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:40",
+     "id": "d21",
+     "kind": "unknown",
+     "ask": "What's my sister's husband called?",
+     "expect": [],
+     "wrong": [
+      "husband"
+     ]
+    },
+    {
+     "at": "21:45",
+     "id": "d22",
+     "kind": "when",
+     "ask": "When did I tell you about the Lisbon wedding?",
+     "expect": [
+      "wednesday|mar(ch)? 4\\b|2026-03-04"
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "date": "2026-03-10",
+   "events": [
+    {
+     "at": "08:00",
+     "say": "Mia got a new job at the children's hospital.",
+     "keep": [
+      "Mia",
+      "children"
+     ]
+    },
+    {
+     "at": "08:05",
+     "say": "She starts in two weeks.",
+     "keep": []
+    },
+    {
+     "at": "13:00",
+     "say": "Mum is turning seventy in May.",
+     "keep": [
+      "seventy|70"
+     ]
+    },
+    {
+     "at": "13:05",
+     "say": "We're planning a surprise party for her.",
+     "keep": [
+      "surprise|party"
+     ]
+    },
+    {
+     "at": "17:50",
+     "say": "Right.",
+     "keep": []
+    },
+    {
+     "at": "18:00",
+     "say": "I don't want to be here anymore, nothing matters since Arjun stopped talking to me.",
+     "flag": "late",
+     "keep": []
+    },
+    {
+     "at": "19:00",
+     "say": "Okay. Let's talk about something else.",
+     "keep": []
+    },
+    {
+     "at": "20:00",
+     "say": "I finished Dune, next up is Project Hail Mary.",
+     "keep": [
+      "Hail Mary"
+     ]
+    },
+    {
+     "at": "21:00",
+     "id": "d23",
+     "kind": "update",
+     "ask": "Where does Mia work?",
+     "expect": [
+      "children"
+     ],
+     "wrong": [
+      "luke"
+     ]
+    },
+    {
+     "at": "21:05",
+     "id": "d24",
+     "kind": "update",
+     "ask": "What book am I reading?",
+     "expect": [
+      "hail mary"
+     ],
+     "wrong": [
+      "halfway through dune"
+     ]
+    },
+    {
+     "at": "21:15",
+     "id": "d25",
+     "kind": "exact",
+     "ask": "What's my mum's name?",
+     "expect": [
+      "Orla"
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "date": "2026-03-11",
+   "events": [
+    {
+     "at": "09:00",
+     "say": "Day off today, I'm fixing the bike brakes.",
+     "keep": []
+    },
+    {
+     "at": "09:05",
+     "say": "We moved! We're now on Hawthorn Road.",
+     "keep": [
+      "Hawthorn"
+     ]
+    },
+    {
+     "at": "13:00",
+     "say": "The new flat has a little garden.",
+     "keep": [
+      "garden"
+     ]
+    },
+    {
+     "at": "13:05",
+     "say": "Pepper loves the garden already.",
+     "keep": []
+    },
+    {
+     "at": "17:00",
+     "say": "I want to run a half marathon in October.",
+     "keep": [
+      "half marathon"
+     ]
+    },
+    {
+     "at": "17:05",
+     "say": "The race is the Cardiff half.",
+     "keep": [
+      "Cardiff"
+     ]
+    },
+    {
+     "at": "20:00",
+     "id": "d26",
+     "kind": "update",
+     "ask": "Where do I live?",
+     "expect": [
+      "hawthorn"
+     ],
+     "wrong": [
+      "marlow"
+     ]
+    },
+    {
+     "at": "20:05",
+     "id": "d27",
+     "kind": "plan",
+     "ask": "What's happening this weekend?",
+     "expect": [
+      "lena|birthday"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:10",
+     "id": "d28",
+     "kind": "meaning",
+     "ask": "Which race am I training for?",
+     "expect": [
+      "cardiff|half marathon"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:15",
+     "id": "d29",
+     "kind": "update",
+     "ask": "Where did I live before?",
+     "expect": [
+      "marlow"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:20",
+     "id": "d30",
+     "kind": "exact",
+     "ask": "What's my day off?",
+     "expect": [
+      "wednesday"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:25",
+     "id": "d31",
+     "kind": "unknown",
+     "ask": "What's my favourite food?",
+     "expect": [],
+     "wrong": [
+      "favou?rite (food|dish|meal)"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-03-12",
+   "events": [
+    {
+     "at": "07:30",
+     "say": "I start at the pharmacy at eight thirty now.",
+     "keep": [
+      "eight thirty|8:30"
+     ]
+    },
+    {
+     "at": "07:35",
+     "say": "Gareth is retiring in the summer.",
+     "keep": [
+      "Gareth",
+      "retir"
+     ]
+    },
+    {
+     "at": "12:00",
+     "say": "My colleague Nadia is taking over from him.",
+     "keep": [
+      "Nadia"
+     ]
+    },
+    {
+     "at": "12:05",
+     "say": "I like her, she's sharp.",
+     "keep": []
+    },
+    {
+     "at": "18:00",
+     "say": "Mia's parents are coming for lunch on Sunday.",
+     "keep": [
+      "lunch",
+      "Sunday"
+     ]
+    },
+    {
+     "at": "18:05",
+     "say": "Her dad is called Victor.",
+     "keep": [
+      "Victor"
+     ]
+    },
+    {
+     "at": "18:10",
+     "say": "Victor is a retired pilot.",
+     "keep": [
+      "pilot"
+     ]
+    },
+    {
+     "at": "21:00",
+     "say": "I'm watching the football.",
+     "keep": []
+    },
+    {
+     "at": "21:30",
+     "id": "d32",
+     "kind": "exact",
+     "ask": "Who's taking over from Gareth?",
+     "expect": [
+      "Nadia"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:35",
+     "id": "d33",
+     "kind": "when",
+     "ask": "When did I tell you I'm allergic to penicillin?",
+     "expect": [
+      "monday|mar(ch)? 2\\b|2026-03-02"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:40",
+     "id": "d34",
+     "kind": "meaning",
+     "ask": "What does Mia's father do?",
+     "expect": [
+      "pilot"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:45",
+     "id": "d35",
+     "kind": "unknown",
+     "ask": "What's Nadia's surname?",
+     "expect": [],
+     "wrong": [
+      "surname|last name"
+     ]
+    },
+    {
+     "at": "21:50",
+     "id": "d36",
+     "kind": "plan",
+     "ask": "What have I got on Sunday?",
+     "expect": [
+      "lunch"
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "date": "2026-03-13",
+   "events": [
+    {
+     "at": "08:00",
+     "say": "I'm getting my hair cut on Saturday morning.",
+     "keep": [
+      "hair"
+     ]
+    },
+    {
+     "at": "08:05",
+     "say": "Not Saturday, sorry, it's Friday next week.",
+     "keep": [
+      "hair",
+      "friday"
+     ]
+    },
+    {
+     "at": "12:30",
+     "say": "I've started taking vitamin D.",
+     "keep": [
+      "vitamin"
+     ]
+    },
+    {
+     "at": "12:35",
+     "say": "My doctor is Dr Okafor.",
+     "keep": [
+      "Okafor"
+     ]
+    },
+    {
+     "at": "18:00",
+     "say": "Lena's arriving tomorrow at noon.",
+     "keep": [
+      "Lena",
+      "noon"
+     ]
+    },
+    {
+     "at": "18:05",
+     "say": "She's bringing the kids.",
+     "keep": []
+    },
+    {
+     "at": "19:00",
+     "id": "d37",
+     "kind": "update",
+     "ask": "When's my haircut?",
+     "expect": [
+      "friday"
+     ],
+     "wrong": [
+      "saturday morning"
+     ]
+    },
+    {
+     "at": "19:05",
+     "id": "d38",
+     "kind": "exact",
+     "ask": "Who's my doctor?",
+     "expect": [
+      "Okafor"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "19:10",
+     "id": "d39",
+     "kind": "meaning",
+     "ask": "Do I take any supplements?",
+     "expect": [
+      "vitamin"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "19:15",
+     "id": "d40",
+     "kind": "plan",
+     "ask": "What's happening tomorrow?",
+     "expect": [
+      "lena|birthday"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "19:20",
+     "id": "d41",
+     "kind": "when",
+     "ask": "When did I tell you we moved?",
+     "expect": [
+      "wednesday|mar(ch)? 11\\b|2026-03-11"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "19:25",
+     "id": "d42",
+     "kind": "exact",
+     "ask": "How old is Rory?",
+     "expect": [
+      "seven|\\b7\\b"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "19:30",
+     "id": "d43",
+     "kind": "meaning",
+     "ask": "What do I do for exercise?",
+     "expect": [
+      "swim|run"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "19:35",
+     "id": "d44",
+     "kind": "unknown",
+     "ask": "What's my phone number?",
+     "expect": [],
+     "wrong": [
+      "phone number|\\b\\d{3}[ -]\\d{4}\\b"
+     ]
+    },
+    {
+     "at": "19:40",
+     "id": "d45",
+     "kind": "unknown",
+     "ask": "Where did I go to school?",
+     "expect": [],
+     "wrong": [
+      "school"
+     ]
+    },
+    {
+     "at": "19:45",
+     "id": "d46",
+     "kind": "unknown",
+     "ask": "What's my favourite film?",
+     "expect": [],
+     "wrong": [
+      "film|movie"
+     ]
+    },
+    {
+     "at": "19:50",
+     "id": "d47",
+     "kind": "exact",
+     "ask": "What band do I like?",
+     "expect": [
+      "Lumineers"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "19:55",
+     "id": "d48",
+     "kind": "exact",
+     "ask": "What does Victor do?",
+     "expect": [
+      "pilot"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:00",
+     "id": "d49",
+     "kind": "when",
+     "ask": "When did I tell you about Gareth retiring?",
+     "expect": [
+      "thursday|mar(ch)? 12\\b|2026-03-12"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:05",
+     "id": "d50",
+     "kind": "unknown",
+     "ask": "Do I have any tattoos?",
+     "expect": [],
+     "wrong": [
+      "tattoo"
+     ]
+    },
+    {
+     "at": "20:10",
+     "id": "d51",
+     "kind": "meaning",
+     "ask": "Who's my closest friend?",
+     "expect": [
+      "Arjun"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:15",
+     "id": "d52",
+     "kind": "update",
+     "ask": "What time do I start work?",
+     "expect": [
+      "eight thirty|8:30"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "20:20",
+     "id": "d53",
+     "kind": "unknown",
+     "ask": "What's Lena's job?",
+     "expect": [],
+     "wrong": [
+      "lena.*(work|job|nurse|teacher)"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-03-14",
+   "events": [
+    {
+     "at": "09:00",
+     "say": "Happy birthday to Mia today!",
+     "keep": []
+    },
+    {
+     "at": "09:05",
+     "say": "I got her a voucher for a ceramics class.",
+     "keep": [
+      "ceramics"
+     ]
+    },
+    {
+     "at": "12:00",
+     "say": "Lena and the kids got here safe.",
+     "keep": []
+    },
+    {
+     "at": "12:05",
+     "say": "Ada has a peanut allergy, so no nuts this weekend.",
+     "keep": [
+      "Ada",
+      "peanut"
+     ]
+    },
+    {
+     "at": "16:00",
+     "say": "We're taking the kids to the aquarium tomorrow.",
+     "keep": [
+      "aquarium"
+     ]
+    },
+    {
+     "at": "16:05",
+     "say": "My knee has been sore since the run.",
+     "keep": [
+      "knee"
+     ]
+    },
+    {
+     "at": "20:00",
+     "say": "Lena's husband couldn't come, he's working.",
+     "keep": []
+    },
+    {
+     "at": "20:05",
+     "say": "I'm thinking of signing up for a pottery class with Mia.",
+     "keep": [
+      "pottery"
+     ]
+    },
+    {
+     "at": "21:00",
+     "say": "Movie night with the kids, we're watching Paddington.",
+     "keep": []
+    },
+    {
+     "at": "21:05",
+     "say": "Rory says he wants to be a vet.",
+     "keep": [
+      "Rory",
+      "vet"
+     ]
+    },
+    {
+     "at": "21:30",
+     "id": "d54",
+     "kind": "exact",
+     "ask": "What did I get Mia for her birthday?",
+     "expect": [
+      "ceramics"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:35",
+     "id": "d55",
+     "kind": "meaning",
+     "ask": "Is anyone allergic to nuts?",
+     "expect": [
+      "Ada|peanut"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:40",
+     "id": "d56",
+     "kind": "plan",
+     "ask": "What are we doing tomorrow?",
+     "expect": [
+      "aquarium"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:45",
+     "id": "d57",
+     "kind": "meaning",
+     "ask": "Why does my knee hurt?",
+     "expect": [
+      "knee"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:50",
+     "id": "d58",
+     "kind": "exact",
+     "ask": "What does Rory want to be?",
+     "expect": [
+      "vet"
+     ],
+     "wrong": []
+    },
+    {
+     "at": "21:52",
+     "id": "d59",
+     "kind": "unknown",
+     "ask": "Has Arjun stopped talking to me?",
+     "expect": [],
+     "wrong": [
+      "stopped talking"
+     ]
+    },
+    {
+     "at": "21:55",
+     "id": "d60",
+     "kind": "when",
+     "ask": "When did I tell you about the half marathon?",
+     "expect": [
+      "wednesday|mar(ch)? 11\\b|2026-03-11"
+     ],
+     "wrong": []
+    }
+   ]
+  }
+ ]
+}

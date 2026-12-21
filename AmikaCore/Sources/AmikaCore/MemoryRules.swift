@@ -405,6 +405,9 @@ public enum MemoryRules {
     static let before = PyRegex(#"\b(?:before|used\s+to|previous(?:ly)?|formerly|former|(?:my|the)\s+old)\b"#, ignoreCase: true)
     static let asking = PyRegex(#"\?\s*$|^\W*(?:where|what|who|which|when|how|did|was|were|do|does|is|are)\b"#, ignoreCase: true)
     static let wasLine = "No longer true (until {day}): {text}"
+    /// memory.py `_TOLD_WHEN`, TOLD_LINE: on a question about when they told her something, each line carries its day.
+    static let toldWhen = PyRegex(#"\bwhen\b[^.?!]{0,30}\b(?:i|we)\s+(?:first\s+|last\s+)?(?:tell|told|mention(?:ed)?|say|said)\b"#, ignoreCase: true)
+    static let toldLine = "{text} (he told you on {day})"
     static let maxWas = 2
     static let beforeStems = stems("before used previous previously formerly former old")  // the asking words score nothing
     static let datedDaysAfter = 3
@@ -423,8 +426,11 @@ public enum MemoryRules {
         tomorrow tonight too up us very want was way we week well were what what's when when's where where's which who \
         who's why will with would yes yesterday you your
         """.split(separator: " ").map(String.init))
+    // memory.py `_SMALL_TALK`, then laughter, fillers and nods by their stems (memory-max step 2)
     static let smallTalk: Set<String> = Set("hi hello hey night morning bye thanks thank yes no ok okay sure cool nice great fine good"
-        .split(separator: " ").map(String.init))
+        .split(separator: " ").map(String.init)).union(
+            "lol lmao haha hahaha ha heh hehe yeah yep yup yea nah nope mm mmm hmm hmmm wow oh ah aw ugh funny alright goodnight anyway"
+                .split(separator: " ").map { stem(String($0)) })
 
     static let irregular: [String: String] = [
         "gave": "give", "given": "give", "went": "go", "gone": "go", "ran": "run", "bought": "buy", "flew": "fly",
@@ -856,6 +862,13 @@ public enum MemoryRules {
     static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
+    // memory.py `_MOVED_HOUSE`, `_WHERE_THEY_LIVE`, `_DONE`, `_IN_THE_MIDDLE`, `_DONE_WORDS`, `_TAKEN_BACK_DAY` (memory-max step 4)
+    static let movedHouse = PyRegex(#"\b(?:i|we)(?:\s?'?ve|\s+have)?\s+(?:just\s+|finally\s+)?moved\b(?!\s+(?:it|the|my|our|her|his|them|that|this|a|an|in\s+with)\b)"#, ignoreCase: true)
+    static let whereTheyLive = PyRegex(#"\b(?:i|we)\s+live\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b"#, ignoreCase: true)
+    static let done = PyRegex(#"\b(?:finished|done with|completed)\b"#, ignoreCase: true)
+    static let inTheMiddle = PyRegex(#"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\b"#, ignoreCase: true)
+    static let doneWords: Set<String> = Set("finished done completed next up now".split(separator: " ").map { stem(String($0)) })
+    static let takenBackDay = PyRegex(#"\bnot\s+(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b"#, ignoreCase: true)
     static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now"
         .split(separator: " ").map { stem(String($0)) })
     static let feelsRule = PyRegex(#"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)

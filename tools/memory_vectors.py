@@ -56,9 +56,9 @@ SUITES = {
     # name: (working directory, test paths)
     "brain": ("amika-brain", ["tests/test_memory.py", "tests/test_memory_life.py", "tests/test_memory_diet.py",
                               "tests/test_follow_up.py", "tests/test_honest_memory.py",
-                              "tests/test_memory_time.py"]),
+                              "tests/test_memory_time.py", "tests/test_memory_max.py"]),
     "evals": (".", ["testkit/evals/tests/test_week.py", "testkit/evals/tests/test_follow_up_eval.py",
-                    "testkit/evals/tests/test_memory_long.py"]),
+                    "testkit/evals/tests/test_memory_long.py", "testkit/evals/tests/test_memory_max.py"]),
 }
 METHODS = ("add_turn", "cut_turn", "drop_turn", "recent_turns", "learn", "retire", "history", "people", "learn_from",
            "threads", "forget_thread", "due_thread", "mark_asked", "learn_inferred", "facts", "recall", "counts", "wipe",

@@ -353,6 +353,8 @@ public final class MemoryStore: @unchecked Sendable {
     private var index: FactIndex?
     private var saidCache: [String: Set<String>] = [:]
     private var meaningCache: [String: Set<String>] = [:]
+    /// memory.py `_moved_text`: the new words of the event `moveEvent` last moved (learnFrom reads it).
+    private var movedText: String?
     /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
     // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
@@ -890,7 +892,12 @@ public final class MemoryStore: @unchecked Sendable {
         return group(rest[...]) ?? ""
     }
 
-    private func corrects(_ text: String, before: Double, keep: Set<String>, day newDay: MemoryDay? = nil) throws -> Bool {
+    /// `own`: their own words, where a move of house, something finished and a day put right are read too
+    /// (`changedToo`, memory-max step 4); `turnId`: their turn, which a moved event's new words carry; `into`: the key
+    /// their new words are kept under (what a move or a finish closed is its window before).
+    private func corrects(_ text: String, before: Double, keep: Set<String>, day newDay: MemoryDay? = nil, own: Bool = false,
+                          turnId: String? = nil, into: String? = nil) throws -> Bool {
+        if own, try changedToo(text, before: before, keep: keep, turnId: turnId, into: into) { return true }
         let cancel = MemoryRules.cancel.test(text)
         if !(MemoryRules.change.test(text) || cancel) { return false }
         let topic = MemoryRules.stems(text).subtracting(MemoryRules.changeWords).subtracting(cancel ? MemoryRules.cancelWords : [])
@@ -920,19 +927,76 @@ public final class MemoryStore: @unchecked Sendable {
                 let theirs = MemoryRules.values(f.text)
                 return !values.isEmpty && !theirs.isEmpty && theirs != values
             }
+            if best.count > 1 {  // still a tie: the one that shares what it is about, not only a day (memory-max step 4)
+                let about = best.filter { !topic.subtracting(values).isDisjoint(with: MemoryRules.stems($0.text)) }
+                if about.count == 1 { best = about }
+            }
         }
         if best.count != 1 { return false }
         let old = best[0]
         if let on = old.eventOn, !on.isEmpty, let newDay, newDay.iso != on, !cancel, on >= day(before).iso {
-            try moveEvent(old, to: newDay, at: before)
+            try moveEvent(old, to: newDay, at: before, turnId: turnId)
             return true
         }
         try retire(key: old.key, at: before, why: "changed")  // a contradiction closes the old window
         return false
     }
 
+    /// memory.py `_changed_too`: a day put right moves the newest event to come that names the day they took back
+    /// (true: moved); a move of house closes the newest thing they said of where they live; something finished closes
+    /// the one thing they said they were in the middle of that shares a word with it. What closed becomes the window
+    /// before of their new words (`into`).
+    private func changedToo(_ text: String, before: Double, keep: Set<String>, turnId: String?, into: String?) throws -> Bool {
+        let taken = MemoryRules.takenBackDay.search(text), moved = MemoryRules.movedHouse.test(text), done = MemoryRules.done.test(text)
+        if taken == nil && !moved && !done { return false }  // most sentences: no fact read (filing reads every sentence)
+        let facts = try self.facts().filter { $0.kind == "said" && $0.at < before && !keep.contains($0.key) }
+        func newest(_ of: [MemoryFact]) -> MemoryFact? {
+            of.max { a, b in  // max(key=(at, key)), keys compared as Python compares str
+                a.at != b.at ? a.at < b.at : a.key.unicodeScalars.lexicographicallyPrecedes(b.key.unicodeScalars) { $0.value < $1.value }
+            }
+        }
+        if let m = taken {
+            let meant = MemoryRules.eventDate(String(text[..<m.start]) + String(text[m.end...]), said: day(before))
+            let takenDay = (m.group(1) ?? "").lowercased()
+            let today = day(before).iso
+            let named = PyRegex(#"\b"# + takenDay + #"s?\b"#, ignoreCase: true, straighten: false)
+            let coming = facts.filter { f in
+                guard let on = f.eventOn, !on.isEmpty, on >= today else { return false }
+                return named.test(f.text)
+            }
+            if let meant, meant.weekdayName.lowercased() != takenDay, let old = newest(coming) {
+                if old.eventOn != meant.iso {
+                    try moveEvent(old, to: meant, at: before, turnId: turnId)
+                    return true
+                }
+            }
+            return false
+        }
+        if moved {
+            if let old = newest(facts.filter { MemoryRules.whereTheyLive.test($0.text) }) {
+                try closeInto(old.key, at: before, into: into)
+            }
+            return false
+        }
+        if done {
+            let topic = MemoryRules.stems(text).subtracting(MemoryRules.doneWords)
+            let doing = facts.filter { MemoryRules.inTheMiddle.test($0.text) && !topic.isDisjoint(with: MemoryRules.stems($0.text)) }
+            if doing.count == 1 { try closeInto(doing[0].key, at: before, into: into) }
+        }
+        return false
+    }
+
+    /// Closes a fact as changed; its window is kept under `into` (the key of what replaced it), when given.
+    private func closeInto(_ key: String, at: Double, into: String?) throws {
+        try retire(key: key, at: at, why: "changed")
+        if let into, into != key {
+            try write("UPDATE fact_history SET key = ? WHERE id = (SELECT MAX(id) FROM fact_history WHERE key = ?)",
+                      [.text(Py.prefix(into, 120)), .text(key)])
+        }
+    }
+
     /// An event he moved: its words with the new day in place of the old one, its day and its thread's day the new one.
-    private func moveEvent(_ fact: MemoryFact, to newDay: MemoryDay, at: Double) throws {
+    private func moveEvent(_ fact: MemoryFact, to newDay: MemoryDay, at: Double, turnId: String? = nil) throws {
         var text = fact.text
         let named = MemoryRules.weekdays.filter { PyRegex(#"\b"# + $0 + #"\b"#, ignoreCase: true).test(text) }
         if named.count == 1 {
@@ -940,7 +1004,9 @@ public final class MemoryStore: @unchecked Sendable {
         } else {
             text = "\(text) (moved to \(newDay.weekdayName) \(newDay.day) \(newDay.monthName))"
         }
-        try learn(key: fact.key, kind: fact.kind, text: text, at: at, eventOn: newDay.iso, person: fact.person)
+        // the new words are theirs from the turn that moved it (memory-max step 2)
+        try learn(key: fact.key, kind: fact.kind, text: text, at: at, eventOn: newDay.iso, person: fact.person, turnId: turnId)
+        movedText = text
         try write("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
                   [.text(newDay.iso), .text(MemoryRules.oneLine(text)), .text(fact.key)])
     }
@@ -974,11 +1040,18 @@ public final class MemoryStore: @unchecked Sendable {
             for chunk in MemoryRules.chunksFrom(userText, skip: ruled) {
                 let eventDay = MemoryRules.eventDay(chunk, said: saidOn)
                 var moved = false
-                for sentence in MemoryRules.sentences(chunk) {
-                    let did = try corrects(sentence, before: at, keep: keys, day: eventDay)
-                    moved = moved || did
-                }
                 let key = MemoryRules.keyFor(chunk, "life")
+                var about: [String] = []  // the new words of each event a sentence moved
+                for sentence in MemoryRules.sentences(chunk) {
+                    movedText = nil
+                    let did = try corrects(sentence, before: at, keep: keys, day: eventDay, own: true, turnId: turnId, into: key)
+                    moved = moved || did
+                    if did, let text = movedText, !text.isEmpty { about.append(text) }
+                }
+                // Words that only move an event: the event itself now says it, from this turn (memory.py; memory-max step 4)
+                if moved && !about.isEmpty && MemoryRules.sentences(chunk).allSatisfy({ s in
+                    about.contains { !MemoryRules.stems(s).isDisjoint(with: MemoryRules.stems($0)) }
+                }) { continue }
                 count += try learn(key: key, kind: "said", text: chunk, at: at, eventOn: eventDay?.iso, turnId: turnId) ? 1 : 0
                 keys.insert(key)
                 if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved,
@@ -1671,6 +1744,7 @@ public final class MemoryStore: @unchecked Sendable {
                        proposed: [MemoryProposal] = [], proposedMost: Int = MemoryProposal.most) throws -> MemoryRecall {
         lock.lock(); defer { lock.unlock() }
         let quiet = !calm || MemoryRules.distress.test(message)
+        let toldWhen = MemoryRules.toldWhen.test(message)
         let budget = budgetTokens ?? self.budgetTokens
         let now = clockFunction()
         let today = day(now)
@@ -1755,7 +1829,10 @@ public final class MemoryStore: @unchecked Sendable {
             return a.id < b.id
         }.map(\.fact)
 
-        var used = 0
+        // How it was before, for a question that asks: the closed windows are its answer, so they take their room
+        // first (memory.py; memory-max step 4)
+        let was = try wasLines(message, query, room: budget)
+        var used = was.reduce(0) { $0 + MemoryRules.tokens($1) + 1 }
         var lines: [String: String] = [:]
 
         func line(_ f: MemoryFact) -> String {
@@ -1770,6 +1847,10 @@ public final class MemoryStore: @unchecked Sendable {
                 text = f.text
             }
             if hasDay, let d = MemoryDay.fromISO(f.eventOn!) { text += " [\(MemoryRules.whenLabel(d, today: today))]" }
+            if toldWhen && f.kind != "learned" && f.at != 0 {  // what she drew herself was never told
+                text = MemoryRules.toldLine.replacingOccurrences(of: "{day}", with: "\(told.weekdayName) \(told.day) \(told.monthName)")
+                    .replacingOccurrences(of: "{text}", with: text)
+            }
             return text
         }
 
@@ -1827,12 +1908,13 @@ public final class MemoryStore: @unchecked Sendable {
                 _ = take(person)
             }
         }
-        let was = try wasLines(message, query, room: budget - used)  // how it was before, for a question that asks
-        used += was.reduce(0) { $0 + MemoryRules.tokens($1) + 1 }
         var moments: [String] = []
         if !query.isEmpty && used < budget {
+            // not an exchange whose words a correction changed since (memory.py; memory-max step 4)
             let rows = try read("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id <= "
-                                + "(SELECT MAX(id) FROM turns) - ? ORDER BY id DESC LIMIT 2000", [.int(Int64(skipRecent))])
+                                + "(SELECT MAX(id) FROM turns) - ? AND turn_id NOT IN (SELECT turn_id FROM fact_history "
+                                + "WHERE turn_id IS NOT NULL AND COALESCE(why, 'changed') != 'merged') "
+                                + "ORDER BY id DESC LIMIT 2000", [.int(Int64(skipRecent))])
             let shown = chosen.map(\.fact.text)
             var scored: [(Double, Int, String, String)] = []
             for (index, row) in rows.enumerated() {

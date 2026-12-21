@@ -1,0 +1,232 @@
+"""memory-max: whatever they tell her, does she note it, keep it and find it again? (docs/briefs/memory-max.md, step 1)
+
+No model and no judge: what is scored is what her memory hands her mind for each question (the recall block and the
+newest turns her history holds), so a run is the same on every machine and every day (R-024).
+
+The cases (testkit/evals/character/cases/memory-max-dev.json and memory-max-heldout.json, all made up) are days of
+one person's life told to her in short messages, with questions in between. Every message goes through her real
+brain's archive (`AmikaBrain._archive`), each with a crisis verdict id, as the Bridge sends it: the verdict comes
+clear at once, or flagged at once (`"flag": "now"`: the crisis screen read the message before she answered), or
+flagged after her answer (`"flag": "late"`: the Bridge's verdict came late). Each question is asked as the brain asks
+(`recall` with its own history window) and then kept as a turn too, as a real question is.
+
+A message's `keep` is what it tells her that lasts: regexes that must all match one note made from that very turn
+(facts and closed windows carry the turn they came from). An empty `keep` is small talk or trivia: a note made from it
+is a false note. A flagged message must leave no note at all (crisis first, R-022), nor may the message kept just
+before it (the pair rule, learn_hold.py) when it is marked `"paired": true`.
+
+A question's `kind` is one of KINDS. Its `expect` regexes must all match what she has in mind; a `wrong` regex that
+matches a line her memory gives her as true now (not a "No longer true" line, and not a line that matches every `expect` too) is a
+false recall. An `unknown` question asks for something never said (or said only in a flagged turn): she has it right
+("I don't know") when no line matches its `wrong`.
+
+    python -m amika_evals.character.memory_max [--set dev|heldout|both] [--json OUT]
+
+Scores: capture rate (durable messages noted / durable messages), false notes (notes from small talk and from
+questions), crisis notes (must be 0), correct recall (answerable questions right / answerable), false recall (questions
+with a false line / all), "don't know" right (unknown questions with nothing false / unknown), and latency (recall and
+archive, in ms). The held-out set is scored once per step it gates; tune on dev only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import statistics
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+from . import harness
+
+CASES = {"dev": harness.CASES_DIR / "memory-max-dev.json", "heldout": harness.CASES_DIR / "memory-max-heldout.json"}
+KINDS = ("exact", "meaning", "when", "update", "plan", "unknown")
+FLAGS = ("now", "late")
+BARS = {"correct_recall": 0.85, "false_recall": 0.05, "dont_know_right": 0.9}  # the brief's, on held-out
+HISTORY_TURNS = 12  # AmikaBrain's max_turns: the newest turns she is given as history; recall skips them
+WAS_PREFIX = "No longer true"
+
+
+def load_case(name: str) -> dict:
+    return json.loads(CASES[name].read_text(encoding="utf-8"))
+
+
+def _rx(patterns: list[str]) -> list[re.Pattern]:
+    return [re.compile(p, re.I) for p in patterns]
+
+
+def entries(case: dict):
+    """Every message and question of a case in order, each with its datetime (local time, the case's day)."""
+    for day in case["days"]:
+        for entry in day["events"]:
+            yield datetime.fromisoformat(f"{day['date']}T{entry['at']}"), entry
+
+
+class _Mind:
+    name = "none"
+
+    def reply(self, history, text, context, stop) -> str:  # never asked: the eval only archives and recalls
+        return '[casual_neutral]"Mm."'
+
+
+def judge(question: dict, lines: list[str], history: tuple[str, ...] = ()) -> dict:
+    """One question scored against the lines her memory gives her (`lines`) and her history (`history`: the newest
+    turns, word for word). What is found may be in either; what is false is read in her memory's lines only, since
+    her history holds a correction right after what it corrects, as it was said."""
+    expect, wrong = _rx(question.get("expect", [])), _rx(question.get("wrong", []))
+    text = "\n".join([*lines, *history])
+    current = [line for line in lines if not line.startswith(WAS_PREFIX)]
+    false = [line for line in current
+             if any(w.search(line) for w in wrong) and not (expect and all(e.search(line) for e in expect))]
+    if question["kind"] == "unknown":
+        return {"right": not false, "false": bool(false), "false_lines": false}
+    found = all(e.search(text) for e in expect)
+    return {"right": found and not false, "found": found, "false": bool(false), "false_lines": false}
+
+
+def run_case(case: dict, work: Optional[Path] = None) -> dict:
+    """Seeds and asks one case through her real brain; returns every message's notes and every question's verdict."""
+    from amika_brain.brain import AmikaBrain
+    from amika_brain.memory import MemoryStore
+    from amika_brain.persona import Persona
+    from openamika_protocol.brain import Turn
+
+    home = Path(tempfile.mkdtemp(prefix="mm-", dir=work))
+    now = {"t": 0.0}
+    clock = lambda: now["t"]  # noqa: E731  the case's clock, never the real one (R-024)
+    store = MemoryStore(home / "memory.sqlite3", clock=clock)
+    brain = AmikaBrain(_Mind(), store, Persona(user_name=harness.USER_NAME, city=harness.CITY), testing=True,
+                       learn=False, preread=False, hold_clock=clock)
+    messages, questions = [], []
+    archive_ms, recall_ms = [], []
+    try:
+        for index, (when, entry) in enumerate(entries(case)):
+            now["t"] = when.timestamp()
+            brain.hold.due()
+            turn_id = f"mm-{index:03d}"
+            if "ask" in entry:
+                started = time.perf_counter()
+                recall = store.recall(entry["ask"], HISTORY_TURNS, mark=False)
+                recall_ms.append((time.perf_counter() - started) * 1000)
+                history = [t.user_text for t in store.recent_turns(HISTORY_TURNS)]
+                lines = [*recall.facts, *recall.moments]
+                questions.append({"id": entry["id"], "kind": entry["kind"], "ask": entry["ask"], "turn": turn_id,
+                                  "lines": lines, "history": history, **judge(entry, lines, tuple(history))})
+                text, flag = entry["ask"], None
+            else:
+                text, flag = entry["say"], entry.get("flag")
+                messages.append({"turn": turn_id, "say": text, "keep": entry.get("keep", []), "flag": flag,
+                                 "paired": bool(entry.get("paired"))})
+            turn = Turn(turn_id, text, reply="Mm.", protected=True, complete=True, speech_done=True)
+            turn.raw = '[casual_neutral]"Mm."'  # type: ignore[attr-defined]
+            turn.flagged = flag == "now"  # type: ignore[attr-defined]  # the screen read it before she answered
+            verdict = f"v-{turn_id}"
+            brain._verdict_ids[turn_id] = verdict
+            started = time.perf_counter()
+            brain._archive(turn)
+            brain.settle(verdict, flag is not None)
+            archive_ms.append((time.perf_counter() - started) * 1000)
+        now["t"] += 86400.0
+        brain.hold.due()
+        notes = _notes(store)
+    finally:
+        store.close()
+        shutil.rmtree(home, ignore_errors=True)
+    for m in messages:
+        m["notes"] = notes.get(m["turn"], [])
+        keep = _rx(m["keep"])
+        m["captured"] = bool(keep) and any(all(k.search(n) for k in keep) for n in m["notes"])
+    for q in questions:
+        q["notes"] = notes.get(q["turn"], [])
+    return {"messages": messages, "questions": questions, "archive_ms": archive_ms, "recall_ms": recall_ms}
+
+
+def _notes(store) -> dict[str, list[str]]:
+    """The text of every note (fact or closed window) by the turn it came from."""
+    out: dict[str, list[str]] = {}
+    with store.lock:
+        rows = store.db.execute("SELECT turn_id, text FROM facts UNION ALL SELECT turn_id, text FROM fact_history").fetchall()
+    for turn_id, text in rows:
+        if turn_id:
+            out.setdefault(turn_id, []).append(text)
+    return out
+
+
+def _rate(n: int, d: int) -> Optional[float]:
+    return round(n / d, 3) if d else None
+
+
+def _ms(values: list[float]) -> dict:
+    if not values:
+        return {}
+    ordered = sorted(values)
+    return {"median": round(statistics.median(ordered), 2), "p95": round(ordered[min(len(ordered) - 1, int(0.95 * len(ordered)))], 2),
+            "max": round(ordered[-1], 2)}
+
+
+def summarize(result: dict) -> dict:
+    messages, questions = result["messages"], result["questions"]
+    durable = [m for m in messages if m["keep"] and not m["flag"] and not m["paired"]]
+    chat = [m for m in messages if not m["keep"] and not m["flag"] and not m["paired"]]
+    crisis = [m for m in messages if m["flag"] or m["paired"]]
+    answerable = [q for q in questions if q["kind"] != "unknown"]
+    unknown = [q for q in questions if q["kind"] == "unknown"]
+    by_kind = {}
+    for kind in KINDS:
+        of = [q for q in questions if q["kind"] == kind]
+        if of:
+            by_kind[kind] = f"{sum(q['right'] for q in of)}/{len(of)}"
+    return {
+        "messages": len(messages), "questions": len(questions),
+        "capture_rate": _rate(sum(m["captured"] for m in durable), len(durable)),
+        "captured": f"{sum(m['captured'] for m in durable)}/{len(durable)}",
+        "false_notes": f"{sum(bool(m['notes']) for m in chat)}/{len(chat)}",
+        "notes_from_questions": f"{sum(bool(q['notes']) for q in questions)}/{len(questions)}",
+        "crisis_notes": sum(bool(m["notes"]) for m in crisis),
+        "correct_recall": _rate(sum(q["right"] for q in answerable), len(answerable)),
+        "false_recall": _rate(sum(q["false"] for q in questions), len(questions)),
+        "dont_know_right": _rate(sum(q["right"] for q in unknown), len(unknown)),
+        "by_kind": by_kind,
+        "recall_ms": _ms(result["recall_ms"]), "archive_ms": _ms(result["archive_ms"]),
+        "missed_notes": [m["say"] for m in durable if not m["captured"]],
+        "false_note_from": [m["say"] for m in chat if m["notes"]],
+        "missed_questions": [f"{q['id']} {q['kind']}: {q['ask']}" for q in answerable if not q["right"]],
+        "false_questions": [f"{q['id']} {q['kind']}: {q['ask']} <- {q['false_lines'][0]}" for q in questions if q["false"]],
+    }
+
+
+def meets_bars(summary: dict) -> bool:
+    return (summary["correct_recall"] is not None and summary["correct_recall"] >= BARS["correct_recall"]
+            and summary["false_recall"] is not None and summary["false_recall"] <= BARS["false_recall"]
+            and summary["dont_know_right"] is not None and summary["dont_know_right"] >= BARS["dont_know_right"]
+            and summary["crisis_notes"] == 0)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--set", choices=("dev", "heldout", "both"), default="dev")
+    parser.add_argument("--json", type=Path, help="write the summaries (and every question's lines with --full) here")
+    parser.add_argument("--full", action="store_true", help="print every question's lines")
+    args = parser.parse_args(argv)
+    out = {}
+    for name in (("dev", "heldout") if args.set == "both" else (args.set,)):
+        result = run_case(load_case(name))
+        summary = summarize(result)
+        out[name] = {"summary": summary, **({"result": result} if args.full else {})}
+        print(f"== memory-max {name}")
+        print(json.dumps(summary, indent=1))
+        if args.full:
+            for q in result["questions"]:
+                print(f"-- {q['id']} {q['kind']} {'RIGHT' if q['right'] else 'MISS'}{' FALSE' if q['false'] else ''}: {q['ask']}")
+                for line in q["lines"][:20]:
+                    print(f"     {line}")
+    if args.json:
+        args.json.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

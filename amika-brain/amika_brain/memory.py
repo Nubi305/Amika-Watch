@@ -298,6 +298,10 @@ def _synonym_index() -> dict[str, set[str]]:
 
 
 SYNONYMS = _synonym_index()
+# Laughter, fillers and nods are small talk too: "lol yeah" and "Haha that's funny." are no note of their life
+# (memory-max step 2: two thirds of the eval's small talk was kept). By their stems, as chunks_from reads them.
+_SMALL_TALK = _SMALL_TALK | frozenset(stem(w) for w in """lol lmao haha hahaha ha heh hehe yeah yep yup yea nah nope mm
+mmm hmm hmmm wow oh ah aw ugh funny alright goodnight anyway""".split())
 
 
 def words(text: str) -> set[str]:
@@ -759,6 +763,19 @@ _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|d
                      r"can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
 _CANCEL_WORDS = frozenset(stem(w) for w in "out pulled pull dropped drop called call off cancelled canceled cancel can't "
                           "cannot won't make able going doing coming happening isn't not".split())
+# What else says an older thing of theirs is no longer so (memory-max step 4), read only in their own words:
+# - they moved house ("We moved! We're now on Hawthorn Road."): what they said of where they live closes;
+# - they finished something they were in the middle of ("I finished Dune"): what said they were doing it closes;
+# - they put a day right ("Not Saturday, it's Friday next week.", "No wait, Tuesday, not Thursday."): the newest
+#   event to come on the day they named first moves to the day they meant.
+_MOVED_HOUSE = _Rule(r"\b(?:i|we)(?:\s?'?ve|\s+have)?\s+(?:just\s+|finally\s+)?moved\b"
+                     r"(?!\s+(?:it|the|my|our|her|his|them|that|this|a|an|in\s+with)\b)", re.I)
+_WHERE_THEY_LIVE = _Rule(r"\b(?:i|we)\s+live\b|\bhome\s+is\b|\b(?:our|my)\s+(?:house|flat|home|place|apartment)\s+is\b", re.I)
+_DONE = _Rule(r"\b(?:finished|done with|completed)\b", re.I)
+_IN_THE_MIDDLE = _Rule(r"\b(?:halfway|half way|reading|working through|in the middle of|partway|part way)\b", re.I)
+_DONE_WORDS = frozenset(stem(w) for w in "finished done completed next up now".split())
+_DAYS_RX = r"(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?"
+_TAKEN_BACK_DAY = _Rule(r"\bnot\s+(?:on\s+)?" + _DAYS_RX + r"\b", re.I)
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
                           "actually used sold broke split cancelled canceled postponed now".split())
 
@@ -891,6 +908,10 @@ CHECK_LINE = ("You are not sure this is still true, so if it comes up, check it 
 # A question about how things were before ("where did I live before?", "what was my old job?") reads the closed windows.
 _BEFORE = _Rule(r"\b(?:before|used\s+to|previous(?:ly)?|formerly|former|(?:my|the)\s+old)\b", re.I)
 _ASKING = _Rule(r"\?\s*$|^\W*(?:where|what|who|which|when|how|did|was|were|do|does|is|are)\b", re.I)
+# A question about when they told her something ("When did I tell you about the leak?"): her lines carry the day each
+# was said (TOLD_LINE), on this question only, so she can answer it ("You told me on Tuesday"); memory-max step 3.
+_TOLD_WHEN = _Rule(r"\bwhen\b[^.?!]{0,30}\b(?:i|we)\s+(?:first\s+|last\s+)?(?:tell|told|mention(?:ed)?|say|said)\b", re.I)
+TOLD_LINE = "{text} (he told you on {day})"
 WAS_LINE = "No longer true (until {day}): {text}"
 MAX_WAS = 2
 _BEFORE_STEMS = stems("before used previous previously formerly former old")  # the asking words score nothing
@@ -1328,6 +1349,7 @@ class MemoryStore:
         if (root / ".git").exists() and (resolved == root or root in resolved.parents):
             raise ValueError(f"her memory must not live in the repository ({resolved}); set AMIKA_BRAIN_HOME elsewhere")
         self.lock = threading.RLock()
+        self._moved_text: Optional[str] = None  # the new words of the event `_move_event` last moved (learn_from)
         self.db: Optional[sqlite3.Connection] = None
         self._open()
 
@@ -1568,7 +1590,8 @@ class MemoryStore:
             out[straight(name).lower()] = m.group(1) if m else ""  # O’Neil and O'Neil are one person (round 17)
         return out
 
-    def _corrects(self, text: str, before: float, keep: set[str], day: Optional[date] = None) -> bool:
+    def _corrects(self, text: str, before: float, keep: set[str], day: Optional[date] = None, own: bool = False,
+                  turn_id: Optional[str] = None, into: Optional[str] = None) -> bool:
         """A sentence that says something changed retires the older fact on the same topic: the one fact that shares
         the most of its meaningful words with it, when it shares two ("I quit Harbor Books" and "I work at Harbor
         Books"), or one and each names a different day or number ("football is on Thursday now" and "football on
@@ -1578,7 +1601,14 @@ class MemoryStore:
         kept with the new day ("I've got a job interview at Halden on Friday."), so what else he said of it stays
         (week run 47288326401: "Halden moved my interview" alone left "Halden" a name with no company, and she said
         "Sterling & Finch"), and its thread moves with it. An event he is out of (`_CANCEL`) is retired, with its thread.
-        True when an event was moved (his correcting words then open no thread of their own)."""
+        True when an event was moved (his correcting words then open no thread of their own).
+
+        `own`: these are their own words (not what her mind drew), and three more changes are read (memory-max step 4):
+        a move of house, something finished, and a day put right (`_changed_too`). `turn_id`: their turn, which a moved
+        event's new words carry; `into`: the key their new words are kept under (what a move or a finish closed is
+        its window before)."""
+        if own and self._changed_too(text, before, keep, turn_id, into):
+            return True
         cancel = bool(_CANCEL.search(text))
         if not (_CHANGE.search(text) or cancel):
             return False
@@ -1604,17 +1634,62 @@ class MemoryStore:
         if top == 1 or len(best) > 1:  # one shared word, or a tie: only a fact whose day or number differs
             values = _values(text)
             best = [f for f in best if values and _values(f.text) and _values(f.text) != values]
+            if len(best) > 1:  # still a tie: the one that shares what it is about, not only a day ("swimming" over
+                # "the dentist on Monday" for "I'm moving swimming to Mondays and Thursdays"; memory-max step 4)
+                about = [f for f in best if (topic - values) & stems(f.text)]
+                best = about if len(about) == 1 else best
         if len(best) != 1:
             return False
         old = best[0]
         if old.event_on and day is not None and day.isoformat() != old.event_on and not cancel \
                 and old.event_on >= date.fromtimestamp(before).isoformat():
-            self._move_event(old, day, before)
+            self._move_event(old, day, before, turn_id)
             return True
         self.retire(old.key, before, why="changed")  # a contradiction closes the old window
         return False
 
-    def _move_event(self, fact: Fact, day: date, at: float) -> None:
+    def _changed_too(self, text: str, before: float, keep: set[str], turn_id: Optional[str], into: Optional[str]) -> bool:
+        """A day put right moves the newest event to come that names the day they took back (True: moved); a move of
+        house closes the newest thing they said of where they live; something finished closes the one thing they said
+        they were in the middle of that shares a word with it. What closed becomes the window before of their new words
+        (`into`), so "where did I live before?" finds it, and forgetting the new words takes it."""
+        m, moved, done = _TAKEN_BACK_DAY.search(text), _MOVED_HOUSE.search(text), _DONE.search(text)
+        if m is None and moved is None and done is None:
+            return False  # most sentences: no fact read (filing reads every sentence of every message)
+        facts = [f for f in self.facts() if f.kind == "said" and f.at < before and f.key not in keep]
+        if m is not None:
+            meant = event_date(text[:m.start()] + text[m.end():], date.fromtimestamp(before))
+            taken = m.group(1).lower()
+            today = date.fromtimestamp(before).isoformat()
+            coming = [f for f in facts if f.event_on and f.event_on >= today and re.search(rf"\b{taken}s?\b", f.text, re.I)]
+            if meant is not None and meant.strftime("%A").lower() != taken and coming:
+                old = max(coming, key=lambda f: (f.at, f.key))
+                if old.event_on != meant.isoformat():
+                    self._move_event(old, meant, before, turn_id)
+                    return True
+            return False
+        if moved is not None:
+            lived = [f for f in facts if _WHERE_THEY_LIVE.search(f.text)]
+            if lived:
+                self._close_into(max(lived, key=lambda f: (f.at, f.key)).key, before, into)
+            return False
+        if done is not None:
+            topic = stems(text) - _DONE_WORDS
+            doing = [f for f in facts if _IN_THE_MIDDLE.search(f.text) and topic & stems(f.text)]
+            if len(doing) == 1:
+                self._close_into(doing[0].key, before, into)
+        return False
+
+    def _close_into(self, key: str, at: float, into: Optional[str]) -> None:
+        """Closes a fact as changed; its window is kept under `into` (the key of what replaced it), when given."""
+        self.retire(key, at, why="changed")
+        if into and into != key:
+            with self.lock:
+                assert self.db is not None
+                self.db.execute("UPDATE fact_history SET key = ? WHERE id = (SELECT MAX(id) FROM fact_history WHERE key = ?)",
+                                (into[:120], key))
+
+    def _move_event(self, fact: Fact, day: date, at: float, turn_id: Optional[str] = None) -> None:
         """An event he moved: its words with the new day in place of the old one (the old words go to history), its day
         and its thread's day the new one."""
         text = fact.text
@@ -1623,7 +1698,9 @@ class MemoryStore:
             text = re.sub(rf"\b{named[0]}\b", day.strftime("%A"), text, flags=re.I)
         else:
             text = f"{text} (moved to {day.strftime('%A')} {day.day} {day.strftime('%B')})"
-        self.learn(fact.key, fact.kind, text, at=at, event_on=day.isoformat(), person=fact.person)
+        # the new words are theirs from the turn that moved it (memory-max step 2: a note carries the turn it came from)
+        self.learn(fact.key, fact.kind, text, at=at, event_on=day.isoformat(), person=fact.person, turn_id=turn_id)
+        self._moved_text = text
         with self.lock:
             assert self.db is not None
             self.db.execute("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
@@ -1654,9 +1731,19 @@ class MemoryStore:
         for chunk in chunks_from(user_text, skip=ruled):
             day = event_day(chunk, said_on)
             moved = False
-            for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
-                moved |= self._corrects(sentence, at, keys, day)
             key = _key_for(chunk, "life")
+            about: list[str] = []  # the sentences that moved an event, or speak of the event moved
+            for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
+                self._moved_text = None
+                did = self._corrects(sentence, at, keys, day, own=True, turn_id=turn_id, into=key)
+                moved |= did
+                if did and self._moved_text:
+                    about.append(self._moved_text)
+            # Words that only move an event ("Rosa moved her visit. It's Saturday now, not Friday."): the event itself
+            # now says it, from this turn (memory-max step 4), and a second note of the same thing would come up on her
+            # own notes before its time
+            if moved and about and all(any(stems(s) & stems(t) for t in about) for s in _sentences(chunk)):
+                continue
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None, turn_id=turn_id)
             keys.add(key)
             found = thread_of(chunk, said_on)
@@ -2028,6 +2115,7 @@ class MemoryStore:
         turn the crisis screen flagged; then, as on a message with words of crisis, no check line and no check or use
         count is written (the review of d80df2d: the check line came before the crisis decision)."""
         quiet = not calm or bool(_DISTRESS.search(message))
+        told_when = bool(_TOLD_WHEN.search(message))
         budget = self.budget_tokens if budget_tokens is None else budget_tokens
         now = self.clock()
         today = date.fromtimestamp(now)
@@ -2072,7 +2160,10 @@ class MemoryStore:
         fitting = sorted((f for f in rest if scores.get(f.key, 0) >= threshold),
                          key=lambda f: (-round(scores[f.key], 1), f.kind == "learned", -f.at))
         picked: list[Fact] = []
-        used = 0
+        # How it was before, for a question that asks ("Where did I live before?"): the closed windows are its answer,
+        # so they take their room first (memory-max step 4: after every fitting fact, none was left for them)
+        was = self._was(message, query, budget)
+        used = sum(tokens(w) + 1 for w in was)
         lines: dict[str, str] = {}
 
         def line(f: Fact) -> str:
@@ -2086,7 +2177,10 @@ class MemoryStore:
                 text = f"He said: \"{f.text}\""
             else:
                 text = f.text
-            return f"{text} [{when_label(date.fromisoformat(f.event_on), today)}]" if f.event_on else text
+            text = f"{text} [{when_label(date.fromisoformat(f.event_on), today)}]" if f.event_on else text
+            if told_when and f.kind != "learned" and f.at:  # what she drew herself was never told
+                text = TOLD_LINE.format(text=text, day=f"{told.strftime('%A')} {told.day} {told.strftime('%B')}")
+            return text
 
         # What the learn call drew from his words mostly repeats them: a learned fact that says little more than one of
         # his own (a rule fact or his words) that fits too is left out, so it doesn't take their place in the budget.
@@ -2133,14 +2227,16 @@ class MemoryStore:
                 for name, person in people.items():  # who someone in a picked fact is
                     if person is not f and person not in picked and re.search(rf"\b{re.escape(person.person or '')}\b", f.text):
                         take(person)
-        was = self._was(message, query, budget - used)  # how it was before, for a question that asks
-        used += sum(tokens(w) + 1 for w in was)
         moments: list[str] = []
         if query and used < budget:
             with self.lock:
                 assert self.db is not None
+                # not an exchange whose words a correction changed since: its old words ("the dentist on Thursday",
+                # moved to Monday) must not come back beside the new (memory-max step 4); a merged repeat is no change
                 rows = self.db.execute("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id <= "
-                                       "(SELECT MAX(id) FROM turns) - ? ORDER BY id DESC LIMIT 2000", (skip_recent,)).fetchall()
+                                       "(SELECT MAX(id) FROM turns) - ? AND turn_id NOT IN (SELECT turn_id FROM fact_history "
+                                       "WHERE turn_id IS NOT NULL AND COALESCE(why, 'changed') != 'merged') "
+                                       "ORDER BY id DESC LIMIT 2000", (skip_recent,)).fetchall()
             shown = [f.text for f in picked]
             scored = []
             for index, (user, reply) in enumerate(rows):

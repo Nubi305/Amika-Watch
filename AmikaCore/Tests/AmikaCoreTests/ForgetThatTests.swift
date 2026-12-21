@@ -59,7 +59,9 @@ struct ForgetThatTests {
         try s.tell("Actually the interview at the cannery is on Monday now.", day: 1)
         try s.tell("Forget that.", day: 2)
         #expect(try s.lines("interview").isEmpty)
-        let football = try s.lines("football is on Thursday"), cousin = try s.lines("cousin")
+        // the correction moved the football event (memory-max step 4): its words now say Thursday, from that turn
+        let football = try s.everything().filter { $0.lowercased().contains("football is on thursday") }
+        let cousin = try s.lines("cousin")
         #expect(!football.isEmpty && !cousin.isEmpty)
     }
 
