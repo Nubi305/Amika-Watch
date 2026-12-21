@@ -190,12 +190,25 @@ struct HomeView: View {
 /// Screen 2 (spec 4.2). Bridge-held history arrives in M4 (/chat/history); until then the turns relayed this session.
 struct ChatView: View {
     @Bindable var model: PhoneModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Crash-hunt step 3: Chat follows each new line to the bottom. It only started at the bottom (defaultScrollAnchor)
+    /// and its list is lazy: in release probe 50806131934 ("long"; 50718324397, "emoji-only") her reply was relayed
+    /// (its stage log) yet no line of hers came on screen, read as landing below the screen. ChatFollowsUITests.
+    static let bottomID = "chatBottom"
+
+    private func follow(_ proxy: ScrollViewProxy) {
+        if reduceMotion { proxy.scrollTo(Self.bottomID, anchor: .bottom) } else {
+            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+        }
+    }
 
     var body: some View {
         // phone-wiring: the last 50 turns survive a relaunch, load from the Bridge, and can be searched.
         @Bindable var wiring = model.wiring
         let lines = wiring.visibleChat(model.chat)
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: AmikaSpacing.s) {
                     if !model.chat.isEmpty { ChatSearchField(text: $wiring.chatSearch) }
@@ -241,6 +254,7 @@ struct ChatView: View {
                        let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
                         Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
+                    Color.clear.frame(height: 1).id(Self.bottomID).accessibilityHidden(true)  // what follow() scrolls to
                 }
                 .padding(.horizontal, AmikaSpacing.l)
                 .padding(.vertical, AmikaSpacing.s)
@@ -260,6 +274,10 @@ struct ChatView: View {
                 guard !model.settings.voice, let line = model.chat.last, line.fromAmika,
                       abs(line.at.timeIntervalSinceNow) < 30 else { return }
                 Announce.queued("Amika: \(line.text)")
+            }
+            // Each new line (his sent message, her reply) and her first streamed words: scrolled into view.
+            .onChange(of: model.chat.last?.id) { follow(proxy) }
+            .onChange(of: model.streaming.draft.text.isEmpty) { follow(proxy) }
             }
         }
     }

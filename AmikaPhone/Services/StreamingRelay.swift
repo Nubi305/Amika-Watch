@@ -205,6 +205,11 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
 final class StreamingRelay {
     /// What she is doing and how many typed messages wait (ChatStatusBar).
     private(set) var status = ChatStatus()
+
+    /// Crash-hunt: "still thinking" while she is thinking and none of her words have shown (StillThinking).
+    func stillThinking(_ on: Bool) {
+        status.stillThinking = on && status.phase == .thinking && draft.text.isEmpty
+    }
     /// Her words so far in the running turn; Chat draws them with a cursor until the turn ends.
     private(set) var draft = StreamingText()
     private(set) var queue = ChatQueue()
@@ -408,6 +413,7 @@ final class StreamingRelay {
                 status.phase = relay.phase
                 if case .text = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
                 if case .sentence = event { draft.append(String(relay.text.dropFirst(draft.text.count))) }
+                if !draft.text.isEmpty { status.stillThinking = false }  // her first words: no longer "still thinking"
             }
         } catch {
             // A broken stream: StreamRelay.streamBroke below closes the turn for the Watch.
