@@ -171,8 +171,11 @@ CoreML chain, `vocab.json`, `af_heart.bin`, the G2P pair and `us_lexicon_cache.j
 oids from Hugging Face; small files hashed after download). `GET /models/manifest` and `GET /models/files/{sha256}`
 (X-API-Key; Range supported) serve them; the Bridge fetches a file from huggingface.co at the pinned commit the first
 time and keeps it only if size and SHA-256 match (`python -m bridge.model_files fetch` gets all at once; MODEL_DIR,
-default `amika-watch-bridge/models/`, git-ignored). The iPhone downloads only when you tap "Download the Kokoro voice from
-your PC" in Settings > Lite Amika, checks every SHA-256 again, and writes the files where FluidAudio looks.
+default `amika-watch-bridge/models/`, git-ignored). Since ipa-room the iPhone app carries the VAD but not the
+Kokoro voice (94.8 MB): it downloads the voice from the same pinned Hugging Face files with her mind (one ask, one
+progress line), or on its own from "Download her voice (95 MB)" in Settings > Lite Amika when the Mac is her brain,
+from the Bridge only if Hugging Face fails; it checks every SHA-256 again and writes the files where FluidAudio looks.
+Until the voice is here a reply goes as text (the Watch may read it in the system voice, labelled so).
 FluidAudio only checks that files exist, so it downloads nothing; its registry is pointed at `models.invalid` so a
 missing file fails instead of reaching Hugging Face.
 

@@ -452,6 +452,12 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     /// it (LateFlag.undo). nil: booked before this field, or by no turn of theirs (an undo, a snooze); never cancelled
     /// by a late flag. Absent from an older ledger's JSON, and not written when nil.
     public var turnId: String?
+    /// The Fable re-audit, item 7: the turn that started the order, when the slot composed it from an earlier turn
+    /// ("set an alarm", then "7am"): a late flag on that turn takes it back too. Not written when nil.
+    public var startedBy: String?
+
+    /// Booked by turn `turn`, or from an order it started.
+    public func isTurn(_ turn: String) -> Bool { turnId == turn || startedBy == turn }
 
     public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil,
                 strength: ReminderStrength? = nil, every: TimeInterval? = nil, turnId: String? = nil) {
@@ -542,7 +548,7 @@ public struct HandsLedger: Codable, Sendable, Equatable {
     @discardableResult
     /// `keeping`: ids that stay (a cancel iOS refused: still set, so still in her list).
     public mutating func forget(turn: String, keeping: Set<String> = []) -> Set<String> {
-        func goes(_ b: HandsBooking) -> Bool { b.turnId == turn && !keeping.contains(b.id) }
+        func goes(_ b: HandsBooking) -> Bool { b.isTurn(turn) && !keeping.contains(b.id) }
         let gone = Set((items + firedItems).filter(goes).map(\.id))
         items.removeAll(where: goes)
         firedItems.removeAll(where: goes)

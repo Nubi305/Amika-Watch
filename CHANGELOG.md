@@ -6,6 +6,18 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
+- The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)
+  leaves the app: it downloads with her mind (one ask with both sizes, one progress line, the voice first), or on its
+  own (95 MB) from Settings > Lite Amika when the Mac is her brain. Until it is here she replies in text; a stopped
+  or paused voice download says so, with Try again or Resume. The crisis screen, the meaning factors and the VAD stay
+  in the app: the crisis card works the moment the app is installed, with nothing downloaded.
+- check_ipa.py lists each app's largest files and Mach-O binaries, and refuses a downloaded model's file in the
+  .ipa; phone_models.py fetch first removes any file in PhoneModels/voice that is not a bundled one.
+- The iPhone's two Silero VADs are different models for different readers (FluidAudio's 256 ms streaming one, the
+  Watch's 576-sample conversion), so both stay (about 2.4 MB).
+- Not measured here: the new .ipa size (measured on CI by check_ipa.py), the voice download's time on a real iPhone.
+
 ### Her evening and weekly recap (docs/research/REPO_SWEEP_2026-12.md, idea #7)
 - An evening recap at 20:30 and a weekly one on Sundays at 18:00 (local wall clock), each switchable in Settings >
   Moments, built from sections they switch on and off: tomorrow's calendar (the next week's, weekly), their
