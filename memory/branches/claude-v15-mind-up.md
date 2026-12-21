@@ -165,3 +165,10 @@ The gate is `.github/scripts/check_all.sh`. A wrapper that ran bash $(ls check_a
 python3 .github/scripts/memory_entitlement.py <missing file> (unverified) raised FileNotFoundError from Path.read_bytes() with a traceback. Fixed by catching OSError and printing 'memory entitlement: not checked'; exit 0 unless --strict. Test: `python3 -m pytest -q .github/scripts/test_memory_entitlement.py` (7 passed).
 
 <!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2594 agent","7eb367e1:L2595 tool","7eb367e1:L2605 agent","7eb367e1:L2612 agent"],"by":["claude-code"]} -->
+
+## D-20610 mind-up memory guard runs before every load of the 12B file
+Decision: `MindGovernor`'s `loadCheck` (wired from PhoneMind.swift) asks `MindLoadGuard` before every load of the model file: the first reply, each reload after the 300 s idle unload or a memory warning, and a GPU/CPU reload. It reads memory only after the old model is released. A refused load never reaches llama.cpp, so it sets no crash marker.
+Why: review-63 MUST 2: the check ran only when the mind object was made, so a reload after an idle unload was unguarded.
+Rejected: checking once at mind-object creation (the old place).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2809 agent","7eb367e1:L2857 agent","7eb367e1:L2952 agent","7eb367e1:L3165 agent"],"by":["claude-code"]} -->
