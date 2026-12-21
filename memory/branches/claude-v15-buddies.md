@@ -56,3 +56,9 @@ Tried: `swift test --filter "Buddy|Buddies|Settings"` on Linux failed with `Budd
 BuddyBeatsTests.swift:166:21 failed with `function value was used as a property; add () to call it`, and 167:35 with `function produces expected type '[String : Any]'; did you mean to call it with '()'?`. The cause was `s.wcDictionary` with no parentheses. Fixed by writing `s.wcDictionary()`.
 
 <!-- librarian {"since":"2026-12-21","evidence":["11f66eef:L1250 tool","11f66eef:L1256 agent"],"by":["claude-code"]} -->
+
+## F-build-57902 springcheck's own .build misses new AmikaCore source files: gate step fails with cannot find type
+After new files were added to AmikaCore/Sources (BuddyBeats.swift, BuddyClips.swift), check_all's 'live3d springcheck' step failed: 'cannot find type BuddyBeatNow in scope' in Buddies.swift, while AmikaCore's own swift test passed (4351 tests). tools/live3d/springcheck depends on AmikaCore by path and keeps its own incremental .build, which did not see the new files. Fix that worked: rm -rf tools/live3d/springcheck/.build/x86_64-unknown-linux-gnu/debug/AmikaCore.build, .../Modules/AmikaCore*, .../description.json, then swift test there: 19 tests in 6 suites passed. swift_build_fresh.py cleans only AmikaCore/.build.
+Why: Gate run 3 on claude/v15-buddies 85fc0b3 failed only at live3d springcheck
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
