@@ -12,6 +12,11 @@ import AmikaCore
 @Observable
 final class WatchResilience {
     static let shared = WatchResilience()
+    #if targetEnvironment(simulator)
+    nonisolated static let simulator = true
+    #else
+    nonisolated static let simulator = false
+    #endif
 
     /// The iPhone's last link report (phone_link).
     private(set) var phone: PhoneLinkReport?
@@ -24,6 +29,9 @@ final class WatchResilience {
     @ObservationIgnored private var lastLinkBanner: String?
     @ObservationIgnored private var talkNote = TalkRetryNote()
     @ObservationIgnored private var wasReachable = false
+    /// watch-link: when the iPhone last said how the Bridge is; older than LinkFreshness.maxAge it is not shown as current.
+    @ObservationIgnored private var freshness = LinkFreshness()
+    @ObservationIgnored private var ageTimer: Timer?
     @ObservationIgnored private var marker = CrashMarker(running: UserDefaults.standard.bool(forKey: CrashMarker.runningKey),
                                                          offer: UserDefaults.standard.bool(forKey: CrashMarker.offerKey))
     @ObservationIgnored private var launched = false
@@ -37,6 +45,7 @@ final class WatchResilience {
         connectivity.onResilience = { [weak self] wire in
             switch wire {
             case .phoneLink(let report):
+                self?.freshness.heard(at: Date().timeIntervalSince1970)
                 guard let self, report.supersedes(self.phone) else { return }  // a late, older report changes nothing
                 self.phone = report
                 self.linkChanged()  // self is unwrapped above (Xcode 26.3: no optional chaining on it)
@@ -55,16 +64,26 @@ final class WatchResilience {
             return
         }
         NetworkMonitor.shared.onChange = { [weak self] path in
-            self?.ownPath = WatchOwnPath.of(path)
+            // TN3135: outside the simulator the monitor stays unsatisfied for this app, so that reads "can't tell".
+            self?.ownPath = WatchOwnPath.of(path, readable: WatchNetworkRule.pathReadable(simulator: Self.simulator))
             self?.linkChanged()
         }
         NetworkMonitor.shared.start()
+        // watch-link: a status heard long ago ages out even when nothing else happens.
+        ageTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { @Sendable [weak self] _ in
+            Task { @MainActor in self?.linkChanged() }
+        }
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { @Sendable [weak self] _ in
             Task { @MainActor in self?.linkChanged() }
         }
     }
 
     // MARK: - the link banner
+
+    /// The iPhone's bridge_status came (WatchViewModel): the status is current again.
+    func statusHeard() {
+        freshness.heard(at: Date().timeIntervalSince1970)
+    }
 
     /// Something about the link changed (reachability, bridge_status, phone_link, the network, Low Power).
     func linkChanged() {
@@ -82,6 +101,7 @@ final class WatchResilience {
         inputs.openAmikaConnected = model.openAmikaConnected
         inputs.phone = phone
         inputs.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        inputs.statusStaleAge = freshness.staleAge(now: Date().timeIntervalSince1970)
         inputs.lastDigestAge = model.digestUpdatedAt.map { TimeText.ago($0, now: Date()) }.flatMap { $0 == "now" ? nil : $0 }
         let text = WatchLinkText.banner(inputs)
         model.setLinkBanner(text, replacing: lastLinkBanner)
@@ -108,8 +128,10 @@ final class WatchResilience {
             model.lookGaveUp(id: ask.id, text: expired ? WatchLinkText.lookExpired : "Need your phone nearby for Amika to see.")
         case .replyRequest, .sendToPhone:
             // The user is waiting on these: say it. (A digest or approvals refresh that failed just stays as it was.)
-            model.setLinkBanner(WatchLinkText.notSent, replacing: nil)
-            lastLinkBanner = WatchLinkText.notSent
+            // watch-link step 3: one that may have reached the iPhone is "not sure", never "not sent".
+            let text = WatchLinkText.gaveUp(WatchConnectivityManager.shared.outcomeOfGiveUp(message))
+            model.setLinkBanner(text, replacing: nil)
+            lastLinkBanner = text
             Haptics.play(.failure, enabled: model.settings.haptics)
         default:
             break

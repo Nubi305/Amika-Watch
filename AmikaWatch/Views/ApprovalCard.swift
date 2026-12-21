@@ -45,20 +45,23 @@ final class ApprovalsWatchModel {
             let before = summary.pendingCount
             queue.update(push.approvals)
             jobs = push.jobs
-            if let card, !queue.open.contains(where: { $0.id == card.id }) { hideCard() }
+            if let card {
+                // watch-link step 2: a card whose content changed is shown anew (a hold on the old one is void).
+                switch CardAfterPush.of(shown: card, open: queue.open) {
+                case .same: break
+                case .gone: hideCard()
+                case .changed(let now): showChanged(now)
+                }
+            }
             if summary.pendingCount > before { Haptics.play(.notification, enabled: hapticsEnabled) }
             showNextIfIdle()
         case .actionResult(let result):
             guard let target = requests.removeValue(forKey: result.id) else { return }
             let outcome = ActionResult(ok: result.ok, result: result.result, error: result.error)
             // A decision that did not land leaves the approval pending: settle() opens it again (review B1).
-            if queue.settle(target, outcome) {
-                note = outcome.ok ? (outcome.result.isEmpty ? "Done" : outcome.result)
-                    : (outcome.alreadyHandled ? "Already handled" : "Didn't work - \(outcome.error)")
-            } else {
-                note = "Didn't go through - \(result.error)"
-                Haptics.play(.failure, enabled: hapticsEnabled)
-            }
+            // watch-link step 3: the note says each result apart (it landed / the tool ran), in AmikaCore's words.
+            note = ActionNote.after(outcome)
+            if !queue.settle(target, outcome) { Haptics.play(.failure, enabled: hapticsEnabled) }
             showNextIfIdle()
         default:
             break
@@ -88,6 +91,16 @@ final class ApprovalsWatchModel {
         hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
         _ = hold.handle(.show(at: now))
         ringProgress = 0
+        startTicker()
+    }
+
+    /// watch-link step 2: the approval on screen changed: the new content, from the start of a new hold.
+    private func showChanged(_ approval: Approval) {
+        card = approval
+        hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
+        _ = hold.handle(.show(at: now))
+        ringProgress = 0
+        note = ApprovalSeal.changedNote
         startTicker()
     }
 
@@ -150,14 +163,18 @@ final class ApprovalsWatchModel {
             showNextIfIdle()
             return
         }
-        let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice)
+        // watch-link step 2: sealed to exactly what the card showed.
+        let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice,
+                                      cardSeal: ApprovalSeal.seal(card))
         requests[ask.id] = card.id
         note = choice == .approve ? "Approving..." : "Denying..."
         // Sent now, never queued: a decision must not arrive late, after the user moved on.
-        WatchConnectivityManager.shared.send(.approvalDecision(ask)) { [weak self] _ in
+        WatchConnectivityManager.shared.send(.approvalDecision(ask)) { [weak self] error in
+            // watch-link: the link gave up. `unknown` (it may have landed) is never said as "not sent".
+            let why = (error as? LinkGaveUpError)?.why ?? .notSent
             Task { @MainActor in
                 guard let self, self.requests.removeValue(forKey: ask.id) != nil else { return }
-                self.note = "iPhone not reachable - decision not sent"
+                self.note = ActionNote.gaveUp(why)
                 // Not decided after all: open again (badge counts it) and its card can come back (review B1).
                 self.queue.decisionFailed(card.id)
                 self.showNextIfIdle()
@@ -201,8 +218,9 @@ final class ApprovalsWatchModel {
         let ask = JobStopAsk(id: UUID().uuidString, timestamp: now, server: job.server, job: job.id)
         requests[ask.id] = job.key
         note = "Stopping..."
-        WatchConnectivityManager.shared.send(.jobStop(ask)) { [weak self] _ in
-            Task { @MainActor in self?.note = "iPhone not reachable - not stopped" }
+        WatchConnectivityManager.shared.send(.jobStop(ask)) { [weak self] error in
+            let why = (error as? LinkGaveUpError)?.why ?? .notSent
+            Task { @MainActor in self?.note = ActionNote.gaveUp(why, stopping: true) }
         }
     }
 

@@ -313,6 +313,7 @@ final class PhoneConnectivityManager: NSObject {
     /// Delete All: nothing waits for the Watch.
     func outboxWipe() {
         outboxInFlight = []
+        phoneLinkSeen.removeAll()  // watch-link
         UserDefaults.standard.removeObject(forKey: WatchOutbox.storageKey)
     }
     /// Outbox entries sent and not yet answered (key@at): not sent twice while the answer is on its way.
@@ -331,6 +332,11 @@ final class PhoneConnectivityManager: NSObject {
 
 /// Spec 22.2: a newer protocol_version is logged once per version.
 private let newerProtocol = NewerProtocolLog()
+
+/// watch-link: the link ids of the Watch's actions already taken (ids and times only; Delete All removes the key).
+private let phoneLinkSeen = LinkReceiverGate(
+    LinkReceiver(plist: UserDefaults.standard.dictionary(forKey: LinkReceiver.storageKey) ?? [:])
+) { @Sendable plist in UserDefaults.standard.set(plist, forKey: LinkReceiver.storageKey) }
 
 extension PhoneConnectivityManager: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -397,8 +403,8 @@ extension PhoneConnectivityManager: WCSessionDelegate {
             replyHandler(LabWire.pong(id: id, seq: seq, sentAt: sentAt, phoneAt: Date().timeIntervalSince1970).dictionary())
             return
         }
-        deliver(message)
-        replyHandler([:])
+        deliver(message)  // a repeat is not handed on, and is acked all the same (watch-link)
+        replyHandler(LinkWire.linkId(of: message).map(LinkWire.ack) ?? [:])
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
@@ -422,6 +428,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the Watch's crash report
             Task { @MainActor in self.onResilience?(wire) }
             return
+        }
+        // watch-link: a Watch action sent again (a retry whose first reply was lost, RetryQueue's copy) is taken once.
+        guard phoneLinkSeen.receive(dictionary: dictionary, now: Date().timeIntervalSince1970) == .deliver else {
+            return AmikaLog.link.debug("repeat dropped: \(dictionary["type"] as? String ?? "?", privacy: .public)")
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }
         // phone-pocket (fable-app review item 13, phone-hands' nit): iOS could suspend the app between here and the

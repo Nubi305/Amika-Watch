@@ -1,0 +1,60 @@
+---
+title: Notes from branch claude/v15-watch-link
+type: branch-notes
+branch: claude/v15-watch-link
+---
+# Notes from branch `claude/v15-watch-link`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-31200 watch-link step 1: each message is acked, retried and never handled twice
+Decision: every Watch-iPhone message carries its own id. The sender retries until acked or its window ends, then reports not sent or unknown. The receiver drops a repeat by id but still acks it. ActionOnce runs each approval or job stop once on the iPhone.
+Why: the brief's goal, quoted from the step 1 header: "the Watch and the iPhone never lose, double or fake a message." Ideas from WatchLink; no code copied (R-017).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L179 agent","9e13c75c:L227 agent","9e13c75c:L530 agent"],"by":["claude-code"]} -->
+
+## D-31201 watch-link step 2: an approval covers only the card it showed
+Decision: the Watch seals the exact content of the card it showed (a hash) into its decision. The iPhone checks the seal against the approval as it is now (ApprovalSeal.check) and refuses a changed card.
+Why: the step 2 header, quoted: "an approval covers only what it showed". The idea is from mochi-for-watch (booking authorises the exact confirmed slot).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L391 agent","9e13c75c:L545 agent","9e13c75c:L582 agent"],"by":["claude-code"]} -->
+
+## D-31202 watch-link step 3: every action ends as done, pending, not sent or unknown
+Decision: each action ends in one of four outcomes. `unknown` means it may have reached the other side, so it is not resent. The Watch's words for a give-up with unknown are "I'm not sure it went through - check iPhone" (ActionNote.unsure).
+Why: the step 3 header, quoted: "`unknown` meaning 'may have reached it: do not resend, look'" (ideas from iphone-cli).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L433 agent","9e13c75c:L674 agent","9e13c75c:L689 agent","9e13c75c:L695 agent"],"by":["claude-code"]} -->
+
+## D-31203 A Home write with no answer is reported as not sure, not as failed
+Decision: a Home write that gets no answer before its deadline is reported as possibly done, not as "I couldn't ...".
+Why: the agent's finding in the session: "a Home write that timed out says 'I couldn't …' although it may have happened." The test at HomeHandsTests line 680 is updated to match.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L652 agent","9e13c75c:L663 agent","9e13c75c:L667 tool"],"by":["claude-code"]} -->
+
+## F-build-31200 Swift #expect cannot contain a mutating call on a value
+Tried: `#expect(!queue.settle(approval.id, result))` and hold.handle(...) (unverified) inside #expect in ApprovalSealTests. Error: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`.
+What worked: bind the call to a let first (`let landed = queue.settle(approval.id, result)`; `#expect(!landed)`). After that, 88 tests in 14 suites passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L571 tool","9e13c75c:L576 agent","9e13c75c:L577 tool"],"by":["claude-code"]} -->
+
+## F-tools-31200 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+A Bash call that chains a sleep with other commands is sometimes refused. Refused, from another session: `sleep 400; tail -5 <task output file>` returned "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Not every chained sleep is refused: in session 9e13c75c, sleep 240; grep ... (unverified) (L440), sleep 540; grep ... (unverified) (L507) and sleep 500; grep ... (unverified) (L519) all ran and returned output, each with a timeout set. Safe wait: a background Bash until-loop (run_in_background: true), or Read the output file.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L440 agent","9e13c75c:L507 agent","9e13c75c:L519 agent"],"by":["claude-code"]} -->
+
+## F-tools-31201 A gate in a git worktree needs a copy of the Swift build folder
+A check_all run in a fresh git worktree add --detach <dir> <sha> (unverified) has no AmikaCore/.build. Its Swift build then starts from zero (about 5 minutes). AmikaCore/.build was 1.3G. The runner scratchpad/gate_wt.sh copies it (cp -a) and symlinks the bridge .venv. It was run for step 2 as background task bu55xb79w.
+
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L592 agent","9e13c75c:L600 tool","9e13c75c:L603 agent","9e13c75c:L613 agent"],"by":["claude-code"]} -->
+
+## F-gate-31200 A git worktree gate must build its own AmikaCore/.build
+Running check_all.sh in a git worktree with AmikaCore/.build copied from the main tree fails twice over: swift test stops with 'PCH was compiled with module cache path <main tree>' and 'missing required module SwiftShims', and the evals pytest says the amika-phone-turn binary is older than main.swift (the checkout made the sources newer). Give the worktree its own .build (deleted once, then incremental builds in that same worktree path).
+Why: watch-link step 2's first gate failed only because of a copied .build
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

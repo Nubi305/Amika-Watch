@@ -53,6 +53,8 @@ final class WatchLab {
     private var watchMarks: [String: LabTalkWatchMarks] = [:]
     private var phoneMarks: [String: LabTalkPhoneMarks] = [:]
     private(set) var talkTurns = 0
+    /// watch-link step 5: every Talk turn, armed or not (numbers only).
+    private(set) var turnLog = WatchTurnLog()
     // look
     private(set) var lookTries = 0
     private var lookStartedAt: TimeInterval?
@@ -199,6 +201,7 @@ final class WatchLab {
 
     /// Hooks from WatchViewModel (Talk). Only the first call per turn counts.
     func talkRecordEnded(_ id: String) {
+        turnLog.started(id, at: now)
         guard talkArmed, !id.isEmpty else { return }
         var m = watchMarks[id] ?? LabTalkWatchMarks(talkId: id)
         if m.recordEnd == nil { m.recordEnd = now }
@@ -212,10 +215,28 @@ final class WatchLab {
     }
 
     func talkPlaybackStarted(_ id: String) {
+        if turnLog.sounded(id, at: now) { publishTurns() }
         guard talkArmed, var m = watchMarks[id], m.playbackStart == nil else { return }
         m.playbackStart = now
         watchMarks[id] = m
         updateTalk()
+    }
+
+    /// watch-link step 5: her reply for the turn ended with no sound (text only).
+    func talkAnsweredSilently(_ id: String) {
+        if turnLog.answeredSilently(id) { publishTurns() }
+    }
+
+    /// watch-link step 5: the turn failed with no reply.
+    func talkUnanswered(_ id: String) {
+        if turnLog.unanswered(id) { publishTurns() }
+    }
+
+    /// watch-link step 5: the Watch heard nothing, so no question was asked.
+    func talkWithdrawn(_ id: String) { turnLog.withdrawn(id) }
+
+    private func publishTurns() {
+        for result in turnLog.results(at: now) where result.status != .notMeasured { record(result) }
     }
 
     private func updateTalk() {
@@ -391,6 +412,11 @@ final class WatchLab {
             publishWake()
         }
         sampleBattery()
+        var log = turnLog  // a copy, as above: written back only when a turn ran out of time
+        if log.expire(now: now) {
+            turnLog = log
+            publishTurns()
+        }
     }
 
     // MARK: - persistence (results and battery runs survive the app being closed)
@@ -536,6 +562,9 @@ struct WatchLabCheckView: View {
              .talkPlaybackStart, .talkTotal:
             Toggle("Talk timing", isOn: Binding(get: { lab.talkArmed }, set: { on in Task { await lab.armTalk(on) } }))
             Text("\(lab.talkTurns) turns timed").font(.caption2)
+        case .talkFirstSound, .talkAnswered:
+            if lab.turnLog.turns.isEmpty { Text("No Talk turns yet").font(.caption2) }
+            ForEach(Array(lab.turnLog.lines.enumerated()), id: \.offset) { Text($0.element).font(.caption2) }
         case .lookEndToEnd:
             Button("Look (\(lab.lookTries) done)") { lab.startLook() }
         case .batteryWatch, .batteryWatchExtra4h, .batteryWatch8h:
