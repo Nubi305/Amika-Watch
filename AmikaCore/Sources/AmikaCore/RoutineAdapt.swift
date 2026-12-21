@@ -1,10 +1,10 @@
 import Foundation
 
 // routines step 6 (docs/briefs/routines.md): she adapts. When they skip the same step three times ("skip the run
-// today", or "I'm off tomorrow", which skips the alarm's step), she asks once whether to change it: "Run hasn't
-// fit lately. Want me to take it out of your morning routine?" (no count of what they missed) Yes takes the step out; no keeps it and the count
-// starts again. Skips older than `window` days do not count. A snooze of a routine alarm is not seen yet (her alarms
-// ring with Stop only): not counted.
+// today"), she asks once whether to change it: "Run hasn't fit lately. Want me to take it out of your morning
+// routine?" (no count of what they missed, nothing about how they are). Yes takes the step out; no keeps it and the
+// count starts again. Skips older than `window` days do not count, and her question waits RoutineAlarms.answerWindow
+// for its answer. A snooze of a routine alarm is not seen (her alarms ring with Stop only): not counted.
 
 public struct RoutineSkip: Sendable, Equatable, Codable {
     public var routineId: String
@@ -16,22 +16,26 @@ public struct RoutineSkip: Sendable, Equatable, Codable {
 public struct RoutineAdaptAsk: Sendable, Equatable, Codable {
     public var routineId: String
     public var stepId: String
+    /// When she asked (review-66 SHOULD 2); nil in a book written before this field.
+    public var askedAt: Date?
 }
 
 public enum RoutineAdapt {
     public static let times = 3
     public static let window = 14
 
-    static let skipToday = PyRe(#"^\s*(?:(?:ok(?:ay)?|so)[\s,]+)?(?:i'm\s+|i\s+am\s+|i'll\s+)?(?:skip(?:ping)?|not\s+doing|no)\s+(?:the\s+|my\s+)?(.{2,40}?)\s+today\s*[.!]*\s*$"#, [.i])
+    static let skipToday = PyRe(#"^\s*(?:(?:ok(?:ay)?|so)[\s,]+)?(?:i'm\s+|i\s+am\s+|i'll\s+)?(skip(?:ping)?|not\s+doing|no)\s+(?:the\s+|my\s+)?(.{2,40}?)\s+today\s*[.!]*\s*$"#, [.i])
 
     /// "skip the run today": the step of an active routine running today whose label matches, or nil.
     public static func skipped(_ text: String, book: RoutineBook, now: Date, calendar cal: Calendar) -> (Routine, RoutineStep)? {
-        guard let m = skipToday.search(text.replacingOccurrences(of: "’", with: "'")), let said = m.group(1)?.lowercased() else { return nil }
+        guard let m = skipToday.search(text.replacingOccurrences(of: "’", with: "'")), let said = m.group(2)?.lowercased() else { return nil }
+        // review-66 SHOULD 4: "no run today" names the step and nothing else ("no point in the run today" is not a skip)
+        let exact = (m.group(1) ?? "").lowercased() == "no"
         let words = Set(said.split(separator: " ").map(String.init))
         for r in book.routines where r.active && r.runs(on: now, calendar: cal) {
             for s in r.steps {
                 let label = s.label.lowercased()
-                if label == said || label.split(separator: " ").contains(where: { words.contains(String($0)) && $0.count > 2 }) {
+                if label == said || (!exact && label.split(separator: " ").contains(where: { words.contains(String($0)) && $0.count > 2 })) {
                     return (r, s)
                 }
             }
@@ -65,14 +69,15 @@ extension RoutineBook {
         }
         guard skips.filter({ $0.routineId == routineId && $0.stepId == stepId }).count >= RoutineAdapt.times,
               let r = routine(routineId), let s = r.steps.first(where: { $0.id == stepId }) else { return nil }
-        adaptAsk = RoutineAdaptAsk(routineId: routineId, stepId: stepId)
+        adaptAsk = RoutineAdaptAsk(routineId: routineId, stepId: stepId, askedAt: now)
         return RoutineAdapt.askLine(r, s)
     }
 
     /// Their answer to her question: yes takes the step out, no keeps it (the count starts again).
-    public mutating func answerAdapt(_ yes: Bool) -> String? {
+    public mutating func answerAdapt(_ yes: Bool, now: Date? = nil, turnId: String? = nil) -> String? {
         guard let ask = adaptAsk else { return nil }
         adaptAsk = nil
+        if let now, let at = ask.askedAt, now.timeIntervalSince(at) > RoutineAlarms.answerWindow { return nil }
         skips.removeAll { $0.routineId == ask.routineId && $0.stepId == ask.stepId }
         guard let i = routines.firstIndex(where: { $0.id == ask.routineId }),
               let s = routines[i].steps.first(where: { $0.id == ask.stepId }) else { return nil }
@@ -80,6 +85,7 @@ extension RoutineBook {
         // a routine is kept with one step at least: the last step is never taken out this way
         guard routines[i].steps.count > 1 else { return RoutineAdapt.keptLine(s) }
         routines[i].steps.removeAll { $0.id == ask.stepId }
+        touched(ask.routineId, turn: turnId)  // a late flag on this yes drops the routine (review-66 MUST 1)
         return RoutineAdapt.takenOutLine(routines[i], s)
     }
 

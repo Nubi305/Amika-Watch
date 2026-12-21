@@ -64,3 +64,55 @@ struct RoutineAdaptTests {
         #expect(b.skips.isEmpty)
     }
 }
+
+/// review-66: the adapt and suggestion edges.
+@Suite("routines review-66: answers wait a while, and a skip is a skip")
+struct RoutineReview66Tests {
+    let cal = RoutineFixture.cal
+
+    @Test func noPointInTheRunIsNotASkip() {  // SHOULD 4
+        var book = RoutineBook()
+        book.put(RoutineFixture.morning())
+        let now = RoutineFixture.date(0, 9)
+        #expect(RoutineAdapt.skipped("no point in the run today", book: book, now: now, calendar: cal) == nil)
+        #expect(RoutineAdapt.skipped("no run today", book: book, now: now, calendar: cal)?.1.label == "run")
+        #expect(RoutineAdapt.skipped("skipping my run today", book: book, now: now, calendar: cal)?.1.label == "run")
+    }
+
+    @Test func aSureNineDaysLaterKeepsNoSuggestion() {  // SHOULD 2
+        var book = RoutineBook()
+        book.suggested(RoutineSuggestion(hour: 7, minute: 0, days: Routines.weekdays), at: RoutineFixture.date(0, 8))
+        // a turn before it rang leaves it waiting
+        #expect(RoutineDoor.turn("what's the weather", flagged: false, held: false, book: &book, id: "r", now: RoutineFixture.date(0, 7),
+                                 turnId: "t0", calendar: cal) == nil)
+        #expect(book.suggestion != nil)
+        let said = RoutineDoor.turn("sure", flagged: false, held: false, book: &book, id: "r", now: RoutineFixture.date(9, 8),
+                                    turnId: "t1", calendar: cal)
+        #expect(said == nil && book.routines.isEmpty && book.suggestion == nil)
+    }
+
+    @Test func aYesSoonAfterItRangKeepsIt() {
+        var book = RoutineBook()
+        book.suggested(RoutineSuggestion(hour: 7, minute: 0, days: Routines.weekdays), at: RoutineFixture.date(0, 8))
+        let said = RoutineDoor.turn("yes", flagged: false, held: false, book: &book, id: "r", now: RoutineFixture.date(0, 9),
+                                    turnId: "t1", calendar: cal)
+        #expect(said == RoutineSuggest.keptLine(book.routines[0]) && book.routines[0].turns == ["t1"])
+    }
+
+    @Test func aLateFlagOnTheYesThatTookAStepOutDropsTheRoutine() {  // MUST 1: every turn that changed it
+        var book = RoutineBook()
+        book.put(RoutineFixture.morning(turn: "t1"))
+        for day in 0..<3 { _ = book.skip(routineId: "r-morning", stepId: "s3", now: RoutineFixture.date(day, 9), calendar: cal) }
+        #expect(book.answerAdapt(true, now: RoutineFixture.date(2, 9), turnId: "t9") != nil)
+        #expect(book.routines[0].steps.count == 2)
+        #expect(book.dropTurn("t9") == ["r-morning"])
+    }
+
+    @Test func aLateAnswerToHerQuestionChangesNothing() {  // SHOULD 2
+        var book = RoutineBook()
+        book.put(RoutineFixture.morning())
+        for day in 0..<3 { _ = book.skip(routineId: "r-morning", stepId: "s3", now: RoutineFixture.date(day, 9), calendar: cal) }
+        #expect(book.answerAdapt(true, now: RoutineFixture.date(6, 9)) == nil)
+        #expect(book.routines[0].steps.count == 3 && book.adaptAsk == nil)
+    }
+}

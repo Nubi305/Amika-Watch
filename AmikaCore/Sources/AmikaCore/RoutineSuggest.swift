@@ -12,9 +12,24 @@ public struct RoutineSuggestion: Sendable, Equatable, Codable {
     public var hour: Int
     public var minute: Int
     public var days: [Int]
+    /// When her question rang (review-66 SHOULD 2): their answer counts from then for `RoutineSuggest.answerWindow`;
+    /// nil in a book written before this field.
+    public var askedAt: Date?
+
+    public init(hour: Int, minute: Int, days: [Int], askedAt: Date? = nil) {
+        (self.hour, self.minute, self.days, self.askedAt) = (hour, minute, days, askedAt)
+    }
+
+    /// Whether a turn at `now` answers it: after it rang and within the window.
+    public func open(at now: Date) -> Bool {
+        guard let askedAt else { return true }
+        return now >= askedAt && now.timeIntervalSince(askedAt) <= RoutineSuggest.answerWindow
+    }
 }
 
 public enum RoutineSuggest {
+    /// Her question is a notification, read when they see it: their answer counts for two hours after it rang.
+    public static let answerWindow: TimeInterval = 2 * 3600
     /// Days looked back.
     public static let lookBack = 14
     /// Weekdays (of the last two weeks' ten) with a first word in the same morning hour.
@@ -75,9 +90,11 @@ extension RoutineBook {
     }
 
     /// She asked (the line went out): asked once only; it waits for their answer.
-    public mutating func suggested(_ s: RoutineSuggestion) {
+    public mutating func suggested(_ s: RoutineSuggestion, at: Date? = nil) {
         suggestedWake = true
-        suggestion = s
+        var asked = s
+        if let at { asked.askedAt = at }
+        suggestion = asked
     }
 
     /// Their answer: yes keeps it confirmed, as turn `turnId`'s. No alarm is offered for it (the memory sweep's do-not

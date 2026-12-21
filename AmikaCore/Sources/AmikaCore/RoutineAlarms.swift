@@ -25,34 +25,54 @@ public struct RoutineAlarm: Sendable, Equatable, Codable {
     }
 }
 
-/// One routine alarm booked through her hands.
-public struct RoutineAlarmBooked: Sendable, Equatable, Codable {
-    /// The hands booking's id (a UUID: AlarmKit's).
-    public var id: String
+/// review-66 MUST 3: one alarm a routine wants on this phone. Weekly on one weekday at its time (AlarmKit's weekly
+/// repeat, so it rings with the app closed), or once on one day: after "I'm off tomorrow" the weekly alarm of that
+/// weekday is withdrawn and this one stands in for the next week's, until the first pass after the skipped day books the
+/// weekly one again. A routine's alarm is one of these per day it runs (at most 7).
+public struct RoutineAlarmSpec: Sendable, Equatable, Hashable, Codable {
     public var routineId: String
-    public var day: String
-    public var fireAt: Date
-}
+    /// 1 Sunday ... 7 Saturday.
+    public var weekday: Int
+    public var hour: Int
+    public var minute: Int
+    /// nil: every week. A local day ("2027-03-09"): that day only.
+    public var once: String?
 
-/// An alarm to book on this pass.
-public struct RoutineAlarmOrder: Sendable, Equatable {
-    public var routineId: String
-    public var day: String
-    public var fireAt: Date
-    /// The approving turn, stamped on the booking (a late flag on it cancels it).
-    public var turnId: String?
-    /// What the alarm is called in her list: the routine's name.
-    public var name: String
+    public init(routineId: String, weekday: Int, hour: Int, minute: Int, once: String? = nil) {
+        (self.routineId, self.weekday, self.hour, self.minute, self.once) = (routineId, weekday, hour, minute, once)
+    }
 
-    /// As a hands booking (kind alarm, its label "Alarm" on the Lock Screen as every alarm of hers).
-    public func booking(id: String) -> HandsBooking {
-        HandsBooking(id: id, kind: .alarm, fireAt: fireAt.timeIntervalSince1970, text: "Alarm", name: name, turnId: turnId)
+    /// When a once-only alarm rings; nil for a weekly one.
+    public func onceAt(calendar cal: Calendar) -> Date? {
+        guard let once else { return nil }
+        let p = once.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3 else { return nil }
+        return cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: hour, minute: minute))
     }
 }
 
+/// How a routine alarm is booked: an AlarmKit alarm, or (AlarmKit's cap reached on this phone) a time-sensitive
+/// notification at the same time, which she says.
+public enum RoutineAlarmWay: String, Sendable, Codable { case alarm, notification }
+
+/// One routine alarm booked, by the id the phone booked it under.
+public struct RoutineAlarmBooked: Sendable, Equatable, Codable {
+    /// AlarmKit's alarm id (a UUID), or the notification's identifier.
+    public var id: String
+    public var spec: RoutineAlarmSpec
+    public var way: RoutineAlarmWay
+
+    public init(id: String, spec: RoutineAlarmSpec, way: RoutineAlarmWay) { (self.id, self.spec, self.way) = (id, spec, way) }
+}
+
 public enum RoutineAlarms {
-    /// Booked for today and tomorrow; each pass books on.
+    /// The nudges (RoutineNext) are planned for today and tomorrow; each pass books on.
     public static let daysAhead = 2
+    /// review-66 SHOULD 2: her offer and her questions wait this long for their answer; later, "sure" keeps nothing.
+    public static let answerWindow: TimeInterval = 10 * 60
+    /// The notification that stands in for an alarm the phone would not take: its identifier's start (under
+    /// RoutineNext.prefix, so Delete All's sweep takes it too).
+    public static let notificationPrefix = "amika-routine-alarm-"
 
     /// "Want me to set a 7:15 alarm on weekdays?"
     public static func offerLine(_ r: Routine, hour: Int, minute: Int) -> String {
@@ -67,6 +87,19 @@ public enum RoutineAlarms {
     public static func setLine(_ r: Routine, _ a: RoutineAlarm) -> String {
         let t = RoutineTold.clock(a.hour, a.minute)
         return "Okay. A \(t) alarm \(on(r.days)). Say \"stop the \(t) alarms\" to end them."
+    }
+
+    /// review-66 MUST 2: the phone took no more alarms, so a time-sensitive notification stands in; said as it is.
+    public static func notificationLine(_ r: Routine, _ a: RoutineAlarm) -> String {
+        let t = RoutineTold.clock(a.hour, a.minute)
+        return "This phone has no room for more alarms, so I set a \(t) notification \(on(r.days)) instead. "
+            + "It won't ring through silent mode. Say \"stop the \(t) alarms\" to end them."
+    }
+
+    /// review-66 SHOULD 3: "stop the 7:15 alarms" when one rings at 7:15am and another at 7:15pm.
+    public static func whichLine(_ hour: Int, _ minute: Int) -> String {
+        let t = RoutineTold.clock(hour % 12, minute).replacingOccurrences(of: "am", with: "")
+        return "Which ones: the \(t)am or the \(t)pm alarms?"
     }
 
     public static let noAlarmLine = "Okay, no alarm."
@@ -100,10 +133,13 @@ public enum RoutineAlarms {
             let ampm = (m.group(3) ?? "").lowercased().replacingOccurrences(of: ".", with: "")
             if ampm == "pm", h < 12 { h += 12 }
             if ampm == "am", h == 12 { h = 0 }
-            return armed.filter { r in
+            let named = armed.filter { r in
                 guard let a = r.alarm, a.minute == mm else { return false }
-                return a.hour == h || (ampm.isEmpty && a.hour == h + 12)
-            }.map(\.id)
+                return a.hour == h || (ampm.isEmpty && h < 12 && a.hour == h + 12)
+            }
+            // review-66 SHOULD 3: "7:15" with alarms at both 7:15am and 7:15pm names neither: she asks which
+            if ampm.isEmpty, Set(named.compactMap { $0.alarm?.hour }).count > 1 { return [] }
+            return named.map(\.id)
         }
         if let word = m.group(4)?.lowercased(), word != "routine" {
             return armed.filter { $0.name.lowercased().hasPrefix(word) }.map(\.id)
@@ -113,23 +149,35 @@ public enum RoutineAlarms {
     }
 
     public static func off(_ text: String) -> Bool { off.found(text.replacingOccurrences(of: "’", with: "'")) }
+
+    /// "Stop the 7:15 alarms" when alarms ring at both 7:15am and 7:15pm: the time to ask about, else nil.
+    public static func ambiguous(_ text: String, in routines: [Routine]) -> (hour: Int, minute: Int)? {
+        let t = text.replacingOccurrences(of: "’", with: "'")
+        guard let m = stop.search(t), m.group(3) == nil, let h = Int(m.group(1) ?? ""), h < 12 else { return nil }
+        let mm = Int(m.group(2) ?? "") ?? 0
+        let hours = Set(routines.compactMap { $0.alarm }.filter { $0.minute == mm && ($0.hour == h || $0.hour == h + 12) }.map(\.hour))
+        return hours.count > 1 ? (h, mm) : nil
+    }
 }
 
 extension RoutineBook {
     /// Right after a routine is kept: the offer, once, when it has a start time, no alarm and was never offered.
     /// Returns the offer's line, and waits one turn on their yes.
-    public mutating func offerAlarm(_ routineId: String) -> String? {
+    public mutating func offerAlarm(_ routineId: String, now: Date? = nil) -> String? {
         guard let i = routines.firstIndex(where: { $0.id == routineId }), routines[i].active, routines[i].alarm == nil,
               !routines[i].alarmOffered, let start = routines[i].start else { return nil }
         routines[i].alarmOffered = true
         alarmOffer = routineId
+        alarmOfferedAt = now
         return RoutineAlarms.offerLine(routines[i], hour: start.hour, minute: start.minute)
     }
 
     /// Their answer to the offer: yes books (from the next plan), as turn `turnId`'s.
-    public mutating func answerOffer(_ yes: Bool, turnId: String?) -> String? {
+    public mutating func answerOffer(_ yes: Bool, turnId: String?, now: Date? = nil) -> String? {
         guard let id = alarmOffer else { return nil }
         alarmOffer = nil
+        // review-66 SHOULD 2: an offer left unanswered for long is not answered by a "sure" much later
+        if let now, let at = alarmOfferedAt, now.timeIntervalSince(at) > RoutineAlarms.answerWindow { return nil }
         guard yes else { return RoutineAlarms.noAlarmLine }
         guard let i = routines.firstIndex(where: { $0.id == id }), let start = routines[i].start else { return nil }
         let a = RoutineAlarm(hour: start.hour, minute: start.minute, turnId: turnId)
@@ -138,6 +186,14 @@ extension RoutineBook {
     }
 
     public mutating func dropOffer() { alarmOffer = nil }
+
+    /// review-66 SHOULD 5: the memory screen's alarm row: on at the routine's start (or the time they pick), off.
+    public mutating func setAlarm(_ routineId: String, hour: Int?, minute: Int?) {
+        guard let i = routines.firstIndex(where: { $0.id == routineId }) else { return }
+        guard let hour, let minute, (0...23).contains(hour), (0...59).contains(minute) else { routines[i].alarm = nil; return }
+        routines[i].alarm = RoutineAlarm(hour: hour, minute: minute, turnId: nil, skips: routines[i].alarm?.skips ?? [])
+        routines[i].alarmOffered = true
+    }
 
     /// "Stop the 7:15 alarms": they end (the next plan withdraws what is booked). Her line, or nil when nothing matched.
     public mutating func stopAlarms(_ ids: [String]) -> String? {
@@ -172,40 +228,60 @@ extension RoutineBook {
         return RoutineAlarms.skippedLine(a, next: next)
     }
 
-    /// This pass: the alarms to book (today and tomorrow, after `now`, not skipped, routines active), and the booked
-    /// ones no longer planned, to withdraw. Old skips are dropped.
-    public mutating func planAlarms(now: Date, calendar cal: Calendar) -> (book: [RoutineAlarmOrder], withdraw: [String]) {
-        alarmsBooked.removeAll { $0.fireAt <= now }
+    /// review-66 MUST 3: the alarms each routine wants (weekly on each day it runs, or once the week after a skipped
+    /// day), what to book and what to withdraw. Old skips are dropped. A routine whose wanted alarms are all booked is
+    /// no longer in trouble.
+    public mutating func planAlarms(now: Date, calendar cal: Calendar) -> (book: [RoutineAlarmSpec], withdraw: [RoutineAlarmBooked]) {
         let today = cal.startOfDay(for: now)
         let todayKey = Habits.dayKey(today, calendar: cal)
-        var orders: [RoutineAlarmOrder] = []
+        var wanted: [RoutineAlarmSpec] = []
         for i in routines.indices {
             guard var a = routines[i].alarm else { continue }
             a.skips.removeAll { $0 < todayKey }
             routines[i].alarm = a
             guard routines[i].active else { continue }
-            for ahead in 0..<RoutineAlarms.daysAhead {
-                guard let day = cal.date(byAdding: .day, value: ahead, to: today), routines[i].runs(on: day, calendar: cal),
-                      let at = cal.date(bySettingHour: a.hour, minute: a.minute, second: 0, of: day), at > now else { continue }
-                let key = Habits.dayKey(day, calendar: cal)
-                guard !a.skips.contains(key) else { continue }
-                orders.append(RoutineAlarmOrder(routineId: routines[i].id, day: key, fireAt: at, turnId: a.turnId,
-                                                name: routines[i].name))
+            for weekday in routines[i].days {
+                // the next time this weekday's alarm rings
+                guard let next = (0...7).lazy.compactMap({ ahead -> Date? in
+                    guard let day = cal.date(byAdding: .day, value: ahead, to: today),
+                          cal.component(.weekday, from: day) == weekday,
+                          let at = cal.date(bySettingHour: a.hour, minute: a.minute, second: 0, of: day), at > now else { return nil }
+                    return day
+                }).first else { continue }
+                var spec = RoutineAlarmSpec(routineId: routines[i].id, weekday: weekday, hour: a.hour, minute: a.minute)
+                if a.skips.contains(Habits.dayKey(next, calendar: cal)),
+                   let week = cal.date(byAdding: .day, value: 7, to: next) {
+                    spec.once = Habits.dayKey(week, calendar: cal)
+                }
+                wanted.append(spec)
             }
         }
-        let planned = Set(orders.map { "\($0.routineId)|\($0.day)|\($0.fireAt.timeIntervalSince1970)" })
-        let stale = alarmsBooked.filter { !planned.contains("\($0.routineId)|\($0.day)|\($0.fireAt.timeIntervalSince1970)") }
-        alarmsBooked.removeAll { b in stale.contains(b) }
-        let have = Set(alarmsBooked.map { "\($0.routineId)|\($0.day)" })
-        return (orders.filter { !have.contains("\($0.routineId)|\($0.day)") }, stale.map(\.id))
+        let want = Set(wanted)
+        let stale = alarmsBooked.filter { !want.contains($0.spec) }
+        alarmsBooked.removeAll { !want.contains($0.spec) }
+        let have = Set(alarmsBooked.map(\.spec))
+        let book = wanted.filter { !have.contains($0) }
+        let pending = Set(book.map(\.routineId))
+        alarmTrouble.removeAll { !pending.contains($0) }
+        return (book, stale)
     }
 
-    /// Her hands took it.
-    public mutating func alarmBooked(_ order: RoutineAlarmOrder, id: String) {
-        alarmsBooked.removeAll { $0.routineId == order.routineId && $0.day == order.day }
-        alarmsBooked.append(RoutineAlarmBooked(id: id, routineId: order.routineId, day: order.day, fireAt: order.fireAt))
+    /// The phone took it (as an alarm, or as the notification that stands in for one).
+    public mutating func alarmBooked(_ spec: RoutineAlarmSpec, id: String, way: RoutineAlarmWay) {
+        alarmsBooked.removeAll { $0.spec == spec }
+        alarmsBooked.append(RoutineAlarmBooked(id: id, spec: spec, way: way))
     }
 
-    /// Delete All or a care pass: forget what was booked (the hands' own wipe cancels them).
+    /// review-66 MUST 3: a booking the phone refused on a later pass: the routine row says so until one books.
+    public mutating func alarmFailed(_ routineId: String) {
+        if !alarmTrouble.contains(routineId) { alarmTrouble.append(routineId) }
+    }
+
+    /// Whether any of a routine's alarms stands in as a notification.
+    public func alarmIsNotification(_ routineId: String) -> Bool {
+        alarmsBooked.contains { $0.spec.routineId == routineId && $0.way == .notification }
+    }
+
+    /// Delete All: what was booked is forgotten (the caller cancelled it first).
     public mutating func forgetBooked() { alarmsBooked = [] }
 }

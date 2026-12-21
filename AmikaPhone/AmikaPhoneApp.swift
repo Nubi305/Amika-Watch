@@ -109,7 +109,7 @@ struct AmikaPhoneApp: App {
                     await PhoneHabits.shared.pass()
                     PhoneHabits.shared.pushToWatch()
                 }  // round 3: birthdays and our dates within the week, through the gate
-                Task { await PhoneRoutines.shared.pass() }  // routines: the alarms they approved, today and tomorrow, and the nudges
+                Task { await PhoneRoutines.shared.pass() }  // routines: their weekly alarms kept in step, and the nudges
                 Task {  // research idea #3: Lock Screen taps answered, firm countdowns now within reach started
                     await PhoneReminderCountdown.answerTaps()
                     PhoneReminderCountdown.catchUp()

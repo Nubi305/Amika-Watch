@@ -21,6 +21,13 @@ struct RoutineAlarmTests {
         return book
     }
 
+    /// Books what the plan wants, as alarms, with ids B0, B1, ...
+    func bookAll(_ book: inout RoutineBook, at now: Date, from n: Int = 0) {
+        for (i, spec) in book.planAlarms(now: now, calendar: cal).book.enumerated() {
+            book.alarmBooked(spec, id: "B\(n + i)", way: .alarm)
+        }
+    }
+
     func approved() -> RoutineBook {
         var book = offered()
         _ = RoutineDoor.turn("yes", flagged: false, held: false, book: &book, id: "x", now: RoutineFixture.date(0, 6),
@@ -36,17 +43,17 @@ struct RoutineAlarmTests {
         #expect(book.offerAlarm("r1") == nil)  // never asked twice
     }
 
-    @Test func theirYesBooksTodayAndTomorrowAsTheYesTurns() {
+    @Test func theirYesBooksOneWeeklyAlarmForEachDayItRuns() {
         var book = offered()
         let said = RoutineDoor.turn("yes", flagged: false, held: false, book: &book, id: "x", now: RoutineFixture.date(0, 6),
                                     turnId: "t3", calendar: cal)
         #expect(said == "Okay. A 7:15 alarm on weekdays. Say \"stop the 7:15 alarms\" to end them.")
+        #expect(book.routines[0].alarm?.turnId == "t3")
         let plan = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
-        #expect(plan.book.map(\.day) == ["2027-03-01", "2027-03-02"])
-        #expect(plan.book.allSatisfy { $0.turnId == "t3" && $0.name == "Morning routine" })
-        #expect(plan.book.map { cal.component(.hour, from: $0.fireAt) } == [7, 7])
-        let booking = plan.book[0].booking(id: "B1")
-        #expect(booking.kind == .alarm && booking.text == "Alarm" && booking.turnId == "t3" && booking.rings)
+        // review-66 MUST 3: weekly, so it rings with the app closed; never only today and tomorrow
+        #expect(plan.book.map(\.weekday) == [2, 3, 4, 5, 6])
+        #expect(plan.book.allSatisfy { $0.once == nil && $0.hour == 7 && $0.minute == 15 && $0.routineId == "r1" })
+        #expect(plan.withdraw.isEmpty)
     }
 
     @Test func aNoBooksNothing() {
@@ -75,26 +82,24 @@ struct RoutineAlarmTests {
         #expect(said == nil && book.routines.isEmpty && book.alarmOffer == nil)
     }
 
-    @Test func booksOnlyWhatIsNotBookedAndOnDaysItRuns() {
+    @Test func whatIsBookedStaysBookedWeekAfterWeek() {
         var book = approved()
-        let first = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
-        for (i, o) in first.book.enumerated() { book.alarmBooked(o, id: "B\(i)") }
+        bookAll(&book, at: RoutineFixture.date(0, 6))
         #expect(book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal).book.isEmpty)
-        // Friday after 7:15: Saturday and Sunday are off, so nothing more
-        let friday = book.planAlarms(now: RoutineFixture.date(4, 8), calendar: cal)
-        #expect(friday.book.isEmpty)
-        #expect(book.alarmsBooked.isEmpty)  // what rang is gone from the list
+        // a week and a half later, with no pass in between: nothing to book again, nothing to withdraw
+        let later = book.planAlarms(now: RoutineFixture.date(10, 12), calendar: cal)
+        #expect(later.book.isEmpty && later.withdraw.isEmpty && book.alarmsBooked.count == 5)
     }
 
     @Test func stopTheAlarmsWithdrawsWhatIsBooked() {
         var book = approved()
-        for (i, o) in book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal).book.enumerated() { book.alarmBooked(o, id: "B\(i)") }
+        bookAll(&book, at: RoutineFixture.date(0, 6))
         #expect(RoutineDoor.cancels("stop the 7:15 alarms", book: book, now: RoutineFixture.date(0, 6), calendar: cal))
         let said = RoutineDoor.turn("stop the 7:15 alarms", flagged: false, held: false, book: &book, id: "x",
                                     now: RoutineFixture.date(0, 6), turnId: "t4", calendar: cal)
         #expect(said == "Okay. I stopped the 7:15 alarms.")
         let plan = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
-        #expect(plan.book.isEmpty && Set(plan.withdraw) == ["B0", "B1"])
+        #expect(plan.book.isEmpty && Set(plan.withdraw.map(\.id)) == ["B0", "B1", "B2", "B3", "B4"])
         #expect(book.routines.count == 1)  // the routine stays; only its alarm ends
     }
 
@@ -109,20 +114,40 @@ struct RoutineAlarmTests {
         #expect(RoutineAlarms.stopping("stop the 7:15 alarms", in: RoutineBook().routines).isEmpty)
     }
 
+    /// review-66 SHOULD 3: "stop the 7:15 alarms" with one at 7:15am and one at 7:15pm stops neither and asks which.
+    @Test func aStopThatNamesTwoAsksWhich() {
+        var book = approved()
+        var evening = Routine(id: "r2", name: "Evening routine", days: Routines.weekdays,
+                              steps: [RoutineStep(id: "s1", label: "read", hour: 19, minute: 15), RoutineStep(id: "s2", label: "bed")],
+                              source: .told, confirmed: true, createdAt: RoutineFixture.date())
+        evening.alarm = RoutineAlarm(hour: 19, minute: 15, turnId: nil)
+        book.put(evening)
+        #expect(!RoutineDoor.cancels("stop the 7:15 alarms", book: book, now: RoutineFixture.date(0, 6), calendar: cal))
+        let said = RoutineDoor.turn("stop the 7:15 alarms", flagged: false, held: false, book: &book, id: "x",
+                                    now: RoutineFixture.date(0, 6), turnId: "t4", calendar: cal)
+        #expect(said == "Which ones: the 7:15am or the 7:15pm alarms?")
+        #expect(book.routines.allSatisfy { $0.alarm != nil })
+        #expect(RoutineAlarms.stopping("stop the 7:15pm alarms", in: book.routines) == ["r2"])
+        #expect(RoutineAlarms.stopping("stop the 7:15am alarms", in: book.routines) == ["r1"])
+    }
+
     @Test func offTomorrowSkipsOnceAndSaysSo() {
         var book = approved()
-        for (i, o) in book.planAlarms(now: RoutineFixture.date(0, 20), calendar: cal).book.enumerated() { book.alarmBooked(o, id: "B\(i)") }
-        // Monday 8pm: tomorrow (Tuesday) is booked
-        #expect(book.alarmsBooked.map(\.day) == ["2027-03-02"])
+        bookAll(&book, at: RoutineFixture.date(0, 20))
         #expect(RoutineDoor.cancels("I'm off tomorrow", book: book, now: RoutineFixture.date(0, 20), calendar: cal))
         let said = RoutineDoor.turn("I'm off tomorrow", flagged: false, held: false, book: &book, id: "x",
                                     now: RoutineFixture.date(0, 20), turnId: "t5", calendar: cal)
         #expect(said == "Okay, no 7:15 alarm tomorrow. It rings again the day after.")
+        // Monday 8pm: Tuesday's weekly alarm goes; a once-only one for the Tuesday after stands in
+        let tuesday = book.alarmsBooked.first { $0.spec.weekday == 3 }?.id
         let plan = book.planAlarms(now: RoutineFixture.date(0, 20), calendar: cal)
-        #expect(plan.withdraw == ["B0"] && plan.book.isEmpty)
-        // Tuesday 8pm: Wednesday books again
-        let next = book.planAlarms(now: RoutineFixture.date(1, 20), calendar: cal)
-        #expect(next.book.map(\.day) == ["2027-03-03"])
+        #expect(plan.withdraw.map(\.id) == [tuesday].compactMap { $0 })
+        #expect(plan.book == [RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15, once: "2027-03-09")])
+        for spec in plan.book { book.alarmBooked(spec, id: "ONCE", way: .alarm) }
+        // Tuesday 8pm, after the quiet day: the weekly one comes back and the stand-in goes
+        let back = book.planAlarms(now: RoutineFixture.date(1, 20), calendar: cal)
+        #expect(back.withdraw.map(\.id) == ["ONCE"])
+        #expect(back.book == [RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15)])
         #expect(book.routines[0].alarm?.skips == ["2027-03-02"])  // kept through its own day
         _ = book.planAlarms(now: RoutineFixture.date(2, 20), calendar: cal)
         #expect(book.routines[0].alarm?.skips.isEmpty == true)  // then dropped
@@ -151,20 +176,73 @@ struct RoutineAlarmTests {
     @Test func aPausedOrForgottenRoutineWithdrawsItsAlarms() {
         for forget in [false, true] {
             var book = approved()
-            for (i, o) in book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal).book.enumerated() { book.alarmBooked(o, id: "B\(i)") }
+            bookAll(&book, at: RoutineFixture.date(0, 6))
             if forget { _ = book.remove("r1") } else { book.pause("r1", true) }
             let plan = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
-            #expect(plan.book.isEmpty && Set(plan.withdraw) == ["B0", "B1"])
+            #expect(plan.book.isEmpty && plan.withdraw.count == 5)
         }
     }
 
     @Test func aLateFlagOnTheYesTurnTakesTheAlarmBack() {
         var book = approved()
-        for (i, o) in book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal).book.enumerated() { book.alarmBooked(o, id: "B\(i)") }
+        bookAll(&book, at: RoutineFixture.date(0, 6))
         let gone = book.dropTurn("t3")
         #expect(gone.isEmpty && book.routines.count == 1 && book.routines[0].alarm == nil)
         let plan = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
-        #expect(plan.book.isEmpty && Set(plan.withdraw) == ["B0", "B1"])
+        #expect(plan.book.isEmpty && plan.withdraw.count == 5)
+    }
+
+    /// review-66 MUST 1, the reviewer's probe: told t1, yes t2, alarm yes t3, then a late flag on t1. The routine and
+    /// every alarm go. The same for a flag on the yes turn t2.
+    @Test func aLateFlagOnTheToldTurnAfterTheYesTakesItAllBack() {
+        for flaggedTurn in ["t1", "t2"] {
+            var book = approved()
+            bookAll(&book, at: RoutineFixture.date(0, 6))
+            #expect(book.routines[0].turns == ["t1", "t2"])
+            let gone = book.dropTurn(flaggedTurn)
+            #expect(gone == ["r1"] && book.routines.isEmpty)
+            let plan = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
+            #expect(plan.book.isEmpty && plan.withdraw.count == 5, "flag on \(flaggedTurn)")
+        }
+    }
+
+    /// review-66 SHOULD 2: an offer left for long is not answered by a "sure" much later.
+    @Test func aLateYesToTheOfferBooksNothing() {
+        var book = offered()
+        let said = RoutineDoor.turn("sure", flagged: false, held: false, book: &book, id: "x",
+                                    now: RoutineFixture.date(9, 6), turnId: "t3", calendar: cal)
+        #expect(said == nil && book.alarmOffer == nil && book.routines[0].alarm == nil)
+    }
+
+    /// review-66 MUST 3: a booking refused on a later pass is kept as trouble until one books.
+    @Test func aRefusedBookingIsSaidUntilOneBooks() {
+        var book = approved()
+        let plan = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
+        book.alarmFailed("r1")
+        #expect(book.alarmTrouble == ["r1"])
+        #expect(!book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal).book.isEmpty && book.alarmTrouble == ["r1"])
+        for spec in plan.book { book.alarmBooked(spec, id: UUID().uuidString, way: .notification) }
+        _ = book.planAlarms(now: RoutineFixture.date(0, 6), calendar: cal)
+        #expect(book.alarmTrouble.isEmpty && book.alarmIsNotification("r1"))
+    }
+
+    /// review-66 MUST 2: the line when a notification stands in says so, and the memory screen's alarm row sets it.
+    @Test func theStandInLineAndTheAlarmRow() {
+        var book = approved()
+        let r = book.routines[0]
+        #expect(RoutineAlarms.notificationLine(r, r.alarm!).contains("7:15 notification on weekdays"))
+        book.setAlarm("r1", hour: nil, minute: nil)
+        #expect(book.routines[0].alarm == nil)
+        book.setAlarm("r1", hour: 6, minute: 45)
+        #expect(book.routines[0].alarm == RoutineAlarm(hour: 6, minute: 45, turnId: nil))
+        #expect(book.planAlarms(now: RoutineFixture.date(0, 5), calendar: cal).book.count == 5)
+    }
+
+    @Test func aOnceAlarmRingsOnItsDay() throws {
+        let spec = RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15, once: "2027-03-09")
+        let at = try #require(spec.onceAt(calendar: cal))
+        #expect(at == RoutineFixture.date(8, 7, 15))
+        #expect(RoutineAlarmSpec(routineId: "r1", weekday: 3, hour: 7, minute: 15).onceAt(calendar: cal) == nil)
     }
 
     @Test func offWords() {

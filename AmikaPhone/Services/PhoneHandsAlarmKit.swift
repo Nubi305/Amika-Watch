@@ -18,6 +18,23 @@ protocol PhoneAlarmBooking {
     func schedule(_ booking: HandsBooking) async -> Bool?
     /// True when the system cancelled it (round 28: never "cancelled" on a refused call).
     func cancel(_ booking: HandsBooking) -> Bool
+    /// routines (review-66 MUST 2 and 3): a routine's alarm, weekly on one weekday (or once, the week after a skipped
+    /// day), so it rings with the app closed. The cap (`maximumLimitReached`) is told apart from a refusal.
+    func scheduleRoutine(_ spec: RoutineAlarmSpec, id: String, calendar: Calendar) async -> RoutineAlarmResult
+    /// A routine alarm by its id; true when it is gone.
+    func cancelRoutine(id: String) -> Bool
+}
+
+/// What booking one routine alarm came to.
+enum RoutineAlarmResult: Equatable {
+    /// AlarmKit took it.
+    case alarm
+    /// AlarmKit's cap on this phone: the caller books a time-sensitive notification at that time instead.
+    case capped
+    /// Alarms are off for Amika (or the id was bad).
+    case notAllowed
+    /// iOS did not answer within PhoneHands.bookWait: withdrawn.
+    case noAnswer
 }
 
 @MainActor
@@ -62,6 +79,64 @@ struct AlarmKitBooking: PhoneAlarmBooking {
             Self.withdraw(id)
         }
         return answer
+    }
+
+    func scheduleRoutine(_ spec: RoutineAlarmSpec, id: String, calendar: Calendar) async -> RoutineAlarmResult {
+        let manager = AlarmManager.shared
+        guard let uuid = UUID(uuidString: id) else { return .notAllowed }
+        if manager.authorizationState == .notDetermined {
+            _ = try? await manager.requestAuthorization()  // their answer to the prompt: not bounded
+        }
+        guard manager.authorizationState == .authorized else { return .notAllowed }
+        let configuration = Self.routineConfiguration(spec, calendar: calendar)
+        let wait = HandsWait()
+        let answer = await Deadline.value(within: PhoneHands.bookWait) { () async -> RoutineAlarmResult? in
+            do {
+                _ = try await AlarmManager.shared.schedule(id: uuid, configuration: configuration)
+                if wait.gaveUp { Self.withdraw(uuid) }
+                return .alarm
+            } catch let error as AlarmManager.AlarmError {
+                if case .maximumLimitReached = error { return .capped }
+                return .notAllowed
+            } catch {
+                return .notAllowed
+            }
+        }
+        guard let answer else {
+            wait.giveUp()
+            Self.withdraw(uuid)
+            return .noAnswer
+        }
+        return answer
+    }
+
+    func cancelRoutine(id: String) -> Bool {
+        guard let uuid = UUID(uuidString: id) else { return true }
+        do {
+            try AlarmManager.shared.cancel(id: uuid)
+            return true
+        } catch {
+            if let alarms = try? AlarmManager.shared.alarms, !alarms.contains(where: { $0.id == uuid }) { return true }
+            AmikaLog.app.error("routine alarm cancel refused")
+            return false
+        }
+    }
+
+    /// Weekly on its weekday at its hour (AlarmKit's relative schedule repeats by weekday), or once on its day.
+    nonisolated static func routineConfiguration(_ spec: RoutineAlarmSpec, calendar: Calendar)
+        -> AlarmManager.AlarmConfiguration<HandsAlarmMetadata> {
+        let stop = AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.fill")
+        let alert = AlarmPresentation.Alert(title: "Amika: your alarm", stopButton: stop)
+        let attributes = AlarmAttributes<HandsAlarmMetadata>(presentation: AlarmPresentation(alert: alert), tintColor: .pink)
+        let schedule: Alarm.Schedule
+        if let at = spec.onceAt(calendar: calendar) {
+            schedule = .fixed(at)
+        } else {
+            let days: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
+            let time = Alarm.Schedule.Relative.Time(hour: spec.hour, minute: spec.minute)
+            schedule = .relative(Alarm.Schedule.Relative(time: time, repeats: .weekly([days[spec.weekday - 1]])))
+        }
+        return AlarmManager.AlarmConfiguration<HandsAlarmMetadata>(schedule: schedule, attributes: attributes)
     }
 
     /// A booking she gave up waiting for is withdrawn; if iOS has none by that id there is nothing to withdraw.

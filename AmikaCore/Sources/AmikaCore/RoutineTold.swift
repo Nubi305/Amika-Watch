@@ -300,23 +300,27 @@ public enum RoutineDoor {
             book.dropSuggestion()
             return nil
         }
-        if book.suggestion != nil {
-            if let yes = RoutineTold.answer(text) { return book.answerSuggestion(yes, id: id, now: now, turnId: turnId) }
-            book.dropSuggestion()  // asked once: not an answer, so nothing is kept
+        // review-66 SHOULD 2: a suggestion is answered only once it rang and within its window; a turn before it rang
+        // leaves it waiting, a turn after the window drops it
+        if let s = book.suggestion, s.askedAt.map({ now >= $0 }) ?? true {
+            if s.open(at: now), let yes = RoutineTold.answer(text) {
+                return book.answerSuggestion(yes, id: id, now: now, turnId: turnId)
+            }
+            book.dropSuggestion()  // asked once: not an answer (or too late), so nothing is kept
         }
         if book.adaptAsk != nil {
-            if let yes = RoutineTold.answer(text) { return book.answerAdapt(yes) }
+            if let yes = RoutineTold.answer(text), let said = book.answerAdapt(yes, now: now, turnId: turnId) { return said }
             book.dropAdapt()
         }
         if book.alarmOffer != nil {
-            if let yes = RoutineTold.answer(text) { return book.answerOffer(yes, turnId: turnId) }
-            book.dropOffer()  // not an answer: no alarm, and the turn is read as any other
+            if let yes = RoutineTold.answer(text), let said = book.answerOffer(yes, turnId: turnId, now: now) { return said }
+            book.dropOffer()  // not an answer (or too late): no alarm, and the turn is read as any other
         }
         if book.draft != nil {
             switch RoutineTold.answer(text) {
             case true?:
                 switch book.confirm(turnId: turnId) {
-                case .kept(let r): return RoutineTold.keptLine(r) + (book.offerAlarm(r.id).map { " " + $0 } ?? "")
+                case .kept(let r): return RoutineTold.keptLine(r) + (book.offerAlarm(r.id, now: now).map { " " + $0 } ?? "")
                 case .full: return RoutineTold.fullLine
                 case .nothing: return nil
                 }
@@ -331,6 +335,7 @@ public enum RoutineDoor {
         if let (r, s) = RoutineAdapt.skipped(text, book: book, now: now, calendar: calendar) {
             return book.skip(routineId: r.id, stepId: s.id, now: now, calendar: calendar) ?? RoutineAdapt.skippedLine(s)
         }
+        if let (h, m) = RoutineAlarms.ambiguous(text, in: book.routines) { return RoutineAlarms.whichLine(h, m) }
         let stopping = RoutineAlarms.stopping(text, in: book.routines)
         if !stopping.isEmpty, let said = book.stopAlarms(stopping) { return said }
         if RoutineAlarms.off(text), let said = book.skipTomorrow(now: now, calendar: calendar) { return said }

@@ -1,8 +1,10 @@
 // NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
 //
 // routines step 7 (docs/briefs/routines.md): "Your routines" on the memory screen. Each routine with its days, steps
-// and alarm; Edit (name, days, each step's words and time, a step taken out), Pause or Resume, and Forget. Delete All
-// takes them with the rest of her private files. Not measured: on a real iPhone.
+// and alarm (and when the alarm is a notification or was not set, it says so); Edit (name, days, each step's words and
+// time, a step taken out, and the alarm on or off at a time: review-66 SHOULD 5, so an offer left unanswered can still
+// be taken up), Pause or Resume, and Forget. Delete All takes them with the rest of her private files. Not measured: on
+// a real iPhone.
 import SwiftUI
 import AmikaCore
 
@@ -28,6 +30,12 @@ struct MemoryRoutinesSection: View {
                             Text("Alarm at \(RoutineTold.clock(a.hour, a.minute))")
                                 .amikaFont(AmikaType.phoneCaption)
                                 .foregroundStyle(colors.textSecondary)
+                            if let note = PhoneRoutines.shared.alarmNote(r.id) {
+                                Text(note)
+                                    .amikaFont(AmikaType.phoneCaption)
+                                    .foregroundStyle(colors.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                     .frame(minHeight: 44, alignment: .leading)
@@ -79,6 +87,23 @@ struct RoutineEditSheet: View {
                                 .accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])
                                 .accessibilityValue(on ? "On" : "Off")
                         }
+                    }
+                }
+                Section("Alarm") {
+                    Toggle("Alarm", isOn: Binding(
+                        get: { routine.alarm != nil },
+                        set: { on in
+                            routine.alarm = on ? RoutineAlarm(hour: routine.start?.hour ?? 7, minute: routine.start?.minute ?? 0, turnId: nil) : nil
+                            if on { routine.alarmOffered = true }
+                        }))
+                        .accessibilityIdentifier("routineEditAlarm")
+                    if let a = routine.alarm {
+                        DatePicker("Time", selection: Binding(
+                            get: { Self.time(a.hour, a.minute) },
+                            set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                                   routine.alarm = RoutineAlarm(hour: c.hour ?? a.hour, minute: c.minute ?? a.minute,
+                                                                turnId: a.turnId, skips: a.skips) }),
+                                   displayedComponents: .hourAndMinute)
                     }
                 }
                 Section("Steps") {

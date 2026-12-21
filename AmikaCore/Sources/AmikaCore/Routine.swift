@@ -57,6 +57,9 @@ public struct Routine: Sendable, Equatable, Codable, Identifiable {
     public var createdAt: Date
     /// The turn it was told or confirmed in: a late crisis flag on that turn drops it (D-67001).
     public var turnId: String?
+    /// review-66 MUST 1: every turn that told, confirmed or changed it; a late crisis flag on any of them drops it.
+    /// nil in a book written before this field.
+    public var turns: [String]?
     /// The alarm they approved for it (step 3), or nil: she never books one they did not say yes to.
     public var alarm: RoutineAlarm?
     /// She asked once whether to set its alarm; she does not ask again.
@@ -147,6 +150,10 @@ public struct RoutineBook: Sendable, Equatable, Codable {
     public private(set) var draft: Routine?
     /// The routine whose alarm she just offered, waiting on their yes for one turn (step 3).
     public internal(set) var alarmOffer: String?
+    /// When she offered it (review-66 SHOULD 2: a late "sure" keeps nothing).
+    public internal(set) var alarmOfferedAt: Date?
+    /// review-66 MUST 3: routines whose alarm the phone refused on a later pass; the routine row says so.
+    public internal(set) var alarmTrouble: [String] = []
     /// The routine alarms booked through her hands (step 3), to withdraw when they are no longer planned.
     public internal(set) var alarmsBooked: [RoutineAlarmBooked] = []
     /// The nudges booked through the gate (step 4), by identifier, with when they ring.
@@ -174,6 +181,7 @@ public struct RoutineBook: Sendable, Equatable, Codable {
     public mutating func propose(_ routine: Routine) {
         var r = routine
         r.confirmed = false
+        r.turns = Self.adding(r.turnId, to: r.turns)
         draft = r
     }
 
@@ -184,6 +192,7 @@ public struct RoutineBook: Sendable, Equatable, Codable {
         draft = nil
         r.confirmed = true
         if let turnId { r.turnId = turnId }
+        r.turns = Self.adding(turnId, to: r.turns)  // the told turn stays in it (review-66 MUST 1)
         if let i = routines.firstIndex(where: { $0.name.lowercased() == r.name.lowercased() }) {
             r.id = routines[i].id
             routines[i] = r
@@ -226,9 +235,10 @@ public struct RoutineBook: Sendable, Equatable, Codable {
     /// A late crisis flag on turn `turnId` (D-67001): a routine kept from it goes, and a draft from it. Returns the ids
     /// of those kept that went (their alarms are taken back by the caller).
     public mutating func dropTurn(_ turnId: String) -> [String] {
-        if draft?.turnId == turnId { draft = nil }
-        let gone = routines.filter { $0.turnId == turnId }.map(\.id)
-        routines.removeAll { $0.turnId == turnId }
+        func from(_ r: Routine) -> Bool { r.turnId == turnId || (r.turns ?? []).contains(turnId) }
+        if let d = draft, from(d) { draft = nil }
+        let gone = routines.filter(from).map(\.id)
+        routines.removeAll(where: from)
         if let offer = alarmOffer, gone.contains(offer) { alarmOffer = nil }
         // an alarm approved on that turn goes too (its bookings carry the turn, so LateFlag.undo cancels them; the
         // next plan withdraws any that are left)
@@ -237,6 +247,20 @@ public struct RoutineBook: Sendable, Equatable, Codable {
     }
 
     public func routine(_ id: String) -> Routine? { routines.first { $0.id == id } }
+
+    /// `turns` with `turn` added once.
+    static func adding(_ turn: String?, to turns: [String]?) -> [String]? {
+        guard let turn else { return turns }
+        var all = turns ?? []
+        if !all.contains(turn) { all.append(turn) }
+        return all
+    }
+
+    /// A turn that changed a kept routine (their yes to taking a step out): a late flag on it drops the routine too.
+    mutating func touched(_ id: String, turn: String?) {
+        guard let i = routines.firstIndex(where: { $0.id == id }) else { return }
+        routines[i].turns = Self.adding(turn, to: routines[i].turns)
+    }
 }
 
 /// The book's file in her private folder.
