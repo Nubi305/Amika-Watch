@@ -184,3 +184,8 @@ Why: Maps finds the place first, so the step sends their words off the phone (co
 After a git merge or checkout, restored source files can keep older timestamps, so `swift test` ran stale code and a guard-removal check looked wrong. Fix: `touch` the restored source files (for example AmikaCore/Sources/AmikaCore/SkillPlan.swift and SkillRegistry.swift), then rerun the filtered tests; with fresh timestamps each guard test failed on its own and the 57 tests passed on a clean build.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2549 tool","7874e387:L2571 agent","7874e387:L2577 agent","7874e387:L2580 tool"],"by":["claude-code"]} -->
+
+## F-tests-22001 SwiftUI Form switches in UI tests: tap the inner switch; the keyboard hides Settings
+In AmikaPhoneUITests, a Form row's switch flips only when its inner switch is tapped (`toggle.switches.firstMatch`), not its label (ListeningUITests pattern). After a Chat send the keyboard hides the tab bar, so `settings.did` could not be tapped ("Failed to tap \"settings.did\" Button: No matches found"). Fix that worked: terminate and relaunch the app (the log is a file, so it survives), then open Settings. A switch found after scrolling down must be searched for in list order, or the test must scroll back up; otherwise Failed to get matching snapshot ... "skills.weather" IN identifiers (unverified) (Compile 50895742335).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2676 tool","7874e387:L2680 agent","7874e387:L2685 tool","7874e387:L2690 agent","7874e387:L2707 agent"],"by":["claude-code"]} -->
