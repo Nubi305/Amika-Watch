@@ -98,3 +98,19 @@ A `Task {}` started inside the sealed checkup task inherits `CheckupSeal.active`
 The new CheckupTests sealed-learner test fails when the BrainLearn.swift and MemoryStore.swift seal guards are removed (3 issues at CheckupTests.swift:127, 128, 133). The files were restored from backup afterward.
 
 <!-- librarian {"since":"2026-12-21","evidence":["47456756:L1443 tool"],"by":["claude-code"]} -->
+
+## D-52707 Rebuild springcheck from clean before changing code
+Decision: rebuild tools/live3d/springcheck from clean (rm -rf .build, then swift test) before editing anything, and do not change code for the springcheck step yet.
+Why: the error names the type WholeNumber, and WholeNumber.swift exists in AmikaCore/Sources, so the error looks like a stale build cache rather than a code fault. Rejected: editing the imports first, because the type is already in the tree.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1550 agent","47456756:L1554 tool","47456756:L1563 agent","47456756:L1564 agent"],"by":["claude-code"]} -->
+
+## F-build-52702 live3d springcheck gate step: 'cannot find WholeNumber in scope' after the crash-proof merge
+On the full gate (gate5) run on the checkup tree, the only failed step was 'live3d springcheck' (GATE EXIT 1). Its swift test failed with "error: cannot find 'WholeNumber' in scope" at ClipVideo.swift:74:92 and ClockDrift.swift:51:23. AmikaCore/Sources/AmikaCore/WholeNumber.swift exists in the tree. The cause is not yet confirmed: a stale springcheck build is suspected, and a clean rebuild (rm -rf .build, then swift test) was started to test that. AmikaCore's own 4428 tests passed (1 known issue).
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1540 tool","47456756:L1546 tool","47456756:L1554 tool","47456756:L1558 tool","47456756:L1563 agent"],"by":["claude-code"]} -->
+
+## F-ci-52702 Checkup Delete All confirm tap hit the list's button under the dialog
+On Compile 50740572050 (claude/v15-checkup @ d94160f) the apple Probe's CheckupUITests.testCheckupRunsEndToEndAndReportsNumbersOnly failed at CheckupUITests.swift:69 with "Failed to not hittable: Button ... identifier: 'checkupDeleteAll', label: 'Delete All Reports'": the confirmation dialog's button was tapped through the list's button. Fix in b60972fa: the dialog's button has its own identifier `checkupDeleteAllConfirm`, and the test taps that. The same run's checkup report was 17 pass, 1 fail, 0 timed out, 0 error, 11 not measured, with crisis lines 10 of 10 PASS.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1496 tool","47456756:L1500 tool","47456756:L1509 agent","47456756:L1524 agent"],"by":["claude-code"]} -->
