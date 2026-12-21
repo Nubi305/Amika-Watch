@@ -49,7 +49,7 @@ The script ends by saying what is left, and by printing this page's address.
   in the Shortcuts app. Asking and telling get her answer without opening the app; when she needs the screen (a crisis
   card, say), the app opens.
 - **The Watch:** the Talk button, or Double Tap on it.
-- **Licenses:** Settings > About & Debug > **Licenses** lists the work by others that Amika is built with.
+- **Licenses:** Settings > About > **Licenses** lists the work by others that Amika is built with.
 
 ## If something needs more
 

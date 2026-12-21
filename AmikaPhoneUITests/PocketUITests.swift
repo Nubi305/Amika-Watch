@@ -10,7 +10,7 @@ final class PocketUITests: XCTestCase {
         SettingsNav.open(.about, in: app)
         let lab = app.buttons["labLink"]
         for _ in 0..<8 where !lab.isHittable { app.swipeUp() }
-        XCTAssertTrue(lab.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")
+        XCTAssertTrue(lab.waitForExistence(timeout: 5), "no About > Developer > Lab entry in Settings")
         lab.tap()
         let pocket = app.buttons["pocketLink"]
         for _ in 0..<4 where !pocket.isHittable { app.swipeUp() }
@@ -50,6 +50,7 @@ final class PocketUITests: XCTestCase {
     /// numbers and codes only.
     func testPocketDayShowsAndExportsNumbersOnly() {
         let app = XCUIApplication()
+        app.launchArguments = ["-amika.developerTools", "YES"]  // About > Developer's switch on for this launch
         app.launch()
         openPocket(app)
         if app.buttons["pocketStop"].exists { app.buttons["pocketStop"].tap() }
@@ -79,7 +80,7 @@ final class PocketUITests: XCTestCase {
     /// open, and the export holds no word of the turn.
     func testTalkInTheBackgroundGetsItsReply() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestPocketTalk", "4"]
+        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestPocketTalk", "4", "-amika.developerTools", "YES"]
         app.launch()
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 15)  // the Talk arrives at 4 s; the reply goes in the background

@@ -22,6 +22,8 @@ struct ListeningStatusLine: View {
 /// Debug counters. The switch itself is on the iPhone, behind the one-time consent screen.
 struct AlwaysListeningWatchView: View {
     let engine: AlwaysListeningEngine
+    /// store-ready step 2: the counts are a developer tool, shown only with About > Developer's switch on.
+    @AppStorage(DeveloperTools.defaultsKey) private var developerTools = false
 
     var body: some View {
         List {
@@ -47,17 +49,21 @@ struct AlwaysListeningWatchView: View {
             if let phone = engine.phoneStatus {
                 Text(phone.line).font(.footnote)
             }
-            Section("Debug") {
-                let c = engine.counters
-                LabeledContent("Snippets sent", value: "\(c.snippetsSent)")
-                LabeledContent("Checked", value: "\(c.snippetsChecked)")
-                LabeledContent("Wakes", value: "\(c.wakes)")
-                LabeledContent("False wakes", value: "\(c.falseWakesReported)")
-                LabeledContent("Skipped, no iPhone", value: "\(c.skippedUnreachable)")
-                LabeledContent("Skipped, rate", value: "\(c.skippedRateLimited)")
-                LabeledContent("Pauses", value: "\(c.pauses)")
-                LabeledContent("Speech gate kept", value: engine.gateSummary)
+            #if AMIKA_DEVELOPER_TOOLS
+            if developerTools {
+                Section("Debug") {
+                    let c = engine.counters
+                    LabeledContent("Snippets sent", value: "\(c.snippetsSent)")
+                    LabeledContent("Checked", value: "\(c.snippetsChecked)")
+                    LabeledContent("Wakes", value: "\(c.wakes)")
+                    LabeledContent("False wakes", value: "\(c.falseWakesReported)")
+                    LabeledContent("Skipped, no iPhone", value: "\(c.skippedUnreachable)")
+                    LabeledContent("Skipped, rate", value: "\(c.skippedRateLimited)")
+                    LabeledContent("Pauses", value: "\(c.pauses)")
+                    LabeledContent("Speech gate kept", value: engine.gateSummary)
+                }
             }
+            #endif
         }
         .navigationTitle("Listening")
     }

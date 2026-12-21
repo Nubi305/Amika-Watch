@@ -1,7 +1,7 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 import XCTest
 
-/// device-truth: Settings > Debug Info shows the crash and hang reports MetricKit kept on this iPhone
+/// device-truth: Settings > About > Developer > Debug Info shows the crash and hang reports MetricKit kept on this iPhone
 /// (AmikaPhone/Services/DeviceDiagnostics.swift). Under UI tests MetricKit is never subscribed; -AmikaUITestDiagnostics
 /// shows one made-up crash so the row's words can be read.
 final class DiagnosticsUITests: XCTestCase {
@@ -11,7 +11,7 @@ final class DiagnosticsUITests: XCTestCase {
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestResetCaches"] + extra
+        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestResetCaches", "-amika.developerTools", "YES"] + extra
         app.launch()
         return app
     }

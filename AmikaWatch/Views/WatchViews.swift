@@ -383,13 +383,32 @@ struct WatchSettingsView: View {
             NavigationLink("Amika at :00") { VoiceAtHourWatchView(companion: model.companionMode, chain: model.smartAlarmChain) }
                 .accessibilityIdentifier("voiceAtHourRow")
             WatchAboutSection(model: model)
-            Section("Debug") {
+            #if AMIKA_DEVELOPER_TOOLS
+            WatchDeveloperSection(model: model)  // About > Developer: the Lab, behind a switch (store-ready step 2)
+            #endif
+        }
+    }
+}
+
+#if AMIKA_DEVELOPER_TOOLS
+/// Developer, under About (store-ready step 2, HIG 3): the Lab, shown only once the Developer tools switch is on (off
+/// by default). Compiled out of an App Store build (Shared/DeveloperTools.swift).
+struct WatchDeveloperSection: View {
+    let model: WatchViewModel
+    @AppStorage(DeveloperTools.defaultsKey) private var developerTools = false
+
+    var body: some View {
+        Section("Developer") {
+            Toggle(DeveloperTools.switchTitle, isOn: $developerTools)
+                .accessibilityIdentifier("developerToolsSwitch")
+            if developerTools {
                 NavigationLink("Lab") { WatchLabView(lab: model.lab) }
                     .accessibilityIdentifier("labLink")
             }
         }
     }
 }
+#endif
 
 extension Color {
     /// "#RRGGBB"

@@ -21,7 +21,7 @@ has not been compiled or UI-tested either: its judges so far are the AmikaCore t
 | iPhone unreachable, Watch on its own cellular | - | "iPhone far - Amika offline" (+ last digest age) |
 | iPhone unreachable, Watch on its own Wi-Fi | - | "iPhone off - Amika offline" |
 | iPhone unreachable, Watch online through the iPhone | - | "Open iPhone app to reconnect" |
-| WatchConnectivity activation failed | Settings > Debug: "WatchConnectivity failed - restart both apps" and the error code; also rows for paired, Watch app installed, reachable | the same line as a banner |
+| WatchConnectivity activation failed | Settings > About > Apple Watch: "WatchConnectivity failed - restart both apps" and the error code; also rows for paired, Watch app installed, reachable | the same line as a banner |
 | The app ended in front without leaving | "Amika crashed last time - Send report?" [Send] [Dismiss] | same |
 
 ## Decisions

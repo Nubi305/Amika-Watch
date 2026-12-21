@@ -178,6 +178,17 @@ jobs:
               echo "SCREENSHOT-END"
             done
           fi
+      # store-ready step 2: an App Store build compiles the developer tools out (AMIKA_DEVELOPER_TOOLS=NO,
+      # Shared/DeveloperTools.swift), and only an App Store archive compiles that path. Built last, after the probe has
+      # used the test build: the same derived data, so only the iPhone and Watch apps' own modules are compiled again.
+      - name: AmikaPhone and its Watch app as an App Store build (developer tools compiled out, iOS Simulator)
+        if: success() || failure()
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO AMIKA_DEVELOPER_TOOLS=NO 2>&1 | tee build/store.log \
+            | grep -E "error:|BUILD" | awk 'NR<=80 { print; fflush() }'
 
   # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.

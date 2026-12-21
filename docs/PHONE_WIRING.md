@@ -18,8 +18,8 @@ docs/briefs/phone-wiring.md). Rules and every text live in `AmikaCore/Sources/Am
 | Accounts: each account's address and state, Disconnect | Settings > Message sources > Accounts | `MailAccountRow`, `MailDisconnect` |
 | Quiet Hours start and end | Settings > Hourly > Quiet Hours times | `ClockTime`, `QuietHours.note` |
 | Mac clock warning, hints after a failed test, "Bridge moved? Re-scan", OpenAmika down in the spec's words | Settings > Bridge | `ConnectionTrouble`, `OpenAmikaStatus` |
-| Debug info, Report Bug (copy, share) | Settings > Debug > Debug Info | `DebugSnapshot`, `DebugReport` |
-| Send Feedback; Export My Data only when the Bridge offers it | Settings > Debug > Feedback & My Data | `FeedbackForm`, `ExportData` |
+| Debug info, Report Bug (copy, share) | Settings > About > Developer (Developer tools on) > Debug Info | `DebugSnapshot`, `DebugReport` |
+| Send Feedback; Export My Data only when the Bridge offers it | Settings > Privacy & Data > Feedback & My Data | `FeedbackForm`, `ExportData` |
 | Camera permission row with Open Settings; Desk Mode placeholder; log capped at 50 entries, 7 days | Camera tab | `CameraPermission`, `DeskMode`, `CameraLog` |
 | Photo: capture size, upright, session stopped on every path, 300 KB target | `CameraManager` | `PhotoBudget` |
 

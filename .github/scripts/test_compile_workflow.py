@@ -104,3 +104,16 @@ def test_amikacores_own_tests_run_on_macos_watched_in_compile_and_in_the_decidin
     for line in ("SWIFT-TEST-BUILD", "SWIFT-TEST-STALLED", "SWIFT-TEST-SAMPLE", "SWIFT-TEST-END"):
         assert line in script
     assert "sample " in script and "swift test --skip-build" in script
+
+
+def test_it_compiles_the_app_store_build_last_with_the_developer_tools_out():
+    """store-ready step 2: AMIKA_DEVELOPER_TOOLS=NO compiles the `#if AMIKA_DEVELOPER_TOOLS` code out, a path only an
+    App Store archive builds otherwise. Last, after the probe used the test build, on the same derived data."""
+    job = COMPILE["jobs"]["apple"]
+    names = [step.get("name", "") for step in job["steps"]]
+    store = step_named(job, "as an App Store build")
+    assert names.index(store["name"]) > names.index("Probe screenshots")
+    assert store["if"] == "success() || failure()" and store["timeout-minutes"] <= 10
+    assert 'xcodebuild build -scheme AmikaPhone -destination "generic/platform=iOS Simulator"' in store["run"]
+    assert "-derivedDataPath build/dd " in store["run"] and "AMIKA_DEVELOPER_TOOLS=NO" in store["run"]
+    assert "set -o pipefail" in store["run"]

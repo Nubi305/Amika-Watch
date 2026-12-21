@@ -99,7 +99,7 @@ by Delete All and by Delete Lite Data; Delete All also sets the setting back to 
 
 ## The Lab
 
-Settings > Debug > **Lab: her two minds** (docs/LAB.md check 13).
+Settings > About > Developer (Developer tools on) > **Lab: her two minds** (docs/LAB.md check 13).
 
 ## Files
 

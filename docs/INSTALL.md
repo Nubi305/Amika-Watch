@@ -707,7 +707,7 @@ Every message the scripts print starts with `PROBLEM` and says what to do; here 
 No crash service is in the apps (no Sentry, Crashlytics or similar: nothing is sent anywhere by itself). Two ways to
 see what happened, both staying on your own devices:
 
-**On the iPhone: Settings > Debug Info > Crashes and Hangs.** Apple's MetricKit hands the iPhone app its crash, freeze
+**On the iPhone (a TestFlight or sideloaded build): Settings > About > Developer (Developer tools on) > Debug Info > Crashes and Hangs.** Apple's MetricKit hands the iPhone app its crash, freeze
 (hang), slow-start, CPU and disk-write reports, usually within a day. They are listed there in plain words. **Share
 Diagnostics** hands them (the words and Apple's raw reports) to the share sheet, to AirDrop to your Mac for example;
 **Delete Diagnostics** removes them, and Delete All My Data does too. MetricKit has no watchOS version, so the Watch

@@ -26,7 +26,7 @@ final class WatchLabUITests: XCTestCase {
 
     func testLabListsEveryCheck() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest"]
+        app.launchArguments = ["-AmikaUITest", "-amika.developerTools", "YES"]  // About > Developer's switch on for this launch
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         let settings = app.buttons["Settings"].firstMatch
@@ -34,7 +34,7 @@ final class WatchLabUITests: XCTestCase {
         settings.tap()
         let link = app.buttons["labLink"]
         for _ in 0..<10 where !link.exists || !link.isHittable { app.swipeUp() }
-        XCTAssertTrue(link.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "no Developer > Lab entry in Settings")
         link.tap()
         let first = app.descendants(matching: .any)["lab.speaker"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
@@ -53,5 +53,37 @@ final class WatchLabUITests: XCTestCase {
             app.swipeUp()
             screenshot(app, "lab-\(page)")
         }
+    }
+
+    /// store-ready step 2 (HIG 3): with the developer tools compiled in (as a TestFlight build), Settings shows no Lab
+    /// and no Debug section until Developer's switch is on, which is off by default; the switch reveals the Lab.
+    func testTheLabShowsOnlyWithTheDeveloperSwitchOn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestDeveloperReset"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 600))
+        let settings = app.buttons["Settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 600))
+        settings.tap()
+        let toggle = app.switches["developerToolsSwitch"].firstMatch
+        for _ in 0..<12 where !(toggle.exists && toggle.isHittable) {
+            XCTAssertFalse(app.buttons["labLink"].exists, "the Lab shows with the Developer switch off")
+            XCTAssertFalse(app.staticTexts["Debug"].exists, "a Debug section shows with the Developer switch off")
+            app.swipeUp()
+        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 600), "no Developer tools switch in Settings")
+        XCTAssertEqual(toggle.value as? String, "0", "the Developer tools switch must be off by default")
+        XCTAssertFalse(app.buttons["labLink"].exists, "the Lab shows with the Developer switch off")
+        screenshot(app, "developer-off")
+        toggle.tap()
+        let on = expectation(for: NSPredicate(format: "value == %@", "1"), evaluatedWith: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 600), .completed, "the Developer tools switch did not turn on")
+        let link = app.buttons["labLink"].firstMatch
+        for _ in 0..<4 where !(link.exists && link.isHittable) { app.swipeUp() }
+        XCTAssertTrue(link.waitForExistence(timeout: 600), "the Developer switch did not reveal the Lab")
+        screenshot(app, "developer-on")
+        toggle.tap()  // back off, as a first install has it
+        let off = expectation(for: NSPredicate(format: "value == %@", "0"), evaluatedWith: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: 600), .completed, "the Developer tools switch did not turn off")
     }
 }

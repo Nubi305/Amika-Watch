@@ -20,7 +20,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
         case .mind: "Her Mind"
         case .privacy: "Privacy & Data"
         case .appearance: "Appearance"
-        case .about: "About & Debug"
+        case .about: "About"
         }
     }
 
@@ -62,12 +62,16 @@ struct SettingsGroupScreen: View {
                 PrivacySettingsSection(model: model)
                 CrisisSettingsSection(model: model)
                 KeepMemorySection(model: model)
+                FeedbackDataSection(model: model)  // store-ready: moved here from Debug (send feedback, export my data)
                 DeleteAllSection(model: model)
             case .appearance:
                 AppearanceSettingsSection()
             case .about:
                 AboutSettingsSection()
-                DebugSettingsSection(model: model)
+                WatchLinkSection()  // store-ready: the Watch link's status, moved here from Debug
+                #if AMIKA_DEVELOPER_TOOLS
+                DeveloperSettingsSection(model: model)  // About > Developer: Lab and Debug Info, behind a switch
+                #endif
             }
         }
         .onChange(of: model.settings) { model.pushSettings() }
@@ -362,20 +366,55 @@ struct LicensesScreen: View {
     }
 }
 
-struct DebugSettingsSection: View {
+/// Privacy & Data > Feedback & My Data: things the person uses (send feedback, export their data), so never behind
+/// the Developer switch (store-ready step 2).
+struct FeedbackDataSection: View {
     let model: PhoneModel
 
     var body: some View {
-        Section("Debug") {
-            NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
-                .accessibilityIdentifier("labLink")
-            NavigationLink("Lab: her two minds") { BrainLabScreen(model: model) }  // docs/LAB.md, docs/PHONE_BRAIN.md
-                .accessibilityIdentifier("brainLabLink")
-            NavigationLink("Debug Info") { DebugScreen(model: model) }
-                .accessibilityIdentifier("debugInfoLink")
+        Section {
             NavigationLink("Feedback & My Data") { FeedbackScreen(model: model) }
                 .accessibilityIdentifier("feedbackLink")
-            WatchLinkRows()  // resilience: activation, paired, Watch app installed (spec 17.6)
         }
     }
 }
+
+/// About > Apple Watch: WatchConnectivity as the iPhone sees it (spec 17.6), the person's first stop when the Watch
+/// does not answer. A plain status, so not a developer tool (store-ready step 2).
+struct WatchLinkSection: View {
+    var body: some View {
+        Section {
+            WatchLinkRows()  // resilience: activation, paired, Watch app installed
+        } header: {
+            Text("Apple Watch").accessibilityIdentifier("watchLinkHeader")
+        }
+    }
+}
+
+#if AMIKA_DEVELOPER_TOOLS
+/// About > Developer (store-ready step 2, HIG 3): the Lab, her two minds' Lab and Debug Info, shown only once the
+/// Developer tools switch is on (off by default). Compiled out of an App Store build (Shared/DeveloperTools.swift).
+struct DeveloperSettingsSection: View {
+    let model: PhoneModel
+    @AppStorage(DeveloperTools.defaultsKey) private var developerTools = false
+
+    var body: some View {
+        Section {
+            Toggle(DeveloperTools.switchTitle, isOn: $developerTools)
+                .accessibilityIdentifier("developerToolsSwitch")
+            if developerTools {
+                NavigationLink("Lab") { PhoneLabView(lab: model.lab) }
+                    .accessibilityIdentifier("labLink")
+                NavigationLink("Lab: her two minds") { BrainLabScreen(model: model) }  // docs/LAB.md, docs/PHONE_BRAIN.md
+                    .accessibilityIdentifier("brainLabLink")
+                NavigationLink("Debug Info") { DebugScreen(model: model) }
+                    .accessibilityIdentifier("debugInfoLink")
+            }
+        } header: {
+            Text("Developer")
+        } footer: {
+            Text(DeveloperTools.footer).foregroundStyle(.amikaText)
+        }
+    }
+}
+#endif

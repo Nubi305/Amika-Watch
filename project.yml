@@ -104,6 +104,13 @@ targets:
         # smart-home: YES only in a TestFlight build made with the workflow's `homekit` switch on, which also adds the
         # HomeKit entitlement on the runner (.github/workflows/testflight.yml). NO: she never asks iOS for their home.
         AMIKA_HOMEKIT: "NO"
+        # store-ready step 2 (HIG 3): the developer tools (Lab, Debug Info, debug counters) are compiled in only with
+        # AMIKA_DEVELOPER_TOOLS YES (Shared/DeveloperTools.swift). An App Store archive passes NO (testflight.yml,
+        # store_build), which drops the Swift condition; $(inherited) keeps DEBUG in Debug builds.
+        AMIKA_DEVELOPER_TOOLS: "YES"
+        AMIKA_DEVTOOLS_CONDITION_YES: AMIKA_DEVELOPER_TOOLS
+        AMIKA_DEVTOOLS_CONDITION_NO: ""
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(AMIKA_DEVTOOLS_CONDITION_$(AMIKA_DEVELOPER_TOOLS))
       configs:
         Release:
           # The test rig and its tuning are for Debug builds and tests only.
@@ -130,6 +137,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SKIP_INSTALL: YES
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/AmikaWatch.entitlements
+        # store-ready step 2 (HIG 3): the developer tools (Lab, Debug Info, debug counters) are compiled in only with
+        # AMIKA_DEVELOPER_TOOLS YES (Shared/DeveloperTools.swift). An App Store archive passes NO (testflight.yml,
+        # store_build), which drops the Swift condition; $(inherited) keeps DEBUG in Debug builds.
+        AMIKA_DEVELOPER_TOOLS: "YES"
+        AMIKA_DEVTOOLS_CONDITION_YES: AMIKA_DEVELOPER_TOOLS
+        AMIKA_DEVTOOLS_CONDITION_NO: ""
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(AMIKA_DEVTOOLS_CONDITION_$(AMIKA_DEVELOPER_TOOLS))
   AmikaPhoneUITests:
     type: bundle.ui-testing
     platform: iOS

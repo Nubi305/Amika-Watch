@@ -1,7 +1,7 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 import XCTest
 
-/// Amika Lab (docs/LAB.md): Settings > Debug > Lab lists every check of both devices, each "not measured" until run.
+/// Amika Lab (docs/LAB.md): Settings > About > Developer > Lab lists every check of both devices, each "not measured" until run.
 final class PhoneLabUITests: XCTestCase {
     /// LabCheck.allCases raw values (AmikaCore Lab.swift).
     static let checks = [
@@ -19,11 +19,12 @@ final class PhoneLabUITests: XCTestCase {
 
     private func openLab() -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments = ["-amika.developerTools", "YES"]  // About > Developer's switch on for this launch (DeveloperTools.swift)
         app.launch()
         SettingsNav.open(.about, in: app)
         let link = app.buttons["labLink"]
         for _ in 0..<8 where !link.isHittable { app.swipeUp() }
-        XCTAssertTrue(link.waitForExistence(timeout: 5), "no Debug > Lab entry in Settings")
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "no About > Developer > Lab entry in Settings")
         link.tap()
         XCTAssertTrue(app.staticTexts["labHeadline"].waitForExistence(timeout: 5))
         return app

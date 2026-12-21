@@ -151,7 +151,7 @@ analyzer is finalized through its last sample (the end of the turn). When Speech
 model isn't installed yet (an install is requested), or it fails or times out, SFSpeechRecognizer on-device runs as
 before. Code: `AmikaPhone/Services/AnalyzerSpeech.swift`.
 
-**False wakes compared (Lab).** Settings > Debug > Lab > "Wake word: false wakes" > Start comparing: every snippet is
+**False wakes compared (Lab).** Settings > About > Developer (Developer tools on) > Lab > "Wake word: false wakes" > Start comparing: every snippet is
 then checked by both engines and AmikaCore `WakeEngineTally` counts, per engine, the snippets that would have woken
 her (`wake_false_analyzer`, `wake_false_sfspeech`, counts only, no text). Run it for an hour without saying the wake
 word; the lower count is the better engine. Snippets an engine could not answer are not counted for it.

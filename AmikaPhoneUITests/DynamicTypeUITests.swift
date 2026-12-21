@@ -88,7 +88,7 @@ final class DynamicTypeUITests: XCTestCase {
         // 47009983251, both sizes).
         // A named start (UITestStart): no first run saved, as these launches met before any test finished one (Compile
         // 49060850008: the Lite state an earlier test left behind put a 308 pt line above every tab here).
-        app.launchArguments = ["-AmikaUITestResetCaches", "-AmikaStartState", "plain"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+        app.launchArguments = ["-AmikaUITestResetCaches", "-AmikaStartState", "plain", "-amika.developerTools", "YES"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         addUIInterruptionMonitor(withDescription: "Camera permission") { alert in
             for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where alert.buttons[label].exists {
                 alert.buttons[label].tap()
@@ -267,7 +267,7 @@ final class DynamicTypeUITests: XCTestCase {
     /// Moves the list so no text is cut by the top bar's lower edge, preferring to move it down (the cut text comes out
     /// whole below the bar) while the key text stays in view, even if that cuts the key text's foot at the list's end.
     /// Evidence, Settings' root at accessibilityXXXL (one element-less 'Text clipped' when it fails):
-    /// - its top state passes in every run, with 'About & Debug' cut at the list's end, about 6 pt above the tab bar;
+    /// - its top state passes in every run, with 'About & Debug' (now 'About') cut at the list's end, about 6 pt above the tab bar;
     /// - it failed with a row cut by the top bar and About cut at its foot (run 47538123209), and with only 'Her Mind'
     ///   cut by the top bar and About whole, the list at its end (run 47545200417; both fullres shots in the logs).
     /// So the top bar's cut is the likelier cause, not the foot's: an inference from four states, not shown. Pair passed

@@ -9,6 +9,7 @@ struct AmikaPhoneApp: App {
     init() {
         #if DEBUG
         UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
+        DeveloperTools.resetForUITests()  // -AmikaUITestDeveloperReset: the Developer switch off, as on a first install
         #endif
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()

@@ -104,6 +104,8 @@ struct AlwaysListeningOptionsView: View {
     @Bindable var model: PhoneModel
     /// The phrase as typed; it is checked and saved on Return or when leaving the page, not per keystroke (review N6).
     @State private var phraseDraft = ""
+    /// store-ready step 2: the counts are a developer tool, shown only with About > Developer's switch on.
+    @AppStorage(DeveloperTools.defaultsKey) private var developerTools = false
 
     var body: some View {
         let listening = model.listening
@@ -145,20 +147,24 @@ struct AlwaysListeningOptionsView: View {
                     Button("That wasn't me (false wake)") { listening.reportFalseWake() }
                 }
             }
-            Section("Debug (counts only)") {
-                let phone = listening.machine.counters
-                LabeledContent("Watch clips checked here", value: "\(listening.watchSnippetsChecked)")
-                LabeledContent("Watch wakes", value: "\(listening.watchWakes)")
-                if let watch = listening.watchStatus {
-                    LabeledContent("Watch clips sent", value: "\(watch.counters.snippetsSent)")
-                    LabeledContent("Watch false wakes", value: "\(watch.counters.falseWakesReported)")
-                    LabeledContent("Watch pauses", value: "\(watch.counters.pauses)")
+            #if AMIKA_DEVELOPER_TOOLS
+            if developerTools {
+                Section("Debug (counts only)") {
+                    let phone = listening.machine.counters
+                    LabeledContent("Watch clips checked here", value: "\(listening.watchSnippetsChecked)")
+                    LabeledContent("Watch wakes", value: "\(listening.watchWakes)")
+                    if let watch = listening.watchStatus {
+                        LabeledContent("Watch clips sent", value: "\(watch.counters.snippetsSent)")
+                        LabeledContent("Watch false wakes", value: "\(watch.counters.falseWakesReported)")
+                        LabeledContent("Watch pauses", value: "\(watch.counters.pauses)")
+                    }
+                    LabeledContent("iPhone clips checked", value: "\(phone.snippetsChecked)")
+                    LabeledContent("iPhone wakes", value: "\(phone.wakes)")
+                    LabeledContent("iPhone false wakes", value: "\(phone.falseWakesReported)")
+                    LabeledContent("iPhone pauses", value: "\(phone.pauses)")
                 }
-                LabeledContent("iPhone clips checked", value: "\(phone.snippetsChecked)")
-                LabeledContent("iPhone wakes", value: "\(phone.wakes)")
-                LabeledContent("iPhone false wakes", value: "\(phone.falseWakesReported)")
-                LabeledContent("iPhone pauses", value: "\(phone.pauses)")
             }
+            #endif
         }
         .onChange(of: model.settings) { model.pushSettings() }
         .onAppear { phraseDraft = model.settings.wakePhrase }

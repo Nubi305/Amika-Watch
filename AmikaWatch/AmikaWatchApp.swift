@@ -22,6 +22,9 @@ struct AmikaWatchApp: App {
     init() {
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         WatchConnectivityManager.shared.activate()
+        #if DEBUG
+        DeveloperTools.resetForUITests()  // -AmikaUITestDeveloperReset: the Developer switch off, as on a first install
+        #endif
         #if DEBUG && targetEnvironment(simulator)
         ArtPackReceiver.uiTestSideload()  // the art-pack proof: her art without WatchConnectivity (ArtPackReceiver.swift)
         #endif

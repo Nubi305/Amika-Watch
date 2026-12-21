@@ -16,7 +16,7 @@ enum SettingsNav {
             case .mind: "Her Mind"
             case .privacy: "Privacy & Data"
             case .appearance: "Appearance"
-            case .about: "About & Debug"
+            case .about: "About"
             }
         }
 

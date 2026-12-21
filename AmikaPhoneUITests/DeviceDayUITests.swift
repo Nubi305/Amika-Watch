@@ -1,7 +1,7 @@
 // Runs on the macOS CI runner (.github/workflows/ci.yml); not compiled in the Linux container.
 import XCTest
 
-/// The Lab's Device day (docs/LAB.md, "15. Device day"): the screen opens from Settings > About & Debug > Lab, says it is
+/// The Lab's Device day (docs/LAB.md, "15. Device day"): the screen opens from Settings > About > Developer > Lab, says it is
 /// the simulator, runs the scripted turns (no mind of hers in the simulator: each turn is coded no_mind, the crisis
 /// screen still timed), and "Copy report" puts a numbers-only report on the clipboard. Its numbers here are the
 /// simulator's CPU, labelled "simulator, not the phone"; the bars are judged on the phone only.
@@ -10,7 +10,7 @@ final class DeviceDayUITests: XCTestCase {
         SettingsNav.open(.about, in: app)
         let lab = app.buttons["labLink"]
         for _ in 0..<8 where !lab.isHittable { app.swipeUp() }
-        XCTAssertTrue(lab.waitForExistence(timeout: 600), "no Debug > Lab entry in Settings")
+        XCTAssertTrue(lab.waitForExistence(timeout: 600), "no About > Developer > Lab entry in Settings")
         lab.tap()
         let device = app.buttons["deviceDayLink"]
         for _ in 0..<4 where !device.isHittable { app.swipeUp() }
@@ -37,6 +37,7 @@ final class DeviceDayUITests: XCTestCase {
 
     func testDeviceDayOpensAndCopiesANumbersOnlyReport() {
         let app = XCUIApplication()
+        app.launchArguments = ["-amika.developerTools", "YES"]  // About > Developer's switch on for this launch
         app.launch()
         openDeviceDay(app)
         XCTAssertTrue(app.staticTexts["deviceWhere"].label.contains("simulator, not the phone"),
@@ -104,7 +105,7 @@ final class DeviceDayUITests: XCTestCase {
     /// The report is copied again until the Talk is closed (answered or missed), bounded at 600 s (F-ci-113).
     func testAWatchTalksCrisisScreenTimeIsInTheReport() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITestPocketTalk", "4"]
+        app.launchArguments = ["-AmikaUITestPocketTalk", "4", "-amika.developerTools", "YES"]
         app.launch()
         openDeviceDay(app)
         let copy = app.buttons["deviceCopy"]

@@ -3,8 +3,8 @@
 Amika Lab is a test kit inside the app. It turns every "not measured" in this project into a number taken on
 **your** Watch and iPhone. It never estimates anything: a check shows **not measured** until you run it.
 
-- Watch: **Settings > Debug > Lab** (scroll to the bottom of Settings).
-- iPhone: **Settings tab > Debug > Lab**. This screen holds **the report**: every check from both devices.
+- Watch: **Settings > Developer** (near the bottom of Settings): turn **Developer tools** on, then **Lab**.
+- iPhone: **Settings tab > About > Developer**: turn **Developer tools** on, then **Lab**. The switch is off by default, and an App Store build has none of this (store-ready, `Shared/DeveloperTools.swift`). This screen holds **the report**: every check from both devices.
 - Bridge: `POST /diagnostics` stores a report, `GET /diagnostics` lists the last 20 (API key required).
 
 Budgets come from the spec: 8.2 (real device), 16.11 (performance and battery), 23.2 (benchmarks), 23.3
@@ -208,7 +208,7 @@ skipped. Only the timings go in the report, never a line or a score.
 
 ### 13. Her two minds (iPhone, docs/PHONE_BRAIN.md)
 
-Settings > Debug > **Lab: her two minds**. Nothing to run: Talk to her as usual, from the Watch and the iPhone. For
+Settings > About > Developer > **Lab: her two minds**. Nothing to run: Talk to her as usual, from the Watch and the iPhone. For
 each mind (Mac, iPhone) the screen shows the last 10 turns: the time from the end of your message (the iPhone has
 all of it) to her first word, and to the first sound of her voice, medians of the last 5, and which mind **Auto**
 would pick now and why ("iPhone: your Mac's first word took 8.1 s (median of its last 5 turns, limit 3.0 s)").
@@ -302,7 +302,7 @@ words, hers, or the scripted lines.
 
 **The taps.**
 
-1. Settings tab > **About & Debug** > **Lab** > scroll to **On this phone** > **Device day**. The top line says
+1. Settings tab > **About** > **Developer** > **Lab** > scroll to **On this phone** > **Device day**. The top line says
    **Measured on: this iPhone** (in the simulator: "simulator, not the phone").
 2. **Run the 10 scripted turns.** Keep the screen open and the phone unlocked for a few minutes. It reads "Turn N
    of 10 done", then "Last run: 10 turns".

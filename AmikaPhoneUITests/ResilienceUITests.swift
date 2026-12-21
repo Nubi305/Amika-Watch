@@ -53,7 +53,7 @@ final class ResilienceUITests: XCTestCase {
         SettingsNav.open(.about, in: app)
         let problem = app.staticTexts["watchLinkProblem"]
         for _ in 0..<10 where !problem.exists { app.swipeUp() }
-        XCTAssertTrue(problem.exists, "a failed activation must be shown in Settings > Debug")
+        XCTAssertTrue(problem.exists, "a failed activation must be shown in Settings > About > Apple Watch")
         XCTAssertEqual(problem.label, "WatchConnectivity failed - restart both apps")
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Failed (error 7001)")).firstMatch
         // The row sits under the problem line, in a lazy List: when the swipes stop with the problem at the screen's

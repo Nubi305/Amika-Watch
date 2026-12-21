@@ -24,7 +24,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestResetCaches"] + extra
+        app.launchArguments = ["-AmikaUITestBridge", "-AmikaUITestResetCaches", "-amika.developerTools", "YES"] + extra
         app.launch()
         return app
     }
@@ -254,7 +254,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testFeedbackSendsAndExportIsHiddenWithoutTheCapability() throws {
         let app = launch()
-        openSettings(app, .about, link: "feedbackLink")
+        openSettings(app, .privacy, link: "feedbackLink")
         let said = element(app, "feedbackSaid")
         XCTAssertTrue(said.waitForExistence(timeout: 5))
         XCTAssertFalse(element(app, "sendFeedbackButton").isEnabled, "Send Feedback is enabled with nothing to send")
@@ -268,7 +268,7 @@ final class PhoneWiringUITests: XCTestCase {
 
     func testExportShowsWhenTheBridgeCanExport() {
         let app = launch(["-AmikaUITestExport"])
-        openSettings(app, .about, link: "feedbackLink")
+        openSettings(app, .privacy, link: "feedbackLink")
         let export = element(app, "exportDataButton")
         XCTAssertTrue(export.waitForExistence(timeout: 10), "no Export My Data though the Bridge offers /export")
         export.tap()
