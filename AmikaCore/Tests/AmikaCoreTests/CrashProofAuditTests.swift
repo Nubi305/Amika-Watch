@@ -21,6 +21,30 @@ struct CrashProofAuditTests {
         let out = MemoryForms.wordsToDigits(said)
         #expect(out.hasPrefix("forget the "))
         #expect(MemoryForms.wordsToDigits("two hundred and five") == "205")
+        // Each half within Int, their sum past it (the Fable review, M1): it trapped at the sum; now the first word stays
+        // as said and the reading goes on from the next.
+        let nine = "nine " + Array(repeating: "hundred", count: 6).joined(separator: " ") + " million nine "
+            + Array(repeating: "hundred", count: 9).joined(separator: " ")
+        let read = MemoryForms.wordsToDigits("forget \(nine) things")
+        #expect(read.hasPrefix("forget nine hundred") && read.hasSuffix(" things"))
+    }
+
+    @Test("A list of nine things before a second order is still two orders (the Fable review, M2)")
+    func longListThenSecondOrder() {
+        let list = "milk and eggs and bread and butter and jam and tea and rice and salt and oats"
+        let shopping = Hands.twoParts("add \(list) to my shopping list and set a timer for ten minutes")
+        #expect(shopping?.firstIntent == .listAdd && shopping?.secondIntent == .timer)
+        let remind = Hands.twoParts("remind me to buy \(list) at 5pm and set a timer for ten minutes")
+        #expect(remind?.firstIntent == .reminder && remind?.secondIntent == .timer)
+    }
+
+    @Test("A run of 20,000 spaces is read in time (the Fable review, S1)")
+    func longSpaceRuns() {
+        let said = "remind me to call mum" + String(repeating: " ", count: 20_000) + "x"
+        #expect(Self.seconds { _ = HandsReminder.ownClause(said) } < Self.readBound)
+        #expect(Self.seconds { _ = Hands.intent(said) } < Self.readBound)
+        #expect(Self.seconds { _ = Hands.twoParts(said) } < Self.readBound)
+        #expect(SpokenForms.oneSpace("a  b \t\n c\t") == "a b\nc ")
     }
 
     @Test("A reminder said with a thousand spaces is read in time (item 5, ownClause)")

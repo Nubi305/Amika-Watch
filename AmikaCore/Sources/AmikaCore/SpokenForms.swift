@@ -83,6 +83,25 @@ public enum SpokenForms {
     }
 
     /// Their words, in the forms the hands' rules read. Idempotent.
+    /// Each run of whitespace as one character: a newline when the run holds one, else a space. The order patterns'
+    /// `\s+` around their joiners take time growing with the square of a run's length (crash-proof, the Fable
+    /// review's S1: 20,000 spaces took 43 s); one character a run reads in a straight line.
+    public static func oneSpace(_ text: String) -> String {
+        var out = ""
+        out.reserveCapacity(text.utf8.count)
+        var run: Character?
+        for ch in text {
+            if ch.isWhitespace {
+                if run == nil { run = ch.isNewline ? "\n" : " " } else if ch.isNewline { run = "\n" }
+                continue
+            }
+            if let r = run { out.append(r); run = nil }
+            out.append(ch)
+        }
+        if let r = run { out.append(r) }
+        return out
+    }
+
     public static func canon(_ text: String) -> String {
         guard !text.isEmpty else { return text }
         var out = ""

@@ -597,7 +597,7 @@ public enum HandsReminder {
         #"(?:\s*,)?\s+(?:and then|and also|and|then|also|plus)\s+(?=(?:(?:please|can you|could you|would you|will you|just)\s+)*(?:(?:set|start|make)\s+(?:an?\s+|my\s+|the\s+|another\s+)?(?:[\w:]+[\s-]+){0,2}?(?:alarms?|timers?)|wake me)\b)"#)
 
     static func ownClause(_ said: String) -> String {
-        var text = said
+        var text = SpokenForms.oneSpace(said)
         if let after = clockAfterJoin.search(text) {
             let head = (text as NSString).substring(to: after.range.location)
             if remindWord.matches(head), hasTime(clockWords(head)) { text = head }

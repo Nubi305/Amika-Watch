@@ -10,10 +10,13 @@ public actor AsyncOnce<Value: Sendable> {
     private var making: Task<Value, Never>?
     /// How many times `make` was started (once at most; the tests read it).
     public private(set) var started = 0
+    /// How many calls have asked for the value (the tests wait for them all before the making ends).
+    public private(set) var asked = 0
 
     public init(_ make: @escaping @Sendable () async -> Value) { self.make = make }
 
     public func value() async -> Value {
+        asked += 1
         if let making { return await making.value }
         started += 1
         let make = self.make

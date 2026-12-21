@@ -31,9 +31,6 @@ struct CrashProofAppTests {
             return count
         }
         func release() { released = true }
-        var arrived = 0
-        func arrive() { arrived += 1 }
-        func waiting() -> Bool { count == 0 || arrived < 20 }
     }
 
     @Test("Callers that ask while the value is being made share one making (item 3)")
@@ -41,11 +38,11 @@ struct CrashProofAppTests {
         let opens = Opens()
         let once = AsyncOnce<Int> { await opens.open() }
         let values = await withTaskGroup(of: Int.self, returning: [Int].self) { group in
-            for _ in 0..<20 { group.addTask { await opens.arrive(); return await once.value() } }
-            // All 20 ask while the first making is held open.
+            for _ in 0..<20 { group.addTask { await once.value() } }
             let end = Date().addingTimeInterval(600)
-            while await opens.waiting(), Date() < end { try? await Task.sleep(for: .milliseconds(5)) }
-            await Task.yield()
+            // All 20 are inside value() while the first making is held open.
+            while await opens.count == 0, Date() < end { try? await Task.sleep(for: .milliseconds(5)) }
+            while await once.asked < 20, Date() < end { try? await Task.sleep(for: .milliseconds(5)) }
             await opens.release()
             return await group.reduce(into: []) { $0.append($1) }
         }

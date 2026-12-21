@@ -278,8 +278,10 @@ public enum MemoryForms {
                 }
                 break
             }
-            if !used { out += piece; i += 1; continue }
-            out += String(total + current) + (ordinal ? "th" : "")
+            // The sum is checked too (the Fable review of crash-proof, M1): two halves each within Int need not add up
+            // within it. Past Int the words stay as they were said.
+            guard used, let whole = Self.add(total, current) else { out += piece; i += 1; continue }
+            out += String(whole) + (ordinal ? "th" : "")
             i = end + 1
         }
         return out

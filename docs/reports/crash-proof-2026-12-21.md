@@ -11,7 +11,7 @@ and the old app expressions were run alone on Linux to show the trap (below). Th
 
 ## The crash lint (step 1)
 
-`.github/scripts/lint_crash.py`, run by `check_all.sh` and `ci.yml`, with `test_lint_crash.py` (15 tests). Classes:
+`.github/scripts/lint_crash.py`, run by `check_all.sh` and `ci.yml`, with `test_lint_crash.py` (9 tests). Classes:
 `try!`, `as!`, traps (`fatalError`, `precondition`, `preconditionFailure`), a force unwrap of outside input (a parse,
 file, network or decode call followed by `!`), a force unwrap of a collection's end (`.first!`, `.last!`, `.max()!`
 and the like), and blocking waits (`DispatchQueue.main.sync`, `.wait()`, `Thread.sleep`, `sleep(`). Every allowed line
@@ -26,8 +26,8 @@ is caught at `a33feda` and gone now. Result: "none outside the allow-list in 444
 | AmikaCore WholeNumber.swift (new), HandsWeather, Recap, MorningDay, HomeLines, HandsHealth, HealthSamplingPolicy | Int(Double) trap | a weather or health number past Int trapped | CrashProofTests ("Double value cannot be converted to Int") |
 | AmikaCore Soul.swift `cardLine` | force unwrap of outside input | `rest.range(of:)` is nil for "they🏻" while the regex matched | CrashProofTests ("Unexpectedly found nil", Soul.swift:772) |
 | AmikaCore BrainLearn.swift (learn loop) | actor reentrancy, `removeFirst` on empty | an exchange that left the queue during the learn call (a crisis verdict) trapped | CrashProofLearnTests ("Can't remove first element from an empty collection", :465) |
-| AmikaCore MemoryForms.swift `wordsToDigits` (audit 4) | integer overflow | "one hundred hundred …" trapped on every Forget that read the turn | CrashProofAuditTests (overflow at MemoryForms.swift:243) |
-| AmikaCore HandsReminder.swift `ownClause`, Hands.swift `twoParts`/`readWhole` (audit 5) | super-linear regex, quadratic loop | 31 s, 26 s and 14 s on long messages (also MacNeed.of via Hands.intent) | CrashProofAuditTests (10 s bound; now under 1 s) |
+| AmikaCore MemoryForms.swift `wordsToDigits` (audit 4) | integer overflow | "one hundred hundred …" trapped on every Forget that read the turn; the final sum too (the Fable review's M1) | CrashProofAuditTests (overflow at MemoryForms.swift:243, then at the sum) |
+| AmikaCore HandsReminder.swift `ownClause`, Hands.swift `twoParts`/`readWhole`, SpokenForms.swift `oneSpace` (audit 5) | super-linear regex, quadratic loop | 31 s, 26 s and 14 s on long messages (also MacNeed.of via Hands.intent); 46 s on 20,000 spaces (the review's S1) | CrashProofAuditTests (10 s bound; now under 1 s on 1,000 spaces, 400 joiners and 2,000 commas, and within the bound on 20,000 spaces). `twoParts` tries every joiner up to 32, past that the first and last 16 (a nine-item list before a second order still splits: the review's M2) |
 | AmikaCore BodyClip.swift, ClipVideo.swift (audit 16) | Int(Double) trap | a canvas of 1e19, inf or NaN passed `problem()` | CrashProofAuditTests |
 | AmikaCore MemorySQLite.swift `MemoryValue.int` (audit 17) | Int64(Double) trap | a REAL past Int64 in an imported file | CrashProofAuditTests ("cannot be converted to Int64") |
 | AmikaCore WCMessage.swift `Reader.int` (audit 18) | Int(Double) trap | a Watch number past Int | CrashProofAuditTests |
@@ -62,6 +62,17 @@ is caught at `a33feda` and gone now. Result: "none outside the allow-list in 444
   names its reason in `lint_crash.py`.
 - A claim of mine withdrawn: StreamRelay's empty audio does not trap (`StreamSentence.audio` already returns nil);
   that change and its test were dropped.
+
+## The Fable review (CHANGES), and what was done
+
+- M1, M2 and S1: fixed as in the table, each with a test that fails on the code before the fix.
+- S2: the lint has 9 tests (corrected above). S3: the constant sits under its own comment. S5: the one-making test now
+  waits until all 20 callers are inside `value()`.
+- S4 (left): at expiry the night task is completed, but the detached pass goes on until iOS suspends the app; the pass
+  is one transaction, so a cut-short pass keeps none of it. Whether the memory file sits in an App Group container
+  (where a suspension holding the SQLite lock is its own kill) is not checked.
+- S6 (left): `engine.isRunning` narrows the `play()` race; closing it needs an Objective-C exception catch.
+- S7 (left): only the file read moved off main; `Live3DSpringCenter.apply` still parses on main.
 
 ## Not measured
 
