@@ -197,6 +197,7 @@ public actor BrainLearner {
     /// the turn's one crisis verdict. A kept Talk that was not flagged is queued, and the learn call is asked after
     /// `idle` of quiet.
     public func turnEnded(_ kept: BrainKeptTurn?, verdict: CareNotice?) {
+        guard !CheckupSeal.active else { return }  // her checkup's turns teach her nothing (CheckupSeal)
         defer { if !queue.isEmpty { learnLater() } }  // what waited from before this turn is asked in the next quiet
         if verdict?.kind == "crisis" {
             // The screen reads the turn before with this one (fable-review-core C1): neither half of a flagged pair

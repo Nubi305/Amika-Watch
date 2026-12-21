@@ -182,6 +182,13 @@ final class PhoneHerMind {
         Self.log.info("her mind: ready")
     }
 
+    /// Her checkup (PhoneCheckup): her model alone, once her file is there and checked; nil otherwise. The checkup
+    /// asks it directly, never her turn, her memory, her learner or her history (docs/briefs/checkup.md item 3).
+    func mindForCheckup() -> PhoneMind? {
+        prepareIfReady()
+        return mind
+    }
+
     /// Her memory, opened once and shared by her turn and the memory screen (MemoryViews.swift): two connections
     /// would each keep their own index of the facts, and a Forget on one would not reach the other's recall.
     func memory() -> MemoryStore? {

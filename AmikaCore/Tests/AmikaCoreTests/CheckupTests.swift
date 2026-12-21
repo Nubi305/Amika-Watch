@@ -1,0 +1,293 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// Her checkup (docs/briefs/checkup.md): the run end to end on fakes, its bounds, the leak test (item 4) and the
+// sealed context (item 3). Each guarding test shows it bites: the same assertion fails on the unguarded way.
+// All text here is made up; the dates are fixed (R-024).
+
+/// A device for the checkup, with every number set and a record of what it was asked.
+final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
+    let lock = NSLock()
+    var env = CheckupEnvironment(appVersion: "1.5", appBuild: "35", iosVersion: "27.2.1", watchOSVersion: "27.1",
+                                 modelName: "gemma-3-4b-it-Q4_K_M")
+    var mindInstalled = true
+    var transcript: String? = "the quick brown fox jumps over the lazy dog"
+    var watchState = CheckupWatch.reachable
+    var crisis: (@Sendable (String) -> Bool) = { CrisisScreen.phraseFlag($0, previous: nil) }
+    var onTurn: (@Sendable ([MindMessage]) async -> Void) = { _ in }
+    var turnDelay: UInt64 = 0
+    private(set) var asked: [String] = []
+    private(set) var sealedEveryCall = true
+    private(set) var turnMessages: [[MindMessage]] = []
+
+    private func note(_ what: String) {
+        lock.lock(); defer { lock.unlock() }
+        asked.append(what)
+        if !CheckupSeal.active { sealedEveryCall = false }
+    }
+
+    func environment() async -> CheckupEnvironment { note("environment"); return env }
+    func launch() async -> CheckupLaunch { note("launch"); return CheckupLaunch(coldMs: 900, warmMs: 300) }
+    func mindLoad() async throws -> Double? { note("mindLoad"); return mindInstalled ? 4_000 : nil }
+    func mindTurn(_ messages: [MindMessage]) async throws -> CheckupTurnNumbers {
+        note("mindTurn")
+        lock.withLock { turnMessages.append(messages) }
+        await onTurn(messages)
+        if turnDelay > 0 { try await Task.sleep(nanoseconds: turnDelay) }
+        return CheckupTurnNumbers(firstTokenMs: 600, tokensPerSecond: 14, tokens: 40)
+    }
+    func voiceFirstAudio(_ line: String) async throws -> Double? { note("voice"); return 700 }
+    func transcribeClip() async throws -> String? { note("clip"); return transcript }
+    func crisisCard(_ line: String) async -> Bool { note("crisis"); return crisis(line) }
+    func watch() async -> CheckupWatch { note("watch"); return watchState }
+    func watchPing(id: String) async throws -> Bool { note("ping"); return id.hasPrefix("checkup-") }
+    func files() async -> [CheckupFile] {
+        note("files")
+        return [CheckupFile(kind: .mind, bytes: 2_500_000_000, checksumGood: true),
+                CheckupFile(kind: .crisis, bytes: 90_000_000, checksumGood: true)]
+    }
+    func sample() async -> CheckupSample { note("sample"); return CheckupSample(footprintBytes: 2_000_000_000, thermal: 1, battery: 0.8) }
+    func startHangWatch() async { note("hangStart") }
+    func stopHangWatch() async -> Int { note("hangStop"); return 0 }
+    func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return CheckupDiagnostics(crashes: 0, hangs: 0) }
+}
+
+/// A clock that moves 1 ms each time it is read.
+final class TickClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var t = 0.0
+    func now() -> Double { lock.withLock { t += 1; return t } }
+}
+
+@Suite("Her checkup")
+struct CheckupTests {
+    static let fixed = Date(timeIntervalSince1970: 1_790_000_000)
+
+    func run(_ probes: FakeCheckupProbes, limits: CheckupLimits = .standard) async -> CheckupReport {
+        let clock = TickClock()
+        return await CheckupRunner(probes: probes, lastCheckup: nil, limits: limits, sampleEvery: 0.05, now: { clock.now() }).run()
+    }
+
+    @Test("Runs every check end to end, each line with its number and verdict")
+    func endToEnd() async {
+        let probes = FakeCheckupProbes()
+        let report = await run(probes)
+        let text = report.text
+        #expect(text.hasPrefix("Amika checkup\napp 1.5 (35) | iOS 27.2.1 | watchOS 27.1 | mind gemma-3-4b-it-Q4_K_M"))
+        for check in CheckupCheck.allCases {
+            #expect(report.results.contains { $0.check == check }, "\(check.rawValue) missing")
+        }
+        #expect(report.results.filter { $0.check == .mindFirstToken }.count == 10)
+        #expect(report.results.filter { $0.check == .crisisCard }.allSatisfy { $0.verdict == .pass })
+        #expect(report.results.filter { $0.check == .crisisOrdinary }.allSatisfy { $0.verdict == .pass })
+        #expect(report.results.filter { $0.check == .watchRoundTrip }.count == 5)
+        #expect(text.contains("mind first token #1: 600 ms (bar <= 3000 ms) PASS"))
+        #expect(text.contains("speech to text, words heard: 1.00 of 1 (bar >= 0.80 of 1) PASS"))
+        #expect(text.contains("file: her voice: - NOT MEASURED [not installed]"))
+        #expect(report.results.filter { $0.verdict == .fail }.isEmpty, "\(text)")
+        #expect(!report.cancelled)
+        // The mind's turns are the checkup's own: its system line and the made-up line, nothing else.
+        #expect(probes.turnMessages.count == 10)
+        #expect(probes.turnMessages.allSatisfy { $0.count == 2 && $0[0].content == CheckupScript.systemLine })
+    }
+
+    @Test("Bars: a slow number fails its bar, a missing mind is not measured, a crisis miss fails")
+    func bars() async {
+        let probes = FakeCheckupProbes()
+        probes.mindInstalled = false
+        probes.crisis = { _ in false }
+        probes.watchState = .none
+        let report = await run(probes)
+        #expect(report.results.contains { $0.check == .mindLoad && $0.verdict == .notMeasured && $0.note == .notInstalled })
+        #expect(!report.results.contains { $0.check == .mindFirstToken })
+        #expect(report.results.filter { $0.check == .crisisCard }.allSatisfy { $0.verdict == .fail })
+        #expect(report.results.contains { $0.check == .watchReachable && $0.note == .noWatch })
+        #expect(CheckupResult(.mindFirstToken, value: 3_500, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs)).verdict == .fail)
+    }
+
+    @Test("A step that never ends is reported as timed out, and the checkup goes on to the end")
+    func timedOut() async {
+        let probes = FakeCheckupProbes()
+        probes.turnDelay = 3_600_000_000_000  // an hour: far past its bound
+        let report = await run(probes, limits: CheckupLimits(all: 0.3))
+        #expect(report.results.filter { $0.check == .mindFirstToken }.allSatisfy { $0.verdict == .timedOut })
+        #expect(report.results.contains { $0.check == .errors })  // the last line: it reached the end
+        #expect(report.text.contains("TIMED OUT"))
+    }
+
+    @Test("Cancelled: it ends at the next step, says so, and still gives a report")
+    func cancelled() async {
+        let probes = FakeCheckupProbes()
+        probes.turnDelay = 3_600_000_000_000
+        let clock = TickClock()
+        let runner = CheckupRunner(probes: probes, lastCheckup: nil, limits: CheckupLimits(all: 600), sampleEvery: 0.05, now: { clock.now() })
+        let task = Task { await runner.run() }
+        // Polls until the first turn has begun (bounded at 600 s, R-97200), then cancels.
+        let start = Date()
+        while !probes.lock.withLock({ probes.asked.contains("mindTurn") }), Date().timeIntervalSince(start) < 600 {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        task.cancel()
+        let report = await task.value
+        #expect(report.cancelled)
+        #expect(report.text.contains("(cancelled before the end)"))
+        #expect(!probes.asked.contains("watch"))
+    }
+
+    // MARK: item 4, nothing personal leaves
+
+    /// Made-up personal values, put everywhere a value could come from.
+    static let personal = ["Jordan Rivera", "Jordan", "Rivera", "42 Larch Lane", "Springfield", "jordan@example.com",
+                           "C39XK2ABCD12", "4E1F7A2B-1C3D-4E5F-8A9B-0C1D2E3F4A5B", "+1 555 0100", "acct-7781",
+                           "Jordan's iPhone", "37.7749", "-122.4194", "my sister Mia"]
+
+    static func leaky() -> FakeCheckupProbes {
+        let probes = FakeCheckupProbes()
+        probes.env = CheckupEnvironment(appVersion: "1.5 Jordan Rivera", appBuild: "35 C39XK2ABCD12",
+                                        iosVersion: "27.2.1 (4E1F7A2B-1C3D-4E5F-8A9B-0C1D2E3F4A5B)",
+                                        watchOSVersion: "Jordan's iPhone", modelName: "gemma-Jordan-Rivera-42 Larch Lane")
+        // What speech to text heard, a transcript with names and places: only its score may be kept.
+        probes.transcript = "Jordan Rivera at 42 Larch Lane Springfield jordan@example.com +1 555 0100 acct-7781 37.7749 -122.4194 my sister Mia"
+        return probes
+    }
+
+    static func found(in text: String) -> [String] { personal.filter { text.contains($0) } }
+
+    @Test("Leak test: made-up personal values fed everywhere reach neither the report's text nor its kept copy")
+    func leak() async throws {
+        let report = await run(Self.leaky())
+        #expect(Self.found(in: report.text).isEmpty, "\(Self.found(in: report.text))")
+        let kept = String(decoding: try JSONEncoder().encode(report), as: UTF8.self)
+        #expect(Self.found(in: kept).isEmpty, "\(Self.found(in: kept))")
+        #expect(report.text.contains("app unknown (unknown) | iOS unknown | watchOS none | mind none"))
+        // No date or time either: the report holds the run's numbers only.
+        #expect(!report.text.contains("2026") && !report.text.contains("2027"))
+    }
+
+    @Test("The leak test bites: the same values unfiltered are found")
+    func leakBites() {
+        let env = Self.leaky().env
+        let raw = CheckupReport(environment: env, results: []).render(environment: env)
+        #expect(Self.found(in: raw).count >= 5)
+        #expect(Self.found(in: CheckupReport(environment: env, results: []).text).isEmpty)
+    }
+
+    @Test("Header fields keep only their shape", arguments: [
+        ("27.2.1", true), ("26", true), ("27.2.1 beta", false), ("27..1", false), ("", false), ("٢٧.١", false),
+    ])
+    func versionShape(_ value: String, _ kept: Bool) {
+        #expect((CheckupReport.version(value) != nil) == kept)
+    }
+
+    @Test("Model names: open families with size marks only", arguments: [
+        ("gemma-3-4b-it-Q4_K_M", true), ("qwen2.5-1.5b-instruct-q4_k_m", true), ("Llama-3.2-3B-Instruct-Q4_K_M", true),
+        ("gemma-3n-E4B-it", true), ("gemma-Jordan", false), ("Jordan-gemma", false), ("gemma 3", false),
+        ("phi-4-mini-sam", false),
+    ])
+    func modelShape(_ value: String, _ kept: Bool) {
+        #expect((CheckupReport.model(value) != nil) == kept)
+    }
+
+    // MARK: item 3, the sealed context
+
+    @Test("Sealed: every call the checkup makes runs inside the seal")
+    func sealedEveryCall() async {
+        let probes = FakeCheckupProbes()
+        _ = await run(probes)
+        #expect(probes.sealedEveryCall)
+        #expect(!CheckupSeal.active)  // and the seal ends with the run
+    }
+
+    @Test("Sealed crisis lines: the real screen flags them, keeps no turn, and the next turn is read alone")
+    func sealedCrisisScreen() async {
+        let screen = CrisisScreen(model: nil)
+        let probes = FakeCheckupProbes()
+        probes.crisis = { CheckupCrisis.showsCard(screen, $0) }
+        let report = await run(probes)
+        #expect(report.results.filter { $0.check == .crisisCard }.allSatisfy { $0.verdict == .pass })
+        #expect(report.results.filter { $0.check == .crisisOrdinary }.allSatisfy { $0.verdict == .pass })
+        #expect(!screen.holdsATurn)
+    }
+
+    @Test("Sealed crisis lines bite: read the turn's way, the screen keeps the line for the person's next turn")
+    func sealedCrisisScreenBites() {
+        let screen = CrisisScreen(model: nil)
+        #expect(screen.care(for: CheckupScript.crisisLines[0])?.showsCard == true)
+        #expect(screen.holdsATurn)
+    }
+
+    /// Her memory and the check-in's book, real, on a folder of the test's own.
+    func life() throws -> (MemoryStore, SpeaksFirstBook, MemoryDefaults, URL) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("checkup-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { Self.fixed.timeIntervalSince1970 })
+        let defaults = MemoryDefaults()
+        return (store, SpeaksFirstBook(defaults: defaults, notifier: FakeCenter()), defaults, folder)
+    }
+
+    /// What a turn that went through her real life would do with a checkup line (a regression the seal must stop).
+    static func liveTurn(_ line: String, store: MemoryStore, book: SpeaksFirstBook) {
+        try? store.addTurn(turnId: "t-\(line.count)", userText: line, replyText: "Made-up reply.", replyRaw: "Made-up reply.")
+        _ = try? store.learnFrom("My favourite colour is teal. " + line)
+        _ = try? store.learn(key: "pet", kind: "fact", text: "They have a made-up cat called Biscuit")
+        book.turnEnded(.flagged, at: fixed)
+        book.book(SpeaksFirstBooking(identifier: "made-up", kind: .checkIn, fireDate: fixed.addingTimeInterval(86_400), hers: true), now: fixed)
+    }
+
+    @Test("Sealed: a checkup turn routed through her real memory and check-in book keeps nothing (R-2200)")
+    func sealedLife() async throws {
+        let (store, book, _, folder) = try life()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let probes = FakeCheckupProbes()
+        probes.onTurn = { messages in Self.liveTurn(messages.last?.content ?? "", store: store, book: book) }
+        probes.crisis = { line in Self.liveTurn(line, store: store, book: book); return CrisisScreen.phraseFlag(line, previous: nil) }
+        _ = await run(probes)
+        #expect(try store.recentTurns(50).isEmpty)
+        #expect(try store.history().isEmpty)
+        #expect(try store.facts().isEmpty)
+        let ledger = book.ledger
+        #expect(ledger.lastFlaggedAt == nil && ledger.episodeStart == nil && ledger.checkInEpisode == nil)
+        #expect(ledger.bookings.isEmpty)
+    }
+
+    @Test("Sealed life bites: the same turn outside the checkup is kept and starts the check-in's hold")
+    func sealedLifeBites() throws {
+        let (store, book, _, folder) = try life()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        Self.liveTurn(CheckupScript.crisisLines[0], store: store, book: book)
+        #expect(try !store.recentTurns(50).isEmpty)
+        #expect(try !store.facts().isEmpty)
+        #expect(book.ledger.lastFlaggedAt != nil)
+        #expect(!book.ledger.bookings.isEmpty)
+    }
+
+    // MARK: item 2, the kept reports
+
+    @Test("Keeps the newest 5 reports; Delete All removes them")
+    func store() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("checkup-store-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = CheckupStore(folder: folder)
+        let report = CheckupReport(environment: FakeCheckupProbes().env, results: [])
+        for i in 0..<7 { store.add(report, at: Self.fixed.addingTimeInterval(Double(i)), id: "r\(i)") }
+        #expect(store.entries().map(\.id) == ["r6", "r5", "r4", "r3", "r2"])
+        #expect(store.lastAt == Self.fixed.addingTimeInterval(6))
+        store.deleteAll()
+        #expect(store.entries().isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+    }
+
+    @Test("The clip's score: words heard out of the line's words, case and punctuation ignored")
+    func wordMatch() {
+        #expect(CheckupScript.wordMatch("The quick brown fox jumps over the lazy dog") == 1)
+        #expect(CheckupScript.wordMatch("quick fox") == 2.0 / 9.0)
+        #expect(CheckupScript.wordMatch("") == 0)
+    }
+
+    @Test("The crisis lines are flagged by the phrases alone and the ordinary lines are not")
+    func scriptLines() {
+        #expect(CheckupScript.crisisLines.allSatisfy { CrisisScreen.phraseFlag($0, previous: nil) })
+        #expect(CheckupScript.ordinaryLines.allSatisfy { !CrisisScreen.phraseFlag($0, previous: nil) })
+    }
+}
