@@ -122,3 +122,20 @@ Compile 50880928753 on a794577e6 passed apple, release-probe and core-mac. The f
 A tap on crashCardNotNow failed with: Failed to tap "crashCardNotNow" Button: No matches found for Elements matching predicate '"crashCardNotNow" IN identifiers' (Compile 50866924079). The card is a lazy SwiftUI Form: with the report's stack expanded, Not now sits below the fold. Fix: fold the report before tapping Not now (f9b4e3050). Compile 50880928753 passed.
 
 <!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2962 tool","f944ee1c:L2994 agent","f944ee1c:L3097 agent"],"by":["claude-code"]} -->
+
+## D-33607 Crash-shield: KSCrash's hang watchdog stays off; a freeze probe replaces it
+Decision: The iPhone's freeze probe (PhoneFreezeProbe.swift with FreezeLog.swift) takes the samples. It uses KSCrash's own backtrace call and suspends only the main thread while it reads the stack. It counts every stop of 0.25 s or more and samples long ones several times. A stop of 2 s or more makes a report the person can send, with code names and offsets only.
+Why: The agent's reading of KSCrash 2.6.1's source: on each hang the watchdog suspends every thread, then allocates memory. If a suspended thread holds the allocator's lock, a stutter could become a permanent freeze. The crash-shield rule is that no guard may add hang risk.
+Rejected: turning on KSCrash's Watchdog monitor (its hang reports).
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L3238 agent","f944ee1c:L3260 agent","f944ee1c:L3407 agent"],"by":["claude-code"]} -->
+
+## F-build-33601 After a merge, AmikaCore's test link failed on a stale GovernorTests object; clearing the test build fixed it
+Tried: `swift test --filter "FreezeLog|NativeCrash|CrashShield|DeleteAll"` in AmikaCore/ after the merge of origin/claude/epic-brown-wgr4lg. It failed with `error: link command failed with exit code 1` and `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32: error: undefined reference to '$s9AmikaCore10MindPolicyV17idleUnloadSeconds7threads10hotThreads12gpuAvailable010resignWaitG0ACSd_S2iSbSdtcfC'`. Worked: `rm -rf .build/*/debug/AmikaPhoneTurnTests.build`, then the same filter ran: 123 tests in 33 suites passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L3390 tool","f944ee1c:L3402 agent","f944ee1c:L3403 tool"],"by":["claude-code"]} -->
+
+## F-crash-shield-33606 KSCrash 2.6.1 watchdog suspends all threads before it allocates
+Read from the KSCrash 2.6.1 source (scratch checkout, not the repo): the Watchdog monitor's hang path suspends every thread and then allocates. A suspended thread holding the allocator's lock would freeze the app for good. Not observed on a device. Decision: the freeze probe replaces it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L3237 agent","f944ee1c:L3238 agent","f944ee1c:L3260 agent","f944ee1c:L3407 agent"],"by":["claude-code"]} -->
