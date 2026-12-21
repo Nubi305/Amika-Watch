@@ -22,6 +22,7 @@ step() { local name="$1"; shift; echo "== $name"; if ! ( "$@" ); then fails+=("$
 step "lint_plists"          python3 .github/scripts/lint_plists.py
 step "lint_isolation"       python3 .github/scripts/lint_isolation.py
 step "lint_unwrapped_self"  python3 .github/scripts/lint_unwrapped_self.py
+step "lint_crash"           python3 .github/scripts/lint_crash.py
 step "lint_core_access"     python3 .github/scripts/lint_core_access.py
 step "lint_test_waits"      python3 .github/scripts/lint_test_waits.py
 step "lint_ui_links"        python3 .github/scripts/lint_ui_links.py

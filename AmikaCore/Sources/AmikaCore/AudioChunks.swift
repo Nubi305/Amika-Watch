@@ -39,6 +39,18 @@ public enum AudioFormat {
 }
 
 public enum AudioChunker {
+    /// The most chunks one utterance or reply can have: 6,000 chunks of 9,600 bytes is 57 MB, past ten minutes of
+    /// either voice. A chunk index or `total_chunks` from the other device beyond it is a damaged or foreign message:
+    /// it is dropped, so `0..<total` never loops (or allocates) billions of times and `index + 1` never overflows
+    /// (crash-proof: a wire value of Int.max trapped in `max() + 1`).
+    public static let maxChunks = 6_000
+
+    /// `index` is one a chunk of this utterance can have.
+    public static func validIndex(_ index: Int) -> Bool { (0..<maxChunks).contains(index) }
+
+    /// `total`, when it is a count a message can carry; nil for unknown (-1 or 0) and for one past `maxChunks`.
+    public static func validTotal(_ total: Int) -> Int? { (1...maxChunks).contains(total) ? total : nil }
+
     /// Splits PCM into chunks of at most `size` bytes (default 9,600 = 0.2 s), in order.
     public static func split(_ data: Data, size: Int = wcMaxChunkBytes) -> [Data] {
         precondition(size > 0)
@@ -113,9 +125,9 @@ public struct ChunkAssembler: Sendable {
     }
 
     public mutating func add(index: Int, data: Data, isFinal: Bool, total: Int, at now: TimeInterval) {
-        guard index >= 0 else { return }
+        guard AudioChunker.validIndex(index) else { return }
         chunks[index] = data
-        if total > 0 { self.total = total }
+        if let total = AudioChunker.validTotal(total) { self.total = total }
         if isFinal { finalIndex = index }
         lastChunkAt = now
     }
@@ -209,6 +221,7 @@ public struct PlaybackBuffer: Sendable {
     }
 
     public mutating func add(index: Int, data: Data, isFinal: Bool) {
+        guard AudioChunker.validIndex(index) else { return }
         guard index >= nextIndex else {  // already played (a duplicate), or skipped
             if skippedPending.remove(index) != nil { skippedThenArrived += 1 }
             return
@@ -220,7 +233,8 @@ public struct PlaybackBuffer: Sendable {
     /// Like `add(index:data:isFinal:)`, also taking the message's `audio_total_chunks` (-1 or 0 when unknown) and the
     /// arrival time, so a lost final chunk is a gap that is asked for and skipped (docs/PERF.md, review B2).
     public mutating func add(index: Int, data: Data, isFinal: Bool, total: Int, at now: TimeInterval) {
-        if total > 0 { expectedLast = total - 1 }
+        guard AudioChunker.validIndex(index) else { return }
+        if let total = AudioChunker.validTotal(total) { expectedLast = total - 1 }
         if isFinal { expectedLast = index }
         lastArrivalAt = now
         add(index: index, data: data, isFinal: isFinal)

@@ -1027,6 +1027,8 @@ public struct WakeSnippetAssembler: Sendable {
 
     public mutating func add(_ chunk: WakeSnippetChunk, now: TimeInterval) -> Data? {
         expire(now: now)
+        // A count or index the Watch cannot have sent (crash-audit item 18): `0..<total` trapped on a negative total.
+        guard AudioChunker.validTotal(chunk.totalChunks) != nil, (0..<chunk.totalChunks).contains(chunk.chunkIndex) else { return nil }
         if pending[chunk.id] == nil {
             if pending.count >= maxPending, let oldest = pending.min(by: { $0.value.started < $1.value.started })?.key {
                 pending[oldest] = nil
