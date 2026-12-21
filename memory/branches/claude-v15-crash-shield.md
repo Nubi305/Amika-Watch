@@ -47,3 +47,25 @@ A made-up secret word "she" matched inside the fixed breadcrumb name "finished",
 testHomeSaysAirplaneModeAndPublicWiFi waits for 'Airplane Mode - Amika offline', but PhoneOnlyWording.linkBanner (AmikaCore Resilience.swift:260) returns nil unless macPaired, and the test seeds no bridge URL. It failed in crash-shield Compile runs 50728165119 and 50739026996 (the full 60 s wait). The code is already in base 3faa909; not run on the base (reasoned from code, not measured). Separately, core-mac stalled once in MotionSpecTests.sheReactsWithinAQuarterSecondOfThePersonFinishing (run 50739026996; passed in 50728165119), untouched by crash-shield.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-33603 crash-shield: the launch mark is promoted by UIScene.willEnterForegroundNotification, not willConnect
+Decision: the iPhone's crash-shield promotes the launch mark (and starts the hang watch) on UIScene.willEnterForegroundNotification (AmikaPhone/Services/PhoneCrashShield.swift:64). The 2 s background-launch check starts from the first main-queue turn.
+Why: Fable re-review (second round) MUST-1: a scene may connect in the background on a background launch (a refresh or a WatchConnectivity wake), so willConnect would count a suspended background launch as a front launch and report a false crash. Not measured on a device.
+Rejected: willConnect (the first fix's signal).
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1235 subagent","f944ee1c:L1247 agent","f944ee1c:L1298 subagent"],"by":["claude-code"]} -->
+
+## F-ci-33600 core-mac's swift test watcher can stall on MotionSpecTests and kill the run
+In Compile run 50739026996 (core-mac), the watcher printed SWIFT-TEST-STALLED 'no output for 150 s, 251 s into the run' while MotionSpecTests.sheReactsWithinAQuarterSecondOfThePersonFinishing (AmikaCoreTests/MotionDirectorTests.swift and AliveMotionSpecTests.swift) was running, then killed swift test (exit 1). The same test passed in run 50728165119. The branch did not touch motion code. Seen once: not measured as a recurring fault.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1765 tool","f944ee1c:L1770 tool","f944ee1c:L1775 tool"],"by":["claude-code"]} -->
+
+## F-tools-33600 A reviewer agent can be resumed by SendMessage to its agent id
+SendMessage to the finished Fable reviewer's agent id (ad309a46de59faea0) returned 'Resuming agent ad309a4' and it re-reviewed the new commits in the same context. Used three times for crash-shield.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1226 tool","f944ee1c:L1285 tool"],"by":["claude-code"]} -->
+
+## F-ui-tests-33600 A DisclosureGroup row in the crash card does not open on a UI-test tap
+A UI test that taps a DisclosureGroup ('Review the report') never showed the report text: CI run 50728165119 failed with 'XCTAssertTrue failed - the report must be shown before it is sent' at AmikaPhoneUITests/CrashShieldUITests.swift:31. Fix that worked: a plain Button that opens the text (ead186b). The test passed in run 50739026996.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1545 tool","f944ee1c:L1666 agent","f944ee1c:L1733 tool"],"by":["claude-code"]} -->
