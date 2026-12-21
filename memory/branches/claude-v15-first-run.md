@@ -270,3 +270,20 @@ A Linux `swift build --build-tests` in AmikaCore after merging lead 51d2b28 fail
 The gate's `live3d springcheck` step failed with `cannot find 'LateFlag' in scope` in AmikaCore/Sources/AmikaCore/HandsFullScreen.swift. The springcheck package pins AmikaCore by path, and its stale .build output was the cause. After its stale tools/live3d/springcheck/.build description.json and debug.yaml were removed, the gate passed (ALL PASSED, EXIT 0 on the third run, 4420 Swift tests with 1 known issue).
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5534 tool","fe57f5e4:L5538 tool","fe57f5e4:L5552 agent","fe57f5e4:L5635 tool"],"by":["claude-code"]} -->
+
+## D-12223 Working audit: four parts instead of two halves (237cad8)
+Decision: the Working rows are audited in four parts (summary card and rows 1-2; rows 3-5; rows 6-8; rows 9-10), each fitting one default-size screen. The audit itself is unchanged: no set-aside and no looser bar. The split exists only in debug builds, selected by `-AmikaUITestWorkingRows first|second|third|fourth`.
+Why: Compile 50703078900 showed each half was 760 to 900 pt tall at the default size, against about 590 pt between the bars. Apple's audit scrolled and failed contrast on text under the top bar. The lead asked for the smallest layout change that passes at every text size, with no set-aside and no looser bar.
+Rejected: keeping two halves (failed contrast at the default size).
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5802 tool","fe57f5e4:L5840 agent","fe57f5e4:L5935 agent","fe57f5e4:L5905 agent"],"by":["claude-code"]} -->
+
+## F-ci-12206 Compile dispatch waits while the workflow queue holds more than one run
+At 08:16 UTC, Compile workflow 441901642 had 5 to 6 runs not completed from other branches. The dispatch loop checked the count with gh api repos/nubi305/amika-watch/actions/workflows/441901642/runs?per_page=30 --jq '[.workflow_runs[] | select(.status!="completed")] | length' (unverified) and dispatched only at 1 or fewer. Result: the first-run Compile was not dispatched for 237cad8 and was handed to a scheduled check at 09:17 UTC.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5912 agent","fe57f5e4:L5919 tool","fe57f5e4:L5924 agent","fe57f5e4:L5932 agent"],"by":["claude-code"]} -->
+
+## F-tests-12204 Working audit halves fail at the default size; four parts fit
+Apple's accessibility audit on the Working screen scrolls a page taller than the space between the bars, and the text it scrolls under the navigation bar fails contrast. At the default size each Working half was 760 to 900 pt tall (Compile 50703078900). The space between the bars is about 590 pt. Four parts (each one screen) pass the layout with the audit unchanged.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5802 tool","fe57f5e4:L5840 agent","fe57f5e4:L5935 agent"],"by":["claude-code"]} -->
