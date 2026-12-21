@@ -66,3 +66,24 @@ After merging the lead's base, run `python3 .github/scripts/lint_crash.py`. It m
 Lead's rule, as relayed in a cross-session message: "Do-not: no wrist tap or wave during a care episode or the check-in window after a flagged turn." Add these after the current step, each gated (R-28900). Related: R-2200 (the fixed check-in).
 
 <!-- librarian {"since":"2026-12-21","evidence":["065c717f:L795 agent"],"by":["claude-code"]} -->
+
+## D-32903 watch-alive review-64: the Watch face is in care while a crisis card is up; the check-in card is always in care; its PNG
+Decision: On the Watch her face is in care (still and soft) while a crisis card is up: her flagged reply, a late flag, or a flagged idea. The check-in card is always drawn in care. Her private PNG face (20 fps) and full body (60 fps) pause with the wrist down, in Always On, and in Low Power while she is quiet, as the drawn face already does.
+Why: the lead's review-64 SHOULD: "The Watch never sets `AliveCareSource.reading`, so the Watch face is never in care"; and the PNG and full-body paths skipped the wrist-down and Low Power pause.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L921 agent","065c717f:L994 agent","065c717f:L1000 agent","065c717f:L1047 agent","065c717f:L1062 agent","065c717f:L1106 agent","065c717f:L1107 tool"],"by":["claude-code"]} -->
+
+## F-build-32901 SwiftUI body with a mutating statement fails only on the macOS Compile; Linux swiftc -parse passes it
+A `body` in a SwiftUI view that runs `if shownInCare { conditions.care = true }` fails the Compile apple job with `Shared/AliveAvatar.swift:369:26: error: type '()' cannot conform to 'View'` (and `:422:26`). Linux `swiftc -parse` reports ok, because it checks syntax only. Fixed by computing the value in a helper (AliveEnvironment.inCare(...) (unverified)) outside the ViewBuilder; the rest of the file parsed ok and the Compile then passed (50907478916).
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L1195 tool","065c717f:L1200 agent","065c717f:L1201 agent","065c717f:L1202 tool","065c717f:L1213 tool","065c717f:L1218 agent","065c717f:L1234 tool"],"by":["claude-code"]} -->
+
+## F-ci-32902 A status=in_progress query can miss a Compile whose release-probe is still queued; the push then cancels it
+At L1240 gh api .../compile.yml/runs?status=in_progress (unverified) listed only another branch's run, while run 50895849753 (apple failed, core-mac success, release-probe still queued at L1188) was not in that list. The push of 236979633 at L1250 then showed `50895849753` as `completed cancelled`. Check with status=queued as well as status=in_progress before pushing.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L1188 tool","065c717f:L1240 agent","065c717f:L1245 tool","065c717f:L1250 tool"],"by":["claude-code"]} -->
+
+## F-watch-32900 Re-sent quick ideas: the link gate's quick_idea dedupe is the regression; mutation tests fail when it is restored
+With the lead's merged watch-link step 9 (439fe3452), a re-sent quick idea is deduped only after the iPhone's crisis screen has read it. Putting back the old gate (isAcked(type: type) && type != "quick_idea" (unverified)) made 3 WatchReplyLinkTests fail: anUnreadIdeaIsScreenedWhenTheWatchSendsItAgain (L188 to L189), aTakenIdeaIsAckedAgainAndNotScreenedAgain (L199), theLinkGateLetsQuickIdeasThroughAndDedupesTheRest (L217, L225). Restored from git; 18 of 18 pass on the merged tree.
+
+<!-- librarian {"since":"2026-12-21","evidence":["065c717f:L971 tool","065c717f:L976 agent","065c717f:L982 tool","065c717f:L989 tool","065c717f:L993 agent"],"by":["claude-code"]} -->
