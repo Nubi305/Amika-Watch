@@ -175,5 +175,13 @@ gemma: `ggml-org/gemma-3-4b-it-GGUF@d0976223747697cb51e056d85c532013931fe52e`. T
   skills that share its AGENT.md switch. Turning one on never skips the read-back of a tool off by default.
 - Tests: 17 in `SkillRegistryTests.swift` (Linux); `test_plan.py` checks every skill the planner can call is in the
   registry with the same required inputs.
-- **Not done yet:** the phone's turn does not run plans through `SkillPlan` yet, and no model planner is loaded
-  on the phone (the rules' plan is the only one). Wiring both into PhoneHands is the next part of step 2.
+- **"What I did" (part 2):** `DidLog.swift`. Every act of the phone's hands is filed: one entry per part of the
+  ask, under its registry skill, with its result (done, failed, asked, refused), where it came from (iPhone, Watch,
+  Siri) and, for a booking, its short name. Settings > What I did shows 30 days, newest first. It is a private file
+  out of backups; Delete All removes it. Nothing of a flagged turn is filed: a flagged turn never reaches it, a late
+  flag removes what its turn filed, and a step the crisis rules held files nothing. A detail that looks like a secret
+  is dropped. `recap(day)` is the evening recap's line for step 5. Steps 3 to 5 write to the same log.
+  Tests: 9 in `DidLogTests.swift` (Linux). Not measured: the screen on a phone (the Compile builds it).
+- **Not done yet:** no model planner is loaded on the phone, so the rules' plan is the only one, and the rules'
+  turn still runs every part of a two-part ask even when one fails (round 30b); `SkillPlan` (stop at the first part
+  that fails) runs only a model's plan. It takes over when a planner is loaded behind `HandsPlanner`.

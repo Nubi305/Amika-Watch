@@ -73,7 +73,9 @@ public enum PrivateFiles {
     /// place-remind: the places she watches for place reminders, home and work, and their words (PlaceBook). Never
     /// where they have been.
     public static let placeReminders = "place-reminders.json"
-    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders]
+    /// her-skills: her "What I did" log (DidLog): which skills she ran, when, and a booking's short name.
+    public static let did = DidLog.fileName
+    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders, did]
 }
 
 /// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.

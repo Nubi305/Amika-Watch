@@ -60,11 +60,19 @@ final class PhoneHands {
     var flaggedTurns: Set<String> { Set(lateFlagged.turns) }
     /// crisis-late: the bookings a late flag took back (a pending "Did you …?" about one goes).
     private(set) var undoneBookings: Set<String> = []
+    /// her-skills: her "What I did" log (AmikaCore DidLog), in a private file out of backups; Settings > What I did.
+    private(set) var did: DidLog
+    /// Where this turn came from, for the log (set at the top of `line`).
+    private var turnSource: DidEntry.Source = .phone
+    /// The turn the log last filed an act for: the Undo button takes that act back, and its entries with it.
+    private var lastFiledTurn: String?
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
         ledger = PhonePrivateFiles.read(PrivateFiles.hands, migrating: HandsLedger.storageKey)
             .flatMap { try? JSONDecoder().decode(HandsLedger.self, from: $0) } ?? HandsLedger()
+        did = PhonePrivateFiles.file(PrivateFiles.did).read()
+            .flatMap { try? JSONDecoder().decode(DidLog.self, from: $0) } ?? DidLog()
         // the lead's re-review of 8a57bc9: a flagged turn on any path (a late screen, a Mac-answered turn that never
         // reaches line()) drops what is held for their yes, where the episode begins
         SpeaksFirstPhone.book.onFlagged { [weak self] in
@@ -195,6 +203,7 @@ final class PhoneHands {
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
         let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
         let fromWatch = turnId.map { watchTurns.remove($0) != nil } ?? false  // read once, never kept
+        turnSource = notTheirsTurn ? .siri : fromWatch ? .watch : .phone
         // smart-home: what her home asked waits for their next turn only. A turn that ends before the home's turn (a
         // held booking's answer, another hands ask) ends it too; the home's own turn ends it itself.
         var homeRead = false
@@ -296,6 +305,7 @@ final class PhoneHands {
                 after.forget()
                 slot.forget()
                 outcomes.record(turnId, home.handsOutcome)
+                file(DidLog.entries(skill: "home", outcome: home.handsOutcome, source: turnSource, turn: turnId, now: Date()), turn: turnId)
                 if let turnId { histories.answered(turnId, HandsReply(text: home.line)) }
                 return home.line
             }
@@ -391,10 +401,14 @@ final class PhoneHands {
                         turnId: String?) -> String {
         if let failed = acted.failed {
             outcomes.record(turnId, .refused)
+            file(DidLog.entries(for: reply, intent: intent, outcome: .acted, failed: true, source: turnSource, turn: turnId,
+                                now: Date()), turn: turnId)
             if let turnId { histories.answered(turnId, HandsReply(text: failed)) }
             return failed
         }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: intent))
+        file(DidLog.entries(for: reply, intent: intent, outcome: HandsOutcome.of(reply, intent: intent), failed: false,
+                            source: turnSource, turn: turnId, now: Date()), turn: turnId)
         // Real tasks round 3: a two-part ask with one errand: her line for the other part, then the errand's answer.
         var filed = acted.answered?.reply() ?? reply
         if acted.answered != nil, let before = reply.before {
@@ -509,7 +523,21 @@ final class PhoneHands {
         undoableLine = nil
         let reply = HandsAfter.reply(undoing: last, clock: HandsClock(now: Date(), timeZone: .current))
         let acted = await act(reply)
+        // her-skills: what the Undo took back is no longer in "What I did"
+        if acted.failed == nil, let turn = lastFiledTurn, did.forget(turn: turn) { saveDid() }
         return acted.failed ?? acted.answered?.line ?? reply.text
+    }
+
+    /// her-skills: files a turn's entries in "What I did" (none on a flagged turn: `line` returns before `finish`).
+    private func file(_ entries: [DidEntry], turn: String?) {
+        guard !entries.isEmpty else { return }
+        if entries.contains(where: { $0.result == .done }) { lastFiledTurn = turn }
+        did.add(entries, now: Date())
+        saveDid()
+    }
+
+    private func saveDid() {
+        PhonePrivateFiles.write(PrivateFiles.did, did.isEmpty ? nil : try? JSONEncoder().encode(did))
     }
 
     typealias Booked = HandsBookResult  // round 30b: AmikaCore's, for HandsLine.acted
@@ -639,6 +667,7 @@ final class PhoneHands {
         if !left.isEmpty { save() }
         for id in undo.placeReminders { await PhonePlaceReminders.shared.remove(id) }
         if !undo.isEmpty { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
+        if did.forget(turn: turn) { saveDid() }  // her-skills: "What I did" keeps nothing of a flagged turn
         let kinds = refusedBookings.map(\.kind)
         histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty, refused: kinds))  // item 5: never her earlier "Okay. …"
         return (!undo.isEmpty, kinds)
@@ -772,6 +801,9 @@ final class PhoneHands {
         PhoneReminderCountdown.wipe()  // research idea #3: nor a countdown or a Lock Screen tap
         placeWait.forget()  // place-remind: an address or a yes she waits for does not outlive Delete All
         outcomes = HandsOutcomes()
+        did = DidLog()  // her-skills: "What I did" (its file goes with PhonePrivateFiles.deleteAll)
+        lastFiledTurn = nil
+        PhonePrivateFiles.file(PrivateFiles.did).remove()
         UserDefaults.standard.removeObject(forKey: HandsLedger.storageKey)
         PhonePrivateFiles.file(PrivateFiles.hands).remove()
         guard !kept.isEmpty else { return nil }

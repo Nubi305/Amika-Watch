@@ -17,6 +17,8 @@ struct SoulSettingsSection: View {
                 .accessibilityIdentifier("settings.agentTools")
             NavigationLink("Skills") { SkillsScreen() }
                 .accessibilityIdentifier("settings.skills")
+            NavigationLink("What I did") { DidScreen() }
+                .accessibilityIdentifier("settings.did")
             NavigationLink("Her home") { HomeSettingsScreen() }
                 .accessibilityIdentifier("settings.home")
         } header: {
@@ -362,5 +364,59 @@ struct SkillsScreen: View {
         .navigationTitle("Skills")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { policy = PhoneSoul.policy() }
+    }
+}
+
+/// Settings > What I did (her-skills step 2): her log of the skills she ran or tried (AmikaCore DidLog), newest first,
+/// by day, for 30 days. It stays on this iPhone; Delete All removes it. A flagged turn is never in it.
+struct DidScreen: View {
+    @State private var days: [(day: Date, entries: [DidEntry])] = []
+
+    var body: some View {
+        Form {
+            if days.isEmpty {
+                Text("Nothing yet. When I set, read or change something for you, it shows here.")
+                    .foregroundStyle(.amikaText)
+                    .accessibilityIdentifier("did.empty")
+            }
+            ForEach(days, id: \.day) { day in
+                Section(day.day.formatted(date: .complete, time: .omitted)) {
+                    ForEach(Array(day.entries.enumerated()), id: \.offset) { _, entry in
+                        VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                            Text(DidLog.line(entry))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(entry.at.formatted(date: .omitted, time: .shortened) + Self.from(entry.source))
+                                .font(.footnote)
+                                .foregroundStyle(.amikaText)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+        .amikaScreenBackground()
+        .navigationTitle("What I did")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { days = Self.byDay(PhoneHands.shared.did, calendar: .current) }
+    }
+
+    static func from(_ source: DidEntry.Source) -> String {
+        switch source {
+        case .phone: return ""
+        case .watch: return ", from your Watch"
+        case .siri: return ", from Siri or a Shortcut"
+        case .mac: return ", on your Mac"
+        case .mcp: return ", through a server you added"
+        case .proactive: return ", on my own"
+        }
+    }
+
+    static func byDay(_ log: DidLog, calendar: Calendar) -> [(day: Date, entries: [DidEntry])] {
+        var out: [(day: Date, entries: [DidEntry])] = []
+        for entry in log.entries.reversed() {
+            let day = calendar.startOfDay(for: entry.at)
+            if let last = out.indices.last, out[last].day == day { out[last].entries.append(entry) } else { out.append((day, [entry])) }
+        }
+        return out
     }
 }

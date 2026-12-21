@@ -150,3 +150,9 @@ Compile 50743887673 on claude/v15-her-skills (step 1) ran the Apple model probe 
 In AmikaCore/Tests/AmikaCoreTests/SkillRegistryTests.swift the crisis-verdict helper waited `within: 5`. In the full gate (about 4,422 tests running at once) the verdict arrived late, so the plan failed closed: 'Expectation failed: await runPlan([compose], verdict: .some(care), hands: flaggedHands) == [.held(nil)]' and askFirstStopsAtHerReadBackAndRunsOnlyOnTheirYes returned held. Gate exit 1 on 'Test run with 4422 tests in 784 suites failed after 420.806 seconds with 3 issues'. Fixed by raising the bound to 600 s per R-97200 in 7d3a29845; the gate then passed with exit 0.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1799 tool","7874e387:L1809 tool","7874e387:L1814 agent","7874e387:L1836 tool","7874e387:L1847 tool"],"by":["claude-code"]} -->
+
+## D-22011 What I did log keeps nothing of a flagged turn
+her-skills step 2 part 2: DidLog (AmikaCore/Sources/AmikaCore/DidLog.swift) files every act of the phone's hands per registry skill: done / failed / asked / refused, source, turn, a booking's short name. A flagged turn files nothing; a late flag removes its turn's entries (forget(turn:)) rather than marking them taken back; a SkillPlan step held by the crisis rules files nothing. Details that look like secrets are dropped (DidLog.clean). Private file PrivateFiles.did, out of backups, removed by Delete All; kept 30 days / 500 entries. Rejected: 'held' and 'taken back' results, which would show a crisis turn in Settings > What I did.
+Why: A log anyone holding the phone can open must not reveal a crisis turn (R-022, D-009).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
