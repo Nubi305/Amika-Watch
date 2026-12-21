@@ -393,10 +393,11 @@ struct ModelFetchTests {
         #expect(screen.size == CrisisScreenModel.byteCount && screen.sha256 == CrisisScreenModel.sha256)
         #expect(screen.builtBy == "amika-watch-bridge/tools/export_crisis_screen.py" && screen.url.isEmpty)
         #expect(!manifest.isFetchable(screen))  // the app never downloads it
-        // Her voice is chosen from voice and VAD files only: the screen never makes her voice "missing".
+        // Her voice and VAD are chosen from voice and VAD files only: the screen never makes either "missing".
         var sizes: [String: Int] = [:]
-        for file in manifest.bundledFiles where file.builtBy == nil { sizes[file.local] = file.size }
+        for file in manifest.files(roles: ["voice", "vad"]) { sizes[file.local] = file.size }
         #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: sizes, verified: [:]) == .bundle)
+        #expect(!manifest.files(roles: ["voice", "vad"]).contains(screen))
         // The app's screen: the bundled file when it is there, else nil, and CrisisScreen falls back to the phrases
         // (CrisisScreenTests: status .missing or .bad, never a throw); its log line is the status alone.
         let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/PhoneCrisisScreen.swift"),
@@ -428,17 +429,21 @@ struct ModelFetchTests {
                                  from: Data(contentsOf: repo.appendingPathComponent("PhoneModels/phone_models.json")))
     }
 
-    @Test func theRepoManifestBundlesHerVoiceAndWaitsForHerMind() throws {
+    @Test func theRepoManifestBundlesTheVADDownloadsHerVoiceAndWaitsForHerMind() throws {
         let manifest = try Self.repoManifest()
         #expect(manifest.allowedHosts == ["huggingface.co"])
         #expect(manifest.ipaLimitBytes == 200_000_000)
+        // ipa-room: the VAD is the only pinned download still bundled; her Kokoro voice (94.8 MB) downloads.
         let downloadable = manifest.bundledFiles.filter { $0.builtBy == nil }
-        #expect(downloadable.reduce(0) { $0 + $1.size } == 95_873_120)
+        #expect(downloadable.reduce(0) { $0 + $1.size } == 1_063_425)
         #expect(downloadable.allSatisfy(manifest.isFetchable))
+        let voice = manifest.files(roles: ["voice"])
+        #expect(voice.reduce(0) { $0 + $1.size } == 94_809_695 && voice.allSatisfy(manifest.isFetchable))
+        #expect(Set(voice.map(\.local)).isDisjoint(with: manifest.bundledFiles.map(\.local)))
         // + the crisis screen and the meaning factors (phone-meaning), both built at build time.
         let bundledBytes: Int = manifest.bundledFiles.reduce(0) { $0 + $1.size }
         let builtBytes: Int = 77_266_688 + 2_669_440
-        #expect(bundledBytes == 95_873_120 + builtBytes)
+        #expect(bundledBytes == 1_063_425 + builtBytes)
         // phone-bakeoff's provisional pick, pinned by commit and SHA-256 (swapped with phone_models.py set-file).
         let mind = try #require(manifest.mind)
         #expect(mind.delivery == .downloaded && mind.licence == "Gemma Terms of Use")
@@ -446,10 +451,12 @@ struct ModelFetchTests {
         #expect(MindDownloadGate.decide(mind: mind, consent: nil, network: .wifi)
             == .ask(bytes: 2_489_757_856, licence: "Gemma Terms of Use"))
         #expect(MindDownloadText.ask(bytes: mind.bytes, licence: mind.licence).contains("2.5 GB"))
-        for id in ["kokoro_ane", "kokoro_g2p", "kokoro_lexicon", "silero_vad"] {
+        for id in ["kokoro_ane", "kokoro_g2p", "kokoro_lexicon"] {
             let model = try #require(manifest.model(id))
-            #expect(model.delivery == .bundled && !model.licence.isEmpty && model.isReady)
+            #expect(model.delivery == .downloaded && !model.licence.isEmpty && model.isReady)
         }
+        let vad = try #require(manifest.model("silero_vad"))
+        #expect(vad.delivery == .bundled && vad.isReady)
         // The same files, paths and pins the Bridge serves (LiteModelPlan's layout for FluidAudio).
         let bridge = try JSONDecoder().decode([BridgePin].self, from: Data(contentsOf:
             Self.repo.appendingPathComponent("amika-watch-bridge/bridge/model_manifest.json")))
@@ -461,20 +468,27 @@ struct ModelFetchTests {
 
     struct BridgePin: Decodable { var local: String; var sha256: String; var size: Int }
 
-    @Test func herVoiceComesFromTheBundleWhenEveryFileIsThere() throws {
+    @Test func eachPartComesFromTheBundleOnlyWhenEveryFileOfItIsThere() throws {
         let manifest = try Self.repoManifest()
-        let all = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.map { ($0.local, $0.size) })
+        // A build that still carries every voice and VAD file (an older one) uses them all from the bundle.
+        let all = Dictionary(uniqueKeysWithValues: manifest.files(roles: ["voice", "vad"]).map { ($0.local, $0.size) })
         #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: all, verified: [:]) == .bundle)
         var short = all
         short["kokoro/us_lexicon_cache.json"] = 5
         guard case .download(let missing) = LiteVoiceSource.choose(manifest: manifest, bundledSizes: short, verified: [:]) else {
             Issue.record("a cut bundled file must not be used"); return
         }
-        // All but the files built at build time (the crisis screen, the meaning factors): never downloaded.
-        #expect(missing.count == manifest.bundledFiles.filter { $0.builtBy == nil }.count)
-        let verified = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.dropFirst().map { ($0.local, $0.sha256) })
-        #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: [:], verified: verified)
-            == .download(missing: [manifest.bundledFiles[0]]))
+        // Every voice and VAD file, never the files built at build time (the crisis screen, the meaning factors).
+        #expect(missing.count == manifest.files(roles: ["voice", "vad"]).count && missing.allSatisfy { $0.builtBy == nil })
+        // This build (ipa-room): the VAD in the bundle, her voice not: asked one role at a time, each is right.
+        let vadOnly = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.filter { $0.builtBy == nil }.map { ($0.local, $0.size) })
+        #expect(LiteVoiceSource.choose(manifest: manifest, roles: ["vad"], bundledSizes: vadOnly, verified: [:]) == .bundle)
+        let voice = manifest.files(roles: ["voice"])
+        #expect(LiteVoiceSource.choose(manifest: manifest, roles: ["voice"], bundledSizes: vadOnly, verified: [:])
+            == .download(missing: voice))
+        let verified = Dictionary(uniqueKeysWithValues: voice.dropFirst().map { ($0.local, $0.sha256) })
+        #expect(LiteVoiceSource.choose(manifest: manifest, roles: ["voice"], bundledSizes: vadOnly, verified: verified)
+            == .download(missing: [voice[0]]))
     }
 
     // MARK: the app side (read from its source: it compiles only on the macOS CI)

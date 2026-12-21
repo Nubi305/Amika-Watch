@@ -11,10 +11,11 @@ final class ResilienceUITests: XCTestCase {
         app.launchArguments = ["-AmikaUITest", "-AmikaUITestCrashed", "-AmikaUITestIPhoneFar"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
-        let dismiss = app.buttons["Dismiss"].firstMatch
-        XCTAssertTrue(dismiss.waitForExistence(timeout: 15), "no crash question")
-        XCTAssertTrue(app.staticTexts["Amika crashed last time - Send report?"].exists)
-        XCTAssertTrue(app.buttons["Send"].exists)
+        // crash-shield step 7: the question names where the report goes (the iPhone).
+        let dismiss = app.buttons["Not now"].firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 60), "no crash question")
+        XCTAssertTrue(app.staticTexts["Amika closed unexpectedly. Send a report?"].exists)
+        XCTAssertTrue(app.buttons["Send to iPhone"].exists)
         let prompt = XCTAttachment(screenshot: app.screenshot())
         prompt.name = "watch-resilience-crash-prompt"
         prompt.lifetime = .keepAlways

@@ -482,8 +482,16 @@ final class PhoneModel {
             guard item.kind == .photo, let photo else {
                 // crisis-late (audit hole 12): the turn's full screen reads the shared words before her line, and a
                 // flag keeps them out of her context
-                let screened = item.kind == .photo ? nil : await turnVerdict("share-" + item.id, item.text ?? "")
+                // the Fable re-audit, item 2: bounded (LateFlag.verdictBound); no reading in time keeps them out too
+                let shareId = "share-" + item.id, words = item.text ?? ""
+                let read: LateFlag.Screened = item.kind == .photo ? .read(nil)
+                    : await LateFlag.screened { [weak self] in await self?.turnVerdict(shareId, words) }
                 guard !watchDoor.refusesTurns else { return }  // Delete All ran while the screen read
+                guard case .read(let screened) = read else {
+                    PhoneShare.shared.markFlagged(item.id)  // fails closed: nothing of it reaches her context
+                    chat.append(ChatLine(fromAmika: true, text: LateFlag.couldNotRead, at: Date(), turnId: shareId))
+                    continue
+                }
                 if screened?.showsCard == true { PhoneShare.shared.markFlagged(item.id) }
                 let her = ShareInbox.herLine(item, screened: screened)
                 chat.append(ChatLine(fromAmika: true, text: her, at: Date(), turnId: "share-" + item.id))
@@ -952,7 +960,7 @@ final class PhoneModel {
             SpeaksFirstPhone.turnRead(.flagged)
         }
         // talk-flow: never paired, never a Mac line, on lines the app made only (a model's words are never swapped)
-        let reply = NoMacText.shown(reply, original: original, paired: macPaired)
+        let reply = NoMacText.shown(reply, original: original, paired: macPaired, why: noAnswerWhy)
         return CrisisBackstop.screened(reply, userText: userText, original: original, verdict: verdict, settings: settings)
     }
 
@@ -1380,6 +1388,7 @@ extension PhoneModel {
         Her3DModel.shared.deleteAll()  // her own 3D model, imported from Files (DeleteAll.Store.her3DModel)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
+        PhoneCrashShield.shared.deleteAll()  // crash-shield: its reports and breadcrumbs (DeleteAll.Store.crashShield)
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
@@ -1838,13 +1847,13 @@ extension PhoneModel {
     /// nothing, so the undo finds nothing; its reply already carried the card to the Watch.
     private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?) async {
         guard !gone(id) else { return }  // Delete All already took everything of it
-        let undone = await PhoneHands.shared.undo(turn: id)
+        let (undone, refused) = await PhoneHands.shared.undo(turn: id)
         await PhoneHerMind.shared.flaggedLate(id)
         // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
         await PhoneRecap.wipe()
         await PhoneRecap.plan(settings: settings)
         guard !gone(id), LateFlag.isLate(first: first, undone: undone) else { return }
-        let line = LateFlag.line(undone: undone)
+        let line = LateFlag.line(undone: undone, refused: refused)  // the re-audit, item 4: never "stopped" what iOS kept
         if !chat.contains(where: { $0.turnId == id && $0.fromAmika && $0.care?.showsCard == true }) {
             // the card beside her fixed line, in Chat, on every late flag (the Fable audit, item 6; never her model's words).
             // Item 5: it takes the place of her earlier line for the turn ("Okay. I'll remind you …").
@@ -1856,7 +1865,7 @@ extension PhoneModel {
         }
         if let session = watchSessions.last(where: { $0.id == id })?.session {
             connectivity.send(.talkReply(LateFlag.watchCare(id: id, sessionId: session, care: care,
-                                                            timestamp: Date().timeIntervalSince1970, undone: undone)))
+                                                            timestamp: Date().timeIntervalSince1970, undone: undone, refused: refused)))
         }
         // the Fable audit, item 7: Siri and Shortcuts spoke and went; the card is put up in the app and a notification
         // with its fixed words brings them to it (nothing when the card is off in Settings: the Chat line stays)
@@ -1917,6 +1926,8 @@ extension PhoneModel {
         // The re-review of c61a7a5: marked at entry, so every path to the hands (Lite's too) knows it is not theirs
         if source == .intent { PhoneHands.shared.notTheirs.insert(id) }
         soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
+        AppCrashShield.shared.breadcrumbs.turnBegan()  // crash-shield: the event only, never the words
+        defer { AppCrashShield.shared.breadcrumbs.turnEnded() }
         defer { intentTurns[id] = nil; PhoneHands.shared.notTheirs.remove(id) }  // a turn the hands never read leaves no mark
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
@@ -1928,6 +1939,20 @@ extension PhoneModel {
         if let text, !gone(id) { await screenFirst(id, text).value }  // told before her first word is shown or spoken (round 32-5)
         if !gone(id) { await phoneTurnSteps(text: text, pcm: pcm, id: id) }
         await screenEnds(id)
+    }
+
+    /// crash-hunt: why nothing on this iPhone answered (a person with no Mac then reads what is missing and what to do,
+    /// not "try again"): her mind off after a crash, not downloaded, downloading, or there but not ready this moment.
+    var noAnswerWhy: NoAnswerWhy {
+        let download = MindDownload.shared
+        #if canImport(MindLlama)
+        let mindOff = PhoneMind.crashGuard.rung == .off
+        #else
+        let mindOff = false
+        #endif
+        return NoAnswerWhy.of(mindReady: download.ready, downloading: download.running, done: download.done,
+                              total: download.total, mindOff: mindOff, lite: lite.availability,
+                              safeMode: AppCrashShield.shared.safeMode)  // crash-shield: her mind rests in Safe Mode
     }
 
     /// Delete All came after turn `id` began (round 36-1): nothing more of it is shown, booked, spoken, sent or kept.
@@ -1944,7 +1969,7 @@ extension PhoneModel {
         PhoneHome.shared.turnBegins()  // and her home's question for their yes, the next turn only (crisis audit hole 8)
         await PhoneHerMind.shared.heard()  // he is talking: her learn call stops (brain.py `_stop_learning`)
         guard !gone(id) else { return }
-        if ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+        if ReleaseProbe.seededTurn() {  // the Release probe (simulator only) takes the real path below
             // No Bridge in a UI test: her hands answer as with the Mac away (PhoneHandsUITests).
             if let text, let line = await PhoneHands.shared.line(for: text, choice: BrainChoice(brain: .iPhone, reason: .macAway), macAway: true, bridge: nil,
                                                                  fullScreen: fullScreen(id), screened: await turnVerdict(id, text), turnId: id) {
@@ -2020,7 +2045,7 @@ extension PhoneModel {
         if CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: true)?.showsCard == true {
             SpeaksFirstPhone.turnRead(.flagged)
         }
-        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
+        return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired, why: noAnswerWhy), at: Date(), care: care, turnId: turnId)
     }
 
     /// -AmikaUITest: a seeded stream (no Bridge), slow enough for a UI test to see the status bar and the cursor.
@@ -2087,7 +2112,7 @@ extension PhoneModel {
 
     fileprivate func answerOnIPhone(id: String, sessionId: String, text: String?, pcm: Data?, sampleRate: Int,
                                     fromWatch: Bool) async -> Bool {
-        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") else { return false }
+        guard !ReleaseProbe.seededTurn() else { return false }
         let brain = PhoneBrain.shared
         let herMind = PhoneHerMind.shared
         await MindDownload.shared.readyChecked()  // a background relaunch: the launch's check of her file first (review 4)
@@ -2409,6 +2434,12 @@ extension PhoneModel {
 
     /// crisis-late (audit hole 4): an intent's fields, uncut, read by the turn's screen with no turn made (before a
     /// question back, or when the turn's words were cut). A flag counts as a flagged turn's for her care and needs-you.
+    /// The Fable re-audit, item 2: `intentScreen` within LateFlag.verdictBound (a memory Fix, the "I'm here" intent):
+    /// no reading in time is `unfinished`, and the caller does nothing.
+    func boundedScreen(_ text: String) async -> LateFlag.Screened {
+        await LateFlag.screened { [weak self] in await self?.intentScreen(text) }
+    }
+
     func intentScreen(_ text: String) async -> CareNotice? {
         let id = "intent-screen-" + UUID().uuidString
         let care = await turnVerdict(id, text)

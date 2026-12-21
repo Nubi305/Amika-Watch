@@ -210,17 +210,29 @@ public enum IntentDoor {
     /// is booked, the card shows, her care episode starts and R-2200's check-in follows, as for any flagged turn. The
     /// intent's answer never waits for it (the turn may wait its place behind another): it is started, and the
     /// crisis reply answers at once.
+    /// The Fable re-audit, item 2: that screen is bounded (`within`, LateFlag.verdictBound in the app) and fails
+    /// closed: no reading in time, nothing runs and she says `LateFlag.couldNotFinish`. Siri's own limit may end the
+    /// intent first (its task cancelled): then nothing runs after it either.
     nonisolated(nonsending)
     public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, door: (String) async -> IntentTurnStart?,
-                           card: (CareNotice) -> CrisisCard?, screen: ((String) async -> CareNotice?)? = nil,
+                           card: (CareNotice) -> CrisisCard?, screen: (@Sendable (String) async -> CareNotice?)? = nil,
+                           within: TimeInterval = LateFlag.verdictBound,
                            flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil) async -> IntentAnswer {
         let planned = plan(kind, words: words, list: list)
         if let screen, screensFirst(planned, kind, words: words) {
             let all = uncut(words: words, list: list)
-            if !all.isEmpty, let care = await screen(all), care.showsCard {
-                flaggedDoor?(all, care)
-                return answer(kind, verdict: care, line: nil, card: card(care))
+            if !all.isEmpty {
+                switch await LateFlag.screened(within: within, { await screen(all) }) {
+                case .unfinished:
+                    return couldNotFinish
+                case .read(let care?) where care.showsCard:
+                    flaggedDoor?(all, care)
+                    return answer(kind, verdict: care, line: nil, card: card(care))
+                case .read:
+                    break
+                }
             }
+            if Task.isCancelled { return couldNotFinish }  // Siri's limit came while the screen read: nothing runs
         }
         switch planned {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
@@ -238,6 +250,9 @@ public enum IntentDoor {
             }
         }
     }
+
+    /// The Fable re-audit, item 2: the screen before the plan did not answer in time: nothing ran, said plainly.
+    public static let couldNotFinish = IntentAnswer(spoken: LateFlag.couldNotFinish, open: nil, flagged: false)
 
     /// crisis-late (audit hole 4): every field they gave, as they gave it (never cut), one after the other.
     public static func uncut(words: String?, list: String?) -> String {

@@ -26,7 +26,7 @@ final class DoorProbe {
 struct CrisisLateIntentTests {
     func run(_ kind: AmikaIntentKind, _ words: String?, list: String? = nil, probe: DoorProbe) async -> IntentAnswer {
         await IntentDoor.run(kind, words: words, list: list, door: { await probe.door($0) }, card: { _ in nil },
-                             screen: { await probe.screen($0) })
+                             screen: { await probe.screen($0) }, within: 600)  // the verdict, not the bound (R-97200)
     }
 
     @Test func rememberThatAsksBackIsScreenedFirst() async {
