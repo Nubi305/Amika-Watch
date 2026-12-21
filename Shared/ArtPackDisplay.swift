@@ -185,6 +185,13 @@ enum AliveMemoryWarning {
     }
 }
 
+/// AliveArtLibrary's crash-shield hook: closures, so this file needs nothing of the apps (the Mac compiles it too).
+struct ArtPackShield {
+    let allows: @MainActor () -> Bool
+    let begin: @MainActor () -> Void
+    let end: @MainActor () -> Void
+}
+
 /// The art the alive players draw on this device. Reloaded when a pack is committed or deleted.
 @MainActor
 @Observable
@@ -195,16 +202,31 @@ final class AliveArtLibrary {
     /// Her whole body (a "phone-full" set: iPhone and Mac), when the pack has one. The Watch keeps the bust.
     private(set) var fullBody: AliveArtSet?
 
+    /// crash-shield (AppCrashShield, set by the iPhone and Watch apps at launch; the Mac and the widgets leave it nil):
+    /// whether her art pack may load (Safe Mode and its guard), and the guard's marker around each load, so a pack
+    /// that crashes the app is set aside for the stand-in on this build (docs/briefs/crash-shield.md step 4).
+    static var shield: ArtPackShield?
+
     private init() {
-        art = AliveArtSet.load(targets: AliveArt.targets)
-        fullBody = Self.loadFullBody()
+        let loaded = Self.loadGuarded()  // two plain assignments: @Observable's init accessors (re-review)
+        art = loaded.0
+        fullBody = loaded.1
     }
 
     func reload() {
         AliveImageCache.clear()
         AliveClipCache.clear()
-        art = AliveArtSet.load(targets: AliveArt.targets)
-        fullBody = Self.loadFullBody()
+        let loaded = Self.loadGuarded()
+        art = loaded.0
+        fullBody = loaded.1
+    }
+
+    private static func loadGuarded() -> (AliveArtSet?, AliveArtSet?) {
+        guard let shield else { return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody()) }
+        guard shield.allows() else { return (nil, nil) }  // the stand-in: her drawn look
+        shield.begin()
+        defer { shield.end() }
+        return (AliveArtSet.load(targets: AliveArt.targets), loadFullBody())
     }
 
     private static func loadFullBody() -> AliveArtSet? {
