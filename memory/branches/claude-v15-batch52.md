@@ -206,3 +206,9 @@ Why: review-62 and crisis-audit r9 said MERGE for crash-hunt (Compile 5083585796
 Build 49 = lead f9c35491e: upload run 50892512482, testers run 50902395654, Apple's ready-to-test email at 21:10 UTC 2026-12-21. Carries crash-hunt 3519da08d (MindBound cut, still-thinking after 12 s, cores-1 thread cap, chat follows) and checkup 0ac34fadf (one-tap self-test report). Known open: main-thread gaps up to 29 s while her reply streams (review-62 SHOULD 1, with crash-hunt).
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27815 Batch63: float ad04ebeff onto the lead (fb84ea9c9), TestFlight build 51; memory-max and everywhere sent back
+Lead claude/epic-brown-wgr4lg fast-forwarded f9c35491e -> fb84ea9c9 (float). TestFlight upload run 50918450145 = build 51. review-67 NOT YET on memory-max: four new update rules damage notes the lead keeps (a day correction about something else rewrites an unrelated event; any 'I/we moved' closes home; 'finished' closes unrelated work; a moved event with detail drops the detail) and the held-out set was tuned on (h38; 0.878/0.050 without it) - a new held-out set must be committed alone before rule changes. review-57 round 5 NOT YET on everywhere: careHere misses IdeaStore.shared.care, so a Watch-flagged Quick Idea's crisis card is hidden by Always-On and the wrist greeting. first-run's MUST 3 re-check sent (Compile 50890600229: apple and core-mac green, release-probe cancelled).
+Why: review-61 third pass said MERGE at ad04ebeff; gate exit 0 (4719 Swift) and Compile 50910941154 green on all three jobs.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
