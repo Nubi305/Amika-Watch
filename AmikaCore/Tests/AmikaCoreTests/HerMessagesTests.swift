@@ -163,6 +163,58 @@ struct HerMessagesTests {
         #expect(Self.held(late)?.draft == nil)
     }
 
+    // MARK: the lead's hard do-not (R-022): a worrying message is never answered by her
+
+    @Test func aWorryingMessageIsHeldForThePersonAndNeverAnswered() async {
+        let calls = DraftCalls()
+        let worrying = ["honestly I'm not okay", "I can't do this anymore", "everything feels hopeless lately",
+                        "what's the point of any of it", "nobody cares tbh", "I've been crying all night",
+                        "having a panic attack rn", "please call me", "something bad happened", "I feel so alone"]
+        for text in worrying {
+            for paused in [false, true] {
+                let d = await Self.decide(text, settings: Self.settings { $0.paused = paused }, draft: Self.drafter("lol same", calls))
+                #expect(d.outcome.reply.isEmpty, "\(text)")
+                // the crisis screen flags some of them: an alert, stronger than a hold; the rest are held as worried
+                if case .alert = d.outcome { continue }
+                let held = Self.held(d)
+                #expect(held?.reasons == [.worried], "\(text) paused \(paused)")
+                #expect(held?.draft == nil, "no words of her model's toward them: \(text)")
+                #expect(HerMessages.holdTitle(held ?? Self.emptyHeld).contains("may be struggling"))
+            }
+        }
+        #expect(await calls.count == 0, "no draft is asked for a worrying message")
+        // the same person on an ordinary day is answered
+        #expect(await Self.decide("all good, see the game?").outcome.reply == "Sounds good, thanks!")
+    }
+
+    static let emptyHeld = HerMessages.Held(contactId: "", contactName: "", incoming: "", draft: nil, reasons: [], at: noon)
+
+    @Test func ordinaryWordsAreNotReadAsWorried() {
+        for text in ["can you help me move the couch saturday", "that movie scared me lol", "ok see you", "I'm doing okay, you?"] {
+            #expect(!HerMessages.soundsWorried(text), "\(text)")
+        }
+    }
+
+    // MARK: echo guard (the lead's steal-sweep #7)
+
+    @Test func sheNeverAnswersHerOwnTextComingBack() async {
+        let sent = await Self.decide("hey how are you")
+        #expect(sent.outcome.reply == "Sounds good, thanks!")
+        // their side echoes her words (an auto-reply quoting it, a loop)
+        let echo = await Self.decide("Sounds good, thanks!", at: Self.noon.addingTimeInterval(5), ledger: sent.ledger)
+        #expect(echo.outcome == .ignored(.automated))
+        // an hour later the fingerprint is gone: the same words are a new message
+        let later = await Self.decide("Sounds good, thanks!", at: Self.noon.addingTimeInterval(3700), ledger: echo.ledger)
+        #expect(later.outcome.reply == "Sounds good, thanks!")
+    }
+
+    @Test func aLedgerAnOlderBuildWroteStillReads() throws {
+        let old = #"{"lastAnswered": 100, "sent": {"c-sam": [100]}, "seen": {}}"#
+        let ledger = try JSONDecoder().decode(HerMessages.Ledger.self, from: Data(old.utf8))
+        #expect(ledger.sent["c-sam"]?.count == 1)
+        #expect(ledger.echoes.isEmpty)
+    }
+
     // MARK: what she holds for the person
 
     @Test func sheNeverAnswersTheBotQuestionHerself() async {

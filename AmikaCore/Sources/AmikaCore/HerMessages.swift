@@ -78,6 +78,9 @@ public enum HerMessages {
         public var sent: [String: [Date]] = [:]
         /// What came in per contact id: a fingerprint and when, within the last hour (repeats look automated).
         public var seen: [String: [Seen]] = [:]
+        /// What she sent per contact id: a fingerprint and when, within the last hour. A message that comes back as
+        /// one of these is her own text echoed (an auto-reply quoting it, a loop): never answered.
+        public var echoes: [String: [Seen]] = [:]
 
         public struct Seen: Codable, Sendable, Equatable {
             public var fingerprint: String
@@ -85,6 +88,18 @@ public enum HerMessages {
         }
 
         public init() {}
+
+        enum CodingKeys: String, CodingKey { case lastAnswered, lastReached, sent, seen, echoes }
+
+        /// A key an older build did not write starts empty.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            lastAnswered = try c.decodeIfPresent(Date.self, forKey: .lastAnswered)
+            lastReached = try c.decodeIfPresent(Date.self, forKey: .lastReached)
+            sent = try c.decodeIfPresent([String: [Date]].self, forKey: .sent) ?? [:]
+            seen = try c.decodeIfPresent([String: [Seen]].self, forKey: .seen) ?? [:]
+            echoes = try c.decodeIfPresent([String: [Seen]].self, forKey: .echoes) ?? [:]
+        }
 
         func sentInLastHour(_ id: String, now: Date) -> Int {
             (sent[id] ?? []).filter { now.timeIntervalSince($0) < 3600 && $0 <= now }.count
@@ -95,10 +110,12 @@ public enum HerMessages {
                 let kept = dates.filter { now.timeIntervalSince($0) < 3600 && $0 <= now }
                 return kept.isEmpty ? nil : kept
             }
-            seen = seen.compactMapValues { items in
+            func recent(_ items: [Seen]) -> [Seen]? {
                 let kept = items.filter { now.timeIntervalSince($0.at) < 3600 && $0.at <= now }.suffix(HerMessages.seenKeep)
                 return kept.isEmpty ? nil : Array(kept)
             }
+            seen = seen.compactMapValues(recent)
+            echoes = echoes.compactMapValues(recent)
         }
     }
 
@@ -126,6 +143,9 @@ public enum HerMessages {
         case unscreened
         /// Their earlier message flagged: none of her model's words go to them until the person clears it.
         case afterCrisis
+        /// Their message sounds worried or in distress, though the crisis screen did not flag it: she never answers
+        /// it on her own (the lead's hard do-not, R-022); the person sees it at once and answers themself.
+        case worried
         /// Her own draft flagged the screen: it is dropped.
         case draftFlagged
     }
@@ -211,6 +231,8 @@ public enum HerMessages {
         case .go:
             break
         }
+        // A worried message is never answered by her, paused or not: the person is shown it (R-022).
+        if soundsWorried(text) { return done(.hold(held(contact, text, nil, [.worried], now))) }
         guard !settings.paused else { return done(.ignored(.paused)) }
         guard !contact.flagged else { return done(.hold(held(contact, text, nil, [.afterCrisis], now))) }
 
@@ -218,7 +240,8 @@ public enum HerMessages {
         let repeats = (ledger.seen[contact.id] ?? []).filter { $0.fingerprint == fingerprint }.count
         ledger.seen[contact.id, default: []].append(.init(fingerprint: fingerprint, at: now))
         ledger.trim(now: now)
-        if looksAutomated(text) || repeats + 1 >= repeatsLookAutomated { return done(.ignored(.automated)) }
+        let echoed = (ledger.echoes[contact.id] ?? []).contains { $0.fingerprint == fingerprint }
+        if echoed || looksAutomated(text) || repeats + 1 >= repeatsLookAutomated { return done(.ignored(.automated)) }
 
         // She never answers "are you a bot?" herself, and never drafts for it (her mind could deny it).
         let asked = holdReasons(incoming: text)
@@ -248,6 +271,7 @@ public enum HerMessages {
 
         let sent = settings.signature ? reply + " " + signatureLine : reply
         ledger.sent[contact.id, default: []].append(now)
+        ledger.echoes[contact.id, default: []].append(.init(fingerprint: Self.fingerprint(reply), at: now))
         ledger.lastAnswered = now
         return done(.send(contactId: contact.id, text: sent))
     }
@@ -392,6 +416,19 @@ public enum HerMessages {
         #"\b(see you|meet (you|me|up)|on my way|omw|be right there|i'm coming|im coming)\b"#,
     ]
 
+    static let worriedPatterns = [
+        #"\b(not|n't) (ok|okay|alright|doing (well|good|ok|okay))\b"#, #"\bcan't (do this|take (it|this)|cope|go on|handle)\b"#,
+        #"\b(hopeless|worthless|helpless|desperate|overwhelmed|exhausted of|falling apart|breaking down|breakdown)\b"#,
+        #"\b(give up|giving up|gave up|no point|what's the point|nothing matters|don't care anymore|tired of (everything|living|life|it all))\b"#,
+        #"\b(so alone|all alone|nobody cares|no one cares|no one would (care|notice|miss))\b"#,
+        #"\b(panic attack|panicking|can't breathe|so scared|really scared|terrified|crying|been crying|can't stop crying|hurt myself|hurting myself)\b"#,
+        #"\b(please (call me|help|come)|i need help|need (you|someone) (now|right now|to talk)|i'm in trouble|something (bad )?happened|emergency)\b"#,
+        #"\b(goodbye forever|say goodbye|last time you'll|won't be around|end it|ending it)\b"#,
+    ]
+
+    /// Their message sounds worried or in distress: the person answers it, never her.
+    public static func soundsWorried(_ text: String) -> Bool { matches(text, worriedPatterns) }
+
     /// What in their message makes her ask the person rather than answer.
     public static func holdReasons(incoming text: String) -> [HoldReason] {
         var out: [HoldReason] = []
@@ -533,7 +570,8 @@ public enum HerMessages {
 
     /// The person's notification for a held reply.
     public static func holdTitle(_ held: Held) -> String {
-        held.reasons.contains(.botQuestion) ? "\(held.contactName) asked if they're talking to an AI" : "Reply to \(held.contactName)?"
+        if held.reasons.contains(.worried) { return "\(held.contactName) may be struggling" }
+        return held.reasons.contains(.botQuestion) ? "\(held.contactName) asked if they're talking to an AI" : "Reply to \(held.contactName)?"
     }
 
     public static func holdBody(_ held: Held) -> String {
@@ -559,6 +597,7 @@ public enum HerMessages {
         case .quietHours: "quiet hours"
         case .unscreened: "I couldn't check it in time"
         case .afterCrisis: "their earlier message worried me"
+        case .worried: "they sound like they're struggling"
         case .draftFlagged: "my draft wasn't right"
         }
     }

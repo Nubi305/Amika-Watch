@@ -78,10 +78,11 @@ final class PhoneHerMessages {
             await notify(id: HerMessages.alertId(id), title: HerMessages.alertTitle(contactName),
                          body: HerMessages.alertBody(contactName, incoming: incoming), level: .timeSensitive)
         case .hold(let held):
-            // Quiet hours: shown without a sound; the person sees it when they pick up the phone.
-            let quiet = held.reasons.contains(.quietHours)
+            // A worried message reaches them at once; quiet hours are shown without a sound.
+            let level: UNNotificationInterruptionLevel = held.reasons.contains(.worried) ? .timeSensitive
+                : held.reasons.contains(.quietHours) ? .passive : .active
             await notify(id: HerMessages.heldId(held.id), title: HerMessages.holdTitle(held), body: HerMessages.holdBody(held),
-                         level: quiet ? .passive : .active)
+                         level: level)
         case .send, .ignored:
             break
         }
