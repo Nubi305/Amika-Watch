@@ -188,3 +188,57 @@ import Testing
         for id in BedtimeNotice.allIdentifiers { #expect(!AttentionCall.calls(identifier: id, thread: "")) }
     }
 }
+
+// Steal sweep #17: where she is touched, and how well she knows them. Made-up day keys (R-024).
+@Suite("Touch by area, warmed by familiarity")
+struct TouchAreaTests {
+    @Test func theAreaComesFromWhereOnHer() {
+        #expect(TouchArea.at(x: 0, y: -0.95, fullBody: false) == .head)
+        #expect(TouchArea.at(x: 0, y: -0.5, fullBody: false) == .face)
+        #expect(TouchArea.at(x: 0, y: 0, fullBody: false) == .body)   // her middle: the turns as before
+        #expect(TouchArea.at(x: 0, y: -0.9, fullBody: true) == .head)
+        #expect(TouchArea.at(x: 0.1, y: -0.75, fullBody: true) == .face)
+        #expect(TouchArea.at(x: 0.6, y: 0, fullBody: true) == .hand)
+        #expect(TouchArea.at(x: 0, y: 0, fullBody: true) == .body)
+    }
+
+    @Test func aHeadPatIsShyUntilSheKnowsThemThenHappy() {
+        let frame = TouchReplyTests.base()
+        let shy = TouchReply(kind: .tap, at: 100, care: false, still: false, area: .head, knows: false)
+        #expect(shy.answer == .shy)
+        var plain = frame
+        plain.blush = false
+        let drawn = shy.apply(to: plain, at: 100.6)
+        #expect(drawn.blush && drawn.gazeX > 0.3)
+        let pat = TouchReply(kind: .tap, at: 100, care: false, still: false, area: .head, knows: true)
+        #expect(pat.answer == .pat)
+        #expect(pat.apply(to: frame, at: 100.6).eyes == .happyClosed)
+    }
+
+    @Test func herHandWavesAndHerFaceIsShy() {
+        #expect(TouchReply(kind: .tap, at: 0, care: false, still: false, area: .hand).answer == .wave)
+        #expect(TouchReply(kind: .tap, at: 0, care: false, still: true, area: .hand).answer == .smile)
+        #expect(TouchReply(kind: .tap, at: 0, care: false, still: false, area: .face, knows: true).answer == .shy)
+    }
+
+    @Test func careIsCalmWhereverSheIsTouched() {
+        let frame = TouchReplyTests.base()
+        for area in TouchArea.allCases {
+            let reply = TouchReply(kind: .tap, at: 100, care: true, still: false, area: area, knows: true)
+            #expect(reply.answer == .calm)
+            let drawn = reply.apply(to: frame, at: 100.6)
+            #expect(drawn.blush == frame.blush && drawn.eyes == frame.eyes && drawn.mouth == frame.mouth)
+        }
+    }
+
+    @Test func familiarityGrowsSlowlyAndNeverCools() {
+        var f = TouchFamiliarity()
+        for _ in 0..<50 { f.touched(dayKey: "2001-02-03") }
+        #expect(f.count == TouchFamiliarity.perDay && !f.knows)   // a burst is not familiarity
+        f.touched(dayKey: "2001-02-04")
+        f.touched(dayKey: "2001-02-04")
+        #expect(f.count == TouchFamiliarity.perDay + 2 && f.knows)
+        f.touched(dayKey: "2001-09-30")   // months away: still known
+        #expect(f.knows)
+    }
+}

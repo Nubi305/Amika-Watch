@@ -16,6 +16,9 @@ import Foundation
 // - A calm still (Reduce Motion, Always On, Low Power) keeps the smile and the look and drops the moves: a wave
 //   becomes a smile, coming close is half as big.
 // - While she talks her mouth is her voice's: a touch never takes it.
+// - Where she is touched (steal sweep #17, idea only): a pat on her head closes her eyes happily once she knows them
+//   (`TouchFamiliarity.knows`); before that it makes her shy. Her face: shy (she glances aside and blushes). Her hand:
+//   she waves. Elsewhere the taps take turns as above. Care is calm wherever she is touched.
 
 public enum TouchKind: String, Sendable, Equatable {
     case tap, hold
@@ -34,6 +37,55 @@ public enum TouchAnswer: String, Sendable, Equatable, CaseIterable {
     case callOut
     /// A care episode: her eyes on them, nothing else.
     case calm
+    /// A pat on her head from someone she knows: happy closed eyes and a smile.
+    case pat
+    /// Her face, or her head before she knows them: she glances aside, blushes and smiles a little.
+    case shy
+}
+
+/// Where on her a touch lands, from its point in her view (-1...1 across it, y down).
+public enum TouchArea: String, Sendable, Equatable, CaseIterable {
+    case head, face, hand, body
+
+    /// `fullBody`: her whole figure is drawn (head about the top fifth), else her bust (her face about the top 40%).
+    public static func at(x: Double, y: Double, fullBody: Bool) -> TouchArea {
+        let down = (min(1, max(-1, y)) + 1) / 2   // 0 top ... 1 bottom
+        let side = abs(min(1, max(-1, x)))
+        if fullBody {
+            if down < 0.08 { return .head }
+            if down < 0.2 { return .face }
+            if down > 0.38, down < 0.6, side > 0.3 { return .hand }
+            return .body
+        }
+        if down < 0.18 { return .head }
+        if down < 0.4 { return .face }
+        return .body
+    }
+}
+
+/// How used to their touch she is: touches counted, at most `perDay` a day (a burst of taps is not familiarity).
+/// Kept on the phone (key), swept by Delete All. It only grows warmer: it never cools for their being away.
+public struct TouchFamiliarity: Codable, Sendable, Equatable {
+    public static let key = "amika.touchFamiliarity"
+    public static let perDay = 10
+    /// She knows them after this many counted touches.
+    public static let knowsAfter = 12
+
+    public private(set) var count = 0
+    private var day = ""
+    private var today = 0
+
+    public init() {}
+
+    public var knows: Bool { count >= Self.knowsAfter }
+
+    /// A touch on `dayKey` (the local day, "yyyy-mm-dd", from the caller).
+    public mutating func touched(dayKey: String) {
+        if day != dayKey { day = dayKey; today = 0 }
+        guard today < Self.perDay else { return }
+        today += 1
+        count += 1
+    }
 }
 
 public struct TouchReply: Sendable, Equatable {
@@ -51,6 +103,8 @@ public struct TouchReply: Sendable, Equatable {
     public static let waveSwing = 10.0
     /// Where she looks when a touch draws her eyes up to them (y up is negative).
     public static let lookUp = -0.25
+    /// A shy glance aside (gaze x).
+    public static let shyGlance = 0.45
 
     public let kind: TouchKind
     public let answer: TouchAnswer
@@ -58,8 +112,10 @@ public struct TouchReply: Sendable, Equatable {
     /// When a hold was let go (nil: still held, or a tap).
     public private(set) var releasedAt: TimeInterval?
 
-    /// `taps`: how many taps came before this one (they take turns: smile, wave, smile...).
-    public init(kind: TouchKind, at t: TimeInterval, care: Bool, still: Bool, taps: Int = 0) {
+    /// `taps`: how many taps came before this one (they take turns: smile, wave, smile...). `area`: where a tap
+    /// landed (nil: anywhere, the turns as before); `knows`: TouchFamiliarity.knows.
+    public init(kind: TouchKind, at t: TimeInterval, care: Bool, still: Bool, taps: Int = 0, area: TouchArea? = nil,
+                knows: Bool = false) {
         self.kind = kind
         start = t
         if care {
@@ -69,7 +125,12 @@ public struct TouchReply: Sendable, Equatable {
         } else if kind == .call {
             answer = .callOut
         } else {
-            answer = taps % 2 == 1 && !still ? .wave : .smile
+            switch area {
+            case .head: answer = knows ? .pat : .shy
+            case .face: answer = .shy
+            case .hand: answer = still ? .smile : .wave
+            case .body, nil: answer = taps % 2 == 1 && !still ? .wave : .smile
+            }
         }
     }
 
@@ -108,10 +169,12 @@ public struct TouchReply: Sendable, Equatable {
         var out = frame
         func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * e }
         // Her eyes come to them: up a little for a smile or a wave, level when she is close or calls, straight on in care.
-        let lookY = answer == .smile || answer == .wave ? Self.lookUp : 0
-        out.gazeX = mix(frame.gazeX, 0)
-        out.gazeY = mix(frame.gazeY, lookY)
+        let lookY = answer == .smile || answer == .wave || answer == .pat ? Self.lookUp : 0
+        out.gazeX = mix(frame.gazeX, answer == .shy ? Self.shyGlance : 0)   // shy: she glances aside
+        out.gazeY = mix(frame.gazeY, answer == .shy ? 0.15 : lookY)
         guard answer != .calm else { return out }
+        if answer == .pat, e >= 0.4 { out.eyes = .happyClosed }
+        if answer == .shy, e >= 0.3 { out.blush = true }
         // Her voice owns her mouth while she talks.
         if frame.state != .talking, e >= 0.3 {
             out.mouth = .smile

@@ -183,12 +183,33 @@ enum AliveCue {
     private(set) static var tapsBefore = 0
     private static var taps = 0
 
-    static func touch(_ kind: TouchKind, at date: Date = Date()) {
+    /// Where the last tap landed (TouchArea, steal #17; nil: not known), and whether she knew them then.
+    private(set) static var touchArea: TouchArea?
+    private(set) static var touchKnows = false
+
+    static func touch(_ kind: TouchKind, area: TouchArea? = nil, at date: Date = Date()) {
         touchSerial += 1
         touchKind = kind
         touchDate = date
         tapsBefore = taps
+        touchArea = kind == .tap ? area : nil
         if kind == .tap { taps += 1 }
+        if kind != .call { touchKnows = familiar(at: date) }
+    }
+
+    /// Counts a touch toward her familiarity with them (TouchFamiliarity) and says whether she knew them before it.
+    /// UI tests start from none and keep nothing.
+    private static func familiar(at date: Date) -> Bool {
+        let defaults = UserDefaults.standard
+        let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+        var kept = uiTest ? TouchFamiliarity()
+            : defaults.data(forKey: TouchFamiliarity.key).flatMap { try? JSONDecoder().decode(TouchFamiliarity.self, from: $0) }
+                ?? TouchFamiliarity()
+        let knew = kept.knows
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        kept.touched(dayKey: String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0))
+        if !uiTest, let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: TouchFamiliarity.key) }
+        return knew
     }
 
     /// A finger moved on her (FingerLook: -1...1 across her view): her eyes follow it (steal sweep #20).
@@ -324,7 +345,7 @@ final class AliveDirectorBox {
             if date.timeIntervalSince(AliveCue.touchDate) < 1 {
                 let kind = AliveCue.touchKind
                 let reply = TouchReply(kind: kind, at: t, care: conditions.care, still: frame.still,
-                                       taps: AliveCue.tapsBefore)
+                                       taps: AliveCue.tapsBefore, area: AliveCue.touchArea, knows: AliveCue.touchKnows)
                 touch = reply
                 #if DEBUG
                 AliveTouchProbe.answered(reply.answer)

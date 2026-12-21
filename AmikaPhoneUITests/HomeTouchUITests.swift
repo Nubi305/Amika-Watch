@@ -105,4 +105,17 @@ final class HomeTouchUITests: XCTestCase {
         // Care holds her home: no walk at all.
         XCTAssertTrue(wander.label.hasPrefix("idle 0.00"), "she walks in care: \(wander.label)")
     }
+
+    /// Steal #17: a tap on the top of her (her head), before she knows them (UI tests start from no familiarity),
+    /// makes her shy, not the plain smile.
+    func testAPatOnHerHeadIsShyBeforeSheKnowsThem() throws {
+        let app = launch()
+        let face = element(app, "amikaFace")
+        let touch = element(app, "homeTouchProbe")
+        XCTAssertTrue(face.waitForExistence(timeout: 60), "no figure on Home")
+        XCTAssertTrue(touch.waitForExistence(timeout: 60), "no touch probe")
+        face.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap()
+        let patted = poll(touch) { count($0) >= 1 }
+        XCTAssertEqual(answer(patted), "shy", "a pat on her head: \(patted)")
+    }
 }

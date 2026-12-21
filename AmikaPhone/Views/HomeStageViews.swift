@@ -255,7 +255,11 @@ private struct HomeFace: View {
                                                    width: faceSize.width, height: faceSize.height) else { return }
                 AliveCue.follow(x: point.x, y: point.y)
             })
-            .onTapGesture { AliveCue.touch(.tap) }
+            // Where the tap lands answers too (TouchArea, steal #17): her head, her face, her hand or the rest of her.
+            .onTapGesture { location in
+                let point = FingerLook.point(x: location.x, y: location.y, width: faceSize.width, height: faceSize.height)
+                AliveCue.touch(.tap, area: point.map { TouchArea.at(x: $0.x, y: $0.y, fullBody: bodyWidth != nil) })
+            }
             .onLongPressGesture(minimumDuration: 0.35) {
                 AliveCue.touch(.hold)
                 guard canHold else { return }

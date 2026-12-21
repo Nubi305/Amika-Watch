@@ -383,6 +383,16 @@ than glad, and the test checks her facts for guilt words. The open greeting is t
 budget is not spent. Speaks-first's lines are not given drives here (their notes are speaks-first's). Kept under
 `amika.drives`, swept by Delete All. Tests: `DrivesTests` (made-up dates).
 
+## Where she is touched, and how well she knows them (steal sweep #17)
+
+A tap's spot becomes a `TouchArea` (head, face, hand, body; the whole figure and the bust have their own bands). A pat
+on her head closes her eyes happily (`.pat`) once she knows them, and before that makes her shy (`.shy`: she glances
+aside, blushes and smiles a little); her face is shy; her hand waves (a smile on a calm still); her middle keeps the
+turns, smile then wave. `TouchFamiliarity` counts touches, at most 10 a day (a burst is not familiarity), and she knows
+them after 12; it never cools for their being away. It is kept under `amika.touchFamiliarity` (swept by Delete All);
+UI tests start from none. Care is calm wherever she is touched. Tests: `TouchAreaTests` and
+`HomeTouchUITests.testAPatOnHerHeadIsShyBeforeSheKnowsThem`.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
