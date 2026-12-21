@@ -26,7 +26,7 @@ final class HerMessagesUITests: XCTestCase {
         app.buttons["herMessages.add"].firstMatch.tap()
 
         let step = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Under Sender", name)).firstMatch
-        let reached = Reach.element(step, in: app, below: { true })
+        let reached = Reach.element(step, in: app, drags: 40, below: { true })  // below She Sends for Me (step 3)
         XCTAssertTrue(reached || step.waitForExistence(timeout: 600), "the Shortcuts steps name the person they chose")
     }
 
