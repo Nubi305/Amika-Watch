@@ -98,3 +98,18 @@ Running check_all.sh while the 12B bench's llama-server was running: 'the kernel
 her-skills bench multi-step dev (cases_multistep.jsonl, 60 tasks + 20 talk), run_plan.py request v3 no-think, Linux CPU, llama-server b13004 no repack, swa-full, cache-ram 0: 12B model alone 45/60 all right, talk 0/20, order 12/14; multi_model 42/60, talk 3/20. Qwen3-4B (her-skills' file): 42/60 talk 1/20; 39/60 talk 4/20. Bench dev (439) and held-out not run. Without swa-full a Gemma 4 SWA model re-reads the planner prompt each call (25 cases unfinished in 105 min); with repack llama-server holds 13.9 GB at ctx 8192 x2. Run file docs/mind_up_runs/plan_gemma4-12b_cases_multistep.json.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-20601 character.yml week and memory-long runs for the 12B hit the job limits; the week splice plant fails on the Swift brain
+Run 50753213348 (memory-long, learn on, Gemma 4 12B, Swift brain): the job started 08:41 and ended `##[error]The operation was canceled.` at 10:11 UTC, i.e. at the 90-minute limit (memory timeout-minutes 90). Run 50753173782 (week, 12B): the healthy 'none' and 'memory-off' plants finished, but the 'splice' plant failed with `ValueError: the splice plant runs on the python brains only (python, python-pipe)`. The same splice failure hit gemma3's week run 50753155004 on the Swift brain, so the splice plant cannot run on the swift brain at all. The week job's 75-minute limit is the other limit that ran out.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1720 tool","7eb367e1:L1725 tool","7eb367e1:L1744 tool","7eb367e1:L1749 agent","7eb367e1:L1737 tool"],"by":["claude-code"]} -->
+
+## F-mind-20608 Gemma 4 12B on this 16 GB Linux box: memory peaks and the llama-server flags that fit
+Gemma 4 12B (gemma-4-12b-it-qat-q4_0.gguf) with llama-server's default repack held 13.9 GB RSS at -c 8192 -np 2 (unverified) (VmHWM 13946504 kB) and the container's kernel killed a process for lack of memory. With `LLAMA_ARG_REPACK=false LLAMA_ARG_CACHE_RAM=0` the peak was 9.05 GB, then 9.87 GB. Without `LLAMA_ARG_SWA_FULL=true` each call re-read the planner prompt and 25 of 80 multi-step cases did not finish in 105 min. With `LLAMA_ARG_SWA_FULL=true` the 80-case run finished in 3326 s with peak RSS 9652.4 MB.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1821 tool","7eb367e1:L1846 tool","7eb367e1:L1863 tool","7eb367e1:L2005 tool","7eb367e1:L2049 tool"],"by":["claude-code"]} -->
+
+## F-tools-20601 Chained sleeps of 200 to 1700 s ran in the mind-up session; the chained-sleep block did not apply here
+In this session sleep 200; tail -c 300 <file> (unverified) (L1819), sleep 580; tail -c 200 <file> (unverified) (L1953), sleep 590; tail -c 200 <file> (unverified) (L1958) and sleep 595; tail -c 200 <file> (unverified) (L1979) all returned normal output. A sleep 1700; tail -c 300 <file> (unverified) ran as a background Bash task (L1867). The chained-sleep notes (F-tools-2504 and related) say chained sleeps are blocked; this session did not see that block for these sleeps.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1819 agent","7eb367e1:L1953 agent","7eb367e1:L1958 agent","7eb367e1:L1979 agent","7eb367e1:L1867 agent"],"by":["claude-code"]} -->
