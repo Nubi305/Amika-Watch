@@ -14,7 +14,10 @@ for pattern in "$@"; do
 done
 count=0; waited=0
 while :; do
-  count=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "${BUNDLE:-}" --count 2>/dev/null || echo 0)
+  # An error in the reader is not "no crash" (Fable review): it fails the gate.
+  if ! count=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "${BUNDLE:-}" --count); then
+    echo "STORM-GATE FAIL the crash reports could not be read"; exit 1
+  fi
   [ "$count" -gt 0 ] 2>/dev/null && break
   [ "$waited" -ge "$WAIT" ] && break
   sleep 5; waited=$((waited + 5))

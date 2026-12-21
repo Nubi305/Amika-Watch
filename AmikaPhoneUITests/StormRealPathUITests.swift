@@ -130,6 +130,14 @@ final class StormRealPathUITests: XCTestCase {
             + " keyboard=\(app.keyboards.count > 0) keyboard-tip=\(tip.exists)"
     }
 
+    /// Lines from her and lines marked as her own mind's ("on iPhone"), counted together for one turn's check.
+    static func mindCounts(_ app: XCUIApplication) -> (her: Int, mind: Int) {
+        guard app.state == .runningForeground else { return (0, 0) }
+        let any = app.descendants(matching: .any)
+        let her = any.matching(NSPredicate(format: "label BEGINSWITH 'Amika: ' AND identifier != 'streamingDraft'")).count
+        return (her, any.matching(identifier: "phoneBadge").count)
+    }
+
     /// One line of at most `limit` characters, for the log.
     static func short(_ text: String, _ limit: Int) -> String {
         String(text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\"", with: "'").prefix(limit))
@@ -206,13 +214,14 @@ final class StormRealPathUITests: XCTestCase {
         print("STORM-REALPATH start turns=\(turns) first=\(first) seed=\(seed)")
         let app = XCUIApplication()  // no launch arguments: the app as the person's iPhone runs it
         launch(app)
-        var crashes = 0, unanswered = 0, slowest = 0
+        var crashes = 0, unanswered = 0, slowest = 0, notHerMind = 0
         for n in first...turns {
             mark(n)
             var rng = StormRandom(seed: seed, turn: n)
             // The first turns cover every kind once, then the generator picks.
             let kind = n <= Kind.allCases.count ? Kind.allCases[n - 1] : rng.pick(Kind.allCases)
             let started = Date()
+            let counted = Self.mindCounts(app)
             let answered = turn(app, kind, &rng)
             let ms = Int(Date().timeIntervalSince(started) * 1000)
             slowest = max(slowest, ms)
@@ -227,6 +236,14 @@ final class StormRealPathUITests: XCTestCase {
                 }
                 launch(app)
                 continue
+            }
+            // A turn that ended with a new line from her but no new "on iPhone" line was not answered by her mind
+            // (Fable review: a fixed line on every turn passed the old end-of-run count). Chat keeps 50 lines, so past
+            // that both counts stand still and the turn is not judged here.
+            let after = Self.mindCounts(app)
+            if answered, after.her > counted.her, after.mind <= counted.mind {
+                notHerMind += 1
+                print("STORM-NOT-HER-MIND turn \(n) \(kind.rawValue) seed=\(seed): her reply had no 'on iPhone' badge")
             }
             if !answered {
                 unanswered += 1
@@ -244,7 +261,8 @@ final class StormRealPathUITests: XCTestCase {
         mark(-1)  // the run's end: not a turn the job reads as crashed
         let ownMind = running(app) ? app.descendants(matching: .any).matching(identifier: "phoneBadge").count : 0
         let lite = running(app) ? app.descendants(matching: .any).matching(identifier: "liteBadge").count : 0
-        print("STORM-REALPATH end crashes=\(crashes) unanswered=\(unanswered) slowest-ms=\(slowest) her-mind-lines=\(ownMind) lite-lines=\(lite) seed=\(seed)")
+        print("STORM-REALPATH end crashes=\(crashes) unanswered=\(unanswered) not-her-mind=\(notHerMind) slowest-ms=\(slowest) her-mind-lines=\(ownMind) lite-lines=\(lite) seed=\(seed)")
+        XCTAssertEqual(notHerMind, 0, "\(notHerMind) turn(s) were answered by something other than her mind (seed \(seed))")
         XCTAssertGreaterThan(ownMind, 0, "no reply from her own mind (no 'on iPhone' badge): the real path did not run")
         shot(app, "storm-end")
         XCTAssertEqual(crashes, 0, "the app crashed \(crashes) time(s) on her real path (seed \(seed))")

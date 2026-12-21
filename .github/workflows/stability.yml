@@ -3,7 +3,7 @@
 # ran the real mind, in Release, on a real path. Each job here prints its numbers on STORM- lines and either passes or
 # names a real crash with its symbolicated stack and the seed that replays it.
 #
-# Runs nightly, by hand (Actions > Stability, once this file is on main), or on a push to claude/v15-crash-storm that
+# Runs (once turned on below) nightly, by hand (Actions > Stability, once this file is on main), or on a push to claude/v15-crash-storm that
 # changes docs/stability/REQUEST.md (its last "run:" line: jobs, app commit, seed; .github/scripts/storm_plan.py).
 # The harness always comes from the run's own commit and is laid over the app code of `app_ref`
 # (.github/scripts/storm_overlay.sh), so the same harness runs on the lead before a fix and on the fix after it.
@@ -11,8 +11,9 @@
 # CI logs are public: made-up chat and made-up art only (D-009), no identifiers, no secrets.
 name: Stability
 on:
-  schedule:
-    - cron: "17 7 * * *"  # 07:17 UTC, the person's night
+  # Nightly is off until every job has run once on a Mac and real-path passes on a build whose mind answers (Fable
+  # review HOLD: monkey, soak and the sanitizers have never run; a red nightly of ~10 macOS jobs helps no one).
+  # Turn it on with:  schedule: [{cron: "17 7 * * *"}]  (07:17 UTC; ci.yml runs at 06:17, talkloop.yml at 07:41)
   workflow_dispatch:
     inputs:
       jobs:

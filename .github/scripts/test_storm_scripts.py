@@ -388,3 +388,56 @@ def test_delete_all_is_sent_from_home_where_the_keyboard_can_be_put_away():
     case = swift[swift.index("func testDeleteAllMidReply"):swift.index("func testCannotDoInTheSimulator")]
     assert case.index('Tabs.open("Amika"') < case.index('"homeInput"') < case.index('"homeSend"') < case.index("SettingsNav.open")
     assert "swipeDown()" in case and "not-reached" in case
+
+
+def test_a_kill_mid_reply_does_not_wait_for_a_stop_a_fixed_line_never_shows():
+    swift = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
+    case = swift[swift.index("func testWhenKilledMidReplySheAnswersAgain"):]
+    wait = next(l for l in case.splitlines() if "poll(app)" in l and "chatStop" in l)
+    assert "herLines(app) > before" in wait
+
+
+def test_every_way_delete_all_is_missed_is_printed_for_the_gate():
+    swift = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
+    case = swift[swift.index("func testDeleteAllMidReply"):swift.index("func testCannotDoInTheSimulator")]
+    fails = [l for l in case.splitlines() if "XCTFail(" in l and "Chat not reached" not in l]
+    printed = case.count("STORM-LIFE delete-all-mid-reply not-reached")
+    # the field, Send on Home, the keyboard, the button: each miss after Send says so on a gate line
+    assert printed >= 3, printed
+    assert any("no Send on Home" in l for l in fails)
+
+
+def test_an_unreadable_crash_report_fails_the_gate(tmp_path):
+    env = sandbox(tmp_path, "clean")
+    (tmp_path / ".github/scripts/crash_reports.py").write_text("import sys\nsys.exit(2)\n")
+    (tmp_path / "t.log").write_text("STORM-ENV STORM_SEED\nSTORM-MONKEY end steps=1\n")
+    done = subprocess.run(["bash", ".github/scripts/storm_gate.sh", "t.log", "STORM-MONKEY end "], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, timeout=60)
+    assert done.returncode == 1 and "could not be read" in done.stdout
+
+
+def test_an_unreadable_crash_report_fails_the_turns(tmp_path):
+    env = sandbox(tmp_path, "clean")
+    (tmp_path / ".github/scripts/crash_reports.py").write_text("import sys\nsys.exit(2)\n")
+    done = subprocess.run(["bash", ".github/scripts/storm_turns.sh", "real", "8", "4242"], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, timeout=60)
+    # the reader fails before and after: the run is not read as clean
+    assert "could not be read" in done.stderr
+
+
+def test_a_reply_not_from_her_mind_fails_real_path_and_lifecycle():
+    real = (ROOT / "AmikaPhoneUITests/StormRealPathUITests.swift").read_text()
+    assert "STORM-NOT-HER-MIND turn" in real and "XCTAssertEqual(notHerMind, 0" in real
+    assert "after.her > counted.her, after.mind <= counted.mind" in real
+    life = (ROOT / "AmikaPhoneUITests/StormLifecycleUITests.swift").read_text()
+    answers = life[life.index("private func answers"):life.index("func testRelaunchTwentyTimes")]
+    assert "return ended && mind" in answers
+    # the kill's own line must not satisfy the gate's "killed-mid-reply 5 "
+    assert "STORM-LIFE kill-at" in life and 'killed-mid-reply \\(n) stop-seen' not in life
+    assert "XCTAssertTrue(finished" in life
+
+
+def test_the_nightly_stays_off_until_every_job_has_run():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    on = workflow[workflow.index("\non:"):workflow.index("concurrency:")]
+    assert "\n  schedule:" not in on and "workflow_dispatch:" in on

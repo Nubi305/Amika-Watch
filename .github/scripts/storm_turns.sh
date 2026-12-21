@@ -13,7 +13,8 @@ XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
 MARK="${STORM_DIR:-/tmp/amika-storm}/turn"
 mkdir -p "$(dirname "$MARK")" build
 : > "build/$NAME.log"
-count() { python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "${BUNDLE:-}" --count 2>/dev/null || echo 0; }
+# An error in the reader is not "no crash" (Fable review): it counts as one, so the run fails and says why.
+count() { python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "${BUNDLE:-}" --count || { echo "STORM-TURNS the crash reports could not be read" >&2; echo 999; }; }
 first=1; crashes=0; status=0; seen=$(count)
 while :; do
   echo 0 > "$MARK"

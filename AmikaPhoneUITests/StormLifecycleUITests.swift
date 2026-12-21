@@ -56,11 +56,16 @@ final class StormLifecycleUITests: XCTestCase {
         return true
     }
 
-    /// She answers a turn (a new line from her, nothing still streaming).
+    /// Her mind answers a turn: a new line from her, nothing still streaming, and one more "on iPhone" line. A fixed
+    /// line ("I can't answer just now") is a line from her but not her mind's (Fable review: run 50746107326 passed
+    /// three kills on fixed lines while real-path printed mind=0).
     private func answers(_ app: XCUIApplication, _ text: String) -> Bool {
-        let before = herLines(app)
+        let before = StormRealPathUITests.mindCounts(app)
         guard send(app, text) else { return false }
-        return poll(app) { self.herLines(app) > before && !self.element(app, "chatStop").exists }
+        let ended = poll(app) { self.herLines(app) > before.her && !self.element(app, "chatStop").exists }
+        let mind = StormRealPathUITests.mindCounts(app).mind > before.mind
+        if ended && !mind { print("STORM-NOT-HER-MIND lifecycle: her reply had no 'on iPhone' badge") }
+        return ended && mind
     }
 
     func testRelaunchTwentyTimes() {
@@ -81,8 +86,14 @@ final class StormLifecycleUITests: XCTestCase {
         let app = XCUIApplication()
         var failures = 0
         for n in 1...5 {
-            guard launchToChat(app), send(app, "Tell me about your day, slowly.") else { failures += 1; continue }
-            _ = poll(app) { self.element(app, "chatStop").exists }
+            let before = launchToChat(app) ? herLines(app) : -1
+            guard before >= 0, send(app, "Tell me about your day, slowly.") else { failures += 1; continue }
+            // Her reply under way (Stop) or already there: a fixed line comes at once with no Stop (run 50746107326
+            // waited 600 s for a Stop that never came, twice).
+            _ = poll(app) { self.element(app, "chatStop").exists || self.herLines(app) > before }
+            // Mid-reply only when Stop was up at the kill; a whole line already there is said, not called mid-reply.
+            let stopSeen = element(app, "chatStop").exists
+            print("STORM-LIFE kill-at \(n) stop-seen=\(stopSeen)")
             app.terminate()
             let reached = launchToChat(app)
             let answered = reached && answers(app, "Hi again")
@@ -112,7 +123,12 @@ final class StormLifecycleUITests: XCTestCase {
         input.tap()
         input.typeText("Write me a long poem about the sea.")
         let send = element(app, "homeSend")
-        guard poll(app, until: { send.exists && send.isHittable }) else { return XCTFail("no Send on Home") }
+        guard poll(app, until: { send.exists && send.isHittable }) else {
+            // Run 50746107326: no Send 600 s after typing on Home; what the field held says whether the words went in.
+            let typed = (input.value as? String) ?? ""
+            print("STORM-LIFE delete-all-mid-reply not-reached: no Send on Home; field=\"\(StormRealPathUITests.short(typed, 30))\" keyboard=\(app.keyboards.count > 0)")
+            return XCTFail("no Send on Home")
+        }
         send.tap()
         let settingsTab = app.tabBars.buttons["Settings"]
         if app.keyboards.count > 0 { app.scrollViews.firstMatch.swipeDown() }
@@ -138,13 +154,16 @@ final class StormLifecycleUITests: XCTestCase {
         guard poll(app, until: { field.exists }) else { return XCTFail("no field in the Delete All alert") }
         field.typeText("DELETE")
         alert.buttons["Delete"].tap()
-        _ = poll(app) {
+        // Stop seen at the Delete tap is not knowable from Settings (Stop lives in Chat); the line says so.
+        print("STORM-LIFE delete-all-mid-reply tapped (Stop not visible from Settings: mid-reply not confirmed)")
+        let finished = poll(app) {
             let button = app.buttons["deleteAllButton"]
             return !self.element(app, "deleteAllBusy").exists && (!button.exists || button.isEnabled)
         }
+        XCTAssertTrue(finished, "Delete All was still busy after 600 s")
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         let alive = app.state != .notRunning
-        print("STORM-LIFE delete-all-mid-reply alive=\(alive)")
+        print("STORM-LIFE delete-all-mid-reply alive=\(alive) finished=\(finished)")
         XCTAssertTrue(alive, "the app stopped during Delete All mid-reply")
     }
 
