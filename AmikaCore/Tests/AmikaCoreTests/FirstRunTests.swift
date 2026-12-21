@@ -159,10 +159,10 @@ struct MindDownloadStateTests {
     static func state(cellularAllowed: Bool? = false, _ network: MindNetwork = .wifi, lowPower: Bool = false,
                       running: Bool = true, done: Int64? = 0, failed: ModelFetchFailure? = nil, short: Int64? = nil,
                       speed: MindSpeed = MindSpeed(), now: TimeInterval = 0, ready: Bool = false,
-                      cut: MindPause? = nil) -> MindDownloadState {
+                      cut: MindPause? = nil, inVoicePart: Bool = false) -> MindDownloadState {
         MindDownloadState.of(gate: gate(cellularAllowed: cellularAllowed, network), network: network, lowPower: lowPower,
                              ready: ready, running: running, done: done, total: total, failed: failed,
-                             spaceShortBy: short, speed: speed, now: now, cut: cut)
+                             spaceShortBy: short, speed: speed, now: now, cut: cut, inVoicePart: inVoicePart)
     }
 
     /// Step 8 (the Fable first-day QA: "Paused at 0% of 2.5 GB" with Resume, nobody having paused it): "Paused" only

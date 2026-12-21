@@ -350,8 +350,9 @@ final class MindDownload {
     /// Cellular was allowed while a Wi-Fi-only transfer ran: it stops with resume data and starts again on the session
     /// that may use cellular.
     @ObservationIgnored private var restartAfterStop = false
-    /// Her voice's part of the run (bytes come per whole file): never called stalled (MindVoicePhase.stalled).
-    @ObservationIgnored private var inVoicePart = false
+    /// Her voice's part of the run (bytes come per whole file): never called stalled (MindVoicePhase.stalled), on the
+    /// tick or in the shown state (state(spaceShortBy:)); observed so the screens follow when her mind's part begins.
+    private(set) var inVoicePart = false
 
     /// A write callback's byte count of her mind's file, kept only when the shown progress moves a tenth of a percent
     /// (swiftui-pro round 1): every tab reads `done` through PhoneSetup.showsLiteBanner, and URLSession calls back many
@@ -378,7 +379,8 @@ final class MindDownload {
     func state(spaceShortBy: Int64?) -> MindDownloadState {
         MindDownloadState.of(gate: gate, network: path, lowPower: lowPower, ready: ready, running: running,
                              done: done.map(Int64.init), total: Int64(total), failed: failure,
-                             spaceShortBy: spaceShortBy, speed: speed, now: now(), cut: cut)
+                             spaceShortBy: spaceShortBy, speed: speed, now: now(), cut: cut,
+                             inVoicePart: inVoicePart)
     }
 
     /// PhoneSetup's tick: Low Power Mode and whether the running download has stalled, written only on a change.

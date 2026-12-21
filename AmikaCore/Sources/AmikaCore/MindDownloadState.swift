@@ -152,9 +152,12 @@ public enum MindDownloadState: Sendable, Equatable {
     case ready
 
     /// Where it stands. `spaceShortBy`: MindSpace.shortBy for what is still to come (nil: it fits, or not known).
+    /// `inVoicePart`: her voice's part of the run, whose files report their bytes only when whole, so a quiet spell
+    /// there is never shown as a stall (nor as Low Power Mode's pause) (review-56 MUST 1).
     public static func of(gate: MindDownloadGate, network: MindNetwork, lowPower: Bool, ready: Bool, running: Bool,
                           done: Int64?, total: Int64, failed: ModelFetchFailure?, spaceShortBy: Int64?,
-                          speed: MindSpeed, now: TimeInterval, cut: MindPause? = nil) -> MindDownloadState {
+                          speed: MindSpeed, now: TimeInterval, cut: MindPause? = nil,
+                          inVoicePart: Bool = false) -> MindDownloadState {
         if ready { return .ready }
         let soFar = done ?? 0
         let needed = max(0, total - soFar) + MindSpace.margin
@@ -176,10 +179,11 @@ public enum MindDownloadState: Sendable, Equatable {
         case .go:
             if let short = spaceShortBy { return .noSpace(needed: needed, shortBy: short) }
             guard running else { return .paused(done: soFar, total: total, why: cut ?? .stopped) }
-            let stalled = speed.stalled(at: now)
+            let quiet = speed.stalled(at: now)
+            let stalled = MindVoicePhase.stalled(inVoicePart: inVoicePart, speedStalled: quiet)
             if lowPower, stalled { return .paused(done: soFar, total: total, why: .lowPowerMode) }
-            return .downloading(done: soFar, total: total, bytesPerSecond: stalled ? nil : speed.bytesPerSecond,
-                                secondsLeft: stalled ? nil : speed.secondsLeft(done: soFar, total: total), stalled: stalled)
+            return .downloading(done: soFar, total: total, bytesPerSecond: quiet ? nil : speed.bytesPerSecond,
+                                secondsLeft: quiet ? nil : speed.secondsLeft(done: soFar, total: total), stalled: stalled)
         }
     }
 

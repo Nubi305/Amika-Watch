@@ -16,12 +16,12 @@ public enum WatchTurnBrain {
         return request
     }
 
-    /// Whether the Mac counts as away for this turn: the rule PhoneModel.answerOnIPhone writes out on its own line
-    /// (MacNeedTalkTests pins that line; WatchTurnBrainTests checks it is still this rule). In Lite, or, with her mind
-    /// ready, a Mac never paired or not heard from (MacPresence). Away, a turn without a Mac part is hers on this iPhone.
-    /// Before her mind is ready a Mac never paired is not "away": the turn tries the Mac's route, which fails at once
-    /// with no Bridge address, and Lite answers on this iPhone (LiteSwitch).
+    /// Whether the Mac counts as away for this turn: the rule PhoneModel.answerOnIPhone uses, PhoneOnlyTurn.macAway
+    /// (MacNeedTalkTests pins that line; WatchTurnBrainTests checks it is still this rule). Never paired: away (first-run
+    /// step 6: nothing to try, so Lite answers at once). Paired: in Lite, or, with her mind ready, not heard from lately
+    /// (MacPresence). Away, a turn without a Mac part is hers on this iPhone.
     public static func macAway(paired: Bool, lite: LiteSwitch, herMindReady: Bool, now: TimeInterval) -> Bool {
-        lite.mode == .lite || (herMindReady && MacPresence.of(paired: paired, lite: lite, now: now) == .away)
+        PhoneOnlyTurn.macAway(paired: paired, liteMode: lite.mode == .lite, herMindReady: herMindReady,
+                              presence: MacPresence.of(paired: paired, lite: lite, now: now))
     }
 }

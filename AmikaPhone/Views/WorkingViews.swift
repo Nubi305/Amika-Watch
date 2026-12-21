@@ -13,12 +13,10 @@ import AmikaCore
 
 extension LiteVoice {
     /// The Kokoro voice's files as the screen says them.
+    /// From its states, never its status line's words (review-56 MUST 2).
     var workingState: WorkingVoice {
-        if guardState.disabled { return .stoppedOnce }
-        if isBundled { return .inApp }
-        if voiceReady && vadReady { return .ready }
-        if downloading { return .downloading }
-        return status.hasPrefix("Download stopped") ? .failed : .notDownloaded
+        WorkingVoice.of(disabled: guardState.disabled, bundled: isBundled, filesReady: voiceReady && vadReady,
+                        state: state, missingBytes: missingBytes)
     }
 }
 

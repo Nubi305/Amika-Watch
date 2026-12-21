@@ -329,6 +329,47 @@ extension WorkingInputs {
 
 }
 
+@Suite("Is she working? Her voice's line from LiteVoice's states (review-56 MUST 2)")
+struct WorkingVoiceLineTests {
+    static let bytes = 94_800_000
+
+    /// Mapped from the state, not the status line: the lead's failed line reads "Her voice's download stopped: …",
+    /// which a "Download stopped" prefix match took for "not downloaded".
+    @Test func theLineFollowsTheDownloadsStateNotItsWords() {
+        func of(_ state: VoiceDownloadState, disabled: Bool = false, bundled: Bool = false, ready: Bool = false) -> WorkingVoice {
+            WorkingVoice.of(disabled: disabled, bundled: bundled, filesReady: ready, state: state, missingBytes: Self.bytes)
+        }
+        let failed = VoiceDownloadState.failed(.network, done: 0, total: Self.bytes)
+        #expect(VoiceDownloadText.status(failed).hasPrefix("Her voice's download stopped"))
+        #expect(of(failed) == .failed(bytes: Self.bytes))
+        #expect(of(.failed(.checksum, done: 10, total: Self.bytes)) == .failed(bytes: Self.bytes))
+        #expect(of(.paused(done: 10, total: Self.bytes)) == .failed(bytes: Self.bytes))
+        #expect(of(.notDownloaded(bytes: Self.bytes)) == .notDownloaded(bytes: Self.bytes))
+        #expect(of(.downloading(done: 10, total: Self.bytes)) == .downloading)
+        #expect(of(.ready, ready: true) == .ready)
+        #expect(of(failed, bundled: true) == .inApp)
+        #expect(of(failed, disabled: true) == .stoppedOnce)
+        let source = EasySetupSourceTests.source("AmikaPhone/Views/WorkingViews.swift")
+        #expect(source.contains("WorkingVoice.of(") && !source.contains("status.hasPrefix"))
+    }
+
+    /// The fix names the button Settings → Her Mind → Lite Amika really shows, and says what she does meanwhile as the
+    /// download's own line does: she replies in text (never "the iPhone's voice").
+    @Test func theFixNamesTheRealButtonAndWhatSheDoesMeanwhile() throws {
+        let button = VoiceDownloadText.downloadAlone(bytes: Self.bytes)
+        #expect(button.hasPrefix("Download her voice ("))
+        let lite = EasySetupSourceTests.source("AmikaPhone/Views/LiteViews.swift")
+        #expect(lite.contains("Button(VoiceDownloadText.downloadAlone(bytes: voice.missingBytes))"))
+        #expect(VoiceDownloadText.status(.notDownloaded(bytes: Self.bytes)).contains("She replies in text until it is"))
+        for voice in [WorkingVoice.notDownloaded(bytes: Self.bytes), .failed(bytes: Self.bytes)] {
+            let fix = try #require(WorkingCheck.voice(voice).fix)
+            #expect(fix.hasPrefix("In Amika: Settings \u{2192} Her Mind \u{2192} Lite Amika, tap \(button)"), "\(fix)")
+            #expect(fix.hasSuffix("She replies in text until it is here."), "\(fix)")
+            #expect(!fix.contains("Kokoro") && !fix.contains("iPhone's voice"), "\(fix)")
+        }
+    }
+}
+
 @Suite("Is she working? The UI tests' four parts, each one screen at the default size")
 struct WorkingAuditPartTests {
     /// Apple's audit scrolls a screen that does not fit, and scrolled text under the navigation bar failed contrast

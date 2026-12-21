@@ -136,6 +136,26 @@ voice's part, whose bytes come per whole file, would read as stalled ("Nothing h
 a large file. AmikaCore `MindVoicePhase`; `MindVoicePhaseTests`. The speed counts her voice and her mind together, as
 the progress does. Review-56's M1 and M2 stand as above, their tests unchanged.
 
+### Review 56, NOT YET at 508a371 (the lead): three MUSTs
+
+Lead be10843 merged first.
+
+1. Her voice's part never shown as stalled. The freeze fixed the tick's flag only; the screens read
+   `MindDownloadState.of`, which judged the speed itself. It now takes `inVoicePart` (ModelDownloads passes it, and it
+   is observed so the screens follow when her mind's part begins): during her voice's part a quiet spell is
+   `downloading(stalled: false)` with no speed, never "Nothing has come in" nor "Paused: Low Power Mode". Her mind's
+   part still says so. `MindVoicePhaseTests.herVoicesPartIsNeverShownAsStalledOrPaused` tests the shown state.
+2. "Is she working?"'s voice line from LiteVoice's states, not its words (`WorkingVoice.of`; the lead's failed line
+   reads "Her voice's download stopped: …", which the old prefix match missed). A failed or paused download reads
+   "Download stopped". The fix names the real button, `VoiceDownloadText.downloadAlone` ("Download her voice (95 MB)"),
+   and says she replies in text until it is here, as the download's own line does. `WorkingVoiceLineTests` pins all
+   three.
+   The merge brought ways-in's `WatchTurnBrain.macAway`, which kept the rule from before step 6 (a Mac never paired
+   was "not away" without her mind) and pinned PhoneModel's old line. It now calls `PhoneOnlyTurn.macAway`, so the
+   Watch's turn and the iPhone's share one rule, and `WatchTurnBrainTests` pins the merged line.
+3. A Compile with `testTheThirdPartPassesTheAuditAtEverySizeLightAndDark` alone in the probe (with the line test,
+   whose voice fix changed), so it finishes inside the 31 min.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

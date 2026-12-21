@@ -15,18 +15,35 @@ public enum WorkingPermission: String, Sendable, Equatable, CaseIterable {
     case notAsked
 }
 
-/// The Kokoro voice's files (LiteVoice), in the app or downloaded.
+/// The Kokoro voice's files (LiteVoice), in the app or downloaded. `bytes`: what is still to download, for the button's
+/// name (VoiceDownloadText.downloadAlone).
 public enum WorkingVoice: Sendable, Equatable {
     /// Bundled with the app: nothing to download.
     case inApp
     case ready
-    case notDownloaded
+    case notDownloaded(bytes: Int)
     case downloading
-    case failed
+    /// Stopped before it finished: it failed, or it was paused.
+    case failed(bytes: Int)
     /// The voice stopped the app once, so the system voice is used (LiteVoiceGuard).
     case stoppedOnce
 
-    public static let all: [WorkingVoice] = [.inApp, .ready, .notDownloaded, .downloading, .failed, .stoppedOnce]
+    public static let all: [WorkingVoice] = [.inApp, .ready, .notDownloaded(bytes: 94_800_000), .downloading,
+                                             .failed(bytes: 94_800_000), .stoppedOnce]
+
+    /// From LiteVoice's own states, never from its words (review-56 MUST 2: the status line's wording changed under a
+    /// string match). `filesReady`: voice and VAD both here.
+    public static func of(disabled: Bool, bundled: Bool, filesReady: Bool, state: VoiceDownloadState,
+                          missingBytes: Int) -> WorkingVoice {
+        if disabled { return .stoppedOnce }
+        if bundled { return .inApp }
+        if filesReady { return .ready }
+        switch state {
+        case .downloading: return .downloading
+        case .failed, .paused: return .failed(bytes: missingBytes)
+        case .inTheApp, .ready, .notDownloaded: return .notDownloaded(bytes: missingBytes)
+        }
+    }
 }
 
 /// Everything the screen reads. No name, no text, no identifier: only states.
@@ -311,18 +328,24 @@ public enum WorkingCheck {
         }
     }
 
+    /// What she does until her voice is here, in VoiceDownloadText.status's words.
+    static let voiceMeanwhile = "She replies in text until it is here."
+
     static func voice(_ voice: WorkingVoice) -> WorkingLine {
         let lite = inAmika("Her Mind \u{2192} Lite Amika")
         switch voice {
         case .inApp: return WorkingLine(.voice, .green, "In the app")
         case .ready: return WorkingLine(.voice, .green, "Downloaded")
-        case .notDownloaded:
+        // The button Settings → Her Mind → Lite Amika really shows (LiteViews), and what she does meanwhile as the
+        // download's own line says it (VoiceDownloadText.status): she replies in text (review-56 MUST 2).
+        case .notDownloaded(let bytes):
             return WorkingLine(.voice, .amber, "Not downloaded",
-                               fix: "\(lite), tap Download the Kokoro voice. Until then she speaks with the iPhone's voice.")
+                               fix: "\(lite), tap \(VoiceDownloadText.downloadAlone(bytes: bytes)). \(Self.voiceMeanwhile)")
         case .downloading:
             return WorkingLine(.voice, .amber, "Downloading", fix: "Nothing to do: it goes on by itself.", needsYou: false)
-        case .failed:
-            return WorkingLine(.voice, .amber, "Download stopped", fix: "\(lite), tap Download the Kokoro voice again.")
+        case .failed(let bytes):
+            return WorkingLine(.voice, .amber, "Download stopped",
+                               fix: "\(lite), tap \(VoiceDownloadText.downloadAlone(bytes: bytes)) again. \(Self.voiceMeanwhile)")
         case .stoppedOnce:
             return WorkingLine(.voice, .amber, "Stopped once; the iPhone's voice is used",
                                fix: "\(lite), tap Use the Kokoro voice again.")
@@ -434,7 +457,7 @@ extension WorkingInputs {
                                  notifications: .granted, watch: watchOK, mac: .notPaired, packKept: true, version: "1.5", build: "99")
         case "amber":
             return WorkingInputs(mind: .waitingForWiFi(done: 420_000_000, total: 2_100_000_000), lite: .appleIntelligenceNotEnabled,
-                                 voice: .notDownloaded, crisis: .missing, microphone: .denied, speech: .granted,
+                                 voice: .notDownloaded(bytes: 94_800_000), crisis: .missing, microphone: .denied, speech: .granted,
                                  notifications: .denied,
                                  watch: WatchLink(supported: true, activated: true, paired: true, appInstalled: false, reachable: false),
                                  mac: .paired(reachable: false), packKept: false, version: "1.5", build: "99")

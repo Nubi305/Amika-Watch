@@ -18,6 +18,33 @@ struct MindVoicePhaseTests {
         #expect(!MindVoicePhase.stalled(inVoicePart: false, speedStalled: false))
     }
 
+    /// Review-56 MUST 1: the SHOWN state, not the flag. Her voice's largest file is 48.9 MB and the stall limit is
+    /// 20 s, so below about 2.4 MB/s no byte reports for longer than the limit: the card must not say nothing has come
+    /// in, nor read "Paused: Low Power Mode".
+    @Test func herVoicesPartIsNeverShownAsStalledOrPaused() {
+        var speed = MindSpeed()
+        speed.started(at: 0)
+        speed.add(bytes: 48_900_000, at: 1)
+        let quiet = 1 + MindSpeed.stallAfter + 5
+        let voice = MindDownloadStateTests.state(done: 48_900_000, speed: speed, now: quiet, inVoicePart: true)
+        #expect(voice == .downloading(done: 48_900_000, total: MindDownloadStateTests.total, bytesPerSecond: nil, secondsLeft: nil,
+                                      stalled: false))
+        #expect(MindDownloadStateText.detail(voice)?.hasPrefix("Nothing has come in") != true)
+        let lowPower = MindDownloadStateTests.state(lowPower: true, done: 48_900_000, speed: speed, now: quiet, inVoicePart: true)
+        if case .downloading(_, _, _, _, false) = lowPower {} else { Issue.record("her voice in Low Power Mode: \(lowPower)") }
+        #expect(!MindDownloadStateText.line(lowPower).contains("Low Power Mode"))
+        // Her mind's part, which reports as it comes, still says so.
+        let mind = MindDownloadStateTests.state(done: 48_900_000, speed: speed, now: quiet, inVoicePart: false)
+        #expect(MindDownloadStateText.detail(mind)?.hasPrefix("Nothing has come in") == true)
+    }
+
+    /// The shown state hears which part runs: ModelDownloads.state(spaceShortBy:) passes inVoicePart.
+    @Test func theShownStateKnowsHerVoicesPart() throws {
+        let source = EasySetupSourceTests.source("AmikaPhone/Services/ModelDownloads.swift")
+        let state = try #require(source.components(separatedBy: "func state(spaceShortBy: Int64?)").dropFirst().first)
+        #expect(state.prefix(400).contains("inVoicePart: inVoicePart"))
+    }
+
     /// The app follows both: a paused voice part with the cellular restart asked starts again, and the tick asks
     /// MindVoicePhase before it calls the run stalled.
     @Test func theAppFollowsBoth() throws {
