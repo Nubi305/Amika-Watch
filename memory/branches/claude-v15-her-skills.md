@@ -161,3 +161,26 @@ Why: A log anyone holding the phone can open must not reveal a crisis turn (R-02
 Edits to AmikaPhone/Services/PhoneHands.swift and AmikaPhone/Views/SoulViews.swift cannot be compiled on this Linux box. The AmikaCore package builds and its tests run here (`swift test` after `export PATH=/opt/swift/usr/bin:$PATH`), and the phone files are checked only by the Mac Compile.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2105 agent"],"by":["claude-code"]} -->
+
+## D-22012 On a flagged turn no skill step runs, not even a read
+Decision: on a flagged turn no step of a her-skills plan runs, reads included. A read may send their words off the phone (Maps, Wikipedia, their Mac) or read what is theirs (contacts, Health), and her reply on that turn is only the care line (D-27801, D-27802, in the SkillPlan.swift header).
+Why: the lead's review-65 MUST 1 and 2 (cross-session message, review-65 of c51c09e73). The earlier rule held only steps that were acts, so a read could still run on a flagged turn; the control test showed a home read ran and the plan went on.
+Rejected: holding only acts (removed in SkillPlan.gate).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2321 agent","7874e387:L2371 agent","7874e387:L2376 tool","7874e387:L2380 agent","7874e387:L2411 agent","7874e387:L2422 tool","7874e387:L2426 tool"],"by":["claude-code"]} -->
+
+## D-22013 place_remind waits for the model's verdict
+Decision: the `place_remind` skill has `waits: true` in SkillRegistry, so a late crisis flag holds it until the model's verdict (LateFlag.waitsForVerdict), like Maps lookups and messages.
+Why: Maps finds the place first, so the step sends their words off the phone (code comment in SkillRegistry). The test aSkillWaitsForTheVerdictExactlyWhenTheRulesActionsDo failed at SkillRegistryTests.swift:127 after the lead merge because this was missing ("↳ place_remind").
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2389 agent","7874e387:L2555 tool","7874e387:L2560 agent","7874e387:L2580 tool"],"by":["claude-code"]} -->
+
+## F-build-22004 live3d springcheck builds only some AmikaCore files
+`tools/live3d/springcheck` (run by check_all.sh as step "live3d springcheck") compiles only some of AmikaCore's source files. A reference in `PrivateFiles.swift` to `DidLog.fileName` failed the full gate with `error: cannot find 'DidLog' in scope` (gate exit 1, Swift tests themselves passed 4431). Fix: the log's file name is the literal `what-i-did.json` in PrivateFiles, with a test that it equals DidLog.fileName. Springcheck then passed 19 tests and the rerun gate exited 0. Do not reference types from files springcheck does not build.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2173 tool","7874e387:L2177 tool","7874e387:L2182 agent","7874e387:L2184 tool","7874e387:L2215 tool"],"by":["claude-code"]} -->
+
+## F-build-22005 Restored source files after a merge can run stale code in swift test
+After a git merge or checkout, restored source files can keep older timestamps, so `swift test` ran stale code and a guard-removal check looked wrong. Fix: `touch` the restored source files (for example AmikaCore/Sources/AmikaCore/SkillPlan.swift and SkillRegistry.swift), then rerun the filtered tests; with fresh timestamps each guard test failed on its own and the 57 tests passed on a clean build.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L2549 tool","7874e387:L2571 agent","7874e387:L2577 agent","7874e387:L2580 tool"],"by":["claude-code"]} -->
