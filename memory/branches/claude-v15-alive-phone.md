@@ -186,3 +186,15 @@ Replaces F-tools-2503.
 A pack installed by one UI test (-AmikaUITestFullBodyPack) stays on the simulator, so HomeArtCardUITests' no-pack case saw the card hidden (Compile 50766469509: 'the card test found a made-up pack'). The DEBUG launch argument `-AmikaUITestNoPack` removes it on a fresh launch (ArtPackSync.installUITestFullBodyPack); the card tests pass it on fresh launches that do not install the full-body pack. Passed in Compile 50809686770.
 
 <!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L3011 agent","81242ab8:L3025 agent","81242ab8:L3037 agent","81242ab8:L3175 tool","81242ab8:L3272 tool"],"by":["claude-code"]} -->
+
+## D-41715 Everything she starts on her own reads the care episode, not the hold
+Her greeting on open (before and after the write), drives, wander, wave, call (PhoneAttention.call) and every face's care (AliveCareSource) read SpeaksFirstPhone.careEpisode() = book.careEpisode(turn: nil, at:); in core AliveConditions.care(ledger:at:) = ledger.careEpisode(at:). Faces read care each frame (AliveDirectorBox.frame) and drop any non-calm touch answer when care begins (TouchReply.kept). Rejected: the hold (lifts on the first clear turn). Tests: CareWindowTests, each with a bite check.
+Why: Review-64 MUST 1: after a flag and one clear turn she greeted and called inside the check-in window (hold false, episode
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41716 Proactive budget is its own 0-12 setting, default 4; the dial sets it and keeps the cooldown
+AmikaSettings.proactiveBudget (ListeningSetting, default 4, clamped by ProactiveBudget.clamped to 0...12) is the gate's one budget (ProactiveGate(quiet:calendar:settings:)) and SpeaksFirstPlan.dailyCap(settings). Picking a dial preset sets it to the preset's count; a Stepper moves it. 0: she never speaks first; the fixed check-in still comes.
+Why: Review-64 SHOULD for D-27809: the dial only allowed 2/4/8.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
