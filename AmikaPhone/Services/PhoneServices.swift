@@ -216,6 +216,26 @@ final class PhoneConnectivityManager: NSObject {
         { _ in Task { @MainActor in failed() } }
     }
 
+    /// Her checkup's Watch ping (PhoneCheckup, docs/briefs/checkup.md): setup's hello with the checkup's own id, which
+    /// the Watch answers with that id and shows nowhere. `done` gets whether the ack carried the id, or the error.
+    nonisolated static func checkupPing(id: String, done: @escaping @Sendable (Result<Bool, Error>) -> Void) {
+        let hello = SetupWire.hello(id: id, timestamp: Date().timeIntervalSince1970).dictionary()
+        WCSession.default.sendMessage(hello, replyHandler: checkupPingReply(id, done),
+                                      errorHandler: AmikaLog.sendFailed("checkup_ping", then: checkupPingError(done)))
+    }
+
+    nonisolated private static func checkupPingReply(_ id: String, _ done: @escaping @Sendable (Result<Bool, Error>) -> Void)
+        -> @Sendable ([String: Any]) -> Void {
+        { reply in
+            guard case .helloAck(let ack, _)? = SetupWire(dictionary: reply) else { return done(.success(false)) }
+            done(.success(ack == id))
+        }
+    }
+
+    nonisolated private static func checkupPingError(_ done: @escaping @Sendable (Result<Bool, Error>) -> Void) -> @Sendable (Error) -> Void {
+        { error in done(.failure(error)) }
+    }
+
     /// Replies that must arrive even if the Watch is away.
     func sendOrQueue(_ message: WCMessage) {
         guard replies.allows(message) else { return }  // the queued copy is fenced too
