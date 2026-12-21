@@ -296,7 +296,8 @@ struct AppearanceSettingsSection: View {
                 .accessibilityElement(children: .combine)
             }
             // A second look (docs/briefs/buddies.md): her own look or a buddy; sent to the Watch with the settings.
-            HerLookPicker { [model] look in model.settings.lookBuddy = look.stored }
+            HerLookPicker(onChoose: { [model] look in model.settings.lookBuddy = look.stored },
+                          onChooseIdle: { [model] idle in model.settings.buddyIdle = idle.stored })
                 .padding(.vertical, 6)
         } header: {
             Text("Appearance")

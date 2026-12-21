@@ -144,14 +144,17 @@ public struct BuddyConditions: Sendable, Equatable {
     public var care: Bool
     /// Widgets and complications: WidgetKit draws still frames.
     public var stillFrame: Bool
+    /// Idle animation: Still (BuddyIdle): no breath, bob, blink or beat; her mouth still moves with her voice.
+    public var idleStill: Bool
 
     public init(reduceMotion: Bool = false, luminanceReduced: Bool = false, lowPower: Bool = false, care: Bool = false,
-                stillFrame: Bool = false) {
+                stillFrame: Bool = false, idleStill: Bool = false) {
         self.reduceMotion = reduceMotion
         self.luminanceReduced = luminanceReduced
         self.lowPower = lowPower
         self.care = care
         self.stillFrame = stillFrame
+        self.idleStill = idleStill
     }
 
     /// Nothing moves: no breath, no bob, no blink, no mouth.
@@ -182,6 +185,10 @@ public struct BuddyFrame: Sendable, Equatable {
     public var dimmed: Bool
     /// True when nothing moves: the player can stop its timeline.
     public var still: Bool
+    /// Sideways, in fractions of the buddy's size; positive is right (an idle beat: BuddyBeats.swift).
+    public var offsetX: Double = 0
+    /// Degrees, clockwise on screen, about the bottom centre (an idle beat).
+    public var rotation: Double = 0
 }
 
 public enum BuddyMotion {
@@ -227,9 +234,11 @@ public enum BuddyMotion {
         return within >= place && within < place + blinkLength
     }
 
-    /// The frame at `t` (seconds on the caller's clock) for `mood`.
+    /// The frame at `t` (seconds on the caller's clock) for `mood`, with the idle `beat` playing (BuddyBeatPlanner),
+    /// if any. A beat never shows in care, as a still, or while she speaks.
     public static func frame(at t: TimeInterval, mood: BuddyMood, voice: BuddyVoice = .silent,
-                             conditions: BuddyConditions = BuddyConditions(), seed: UInt64 = 0) -> BuddyFrame {
+                             conditions: BuddyConditions = BuddyConditions(), seed: UInt64 = 0,
+                             beat: BuddyBeatNow? = nil) -> BuddyFrame {
         // Always On: the still neutral picture, dimmed (R-016), whatever she is doing.
         if conditions.luminanceReduced {
             return BuddyFrame(mood: .neutral, picture: .neutral, scaleX: 1, scaleY: 1, bobY: 0, dimmed: true, still: true)
@@ -244,19 +253,34 @@ public enum BuddyMotion {
             let picture: BuddyMood = blinking(at: t, seed: seed) ? .blink : mood
             return BuddyFrame(mood: mood, picture: picture, scaleX: 1, scaleY: 1, bobY: 0, dimmed: false, still: false)
         }
+        if conditions.idleStill {
+            // The person chose Still: only her mouth moves, and only while she speaks.
+            let talking: Bool = switch voice {
+            case .open(let open): open >= talkOpenAt
+            case .untimed: Int64((t / flap).rounded(.down)) % 2 == 0
+            case .silent: false
+            }
+            return BuddyFrame(mood: mood, picture: talking ? .talk : mood, scaleX: 1, scaleY: 1, bobY: 0, dimmed: false,
+                              still: voice == .silent)
+        }
         let breathPhase = sin(2 * .pi * t / breath(mood))
         let stretch = breathStretch * (mood == .sleepy ? 0.6 : 1) * breathPhase
         let (period, height) = bob(mood)
         // A bob that only rises: |sin| lifts and lands, as a plush hop does.
         let bobY = period > 0 ? -height * abs(sin(.pi * t / period)) : 0
         var picture = mood
+        var pose = BuddyBeatPose()
         switch voice {
         case .open(let open) where open >= talkOpenAt: picture = .talk
         case .untimed where Int64((t / flap).rounded(.down)) % 2 == 0: picture = .talk  // Int64: the Watch's Int is 32 bits
-        default: if blinking(at: t, seed: seed) { picture = .blink }
+        case .open, .untimed: if blinking(at: t, seed: seed) { picture = .blink }
+        case .silent:
+            if let beat { pose = beat.beat.pose(beat.progress) }
+            if let shown = pose.picture { picture = shown } else if blinking(at: t, seed: seed) { picture = .blink }
         }
-        return BuddyFrame(mood: mood, picture: picture, scaleX: 1 - stretch * 0.6, scaleY: 1 + stretch, bobY: bobY,
-                          dimmed: false, still: false)
+        return BuddyFrame(mood: mood, picture: picture, scaleX: (1 - stretch * 0.6) * pose.scaleX,
+                          scaleY: (1 + stretch) * pose.scaleY, bobY: bobY + pose.offsetY, dimmed: false, still: false,
+                          offsetX: pose.offsetX, rotation: pose.rotation)
     }
 
     /// A still for widgets and complications: the mood's picture, no motion.

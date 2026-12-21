@@ -751,6 +751,7 @@ final class WatchViewModel {
         case .settings(let sync):
             settings = sync.settings
             HerLookStore.shared.choose(sync.settings.look)  // the iPhone's buddy (docs/briefs/buddies.md), and the complication's
+            HerLookStore.shared.chooseIdle(sync.settings.idle(watch: true))  // "" stays the Watch's own Gentle
             UserDefaults.standard.set(message.dictionary(), forKey: Keys.settings)
             Task { await HourlyScheduler.shared.replan() }  // hourly: quiet hours and toggles may have changed
             voiceRoutesRefresh()  // voice at :00: switches and guards may have changed

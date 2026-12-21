@@ -1,6 +1,7 @@
 // Runs on the macOS CI runner (Compile's probe, ci.yml); not compiled in the Linux container.
 // A second look (docs/briefs/buddies.md): Settings > Appearance > Her look, the buddies' tiles as VoiceOver reads
-// them, a buddy chosen there showing on Home, and a buddy beside the crisis card: caring or neutral, never playful.
+// them, a buddy chosen there showing on Home, Idle animation (Full, Gentle, Still) and the app's CPU with each on the
+// simulator, and a buddy beside the crisis card: caring or neutral, never playful.
 // The hour is fixed (-AmikaHour, R-024); every wait polls and ends when its thing appears, bounded at 600 s (R-97200).
 import XCTest
 
@@ -130,5 +131,50 @@ final class BuddyUITests: XCTestCase {
         XCTAssertTrue(mood == "mood caring" || mood == "mood neutral", "beside the card the buddy is \(mood ?? "nothing")")
         XCTAssertFalse(["mood happy", "mood excited"].contains(mood ?? ""), "a playful mood beside the card")
         shot(app, "phone-home-buddy-fox-crisis")
+    }
+
+    func testIdleAnimationIsFullByDefaultAndCanBeGentleOrStill() throws {
+        let app = launch(["-AmikaUITestBuddy", "seal"])
+        _ = openHerLook(app)
+        let idle = app.segmentedControls["buddyIdlePicker"].firstMatch
+        XCTAssertTrue(Reach.element(idle, in: app), "no Idle animation picker under the buddies")
+        XCTAssertTrue(idle.buttons["Full"].isSelected, "the iPhone starts on Full")
+        for choice in ["Gentle", "Still", "Full"] {
+            let button = idle.buttons[choice].firstMatch
+            button.tap()
+            let started = Date()
+            while !button.isSelected && Date().timeIntervalSince(started) < 600 {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            }
+            XCTAssertTrue(button.isSelected, "\(choice) did not take")
+            if choice == "Gentle" { shot(app, "phone-settings-her-look-idle-gentle") }
+        }
+    }
+
+    /// The app's CPU over 10 s with the seal on Home, per idle animation (BuddyCPUProbe). The simulator's, not the
+    /// phone's: it compares the three settings and is reported as measured, with no bar.
+    func testBuddyCPUPerIdleAnimation() throws {
+        var lines: [String] = []
+        // Full last: the setting it leaves stored is the iPhone's default, for the tests after this one.
+        for idle in ["still", "gentle", "full"] {
+            let app = launch(["-AmikaUITestBuddy", "seal", "-AmikaUITestBuddyIdle", idle, "-AmikaBuddyCPU"])
+            Tabs.open("Amika", in: app)
+            let probe = app.descendants(matching: .any)["buddyCPU"].firstMatch
+            XCTAssertTrue(probe.waitForExistence(timeout: 600), "no CPU probe on Home")
+            XCTAssertTrue(waitLabel(probe, contains: "buddy cpu \(idle) "), "the probe is not on \(idle): \(probe.label)")
+            let started = Date()
+            while probe.label.hasSuffix("measuring") && Date().timeIntervalSince(started) < 600 {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            }
+            let percent = probe.label.split(separator: " ").last.map(String.init) ?? ""
+            XCTAssertNotNil(Double(percent), "no CPU figure for \(idle): \(probe.label)")
+            lines.append("MEASURED buddy_cpu_phone_\(idle) \(percent)% of one core (simulator, not the phone)")
+            app.terminate()
+        }
+        print(lines.joined(separator: "\n"))
+        let note = XCTAttachment(string: lines.joined(separator: "\n"))
+        note.name = "buddy-cpu-phone"
+        note.lifetime = .keepAlways
+        add(note)
     }
 }
