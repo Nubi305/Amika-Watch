@@ -159,3 +159,9 @@ QuickIdeaIntent (AmikaWatch/Interaction/AppIntents.swift:22-29) and QuickIdeaVie
 Why: Fable crisis audit, 2026-12-21, read on lead 26b92e056; not run
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27802 Build 38: an iOS reclaim in the background can turn her on-device mind off (D-56405 lost)
+On the lead (crash-shield, build 38), a run ended by the system while a CPU reply is open counts against her mind even when the app was never in front: one such ending turns her mind off until Try again or a new build (in the background her mind always runs on the CPU, MindGovernor.swift:43). crash-hunt had the in-front rule (D-56405); its lead merge lost it. Fix assigned to crash-hunt, ahead of its stall steps; batch59 does not go to the lead until it lands.
+Why: review-59 (Fable), 2026-12-21: SubsystemGuard.swift:103 blames her mind when diedInFront || hasReducedLevel; measured wi
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
