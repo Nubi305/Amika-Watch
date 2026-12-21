@@ -201,3 +201,8 @@ Batch62 (claude/v15-batch62 f9c35491e) = lead 439fe3452 + crash-hunt 3519da08d +
 Why: review-62 and crisis-audit r9 said MERGE for crash-hunt (Compile 50835857965 green); review-63 said MERGE for checkup (C
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ship-27800 TestFlight build 49 ready: lead f9c35491e (batch62: crash-hunt stall fixes + checkup)
+Build 49 = lead f9c35491e: upload run 50892512482, testers run 50902395654, Apple's ready-to-test email at 21:10 UTC 2026-12-21. Carries crash-hunt 3519da08d (MindBound cut, still-thinking after 12 s, cores-1 thread cap, chat follows) and checkup 0ac34fadf (one-tap self-test report). Known open: main-thread gaps up to 29 s while her reply streams (review-62 SHOULD 1, with crash-hunt).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
