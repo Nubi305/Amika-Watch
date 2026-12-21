@@ -37,7 +37,8 @@ CALLS = [
     # Ours: AmikaCore keeps these closures and calls them on her turn's thread (crash-hunt, F-crash-27800: build 28
     # trapped in BrainMindModel.stream calling makeRequest made in PhoneHerMind.prepareIfReady).
     "BrainMindModel", r"BrainOnIPhone\.turn",
-    # PhoneMindFiles.deleteAll calls each registered forget from wherever Delete All runs (crash-read sweep, site 4).
+    # PhoneMindFiles.deleteAll calls each registered forget; both callers are @MainActor today, so this is hardening
+    # (crash-read sweep, site 4; review-59).
     r"PhoneMindFiles\.register",
 ]
 # `add(` is too common a name: only when the statement is about notifications.

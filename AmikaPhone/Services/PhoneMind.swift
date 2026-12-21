@@ -103,7 +103,8 @@ final class PhoneMind: @unchecked Sendable {
         }
         governor = MindGovernor(engine: GuardedMindEngine(engine, crashGuard: Self.crashGuard), policy: policy,
                                 appActive: UIApplication.shared.applicationState == .active)
-        // crash-read sweep, site 4: Delete All calls these from wherever it runs; @Sendable, never main-actor checked.
+        // crash-read sweep, site 4, hardening: both Delete All callers are @MainActor today (PhoneModel), but the list
+        // is a static any thread can reach; @Sendable, so a later off-main caller is never main-actor checked.
         PhoneMindFiles.register { @Sendable [weak governor] in
             governor.map { g in { @Sendable in g.forget(files: PhoneMindFiles.removeFolder) } }
         }

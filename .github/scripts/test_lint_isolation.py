@@ -353,3 +353,17 @@ def test_the_old_brain_mind_model_on_the_lead_is_reported():
         pytest.skip("7cbec9104 is not in this clone")
     found = lint_isolation.lint_kept_closures("AmikaCore/Sources/AmikaCore/BrainMindModel.swift", old.stdout)
     assert any("makeRequest" in p for p in found)
+
+
+def test_the_repository_lint_runs_the_kept_closure_check(tmp_path):
+    # review-59 SHOULD 4: lint() must run lint_kept_closures over AmikaCore's sources, or the F-crash-27800 shape
+    # comes back unseen (removing that call failed no test before this one).
+    core = tmp_path / "AmikaCore/Sources/AmikaCore"
+    core.mkdir(parents=True)
+    (core / "BrainMindModel.swift").write_text(OLD_BRAIN_MIND_MODEL, encoding="utf-8")
+    found = lint_isolation.lint(tmp_path)
+    assert any("makeRequest" in p and "AmikaCore/Sources/AmikaCore/BrainMindModel.swift:4" in p for p in found)
+    app = tmp_path / "AmikaPhone"
+    app.mkdir()
+    (app / "Box.swift").write_text("final class Box: @unchecked Sendable {\n    let call: () -> Void\n}\n", encoding="utf-8")
+    assert any(p.startswith("AmikaPhone/Box.swift:2:") for p in lint_isolation.lint(tmp_path))

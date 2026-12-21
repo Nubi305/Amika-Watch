@@ -104,7 +104,11 @@ public final class SubsystemGuard: @unchecked Sendable {
                diedInFront, let newest = markers.open.last(where: { $0.subsystem.stepsDown }) {
                 crashed = newest
                 let current = record.levels[newest.subsystem] ?? .full
-                let next = newest.subsystem.stepDown(from: max(current, newest.level))
+                // Her mind steps one rung from where it stands (D-56401, review-59): a first crash on the CPU (the
+                // simulator, a hot phone, a background turn) gives the CPU rung, not off; off after a crash on each or
+                // two on the CPU. The others step from the level the work ran at.
+                let from = newest.subsystem.hasReducedLevel ? current : max(current, newest.level)
+                let next = newest.subsystem.stepDown(from: from)
                 record.levels[newest.subsystem] = max(current, next)
                 record.announced.remove(newest.subsystem)
             }
@@ -203,6 +207,16 @@ public final class SubsystemGuard: @unchecked Sendable {
                 record = Record(build: build)
             }
             save()
+        }
+    }
+
+    /// UI tests: `subsystem` already stepped down to `level` on this build (its line taken as said), written into a
+    /// fresh folder before the shield is made (Shared/AppCrashShield, `-AmikaUITestMindSteppedDown`).
+    public static func seedStepDown(folder: URL, build: String, subsystem: ShieldSubsystem, level: GuardLevel) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let record = Record(build: build, levels: [subsystem: level], announced: [subsystem])
+        if let data = try? JSONEncoder().encode(record) {
+            try? data.write(to: folder.appendingPathComponent("subsystem-levels.json"), options: .atomic)
         }
     }
 

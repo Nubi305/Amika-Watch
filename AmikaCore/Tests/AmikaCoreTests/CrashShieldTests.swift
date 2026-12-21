@@ -437,6 +437,45 @@ struct CrashShieldTests {
         #expect(MindCrashGuard(subsystems: third.guards).crashedIn == .cpu)
     }
 
+    /// D-56401 (review-59 SHOULD 1, the lead's ruling): one crash on the CPU, with no GPU crash before it (the
+    /// simulator, a hot phone), keeps her on the CPU; a second one turns her mind off.
+    @Test func oneCPUCrashAloneKeepsHerOnTheCPU() {
+        let dir = folder()
+        let first = launch(dir)
+        first.ledger.cameToFront()
+        first.begin(.mind, at: .reduced)
+        let second = launch(dir)
+        #expect(second.guards.level(.mind) == .reduced)
+        #expect(MindCrashGuard(subsystems: second.guards).rung == .cpu)
+        second.ledger.cameToFront()
+        second.begin(.mind, at: .reduced)
+        #expect(MindCrashGuard(subsystems: launch(dir).guards).rung == .off)
+    }
+
+    /// review-59 SHOULD 2: Try again from off gives the GPU again, at once and at the next launch.
+    @Test func tryAgainFromOffGivesTheGPU() {
+        let dir = folder()
+        for level in [GuardLevel.full, .reduced] {
+            let run = launch(dir)
+            run.ledger.cameToFront()
+            run.begin(.mind, at: level)
+        }
+        let off = launch(dir)
+        let mind = MindCrashGuard(subsystems: off.guards)
+        #expect(mind.rung == .off)
+        mind.reset()
+        #expect(mind.rung == .gpu && MindCrashGuard(subsystems: launch(dir).guards).rung == .gpu)
+    }
+
+    /// The UI tests' seed (`-AmikaUITestMindSteppedDown`): her mind on the CPU, its line already said.
+    @Test func aSeededStepDownIsReadAndNotAnnouncedAgain() {
+        let dir = folder()
+        SubsystemGuard.seedStepDown(folder: dir, build: "41", subsystem: .mind, level: .reduced)
+        let run = launch(dir)
+        #expect(MindCrashGuard(subsystems: run.guards).rung == .cpu)
+        #expect(run.guards.takeAnnouncements().isEmpty)
+    }
+
     @Test func theNewestOpenWorkIsBlamed() {
         let dir = folder()
         let run = launch(dir)

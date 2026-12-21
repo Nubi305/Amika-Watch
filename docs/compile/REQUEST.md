@@ -165,3 +165,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-20 crash-hunt 45e1e4b6b: mind crash guard, the no-answer line, Crashes and Hangs in Settings > About; gate exit 0
 - 2026-12-21 crash-hunt review fixes: onPrefixSaved @Sendable, crash guard counts only work in front and has a way back, the ready-but-failed line, probe on a small chat model and skipped outside its job
 - 2026-12-21 crash-hunt: Release probe 50718324397 on a7ae8e7ce: no crash in any case; the release-probe line is taken out so main does not run the 75-minute job (add a last line "release-probe" to run it again)
+- 2026-12-21 crash-hunt review-59: her mind counts only crashes in front (D-56405), one CPU crash keeps the CPU (D-56401), Try again for her mind, Watch dSYM name and testflight steps since the merge probe: AmikaPhoneUITests/DiagnosticsUITests/testCrashesAndHangsOpenFromSettingsAbout AmikaPhoneUITests/DiagnosticsUITests/testTryAgainBringsHerMindBack
