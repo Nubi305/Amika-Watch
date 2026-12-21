@@ -297,3 +297,35 @@ A send_message from a worker (cloud) session into the lead session `session_01E2
 A wait written as for i in $(seq 58); do grep -q GATE_EXIT <file> && break; sleep 10; done; cat <file> (unverified) with timeout 600000 ran to its end (about 10 minutes) with no refusal. The same shape with `sleep 30` ran too. The blocked-sleep notes say a sleep chained with other commands is refused, so this case does not fit them as written.
 
 <!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4604 agent","93275b4f:L4614 agent","93275b4f:L4624 agent","93275b4f:L4648 agent","93275b4f:L4663 agent"],"by":["claude-code"]} -->
+
+## D-2451 Round 5 MUST: reminder-gone answers are screened first
+Decision: "Remind again" on a reminder that no longer exists runs the crisis screen and phrase check on its `when` value before it says the reminder is gone (d18caff, `SiriToolRun.swift:82-84`). A flagged value gets one flagged turn with the person's words as said.
+Why: the lead's crisis-audit round 5 MUST, sent as a feature-freeze fix.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4708 tool","93275b4f:L4712 agent"],"by":["claude-code"]} -->
+
+## D-2452 Ways-in merge keeps the lead's bounded intent screen
+Decision: merged the lead at 51d2b28 (commit 60503f2) keeping the lead's crisis-late step 9 in `IntentDoor.swift`: the screen before the plan is bounded by `within` (LateFlag.verdictBound), fails closed with couldNotFinish, and is `@Sendable`.
+Why: the lead's message asked for the lead to be merged first; the conflict was in the lead's mechanism, so the lead's side was kept.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4723 tool","93275b4f:L4743 agent","93275b4f:L4789 agent"],"by":["claude-code"]} -->
+
+## F-build-2407 Test closures that mutate a captured local fail under @Sendable screens
+Tried: passing `screen: { read.append($0); return model }` in SiriToolsTests and SiriToolRunTests once the screen parameter became @Sendable. Error: `error: mutation of captured var 'read' in concurrently-executing code [#SendableClosureCaptures]` (also 'screened' and 'clearRead'). Worked: record reads through a small final class with an NSLock, marked `@unchecked Sendable`, and read its array in the assertions.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4760 tool","93275b4f:L4766 tool","93275b4f:L4774 agent","93275b4f:L4775 tool"],"by":["claude-code"]} -->
+
+## F-ci-2414 Compile runs queue across branches; a dispatch waits for the shared queue
+The compile.yml queue is shared across branches: the worker counted in_progress plus queued runs and saw 2 to 8 at a time, waiting about 40 minutes before its dispatch. Run 50743917517 on 82856ff was queued, then ran; it finished success on core-mac and apple, with SiriToolsUITests 10 passed, 0 failed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4904 tool","93275b4f:L4931 tool","93275b4f:L4936 tool","93275b4f:L5026 tool","93275b4f:L5034 tool","93275b4f:L5090 tool","93275b4f:L5096 tool"],"by":["claude-code"]} -->
+
+## F-tests-2408 Screen tests inherit the app's 30 s verdict bound unless they pass within
+A test that passes a screen to IntentDoor.run or SiriToolRun.perform inherits the default `within` = LateFlag.verdictBound (30 s). Under full gate load, `theAppsScreenIsReadBeforeAnyValueCheck` ran out and failed closed ("recorded an issue at SiriToolsTests.swift:129:9: Expectation failed: (answer.flagged → false)"; gate exit 1 at 60503f2). Fix: tests with a screen pass `within: 600`, per R-97200 (9b2bbe4); gate exit 0. Other tests in CrisisLateDoorTests also pass a screen without `within`; they passed but could fail the same way.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4827 tool","93275b4f:L4834 tool","93275b4f:L4854 agent","93275b4f:L4891 tool"],"by":["claude-code"]} -->
+
+## R-2401 Feature freeze while the working product is unfinished
+The person said "We need first a working product", so there is a feature freeze (R-27801). While it holds, fix only the named MUST, add no SHOULDs and nothing new; run the gate and a Compile, push, and send the sha.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93275b4f:L4708 tool"],"by":["claude-code"]} -->
