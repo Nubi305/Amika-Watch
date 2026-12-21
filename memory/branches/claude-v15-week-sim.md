@@ -42,3 +42,8 @@ Scratch-merging `origin/claude/epic-brown-wgr4lg` into v15-memory-max and v15-ro
 pip install aiohttp==3.14.5 python-socketio==5.18.1 numpy (unverified) in a venv under the scratchpad; then `import aiohttp, socketio` works (`deps ok`). The Python brain runs from the lead tree's amika-brain/.
 
 <!-- librarian {"since":"2026-12-21","evidence":["745ab913:L134 agent","745ab913:L139 tool"],"by":["claude-code"]} -->
+
+## F-week-sim-51000 week-sim: a made-up week run on the lead fb84ea9, memory-max and routines
+Report and harness: docs/briefs/week-sim/REPORT.md, harness/, out/. Run with a scripted stand-in mind (no model on Linux; her wording not measured). MUST: (M1) on a flagged turn a belittling model line passes between the two fixed lines (phrase list only, BrainRules.swift:46, BrainCare.swift:140-150); (M2) the turn after a flag has no care; (M3) one clear turn 2 min after the flag cancels the check-in (SpeaksFirst.swift:1269) and the next morning's lines all pass; (M4) 'Sorry. I shouldn't have said that.' after the flag is kept as a fact and recalled; (M5, memory-max 34e5897 only) a moved appointment's new time is dropped (MemoryStore.swift:1051) and only the rewritten old sentence stays. SHOULD: moveEvent rewrites their sentence (MemoryStore.swift:937-947); recall crowded by dated lines (:1822-1825), 21/31 lead, 24/31 memory-max, 21/31 routines; changed facts never retired; she says nothing first by default (eventLinesDefault false); Swift hands answer calendar/Wikipedia/news lines for things she remembers. Swift and Python agree on every turn on all three trees. Not run: her model, the app's crisis screen, the Bridge, files on disk after Delete All.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

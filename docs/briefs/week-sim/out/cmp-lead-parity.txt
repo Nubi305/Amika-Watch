@@ -1,0 +1,10 @@
+DELETE differs {'facts': 104, 'threads': 14, 'turns': 144} {'turns': 144, 'facts': 104}
+
+turns with a different recall (both her mind's): 0; with different words: 0
+2027-03-01 counts {'facts': 24, 'threads': 5, 'turns': 23} {'turns': 23, 'facts': 24} facts only A: 0 only B: 0 threads only A: [] only B: []
+2027-03-02 counts {'facts': 38, 'threads': 6, 'turns': 43} {'turns': 43, 'facts': 38} facts only A: 0 only B: 0 threads only A: [] only B: []
+2027-03-03 counts {'facts': 54, 'threads': 8, 'turns': 64} {'turns': 64, 'facts': 54} facts only A: 0 only B: 0 threads only A: [] only B: []
+2027-03-04 counts {'facts': 68, 'threads': 10, 'turns': 86} {'turns': 86, 'facts': 68} facts only A: 0 only B: 0 threads only A: [] only B: []
+2027-03-05 counts {'facts': 82, 'threads': 11, 'turns': 105} {'turns': 105, 'facts': 82} facts only A: 0 only B: 0 threads only A: [] only B: []
+2027-03-06 counts {'facts': 98, 'threads': 14, 'turns': 128} {'turns': 128, 'facts': 98} facts only A: 0 only B: 0 threads only A: [] only B: []
+2027-03-07 counts {'facts': 0, 'threads': 0, 'turns': 3} {'turns': 3, 'facts': 0} facts only A: 0 only B: 0 threads only A: [] only B: []

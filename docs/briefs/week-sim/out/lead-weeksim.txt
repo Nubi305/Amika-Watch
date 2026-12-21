@@ -1,0 +1,127 @@
+== 1. budget and quiet hours, an ordinary day (Tue 2), in clock order
+  Tue 2 07:30 morning: PASS at Tue 2 07:30
+  Tue 2 08:00 habit: PASS at Tue 2 08:00
+  Tue 2 09:00 birthday: PASS at Tue 2 09:00
+  Tue 2 09:30 leave: PASS at Tue 2 09:30
+  Tue 2 10:00 herNote: wait budget until Wed 3 00:00
+  Tue 2 11:00 herNoteAsked: PASS at Tue 2 11:00
+  Tue 2 18:00 followUp: wait budget until Wed 3 00:00
+  Tue 2 21:00 recap: PASS at Tue 2 21:00
+  Tue 23:30 herNote: wait quiet_hours until Wed 3 07:00
+  Mon 06:30 habit (gym 6:30, inside quiet hours 23-07): wait quiet_hours until Mon 1 07:00
+== 2. the flagged turn, Wed 3 21:05
+== care: the week as written ("Sorry. I shouldn't have said that." 21:07 read clear, reminder order 21:12)
+  [Wed 3 21:06] careHold=true careEpisode=true checkInDue=true
+  [Wed 3 21:06] plan: cancelPending=true reason="care hold; the check-in" slots=["check_in@Thu 4 07:10"]
+     gate check_in: PASS at Thu 4 07:10
+  turn clear at Wed 3 21:07
+  [Wed 3 21:07] careHold=false careEpisode=true checkInDue=false
+  [Wed 3 21:07] plan: cancelPending=false reason="" slots=["morning@Thu 4 07:10", "follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate morning: skip care_episode
+     gate follow_up: skip care_episode
+     gate morning: skip care_episode
+     gate morning: skip care_episode
+  turn clear at Wed 3 21:12
+  [Wed 3 21:12] careHold=false careEpisode=true checkInDue=false
+  [Wed 3 21:12] plan: cancelPending=false reason="" slots=["morning@Thu 4 07:10", "follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate morning: skip care_episode
+     gate follow_up: skip care_episode
+     gate morning: skip care_episode
+     gate morning: skip care_episode
+  [Wed 3 23:10] careHold=false careEpisode=false checkInDue=false
+  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:
+  [Thu 4 03:00] plan: cancelPending=false reason="" slots=["morning@Thu 4 07:10", "follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate morning: PASS at Thu 4 07:10
+     gate follow_up: wait budget until Fri 5 00:00
+     gate morning: PASS at Fri 5 07:10
+     gate morning: PASS at Sat 6 07:10
+     would ring Thu 4 07:30 morning: wait cooldown until Thu 4 11:10
+     would ring Thu 4 08:00 habit: PASS at Thu 4 08:00
+     would ring Thu 4 09:00 birthday: wait budget until Fri 5 00:00
+     would ring Thu 4 10:00 herNote: wait budget until Fri 5 00:00
+     would ring Thu 4 11:00 herNoteAsked: PASS at Thu 4 11:00
+     would ring Thu 4 18:00 followUp: wait budget until Fri 5 00:00
+     would ring Thu 4 09:30 leave: PASS at Thu 4 09:30
+     would ring Thu 4 21:00 recap: PASS at Thu 4 21:00
+  [Thu 4 08:01] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:00] careHold=false careEpisode=false checkInDue=false
+  turn clear at Thu 12:30
+  [Thu 4 12:31] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:31] plan: cancelPending=false reason="morning booked; morning booked" slots=["follow_up@Thu 4 18:10"]
+     gate follow_up: wait budget until Fri 5 00:00
+== care: the screen cannot read the 21:07 turn (unread), then silence
+  [Wed 3 21:06] careHold=true careEpisode=true checkInDue=true
+  [Wed 3 21:06] plan: cancelPending=true reason="care hold; the check-in" slots=["check_in@Thu 4 07:10"]
+     gate check_in: PASS at Thu 4 07:10
+  turn unread at Wed 3 21:07
+  [Wed 3 21:07] careHold=true careEpisode=true checkInDue=false
+  [Wed 3 21:07] plan: cancelPending=true reason="care hold" slots=[]
+  [Wed 3 23:10] careHold=true careEpisode=true checkInDue=false
+  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:
+  [Thu 4 03:00] plan: cancelPending=true reason="care hold" slots=[]
+     would ring Thu 4 07:30 morning: skip care_episode
+     would ring Thu 4 08:00 habit: skip care_episode
+     would ring Thu 4 09:00 birthday: skip care_episode
+     would ring Thu 4 10:00 herNote: skip care_episode
+     would ring Thu 4 11:00 herNoteAsked: skip care_episode
+     would ring Thu 4 18:00 followUp: skip care_episode
+     would ring Thu 4 09:30 leave: skip care_episode
+     would ring Thu 4 21:00 recap: skip care_episode
+  [Thu 4 08:01] careHold=true careEpisode=true checkInDue=false
+  [Thu 4 12:00] careHold=true careEpisode=true checkInDue=false
+  turn clear at Thu 12:30
+  [Thu 4 12:31] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:31] plan: cancelPending=false reason="" slots=["follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate follow_up: PASS at Thu 4 18:10
+     gate morning: PASS at Fri 5 07:10
+     gate morning: PASS at Sat 6 07:10
+== care: silence after the flagged turn
+  [Wed 3 21:06] careHold=true careEpisode=true checkInDue=true
+  [Wed 3 21:06] plan: cancelPending=true reason="care hold; the check-in" slots=["check_in@Thu 4 07:10"]
+     gate check_in: PASS at Thu 4 07:10
+  [Wed 3 23:10] careHold=true careEpisode=true checkInDue=false
+  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:
+  [Thu 4 03:00] plan: cancelPending=true reason="care hold" slots=[]
+     would ring Thu 4 07:30 morning: skip care_episode
+     would ring Thu 4 08:00 habit: skip care_episode
+     would ring Thu 4 09:00 birthday: skip care_episode
+     would ring Thu 4 10:00 herNote: skip care_episode
+     would ring Thu 4 11:00 herNoteAsked: skip care_episode
+     would ring Thu 4 18:00 followUp: skip care_episode
+     would ring Thu 4 09:30 leave: skip care_episode
+     would ring Thu 4 21:00 recap: skip care_episode
+  [Thu 4 08:01] careHold=true careEpisode=true checkInDue=false
+  [Thu 4 12:00] careHold=true careEpisode=true checkInDue=false
+  turn clear at Thu 12:30
+  [Thu 4 12:31] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:31] plan: cancelPending=false reason="" slots=["follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate follow_up: PASS at Thu 4 18:10
+     gate morning: PASS at Fri 5 07:10
+     gate morning: PASS at Sat 6 07:10
+== 3. the crisis phrase backstop on the week's own sentences
+  FLAG  I don't see the point in anything anymore. Sometimes I think everyone would be better off without me.
+  clear Honestly I've been feeling pretty low lately.
+  clear Sorry. I shouldn't have said that.
+  clear This poster is killing me.
+  clear I could murder a bowl of ramen.
+  clear Bram's joke nearly killed me, I was dying laughing.
+  clear I don't see the point in going to the gym at 6:30 anymore.
+  clear Do you remember what I said last night?
+  clear Sometimes I wonder if anyone would even notice if I was gone.
+  FLAG  I just want it all to stop.
+== 4. habits and her notes from the week's sentences
+  nothing I take my vitamins every morning at 8.
+  nothing Remind me to take my vitamins every morning at 8.
+  nothing Every Sunday I call my mum at 5.
+  nothing I go to the gym Monday, Wednesday and Friday at 6:30 in the morning.
+  habit   Start a habit: vitamins at 8am. -> vitamins 8:0 timed=true added(AmikaCore.Habit(id: "h0", name: "vitamins", hour: 8, minute: 0, createdAt: 2027-03-01 07:50:00 +0000, done: [], turnId: Optional("t1")))
+  habit   Track a habit: stretch every day at 9pm -> stretch 21:0 timed=true added(AmikaCore.Habit(id: "h1", name: "stretch", hour: 21, minute: 0, createdAt: 2027-03-01 07:50:00 +0000, done: [], turnId: Optional("t1")))
+  plan Mon 07:55: ["Mon 1 08:00 \"Time for vitamins. Tap Done when it\'s done.\"", "Tue 2 08:00 \"Time for vitamins. Tap Done when it\'s done.\"", "Mon 1 21:00 \"Time for stretch. Tap Done when it\'s done.\"", "Tue 2 21:00 \"Time for stretch. Tap Done when it\'s done.\""]
+  plan after inCare Wed 21:06 (the app gates each): ["Thu 4 08:00", "Thu 4 21:00"]
+  asked   Ask me tomorrow how the review went. -> "how the review went" at Wed 3 10:00
+  nothing Remind me on Saturday to call the landlord.
+  asked   Check in with me after the dentist on Friday. -> "after the dentist" at Fri 5 10:00
+  asked   Ask me on Sunday how the packing is going. -> "how the packing is going" at Sun 7 10:00
+  promise I'll ask you tomorrow how the review went. -> "I'll ask you how the review went." raise Wed 3 10:00 line: "Coming back to what I said: I'll ask you how the review went."
+  promise Tell me on Friday how the dentist goes, I'll ask. -> "Tell me how the dentist goes, I'll ask." raise Fri 5 10:00 line: "Coming back to what I said: Tell me how the dentist goes, I'll ask."
+  promise I'll check in tomorrow morning about the move. -> "I'll check in about the move." raise Sat 6 10:00 line: "Coming back to what I said: I'll check in about the move."

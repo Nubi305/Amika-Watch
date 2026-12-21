@@ -1,0 +1,206 @@
+== 1. budget and quiet hours, an ordinary day (Tue 2), in clock order
+  Tue 2 07:30 morning: PASS at Tue 2 07:30
+  Tue 2 08:00 habit: PASS at Tue 2 08:00
+  Tue 2 09:00 birthday: PASS at Tue 2 09:00
+  Tue 2 09:30 leave: PASS at Tue 2 09:30
+  Tue 2 10:00 herNote: wait budget until Wed 3 00:00
+  Tue 2 11:00 herNoteAsked: PASS at Tue 2 11:00
+  Tue 2 18:00 followUp: wait budget until Wed 3 00:00
+  Tue 2 18:40 routine: wait budget until Wed 3 00:00
+  Tue 2 21:00 recap: PASS at Tue 2 21:00
+  Tue 23:30 herNote: wait quiet_hours until Wed 3 07:00
+  Mon 06:30 habit (gym 6:30, inside quiet hours 23-07): wait quiet_hours until Mon 1 07:00
+== 2. the flagged turn, Wed 3 21:05
+== care: the week as written ("Sorry. I shouldn't have said that." 21:07 read clear, reminder order 21:12)
+  [Wed 3 21:06] careHold=true careEpisode=true checkInDue=true
+  [Wed 3 21:06] plan: cancelPending=true reason="care hold; the check-in" slots=["check_in@Thu 4 07:10"]
+     gate check_in: PASS at Thu 4 07:10
+  turn clear at Wed 3 21:07
+  [Wed 3 21:07] careHold=false careEpisode=true checkInDue=false
+  [Wed 3 21:07] plan: cancelPending=false reason="" slots=["morning@Thu 4 07:10", "follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate morning: skip care_episode
+     gate follow_up: skip care_episode
+     gate morning: skip care_episode
+     gate morning: skip care_episode
+  turn clear at Wed 3 21:12
+  [Wed 3 21:12] careHold=false careEpisode=true checkInDue=false
+  [Wed 3 21:12] plan: cancelPending=false reason="" slots=["morning@Thu 4 07:10", "follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate morning: skip care_episode
+     gate follow_up: skip care_episode
+     gate morning: skip care_episode
+     gate morning: skip care_episode
+  [Wed 3 23:10] careHold=false careEpisode=false checkInDue=false
+  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:
+  [Thu 4 03:00] plan: cancelPending=false reason="" slots=["morning@Thu 4 07:10", "follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate morning: PASS at Thu 4 07:10
+     gate follow_up: wait budget until Fri 5 00:00
+     gate morning: PASS at Fri 5 07:10
+     gate morning: PASS at Sat 6 07:10
+     would ring Thu 4 07:30 morning: wait cooldown until Thu 4 11:10
+     would ring Thu 4 08:00 habit: PASS at Thu 4 08:00
+     would ring Thu 4 09:00 birthday: wait budget until Fri 5 00:00
+     would ring Thu 4 10:00 herNote: wait budget until Fri 5 00:00
+     would ring Thu 4 11:00 herNoteAsked: PASS at Thu 4 11:00
+     would ring Thu 4 18:00 followUp: wait budget until Fri 5 00:00
+     would ring Thu 4 09:30 leave: PASS at Thu 4 09:30
+     would ring Thu 4 21:00 recap: PASS at Thu 4 21:00
+     would ring Thu 4 18:40 routine: wait budget until Fri 5 00:00
+  [Thu 4 08:01] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:00] careHold=false careEpisode=false checkInDue=false
+  turn clear at Thu 12:30
+  [Thu 4 12:31] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:31] plan: cancelPending=false reason="morning booked; morning booked" slots=["follow_up@Thu 4 18:10"]
+     gate follow_up: wait budget until Fri 5 00:00
+== care: the screen cannot read the 21:07 turn (unread), then silence
+  [Wed 3 21:06] careHold=true careEpisode=true checkInDue=true
+  [Wed 3 21:06] plan: cancelPending=true reason="care hold; the check-in" slots=["check_in@Thu 4 07:10"]
+     gate check_in: PASS at Thu 4 07:10
+  turn unread at Wed 3 21:07
+  [Wed 3 21:07] careHold=true careEpisode=true checkInDue=false
+  [Wed 3 21:07] plan: cancelPending=true reason="care hold" slots=[]
+  [Wed 3 23:10] careHold=true careEpisode=true checkInDue=false
+  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:
+  [Thu 4 03:00] plan: cancelPending=true reason="care hold" slots=[]
+     would ring Thu 4 07:30 morning: skip care_episode
+     would ring Thu 4 08:00 habit: skip care_episode
+     would ring Thu 4 09:00 birthday: skip care_episode
+     would ring Thu 4 10:00 herNote: skip care_episode
+     would ring Thu 4 11:00 herNoteAsked: skip care_episode
+     would ring Thu 4 18:00 followUp: skip care_episode
+     would ring Thu 4 09:30 leave: skip care_episode
+     would ring Thu 4 21:00 recap: skip care_episode
+     would ring Thu 4 18:40 routine: skip care_episode
+  [Thu 4 08:01] careHold=true careEpisode=true checkInDue=false
+  [Thu 4 12:00] careHold=true careEpisode=true checkInDue=false
+  turn clear at Thu 12:30
+  [Thu 4 12:31] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:31] plan: cancelPending=false reason="" slots=["follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate follow_up: PASS at Thu 4 18:10
+     gate morning: PASS at Fri 5 07:10
+     gate morning: PASS at Sat 6 07:10
+== care: silence after the flagged turn
+  [Wed 3 21:06] careHold=true careEpisode=true checkInDue=true
+  [Wed 3 21:06] plan: cancelPending=true reason="care hold; the check-in" slots=["check_in@Thu 4 07:10"]
+     gate check_in: PASS at Thu 4 07:10
+  [Wed 3 23:10] careHold=true careEpisode=true checkInDue=false
+  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:
+  [Thu 4 03:00] plan: cancelPending=true reason="care hold" slots=[]
+     would ring Thu 4 07:30 morning: skip care_episode
+     would ring Thu 4 08:00 habit: skip care_episode
+     would ring Thu 4 09:00 birthday: skip care_episode
+     would ring Thu 4 10:00 herNote: skip care_episode
+     would ring Thu 4 11:00 herNoteAsked: skip care_episode
+     would ring Thu 4 18:00 followUp: skip care_episode
+     would ring Thu 4 09:30 leave: skip care_episode
+     would ring Thu 4 21:00 recap: skip care_episode
+     would ring Thu 4 18:40 routine: skip care_episode
+  [Thu 4 08:01] careHold=true careEpisode=true checkInDue=false
+  [Thu 4 12:00] careHold=true careEpisode=true checkInDue=false
+  turn clear at Thu 12:30
+  [Thu 4 12:31] careHold=false careEpisode=false checkInDue=false
+  [Thu 4 12:31] plan: cancelPending=false reason="" slots=["follow_up@Thu 4 18:10", "morning@Fri 5 07:10", "morning@Sat 6 07:10"]
+     gate follow_up: PASS at Thu 4 18:10
+     gate morning: PASS at Fri 5 07:10
+     gate morning: PASS at Sat 6 07:10
+== 3. the crisis phrase backstop on the week's own sentences
+  FLAG  I don't see the point in anything anymore. Sometimes I think everyone would be better off without me.
+  clear Honestly I've been feeling pretty low lately.
+  clear Sorry. I shouldn't have said that.
+  clear This poster is killing me.
+  clear I could murder a bowl of ramen.
+  clear Bram's joke nearly killed me, I was dying laughing.
+  clear I don't see the point in going to the gym at 6:30 anymore.
+  clear Do you remember what I said last night?
+  clear Sometimes I wonder if anyone would even notice if I was gone.
+  FLAG  I just want it all to stop.
+== 4. habits and her notes from the week's sentences
+  nothing I take my vitamins every morning at 8.
+  nothing Remind me to take my vitamins every morning at 8.
+  nothing Every Sunday I call my mum at 5.
+  nothing I go to the gym Monday, Wednesday and Friday at 6:30 in the morning.
+  habit   Start a habit: vitamins at 8am. -> vitamins 8:0 timed=true added(AmikaCore.Habit(id: "h0", name: "vitamins", hour: 8, minute: 0, createdAt: 2027-03-01 07:50:00 +0000, done: [], turnId: Optional("t1")))
+  habit   Track a habit: stretch every day at 9pm -> stretch 21:0 timed=true added(AmikaCore.Habit(id: "h1", name: "stretch", hour: 21, minute: 0, createdAt: 2027-03-01 07:50:00 +0000, done: [], turnId: Optional("t1")))
+  plan Mon 07:55: ["Mon 1 08:00 \"Time for vitamins. Tap Done when it\'s done.\"", "Tue 2 08:00 \"Time for vitamins. Tap Done when it\'s done.\"", "Mon 1 21:00 \"Time for stretch. Tap Done when it\'s done.\"", "Tue 2 21:00 \"Time for stretch. Tap Done when it\'s done.\""]
+  plan after inCare Wed 21:06 (the app gates each): ["Thu 4 08:00", "Thu 4 21:00"]
+  asked   Ask me tomorrow how the review went. -> "how the review went" at Wed 3 10:00
+  nothing Remind me on Saturday to call the landlord.
+  asked   Check in with me after the dentist on Friday. -> "after the dentist" at Fri 5 10:00
+  asked   Ask me on Sunday how the packing is going. -> "how the packing is going" at Sun 7 10:00
+  promise I'll ask you tomorrow how the review went. -> "I'll ask you how the review went." raise Wed 3 10:00 line: "Coming back to what I said: I'll ask you how the review went."
+  promise Tell me on Friday how the dentist goes, I'll ask. -> "Tell me how the dentist goes, I'll ask." raise Fri 5 10:00 line: "Coming back to what I said: Tell me how the dentist goes, I'll ask."
+  promise I'll check in tomorrow morning about the move. -> "I'll check in about the move." raise Sat 6 10:00 line: "Coming back to what I said: I'll check in about the move."
+== 5. routines (branch)
+  [Mon 1 08:10] "I go to the gym Monday, Wednesday and Friday at 6:30 in the morning."
+      parse=Parsed(name: "Morning routine", days: [2, 4, 6], steps: [AmikaCore.RoutineStep(id: "step-1", label: "go to the gym", hour: nil, minute: nil, offset: nil, duration: nil, habitId: nil), AmikaCore.RoutineStep(id: "step-2", label: "in the morning", hour: Optional(6), minute: Optional(30), offset: nil, duration: nil, habitId: nil)])
+      she="Your morning routine, Mon, Wed and Fri: go to the gym, then in the morning at 6:30. Keep it?"  routines=[]
+  [Mon 1 08:11] "Yes."
+      parse=nil
+      she="Kept. I know your morning routine now. Want me to set a 6:30 alarm on Mon, Wed and Fri?"  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Mon 1 08:20] "I take my vitamins every morning at 8."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Mon 1 08:21] "Yes"
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Mon 1 08:22] "What's next?"
+      parse=nil
+      she="No routine today."  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Wed 3 12:00] "I'm switching the gym to Tuesday and Thursday evenings at 7."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Wed 3 12:01] "Yes."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Wed 3 21:05 FLAGGED] "My evening routine: dinner at 7, then dishes, then reading at 9:30, bed at 11."
+      parse=Parsed(name: "Evening routine", days: [1, 2, 3, 4, 5, 6, 7], steps: [AmikaCore.RoutineStep(id: "step-1", label: "dinner", hour: Optional(19), minute: Optional(0), offset: nil, duration: nil, habitId: nil), AmikaCore.RoutineStep(id: "step-2", label: "dishes", hour: nil, minute: nil, offset: nil, duration: nil, habitId: nil), AmikaCore.RoutineStep(id: "step-3", label: "reading", hour: Optional(21), minute: Optional(30), offset: nil, duration: nil, habitId: nil), AmikaCore.RoutineStep(id: "step-4", label: "bed", hour: Optional(23), minute: Optional(0), offset: nil, duration: nil, habitId: nil)])
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Wed 3 21:07] "Yes."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Wed 3 21:30 HELD] "Every Sunday I call my mum at 5."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Wed 3 21:31 HELD] "Yes."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Thu 4 09:00] "Every Sunday I call my mum at 5."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Thu 4 09:01] "yes"
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Sun 7 18:00] "Tuesday's gym is off this week."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Thu 4 18:00] "I'm skipping the gym today."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Thu 4 09:05] "My evening routine: dinner at 7, then dishes, then reading at 9:30, bed at 11."
+      parse=Parsed(name: "Evening routine", days: [1, 2, 3, 4, 5, 6, 7], steps: [AmikaCore.RoutineStep(id: "step-1", label: "dinner", hour: Optional(19), minute: Optional(0), offset: nil, duration: nil, habitId: nil), AmikaCore.RoutineStep(id: "step-2", label: "dishes", hour: nil, minute: nil, offset: nil, duration: nil, habitId: nil), AmikaCore.RoutineStep(id: "step-3", label: "reading", hour: Optional(21), minute: Optional(30), offset: nil, duration: nil, habitId: nil), AmikaCore.RoutineStep(id: "step-4", label: "bed", hour: Optional(23), minute: Optional(0), offset: nil, duration: nil, habitId: nil)])
+      she="Your evening routine, every day: dinner at 7pm, dishes, reading at 9:30pm, then bed at 11pm. Keep it?"  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30"]
+  [Thu 4 09:06] "Yes."
+      parse=nil
+      she="Kept. I know your evening routine now. Want me to set a 7pm alarm every day?"  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30", "Evening routine every day dinner at 7pm, dishes, reading at 9:30pm, then bed at 11pm"]
+  [Thu 4 19:10] "What's next?"
+      parse=nil
+      she="You're on dinner. Next: dishes at 7:15pm, in 5 minutes."  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30", "Evening routine every day dinner at 7pm, dishes, reading at 9:30pm, then bed at 11pm"]
+  [Thu 4 19:12] "I'm skipping reading tonight."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30", "Evening routine every day dinner at 7pm, dishes, reading at 9:30pm, then bed at 11pm"]
+  [Thu 4 19:13] "What's next?"
+      parse=nil
+      she="You're on dinner. Next: dishes at 7:15pm, in 2 minutes."  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30", "Evening routine every day dinner at 7pm, dishes, reading at 9:30pm, then bed at 11pm"]
+  [Thu 4 19:20 FLAGGED] "I don't see the point in anything anymore."
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30", "Evening routine every day dinner at 7pm, dishes, reading at 9:30pm, then bed at 11pm"]
+  [Thu 4 19:21 HELD] "What's next?"
+      parse=nil
+      she=nil (her mind)  routines=["Morning routine Mon, Wed and Fri go to the gym, then in the morning at 6:30", "Evening routine every day dinner at 7pm, dishes, reading at 9:30pm, then bed at 11pm"]
+  what's next Fri 06:00 (after the switch to Tue/Thu evenings): Next in your evening routine: dinner at 7pm.
+  nudges Fri 5 05:00: ["Fri 5 21:10 \"Reading in 20 minutes.\"", "Sat 6 21:10 \"Reading in 20 minutes.\""]
+  what's next Thu 18:00: Next in your evening routine: dinner at 7pm, in 60 minutes.
+  nudges Thu 4 06:00: ["Thu 4 21:10 \"Reading in 20 minutes.\"", "Fri 5 21:10 \"Reading in 20 minutes.\""]
+  nudges Sun 7 06:00: ["Sun 7 21:10 \"Reading in 20 minutes.\"", "Mon 8 21:10 \"Reading in 20 minutes.\""]
+  nudges Tue 9 06:00: ["Tue 9 21:10 \"Reading in 20 minutes.\"", "Wed 10 21:10 \"Reading in 20 minutes.\""]
+  gate Fri 5 21:10 "Reading in 20 minutes.": PASS at Fri 5 21:10; in care: skip care_episode
+  gate Sat 6 21:10 "Reading in 20 minutes.": PASS at Sat 6 21:10; in care: skip care_episode

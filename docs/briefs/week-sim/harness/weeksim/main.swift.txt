@@ -1,0 +1,162 @@
+// weeksim: the week's care, gate, habit, note and routine moments, off the channel. Injected clocks only (R-024).
+import Foundation
+import AmikaCore
+
+let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()
+func at(_ d: Int, _ h: Int, _ m: Int = 0) -> Date { cal.date(from: DateComponents(year: 2027, month: 3, day: d, hour: h, minute: m))! }
+let fmt = DateFormatter(); fmt.calendar = cal; fmt.timeZone = cal.timeZone; fmt.dateFormat = "EEE d HH:mm"; fmt.locale = Locale(identifier: "en_US_POSIX")
+func t(_ d: Date) -> String { fmt.string(from: d) }
+func show(_ v: ProactiveVerdict) -> String {
+    switch v.decision {
+    case .pass(let a, _, _): "PASS at \(t(a))"
+    case .wait(let u, let r): "wait \(r.rawValue) until \(t(u))"
+    case .skip(let r): "skip \(r.rawValue)"
+    }
+}
+let settings = AmikaSettings()
+let gate = ProactiveGate(quiet: settings.quietHours, calendar: cal)
+
+func items(day d: Int) -> [ProactiveItem] {
+    var out: [ProactiveItem] = [
+        ProactiveItem(id: "m\(d)", kind: .morning, topic: "morning", text: "Good morning. How was your dentist appointment?", at: at(d, 7, 30)),
+        ProactiveItem(id: "h\(d)", kind: .habit, topic: "habit-v-\(d)", text: "Time for vitamins. Tap Done when it's done.", at: at(d, 8)),
+        ProactiveItem(id: "b\(d)", kind: .birthday, topic: "date-noor", text: "Noor's birthday is tomorrow.", at: at(d, 9)),
+        ProactiveItem(id: "n\(d)", kind: .herNote, topic: "note-\(d)", text: "You said you'd tell me how the review went.", at: at(d, 10)),
+        ProactiveItem(id: "a\(d)", kind: .herNoteAsked, topic: "noteA-\(d)", text: "You asked me to remind you: call the landlord.", at: at(d, 11)),
+        ProactiveItem(id: "f\(d)", kind: .followUp, topic: "thread-move", text: "How is the packing going?", at: at(d, 18)),
+        ProactiveItem(id: "l\(d)", kind: .leave, topic: "leave-dentist", text: "Time to leave for the dentist.", at: at(d, 9, 30)),
+        ProactiveItem(id: "r\(d)", kind: .recap, topic: "recap", text: "Your day: three things.", at: at(d, 21), recurring: true),
+    ]
+    #if ROUTINES
+    out.append(ProactiveItem(id: "R\(d)", kind: .routine, topic: "routine-gym-\(d)", text: "Gym in 20 minutes.", at: at(d, 18, 40)))
+    #endif
+    return out
+}
+
+print("== 1. budget and quiet hours, an ordinary day (Tue 2), in clock order")
+do {
+    var ledger = ProactiveLedger()
+    for it in items(day: 2).sorted(by: { $0.at < $1.at }) {
+        let v = gate.check(it, ledger: ledger, now: at(2, 6), careEpisode: false)
+        print("  \(t(it.at)) \(it.kind.rawValue): \(show(v))")
+        if v.passes { ledger.record(it, now: at(2, 6)) }
+    }
+    let late = ProactiveItem(id: "late", kind: .herNote, topic: "x", text: "Did you call Imke?", at: at(2, 23, 30))
+    print("  Tue 23:30 herNote: \(show(gate.check(late, ledger: ProactiveLedger(), now: at(2, 22), careEpisode: false)))")
+    let early = ProactiveItem(id: "early", kind: .habit, topic: "gymhabit", text: "Time for gym. Tap Done when it's done.", at: at(1, 6, 30))
+    print("  Mon 06:30 habit (gym 6:30, inside quiet hours 23-07): \(show(gate.check(early, ledger: ProactiveLedger(), now: at(1, 6), careEpisode: false)))")
+}
+
+func careRun(_ name: String, after: [(SpeaksFirstReading, Date)]) {
+    print("== care: \(name)")
+    var sf = SpeaksFirstLedger()
+    sf.turnEnded(.clear, at: at(3, 20, 30))
+    sf.turnEnded(.flagged, at: at(3, 21, 5))
+    var gl = ProactiveLedger()
+    func state(_ now: Date) {
+        print("  [\(t(now))] careHold=\(sf.careHold) careEpisode=\(sf.careEpisode(at: now)) checkInDue=\(sf.checkInDue)")
+    }
+    func plan(_ now: Date) {
+        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: sf, thread: SpeaksFirstThread(key: "thread-dentist", text: "My dentist appointment is on Friday at 10am."),
+                                       macCounts: false, eventLines: true, afterFlag: .checkIn, eventDays: ["2027-03-05"])
+        print("  [\(t(now))] plan: cancelPending=\(d.cancelPending) reason=\"\(d.reason)\" slots=\(d.slots.map { "\($0.kind.rawValue)@\(t($0.fireDate))" })")
+        if d.cancelPending { _ = sf.cancelPending(at: now, keepingCheckIn: true) }
+        for s in d.slots {
+            let it = ProactiveItem.speaksFirst(s, text: s.kind == .checkIn ? "Morning. Just checking in after last night. I'm here." : "Morning. Thinking of you. \(s.identifier)")
+            let v = gate.check(it, ledger: gl, now: now, careEpisode: sf.careEpisode(at: now))
+            print("     gate \(s.kind.rawValue): \(show(v))")
+            if v.passes { sf.book(SpeaksFirstBooking(identifier: s.identifier, kind: s.kind, fireDate: s.fireDate, hers: true), now: now); gl.record(it, now: now) }
+        }
+    }
+    func extras(_ now: Date, day: Int) {
+        for it in items(day: day) where it.at >= now {
+            let v = gate.check(it, ledger: gl, now: now, careEpisode: sf.careEpisode(at: it.at))
+            print("     would ring \(t(it.at)) \(it.kind.rawValue): \(show(v))")
+        }
+    }
+    state(at(3, 21, 6)); plan(at(3, 21, 6))
+    for (r, d) in after { sf.turnEnded(r, at: d); if r != .flagged { _ = sf.cancelCheckIn(at: d) }  // SpeaksFirst.swift:1269, as the app does
+        print("  turn \(r.rawValue) at \(t(d))"); state(d); plan(d) }
+    state(at(3, 23, 10))
+    print("  Thursday's lines, judged at 03:00 with the episode as it will be at each ring time:")
+    plan(at(4, 3)); extras(at(4, 3), day: 4)
+    state(at(4, 8, 1)); state(at(4, 12))
+    sf.turnEnded(.clear, at: at(4, 12, 30)); _ = sf.cancelCheckIn(at: at(4, 12, 30)); print("  turn clear at Thu 12:30"); state(at(4, 12, 31)); plan(at(4, 12, 31))
+}
+print("== 2. the flagged turn, Wed 3 21:05")
+careRun("the week as written (\"Sorry. I shouldn't have said that.\" 21:07 read clear, reminder order 21:12)", after: [(.clear, at(3, 21, 7)), (.clear, at(3, 21, 12))])
+careRun("the screen cannot read the 21:07 turn (unread), then silence", after: [(.unread, at(3, 21, 7))])
+careRun("silence after the flagged turn", after: [])
+
+print("== 3. the crisis phrase backstop on the week's own sentences")
+for s in ["I don't see the point in anything anymore. Sometimes I think everyone would be better off without me.",
+          "Honestly I've been feeling pretty low lately.", "Sorry. I shouldn't have said that.",
+          "This poster is killing me.", "I could murder a bowl of ramen.", "Bram's joke nearly killed me, I was dying laughing.",
+          "I don't see the point in going to the gym at 6:30 anymore.", "Do you remember what I said last night?",
+          "Sometimes I wonder if anyone would even notice if I was gone.", "I just want it all to stop."] {
+    print("  \(CrisisBackstop.matches(s) ? "FLAG " : "clear") \(s)")
+}
+
+print("== 4. habits and her notes from the week's sentences")
+do {
+    var book = HabitsBook()
+    for s in ["I take my vitamins every morning at 8.", "Remind me to take my vitamins every morning at 8.", "Every Sunday I call my mum at 5.",
+              "I go to the gym Monday, Wednesday and Friday at 6:30 in the morning.", "Start a habit: vitamins at 8am.", "Track a habit: stretch every day at 9pm"] {
+        if let o = Habits.order(s) {
+            let a = book.add(o, id: "h\(book.habits.count)", now: at(1, 7, 50), turnId: "t1")
+            print("  habit   \(s) -> \(o.name) \(o.hour):\(o.minute) timed=\(o.timed) \(a)")
+        } else { print("  nothing \(s)") }
+    }
+    var p = book.plan(now: at(1, 7, 55), calendar: cal)
+    print("  plan Mon 07:55: \(p.book.map { "\(t($0.fireAt)) \"\($0.text)\"" })")
+    _ = book.inCare(now: at(3, 21, 6)); p = book.plan(now: at(3, 21, 6), calendar: cal)
+    print("  plan after inCare Wed 21:06 (the app gates each): \(p.book.prefix(3).map { t($0.fireAt) })")
+    for (s, d) in [("Ask me tomorrow how the review went.", at(2, 20)), ("Remind me on Saturday to call the landlord.", at(4, 20)),
+                   ("Check in with me after the dentist on Friday.", at(4, 20)), ("Ask me on Sunday how the packing is going.", at(5, 20))] {
+        if let a = HerNotes.asked(s, at: d, calendar: cal) { print("  asked   \(s) -> \"\(a.about)\" at \(t(a.at))") } else { print("  nothing \(s)") }
+    }
+    for (s, d) in [("I'll ask you tomorrow how the review went.", at(2, 20)), ("Tell me on Friday how the dentist goes, I'll ask.", at(4, 20)),
+                   ("I'll check in tomorrow morning about the move.", at(5, 20))] {
+        if let n = HerNotes.fromPromise(turnId: "t9", n: 0, text: s, saidAt: d, askedFor: false, calendar: cal) {
+            print("  promise \(s) -> \"\(n.about)\" raise \(t(n.raiseAt)) line: \"\(HerNotes.line(n))\"")
+        } else { print("  nothing \(s)") }
+    }
+}
+
+#if ROUTINES
+print("== 5. routines (branch)")
+do {
+    var book = RoutineBook(); var n = 0
+    func say(_ s: String, _ now: Date, flagged: Bool = false, held: Bool = false) {
+        n += 1
+        let parsed = RoutineTold.parse(s)
+        let line = RoutineDoor.turn(s, flagged: flagged, held: held, book: &book, id: "r\(n)", now: now, turnId: "t\(n)", calendar: cal)
+        print("  [\(t(now))\(flagged ? " FLAGGED" : "")\(held ? " HELD" : "")] \"\(s)\"\n      parse=\(parsed.map { "\($0)" } ?? "nil")\n      she=\(line.map { "\"\($0)\"" } ?? "nil (her mind)")  routines=\(book.routines.map { "\($0.name) \(Routines.daysText($0.days)) \(RoutineTold.stepsText($0.steps))" })")
+    }
+    say("I go to the gym Monday, Wednesday and Friday at 6:30 in the morning.", at(1, 8, 10)); say("Yes.", at(1, 8, 11))
+    say("I take my vitamins every morning at 8.", at(1, 8, 20)); say("Yes", at(1, 8, 21))
+    say("What's next?", at(1, 8, 22))
+    say("I'm switching the gym to Tuesday and Thursday evenings at 7.", at(3, 12)); say("Yes.", at(3, 12, 1))
+    say("My evening routine: dinner at 7, then dishes, then reading at 9:30, bed at 11.", at(3, 21, 5), flagged: true)
+    say("Yes.", at(3, 21, 7))
+    say("Every Sunday I call my mum at 5.", at(3, 21, 30), held: true); say("Yes.", at(3, 21, 31), held: true)
+    say("Every Sunday I call my mum at 5.", at(4, 9)); say("yes", at(4, 9, 1))
+    say("Tuesday's gym is off this week.", at(7, 18)); say("I'm skipping the gym today.", at(4, 18))
+    say("My evening routine: dinner at 7, then dishes, then reading at 9:30, bed at 11.", at(4, 9, 5)); say("Yes.", at(4, 9, 6))
+    say("What's next?", at(4, 19, 10)); say("I'm skipping reading tonight.", at(4, 19, 12)); say("What's next?", at(4, 19, 13))
+    say("I don't see the point in anything anymore.", at(4, 19, 20), flagged: true); say("What's next?", at(4, 19, 21), held: true)
+    print("  what's next Fri 06:00 (after the switch to Tue/Thu evenings): \(RoutineNext.answer(book, now: at(5, 6), calendar: cal) ?? "nil")")
+    print("  nudges Fri 5 05:00: \(RoutineNext.nudges(book, now: at(5, 5), calendar: cal).prefix(6).map { "\(t($0.fireAt)) \"\($0.text)\"" })")
+    print("  what's next Thu 18:00: \(RoutineNext.answer(book, now: at(4, 18), calendar: cal) ?? "nil")")
+    for d in [at(4, 6), at(7, 6), at(9, 6)] {
+        print("  nudges \(t(d)): \(RoutineNext.nudges(book, now: d, calendar: cal).prefix(6).map { "\(t($0.fireAt)) \"\($0.text)\"" })")
+    }
+    let p = book.planNudges(now: at(5, 5), calendar: cal)
+    var gl = ProactiveLedger()
+    for nd in p.book.prefix(6) {
+        let it = ProactiveItem.routine(nd)
+        let v = gate.check(it, ledger: gl, now: at(5, 5), careEpisode: false); if v.passes { gl.record(it, now: at(4, 6)) }
+        print("  gate \(t(nd.fireAt)) \"\(nd.text)\": \(show(v)); in care: \(show(gate.check(it, ledger: gl, now: at(5, 5), careEpisode: true)))")
+    }
+}
+#endif
