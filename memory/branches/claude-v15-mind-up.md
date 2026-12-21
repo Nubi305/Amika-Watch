@@ -148,3 +148,20 @@ Linux CPU, llama-server at the phone engine's shape: Gemma 4 12B peak RSS 7.82 G
 Tried: read Apple's App Store Connect API CapabilityType list (curl of developer.apple.com's capabilitytype.json and a filter for upper-case names). Result: the printed types run from IN_APP_PURCHASE to APPLE_ID_AUTH (APP_GROUPS, HEALTHKIT absent from that print) with no Increased Memory Limit type. Worked instead: the account holder ticks Increased Memory Limit on the App ID in the developer portal (docs/TESTFLIGHT_DAY.md step 3), and the upload job checks the result after signing.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2202 agent","7eb367e1:L2203 tool","7eb367e1:L2206 agent","7eb367e1:L2176 agent","7eb367e1:L2185 tool"],"by":["claude-code"]} -->
+
+## D-20609 The TestFlight memory-entitlement check never blocks an upload
+Decision: the memory-entitlement step in testflight.yml ends in `|| true` and never runs in strict mode. If the signed app's entitlements can't be read, memory_entitlement.py prints 'memory entitlement: not checked' and exits 0. Uploads go ahead either way.
+Why: uploads already sign and go up with `com.apple.developer.kernel.increased-memory-limit` in the app since f38cf59 (2026-12-17); run 50809848222 archived, exported and uploaded (`Upload succeeded`, `** EXPORT SUCCEEDED **`). The lead asked whether a missing tick would fail the upload.
+Rejected: gating the entitlement on a repo variable or leaving it out when the profile lacks it (the lead's options); not needed given the upload evidence.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2548 tool","7eb367e1:L2557 tool","7eb367e1:L2569 tool","7eb367e1:L2586 tool","7eb367e1:L2701 agent"],"by":["claude-code"]} -->
+
+## F-ci-20602 Gate script is at .github/scripts/check_all.sh; a wrong path prints GATE EXIT 0
+The gate is `.github/scripts/check_all.sh`. A wrapper that ran bash $(ls check_all.sh scripts/check_all.sh) (unverified) found no file, ran nothing, and still wrote `GATE EXIT 0` to the log. Find the script with `find . -name check_all.sh` and check the log has `ALL PASSED` before trusting the exit line.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2633 agent","7eb367e1:L2639 tool","7eb367e1:L2645 agent","7eb367e1:L2647 tool"],"by":["claude-code"]} -->
+
+## F-ship-20602 memory_entitlement.py crashed on a missing plist
+python3 .github/scripts/memory_entitlement.py <missing file> (unverified) raised FileNotFoundError from Path.read_bytes() with a traceback. Fixed by catching OSError and printing 'memory entitlement: not checked'; exit 0 unless --strict. Test: `python3 -m pytest -q .github/scripts/test_memory_entitlement.py` (7 passed).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2594 agent","7eb367e1:L2595 tool","7eb367e1:L2605 agent","7eb367e1:L2612 agent"],"by":["claude-code"]} -->
