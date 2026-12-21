@@ -778,6 +778,26 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
   (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
 
+## She floats over the screen (Picture in Picture; docs/briefs/float.md)
+
+- **App Review:** she floats over other apps and the Home Screen through Picture in Picture, the only way iOS lets an
+  app show there. Apple's guidelines expect Picture in Picture for video and calls. App Review may question it for a
+  companion. That does not matter on TestFlight. Before a store release, the person decides whether to keep it, ask
+  Apple, or turn it off.
+- **Battery:** what floating costs is not measured. Only a device can show it (Settings > Battery, or the Lab after a
+  day with her floating). What is set: 15 frames a second while she moves, 5 while she only breathes (asleep, in
+  care, Low Power Mode, a warm phone), none when the phone is very hot or memory is low. Each frame is 300 x 400
+  pixels. While the switch is on and Home is open, a small copy of her window plays behind Home at 5 frames a second,
+  so the system can float her when the person leaves the app. The time to draw one frame is not measured yet: no CI
+  step runs the iPhone's unit tests on a simulator with a clock to read.
+- **The system starts it:** iOS decides whether the window opens when the person leaves the app (automatic start
+  from inline). Whether it does from Home's small copy of her window on a real iPhone is not measured. "Amika, come
+  with me" starts it while the app is open.
+- **Her pack's painted full body** (the sprite player Home uses when a pack has one) is not drawn in the window yet.
+  The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
+  drawn body does, with weight shifts and a lift at each step.
+- **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
+
 ## Not measured
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
