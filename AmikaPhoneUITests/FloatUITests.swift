@@ -64,6 +64,9 @@ final class FloatUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        // The probe line is on Home (Compile 50795402166: read from Settings, it was not there).
+        Tabs.open("Amika", in: app)
         let off = probe(app) { $0.hasPrefix("float off") }
         XCTAssertTrue(off.hasPrefix("float off"), "the switch turns her back in: \(off)")
     }
