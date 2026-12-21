@@ -187,7 +187,9 @@ Decision: cancel the queued build-40 seeds 27801 and 27802 of run 50819969869, a
 Why: the lead's message said to run the bar on build 45 instead of build 40; the lead wrote: "Run the product bar once with steps 9 and 10 (setup and download journeys), but on the current lead be1084391 (TestFlight build 45)". The agent's reason for the cancel: "every seed so far has matched".
 Rejected: finishing build 40's seeds.
 
-<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2939 agent","d6068725:L2953 agent","d6068725:L2954 agent","d6068725:L2955 tool"],"by":["claude-code"]} -->
+**Superseded 2026-12-21:** The lead's message said to run the product bar with steps 11-12 on the newest TestFlight build, build 47 (lead 439fe3452
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-21","evidence":["d6068725:L2939 agent","d6068725:L2953 agent","d6068725:L2954 agent","d6068725:L2955 tool"],"by":["claude-code"]} -->
 
 ## D-83811 Voice and watch journeys built as product-bar steps 11-12; unmeasured journeys fail as NOT-MEASURED
 Decision: steps 11 (voice: StormVoiceUITests, loopback mic via storm_voice.sh with macOS `say`) and 12 (watch: StormWatchBarUITests on a pair from storm_pair.py) are built into stability.yml product-bar. The Watch test runner is built in the release-build job so the three seeds share one build. storm_bar.py fails a journey the runner could not measure as `NOT-MEASURED`; NOT_BUILT is empty.
@@ -228,3 +230,8 @@ Build 47 (439fe3452) product bar with steps 11-12 requested as run 50885508426.
 Why: Second seed of run 50845376292, job 156968580560.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-83808 Cancelling a completed Stability run through the API returns HTTP 409
+`gh api -X POST repos/nubi305/amika-watch/actions/runs/50845376292/cancel` returned `Cannot cancel a workflow run that is completed. (HTTP 409)` because the run had already finished. Check the run's status before cancelling; a finished run needs no cancel.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3516 tool"],"by":["claude-code"]} -->
