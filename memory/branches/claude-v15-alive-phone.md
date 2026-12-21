@@ -117,3 +117,20 @@ Compile 50729899916 apple: testSheWalksOutAndComesBackHome failed: `("201.000000
 `release` only undoes a reservation; a line already committed stays counted, so a test that releases it expecting the budget to free up fails. A `{}` settings JSON is not a valid saved AmikaSettings; build the saved fixture from `AmikaSettings()` with the dial key removed.
 
 <!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L1965 agent","81242ab8:L1966 agent"],"by":["claude-code"]} -->
+
+## D-41710 Steal #8 drives feed only the open greeting; speaks-first lines get no drives here
+Drives (AmikaCore/Drives.swift) give OpenGreeting.instruction one DriveFact as facts (drive, level, why, time of day), never an action. Held in care and the check-in window, within 2 h of a chat, within 4 h of the last given drive; missing waits 6 h away; capped, never worse for absence. Speaks-first could take DriveFact.note later; that is its owner's call.
+Why: The open greeting is alive-phone's own prompt; speaks-first's notes and booking belong to speaks-first, and changing the
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41711 Steal #19 HerBehaviour is a checked spec, not a runtime controller; calm leads to home or talking
+HerBehaviour lists allowed next states; HerBehaviourTests drives the real parts through six made-up hours and finds no refused change. Nothing in the app consults it at run time. Steal #4 keeps MOTION_SPEC's 1-4 min fidget pace instead of the source's 8 s rotation.
+Why: The parts (HomeWander, TouchReply) already hold their own rules; a runtime controller would duplicate them. Care ends on
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-gate-41700 check_all's springcheck fails 'cannot find X in scope' after new AmikaCore files in a reused worktree; clean its .build
+In a reused gate worktree, tools/live3d/springcheck's incremental build does not pick up new AmikaCore source files (gate 3: WholeNumber; gate 7: DriveFact, DayPose). rm -rf tools/live3d/springcheck/.build and rerun: 19/19 passed both times. Not a code failure.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
