@@ -142,3 +142,18 @@ Rejected: not stated.
 BodyClip.maxFrames is 240 per clip (AmikaCore/Sources/AmikaCore/BodyClip.swift:149), so a target with several clips spreads its frames across them. The apps' ClipFrameCache (Shared/AliveBodyView.swift:235) keeps at most 64 MB of decoded frames, never a whole clip. The Bridge's hash cache holds 4096 entries, which is 8 targets times 512, so it fits the new cap.
 
 <!-- librarian {"since":"2026-12-21","evidence":["93c80850:L2869 tool","93c80850:L2905 tool","93c80850:L2909 agent","93c80850:L2891 agent"],"by":["claude-code"]} -->
+
+## F-build-98201 BodyClip name is a String; comparing it with a member like `.walk` does not compile
+In AmikaCore tests, `$0.name == .walk` fails with "cannot infer contextual base in reference to member 'walk'" because BodyClip.name (unverified) (`clips[].name`) is a String. Compare with the string literal "walk" instead.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93c80850:L2996 tool","93c80850:L3002 tool","93c80850:L3008 agent"],"by":["claude-code"]} -->
+
+## F-ci-98201 Mac dispatch waited about two hours behind Compile load
+A loop that dispatched mac-app.yml only when Compile (workflow 441901642) had at most one run in progress or queued waited about two hours on 3169902 (2 to 4 Compile runs queued or in progress throughout). The Mac run started only on 973efbd (run 50708733085, 23 of 23 passed). Plan Mac builds around Compile's queue.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93c80850:L3073 agent","93c80850:L3087 tool","93c80850:L3121 tool","93c80850:L3145 tool","93c80850:L3161 agent"],"by":["claude-code"]} -->
+
+## F-mac-ui-tests-98202 Desk CPU UI test on 973efbd
+Mac run 50708733085 on 973efbd: 23 of 23 passed. Desk CPU read 16.6 % standing still and 16.1 % wandering.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93c80850:L3145 tool","93c80850:L3161 agent"],"by":["claude-code"]} -->
