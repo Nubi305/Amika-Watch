@@ -105,3 +105,50 @@ Finding: In AmikaCore, `ApprovalRisk` has only `low` and `high` (no `.medium`); 
 Finding: `git merge --no-edit 26b92e056` aborted with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge." Fix that worked: commit the notes (`git add memory && git commit`) first, then merge; the merge then completed with no conflicts (891dd10).
 
 <!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1747 tool","9e13c75c:L1752 tool"],"by":["claude-code"]} -->
+
+## D-31208 Watch reply status follows the link's reports, not a 20 s timer on the thread screen
+Decision: the thread screen's reply status follows the link's events (acked, gave up, still queued). It shows Sending or Queued while the link or the offline queue holds the reply, and 'Not sure it reached iPhone' after a give-up that may have landed. After the iPhone acks a reply, the Watch waits 60 s for reply_result and then says not sure. A reply the link never reported ends as not sure after `linkBackstop` (150 s).
+Why: review-60 MUST 1 (a reply can go out twice and the Watch says 'Not sent' too early), as the worker's report says at L2654.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2156 agent","9e13c75c:L2229 agent","9e13c75c:L2239 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31209 Retry sends the same message id, so the iPhone takes a reply once
+Decision: a Watch reply's Retry keeps the original id, so the iPhone's dedupe drops a second copy (one email, tested in WatchReplyLinkTests).
+Why: review-60 MUST 1 (double sends); the step-1 dedupe keys on the id (L2654).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2331 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31210 Send to iPhone says Sent only in the ack callback
+Decision: `sendToPhone` shows 'Sending to iPhone...' with a click; 'Sent to iPhone' and the success haptic appear only in the callback that runs when the iPhone acks. The callers pass the acked callback through sendOrQueue(_, onAcked:) (unverified).
+Why: review-60 MUST 3: "Sent to iPhone" and its success haptic show at submit, before any ack (WatchViewModel.swift:1080-1082).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2043 tool","9e13c75c:L2239 agent","9e13c75c:L2298 tool","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31211 The iPhone re-acks a repeated Quick Idea without handling it again
+Decision: a repeat Quick Idea is acked again at the iPhone's gate (`quick_idea_ack`), and is not handled again. The ack is a message because a Quick Idea comes by transferUserInfo, which has no reply to ack with.
+Why: review-60 MUST 2: the first copy's ack can be lost, and the Watch sends the idea again until it hears one (L2261, L2654).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2261 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31212 The iPhone's answers wait in WatchOutbox until the Watch acks them
+Decision: `action_result`, `reply_result`, `thread_action_result` and `quick_idea_ack` are kept in WatchOutbox until the Watch acks each one; the Watch drops a repeat by its id.
+Why: review-60 SHOULD 2, as the worker's report says at L2654.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2395 agent","9e13c75c:L2540 agent","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## D-31213 An approval the iPhone no longer has reads 'Already handled', not 'Changed since you saw it'
+Decision: when the iPhone answers `unknown_approval` (gone since), the Watch says 'Already handled' and does not decide. A card whose content changed still says it changed.
+Why: review-60 SHOULD 4, as the worker's report says at L2654.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2436 agent","9e13c75c:L2429 tool","9e13c75c:L2654 agent"],"by":["claude-code"]} -->
+
+## F-tests-31200 A pin test that switches off each call site fails when one line appears at two call sites
+Tried: `eachPinFailsWithItsWiringOff` in AmikaCore/Tests/AmikaCoreTests/WatchLinkWiringTests.swift treated each pin as one call site. The line `guard let self, self.requests.gaveUp(ask.id, now: self.now) != nil else { return }` is in both ApprovalCard.swift and the job stop, so the switched-off copy still held it. Error: Expectation failed: !((Self → WatchLinkWiringTests).holds(... (unverified) (3 issues, 'Test run with 253 tests in 35 suites failed'). Worked: a `times` field on the pin (2 for that line) counts the call sites, and the run passed with 272 tests in 45 suites.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2502 tool","9e13c75c:L2506 agent"],"by":["claude-code"]} -->
