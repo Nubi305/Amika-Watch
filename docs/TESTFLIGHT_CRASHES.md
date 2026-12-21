@@ -68,14 +68,25 @@ For each crash shared from TestFlight it:
    OS version (`IPHONE iOS 27.2.1`), needed to reproduce, nothing finer. A known signature gets a comment with the
    new count and builds (a closed one is reopened: "It came back"). An open issue closes itself once a newer build has
    been on TestFlight (processed) for 3 days with no crash of that signature from it or any later build.
+   A run opens **at most 3** new issues; any further new signatures are named in the log (`TFCRASH-ISSUE held`) and
+   open on a later run. Only issues the workflow itself wrote (`github-actions[bot]`) are read as crash-watch's, and
+   their hidden state is checked for its shape when read.
 
 **Nothing from the device** reaches an issue: no incident id, vendor or device id, team id, cohort id, UDID, serial,
-crash reporter key, IP, tester name or e-mail address, device name, and not the tester's words. The job's log is
-public too and gets the same scrub (each crash's day, never its time). Beyond
-the reader's scrub, an issue also blanks anything shaped like a team id or serial, any hex id of 12 characters or
-more, and any time of day. Each issue keeps its counts in a hidden marker: build numbers, versions, days and a hash
-per crash counted (so a crash is never counted twice and no time is kept). `test_crash_formats.py` feeds an `.ips`
-holding a made-up value for each of those fields, in every string of the report, and checks none reaches an issue.
+crash reporter key, IP, tester name or e-mail address, device name, and not the tester's words. **No free text from
+the crash log** reaches the log or an issue either: each printed field must have its own shape (an exception type, a
+signal, codes, an OS version, an image name, a frame's symbol, which must read as a code name), or it is replaced;
+a termination reason prints its namespace and code only; an exception's message (where `fatalError` and NSException
+text land), the system's info lines and a queue's name are never printed. The job's log (also the run's summary) is
+public too and gets the same scrub as an issue (each crash's day, never its time). Beyond
+the reader's scrub, it blanks anything shaped like a team id or serial (either case, with dashes, next to `_`), any
+opaque id of 12 characters or more, a UUID with underscores or split across lines, a short IPv6 address, a phone
+number, a home folder's name and any time of day (09:41, 9:41 AM, 09.41.27, 20261219T094127Z, epoch seconds). Each
+issue keeps its counts in a hidden marker: build numbers, versions, days and a hash of each crash's App Store Connect
+submission id (so a crash is never counted twice, and the hash holds no time to try back). `test_crash_public.py`
+plants a made-up sentence, device name and clock time in every free-text field of each format and checks none
+reaches the log, the summary or an issue; `test_crash_formats.py` does the same for made-up identifiers. A crash log
+in a shape no reader expects is skipped and counted (`TFCRASH-SKIPPED`); the others are still read.
 
 Scheduled runs write the issues. A run by hand (Actions > crash-watch > Run workflow) only prints what it would write
 unless `issues` is set to `apply`; `off` prints the crashes only.
@@ -93,5 +104,6 @@ crashed thread (the app's own frames first), `symbols:` and `comment:` (whether 
 `TFCRASH-ISSUE` lines. `TFCRASH-NONE` means no crash has been shared for the app; `TFCRASH-ERROR` says what App Store
 Connect or GitHub refused.
 
-`asc_crashes.py` alone is the plain reader (it prints the tester's comment with addresses, numbers and the tester's
-name blanked); the workflows run `crash_watch.py`.
+`asc_crashes.py` alone is the plain reader (the same fields, and only whether the tester added a comment, never its
+words); the workflows run `crash_watch.py`. The `crashes` mode has its own concurrency group, so it never waits on an
+upload.

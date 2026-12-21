@@ -62,7 +62,7 @@ class Asc:
         if path.startswith("/v1/apps?"):
             return {"data": [{"id": SECRETS["app_id"], "attributes": {"bundleId": BUNDLE}}]}
         if "/betaFeedbackCrashSubmissions?" in path:
-            data = [{"type": "betaFeedbackCrashSubmissions", "id": f"{SECRETS['submission_id']}-{i}",
+            data = [{"type": "betaFeedbackCrashSubmissions", "id": f"{SECRETS['submission_id']}-b{build}-{i}",
                      "attributes": {"createdDate": f"2026-12-19T10:0{i}:00Z", "comment": self.comment,
                                     "email": SECRETS["email"], "deviceModel": "iPhone18,2", "deviceFamily": "IPHONE",
                                     "osVersion": "27.2.1", "appPlatform": "IOS"},
@@ -98,7 +98,8 @@ class GitHub:
             return {}
         if method == "POST" and path == "/issues":
             number = 100 + len(self.issues)
-            self.issues.append({"number": number, "state": "open", "title": body["title"], "body": body["body"]})
+            self.issues.append({"number": number, "state": "open", "title": body["title"], "body": body["body"],
+                                "user": {"login": "github-actions[bot]"}})
             return {"number": number}
         if method == "PATCH" and path.startswith("/issues/"):
             issue = next(i for i in self.issues if i["number"] == int(path.rsplit("/", 1)[1]))

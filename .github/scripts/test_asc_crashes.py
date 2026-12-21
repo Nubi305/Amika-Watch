@@ -142,15 +142,16 @@ def test_ips_crash_prints_build_time_exception_reason_and_app_frames_first():
     assert code == 0
     assert all(l.startswith("TFCRASH-") for l in lines)
     text = "\n".join(lines)
-    assert "TFCRASH-1 build=28 when=2026-12-20T10:00:00Z device=iPhone18,2 (IPHONE) os=27.2.1 platform=IOS" in text
+    assert "TFCRASH-1 build=28 day=2026-12-20 device=IPHONE os=27.2.1 platform=IOS" in text  # the day, the family
     assert "exception=EXC_CRASH signal=SIGKILL" in text
-    assert "termination namespace=FRONTBOARD" in text and "watchdog" in text and "scene-create" in text
-    app_at = text.index("app frames (thread 0 crashed (queue com.apple.main-thread)):")
+    assert "termination namespace=FRONTBOARD code=2343432205" in text
+    assert "scene-create" not in text and "com.apple.main-thread" not in text  # free text and the queue: not printed
+    app_at = text.index("app frames (thread 0 crashed):")
     assert text.index("llama MindLlama.load(model:)") > app_at
     assert text.index("AmikaPhone AmikaPhoneApp.init()") > app_at
-    assert text.index("thread 0 crashed (queue com.apple.main-thread):\n") > app_at
+    assert text.index("thread 0 crashed:\n") > app_at
     assert "libsystem_kernel.dylib mach_msg2_trap" in text
-    assert "comment: It froze on launch then closed" in text
+    assert "comment: the tester added one (not printed)" in text and "froze" not in text
     assert_private(lines)
 
 
@@ -160,8 +161,8 @@ def test_text_form_crash():
     text = "\n".join(lines)
     assert "exception=EXC_BAD_ACCESS (SIGSEGV) codes=0x0000000000000001, 0x0000000000000010" in text
     assert "subtype=KERN_INVALID_ADDRESS" in text
-    assert "termination reason: SIGNAL 11 Segmentation fault: 11" in text
-    app = text.index("app frames (Thread 3 Crashed):")
+    assert "termination namespace=SIGNAL code=11" in text and "Segmentation" not in text
+    app = text.index("app frames (thread 3 crashed):")
     assert text.index("1 AmikaCore MemoryStore.save(_:)") > app
     assert text.index("2 AmikaPhone PhoneTurn.run()") > app
     assert "0 libswiftCore.dylib swift_release + 32" in text
@@ -175,14 +176,14 @@ def test_nothing_identifying_reaches_the_output_even_from_the_comment():
     code, lines = asc_crashes.run(BUNDLE, FakeAsc([ips_log(), text_log()], comment=comment))
     assert code == 0
     assert_private(lines)
-    assert "comment: Crashed again, I'm <name> <name> write <address> or call <number>" in "\n".join(lines)
-    # the API's e-mail field is never asked for; the testers' names only to blank them
+    assert "comment: the tester added one (not printed)" in "\n".join(lines) and "Crashed again" not in "\n".join(lines)
+    # the API's e-mail, tester and device model fields are never asked for
     asc = FakeAsc([ips_log()])
     asc_crashes.run(BUNDLE, asc)
     ask = next(p for p in asc.paths if "/betaFeedbackCrashSubmissions?" in p)
     fields = ask.split("fields[betaFeedbackCrashSubmissions]=")[1].split("&")[0].split(",")
     assert "email" not in fields and "tester" not in fields and "timeZone" not in fields and "locale" not in fields
-    assert "fields[betaTesters]=firstName,lastName" in ask and "email" not in ask
+    assert "deviceModel" not in fields and "betaTesters" not in ask and "include=build&" in ask and "email" not in ask
 
 
 def test_a_crash_log_not_served_is_said_and_the_rest_go_on():
@@ -193,7 +194,7 @@ def test_a_crash_log_not_served_is_said_and_the_rest_go_on():
             return super().__call__(path)
     code, lines = asc_crashes.run(BUNDLE, Refusing([ips_log(), text_log()]))
     text = "\n".join(lines)
-    assert code == 0 and "TFCRASH-1 crash log not served: 404 NOT_FOUND" in text and "TFCRASH-2 exception=EXC_BAD_ACCESS" in text
+    assert code == 0 and "TFCRASH-1 crash log not served: 404" in text and "TFCRASH-2 exception=EXC_BAD_ACCESS" in text
 
 
 def test_no_app_record():

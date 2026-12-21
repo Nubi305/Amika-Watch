@@ -13,15 +13,17 @@ a crash log (docs/TESTFLIGHT_CRASHES.md):
 
 Reads every form: .ips (and Jetsam memory reports), the older .crash text, MetricKit's JSON and KSCrash's JSON.
 
-Per crash it prints the build number and the time, the device's model and OS version, the exception type and codes,
-the termination reason, the crashed thread's frames (the app's own frames first) and the tester's comment. Every line
-starts with TFCRASH- so the log is searched for it; no crash shared: TFCRASH-NONE.
+Per crash it prints the build number and the day, the device family and OS version, the exception type and codes,
+the termination namespace and code, the crashed thread's frames (the app's own frames first) and whether the tester
+added a comment (never its words). Every line starts with TFCRASH- so the log is searched for it; no crash shared:
+TFCRASH-NONE.
 
-The job log is public. The API's e-mail and tester fields are never asked for, and the crash log's identifying fields
-(incident identifier, crash reporter key, device name, UDID, serial, IP, paths holding them) are never printed: the
-lines are built from named fields only, the testers' names are blanked in a comment
-(read for that alone), then any address, UUID, long hex string or IP left in them (a comment, a
-reason) is blanked. The crash logs are never written to disk. Standard library and openssl only (asc_check.py's token).
+The job log is public. The API's e-mail, tester and comment text are never asked for or printed, and the crash log's
+free text never is either: every printed field passes an allow-shape (an exception type, a signal, codes, an OS
+version, an image name, a frame's symbol) or is reduced to fixed words and numbers (a termination reason prints its
+namespace and code; an exception's message, the system's info and a queue's name are never printed). Then any address,
+UUID, long hex string or IP left is blanked. The crash logs are never written to disk. Standard library and openssl
+only (asc_check.py's token).
 """
 from __future__ import annotations
 
@@ -58,12 +60,70 @@ def scrub(text: str, free_text: bool = False) -> str:
     return _PHONE.sub("<number>", text) if free_text else text
 
 
-def safe_model(model: str | None, family: str | None) -> str:
-    """The hardware model (iPhone18,2) and family only; anything else in the field is not printed."""
-    model = (model or "").strip()
-    if re.fullmatch(r"[A-Za-z]+\d+,\d+", model):
-        return f"{model} ({family or '?'})"
-    return family or "?"
+# ---- what may be printed: an allow-shape per field (the job log and the issues are public) ------------------------
+
+_EXCEPTION = re.compile(r"(EXC_[A-Z_]{2,30}|JetsamEvent|NSException|C\+\+ exception|exception \d{1,3}|\?)"
+                        r"( \(SIG[A-Z]{2,8}\))?")
+_CODE_WORD = re.compile(r"KERN_[A-Z_]{2,40}|0x[0-9a-fA-F]{1,16}|\d{1,20}|-|\?")
+_OS = re.compile(r"(?<![A-Za-z])(iPhone OS|iOS|iPadOS|watchOS|Watch OS|macOS|visionOS|tvOS)\s+(\d{1,3}(?:\.\d{1,3}){0,2})"
+                 r"(?:\s+\((\d{2}[A-Z]\d{1,5}[a-z]?)\))?")
+_IMAGE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.+-]{0,63}|\?")
+_SYMBOL_CHARS = re.compile(r"[A-Za-z0-9_$.:<>()\[\],&*~#+\-=/ ]{1,300}")
+_SYMBOL_PUNCT = re.compile(r"[_$.:<>()\[\],&*~#+\-=/0-9]")
+# The words a demangled Swift or C++ name has between its parts; any other plain word makes the symbol free text.
+_SYMBOL_WORDS = {"closure", "in", "of", "for", "specialized", "generic", "specialization", "partial", "apply",
+                 "protocol", "witness", "thunk", "reabstraction", "merged", "implicit", "dispatch", "async", "function",
+                 "resume", "await", "with", "type", "metadata", "accessor", "lazy", "getter", "setter", "modify",
+                 "init", "deinit", "static", "conformance", "outlined", "copy", "destroy", "retain", "release",
+                 "value", "table", "objc", "nonobjc", "unowned", "owned", "guaranteed", "inout", "throws", "rethrows",
+                 "descriptor", "nominal", "signature", "default", "argument", "variable", "initializer", "key",
+                 "path", "unsafeMutableAddressor", "didset", "willset", "not", "symbolicated", "and", "to",
+                 "Swift", "Foundation", "Builtin", "_Concurrency", "const", "unsigned", "long", "int", "char",
+                 "void", "bool", "operator", "anonymous", "namespace", "block", "invoke", "helper"}
+SYMBOL_HIDDEN = "<symbol not shown: not a code name>"
+
+
+def pub_exception(value: str) -> str:
+    value = re.sub(r"\s+", " ", value or "").strip()
+    return value if _EXCEPTION.fullmatch(value) else "exception (type not shown)"
+
+
+def pub_signal(value: str) -> str:
+    return value if re.fullmatch(r"SIG[A-Z]{2,8}|\?", value or "") else ""
+
+
+def pub_codes(value: str) -> str:
+    """Only the words a code is made of (KERN_INVALID_ADDRESS, 0x10, 11); any other word is left out."""
+    words = [w for w in re.split(r"[\s,]+", value or "") if _CODE_WORD.fullmatch(w)]
+    return (", " if "," in (value or "") else " ").join(words[:6]) or "?"
+
+
+def pub_os(value: str) -> str:
+    """The OS's name, version and build (iPhone OS 27.2.1 (24C101)); nothing else from the line."""
+    m = _OS.search(value or "")
+    if not m:
+        return ""
+    return f"{m.group(1)} {m.group(2)}" + (f" ({m.group(3)})" if m.group(3) else "")
+
+
+def pub_image(value: str) -> str:
+    return value if _IMAGE_NAME.fullmatch(value or "") else "<image>"
+
+
+def pub_symbol(value: str) -> str:
+    """A frame's symbol when it has the shape of a code name: only a code name's characters, and each plain word one
+    a demangled name has (closure, in, specialized...). A sentence, a device's name or a quote is not printed."""
+    value = (value or "").strip()
+    if not _SYMBOL_CHARS.fullmatch(value):
+        return SYMBOL_HIDDEN
+    plain = [w for w in value.split() if not _SYMBOL_PUNCT.search(w) and w not in _SYMBOL_WORDS]
+    if len(plain) > 1:  # a function's own name (main) is one plain word; two or more are a sentence
+        return SYMBOL_HIDDEN
+    return scrub(value)
+
+
+def pub_word(value, shape: str = r"[A-Za-z][A-Za-z0-9_.-]{0,60}") -> str:
+    return str(value) if value is not None and re.fullmatch(shape, str(value)) else "?"
 
 
 # ---- the crash log ----------------------------------------------------------------------------------------------
@@ -108,6 +168,13 @@ class Crash:
     build: str = ""        # the app's build number when the log gives it
     when: str = ""         # the crash's time when the log gives it
     version: str = ""      # the app's version (1.0) when the log gives it
+    # Printed only through an allow-shape (pub_*): the termination's namespace and code, the exception's class name,
+    # the Jetsam reason and size. reasons and info above are the log's free text, read to tell the kind of crash and
+    # never printed.
+    term_namespace: str = ""
+    term_code: str = ""
+    reason_name: str = ""
+    jetsam: str = ""
 
 
 def _uuid(value: str) -> str:
@@ -127,8 +194,8 @@ def _parse_ips(header: dict, body: dict) -> Crash:
     crash.process, crash.build = str(app), str(header.get("build_version") or (body.get("bundleInfo") or {}).get("CFBundleVersion") or "")
     if termination:
         reasons = " | ".join(str(r) for r in termination.get("reasons") or [])
-        crash.reasons.append(f"termination namespace={termination.get('namespace', '?')} code={termination.get('code', '?')} "
-                             f"{termination.get('indicator', '')} {reasons}"[:400])
+        crash.term_namespace, crash.term_code = str(termination.get("namespace", "?")), str(termination.get("code", "?"))
+        crash.reasons.append(f"termination {termination.get('indicator', '')} {reasons}"[:400])
     info = body.get("asi")
     if isinstance(info, dict):
         for owner, words in info.items():
@@ -148,8 +215,6 @@ def _parse_ips(header: dict, body: dict) -> Crash:
         stack, crash.label = backtrace, "exception backtrace"
     elif isinstance(faulting, int) and 0 <= faulting < len(threads):
         stack, crash.label = threads[faulting].get("frames") or [], f"thread {faulting} crashed"
-        if threads[faulting].get("queue"):
-            crash.label += f" (queue {threads[faulting]['queue']})"
     else:
         stack = []
     for i, f in enumerate(stack):
@@ -164,6 +229,13 @@ def _parse_ips(header: dict, body: dict) -> Crash:
 
 _FRAME = re.compile(r"^(\d+)\s+(\S+)\s+(0x[0-9a-fA-F]+)\s+(.*)$")
 _IMAGE = re.compile(r"^\s*(0x[0-9a-fA-F]+)\s*-\s*(0x[0-9a-fA-F]+)\s+\+?(\S+)\s+\S+\s+<([0-9a-fA-F-]+)>\s*(.*)$")
+
+
+def _termination_words(crash: Crash, text: str) -> None:
+    """'Namespace SIGNAL, Code 5 Trace/BPT trap: 5' or 'SIGNAL 11 Segmentation fault: 11': the namespace and code."""
+    m = re.match(r"^\s*(?:Namespace\s+)?([A-Z][A-Z_]{1,30}),?\s+(?:Code\s+)?(0x[0-9a-fA-F]{1,16}|\d{1,20})\b", text or "")
+    if m:
+        crash.term_namespace, crash.term_code = m.group(1), m.group(2)
 
 
 def _parse_text(text: str) -> Crash:
@@ -183,6 +255,11 @@ def _parse_text(text: str) -> Crash:
     for key in ("Termination Reason", "Termination Description", "Exception Reason"):
         if fields.get(key):
             crash.reasons.append(f"{key.lower()}: {fields[key][:400]}")
+    _termination_words(crash, fields.get("Termination Reason", ""))
+    name = re.match(r"\*\*\* Terminating app due to uncaught exception '([A-Za-z_]\w{0,60})'|([A-Za-z_]\w{0,60}Exception)\b",
+                    fields.get("Exception Reason", ""))
+    if name:
+        crash.reason_name = name.group(1) or name.group(2)
     lines_all = text.splitlines()
     start = next((i for i, l in enumerate(lines_all) if l.startswith("Binary Images:")), None)
     if start is not None:
@@ -195,7 +272,8 @@ def _parse_text(text: str) -> Crash:
                                                 _is_app_image(match.group(5), name, app)))
     crashed = next((i for i, l in enumerate(lines_all) if re.match(r"^(Thread \d+ Crashed|Last Exception Backtrace)", l)), None)
     if crashed is not None:
-        crash.label = lines_all[crashed].rstrip(":")
+        number = re.match(r"^Thread (\d+) Crashed", lines_all[crashed])
+        crash.label = f"thread {number.group(1)} crashed" if number else "exception backtrace"
         for line in lines_all[crashed + 1:]:
             match = _FRAME.match(line.strip())
             if not match:
@@ -234,9 +312,10 @@ def _parse_jetsam(header: dict, body: dict) -> Crash | None:
                   process=str(p.get("name", "")), label="memory kill (a Jetsam report has no stack)")
     crash.os_line = str(header.get("os_version") or "")
     pages = p.get("rpages")
-    crash.reasons.append(f"jetsam reason={p.get('reason', '?')}"
-                         + (f" resident={int(pages) * 16384 // (1024 * 1024)} MB" if isinstance(pages, int) else "")
-                         + f" largest process: {'this app' if _is_ours(largest) else 'another process'}")
+    crash.jetsam = (f"jetsam reason={pub_word(p.get('reason', '?'), r'[a-z][a-z-]{0,40}')}"
+                    + (f" resident={int(pages) * 16384 // (1024 * 1024)} MB" if isinstance(pages, int) else "")
+                    + f" largest process: {'this app' if _is_ours(largest) else 'another process'}")
+    crash.reasons.append(str(p.get("reason", "")))
     return crash
 
 
@@ -259,10 +338,11 @@ def _parse_metric_one(d: dict) -> Crash:
                   version=str(meta.get("appVersion") or ""))
     if meta.get("terminationReason"):
         crash.reasons.append(f"termination reason: {str(meta['terminationReason'])[:400]}")
+        _termination_words(crash, str(meta["terminationReason"]))
     reason = meta.get("exceptionReason")
     if isinstance(reason, dict):
-        crash.reasons.append(f"exception reason: {reason.get('exceptionName') or reason.get('className') or '?'}: "
-                             f"{str(reason.get('composedMessage') or '')[:300]}")
+        crash.reason_name = str(reason.get("exceptionName") or reason.get("className") or "?")
+        crash.reasons.append(f"exception reason: {crash.reason_name}: {str(reason.get('composedMessage') or '')[:300]}")
     stacks = (d.get("callStackTree") or {}).get("callStacks") or []
     stack = next((s for s in stacks if s.get("threadAttributed")), stacks[0] if stacks else {})
     crash.label = "thread attributed to the crash (MetricKit)"
@@ -301,9 +381,11 @@ def _parse_kscrash(data: dict) -> Crash:
                   version=str(system.get("CFBundleShortVersionString") or ""))
     ns = error.get("nsexception") or {}
     if ns:
+        crash.reason_name = str(ns.get("name", "?"))
         crash.reasons.append(f"exception reason: {ns.get('name', '?')}: {str(ns.get('reason') or error.get('reason') or '')[:300]}")
     elif error.get("cpp_exception"):
-        crash.reasons.append(f"exception reason: C++ {(error['cpp_exception'] or {}).get('name', '?')}: {str(error.get('reason') or '')[:300]}")
+        crash.reason_name = str((error["cpp_exception"] or {}).get("name", "?"))
+        crash.reasons.append(f"exception reason: C++ {crash.reason_name}: {str(error.get('reason') or '')[:300]}")
     elif error.get("reason"):
         crash.reasons.append(f"reason: {str(error['reason'])[:300]}")
     for b in data.get("binary_images") or []:
@@ -313,7 +395,8 @@ def _parse_kscrash(data: dict) -> Crash:
     threads = report.get("threads") or []
     crashed = next((t for t in threads if t.get("crashed")), None)
     if crashed is not None:
-        crash.label = f"thread {crashed.get('index', '?')} crashed"
+        index = crashed.get("index")
+        crash.label = f"thread {index} crashed" if isinstance(index, int) else "crashed thread"
         for i, f in enumerate((crashed.get("backtrace") or {}).get("contents") or []):
             name = os.path.basename(str(f.get("object_name") or "?"))
             image = crash.images.get(name)
@@ -358,19 +441,35 @@ def parse_crash(log_text: str) -> Crash | None:
     return found[0] if found else None
 
 
+def frame_line(f: Frame) -> str:
+    return f"  {f.index} {pub_image(f.image)} {pub_symbol(f.symbol)}"
+
+
 def render(crash: Crash, frames: int = 25) -> list[str]:
-    """The lines to print for one crash, scrubbed; never the log's identifying fields."""
+    """The lines to print for one crash: each field through its allow-shape, the log's free text never."""
     lines = []
-    if crash.os_line and crash.form != "text":
-        lines.append(f"log os={crash.os_line}")
-    lines.append(f"exception={crash.exception}" + (f" signal={crash.signal}" if crash.signal else "")
-                 + f" codes={crash.codes}" + (f" subtype={crash.subtype}" if crash.subtype else ""))
-    lines += crash.reasons + crash.info
+    os_line = pub_os(crash.os_line)
+    if os_line and crash.form != "text":
+        lines.append(f"log os={os_line}")
+    signal = pub_signal(crash.signal)
+    subtype = pub_codes(crash.subtype) if crash.subtype else ""
+    lines.append(f"exception={pub_exception(crash.exception)}" + (f" signal={signal}" if signal else "")
+                 + f" codes={pub_codes(crash.codes)}" + (f" subtype={subtype}" if subtype and subtype != "?" else ""))
+    if crash.term_namespace or crash.term_code:
+        lines.append(f"termination namespace={pub_word(crash.term_namespace, r'[A-Z][A-Z_]{1,30}')} "
+                     f"code={pub_word(crash.term_code, r'0x[0-9a-fA-F]{1,16}|-?[0-9]{1,20}')}")
+    if crash.reason_name:
+        lines.append(f"exception reason: {pub_word(crash.reason_name, r'[A-Za-z_][A-Za-z0-9_:]{0,60}')} "
+                     "(its message is not printed)")
+    if crash.jetsam:
+        lines.append(crash.jetsam)
+    if crash.info:
+        lines.append(f"system info: {len(crash.info)} line(s), not printed")
     own = [f for f in crash.frames if f.own]
     lines.append(f"app frames ({crash.label}):" if own else f"app frames ({crash.label}): none")
-    lines += [f"  {f.index} {f.image} {f.symbol}" for f in own[:frames]]
+    lines += [frame_line(f) for f in own[:frames]]
     lines.append(f"{crash.label}:")
-    lines += [f"  {f.index} {f.image} {f.symbol}" for f in crash.frames[:frames]]
+    lines += [frame_line(f) for f in crash.frames[:frames]]
     return [scrub(line) for line in lines]
 
 
@@ -389,7 +488,8 @@ class ApiError(Exception):
         self.status, self.codes = status, codes
 
 
-SUBMISSION_FIELDS = "createdDate,comment,deviceModel,deviceFamily,osVersion,appPlatform,build,crashLog"
+# The comment is read only to say whether there is one; deviceModel, e-mail and tester are never asked for.
+SUBMISSION_FIELDS = "createdDate,comment,deviceFamily,osVersion,appPlatform,build,crashLog"
 
 
 def run(bundle_id: str, get, newest: int = 10, frames: int = 25) -> tuple[int, list[str]]:
@@ -400,36 +500,35 @@ def run(bundle_id: str, get, newest: int = 10, frames: int = 25) -> tuple[int, l
     if app is None:
         return 1, [f"{PREFIX}ERROR no app record for this bundle ID in this team"]
     page = get(f"/v1/apps/{q(app['id'])}/betaFeedbackCrashSubmissions?sort=-createdDate&limit={int(newest)}"
-               f"&fields[betaFeedbackCrashSubmissions]={SUBMISSION_FIELDS}&include=build,tester&fields[builds]=version"
-               "&fields[betaTesters]=firstName,lastName")
+               f"&fields[betaFeedbackCrashSubmissions]={SUBMISSION_FIELDS}&include=build&fields[builds]=version")
     submissions = page.get("data", [])[:newest]
     if not submissions:
         return 0, [f"{PREFIX}NONE no crash shared from TestFlight for this app"]
     builds = {b.get("id"): (b.get("attributes") or {}).get("version") for b in page.get("included", [])
               if b.get("type") == "builds"}
-    # The testers' names, read only to blank them in a comment; never printed.
-    names = {(n or "").strip() for t in page.get("included", []) if t.get("type") == "betaTesters"
-             for n in ((t.get("attributes") or {}).get("firstName"), (t.get("attributes") or {}).get("lastName"))}
-    names = sorted((n for n in names if len(n) > 1), key=len, reverse=True)
     lines = [f"{PREFIX}COUNT {len(submissions)} newest shared crash(es)"]
     for number, sub in enumerate(submissions, 1):
         a = sub.get("attributes") or {}
         build_ref = ((sub.get("relationships") or {}).get("build") or {}).get("data") or {}
-        build = builds.get(build_ref.get("id"), "?")
-        lines.append(scrub(f"{PREFIX}{number} build={build} when={a.get('createdDate', '?')} "
-                           f"device={safe_model(a.get('deviceModel'), a.get('deviceFamily'))} "
-                           f"os={a.get('osVersion', '?')} platform={a.get('appPlatform', '?')}"))
+        build = pub_word(builds.get(build_ref.get("id"), "?"), r"[0-9A-Za-z][0-9A-Za-z.\-]{0,19}")
+        day = re.match(r"\d{4}-\d{2}-\d{2}", str(a.get("createdDate") or ""))
+        lines.append(scrub(f"{PREFIX}{number} build={build} day={day.group(0) if day else '?'} "
+                           f"device={pub_word(a.get('deviceFamily'), r'[A-Z_]{2,20}')} "
+                           f"os={pub_word(a.get('osVersion'), r'[0-9]{1,3}(\.[0-9]{1,3}){0,2}')} "
+                           f"platform={pub_word(a.get('appPlatform'), r'[A-Z_]{2,20}')}"))
         try:
             log = get(f"/v1/betaFeedbackCrashSubmissions/{q(sub['id'])}/crashLog?fields[betaCrashLogs]=logText")
             text = ((log.get("data") or {}).get("attributes") or {}).get("logText") or ""
             body = crash_lines(text, frames)
         except ApiError as error:
-            body = [f"crash log not served: {error.status} {' '.join(error.codes)}".rstrip()]
+            body = [f"crash log not served: {error.status}"]
+        except Exception as error:  # a log in a shape no parser expects: skipped, the others still read
+            body = [f"crash log unreadable ({type(error).__name__}), skipped"]
+        import crash_watch  # the same scrub as crash-watch's log and issues (day only, ids, serials, paths)
+        body = [crash_watch.issue_scrub(line) for line in body]
         lines += [f"{PREFIX}{number} {line}" for line in body]
-        comment = scrub(" ".join((a.get("comment") or "").split()), free_text=True)
-        for name in names:
-            comment = re.sub(rf"(?i)\b{re.escape(name)}\b", "<name>", comment)
-        lines.append(f"{PREFIX}{number} comment: {scrub(comment, free_text=True)[:500]}" if comment else f"{PREFIX}{number} comment: none")
+        commented = bool((a.get("comment") or "").strip())
+        lines.append(f"{PREFIX}{number} comment: {'the tester added one (not printed)' if commented else 'none'}")
     return 0, lines
 
 

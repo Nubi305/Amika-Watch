@@ -778,6 +778,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
   (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
 
+## Crash intake (crash-watch; docs/TESTFLIGHT_CRASHES.md)
+
+- **No dSYM yet (review-58, S8):** testflight.yml uploads no dSYM artifact, so crash-watch cannot symbolicate from a
+  run: every own frame is as Apple's log names it, and the issue says so. Symbols from runs start once a TestFlight
+  run keeps an artifact whose name holds `dSYM`.
+- **Breadcrumbs:** not read yet; they wait for crash-shield's report format.
+- **The scrub is a second line:** the allow-shapes keep free text out, and the scrub catches identifier shapes left
+  in what passes. A plain all-lower-case word of 10 to 12 letters, or a frame symbol of one plain word, is not
+  blanked (it cannot be told from a code name). An OS version written `NN.NN.NN` reads as a time and is blanked.
+- **Not checked on a real run:** issues opened by `issues=apply` (no run has written one; the schedule writes them
+  once the workflow is on the default branch).
+
 ## Crash shield (docs/briefs/crash-shield.md; branch claude/v15-crash-shield)
 
 Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile. Not measured on a real iPhone or Watch.

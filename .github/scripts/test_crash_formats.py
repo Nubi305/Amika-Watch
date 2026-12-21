@@ -135,7 +135,7 @@ def test_kscrash_objc_and_cpp_exceptions():
     assert crash.form == "kscrash" and crash.build == "25" and crash.process == "Amika"
     assert crash_watch.pattern(crash) == "C++/ObjC exception"
     text = "\n".join(asc_crashes.render(crash))
-    assert "exception reason: NSRangeException: *** -[__NSArrayM objectAtIndex:]: index 3 beyond bounds" in text
+    assert "exception reason: NSRangeException (its message is not printed)" in text and "beyond bounds" not in text
     assert "0 libobjc.A.dylib objc_exception_throw + 16" in text and "1 Amika 0x104f54000 + 16392" in text
     assert_private(text)
     cpp = kscrash_report("cpp_exception")

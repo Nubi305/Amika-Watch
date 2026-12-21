@@ -55,7 +55,8 @@ on:
         default: "10"
 
 concurrency:
-  group: testflight
+  # Reading crashes touches no build or upload: its own group, so it never waits on (or holds up) an upload.
+  group: ${{ inputs.mode == 'crashes' && 'testflight-crashes' || 'testflight' }}
   cancel-in-progress: false
 
 permissions:
@@ -380,6 +381,8 @@ jobs:
       PREFIX: ${{ vars.AMIKA_BUNDLE_PREFIX }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: API key (written to the runner's temp folder, removed at the end)
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
