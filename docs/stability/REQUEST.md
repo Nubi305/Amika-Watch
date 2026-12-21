@@ -19,3 +19,5 @@ run: real-path app: 51d2b2879b55b474f52b3c0836879365b1e7ffa5 seed: 27800
 run: product-bar app: 51d2b2879b55b474f52b3c0836879365b1e7ffa5 seed: 27800
 - 2026-12-21 the lead's baseline: the product bar on batch59 17e71732a (TestFlight build 40); seeds 27800, 27801, 27802
 run: product-bar app: 17e71732a251ae2eaee12aa8a97608a4340f10a3 seed: 27800
+- 2026-12-21 steps 9 and 10 (setup and download journeys) on the lead be1084391 (TestFlight build 45); seeds 27800, 27801, 27802
+run: product-bar app: be1084391901a4e7df751ab42b26f444bd5e60ab seed: 27800
