@@ -52,7 +52,9 @@ final class CheckupUITests: XCTestCase {
         }
         XCTAssertTrue(text.contains("errors caught: 0"), text)
         XCTAssertFalse(text.contains("2026") || text.contains("2027"), "a date in the report: \(text)")
-        XCTAssertTrue(element(app, "checkupShare").exists, "no Share for the report")
+        let share = element(app, "checkupShare")
+        reach(app, share)  // below the report's lines: a lazy list makes it only once it is scrolled to
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share for the report")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "checkup-report"
         shot.lifetime = .keepAlways

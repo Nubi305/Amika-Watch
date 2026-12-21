@@ -32,7 +32,8 @@ final class PhoneCheckupLaunch: @unchecked Sendable {
         })
     }
 
-    private func entering() { lock.withLock { enteringAt = Self.nowMs() } }
+    /// A return to the foreground after the first active moment (the launch's own entry is part of cold, not warm).
+    private func entering() { lock.withLock { if cold != nil { enteringAt = Self.nowMs() } } }
 
     private func active() {
         let now = Self.nowMs()
