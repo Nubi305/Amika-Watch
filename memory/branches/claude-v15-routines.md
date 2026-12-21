@@ -99,3 +99,8 @@ Why: the memory sweep's do-not list: AlarmKit for nudges or learned routines ove
 From the memory and routine sweep (docs/research/MEMORY_SWEEP_2026-12-21.md on origin/claude/v15-memory-sweep): AlarmKit has no watchOS (the Watch gets a tap or notification, not an alarm); AlarmKit overrides silent mode and Focus; its repeats are weekly; it needs authorization and NSAlarmKitUsageDescription. AlarmKit for nudges or learned routines is on the do-not list. Do not infer how someone is doing from a broken routine or short sleep, never name it or feed it to the crisis screen; nothing from flagged turns; no raw HealthKit or motion data stored, only the derived routine row; no streaks or guilt. Not verified (no API found): reading Sleep Schedule or Sleep Score, seeing which Focus is on, creating a Shortcuts automation, running at a set minute in the background. Ideas only (R-017).
 
 <!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1064 tool","65d3f358:L1074 tool"],"by":["claude-code"]} -->
+
+## F-tests-97400 CrisisLateWaitTests counts PhoneHands source lines; a new routine wait breaks the counts
+CrisisLateWaitTests reads PhoneHands.swift as text and counts `case .unfinished:` and `if lateFlagged.contains(turnId) {`. Adding the routine hook (one bounded wait and one late-flag check) failed the gate with "Expectation failed: (hands.components(separatedBy: "case .unfinished:").count → 7) == 6" and the second count (6 == 5). Fix: raise the expected counts to 7 and 6 in the same commit; the full gate then passed (4616 Swift tests, 1 known issue).
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1156 tool","65d3f358:L1159 tool","65d3f358:L1178 agent","65d3f358:L1207 tool"],"by":["claude-code"]} -->
