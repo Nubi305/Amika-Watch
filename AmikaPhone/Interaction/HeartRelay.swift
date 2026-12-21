@@ -224,6 +224,7 @@ enum SpeaksFirstPhone {
     static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
         book.turnEnded(reading, at: date, counted: false)
         AliveCareSource.refresh()  // her face and body keep care from this frame
+        Task { @MainActor in await PhoneSurfaces.refresh() }  // review-57 M1: the widgets and the Watch face go blank in care
     }
 
     private static var doorClock = SpeaksFirstDoorClock()
@@ -239,6 +240,7 @@ enum SpeaksFirstPhone {
         if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
         AliveCareSource.refresh()  // her face and body keep care from this turn's start (no clips, no cues)
         PhoneHerActivity.screened(turnId, screened)  // everywhere step 3: a flag, late or not, ends this turn's activity
+        Task { @MainActor in await PhoneSurfaces.refresh() }  // review-57 M1: the widgets and the Watch face go blank in care
     }
 
     /// Whether her care hold is on now, for her face and body (AliveCareSource: no clips, no cues, the calm idle).

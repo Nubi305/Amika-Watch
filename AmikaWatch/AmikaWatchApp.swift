@@ -50,7 +50,7 @@ struct AmikaWatchApp: App {
             } else {
                 WatchFirstRunGate { AmikaHomeView(model: model) }.amikaWatchStyle()
                     // everywhere step 4: the wrist-raise greeting, and her face on the Always On display (its switch)
-                    .watchEverywhere(careHere: { [model] in model.lastCare != nil })
+                    .watchEverywhere(careHere: { [model] in model.careHere })
                     // Hourly start-up once launch has finished: it books a background refresh through
                     // WKApplication.shared(), which must not be touched from App.init.
                     .task { model.startHourly() }

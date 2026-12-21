@@ -46,6 +46,10 @@ public struct SurfacePush: Sendable, Equatable {
 /// The Always-On switch (R-016: theirs to turn off). On: the Watch app's Always On view keeps her dimmed face and the
 /// next thing. Off: only her name, no face, nothing of their day.
 public enum SurfaceAlwaysOn {
+    /// review-57 SHOULD 1: while the screen is dimmed her face takes Home's place, except while care is here: then
+    /// Home stays, so the crisis card's helplines stay in sight.
+    public static func coversHome(dimmed: Bool, care: Bool) -> Bool { dimmed && !care }
+
     /// iPhone Settings > Where she shows up, and the Watch's copy of it.
     public static let key = "amika.surfaces.alwaysOn"
     public static let pushedAtKey = "amika.surfaces.pushedAt"

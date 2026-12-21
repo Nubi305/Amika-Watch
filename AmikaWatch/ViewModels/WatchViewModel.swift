@@ -194,6 +194,9 @@ final class WatchViewModel {
     var needsReplyCount: Int { digest?.needsReplyCount ?? 0 }
 
     /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
+    /// Care is here: this Watch's last turn was flagged, or a late flag landed on an earlier one (review-57 M3).
+    var careHere: Bool { (lastCare ?? lateCare) != nil }
+
     var crisisCard: CrisisCard? {
         CrisisCard.forReply(lastCare ?? lateCare, settings: settings)
     }

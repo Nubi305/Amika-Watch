@@ -74,12 +74,14 @@ struct WatchEverywhereModifier: ViewModifier {
     @State private var line: String?
 
     func body(content: Content) -> some View {
-        ZStack {
-            content.opacity(dimmed ? 0 : 1)
-            if dimmed { WatchAlwaysOnView(show: show) }
+        // review-57 SHOULD 1: while care is here the dimmed screen keeps Home, so the crisis card's helplines stay
+        let covers = SurfaceAlwaysOn.coversHome(dimmed: dimmed, care: careHere())
+        return ZStack {
+            content.opacity(covers ? 0 : 1)
+            if covers { WatchAlwaysOnView(show: show) }
         }
         .overlay(alignment: .top) {
-            if let line, !dimmed {
+            if let line, !dimmed, !careHere() {
                 Text(line)
                     .font(.system(.footnote, design: .rounded)).multilineTextAlignment(.center)
                     .padding(.horizontal, 10).padding(.vertical, 6)

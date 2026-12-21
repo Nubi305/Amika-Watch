@@ -81,11 +81,12 @@ enum PhoneHerActivity {
 
     /// Her timers or place reminders changed (PhoneHands' ledger, PhonePlaceReminders): read them again.
     static func sourcesChanged(now: Date = Date()) {
-        let timer = PhoneHands.shared.ledger.pending(.timer, now: now)
-            .map { Date(timeIntervalSince1970: $0.fireAt) }.filter { $0 > now }.min()
-        doings[.timer] = timer.map { HerDoing(kind: .timer, endsAt: $0) }
-        if let timer { endTimer(at: timer) } else { timerEnd?.cancel() }
-        doings[.placeArmed] = PhonePlaceReminders.shared.core.watches.isEmpty ? nil : HerDoing(kind: .placeArmed)
+        // review-57 M2: each carries the turn that booked it, so a late flag on that turn ends the activity at once
+        let timer = HerActivitySources.timer(PhoneHands.shared.ledger.pending(.timer, now: now).map { (fireAt: $0.fireAt, turnId: $0.turnId) },
+                                             now: now)
+        doings[.timer] = timer
+        if let end = timer?.endsAt { endTimer(at: end) } else { timerEnd?.cancel() }
+        doings[.placeArmed] = HerActivitySources.placeArmed(turnIds: PhonePlaceReminders.shared.orders.map(\.turnId))
         move(now: now)
     }
 
@@ -109,7 +110,7 @@ enum PhoneHerActivity {
     static func move(now: Date = Date()) {
         guard !PhoneIntentDoor.deleting, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let action = HerActivityPlan.next(active: content, doings: Array(doings.values), countdownLive: countdownLive,
-                                          flaggedTurns: Set(flagged), now: now)
+                                          flaggedTurns: Set(flagged).union(PhoneHands.shared.flaggedTurns), now: now)
         switch action {
         case .start(let next):
             guard UIApplication.shared.applicationState == .active else { return }  // ActivityKit: only in front

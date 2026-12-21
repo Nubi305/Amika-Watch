@@ -1842,6 +1842,7 @@ extension PhoneModel {
     private func flaggedLate(_ id: String, _ care: CareNotice, first: Bool, source: TurnDoor.Source?) async {
         guard !gone(id) else { return }  // Delete All already took everything of it
         let undone = await PhoneHands.shared.undo(turn: id)
+        await PhoneSurfaces.refresh()  // review-57 M1: the widgets and the Watch face lose what the undo took back
         await PhoneHerMind.shared.flaggedLate(id)
         // hole 7: a recap booked before the flag rings no word of it: booked again from what is left
         await PhoneRecap.wipe()

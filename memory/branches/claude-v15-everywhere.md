@@ -134,3 +134,24 @@ The Compile log has 31 SCREENSHOT-BEGIN ... SCREENSHOT-END blocks. A Python scri
 Merging origin/claude/epic-brown-wgr4lg (148 commits) into claude/v15-everywhere conflicts in .github/workflows/testflight.yml, docs/compile/REQUEST.md and memory/REPORT.md. Check first with `git merge --no-commit --no-ff origin/claude/epic-brown-wgr4lg`, read `git diff --name-only --diff-filter=U`, then `git merge --abort`. Resolved: testflight.yml keeps both the `communication_notifications` input (default off) and the `homekit` input with its if-block; REQUEST.md keeps both sides' lines; memory/REPORT.md taken from ours with `git checkout --ours`. grep -rln '<<<<<<<' (unverified) lists memory/findings/merge.md and ci.md, but grep -n '^<<<<<<<\|^>>>>>>>' (unverified) on them finds nothing, so they are not real conflicts.
 
 <!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2250 tool","79e0347f:L2256 tool","79e0347f:L2264 agent","79e0347f:L2265 tool","79e0347f:L2272 tool","79e0347f:L2279 agent","79e0347f:L2284 agent","79e0347f:L2288 tool"],"by":["claude-code"]} -->
+
+## D-34610 review-57 crisis gaps fixed on the surfaces (M1, M2, M3, SHOULD 1 and 6)
+Decision: a flag reaches every surface at once. M1: every reading of their words writes the surfaces again (test everyReadingOfTheirWordsWritesTheSurfacesAgain). M2: her timer and place doings carry the turn that booked them (HerActivitySources), so a late flag ends the Live Activity at once. M3: the Watch's care check also reads the late care (test theWatchReadsCareFromALateFlagToo). SHOULD 1: while the screen is dimmed her face takes Home's place, except while care is here (SurfaceAlwaysOn.coversHome). SHOULD 6: the Watch nudge keeps its sound (completionHandler([.banner, .sound])).
+Why: the lead's review-57 verdict on 7df9a5db2: "NOT YET — three crisis gaps, each a small fix; everything else holds."
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2515 agent","79e0347f:L2560 agent","79e0347f:L2571 agent","79e0347f:L2639 agent","79e0347f:L2549 agent"],"by":["claude-code"]} -->
+
+## F-build-34603 After a merge, a link error names a changed init: clear the build with swift_build_fresh.py, not by hand
+After the lead's merge 7cbec91, `swift test --filter EverywhereFlagTests` in AmikaCore failed to link: undefined reference to '$s9AmikaCore12HandsBookingV2id4kind6fireAt...' (unverified) at AmikaPhoneTurnTests HandsRound29Tests.swift:154 (also 155, 168, 186), then `clang: error: linker command failed`. Tried: `rm -rf .build/*/debug/AmikaPhoneTurnTests.build`; the next run failed with error: unable to load output file map ... output-file-map.json ... noEntry (unverified). Worked: `python3 .github/scripts/swift_build_fresh.py` (it removed AmikaCore/.build), then the swift test run passed.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2584 tool","79e0347f:L2592 agent","79e0347f:L2607 tool","79e0347f:L2616 tool","79e0347f:L2631 tool"],"by":["claude-code"]} -->
+
+## F-ci-34604 Home idle frame-rate test passes but its HOME-IDLE-FPS line is not in the Compile job log
+Compile 50638041322 (job 156251628771) passed testHomeIdleIsAliveAtALowerFrameRate, but the log has no HOME-IDLE-FPS line, so the exact frame rate is not recorded. The test bounds it: every 5 s window above 5 fps, lowest below 40. The lead asked for the line to be attached or put in the step summary; the 20 fps target is not measured by the log.
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2399 tool","79e0347f:L2417 agent","79e0347f:L2449 tool"],"by":["claude-code"]} -->
+
+## F-tools-34601 context-librarian checkpoint: put --next before the -- separator, then the summary
+node .context-librarian/cli.mjs checkpoint "<summary>" --next "<step>" (unverified) printed the usage text instead of saving: `checkpoint [--next STEP]... [--session ID] [--file FILE] [--json] <summary...|->`. The form that saved: node .context-librarian/cli.mjs checkpoint --next "<step>" -- "<summary>" (unverified) (reply: "Checkpoint saved").
+
+<!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2362 agent","79e0347f:L2363 tool","79e0347f:L2369 tool","79e0347f:L2372 agent","79e0347f:L2374 tool"],"by":["claude-code"]} -->

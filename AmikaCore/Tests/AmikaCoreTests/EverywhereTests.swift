@@ -413,3 +413,103 @@ struct AlivePaceTests {
         #expect(AlivePace.moving(talking))
     }
 }
+
+/// review-57's three MUSTs: a flag, in time or late (D-67002's one path), reaches every surface at once.
+@Suite("everywhere review-57: a flag, late or not, reaches the widgets, the Live Activity and the Watch at once")
+struct EverywhereFlagTests {
+    let now = at(2026, 12, 21, 10)
+
+    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    static func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+    static func body(of function: String, in source: String) throws -> String {
+        let start = try #require(source.range(of: "func \(function)("))
+        let rest = source[start.lowerBound...]
+        let end = rest.dropFirst().range(of: "\n    }\n")?.lowerBound ?? rest.endIndex
+        return String(rest[..<end])
+    }
+
+    // M1: the widgets and the Watch face are written again on every reading of the screen and after a late flag's undo.
+
+    @Test func everyReadingOfTheirWordsWritesTheSurfacesAgain() throws {
+        let relay = try Self.source("AmikaPhone/Interaction/HeartRelay.swift")
+        for function in ["turnRead", "screened"] {
+            let body = try Self.body(of: function, in: relay)
+            #expect(body.contains("PhoneSurfaces.refresh()"), "\(function) leaves the widgets and the Watch face as they were")
+        }
+        let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
+        let late = try Self.body(of: "flaggedLate", in: model)
+        let undo = try #require(late.range(of: "PhoneHands.shared.undo(turn: id)"))
+        let refresh = try #require(late.range(of: "await PhoneSurfaces.refresh()"), "a late flag's undo leaves the surfaces")
+        #expect(undo.upperBound <= refresh.lowerBound, "the surfaces are written after the undo, without what it took back")
+    }
+
+    @Test func aCareEpisodeEmptiesTheSnapshotTheRefreshWrites() {
+        let reminder = HandsBooking(id: "r1", kind: .reminder, fireAt: at(2026, 12, 21, 15).timeIntervalSince1970,
+                                    text: "Lunch with made-up Sam")
+        let calm = SurfaceSnapshot.make(mood: .idle, events: [], reminders: [reminder], done: [], careEpisode: false,
+                                        showPreviews: true, replyWaiting: false, now: now)
+        let care = SurfaceSnapshot.make(mood: .idle, events: [], reminders: [reminder], done: [], careEpisode: true,
+                                        showPreviews: true, replyWaiting: false, now: now)
+        #expect(!calm.things.isEmpty)
+        #expect(care.things.isEmpty)
+    }
+
+    // M2: a timer or a place watch carries the turn that booked it, so a late flag on that turn ends it at once.
+
+    @Test func aTimerBookedByALateFlaggedTurnEndsAtOnce() {
+        let ring = at(2026, 12, 21, 10, 20).timeIntervalSince1970
+        let doing = HerActivitySources.timer([(fireAt: ring, turnId: "t7")], now: now)
+        #expect(doing?.turnId == "t7")
+        let shown = HerActivityContent(doing!)
+        // The undo took the timer back (no doings left) and flagged its turn first: no lingering countdown.
+        #expect(HerActivityPlan.next(active: shown, doings: [], countdownLive: false, flaggedTurns: ["t7"], now: now)
+                == .end(immediately: true))
+        // The soonest live timer is the one shown; rung ones are left out.
+        let two = HerActivitySources.timer([(fireAt: ring, turnId: "t7"), (fireAt: at(2026, 12, 21, 10, 5).timeIntervalSince1970, turnId: "t8"),
+                                            (fireAt: at(2026, 12, 21, 9).timeIntervalSince1970, turnId: "t0")], now: now)
+        #expect(two?.turnId == "t8" && two?.endsAt == at(2026, 12, 21, 10, 5))
+        #expect(HerActivitySources.timer([(fireAt: at(2026, 12, 21, 9).timeIntervalSince1970, turnId: "t0")], now: now) == nil)
+    }
+
+    @Test func aPlaceWatchOfOneTurnCarriesItAndALateFlagEndsItAtOnce() {
+        let one = HerActivitySources.placeArmed(turnIds: ["t3"])
+        #expect(one?.turnId == "t3")
+        #expect(HerActivityPlan.next(active: HerActivityContent(one!), doings: [], countdownLive: false, flaggedTurns: ["t3"], now: now)
+                == .end(immediately: true))
+        #expect(HerActivitySources.placeArmed(turnIds: ["t3", "t3"])?.turnId == "t3")
+        // Watches of two turns: the activity is no one turn's; a flag on one takes that watch back and the other stays.
+        #expect(HerActivitySources.placeArmed(turnIds: ["t3", "t4"]) == HerDoing(kind: .placeArmed))
+        #expect(HerActivitySources.placeArmed(turnIds: []) == nil)
+    }
+
+    @Test func theAppReadsItsSourcesThroughThemAndKnowsTheLateFlags() throws {
+        let activity = try Self.source("AmikaPhone/Services/PhoneHerActivity.swift")
+        let sources = try Self.body(of: "sourcesChanged", in: activity)
+        #expect(sources.contains("HerActivitySources.timer("))
+        #expect(sources.contains("HerActivitySources.placeArmed("))
+        let move = try Self.body(of: "move", in: activity)
+        #expect(move.contains("PhoneHands.shared.flaggedTurns"), "the plan does not hear of a late flag's turns")
+    }
+
+    // M3 and SHOULD 1: the Watch's care is a late flag's too; while it is here no greeting covers Home and the dimmed
+    // screen keeps Home (its helplines) in place of her face.
+
+    @Test func whileCareIsHereTheDimmedWatchKeepsHome() {
+        #expect(SurfaceAlwaysOn.coversHome(dimmed: true, care: false))
+        #expect(!SurfaceAlwaysOn.coversHome(dimmed: true, care: true))
+        #expect(!SurfaceAlwaysOn.coversHome(dimmed: false, care: false))
+    }
+
+    @Test func theWatchReadsCareFromALateFlagToo() throws {
+        let app = try Self.source("AmikaWatch/AmikaWatchApp.swift")
+        let line = try #require(app.split(separator: "\n").first { $0.contains(".watchEverywhere(careHere:") })
+        #expect(line.contains("model.careHere"), "the greeting and the dimmed screen miss a late flag's care")
+        let model = try Self.source("AmikaWatch/ViewModels/WatchViewModel.swift")
+        #expect(model.contains("var careHere: Bool { (lastCare ?? lateCare) != nil }"))
+        let everywhere = try Self.source("AmikaWatch/Services/WatchEverywhere.swift")
+        #expect(everywhere.contains("SurfaceAlwaysOn.coversHome(dimmed: dimmed, care: careHere())"))
+    }
+}

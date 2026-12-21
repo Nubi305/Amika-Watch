@@ -70,6 +70,23 @@ public struct HerActivityContent: Codable, Sendable, Hashable {
     }
 }
 
+/// review-57 M2: her timer and place doings as the app reads them, each carrying the turn that booked it, so a late
+/// flag on that turn (D-67002's one path: PhoneHands.undo flags it before it cancels) ends the activity at once.
+public enum HerActivitySources {
+    /// The soonest timer still to ring, with its turn.
+    public static func timer(_ pending: [(fireAt: TimeInterval, turnId: String?)], now: Date) -> HerDoing? {
+        guard let soonest = pending.filter({ $0.fireAt > now.timeIntervalSince1970 }).min(by: { $0.fireAt < $1.fireAt }) else { return nil }
+        return HerDoing(kind: .timer, turnId: soonest.turnId, endsAt: Date(timeIntervalSince1970: soonest.fireAt))
+    }
+
+    /// Her place watches: one turn's when every watch is that turn's; no one turn's when they are of several (a flag
+    /// on one takes its watch back and the others stay); none when nothing is watched.
+    public static func placeArmed(turnIds: [String?]) -> HerDoing? {
+        guard let first = turnIds.first else { return nil }
+        return HerDoing(kind: .placeArmed, turnId: turnIds.allSatisfy { $0 == first } ? first : nil)
+    }
+}
+
 public enum HerActivityPlan {
     public enum Action: Sendable, Equatable {
         case start(HerActivityContent)
