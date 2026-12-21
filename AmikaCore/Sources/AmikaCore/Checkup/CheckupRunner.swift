@@ -77,7 +77,7 @@ public protocol CheckupProbes: Sendable {
     /// Starts counting main-thread hangs over `CheckupBars.hangMs`.
     func startHangWatch() async
     /// Stops it; how many it counted.
-    func stopHangWatch() async -> Int
+    func stopHangWatch() async -> Int?
     func diagnostics(since: Date?) async -> CheckupDiagnostics
 }
 
@@ -255,12 +255,18 @@ public final class CheckupRunner: Sendable {
                 results.append(CheckupResult(.mindLoad, value: ms, unit: .ms, bar: .atMost(CheckupBars.mindLoadMs)))
                 for (i, line) in CheckupScript.turns.enumerated() where !cancelled() {
                     let messages = CheckupScript.messages(for: line)
+                    // A real reply, timed whole (crash-hunt: her reply could stall with no bound): answered in N, or none.
+                    let answerBar = CheckupBar.atMost(limits.turn * 1000)
+                    let start = now()
                     switch await CheckupWait.bounded(limits.turn, { try await probes.mindTurn(messages) }) {
                     case .value(let n):
+                        results.append(CheckupResult(.mindAnswered, index: i + 1, value: now() - start, unit: .ms, bar: answerBar))
                         results.append(CheckupResult(.mindFirstToken, index: i + 1, value: n.firstTokenMs, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs)))
                         results.append(CheckupResult(.mindTokensPerSecond, index: i + 1, value: n.tokensPerSecond, unit: .tokensPerSecond,
                                                      bar: .atLeast(CheckupBars.tokensPerSecond)))
                     case .timedOut, .cancelled:
+                        results.append(CheckupResult(.mindAnswered, index: i + 1, value: nil, unit: .ms, bar: answerBar,
+                                                     verdict: .timedOut, note: .noAnswer))
                         results.append(.timedOut(.mindFirstToken, index: i + 1, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs)))
                     case .failed:
                         errors += 1
@@ -361,9 +367,9 @@ public final class CheckupRunner: Sendable {
             }
         }
 
-        // MetricKit's crash and hang diagnostics since the last checkup.
+        // crash-shield's crashes and hangs since the last checkup (MetricKit's payloads ride on its reports).
         if !cancelled() {
-            step("MetricKit")
+            step("crashes and hangs")
             let since = lastCheckup
             if case .value(let d) = await CheckupWait.bounded(limits.quick, { await probes.diagnostics(since: since) }) {
                 results.append(CheckupResult(.diagnosticsCrashes, value: Double(d.crashes), unit: .count, bar: .atMost(0)))
@@ -386,7 +392,8 @@ public final class CheckupRunner: Sendable {
             results.append(CheckupResult(.batteryUsed, value: nil, unit: .percent, bar: .atMost(CheckupBars.batteryUsed), note: .noBattery))
         }
         if case .value(let hangs) = await CheckupWait.bounded(limits.quick, { await probes.stopHangWatch() }) {
-            results.append(CheckupResult(.hangs, value: Double(hangs), unit: .count, bar: .atMost(Double(CheckupBars.hangsAllowed))))
+            results.append(CheckupResult(.hangs, value: hangs.map(Double.init), unit: .count,
+                                         bar: .atMost(Double(CheckupBars.hangsAllowed)), note: hangs == nil ? .hangWatchOff : nil))
         } else {
             results.append(.timedOut(.hangs, unit: .count, bar: .atMost(Double(CheckupBars.hangsAllowed))))
         }

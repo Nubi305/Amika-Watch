@@ -21,8 +21,6 @@ final class PhoneResilience {
     private(set) var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     private(set) var storageFull = false
     private(set) var watchLink = WatchLinkStatus()
-    /// "Amika crashed last time - Send report?" is waiting for an answer.
-    var crashOffer = false
     /// The fetch refreshDigest last asked about was skipped (cellular or Low Power, spec 21.4).
     @ObservationIgnored private(set) var lastDigestFetchSkipped = false
 
@@ -63,16 +61,14 @@ final class PhoneResilience {
             if case .crashReport(let report) = wire { self?.queueCrashReport(report) }
         }
         marker.launched()
-        #if targetEnvironment(simulator)
-        marker.answered()  // Xcode and the UI tests end the app in front every time: never a crash to report
-        #endif
+        // crash-shield: the card is PhoneCrashShield's now (a report with breadcrumbs, sent by the share sheet); the
+        // old marker only keeps its keys in step for an older build that reads them.
+        marker.answered()
         saveMarker()
-        if marker.offer { AmikaLog.app.notice("the last run ended in front without leaving: offering a crash report") }
         guard !uiTest else {
             seedForUITest()
             return
         }
-        crashOffer = marker.offer
         updateWiFiVerdict()  // before the monitor's first report: a request at launch is already judged (review)
         NetworkMonitor.shared.onChange = { [weak self] in self?.pathChanged($0) }
         NetworkMonitor.shared.start()
@@ -234,23 +230,6 @@ final class PhoneResilience {
         saveMarker()
     }
 
-    /// [Send]: versions only, to the Bridge's /feedback; kept until the Bridge takes it.
-    func sendCrashReport() {
-        let info = Bundle.main.infoDictionary
-        let device = UIDevice.current
-        queueCrashReport(CrashReport(app: "phone", version: info?["CFBundleShortVersionString"] as? String ?? "",
-                                     build: info?["CFBundleVersion"] as? String ?? "",
-                                     os: "\(device.systemName) \(device.systemVersion)", at: Date().timeIntervalSince1970))
-        dismissCrash()
-    }
-
-    /// [Dismiss].
-    func dismissCrash() {
-        marker.answered()
-        saveMarker()
-        crashOffer = false
-    }
-
     private func queueCrashReport(_ report: CrashReport) {
         outbox.add(report)
         saveOutbox()
@@ -297,6 +276,5 @@ final class PhoneResilience {
         if arguments.contains("-AmikaUITestLowPower") { lowPower = true }
         if arguments.contains("-AmikaUITestStorageFull") { storageFull = true }
         if arguments.contains("-AmikaUITestWatchLinkFailed") { watchLink = WatchLinkStatus(activation: .failed(code: 7001)) }
-        if arguments.contains("-AmikaUITestCrashed") { crashOffer = true }
     }
 }

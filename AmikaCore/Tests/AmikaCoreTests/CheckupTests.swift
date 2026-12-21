@@ -17,6 +17,8 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     var crisis: (@Sendable (String) -> Bool) = { CrisisScreen.phraseFlag($0, previous: nil) }
     var onTurn: (@Sendable ([MindMessage]) async -> Void) = { _ in }
     var turnDelay: UInt64 = 0
+    var hangs: Int? = 0
+    var shieldReports = CheckupDiagnostics(crashes: 0, hangs: 0)
     private(set) var asked: [String] = []
     private(set) var sealedEveryCall = true
     private(set) var turnMessages: [[MindMessage]] = []
@@ -49,8 +51,8 @@ final class FakeCheckupProbes: CheckupProbes, @unchecked Sendable {
     }
     func sample() async -> CheckupSample { note("sample"); return CheckupSample(footprintBytes: 2_000_000_000, thermal: 1, battery: 0.8) }
     func startHangWatch() async { note("hangStart") }
-    func stopHangWatch() async -> Int { note("hangStop"); return 0 }
-    func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return CheckupDiagnostics(crashes: 0, hangs: 0) }
+    func stopHangWatch() async -> Int? { note("hangStop"); return hangs }
+    func diagnostics(since: Date?) async -> CheckupDiagnostics { note("diagnostics"); return shieldReports }
 }
 
 /// A clock that moves 1 ms each time it is read.
@@ -106,12 +108,31 @@ struct CheckupTests {
         #expect(CheckupResult(.mindFirstToken, value: 3_500, unit: .ms, bar: .atMost(CheckupBars.firstTokenMs)).verdict == .fail)
     }
 
+    @Test("Hangs and crashes: crash-shield's counts fail their bars, and a watch that is off is not measured, not 0")
+    func hangsAndCrashes() async {
+        let probes = FakeCheckupProbes()
+        probes.hangs = 2
+        probes.shieldReports = CheckupDiagnostics(crashes: 1, hangs: 1)
+        let report = await run(probes)
+        #expect(report.results.contains { $0.check == .hangs && $0.value == 2 && $0.verdict == .fail })
+        #expect(report.results.contains { $0.check == .diagnosticsCrashes && $0.value == 1 && $0.verdict == .fail })
+        #expect(report.results.contains { $0.check == .diagnosticsHangs && $0.value == 1 && $0.verdict == .fail })
+        probes.hangs = nil
+        let off = await run(probes)
+        let line = off.results.first { $0.check == .hangs }
+        #expect(line?.verdict == .notMeasured && line?.note == .hangWatchOff)
+        #expect(off.text.contains("main-thread hangs over 250 ms: - ") && off.text.contains("NOT MEASURED [hang watch off]"))
+    }
+
     @Test("A step that never ends is reported as timed out, and the checkup goes on to the end")
     func timedOut() async {
         let probes = FakeCheckupProbes()
         probes.turnDelay = 3_600_000_000_000  // an hour: far past its bound
         let report = await run(probes, limits: CheckupLimits(all: 0.3))
         #expect(report.results.filter { $0.check == .mindFirstToken }.allSatisfy { $0.verdict == .timedOut })
+        let answers = report.results.filter { $0.check == .mindAnswered }
+        #expect(answers.count == CheckupScript.turns.count && answers.allSatisfy { $0.verdict == .timedOut && $0.note == .noAnswer })
+        #expect(report.text.contains("mind answered in #1: - (bar <= 300 ms) TIMED OUT [no answer within the bar]"))
         #expect(report.results.contains { $0.check == .errors })  // the last line: it reached the end
         #expect(report.text.contains("TIMED OUT"))
     }

@@ -272,6 +272,12 @@ public enum DeleteAll {
         /// name, the versions; nothing of the person's; AmikaPhone/Services/PhoneCheckup.swift). Deleted by
         /// PhoneCheckupFiles.store.deleteAll() in Delete All, and by Settings > About > Run her checkup > Delete All.
         case checkups
+        /// iPhone and Watch Application Support/CrashShield, out of backups (Shared/AppCrashShield.swift, AmikaCore
+        /// CrashShield): the breadcrumbs (event names and numbers), the run marker, the subsystem guards' levels and the
+        /// crash and hang reports. Never the person's words. Delete All removes the breadcrumbs and the reports
+        /// (CrashShield.deleteAll in PhoneCrashShield.deleteAll and wipeThisWatch); the guards' levels stay: they are
+        /// about this build, not about them.
+        case crashShield
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -331,6 +337,7 @@ public enum DeleteAll {
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:": .checkups,
+        "Shared/AppCrashShield.swift FileManager.default.urls(for:": .crashShield,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.

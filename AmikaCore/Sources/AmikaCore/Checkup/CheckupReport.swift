@@ -22,6 +22,8 @@ public enum CheckupNote: String, Codable, Sendable, Equatable {
     case cancelled = "cancelled"
     case simulator = "simulator"
     case notInThisBuild = "not in this build"
+    case hangWatchOff = "hang watch off"
+    case noAnswer = "no answer within the bar"
 }
 
 public enum CheckupUnit: String, Codable, Sendable, Equatable {
@@ -32,6 +34,7 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case launchCold = "launch cold"
     case launchWarm = "launch warm"
     case mindLoad = "mind load"
+    case mindAnswered = "mind answered in"
     case mindFirstToken = "mind first token"
     case mindTokensPerSecond = "mind tokens per second"
     case peakFootprint = "peak memory (phys_footprint)"
@@ -49,8 +52,8 @@ public enum CheckupCheck: String, Codable, Sendable, Equatable, CaseIterable {
     case fileCrisis = "file: crisis screen"
     case hangs = "main-thread hangs over 250 ms"
     case errors = "errors caught"
-    case diagnosticsCrashes = "MetricKit crashes since last checkup"
-    case diagnosticsHangs = "MetricKit hangs since last checkup"
+    case diagnosticsCrashes = "crashes since last checkup"
+    case diagnosticsHangs = "hangs over 8 s since last checkup"
 }
 
 public struct CheckupBar: Codable, Sendable, Equatable {

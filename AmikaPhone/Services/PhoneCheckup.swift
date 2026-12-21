@@ -58,40 +58,10 @@ final class PhoneCheckupLaunch: @unchecked Sendable {
     }
 }
 
-/// Main-thread hangs over the bar while the checkup runs: a thread of its own asks the main queue to answer every
-/// 100 ms and counts each answer that came later than `CheckupBars.hangMs`.
-final class PhoneHangWatch: @unchecked Sendable {
-    private let lock = NSLock()
-    private var running = false
-    private var hangs = 0
-
-    func start() {
-        lock.withLock { running = true; hangs = 0 }
-        Thread.detachNewThread { [self] in
-            while lock.withLock({ running }) {
-                let asked = DispatchTime.now().uptimeNanoseconds
-                let answered = DispatchSemaphore(value: 0)
-                DispatchQueue.main.async { answered.signal() }
-                // A main thread that never answers is one hang, counted once the bar has passed.
-                if answered.wait(timeout: .now() + .milliseconds(Int(CheckupBars.hangMs))) == .timedOut {
-                    lock.withLock { hangs += 1 }
-                    _ = answered.wait(timeout: .now() + .seconds(600))
-                }
-                let tookMs = Double(DispatchTime.now().uptimeNanoseconds - asked) / 1_000_000
-                if tookMs < 100 { Thread.sleep(forTimeInterval: (100 - tookMs) / 1000) }
-            }
-        }
-    }
-
-    func stop() -> Int { lock.withLock { running = false; return hangs } }
-}
-
 /// A probe that could not measure (its reason is never kept: the report counts it as an error).
 struct PhoneCheckupFailed: Error {}
 
 struct PhoneCheckupProbes: CheckupProbes {
-    let hangWatch = PhoneHangWatch()
-
     func environment() async -> CheckupEnvironment {
         let info = Bundle.main.infoDictionary
         let model = await MainActor.run { MindDownload.shared.mind?.files.first?.url }
@@ -220,12 +190,16 @@ struct PhoneCheckupProbes: CheckupProbes {
                              thermal: ProcessInfo.processInfo.thermalState.rawValue, battery: battery)
     }
 
-    func startHangWatch() async { hangWatch.start() }
-    func stopHangWatch() async -> Int { hangWatch.stop() }
+    /// crash-shield's main-thread watch (PhoneCrashShield.swift), read through a window: not a second watch.
+    func startHangWatch() async { PhoneHangWatch.shared.openCheckupWindow() }
+    func stopHangWatch() async -> Int? { PhoneHangWatch.shared.closeCheckupWindow() }
 
+    /// crash-shield's crash ledger (its reports shelf: a run that ended in front without leaving, out-of-memory and
+    /// thermal kills included, and hangs over 8 s), since the last checkup; MetricKit's payloads ride on those reports.
     func diagnostics(since: Date?) async -> CheckupDiagnostics {
-        let entries = DeviceDiagnostics.shared.entries().filter { entry in since.map { entry.receivedAt > $0 } ?? true }
-        return CheckupDiagnostics(crashes: entries.filter { $0.kind == .crash }.count, hangs: entries.filter { $0.kind == .hang }.count)
+        let after = since?.timeIntervalSince1970 ?? 0
+        let reports = AppCrashShield.shared.shelf.all().filter { $0.madeAt > after }
+        return CheckupDiagnostics(crashes: reports.filter { $0.kind == .crash }.count, hangs: reports.filter { $0.kind == .hang }.count)
     }
 }
 

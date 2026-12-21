@@ -234,10 +234,10 @@ public enum HandsWeather {
 
     static func hourText(_ h: Int) -> String { "\(h % 12 == 0 ? 12 : h % 12)\(h < 12 ? "am" : "pm")" }
     static func deg(_ t: Double) -> String {
-        let n = Int(t.rounded())
+        let n = WholeNumber.of(t)
         return n == 1 || n == -1 ? "\(n) degree" : "\(n) degrees"
     }
-    static func whole(_ t: Double) -> Int { Int(t.rounded()) }
+    static func whole(_ t: Double) -> Int { WholeNumber.of(t) }
 
     static func weekdayName(_ date: String) -> String? {
         let f = DateFormatter()
