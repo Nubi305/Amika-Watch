@@ -15,7 +15,9 @@ names every package. This page records the crash shield's one addition, as decis
   linked; `check_guards.py` fails the build if one is linked or imported. No other crash or analytics SDK is allowed
   (no Sentry, Bugsnag or Firebase; the same guard). A report reaches Settings > About > Crashes and Hangs and leaves
   the device only through the share sheet, by the person's tap.
-- Not used: its watchdog monitor (PhoneHangWatch stays the one hang watch), memory introspection (it would copy
+- The freeze probe (`AmikaPhone/Services/PhoneFreezeProbe.swift`, iPhone) uses its backtrace call
+  (`KSCrashRecordingCore`, part of the same product) to say what the main thread was doing when it stopped.
+- Not used: its watchdog monitor (in 2.6.1 it suspends every thread and then allocates, which can deadlock the app), memory introspection (it would copy
   strings near the crash) and its console log.
 - Files: `Application Support/CrashShield/Native`, out of backups. Its reports are deleted once read at the next
   launch, and by Delete All; older runs' records go too (`cleanupOrphanedRunSidecars`), the current run's stays.

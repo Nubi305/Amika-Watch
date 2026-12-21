@@ -37,6 +37,9 @@ ALLOWED_REMOTE_PACKAGES: set[str] = {"https://github.com/FluidInference/FluidAud
 
 # KSCrash: its Recording product only; its Sinks, Installations and Filters (the senders) never linked (D-27808).
 KSCRASH_ONLY_PRODUCT = "Recording"
+# The modules that product is made of and app code may import: neither can send. The core one has the backtrace call the
+# freeze probe uses (AmikaPhone/Services/PhoneFreezeProbe.swift).
+KSCRASH_MODULES = {"KSCrashRecording", "KSCrashRecordingCore"}
 
 # docs/LITE.md: Lite Amika's on-device prompt is a documented exception to "no own persona prompt" (spec 18.2); so is
 # the iPhone answering as her mind when it is the faster one (decision D-70, docs/PHONE_BRAIN.md), from her persona's
@@ -308,8 +311,8 @@ def no_remote_packages_or_analytics(root: Path) -> list[str]:
     for f in swift_files(root, SWIFT_DIRS):
         code = lex_swift(f.read_text()).code
         for m in re.finditer(r"^\s*(?:@\w+\s+)?import\s+(?:\w+\s+)?(\w+)", code, re.M):
-            if m.group(1).startswith("KSCrash") and m.group(1) != "KSCrashRecording":
-                problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: import {m.group(1)}: only KSCrashRecording "
+            if m.group(1).startswith("KSCrash") and m.group(1) not in KSCRASH_MODULES:
+                problems.append(f"{rel(root, f)}:{line_of(code, m.start())}: import {m.group(1)}: only KSCrashRecording(Core) "
                                 "(local-only, D-27808)")
         if re.search(r"\bsendAllReports\b|\bsendReport\w*\(|reportStore\??\.sink\b|\.sink\s*=", code) and \
                 re.search(r"^\s*import\s+KSCrash", code, re.M):

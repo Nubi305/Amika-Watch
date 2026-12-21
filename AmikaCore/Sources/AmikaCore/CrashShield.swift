@@ -24,6 +24,20 @@ public final class CrashShield: @unchecked Sendable {
     private let lock = NSLock()
     private var offered: ShieldReport?
     private var sequence = 0
+    /// This run's hang report, whichever watch made it (the last one): the freezes go on it.
+    private var hangReport: ShieldReport?
+    /// The freeze probe made `hangReport` (it sees a long stop at 2 s, the hang watch at 8): the hang watch takes it over.
+    private var hangReportIsProbes = false
+    /// Held over the freezes' disk work, never by main but in Delete All: a log from before it is refused after it.
+    private let freezeLock = NSLock()
+    private var generation = 0
+    /// This run's freezes, for the next launch, with this run's launch time: an older run's file is told apart.
+    private struct FreezeFile: Codable {
+        var launchedAt: Double
+        var log: FreezeLog
+    }
+    private let freezeFile: URL
+    private let launchedAt: Double
 
     /// `folder`: the app's own (Application Support/CrashShield). `now`: seconds since 1970; `clock`: a steady clock
     /// for breadcrumbs (ProcessInfo.systemUptime). `ignorePrevious`: the simulator, where Xcode and the UI tests end
@@ -41,14 +55,20 @@ public final class CrashShield: @unchecked Sendable {
         ledger = RunLedger(folder: folder, build: build, now: now, previous: breadcrumbs.previousRun,
                            guardCrash: guards.crashedIn, ignorePrevious: ignorePrevious)
         shelf = ShieldReportShelf(directory: folder.appendingPathComponent("Reports", isDirectory: true))
+        freezeFile = folder.appendingPathComponent("freezes.json")
+        launchedAt = now
         for step in guards.steppedDown where step.subsystem == guards.crashedIn {
             breadcrumbs.record(.stepDown, subsystem: step.subsystem, value: step.level.rawValue)
         }
         if ledger.safeMode { breadcrumbs.record(.safeMode, value: ledger.badStreak) }
         if let ending = ledger.lastEnding {
+            // Read only after a bad ending, and only the log of the run that ended so.
+            let freezes = (try? Data(contentsOf: freezeFile)).flatMap { try? JSONDecoder().decode(FreezeFile.self, from: $0) }
+                .flatMap { abs($0.launchedAt - ending.launchedAt) < 1 ? $0.log : nil }
             let report = ShieldReport(id: reportID(now), app: app, kind: .crash, version: version, build: build,
                                       device: device, os: os, madeAt: now, ending: ending, steppedDown: steps(),
-                                      safeMode: ledger.safeMode, breadcrumbs: breadcrumbs.previousRun)
+                                      safeMode: ledger.safeMode, breadcrumbs: breadcrumbs.previousRun,
+                                      freezes: freezes)
             shelf.save(report)
             offered = report
             ledger.setPendingReport(report.id)
@@ -114,13 +134,49 @@ public final class CrashShield: @unchecked Sendable {
         breadcrumbs.record(.hang, subsystem: blamed, value: Int((seconds * 1000).rounded()))
         breadcrumbs.flush()
         let report = lock.withLock {
-            ShieldReport(id: reportID(now), app: app, kind: .hang, version: version, build: build, device: device, os: os,
-                         madeAt: now, hangSeconds: seconds, hangSubsystem: blamed, steppedDown: steps(),
-                         safeMode: ledger.safeMode, breadcrumbs: breadcrumbs.crumbs)
+            let probes = hangReportIsProbes ? hangReport : nil
+            let made = ShieldReport(id: probes?.id ?? reportID(now), app: app, kind: .hang, version: version, build: build, device: device, os: os,
+                                    madeAt: now, hangSeconds: max(seconds, probes?.hangSeconds ?? 0), hangSubsystem: blamed,
+                                    steppedDown: steps(), safeMode: ledger.safeMode, breadcrumbs: breadcrumbs.crumbs,
+                                    freezes: probes?.freezes)
+            hangReport = made
+            hangReportIsProbes = false
+            return made
         }
         shelf.save(report, keeping: ledger.pendingReport)  // a stuttering run never pushes out the card's report
         return report
     }
+
+    /// The freeze probe's log (off the main thread, after a freeze ended or while a long one goes on): kept for the next
+    /// launch, whose crash report then says what main was doing if the app died in it; and once the longest passes
+    /// `FreezeLog.reportAfter`, on this run's hang report, made here if the hang watch made none. One such report a run.
+    /// `generation`: `freezeGeneration` when the log was begun; after a Delete All an older log is dropped.
+    @discardableResult
+    public func recordFreezes(_ log: FreezeLog, generation: Int, now: Double) -> ShieldReport? {
+        freezeLock.lock()
+        defer { freezeLock.unlock() }
+        guard generation == self.generation else { return nil }
+        if let data = try? JSONEncoder().encode(FreezeFile(launchedAt: launchedAt, log: log)) {
+            try? FileManager.default.createDirectory(at: freezeFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: freezeFile, options: .atomic)
+        }
+        guard log.longestSeconds >= FreezeLog.reportAfter else { return nil }
+        let report = lock.withLock {
+            if hangReport == nil { hangReportIsProbes = true }
+            var made = hangReport ?? ShieldReport(id: reportID(now), app: app, kind: .hang, version: version, build: build,
+                                                  device: device, os: os, madeAt: now, steppedDown: steps(),
+                                                  safeMode: ledger.safeMode, breadcrumbs: breadcrumbs.crumbs)
+            made.freezes = log.cleaned()
+            made.hangSeconds = max(made.hangSeconds ?? 0, log.longestSeconds)
+            hangReport = made
+            return made
+        }
+        shelf.save(report, keeping: ledger.pendingReport)
+        return report
+    }
+
+    /// Goes up at each Delete All: the probe begins a new log when it changes.
+    public var freezeGeneration: Int { freezeLock.withLock { generation } }
 
     /// The banner's "Try everything again": out of Safe Mode, every guard back at full for this build.
     public func tryEverythingAgain() {
@@ -134,7 +190,8 @@ public final class CrashShield: @unchecked Sendable {
         ShieldReport(id: report.id, app: report.app, kind: report.kind, version: report.version, build: report.build,
                      device: report.device, os: report.os, madeAt: report.madeAt, ending: report.ending,
                      hangSeconds: report.hangSeconds, hangSubsystem: report.hangSubsystem, steppedDown: report.steppedDown,
-                     safeMode: report.safeMode, breadcrumbs: report.breadcrumbs, diagnostics: payloads, native: report.native)
+                     safeMode: report.safeMode, breadcrumbs: report.breadcrumbs, diagnostics: payloads, native: report.native,
+                     freezes: report.freezes)
     }
 
     /// What KSCrash left about the last run (NativeCrash, read off the main thread after its install), newest first.
@@ -169,9 +226,17 @@ public final class CrashShield: @unchecked Sendable {
 
     /// Delete All: reports and breadcrumbs (the guard's levels stay: they are about this build, not about them).
     public func deleteAll() {
+        freezeLock.lock()
+        defer { freezeLock.unlock() }
+        generation += 1
         shelf.deleteAll()
         breadcrumbs.clear()
-        lock.withLock { offered = nil }
+        try? FileManager.default.removeItem(at: freezeFile)
+        lock.withLock {
+            offered = nil
+            hangReport = nil
+            hangReportIsProbes = false
+        }
         ledger.setPendingReport(nil)
     }
 }

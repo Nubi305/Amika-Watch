@@ -69,6 +69,35 @@ final class CrashShieldUITests: XCTestCase {
         XCTAssertTrue(summary.waitForNonExistence(timeout: 60), "Not now closes the card")
     }
 
+    /// The freeze probe (AmikaPhone/Services/PhoneFreezeProbe.swift): the main thread is stopped for 3 s on purpose
+    /// (`-AmikaUITestForceFreeze`, DEBUG builds only). Crashes and Hangs then has a report the person can send, which
+    /// says how long and names the function that did it.
+    func testAForcedFreezeIsNamedInAReport() {
+        let app = launch(["-AmikaUITestForceFreeze"])
+        SettingsNav.open(.about, in: app)
+        let link = app.descendants(matching: .any).matching(identifier: "crashReportsLink").firstMatch
+        for _ in 0..<16 where !(link.exists && link.isHittable) { app.swipeUp() }
+        XCTAssertTrue(link.waitForExistence(timeout: 60), "no Crashes and Hangs in Settings > About")
+        link.tap()
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'shieldReport-'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 120), "no report of a main thread stopped for 3 s")
+        row.tap()
+        let text = app.descendants(matching: .any)["shieldReportText"].firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 60), "the report is not shown")
+        for line in text.label.split(separator: "\n") { print("TEST FREEZE-REPORT " + line) }
+        XCTAssertTrue(text.label.contains("freezeOnPurpose"), "the report must name what the main thread was doing")
+        // Its end was seen too, about 3 s after its start: the run loop's observers work (without them, one endless pass).
+        let whole = text.label.split(separator: "\n").contains { line in
+            guard line.hasPrefix("Stopped "), !line.contains("(") else { return false }
+            guard let seconds = Double(line.split(separator: " ")[1]) else { return false }
+            return seconds >= 3 && seconds < 8
+        }
+        XCTAssertTrue(whole, "no stop of about 3 s that ended")
+        XCTAssertTrue(text.label.contains("Main thread stops of 0.25 s or more:"), "the report must count the stops")
+        XCTAssertTrue(app.descendants(matching: .any)["shieldReportSend"].exists, "the report can be sent by a tap")
+        shot(app, "crash-shield-freeze-report")
+    }
+
     /// Safe Mode: the banner says what happened; the crisis card still shows in Chat; Try everything again leaves it.
     func testSafeModeKeepsCrisisHelpAndTryEverythingAgainLeavesIt() {
         let app = launch(["-AmikaUITestSafeMode", "-AmikaSeedCrisis", "-AmikaStartState", "plain"])

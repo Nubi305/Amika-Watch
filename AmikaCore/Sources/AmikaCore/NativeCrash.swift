@@ -8,7 +8,7 @@ import Foundation
 //
 // The pattern says what kind of failure it was, in words the card can use ("a memory problem", "she froze"):
 // F-crash-27800's Swift isolation trap, the watchdog's 0x8badf00d kill (the shield's own hang breadcrumb: KSCrash's
-// watchdog stays off, PhoneHangWatch is the one hang watch), a memory kill, a bad access, a Swift runtime failure, a
+// watchdog stays off, for the reason NativeCrashCatcher.swift gives; the freeze probe's samples are FreezeLog.swift), a memory kill, a bad access, a Swift runtime failure, a
 // C++ or Objective-C exception. Nothing here is sent anywhere: it rides in the ShieldReport the person sees first.
 
 public struct NativeCrash: Codable, Sendable, Equatable {
@@ -79,9 +79,29 @@ public struct NativeCrash: Codable, Sendable, Equatable {
         self.code = code.map { Self.identifier($0, limit: 40) }
         self.exception = exception.map { Self.identifier($0, limit: 80) }
         self.termination = termination.map { Self.identifier($0, limit: 30) }
-        self.frames = frames.prefix(Self.frameLimit).map { frame in
-            frame.split(separator: " ", maxSplits: 1).map { Self.identifier(String($0), limit: 100) }.joined(separator: " ")
-        }.filter { !$0.isEmpty }
+        self.frames = frames.prefix(Self.frameLimit).map(Self.cleanFrame).filter { !$0.isEmpty }
+    }
+
+    /// "image symbol", "image +0x1a2b" or "image symbol +0x1a2b": each part cut to identifier characters; the offset
+    /// (in the image, for the dSYM of this build) only when it is one.
+    public static func cleanFrame(_ frame: String) -> String {
+        var parts = frame.split(separator: " ", maxSplits: 2).map(String.init)
+        var offset: String?
+        if parts.count > 1, let last = parts.last, last.range(of: "^\\+0x[0-9a-f]{1,10}$", options: .regularExpression) != nil {
+            offset = last
+            parts.removeLast()
+        }
+        // No third part but an offset: two words after the image are not a name of code, and stay glued as one.
+        let names = [parts.first, parts.count > 1 ? parts.dropFirst().joined() : nil].compactMap { $0 }
+        return (names.map { identifier($0, limit: 100) }.filter { !$0.isEmpty } + [offset].compactMap { $0 }).joined(separator: " ")
+    }
+
+    /// A frame's line. The app's own code always carries its offset: a Release build's own functions have no name on the
+    /// device (the dSYMs are in the archive), and the nearest name found can be a wrong one.
+    public static func frame(image: String?, symbol: String?, offset: UInt64?, isOwn: Bool) -> String {
+        let where_ = offset.flatMap { isOwn || symbol == nil ? "+0x" + String($0, radix: 16) : nil }
+        return cleanFrame([image.map { identifier($0, limit: 60) } ?? "unknown", symbol.map { identifier($0, limit: 100) }, where_]
+            .compactMap { $0 }.joined(separator: " "))
     }
 
     /// Letters, digits and `_ $ . : < > , - ( )`, no space: names of code, never a sentence (the one space in a frame
@@ -90,7 +110,17 @@ public struct NativeCrash: Codable, Sendable, Equatable {
         let allowed = text.unicodeScalars.filter {
             ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || "_$.:<>,-()".unicodeScalars.contains($0)
         }
-        return String(String(String.UnicodeScalarView(allowed)).prefix(limit))
+        return scrub(String(String(String.UnicodeScalarView(allowed)).prefix(limit)))
+    }
+
+    /// What crash-intake's reader also blanks (asc_crashes.py): a UUID, a device id, a long hex id, an IP address,
+    /// standing alone. A Swift private name's hash sits between underscores and letters, and stays.
+    private static let ids = ["[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}",
+                              "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}", "[0-9A-Fa-f]{32,}", "[0-9]{1,3}(\\.[0-9]{1,3}){3}"]
+        .map { "\\b" + $0 + "\\b" }.joined(separator: "|")
+
+    static func scrub(_ text: String) -> String {
+        text.replacingOccurrences(of: ids, with: "<id>", options: .regularExpression)
     }
 
     /// From a KSCrash report (its JSON as a dictionary). nil: not a report of a crash or a kill (a clean exit, a
@@ -106,7 +136,8 @@ public struct NativeCrash: Codable, Sendable, Equatable {
         if type == "nsexception" { exception = (error["nsexception"] as? [String: Any])?["name"] as? String }
         if type == "cpp_exception" { exception = (error["cpp_exception"] as? [String: Any])?["name"] as? String }
         let termination = error["termination_reason"] as? String
-        let frames = Self.crashedFrames(crash["threads"])
+        let own = (report["system"] as? [String: Any])?["CFBundleExecutable"] as? String
+        let frames = Self.crashedFrames(crash["threads"], own: own)
         let pattern: Pattern
         if type == "termination" {
             switch termination {
@@ -147,14 +178,18 @@ public struct NativeCrash: Codable, Sendable, Equatable {
     }
 
     /// The crashed thread's frames: "image symbol" (or the image alone when KSCrash found no symbol).
-    static func crashedFrames(_ threads: Any?) -> [String] {
+    /// `own`: the app's executable, whose frames carry their offset too.
+    static func crashedFrames(_ threads: Any?, own: String? = nil) -> [String] {
         guard let threads = threads as? [[String: Any]],
               let crashed = threads.first(where: { $0["crashed"] as? Bool == true }),
               let contents = (crashed["backtrace"] as? [String: Any])?["contents"] as? [[String: Any]] else { return [] }
         return contents.prefix(frameLimit).map { frame in
-            let image = (frame["object_name"] as? String).map { identifier($0, limit: 60) } ?? "?"
-            guard let symbol = frame["symbol_name"] as? String else { return image }
-            return image + " " + identifier(symbol, limit: 100)
+            let image = frame["object_name"] as? String
+            var offset: UInt64?
+            if let at = (frame["instruction_addr"] as? NSNumber)?.uint64Value,
+               let base = (frame["object_addr"] as? NSNumber)?.uint64Value, base > 0, at >= base { offset = at - base }
+            return Self.frame(image: image, symbol: frame["symbol_name"] as? String, offset: offset,
+                              isOwn: own.map { image == $0 || image == "\($0).debug.dylib" } ?? false)
         }
     }
 

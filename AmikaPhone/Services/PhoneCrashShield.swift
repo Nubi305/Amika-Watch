@@ -70,10 +70,12 @@ final class PhoneCrashShield {
         })
         shield.breadcrumbs.thermal(ProcessInfo.processInfo.thermalState.rawValue)
         PhoneHangWatch.shared.start()
+        PhoneFreezeProbe.shared.start()  // what main was doing in each stop of 0.25 s or more
         // What KSCrash recorded about the last run (off the main thread): the cause on the card's report.
         NativeCrashCatcher.readAndAttach { report in PhoneCrashShield.shared.nativeArrived(report) }
         #if DEBUG
         NativeCrashCatcher.forceTestCrashIfAsked()
+        PhoneFreezeProbe.forceTestFreezeIfAsked()
         #endif
         // UIApplication.shared is not read in App.init (it runs before UIApplicationMain). Two seconds on, a launch
         // still marked with the app in the background connected no scene: it was a launch into the background, which
@@ -162,6 +164,7 @@ final class PhoneCrashShield {
 
     /// Delete All: the reports, the breadcrumbs and KSCrash's reports (the guards' levels stay: they are about this build).
     func deleteAll() {
+        PhoneFreezeProbe.shared.forget()
         AppCrashShield.deleteAll()
         offer = nil
         shelfRevision += 1

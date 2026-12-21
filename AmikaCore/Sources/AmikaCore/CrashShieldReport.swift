@@ -40,6 +40,8 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
     /// What KSCrash (local-only) or the shield's hang breadcrumb says about the cause (NativeCrash): its pattern, the
     /// exception and signal names, the crashed thread's frames. nil: nothing more is known.
     public var native: NativeCrash?
+    /// The main thread's stops in that run and what it was doing in the longest (FreezeLog). iPhone only.
+    public var freezes: FreezeLog?
     /// The person opened the share sheet for it at least once (whether they sent it there is theirs, unseen here).
     public var sent: Bool = false
 
@@ -55,7 +57,7 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
     public init(id: String, app: String, kind: Kind, version: String, build: String, device: String, os: String,
                 madeAt: Double, ending: BadEnding? = nil, hangSeconds: Double? = nil, hangSubsystem: ShieldSubsystem? = nil,
                 steppedDown: [Step] = [], safeMode: Bool = false, breadcrumbs: [Breadcrumb] = [], diagnostics: [String] = [],
-                native: NativeCrash? = nil) {
+                native: NativeCrash? = nil, freezes: FreezeLog? = nil) {
         self.id = Self.clean(id, limit: 60)
         self.app = app == "Apple Watch" ? "Apple Watch" : "iPhone"
         self.kind = kind
@@ -81,6 +83,7 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
             NativeCrash(pattern: $0.pattern, source: $0.source, signal: $0.signal, mach: $0.mach, code: $0.code,
                         exception: $0.exception, termination: $0.termination, frames: $0.frames)
         }
+        self.freezes = freezes.flatMap { $0.isEmpty ? nil : $0.cleaned() }
     }
 
     /// Letters, digits, space, dot, comma, dash, underscore and parentheses; at most `limit` characters. No sentence
@@ -140,6 +143,7 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
                 + ISO8601.string(Date(timeIntervalSince1970: ending.launchedAt), timeZone: TimeZone(identifier: "UTC") ?? .current)
                 + (ending.ranFor.map { String(format: ", ran %.1f s", $0) } ?? ", no breadcrumb written"))
         }
+        if let freezes { lines += freezes.lines }
         lines.append("Safe Mode: " + (safeMode ? "on" : "off"))
         lines.append("Stepped down: " + (steppedDown.isEmpty ? "nothing"
             : steppedDown.map { "\($0.subsystem.rawValue) to \($0.level == .reduced ? "reduced" : "off")" }.joined(separator: ", ")))
@@ -167,7 +171,8 @@ public struct ShieldReport: Codable, Sendable, Equatable, Identifiable {
         self.init(id: decoded.id, app: decoded.app, kind: decoded.kind, version: decoded.version, build: decoded.build,
                   device: decoded.device, os: decoded.os, madeAt: decoded.madeAt, ending: decoded.ending,
                   hangSeconds: decoded.hangSeconds, hangSubsystem: decoded.hangSubsystem, steppedDown: decoded.steppedDown,
-                  safeMode: decoded.safeMode, breadcrumbs: decoded.breadcrumbs, diagnostics: [], native: decoded.native)
+                  safeMode: decoded.safeMode, breadcrumbs: decoded.breadcrumbs, diagnostics: [], native: decoded.native,
+                  freezes: decoded.freezes)
     }
 }
 

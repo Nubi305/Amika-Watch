@@ -12,8 +12,9 @@
 // no Mach or signal monitor (KSSystemCapabilities.h: watchOS signals are broken), so a Swift trap, a bad access or an
 // abort leaves no native cause there; exceptions and kills still do. No `__cxa_throw` swap (experimental in KSCrash,
 // process-wide: every C++ throw in llama.cpp or FluidAudio would pass through it); C++ exceptions are still caught
-// through the terminate handler. Not its watchdog: PhoneHangWatch
-// (the Watch: MainStallWatch) stays the one hang watch, and a frozen run is read from the shield's own hang
+// through the terminate handler. Not its watchdog monitor: on each hang 2.6.1 suspends every thread and then calls
+// calloc, which can freeze the app for good; AmikaPhone/Services/PhoneFreezeProbe.swift samples the main thread with
+// KSCrash's backtrace call instead, and a run that died frozen is read from the shield's own hang
 // breadcrumb. No memory introspection (it would copy strings near the crash into the report) and no console log.
 // Only the iPhone and Watch apps link it and set AMIKA_NATIVE_CRASH (project.yml): the widgets and the complication
 // compile Shared too, and canImport alone can be true there (the module sits in the shared build folder) and then fail
