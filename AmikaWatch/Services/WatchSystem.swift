@@ -4,10 +4,14 @@ import WatchKit
 import AmikaCore
 
 /// Haptics (spec 16.9, 19.2). The user can turn them off in Settings.
+/// ways-in take 6: every haptic goes through one gate (AmikaCore HapticGate), so a burst of results plays once; a
+/// failure and an alert always play.
 enum Haptics {
+    @MainActor private static var gate = HapticGate()
+
     @MainActor
     static func play(_ kind: HapticKind, enabled: Bool = true) {
-        guard enabled else { return }
+        guard enabled, gate.allow(kind, now: ProcessInfo.processInfo.systemUptime) else { return }
         let type: WKHapticType = switch kind {
         case .notification: .notification
         case .alert: .retry
