@@ -11,11 +11,24 @@
 // backups, PrivateFiles.herMessages) and in the person's own notifications. Nothing is logged. Delete All removes the
 // file (PhonePrivateFiles.deleteAll) and every notification, and `wipe()` forgets what is in memory.
 //
+// Step 3 (and the steal sweep's #7, #23): she sends what the person tells her to, through their Amika Send shortcut. No
+// app sends a text by itself on iOS: the app opens Shortcuts' run link for the shortcut (HerMessages.runLink), the
+// shortcut asks her Next Message to Send intent for the message (one at a time, never twice) and sends it, and Shortcuts
+// comes back with amika://her-sent/<id>. A timed send is a notification at its time: a tap opens the app, which runs it.
+// A held reply is approved as it is from its notification (Send: the app opens to run the shortcut) or from the
+// shortcut itself, which asks the person in Shortcuts first (requestConfirmation) and never offers one held because the
+// message worried her (HerMessages.offerable).
+//
+// NOT MEASURED (a real iPhone only): whether Shortcuts' Send Message takes a number given as text as its recipient,
+// whether the run link's x-success comes back after Send Message, and whether a timed send could run with the iPhone
+// locked (here it waits for the person's tap).
+//
 // NOT MEASURED (a real iPhone only): whether Shortcuts' message automation runs this intent with the phone locked, what
 // its Sender gives as text (the contact's name, or the number), how long the automation waits for her reply, and the
 // on-device model's time and memory inside an intent run in the background.
 import AmikaCore
 import Foundation
+import UIKit
 import UserNotifications
 
 @MainActor @Observable
@@ -82,11 +95,14 @@ final class PhoneHerMessages {
             await notify(id: HerMessages.alertId(id), title: HerMessages.alertTitle(contactName),
                          body: HerMessages.alertBody(contactName, incoming: incoming), level: .timeSensitive)
         case .hold(let held):
-            // A worried message reaches them at once; quiet hours are shown without a sound.
+            // A worried message reaches them at once; quiet hours are shown without a sound. A draft she may offer as it
+            // is gets Send on the notification (#23).
             let level: UNNotificationInterruptionLevel = held.reasons.contains(.worried) ? .timeSensitive
                 : held.reasons.contains(.quietHours) ? .passive : .active
+            let offered = HerMessages.offerable(held)
             await notify(id: HerMessages.heldId(held.id), title: HerMessages.holdTitle(held), body: HerMessages.holdBody(held),
-                         level: level)
+                         level: level, category: offered ? HerMessages.heldCategory : HerMessages.notificationCategory,
+                         item: offered ? held.id : nil)
         case .send, .ignored:
             break
         }
@@ -116,18 +132,25 @@ final class PhoneHerMessages {
 
     // MARK: - The person's notifications
 
-    private func notify(id: String, title: String, body: String, level: UNNotificationInterruptionLevel) async {
+    private func notify(id: String, title: String, body: String, level: UNNotificationInterruptionLevel,
+                        category: String = HerMessages.notificationCategory, item: String? = nil, at date: Date? = nil) async {
         guard await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.categoryIdentifier = HerMessages.notificationCategory
+        content.categoryIdentifier = category
         content.threadIdentifier = HerMessages.notificationCategory
         content.interruptionLevel = level
         content.sound = level == .passive ? nil : .default
-        content.userInfo = [NotificationRouter.deepLinkKey: AmikaLink.settings.string]
+        var info: [String: String] = [NotificationRouter.deepLinkKey: AmikaLink.settings.string]
+        if let item { info[HerMessages.itemKey] = item }
+        content.userInfo = info
+        var trigger: UNNotificationTrigger?
+        if let date, date.timeIntervalSinceNow > 1 {
+            trigger = UNTimeIntervalNotificationTrigger(timeInterval: date.timeIntervalSinceNow, repeats: false)
+        }
         let center = UNUserNotificationCenter.current()
-        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
     // MARK: - What the setup screen does
@@ -179,6 +202,194 @@ final class PhoneHerMessages {
         update { $0.removeOrder(order.id, contact: contact.id) }
     }
 
+    // MARK: - She sends (step 3, #7, #23)
+
+    /// The line she said last about a send ("Sent to Sam: …"), for the Reply for Me screen.
+    private(set) var sendLine: String?
+    /// The message the app gave the shortcut it just ran: the intent hands it over, and Shortcuts' word back names it.
+    private var inFlight: String?
+    private var probe: String?
+    private var activeObserver: NSObjectProtocol?
+
+    /// At launch: what waits to be sent goes when the app comes in front (a timed send's tap, the app opened).
+    func start() {
+        guard activeObserver == nil else { return }
+        activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
+                                                                queue: .main) { @Sendable _ in
+            Task { @MainActor in await PhoneHerMessages.shared.appActive() }
+        }
+    }
+
+    func appActive() async {
+        guard !PhoneIntentDoor.deleting else { return }
+        var missed: [HerMessages.Outgoing] = []
+        update { missed = $0.dropMissed(now: Date()) }
+        for item in missed {
+            await notify(id: HerMessages.dueId(item.id), title: "Not sent", body: HerMessages.missedLine(item), level: .active)
+        }
+        if state.hasDue(now: Date()) { runShortcut() }
+    }
+
+    /// Their order to send a text, when She Sends for Me is on; nil otherwise (the message sheet takes it, as before).
+    func sendOrder(_ text: String) -> HerMessages.SendOrder? {
+        guard state.settings.sendsForMe else { return nil }
+        return HerMessages.sendOrder(text, now: Date(), calendar: .current)
+    }
+
+    /// Books their order: who it goes to (a person she answers, or their contact's number), then now (the shortcut
+    /// runs) or at its time (a notification then). Her line for the turn.
+    func queueSend(_ order: HerMessages.SendOrder) async -> String {
+        guard !state.settings.paused else { return HerMessages.pausedLine }
+        let now = Date()
+        var name = order.to
+        var to: String
+        var contactId: String?
+        if let chosen = HerMessages.contact(named: order.to, in: state.settings.contacts),
+           let handle = chosen.handles.first(where: { HandsCompose.number($0) != nil }) {
+            (name, to, contactId) = (chosen.name, handle, chosen.id)
+        } else {
+            switch await PhoneCompose.lookUp(order.to) {
+            case .number(let n)?: to = n
+            // the name as they said it: her line is filed in her history, and carries no name from their contacts
+            case .one(_, let number)?: to = number
+            case .several(let names)?: return HandsCompose.several(order.to, names)
+            case .none?: return HandsCompose.notFound(order.to)
+            case nil: return HandsCompose.contactsDenied
+            }
+            contactId = HerMessages.contact(named: order.to, in: state.settings.contacts)?.id
+        }
+        guard !PhoneIntentDoor.deleting else { return "" }
+        let item = HerMessages.Outgoing(kind: order.due == nil ? .ordered : .timed, contactId: contactId, name: name, to: to,
+                                        text: order.text, due: order.due ?? now, made: now)
+        update { $0.queue(item) }
+        if let due = order.due, due > now.addingTimeInterval(60) {
+            await notify(id: HerMessages.dueId(item.id), title: HerMessages.dueTitle(item), body: HerMessages.dueBody(item),
+                         level: .timeSensitive, category: HerMessages.dueCategory, item: item.id, at: due)
+        } else {
+            runShortcut()
+        }
+        return HerMessages.queuedLine(item, now: now, calendar: .current)
+    }
+
+    /// Runs the Amika Send shortcut for the next message due, when the app is in front (iOS opens Shortcuts only then).
+    /// Otherwise it waits, and goes the next time the app comes in front.
+    func runShortcut() {
+        guard UIApplication.shared.applicationState == .active, !PhoneIntentDoor.deleting else { return }
+        var next: HerMessages.Outgoing?
+        update { next = $0.handNext(now: Date()) }
+        guard let next, let link = HerMessages.runLink(for: next) else { return }
+        inFlight = next.id
+        let id = next.id
+        Task { @MainActor in
+            if await !UIApplication.shared.open(link) { PhoneHerMessages.shared.shortcutSaid(id: id, sent: false) }
+        }
+    }
+
+    /// Try It: the shortcut runs with nothing to send, and she says whether it came back.
+    func tryShortcut() {
+        let id = UUID().uuidString
+        probe = id
+        var c = URLComponents(string: "shortcuts://x-callback-url/run-shortcut")
+        c?.queryItems = [URLQueryItem(name: "name", value: HerMessages.sendShortcutName),
+                         URLQueryItem(name: "x-success", value: "\(AmikaLink.scheme)://\(HerMessages.sentHost)/\(id)"),
+                         URLQueryItem(name: "x-error", value: "\(AmikaLink.scheme)://\(HerMessages.notSentHost)/\(id)"),
+                         URLQueryItem(name: "x-cancel", value: "\(AmikaLink.scheme)://\(HerMessages.notSentHost)/\(id)")]
+        guard let link = c?.url else { return }
+        Task { @MainActor in
+            if await !UIApplication.shared.open(link) { PhoneHerMessages.shared.sendLine = "Shortcuts didn't open." }
+        }
+    }
+
+    /// Shortcuts' word back (amika://her-sent/<id>, amika://her-not-sent/<id>): true when the link was one of these.
+    func shortcutSaid(_ url: URL) -> Bool {
+        guard let back = HerMessages.callback(url) else { return false }
+        shortcutSaid(id: back.id, sent: back.sent)
+        return true
+    }
+
+    private func shortcutSaid(id: String, sent: Bool) {
+        if id == probe {
+            probe = nil
+            sendLine = sent ? "Your \(HerMessages.sendShortcutName) shortcut ran. She's ready to send for you."
+                : "Your \(HerMessages.sendShortcutName) shortcut didn't run. Check its name and steps in Shortcuts."
+            return
+        }
+        if inFlight == id { inFlight = nil }
+        var item: HerMessages.Outgoing?
+        update { item = sent ? $0.sent(id, now: Date()) : $0.notSent(id) }
+        guard let item else { return }
+        let line = sent ? HerMessages.sentLine(item) : HerMessages.notSentLine(item)
+        sendLine = line
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [HerMessages.dueId(item.id)])
+        Task { await notify(id: HerMessages.dueId(item.id), title: sent ? "Sent" : "Not sent", body: line, level: .passive) }
+        if sent, state.hasDue(now: Date()) { runShortcut() }
+    }
+
+    /// The Next Message to Send intent: the message the app just gave the shortcut, or (the shortcut run on its own)
+    /// the next one due; "" when none.
+    func handOut() -> String {
+        guard !PhoneIntentDoor.deleting else { return "" }
+        if let id = inFlight, let item = state.outbox.first(where: { $0.id == id && $0.handed != nil }) {
+            return HerMessages.payload(item)
+        }
+        var next: HerMessages.Outgoing?
+        update { next = $0.handNext(now: Date()) }
+        guard let next else { return "" }
+        inFlight = next.id
+        return HerMessages.payload(next)
+    }
+
+    /// The newest held reply she may offer as it is (#23), for the shortcut to ask the person about.
+    func offerableHeld() -> HerMessages.Held? {
+        guard !state.settings.paused else { return nil }
+        return state.held.last(where: HerMessages.offerable)
+    }
+
+    /// The person said yes in Shortcuts: the held reply, bound to its person and its words (#7), handed to the shortcut.
+    func approveForShortcut(_ heldId: String) -> String {
+        guard !PhoneIntentDoor.deleting, !state.settings.paused else { return "" }
+        var item: HerMessages.Outgoing?
+        update { s in
+            guard let approved = s.approve(held: heldId, now: Date()) else { return }
+            if let i = s.outbox.firstIndex(where: { $0.id == approved.id }) { s.outbox[i].handed = Date() }
+            item = s.outbox.first { $0.id == approved.id }
+        }
+        guard let item else { return "" }
+        inFlight = item.id
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [HerMessages.heldId(heldId)])
+        return HerMessages.payload(item)
+    }
+
+    /// Send on a held reply's notification (#23): approved as it is, then the shortcut runs (the app is in front).
+    func approveAndSend(_ heldId: String) {
+        guard state.settings.sendsForMe else { showSetup = true; return }
+        var approved: HerMessages.Outgoing?
+        update { approved = $0.approve(held: heldId, now: Date()) }
+        guard approved != nil else { showSetup = true; return }
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [HerMessages.heldId(heldId)])
+        runShortcut()
+    }
+
+    func cancel(_ item: HerMessages.Outgoing) {
+        update { $0.cancel(outgoing: item.id) }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [HerMessages.dueId(item.id)])
+    }
+
+    /// A notification's button: Send on a held reply or a due send, Dismiss on a held reply.
+    func notificationAction(_ action: String, item: String?) {
+        guard let item else { showSetup = true; return }
+        switch action {
+        case HerMessages.sendAction:
+            if state.held.contains(where: { $0.id == item }) { approveAndSend(item) } else { runShortcut() }
+        case HerMessages.sendDueAction:
+            runShortcut()
+        case HerMessages.dismissAction:
+            if let held = state.held.first(where: { $0.id == item }) { dismiss(held) }
+        default:
+            if state.outbox.contains(where: { $0.id == item }) { runShortcut() } else { showSetup = true }
+        }
+    }
+
     /// Forget a person: they, her thread with them, their orders, what she holds of theirs and her ledger of them go.
     func forget(_ contact: HerMessages.Contact) {
         let ids = state.held.filter { $0.contactId == contact.id }.map { HerMessages.heldId($0.id) } + [HerMessages.alertId(contact.id)]
@@ -190,6 +401,9 @@ final class PhoneHerMessages {
     func wipe() {
         state = HerMessages.State()
         showSetup = false
+        sendLine = nil
+        inFlight = nil
+        probe = nil
         PhonePrivateFiles.file(PrivateFiles.herMessages).remove()
     }
 }

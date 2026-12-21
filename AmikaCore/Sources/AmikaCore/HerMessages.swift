@@ -68,8 +68,24 @@ public enum HerMessages {
         /// Off by default: a line at the end of what she sends.
         public var signature = false
         public var contacts: [Contact] = []
+        /// Step 3: she sends what the person tells her to ("text Sam I'm on my way") through their Amika Send shortcut,
+        /// with no second tap. Off until they set the shortcut up; off, their order opens the message sheet as before.
+        public var sendsForMe = false
 
         public init() {}
+
+        enum CodingKeys: String, CodingKey { case enabled, paused, quietHours, signature, contacts, sendsForMe }
+
+        /// A setting an older build did not write keeps its default: the person's other choices are never reset.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+            paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? false
+            quietHours = (try? c.decodeIfPresent(QuietHours.self, forKey: .quietHours)) ?? QuietHours()
+            signature = try c.decodeIfPresent(Bool.self, forKey: .signature) ?? false
+            contacts = try c.decodeIfPresent([Contact].self, forKey: .contacts) ?? []
+            sendsForMe = try c.decodeIfPresent(Bool.self, forKey: .sendsForMe) ?? false
+        }
 
         /// The chosen person a sender is: the exact name or number first, then a one-word name.
         public func contact(for sender: String) -> Contact? {
@@ -332,12 +348,14 @@ public enum HerMessages {
         public var held: [Held] = []
         /// Step 2: her thread with each chosen person (contact id): what came in, what she sent, the person's orders.
         public var threads: [String: Conversation] = [:]
+        /// Step 3: what waits to go out through the person's Amika Send shortcut (HerMessagesOutbox).
+        public var outbox: [Outgoing] = []
 
         public static let keepHeld = 20
 
         public init() {}
 
-        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads }
+        enum CodingKeys: String, CodingKey { case settings, ledger, held, threads, outbox }
 
         /// Each part on its own: a part an older or newer build wrote differently is started fresh, never the
         /// person's choices with it.
@@ -347,6 +365,7 @@ public enum HerMessages {
             ledger = (try? c.decode(Ledger.self, forKey: .ledger)) ?? Ledger()
             held = (try? c.decode([Held].self, forKey: .held)) ?? []
             threads = (try? c.decode([String: Conversation].self, forKey: .threads)) ?? [:]
+            outbox = (try? c.decode([Outgoing].self, forKey: .outbox)) ?? []
         }
 
         /// What one decision changes: the ledger, the contact a flag marks, a held reply and their thread.
@@ -384,6 +403,7 @@ public enum HerMessages {
             ledger.seen[id] = nil
             ledger.echoes[id] = nil
             threads[id] = nil
+            outbox.removeAll { $0.contactId == id }
         }
     }
 

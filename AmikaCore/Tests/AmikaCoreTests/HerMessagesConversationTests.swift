@@ -12,7 +12,7 @@ actor PromptLog {
 }
 
 @Suite("her-messages: her thread and standing orders (step 2)")
-struct HerMessagesThreadTests {
+struct HerMessagesConversationTests {
     static let noon = HerMessagesTests.noon
     static let utc = HerMessagesTests.utc
     static let sam = HerMessagesTests.sam

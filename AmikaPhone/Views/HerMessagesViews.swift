@@ -72,6 +72,36 @@ struct HerMessagesScreen: View {
                 Section { Text(sendLine).font(.footnote) }
             }
 
+            if !messages.state.outbox.isEmpty {
+                Section("Waiting to Send") {
+                    ForEach(messages.state.outbox) { item in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("To \(item.name): \(item.text)")
+                            Text(item.handed == nil ? "At \(item.due.formatted(date: .omitted, time: .shortened))" : "Handed to your shortcut")
+                                .font(.footnote)
+                        }
+                        .swipeActions { Button("Cancel", role: .destructive) { messages.cancel(item) } }
+                    }
+                }
+            }
+
+            Section {
+                Toggle("She Sends for Me", isOn: binding(\.sendsForMe))
+                    .accessibilityIdentifier("herMessages.sendsForMe")
+                ForEach(Array(HerMessages.sendSetupSteps.enumerated()), id: \.offset) { step in
+                    Text("\(step.offset + 1). \(step.element)").font(.footnote)
+                }
+                Button("Try It") { messages.tryShortcut() }
+                    .accessibilityIdentifier("herMessages.tryShortcut")
+                if let line = messages.sendLine {
+                    Text(line).font(.footnote).accessibilityIdentifier("herMessages.sendLine")
+                }
+            } header: {
+                Text("She Sends for Me")
+            } footer: {
+                Text("Tell her \"text Sam I'm on my way\" or \"text Mom at 6 that I'm running late\" and she sends it through your \(HerMessages.sendShortcutName) shortcut, then tells you. A reply she held can be sent as it is from its notification. Off, she opens the message for you to send.")
+            }
+
             Section {
                 ForEach(Array(HerMessages.setupSteps(names: settings.contacts.map(\.name)).enumerated()), id: \.offset) { step in
                     Text("\(step.offset + 1). \(step.element)")
