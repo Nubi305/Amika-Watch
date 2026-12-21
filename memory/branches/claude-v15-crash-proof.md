@@ -44,3 +44,34 @@ Tried: range(of: m.group(0))! (unverified) in `Soul.cardLine` (AmikaCore/Sources
 With an index of Int.max from the Watch, `ChunkAssembler.missing` did `max() + 1` and trapped with `Swift runtime failure: arithmetic overflow` at AmikaCore/Sources/AmikaCore/AudioChunks.swift:130. A `total_chunks` of two billion made `0..<total` try to allocate `failed to allocate 17884512192 bytes` (playback buffer, AudioChunks.swift:250) or ran past the test timeout (rc=124). Worked: indices and totals past `AudioChunker.maxChunks` (6,000) are dropped.
 
 <!-- librarian {"since":"2026-12-20","evidence":["b81a74c1:L443 tool","b81a74c1:L460 tool","b81a74c1:L466 tool"],"by":["claude-code"]} -->
+
+## D-75103 Crash-proof step 1 (dbabc0f): bound chunk numbers, whole numbers and the crash lint
+Decision: bound watch-chunk indexes and counts at 6,000 (AudioChunks), convert outside numbers through WholeNumber.of, fix Soul.cardLine's skin-tone crash, and run lint_crash.py in check_all.sh and CI with an allow-list.
+Why: on the old code a chunk index of Int.max overflowed, a count of two billion tried to allocate 17.9 GB or hit the 300 s timeout, and a weather reply of 1e300 degrees crashed the whole-number conversion. The crisis screen's two try! lines stay on the allow-list on purpose: a fallback that never matches would quietly turn the screen off (R-022).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L633 agent","b81a74c1:L669 agent","b81a74c1:L770 agent"],"by":["claude-code"]} -->
+
+## D-75104 Crash-proof step 2 (5caaaaa): the learn loop stores nothing for an exchange that left the queue mid-call
+Decision: in BrainLearner, when a crisis verdict takes the exchange in flight out of the queue during its call, the call's end stores nothing for it.
+Why: on the old code the test trapped with "Fatal error: Can't remove first element from an empty collection" at BrainLearn.swift:465 (queue.removeFirst on an emptied queue); on a longer queue it removed the wrong exchange.
+Rejected: the StreamRelay empty-audio change; StreamSentence.audio already returns nil for empty data (StreamEvents.swift:49-52), and the old code passed that test, so it was reverted.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L706 tool","b81a74c1:L716 tool","b81a74c1:L720 agent","b81a74c1:L755 tool","b81a74c1:L766 tool"],"by":["claude-code"]} -->
+
+## D-75105 Crash-audit item 1 belongs to crash-hunt, not this session
+Decision: skip the unmarked `{ _ in }` closure at WatchViewModel.swift:1471-1472 and the lint_isolation.py:39 regex gap; they are crash-hunt's.
+Why: the lead's message: "Lead, crash-proof: one owner per item. crash-audit item 1 (the unmarked `{ _ in }` closure at `WatchViewModel.swift:1471-1472`, plus the `lint_isolation.py:39` regex gap) is crash-hunt's, since isolation is its class. Skip it. Every other item on the list is yours."
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L784 tool"],"by":["claude-code"]} -->
+
+## D-75106 Spelled-number overflow in MemoryForms.wordsToDigits ends at the word before (not yet tested)
+Decision: make the running total and current step optional in wordsToDigits (MemoryForms.swift), so a spelled number that would overflow stops at the word before.
+Why: another session's probe reported "Swift runtime failure: arithmetic overflow" at `MemoryForms.swift:243:78`, reached from forgetPlan, fixPlan and spokenForgetOffered.
+Status: edited at L807; no test run yet.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L784 tool","b81a74c1:L791 agent","b81a74c1:L807 agent"],"by":["claude-code"]} -->
+
+## F-crash-75103 Overlapping whitespace regexes make Hands.read and twoParts slow
+Tried: timing probe on Hands.intent with input "a," repeated 645 times: MacNeed.of, Hands.intent and twoParts each took about 1.5 s per call (route and ownClause were fast). Cause: Hands.read/readWhole and the `\s*,?\s+` joiner patterns overlap and backtrack. Rewriting them to (?:\s*,)?\s+ (unverified) did not cut Hands.read (still 1.446 s). What was changed after (not measured yet): readWhole made linear and twoParts joiners capped at `joinersTried = 8`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b81a74c1:L835 tool","b81a74c1:L851 tool","b81a74c1:L867 tool","b81a74c1:L881 agent","b81a74c1:L885 tool"],"by":["claude-code"]} -->
