@@ -448,6 +448,8 @@ public enum SpeaksFirstPlan {
     /// At most this many of her own words a day (the morning counts as one). The hourly clock line is not hers.
     /// Ruling D-66001: the gate's one budget, read here; no count of the plan's own (`decide`'s `spent`).
     public static var dailyCap: Int { ProactiveGate.dailyBudget }
+    /// The person's daily budget (D-27809), which the plan keeps to.
+    public static func cap(_ settings: AmikaSettings) -> Int { settings.dailyBudget }
     /// Each line at most this many characters (the judge's bar).
     public static let maxCharacters = 140
     /// Her morning line rings this long after quiet hours end, so it never lands on the hourly's greeting.
@@ -475,6 +477,9 @@ public enum SpeaksFirstPlan {
     /// Settings > Moments, after MomentText.limitFooter.
     public static let footer = "With no Mac, after a hard moment she sends one short check-in from this iPhone the next "
         + "morning, never in quiet hours, until you talk to her again. She doesn't bring up things you told her on her own."
+    /// Settings > Moments, under the daily number (her-messages step 6, D-27809).
+    public static let budgetFooter = "Her lines a day are the ones she starts on this iPhone: her morning line, follow-ups "
+        + "and asks. Her replies to the people you chose, and the texts you tell her to send, don't count."
     /// The notification category: Reply (text input, opens a turn with her) and Open.
     public static let categoryIdentifier = "amika.first"
     public static let threadIdentifier = "amika-first"
@@ -551,7 +556,7 @@ public enum SpeaksFirstPlan {
                                            fixed: SpeaksFirstAskBacks.line(ask.thing))
                 asked.append(slot)
                 planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .asked, fireDate: ring, hers: true), now: now)
-                let over = used(planned, ring) - dailyCap
+                let over = used(planned, ring) - cap(settings)
                 if over > 0 {
                     let mine = planned.pending(at: now).filter {
                         ($0.kind == .morning || $0.kind == .followUp) && calendar.isDate($0.fireDate, inSameDayAs: ring)
@@ -567,7 +572,7 @@ public enum SpeaksFirstPlan {
         func itWent(_ planned: SpeaksFirstLedger) -> SpeaksFirstSlot? {
             guard let slot = howItWent, slot.fireDate > now,
                   !planned.bookings.contains(where: { $0.identifier == slot.identifier }),
-                  used(planned, slot.fireDate) < dailyCap else { return nil }
+                  used(planned, slot.fireDate) < cap(settings) else { return nil }
             return slot
         }
         // Closed (F-rules-01): with her event lines off, nothing of hers but the check-in above is booked, and a line
@@ -584,7 +589,7 @@ public enum SpeaksFirstPlan {
         }
         var slots: [SpeaksFirstSlot] = []
         var reasons: [String] = []
-        func room(_ date: Date) -> Bool { used(planned, date) < dailyCap }
+        func room(_ date: Date) -> Bool { used(planned, date) < cap(settings) }
         func take(_ slot: SpeaksFirstSlot) {
             slots.append(slot)
             planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: true,
@@ -652,7 +657,7 @@ public enum SpeaksFirstPlan {
         let from = max(now, flagged.addingTimeInterval(SpeaksFirstCheckIn.minimumGap - 1))
         guard let date = nextMorning(after: from, calendar: calendar, settings: settings),
               date.timeIntervalSince(now) <= horizon + SpeaksFirstCheckIn.minimumGap,
-              (used?(date) ?? ledger.hersOn(date, calendar: calendar)) < dailyCap else { return nil }
+              (used?(date) ?? ledger.hersOn(date, calendar: calendar)) < cap(settings) else { return nil }
         return SpeaksFirstSlot(kind: .checkIn, fireDate: date, identifier: identifier(.checkIn, on: date, calendar: calendar), thread: nil)
     }
 

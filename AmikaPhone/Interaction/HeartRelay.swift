@@ -95,12 +95,18 @@ struct MomentsSettingsSection: View {
                 .accessibilityIdentifier("momentStressToggle")
             Toggle("Bedtime wind-down", isOn: $model.settings.momentBedtime)
                 .accessibilityIdentifier("momentBedtimeToggle")
+            // her-messages step 6 (D-27809): how many lines she may start a day on this iPhone, their choice
+            Stepper(value: $model.settings.proactiveBudget, in: ProactiveGate.budgetRange) {
+                Text(model.settings.dailyBudget == 0 ? "She starts no lines" : "Her lines a day: \(model.settings.dailyBudget)")
+            }
+            .accessibilityIdentifier("proactiveBudgetStepper")
         } header: {
             Text("Moments")
         } footer: {
             VStack(alignment: .leading, spacing: AmikaSpacing.s) {
                 Text(MomentText.limitFooter).foregroundStyle(.amikaText)
                 Text(SpeaksFirstPlan.footer).foregroundStyle(.amikaText)  // speaks-first
+                Text(SpeaksFirstPlan.budgetFooter).foregroundStyle(.amikaText)  // her-messages step 6
             }
         }
         .task {  // remind-me: the switch's default is iOS's Show Previews

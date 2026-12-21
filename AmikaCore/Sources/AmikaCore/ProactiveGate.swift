@@ -13,7 +13,7 @@ import Foundation
 // - A new line replaces an unread one of its kind instead of stacking.
 // - R-2200: the fixed check-in after a flagged turn is never held by the gate (it is counted, as the day's 2 count it).
 // - Ruling D-66001 (review 52 re-check): ONE budget, this one: 2 unprompted lines a local day, for speaks-first, the
-//   errands ask and follow-ups (SpeaksFirstPlan.dailyCap reads it, and its plan counts from this ledger). What they
+//   errands ask and follow-ups (SpeaksFirstPlan.cap reads it, the person's setting since D-27809, and its plan counts from this ledger). What they
 //   switched on themselves (the recaps, the dates) is asked for: not counted, still held by quiet hours, care and
 //   repeats. A one-shot held until a time is booked at that time (`settle`), not dropped.
 // - Reserve, then commit or release (review 52 re-check, MUST 3): a line that passes is reserved (it counts at once,
@@ -201,8 +201,14 @@ public struct ProactivePresence: Sendable, Equatable {
 }
 
 public struct ProactiveGate: Sendable {
-    /// Her lines a local calendar day (the steal list's 2, Omi's epic default).
-    public static let dailyBudget = 2
+    /// Her lines a local calendar day by default. her-messages step 6 (D-27809): the person's setting
+    /// (AmikaSettings.proactiveBudget), default 4 (it was the steal list's 2, Omi's epic default). Her replies to the
+    /// people they chose (HerMessages) are answers, not lines she starts: they never pass this gate nor count here.
+    public static let dailyBudget = 4
+    /// What the setting may be: none at all, up to 8 a day.
+    public static let budgetRange = 0...8
+    /// A stored budget, kept inside `budgetRange`.
+    public static func budget(_ stored: Int) -> Int { min(max(stored, budgetRange.lowerBound), budgetRange.upperBound) }
     /// The same topic again no sooner than this.
     public static let cooldown: TimeInterval = 4 * 3600
     /// The same words again no sooner than this (in effect never: the ledger keeps a week).

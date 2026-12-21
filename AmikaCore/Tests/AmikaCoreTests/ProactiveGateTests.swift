@@ -15,7 +15,7 @@ private func zone(_ id: String) -> Calendar {
 struct ProactiveGateTests {
     let ny = newYork()
 
-    func gate(_ cal: Calendar, budget: Int = ProactiveGate.dailyBudget) -> ProactiveGate {
+    func gate(_ cal: Calendar, budget: Int = 2) -> ProactiveGate {  // the cap's mechanics at a budget of 2 (the default is 4 since D-27809)
         ProactiveGate(quiet: QuietHours(), calendar: cal, budget: budget)
     }
 

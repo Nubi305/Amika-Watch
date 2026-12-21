@@ -9,7 +9,7 @@ import Testing
 @Suite("speaks-first: a follow-up they asked for (delivery)")
 struct SpeaksFirstAskBackTests {
     let cal = newYork()
-    let settings = AmikaSettings()
+    let settings: AmikaSettings = { var s = AmikaSettings(); s.proactiveBudget = 2; return s }()  // the cap's mechanics at a budget of 2 (the default is 4 since D-27809)
 
     func ask(_ when: SpeaksFirstAskBack.When, at asked: Date, thing: String = "how the interview went", id: String = "a1",
              threadDays: [String: String] = [:]) -> SpeaksFirstAskBack {

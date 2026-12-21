@@ -8,7 +8,7 @@ import Testing
 @Suite("remind-me: she asks how it went")
 struct HowItWentTests {
     let cal = newYork()
-    let settings = AmikaSettings()
+    let settings: AmikaSettings = { var s = AmikaSettings(); s.proactiveBudget = 2; return s }()  // the cap's mechanics at a budget of 2 (the default is 4 since D-27809)
 
     func reminder(_ id: String, _ text: String, rang: Date) -> HandsBooking {
         HandsBooking(id: id, kind: .reminder, fireAt: rang.timeIntervalSince1970, text: text)
