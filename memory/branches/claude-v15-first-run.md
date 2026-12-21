@@ -337,3 +337,15 @@ On claude/v15-first-run, after merging the lead's be1084391, `AmikaPhone/Service
 At 20:50 UTC on 2026-12-21, four Compile runs sat queued and none was running: 50895849753 (claude/v15-watch-alive), 50895742335 (claude/v15-her-skills), 50893530407 (claude/v15-mind-up), 50890600229 (claude/v15-first-run). The first-run run stayed queued from 20:21 UTC past 21:20 UTC. Read the queue with `gh api repos/nubi305/amika-watch/actions/workflows/441901642/runs?per_page=30` and filter for status not completed. Not fixed by the worker; the lead's runner clearance decides (see F-ci-12206).
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6889 tool","fe57f5e4:L6894 agent","fe57f5e4:L6879 agent","fe57f5e4:L6887 agent"],"by":["claude-code"]} -->
+
+## D-12228 Part 2 of the Working audit is probed again on the new voice-line words
+Decision: part 2 (testTheSecondPartPassesTheAuditAtEverySizeLightAndDark) gets its own Compile on the new voice-line words before review-56 re-checks b6d0373.
+Why: MUST 2 changed the voice line's words after part 2 was audited on 50778817644 (on 237cad8), so the audit no longer covers the words the user will see.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6966 agent","fe57f5e4:L6981 agent"],"by":["claude-code"]} -->
+
+## F-ci-12210 Compile 50890600229 reads failed only because release-probe was cancelled; Working part 3 passed
+Compile 50890600229 on claude/v15-first-run at b6d0373: apple and core-mac completed success. The run is marked failure because its release-probe job was cancelled (started 2026-12-21T20:21:34Z, GitHub gave it no runner; nothing was asked of that job). apple's WorkingUITests `testTheThirdPartPassesTheAuditAtEverySizeLightAndDark` passed in 715.387 seconds: 12 of 12 looks, 0 failures.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6941 tool","fe57f5e4:L6947 agent","fe57f5e4:L6949 tool","fe57f5e4:L6966 agent","fe57f5e4:L6981 agent"],"by":["claude-code"]} -->
