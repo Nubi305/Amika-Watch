@@ -75,7 +75,9 @@ Decision: crash-shield does not add KSCrash, crash-pattern tags, 'Send to my Mac
 Why: the lead's message said 'A decision note is saved in the notes (search "KSCrash")', and `search KSCrash` returned 'Not in the notes'. The lead's later message said to keep it lean.
 Rejected: adding KSCrash now, which would contradict D-188 without a recorded decision.
 
-<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1835 tool","f944ee1c:L1951 agent","f944ee1c:L2096 agent","f944ee1c:L2102 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-21:** KSCrash was started in this session. Replaced by D-27808 (local-only KSCrash 2.6.1 catcher on iPhone and Watch; D-188 re
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-21","evidence":["f944ee1c:L1835 tool","f944ee1c:L1951 agent","f944ee1c:L2096 agent","f944ee1c:L2102 agent"],"by":["claude-code"]} -->
 
 ## F-build-33600 springcheck keeps its own stale AmikaCore build
 tools/live3d/springcheck builds AmikaCore in its own `.build`. After a merge added AmikaCore/Sources/AmikaCore/WholeNumber.swift, the live3d springcheck step failed with `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:111). Removing the `AmikaCore.build` folders under tools/live3d/springcheck/.build and rerunning passed (rc=0, 19 tests in 6 suites). check_all.sh cleans only AmikaCore/.build, so this folder does not clean itself.
@@ -103,3 +105,20 @@ KSCrash 2.6.1 kscrs_deleteAllReports (KSCrashReportStoreC.m:776-787) empties Rep
 Why: Fable review of the native catcher, checked in KSCrash's source
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-33606 KSCrash 2.6.1 native catcher, local-only (D-27808)
+Decision: KSCrash 2.6.1 (MIT, pinned exactly) records native crashes on the iPhone and Watch, local-only. Only its Recording product is linked: no sink, installation, filter or send call. Nothing leaves the device except in a report the person sends by their own tap. At the next launch its reports are cut to fixed fields (kind, signal and Mach names, exception name, crashed-thread frames as code names) and deleted by id with deleteReport(with:), then cleanupOrphanedRunSidecars(). Its watchdog stays off; PhoneHangWatch (on the Watch, MainStallWatch) is the only hang watch.
+Why: the shield needs the out-of-memory, thermal and CPU kills worked out at the next launch, and the crashed thread's stack, which MetricKit and the shield's own guard do not give (Shared/NativeCrashCatcher.swift header).
+Rejected: KSCrash's Sinks, Installations and Filters (senders); its own watchdog; deleteAllReports(), which empties the current run's sidecars so a memory kill is never seen (Fable review M1, F-crash-shield-33604).
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2848 agent","f944ee1c:L2854 agent","f944ee1c:L2716 agent","f944ee1c:L2780 subagent"],"by":["claude-code"]} -->
+
+## F-crash-shield-33605 KSCrash forced crash reads as EXC_BREAKPOINT swift_runtime on the iPhone simulator
+Compile 50880928753 on a794577e6 passed apple, release-probe and core-mac. The forced crash (an index past the end in NativeCrashCatcher.forceTestCrashIfAsked, DEBUG only) was read at the next launch as Cause: a failed safety check in the code (swift_runtime), from EXC_BREAKPOINT / SIGTRAP, with the crashing closure in the stack. The card summary read: It closed 6 s after opening.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L3086 tool","f944ee1c:L3098 tool"],"by":["claude-code"]} -->
+
+## F-ui-tests-33601 CrashShieldUITests: Not now is off-screen while the report stack is open in the card's Form
+A tap on crashCardNotNow failed with: Failed to tap "crashCardNotNow" Button: No matches found for Elements matching predicate '"crashCardNotNow" IN identifiers' (Compile 50866924079). The card is a lazy SwiftUI Form: with the report's stack expanded, Not now sits below the fold. Fix: fold the report before tapping Not now (f9b4e3050). Compile 50880928753 passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2962 tool","f944ee1c:L2994 agent","f944ee1c:L3097 agent"],"by":["claude-code"]} -->
