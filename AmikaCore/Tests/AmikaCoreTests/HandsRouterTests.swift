@@ -195,7 +195,10 @@ import Testing
         #expect(!hands.contains("fullScreen: HandsFullScreen.Screen? = nil") && !hands.contains("composedCare"))
         let body = try at("private func lineNow(")
         let routed = try at("read = await routed(text, choice: choice, macAway: macAway, screened: screened)", after: body)
-        let screen = try at("let care = await HandsFullScreen.care(heard: text, said: read?.1", after: routed)
+        // crisis-late's item 7: who started the order is read from the final read, the router's included
+        let started = try at("let startedBy = LateFlag.startedBy(heard: text, said: read?.1, previous: lastReadTurn, turn: turnId)", after: routed)
+        let screen = try at("let care = await HandsFullScreen.care(heard: text, said: read?.1", after: started)
+        _ = try at("reply = LateFlag.stamped(reply, turn: turnId, startedBy: startedBy)", after: screen)
         let held = try at("if care != nil { routerHeld = true }", after: screen)
         let wait = try at("switch await waitsCleared(reply, turnId: turnId, text: text, said: read?.1) {", after: held)
         let flagged = try at("case .flagged: slot.forget(); after.forget(); routerHeld = true; return nil", after: wait)
@@ -210,8 +213,37 @@ import Testing
         let flagEnd = try at("}\n        }\n", after: flag)
         let slotGone = try at("self?.slot.forget()", after: flag), memoryGone = try at("self?.routerMemory.wipe()", after: flag)
         #expect(slotGone < flagEnd && memoryGone < flagEnd)
-        let undo = try at("func undo(turn: String) async -> Bool {")
+        let undo = try at("func undo(turn: String) async -> (undone: Bool, refused: [HandsBooking.Kind]) {")
         #expect(try at("routerMemory.wipe()", after: undo) < at("let undo = LateFlag.undo(", after: undo))
+    }
+
+    /// The lead's ask on merging crisis-late step 10: a late flag on a turn the router read takes its booking back
+    /// through LateFlag.undo, as on any turn the hands read (PhoneHands.lineNow stamps the router's read the same way).
+    @Test func aLateFlagOnARouterReadTurnUndoesItsBooking() throws {
+        let now = Date(timeIntervalSince1970: 1_796_130_300)  // Tue 2026-12-01 13:05 UTC (R-024)
+        let utc = TimeZone(identifier: "UTC")!
+        let heard = "can you make sure I don't forget the bins, like 4pm"  // the word rules read nothing here
+        var slot = HandsSlot()
+        slot.began()
+        #expect(slot.turn(heard, now: now) == nil)
+        // the router's call, as the gate passes it, becomes the order the hands read
+        let order = try #require(HandsRouter.order("reminder", ["when": .text("4pm"), "what": .text("the bins")], items: []))
+        let composed = slot.turn(order, now: now)
+        let read = try #require(composed)
+        let startedBy = LateFlag.startedBy(heard: heard, said: read.text, previous: "t1", turn: "t2")
+        #expect(startedBy == "t1", "the order is not their words, so the turn before is stamped too")
+        let reply = try #require(Hands.reply(to: read.text, intent: read.intent, clock: HandsClock(now: now, timeZone: utc),
+                                             ledger: HandsLedger()))
+        let stamped = LateFlag.stamped(reply, turn: "t2", startedBy: startedBy)
+        let booked = stamped.actions.compactMap { action -> HandsBooking? in
+            if case .book(let b) = action { return b } else { return nil }
+        }
+        #expect(booked.count == 1 && booked.first?.turnId == "t2")
+        let ledger = HandsLedger(items: booked)
+        // the flag on the router-read turn, and on the turn before it, each take the booking back
+        #expect(LateFlag.undo(turn: "t2", ledger: ledger, places: []).bookings == booked)
+        #expect(LateFlag.undo(turn: "t1", ledger: ledger, places: []).bookings == booked)
+        #expect(LateFlag.undo(turn: "t3", ledger: ledger, places: []).bookings.isEmpty)
     }
 
     @Test func itIsOffByDefaultAndHiddenUntilItWaitsForTheCrisisVerdict() {

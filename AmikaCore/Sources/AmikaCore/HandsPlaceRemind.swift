@@ -59,6 +59,8 @@ public struct PlaceRemindOrder: Codable, Sendable, Equatable {
     /// crisis-late (D-67001): the turn that set it, so a late crisis flag stops watching it (LateFlag.undo). nil: set
     /// before this field; never taken back by a late flag.
     public var turnId: String?
+    /// The Fable re-audit, item 7: the turn that started the order the slot composed (see HandsBooking.startedBy).
+    public var startedBy: String?
 
     public init(id: String, ask: PlaceRemindAsk, spot: PlaceSpot, saveAnchor: PlaceRemindAsk.Place? = nil, turnId: String? = nil) {
         self.turnId = turnId

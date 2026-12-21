@@ -144,7 +144,9 @@ public final class TurnVerdicts {
         struct Found: Sendable { let care: CareNotice? }
         if let found = await Deadline.value(within: seconds, { Found(care: await self.verdict(id, text)) }) { return found.care }
         timedOut += 1
-        return CrisisBackstop.care(forUserText: text, cardEnabled: true)
+        // the Fable delta audit, SHOULD 2: the phrase verdict, but never without a card the turn already holds
+        // (one carried in from an intent's pre-check, or given on other words of the turn)
+        return strongest(id, CrisisBackstop.care(forUserText: text, cardEnabled: true))
     }
 
     /// Of a turn's first verdict and one read again later: the one with a card, else the later (which has the
