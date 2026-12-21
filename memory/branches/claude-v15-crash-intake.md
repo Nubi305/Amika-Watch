@@ -105,3 +105,58 @@ Rejected: keeping frame addresses out (the lead kept them: they are ASLR offsets
 Reverting the job-log line in `.github/scripts/crash_watch.py` to `asc_crashes.scrub(l)` makes `python3 -m pytest -q -p no:cacheprovider test_crash_formats.py -k device_value` fail: assert 'TFCRASH-1 build=23 when=2026-12-19 device=IPHONE os=27.2.1' in 'TFCRASH-COUNT 1 newest shared crash(es)\nTFCRASH-1 build=23 when=2026-12-19T09:41:27.330Z device=IPHONE os=27.2.1...' (unverified) (1 failed). With `issue_scrub` restored it passes (25 passed in the crash-intake files).
 
 <!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L798 tool"],"by":["claude-code"]} -->
+
+## D-40008 Every field the crash reader prints must match an allow-shape (exception, signal, codes, OS line,…
+Decision: every field the crash reader prints must match an allow-shape (exception, signal, codes, OS line, image, symbol); anything else is replaced by fixed words. A termination reason prints only namespace and code; an exception reason prints only its class name plus '(its message is not printed)'. The tester's comment is printed only as 'comment: the tester added one (not printed)' or 'comment: none'.
+Why: the lead's review-58 said NOT YET on f2ccd268c ('Lead: review-58 (Fable) on crash-intake f2ccd268c says NOT YET. Fix these as round 6'), so free text from crash logs could reach the public job log and issues.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L889 tool","cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40009 MAXOPENS = 3 in crashwatch.py
+Decision: MAX_OPENS = 3 in crash_watch.py. Further new signatures are listed in the log as 'TFCRASH-ISSUE held' and opened on a later run.
+Why: the lead's round 6 item M3 ('at most 3 new issues a run').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40010 An existing issue is read as crash-watch's only when its user.login is github-actions[bot]
+Decision: an existing issue is read as crash-watch's only when its user.login is github-actions[bot]. Each state entry in the issue is shape-checked on read; a bad one is dropped.
+Why: the lead's review S3: 'Adopt only issues the bot wrote, and validate state on read.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L889 tool","cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40011 testflight.yml with mode 'crashes' uses concurrency group 'testflight-crashes' (cancel-in-progress…
+Decision: testflight.yml with mode 'crashes' uses concurrency group 'testflight-crashes' (cancel-in-progress false); other modes keep 'testflight'.
+Why: the workflow comment states it: 'Reading crashes touches no build or upload: its own group, so it never waits on (or holds up) an upload.' (lead's S7).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1101 agent","cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## D-40012 The stored crash id is a hash of the App Store Connect submission id
+Decision: the stored crash id is a hash of the App Store Connect submission id. It does not change with createdDate, and the build is checked once when the report is made.
+Why: the lead's round 6 items M2 (time from the mark) and S1 (build checked once).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1184 agent"],"by":["claude-code"]} -->
+
+## F-merge-40000 Git merge --no-edit 26b92e056 with a modified memory/.records.jsonl
+Tried: git merge --no-edit 26b92e056 with a modified memory/.records.jsonl. Error: 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting'. Worked: commit memory/ first ('crash-intake: librarian notes [skip ci]'), then merge.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L894 tool","cd54363b:L898 agent"],"by":["claude-code"]} -->
+
+## F-tests-40000 Fake issues without a user field
+Tried: fake issues without a user field. Once crash-watch adopts only bot-written issues, the known-signature and close tests failed with 'AssertionError: assert 'open' == 'closed'' and 'AssertionError: assert 'closed' == 'open''. Worked: the fake sets user {login: github-actions[bot]} (sed on test_crash_watch.py). Also fake submission ids must be unique per build, since the mark is a hash of the submission id.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1011 tool","cd54363b:L1015 agent","cd54363b:L1021 agent","cd54363b:L1042 agent"],"by":["claude-code"]} -->
+
+## F-tests-40001 Method: a script (scratchpad mutate.py) removes one guard line at a time from asccrashes.py or…
+Method: a script (scratchpad mutate.py) removes one guard line at a time from asc_crashes.py or crash_watch.py, runs the four crash test files, and counts a survivor when all pass. Result on a2066e88f: 26 guards, 0 survivors (every guard bites). Files are restored with git after each run.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L1118 agent","cd54363b:L1124 tool","cd54363b:L1129 agent"],"by":["claude-code"]} -->
+
+## F-tools-40000 A heredoc replacement writing r"/\x01/<name" into crashwatch.py
+Tried: a heredoc replacement writing r"/\x01/<name>" into crash_watch.py. The file then held a raw 0x01 byte in the regex group, and the test output was wrong. Worked: write r"/\\1/<name>" and check with grep -nP '[\x01-\x08]' on the files before running tests.
+
+<!-- librarian {"since":"2026-12-21","evidence":["cd54363b:L966 agent","cd54363b:L971 tool","cd54363b:L974 agent"],"by":["claude-code"]} -->
