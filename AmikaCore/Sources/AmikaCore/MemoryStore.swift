@@ -658,6 +658,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// the next launch); a flagged turn's mark is cleared without learning (`clearOwed`).
     public func addTurn(turnId: String, userText: String, replyText: String, replyRaw: String, kind: String = "talk",
                         at: Double? = nil, owed: Bool = false) throws {
+        guard !CheckupSeal.active else { throw CheckupSeal.Refused() }  // her checkup keeps nothing (CheckupSeal)
         lock.lock(); defer { lock.unlock() }
         try atomically {
             if owed {
@@ -757,6 +758,7 @@ public final class MemoryStore: @unchecked Sendable {
     @discardableResult
     public func learn(key: String, kind: String, text rawText: String, at: Double? = nil, eventOn: String? = nil,
                       person: String? = nil, turnId: String? = nil) throws -> Bool {
+        guard !CheckupSeal.active else { throw CheckupSeal.Refused() }  // her checkup keeps nothing (CheckupSeal)
         lock.lock(); defer { lock.unlock() }
         let text = MemoryRules.oneLine(rawText)
         if text.isEmpty || key.isEmpty { return false }
@@ -1015,6 +1017,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// told her about his life (with the day of an event), corrections first retiring what they replace.
     @discardableResult
     public func learnFrom(_ userText: String, at: Double? = nil, turnId: String? = nil) throws -> Int {
+        guard !CheckupSeal.active else { throw CheckupSeal.Refused() }  // her checkup keeps nothing (CheckupSeal)
         lock.lock(); defer { lock.unlock() }
         let at = at ?? clockFunction()
         return try atomically { try recording(at: at, turnId: turnId, source: "rules") {
@@ -1583,6 +1586,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// from her reply, and is not kept.
     @discardableResult
     public func learnInferred(_ items: [MemoryJSON], at: Double? = nil, said: String? = nil, turnId: String? = nil) throws -> Int {
+        guard !CheckupSeal.active else { throw CheckupSeal.Refused() }  // her checkup keeps nothing (CheckupSeal)
         lock.lock(); defer { lock.unlock() }
         let at = at ?? clockFunction()
         return try atomically { try recording(at: at, turnId: turnId, source: "mind") {
