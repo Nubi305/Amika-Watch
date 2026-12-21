@@ -674,6 +674,30 @@ public enum ModelKeep {
 
 // MARK: - words on screen
 
+/// Before her mind is made from its file (mind-up, the lead's memory guard): the new mind loads only when the app has
+/// its measured peak free (`MindMemory.needed(forMindSHA256:)`, read from os_proc_available_memory). Short, it is not
+/// loaded: she stays on her current mind and Settings says why. Her current mind is never held back here, and no
+/// reading (0, off a device) loads as before (D-1514: the check warns and never blocks the mind she has).
+public enum MindLoadGuard {
+    public enum Verdict: Sendable, Equatable {
+        case load
+        case stayOnCurrent(needed: UInt64, available: UInt64)
+    }
+
+    public static func verdict(choice: HerMindChoice, sha256: String?, availableBytes: UInt64?) -> Verdict {
+        guard choice == .new, let availableBytes, availableBytes > 0 else { return .load }
+        let needed = MindMemory.needed(forMindSHA256: sha256)
+        return availableBytes >= needed ? .load : .stayOnCurrent(needed: needed, available: availableBytes)
+    }
+
+    /// What Settings says after the guard kept her current mind.
+    public static func line(needed: UInt64, available: UInt64) -> String {
+        "The new mind needs about \(SetupBytes.text(Int64(needed))) of memory, and this iPhone gave Amika "
+            + "\(SetupBytes.text(Int64(available))) when she tried to load it, so she stayed on her current mind. "
+            + "Closing other apps or restarting the iPhone can free memory; then choose the new mind again."
+    }
+}
+
 /// Settings > Her mind's choice (mind-up): each mind by name and its file's real size, and what the new one trades.
 public enum HerMindChoiceText {
     public static let title = "Which mind"

@@ -117,4 +117,19 @@ struct HerMindChoiceTests {
         #expect(HerMindChoiceText.memoryLine(entry: new, availableBytes: 2_000_000_000)?
             .contains(SetupBytes.text(Int64(MindMemory.needed))) == true)
     }
+
+    @Test func theNewMindLoadsOnlyWithItsMeasuredMemoryFree() {
+        let g12 = "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b"
+        let gemma3 = "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
+        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: 5_000_000_000)
+            == .stayOnCurrent(needed: 7_816_986_624, available: 5_000_000_000))
+        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: 7_816_986_624) == .load)
+        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: nil) == .load, "no reading: as before")
+        #expect(MindLoadGuard.verdict(choice: .new, sha256: g12, availableBytes: 0) == .load)
+        // Her current mind is never held back by the guard, even short of its bar (D-1514).
+        #expect(MindLoadGuard.verdict(choice: .current, sha256: gemma3, availableBytes: 1_000_000_000) == .load)
+        let line = MindLoadGuard.line(needed: 7_816_986_624, available: 5_000_000_000)
+        #expect(line.contains(SetupBytes.text(7_816_986_624)) && line.contains(SetupBytes.text(5_000_000_000)))
+        #expect(line.contains("stayed on her current mind"))
+    }
 }

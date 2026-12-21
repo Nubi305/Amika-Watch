@@ -43,6 +43,9 @@ struct MindChoiceSection: View {
                 Text(HerMindChoiceText.title)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
+                    if let note = download.memoryNote {
+                        Text(note).foregroundStyle(.amikaText).accessibilityIdentifier("mindChoiceMemoryNote")
+                    }
                     if let memory = HerMindChoiceText.memoryLine(entry: download.entry(for: download.choice),
                                                                  availableBytes: PhonePocket.availableMemory()) {
                         Text(memory).foregroundStyle(.amikaText)

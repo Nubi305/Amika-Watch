@@ -349,6 +349,23 @@ final class MindDownload {
     /// (PhoneHerMind.mindChanged): one model in memory at a time.
     func choose(_ new: HerMindChoice) {
         guard Self.seed == nil, new != choice, !running, choices.contains(new) else { return }
+        memoryNote = nil
+        switchTo(new)
+    }
+
+    /// Why the memory guard (MindLoadGuard) kept her current mind, for Settings; nil until it does, and cleared by the
+    /// person's next choice.
+    private(set) var memoryNote: String?
+
+    /// The new mind's file is there, but the app has less memory than its measured peak (PhoneHerMind.prepareIfReady):
+    /// it is not loaded, she goes back to her current mind, and Settings says why.
+    func stayOnCurrent(note: String) {
+        memoryNote = note
+        guard choice == .new else { return }
+        switchTo(.current)
+    }
+
+    private func switchTo(_ new: HerMindChoice) {
         new.store(.standard)
         choice = new
         wipes += 1  // a run begun for the other mind ends without setting `ready` or `failure`

@@ -302,6 +302,10 @@ jobs:
           (cd build/check && zip -qry ../check.ipa Payload)
           python3 .github/scripts/check_ipa.py build/check.ipa --models PhoneModels/phone_models.json --signed | tee -a "$GITHUB_STEP_SUMMARY"
           python3 .github/scripts/appstore_check.py build/check.ipa | tee -a "$GITHUB_STEP_SUMMARY"
+          # Her mind's memory entitlement survives signing only if the App ID allows it (mind-up); missing, the
+          # summary says the account holder's clicks, and the build still goes up.
+          codesign -d --entitlements :- build/Amika.xcarchive/Products/Applications/*.app > build/phone-entitlements.plist 2>/dev/null || true
+          python3 .github/scripts/memory_entitlement.py build/phone-entitlements.plist | tee -a "$GITHUB_STEP_SUMMARY"
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

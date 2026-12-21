@@ -213,6 +213,53 @@ learn on cancelled at 90 min), 50761540050; Qwen3-4B tune 50761474340, crisis 50
      (HER_SKILLS.md). On the multi-step dev set alone, one model (the 12B) could serve both her chat and her hands.
    - If it does, the phone holds one 7.8 GB model, not 7.8 + 3.3 GB.
 
+## The lead's ruling and its four gated steps (2026-12-21, afternoon)
+
+The 12B ships as an opt-in, and the default stays gemma3 until the 12B is measured on the person's iPhone.
+
+1. **The memory entitlement.**
+   - The iPhone app already asks for `com.apple.developer.kernel.increased-memory-limit`
+     (Config/Entitlements/AmikaPhone.entitlements).
+   - Apple's App Store Connect API has no capability type for it (CapabilityType, read 2026-12-21), so CI's key
+     can't turn it on for the App ID. Automatic signing in testflight.yml may add it; that is not confirmed.
+   - testflight.yml now reads the signed app's entitlements after the archive (`codesign -d --entitlements`, then
+     `.github/scripts/memory_entitlement.py`). The run's summary says whether the key survived signing. If it didn't,
+     the summary gives the account holder's clicks, and the build still uploads.
+   - docs/TESTFLIGHT_DAY.md step 3 now ticks **Increased Memory Limit** with HealthKit and App Groups. For an ID
+     already registered: Identifiers > `<prefix>.amikawatch` > Capabilities > Increased Memory Limit > Save.
+   - **The account holder has to do this; CI can't.** No signing secret was changed.
+2. **The speed check.** Checkup's branch already measures the first token, tokens per second and peak memory on a
+   sealed, made-up turn (`CheckupProbes.mindTurn`, `CheckupSample.footprintBytes`). Checkup agreed it should be one
+   implementation. It won't change its finished branch (gate exit 0, Compile 50762634937 green, Fable MERGE) on a
+   peer's request alone. Its reply, 2026-12-21:
+   - Either the lead confirms step 2 to checkup, and checkup adds a mind-only run there; or mind-up builds it on this
+     branch against checkup's API after the merge. Both are one implementation.
+   - The report header already names the mind (CheckupEnvironment's mind field is the chosen file's name, from
+     `MindDownload.shared.mind`). Adding the sha is a one-field change.
+   - `CheckupRunner.run(progress:)` has no subset yet. A `run(only:)` would gate steps inside `runSealed` and stay
+     inside `CheckupSeal.$active`.
+
+   **Waiting on: checkup's merge, or the lead's word to checkup.** No code for it is on this branch, so there is no
+   second copy.
+3. **The memory guard.** `MindLoadGuard` (AmikaCore, ModelFetch.swift), wired in `PhoneHerMind.prepareIfReady`.
+   - Before the new mind is made from its file, the app reads `os_proc_available_memory()`. If that is under the
+     12B's measured peak (7.82 GB), the 12B isn't loaded: `MindDownload.stayOnCurrent` sets her back to her current
+     mind, and Settings says why ("mindChoiceMemoryNote").
+   - Her current mind is never held back this way (D-1514).
+   - No reading (0, as off a device) loads as before.
+   - Tests: `HerMindChoiceTests.theNewMindLoadsOnlyWithItsMeasuredMemoryFree`.
+4. **crash-hunt's bound (`MindBound.onDevice`: first token 120 s, quiet 30 s, provisional).**
+   - Quiet 30 s suits the 12B: even on this CPU it writes a token every 0.6 s.
+   - The first token is where it could miss. Its first token is the engine load plus the prefill of her prompt, and
+     the 12B's prefill on this CPU is 8.8 tok/s. A cold 2,400-token prompt is about 4.6 minutes here, while the
+     eval's median with her prefix kept was 22.4 s. On the iPhone's GPU it is **not measured**.
+   - I would not loosen the bound for the 12B. Two minutes before her first word is already longer than a person
+     waits.
+   - Instead, make the bound per mind from the speed check: keep 120 s for both, and if the chosen mind's cold first
+     token on this iPhone (checkup's "mind first token" after a fresh load) is over 60 s, Settings says the new mind
+     is too slow here and offers the current one. Then a stalled turn should not happen in the first place.
+   - Until the phone's number exists, the 12B stays opt-in, as ruled.
+
 ## Step 3: the Mac's bigger brain (optional, R-021)
 
 - **Gemma 4 12B** is the pick for a Mac too, on the same quality numbers (tune +0.040 / +0.033, crisis 0 cases

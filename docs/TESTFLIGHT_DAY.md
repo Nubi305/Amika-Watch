@@ -29,12 +29,15 @@ Data > **Bring her memory from a file…**. Either way, the same passphrase. Not
    App IDs > App. Description: Amika. Bundle ID, Explicit: `<prefix>.amikawatch`, where `<prefix>` is new for this
    account, for example `com.amika` followed by digits you make up. Don't reuse `com.amika26698`: a free Apple ID that
    installed Amika holds it, and Apple states no way to move it. If Apple says the ID **is not available**, change
-   the digits and try again. Tick **HealthKit** and **App Groups**, then Register. The other four IDs, made by automatic signing in step 8, are this one followed by
+   the digits and try again. Tick **HealthKit**, **App Groups** and **Increased Memory Limit**, then Register. The other four IDs, made by automatic signing in step 8, are this one followed by
    `.watchkitapp`, `.watchkitapp.faces`, `.widgets` and `.share` (the Share to Amika extension); if Xcode asks for
    them by hand, register each the same way, with **App Groups** ticked, and for
    `.watchkitapp` also **HealthKit** (the Watch reads Health, with background delivery). The iPhone app also asks for more
-memory for her mind (`increased-memory-limit`): Apple's pages read for this show no box for it, and automatic
-signing in step 8 is expected to add it: **not confirmed** ([TESTFLIGHT_RULES.md](TESTFLIGHT_RULES.md)).
+memory for her mind (`increased-memory-limit`). The Identifiers page lists **Increased Memory Limit** among the
+capabilities. App Store Connect's API has no type for it, so CI can't tick it for you. If the ID was registered
+without it, open Identifiers > `<prefix>.amikawatch` > Capabilities, tick **Increased Memory Limit**, then Save. Each
+upload checks the signed app for it and says in the run's summary whether it is there
+([TESTFLIGHT_RULES.md](TESTFLIGHT_RULES.md)).
 4. **Make the app record.** App Store Connect > **Apps** > **+** > **New App**: iOS, a name (App Store names are
    unique: if "Amika" is taken, add a word), language, the bundle ID from step 3, any SKU (e.g. AMIKA1), Full Access.
    The bundle ID can't change after the first upload.
