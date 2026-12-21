@@ -421,8 +421,10 @@ public enum FloatStartWait {
 
     public enum Outcome: Sendable, Equatable { case start, wait, giveUp }
 
+    /// An ask older than `seconds` never opens the window, however possible it has become (step 7: only in
+    /// response to their tap; a "come with me" typed in Chat must not open it when Home next appears).
     public static func outcome(possible: Bool, askedAt: TimeInterval, now: TimeInterval) -> Outcome {
-        if possible { return .start }
-        return now - askedAt < seconds ? .wait : .giveUp
+        guard now >= askedAt, now - askedAt < seconds else { return .giveUp }
+        return possible ? .start : .wait
     }
 }

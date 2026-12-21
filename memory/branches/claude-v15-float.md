@@ -67,3 +67,18 @@ Her frame loop runs only while she floats or while Home's inline layer is on scr
 Why: Fable's review-61 of float at 813a3015f said NOT YET on these
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-92701 Float probe line is drawn on Home only
+The `floatProbe` line (FloatProbeLine, DEBUG with `-AmikaFloatProbe`) shows only on Home. A UI test that reads it from Settings fails with `XCTAssertTrue failed - no float probe` (Compile 50795402166). Fix: call `Tabs.open("Amika", in: app)` before reading the probe.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1639 agent","383d3e74:L1656 agent","383d3e74:L1679 agent","383d3e74:L1868 agent"],"by":["claude-code"]} -->
+
+## F-ci-92702 Unit tests are only built unless the Compile probe names them
+A Compile with no probe line only builds the AmikaPhoneTests target: its log shows `** TEST BUILD SUCCEEDED **` and no test runs. To run them on a simulator, name them in the request's last line as probe: AmikaPhoneTests/FloatStep6Tests (unverified) (up to six names). `.github/scripts/compile_probe.py` checks each name against the sources before the run.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1685 agent","383d3e74:L1686 tool","383d3e74:L1695 agent","383d3e74:L1701 tool","383d3e74:L1709 agent","383d3e74:L1749 tool"],"by":["claude-code"]} -->
+
+## F-ci-92703 A macOS job can be cancelled after never getting a runner
+Compile 50809827991 on `665afdc70`: the release-probe job ended `cancelled` after about 1 h 44 min (started 13:20:44Z, ended 15:05:05Z) with the message `The job was not acquired by Runner of type hosted even after multiple attempts`. The same job passed in Compile 50795402166 on `9d8afb7e3`. A cancelled job is a runner-capacity failure, not a test result.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1844 tool","383d3e74:L1853 agent","383d3e74:L1854 tool"],"by":["claude-code"]} -->

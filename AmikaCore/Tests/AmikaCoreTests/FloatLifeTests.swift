@@ -287,8 +287,16 @@ struct FloatStep6Tests {
     }
 
     @Test func comeWithMeWaitsForTheWindowThenSaysWhy() {
-        #expect(FloatStartWait.outcome(possible: true, askedAt: 0, now: 100) == .start)
+        #expect(FloatStartWait.outcome(possible: true, askedAt: 0, now: 1) == .start)
         #expect(FloatStartWait.outcome(possible: false, askedAt: 0, now: 1) == .wait)
         #expect(FloatStartWait.outcome(possible: false, askedAt: 0, now: FloatStartWait.seconds) == .giveUp)
+    }
+
+    /// Step 7: an old ask never opens the window, even once the window has become possible.
+    @Test func anOldComeWithMeNeverOpensTheWindowLater() {
+        #expect(FloatStartWait.outcome(possible: true, askedAt: 0, now: FloatStartWait.seconds) == .giveUp)
+        #expect(FloatStartWait.outcome(possible: true, askedAt: 0, now: 600) == .giveUp)
+        // Uptime going backwards (a new boot) is not a fresh ask either.
+        #expect(FloatStartWait.outcome(possible: true, askedAt: 100, now: 1) == .giveUp)
     }
 }

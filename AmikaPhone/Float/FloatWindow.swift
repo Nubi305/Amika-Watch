@@ -158,7 +158,20 @@ final class AmikaFloat: NSObject {
         self.tell = tell
         startAskedAt = ProcessInfo.processInfo.systemUptime
         tryStart(at: ProcessInfo.processInfo.systemUptime)
+        // Step 7: the wait is retried only by the frame loop. When it isn't running (asked from Chat, Home's layer off
+        // screen) she gives up now, with her line, so the window never opens later without their tap.
+        if driver == nil { giveUpStart() }
     }
+
+    /// Asked to come and the window can't open now: no later start; she says she'll float when they leave.
+    private func giveUpStart() {
+        guard startAskedAt != nil else { return }
+        startAskedAt = nil
+        tellOnce(FloatSwitchText.comingWhenYouLeave)
+    }
+
+    /// A "come with me" still waiting for the window (tests).
+    var startPending: Bool { startAskedAt != nil }
 
     private func tryStart(at t: TimeInterval) {
         guard let asked = startAskedAt else { return }
@@ -171,8 +184,7 @@ final class AmikaFloat: NSObject {
         case .wait:
             break
         case .giveUp:
-            startAskedAt = nil
-            tellOnce(FloatSwitchText.comingWhenYouLeave)
+            giveUpStart()
         }
     }
 
@@ -230,6 +242,7 @@ final class AmikaFloat: NSObject {
         } else {
             driver?.invalidate()
             driver = nil
+            giveUpStart()  // nothing will retry it: never open the window later (step 7)
         }
     }
 

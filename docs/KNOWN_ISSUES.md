@@ -815,7 +815,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **"Begin Picture in Picture only in response to user interaction":** Apple's documentation says an app starts it
   only when the person asks. Here it starts in three ways. The switch (they turned it on). "Amika, come with me"
   (they asked); when the system can't open the window that moment, she waits up to 4 seconds for it, then says in
-  the chat that she will float when they leave the app. Leaving the app with the switch on: this is Apple's own
+  the chat that she will float when they leave the app. Asked from the Chat tab (Home's small window off screen) she
+  says so at once; an ask never opens the window later. Leaving the app with the switch on: this is Apple's own
   automatic start from inline (`canStartPictureInPictureAutomaticallyFromInline`), meant for that case. Whether App
   Review counts a switch turned on once as the person's asking is not known.
 - **The inline layer sits behind Home:** automatic start needs a playing layer on screen. Hers is 30 x 40 points,
@@ -859,6 +860,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   (FloatRendererTests, FloatSwitchTests, FloatUITests). The window over the Home Screen is not checked: Picture in
   Picture shows only on a real device. A line for the TestFlight checkup is proposed in the float report: let her
   out, leave the app, see her window, tap back.
+
 ## Crash intake (crash-watch; docs/TESTFLIGHT_CRASHES.md)
 
 - **No dSYM yet (review-58, S8):** testflight.yml uploads no dSYM artifact, so crash-watch cannot symbolicate from a

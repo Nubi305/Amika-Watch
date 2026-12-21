@@ -48,8 +48,35 @@ final class FloatSwitchTests: XCTestCase {
         XCTAssertTrue(float.driving)
     }
 
+    /// review-61 re-check, step 7: "come with me" typed in Chat (Home's layer off screen, so no frame loop) never
+    /// opens the window later when Home appears: it starts at once or gives up at once, with her line.
+    func testComeWithMeFromChatNeverOpensTheWindowLater() {
+        let float = AmikaFloat.shared
+        FloatSwitch.set(false)
+        float.sceneChanged(background: false)
+        float.inlineChanged(shown: false)
+        let told = ToldLines()
+        float.start { told.lines.append($0) }
+        XCTAssertTrue(FloatSwitch.on, "the ask turns the switch on")
+        XCTAssertFalse(float.driving, "Chat: Home's layer is off screen, no frames")
+        XCTAssertFalse(float.startPending, "nothing is left waiting to open the window later")
+        XCTAssertTrue(told.lines.isEmpty || told.lines == [FloatSwitchText.comingWhenYouLeave]
+                      || told.lines == [FloatSwitchText.cannotFloat], "\(told.lines)")
+        // Home appears long after: the loop runs, and the old ask does nothing.
+        float.inlineChanged(shown: true)
+        _ = float.tick(Date())
+        XCTAssertFalse(float.startPending)
+        XCTAssertLessThanOrEqual(told.lines.count, 1, "said once")
+    }
+
     func testComeWithMeIsNeverAnOrdinarySentence() {
         XCTAssertTrue(FloatAsk.matches("Amika, come with me"))
         XCTAssertFalse(FloatAsk.matches("I want to disappear, come with me"))
     }
+}
+
+/// What she said in the chat after "come with me".
+@MainActor
+final class ToldLines {
+    var lines: [String] = []
 }
