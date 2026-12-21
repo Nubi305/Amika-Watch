@@ -22,6 +22,8 @@ struct FloatFrameView: View {
     let x: CGFloat
     let lift: CGFloat
     let size: CGSize
+    /// Her line while she wants their attention (step 3), else nil.
+    var bubble: String? = nil
 
     static let framing = BodyFraming.full
 
@@ -45,6 +47,21 @@ struct FloatFrameView: View {
             .frame(width: width, height: height)
             .offset(x: x, y: -lift - size.height * 0.03)
         }
+        .overlay(alignment: .top) {
+            if let bubble {
+                Text(bubble)
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color(amikaHex: "#2A2140"))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(4)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+            }
+        }
         .frame(width: size.width, height: size.height)
     }
 }
@@ -64,13 +81,25 @@ final class FloatRenderer {
     /// Her place in the window on the last frame (tests).
     private(set) var lastStroll = FloatStrollFrame()
     private(set) var lastState: PetState = .idle
+    /// She was waving on the last frame (tests).
+    private(set) var lastWaving = false
+    /// What the last frame showed: a frame that would show the same is not drawn again (redraw only on change).
+    private var lastShown: Shown?
+
+    private struct Shown: Equatable {
+        let alive: AliveFrame
+        let walk: FloatStrollFrame
+        let bubble: FloatBubble?
+        let clip: Bool
+    }
 
     init(seed: UInt64 = UInt64.random(in: 0...UInt64.max), start: Date = Date()) {
         stroll = FloatStroll(seed: seed, start: start.timeIntervalSinceReferenceDate)
     }
 
     /// Her frame at `date` as an image, `pixels` big.
-    func image(at date: Date, state: PetState, conditions: FloatConditions) -> CGImage? {
+    /// Nil when it would show the same as the last frame (still, nothing changed), or when drawing fails.
+    func image(at date: Date, state: PetState, conditions: FloatConditions, bubble: FloatBubble? = nil) -> CGImage? {
         let t = date.timeIntervalSinceReferenceDate
         let walk = stroll.frame(at: t, still: conditions.still)
         // Late at night she sleeps in her window (asleep is idle's look at night; any other state shows as it is).
@@ -81,6 +110,17 @@ final class FloatRenderer {
             alive.body.weight = walk.weight
             alive.body.hipDrop = abs(walk.weight) * 1.5
         }
+        // Waving for their attention (never in care: FloatAttention gives no bubble then): her right hand up, side to
+        // side. A pack's wave clip plays through the greeting cue (AmikaFloat).
+        let waving = bubble?.waving == true && !conditions.care
+        if waving, let bubble {
+            let up = ArmPose.raise.targets.right
+            alive.body.handRight = VPoint(up.x + 10 * sin(bubble.wave * 2 * Double.pi), up.y)
+            alive.body.handShapeRight = .wave
+        }
+        let clipPlaying = alive.body.clip != nil
+        let now = Shown(alive: alive, walk: walk, bubble: bubble, clip: clipPlaying)
+        if let lastShown, lastShown == now { return nil }
         let pet = PetFrame.at(t, state: alive.state, reduceMotion: alive.still)
         let art = AliveArtLibrary.shared.art
         let sprites = BodySprites.resolve(art: art, frame: alive)
@@ -91,7 +131,7 @@ final class FloatRenderer {
         let size = Self.pixels
         let view = FloatFrameView(scene: scene, old: old, sprites: sprites, oldSprites: oldSprites, canvasView: canvasView,
                                   opacity: alive.incomingOpacity, x: CGFloat(walk.x) * size.width,
-                                  lift: CGFloat(walk.lift), size: size)
+                                  lift: CGFloat(walk.lift), size: size, bubble: conditions.care ? nil : bubble?.text)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         renderer.proposedSize = ProposedViewSize(size)
@@ -100,12 +140,15 @@ final class FloatRenderer {
         frames += 1
         lastStroll = walk
         lastState = shown
+        lastWaving = waving
+        lastShown = now
         return image
     }
 
     /// Her frame at `date` as a sample buffer the display layer shows at once.
-    func sampleBuffer(at date: Date, state: PetState, conditions: FloatConditions) -> CMSampleBuffer? {
-        guard let image = image(at: date, state: state, conditions: conditions),
+    func sampleBuffer(at date: Date, state: PetState, conditions: FloatConditions,
+                      bubble: FloatBubble? = nil) -> CMSampleBuffer? {
+        guard let image = image(at: date, state: state, conditions: conditions, bubble: bubble),
               let pixels = pixelBuffer(image) else { return nil }
         return Self.sample(pixels, format: &format)
     }
@@ -114,6 +157,7 @@ final class FloatRenderer {
     func release() {
         pool = nil
         format = nil
+        lastShown = nil
     }
 
     private func pixelBuffer(_ image: CGImage) -> CVPixelBuffer? {

@@ -219,3 +219,118 @@ public enum FloatAsk {
         return sayings.contains(said)
     }
 }
+
+// MARK: step 3, she wants their attention
+
+/// A line she has to say while she floats: something already booked to reach them (a reminder due, a follow-up, a
+/// thought her budget allowed: ProactiveGate decided it when it was booked, D-27809), at the time it is due.
+public struct FloatLine: Sendable, Equatable {
+    public var id: String
+    public var text: String
+    public var at: Date
+
+    public init(id: String, text: String, at: Date) {
+        self.id = id
+        self.text = text
+        self.at = at
+    }
+}
+
+/// What her window shows of a line now: the bubble's words, and whether she is waving.
+public struct FloatBubble: Sendable, Equatable {
+    public var text: String
+    public var waving: Bool
+    /// 0..1 through her wave (her hand goes side to side).
+    public var wave: Double
+
+    public init(text: String, waving: Bool, wave: Double) {
+        self.text = text
+        self.waving = waving
+        self.wave = wave
+    }
+}
+
+/// When a line is due she waves for a moment and shows it in a bubble, one line at a time, each once. Never in care
+/// or the check-in window (R-2200: calm, no waving, no lines), never a line the crisis screen flags (R-022), never
+/// one more than `stale` old (a line missed while she was paused is not said late).
+public struct FloatAttention: Sendable, Equatable {
+    public static let waveSeconds = 2.4
+    public static let bubbleSeconds = 9.0
+    public static let stale: TimeInterval = 5 * 60
+    /// Waves a second while she waves.
+    public static let waveRate = 1.6
+    public static let textMax = 160
+
+    public private(set) var said: Set<String> = []
+    public private(set) var current: (line: FloatLine, since: TimeInterval)?
+
+    public init() {}
+
+    public static func == (a: FloatAttention, b: FloatAttention) -> Bool {
+        a.said == b.said && a.current?.line == b.current?.line && a.current?.since == b.current?.since
+    }
+
+    /// A newly due line to start saying at `now`, if one is: the earliest due, unsaid, not stale, not flagged.
+    /// `flagged` is the crisis screen. In care, due lines are passed over (marked, so they are not said later).
+    public mutating func next(_ lines: [FloatLine], now: Date, care: Bool,
+                              flagged: (String) -> Bool) -> FloatLine? {
+        let t = now.timeIntervalSinceReferenceDate
+        if let current, t - current.since < Self.bubbleSeconds { return nil }
+        current = nil
+        let due = lines.filter { !said.contains($0.id) && $0.at <= now }.sorted { $0.at < $1.at }
+        for line in due {
+            said.insert(line.id)
+            if care { continue }
+            if now.timeIntervalSince(line.at) > Self.stale { continue }
+            let text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty || flagged(text) { continue }
+            let shown = FloatLine(id: line.id, text: String(text.prefix(Self.textMax)), at: line.at)
+            current = (shown, t)
+            return shown
+        }
+        return nil
+    }
+
+    /// The bubble at `now` (nil once it has gone, or at once when care starts).
+    public mutating func bubble(at now: Date, care: Bool) -> FloatBubble? {
+        guard let current else { return nil }
+        let age = now.timeIntervalSinceReferenceDate - current.since
+        if care || age >= Self.bubbleSeconds || age < 0 {
+            if care || age >= Self.bubbleSeconds { self.current = nil }
+            return nil
+        }
+        let waving = age < Self.waveSeconds
+        let wave = waving ? (age * Self.waveRate).truncatingRemainder(dividingBy: 1) : 0
+        return FloatBubble(text: current.line.text, waving: waving, wave: wave)
+    }
+}
+
+// MARK: step 4, cheap
+
+/// Holds the frame budget: when drawing her frames takes more than half of a lively frame's time on average, her
+/// window drops to the calm rate until it is cheap again.
+public struct FloatBudget: Sendable, Equatable {
+    /// Seconds a lively frame may take to draw, on average.
+    public static let limit = 0.5 / FloatCadence.lively
+    public static let window = 30
+
+    public private(set) var times: [Double] = []
+
+    public init() {}
+
+    public mutating func record(_ seconds: Double) {
+        times.append(max(0, seconds))
+        if times.count > Self.window { times.removeFirst(times.count - Self.window) }
+    }
+
+    public var average: Double { times.isEmpty ? 0 : times.reduce(0, +) / Double(times.count) }
+
+    /// Over budget once a full window of frames averages more than the limit.
+    public var over: Bool { times.count >= Self.window / 2 && average > Self.limit }
+
+    /// The rate after the budget: lively drops to calm when over.
+    public func fps(_ rate: Double?) -> Double? {
+        guard let rate else { return nil }
+        return over ? min(rate, FloatCadence.calm) : rate
+    }
+}

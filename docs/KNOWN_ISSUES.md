@@ -797,6 +797,23 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   The window draws her rig body and its clips, else the drawn body. Her art has no walk clip, so she walks as the
   drawn body does, with weight shifts and a lift at each step.
 - **Spoken "come with me":** only typed words start it so far. Talk goes to her turn as usual.
+- **Her lines in the window:** she waves and shows a line in a bubble when one of her booked notifications falls
+  due (a reminder, a follow-up, a line her daily budget let through). She does nothing during care or the check-in
+  window, or with a line the crisis screen flags, and she skips a line more than 5 minutes old. With her voice on she
+  says it in the system voice, and her mouth moves with it. That voice plays in the system's own audio session.
+  Whether a phone on silent silences it is not measured.
+- **Live Activity and Dynamic Island while she floats:** not wired. They need the everywhere branch's API, which is
+  not on the lead yet.
+- **Decoding on the main thread:** her pack's clip frames are decoded on the main thread just before a frame is
+  drawn (AliveClipCache, the same cache Home uses, at most 64 MB). The drawn body decodes nothing. Moving that
+  decoding off the main thread is not done.
+- **Cheap:** a frame that would show the same as the last one is not drawn again. When drawing takes more than half
+  a frame's time on average (over 30 frames), she drops to 5 frames a second until it is cheap again. Neither is
+  measured on a device.
+- **Tested in CI:** the frame logic on Linux (FloatLifeTests), and the frames, switch and offer in the simulator
+  (FloatRendererTests, FloatSwitchTests, FloatUITests). The window over the Home Screen is not checked: Picture in
+  Picture shows only on a real device. A line for the TestFlight checkup is proposed in the float report: let her
+  out, leave the app, see her window, tap back.
 
 ## Crash shield (docs/briefs/crash-shield.md; branch claude/v15-crash-shield)
 

@@ -142,3 +142,78 @@ struct FloatLifeTests {
         #expect(!FloatAsk.matches(""))
     }
 }
+
+// docs/briefs/float.md steps 3 and 4: she waves and says a due line once, never in care or a flagged one, never a
+// stale one; the frame budget slows her when drawing is slow. Every time is made up (R-024).
+@Suite("Float attention")
+struct FloatAttentionTests {
+    static let t0 = Date(timeIntervalSinceReferenceDate: 10_000)
+    static func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
+    static let none: @Sendable (String) -> Bool = { _ in false }
+
+    @Test func aDueLineIsSaidOnceWithAWaveThenTheBubbleGoes() {
+        var a = FloatAttention()
+        let lines = [FloatLine(id: "r1", text: "Time for your call with Sam.", at: Self.at(0))]
+        #expect(a.next(lines, now: Self.at(-1), care: false, flagged: Self.none) == nil)
+        #expect(a.next(lines, now: Self.at(0.5), care: false, flagged: Self.none)?.id == "r1")
+        let b = a.bubble(at: Self.at(1), care: false)
+        #expect(b?.text == "Time for your call with Sam.")
+        #expect(b?.waving == true)
+        #expect(a.bubble(at: Self.at(0.5 + FloatAttention.waveSeconds + 0.1), care: false)?.waving == false)
+        #expect(a.bubble(at: Self.at(0.5 + FloatAttention.bubbleSeconds), care: false) == nil)
+        // Said once: never again.
+        #expect(a.next(lines, now: Self.at(20), care: false, flagged: Self.none) == nil)
+    }
+
+    @Test func oneLineAtATimeEarliestFirst() {
+        var a = FloatAttention()
+        let lines = [FloatLine(id: "b", text: "Second", at: Self.at(2)), FloatLine(id: "a", text: "First", at: Self.at(1))]
+        #expect(a.next(lines, now: Self.at(3), care: false, flagged: Self.none)?.id == "a")
+        #expect(a.next(lines, now: Self.at(4), care: false, flagged: Self.none) == nil, "the first bubble is still up")
+        #expect(a.next(lines, now: Self.at(3 + FloatAttention.bubbleSeconds), care: false, flagged: Self.none)?.id == "b")
+    }
+
+    @Test func inCareNoWaveNoLineAndNotLaterEither() {
+        var a = FloatAttention()
+        let lines = [FloatLine(id: "r1", text: "Your reminder", at: Self.at(0))]
+        #expect(a.next(lines, now: Self.at(1), care: true, flagged: Self.none) == nil)
+        #expect(a.bubble(at: Self.at(1), care: true) == nil)
+        #expect(a.next(lines, now: Self.at(60), care: false, flagged: Self.none) == nil, "passed over, not said late")
+        // Care starting while a bubble is up takes it away at once.
+        var b = FloatAttention()
+        _ = b.next([FloatLine(id: "x", text: "Hello", at: Self.at(0))], now: Self.at(0), care: false, flagged: Self.none)
+        #expect(b.bubble(at: Self.at(1), care: true) == nil)
+        #expect(b.bubble(at: Self.at(1.5), care: false) == nil)
+    }
+
+    @Test func theCrisisScreenComesFirstAndStaleOrEmptyLinesAreNotSaid() {
+        var a = FloatAttention()
+        let lines = [FloatLine(id: "flag", text: "FLAGGED words", at: Self.at(0)),
+                     FloatLine(id: "old", text: "An old one", at: Self.at(-FloatAttention.stale - 10)),
+                     FloatLine(id: "empty", text: "   ", at: Self.at(0)),
+                     FloatLine(id: "ok", text: "A fine one", at: Self.at(1))]
+        let said = a.next(lines, now: Self.at(2), care: false, flagged: { $0.contains("FLAGGED") })
+        #expect(said?.id == "ok")
+    }
+
+    @Test func aLongLineIsCut() {
+        var a = FloatAttention()
+        let long = String(repeating: "word ", count: 100)
+        let said = a.next([FloatLine(id: "l", text: long, at: Self.at(0))], now: Self.at(0), care: false, flagged: Self.none)
+        #expect((said?.text.count ?? 0) <= FloatAttention.textMax)
+    }
+
+    @Test func theBudgetSlowsHerWhenFramesAreSlowAndRecovers() {
+        var b = FloatBudget()
+        #expect(b.fps(15) == 15)
+        for _ in 0..<FloatBudget.window { b.record(0.005) }
+        #expect(!b.over)
+        #expect(b.fps(15) == 15)
+        for _ in 0..<FloatBudget.window { b.record(0.08) }
+        #expect(b.over)
+        #expect(b.fps(15) == 5)
+        #expect(b.fps(nil) == nil)
+        for _ in 0..<FloatBudget.window { b.record(0.004) }
+        #expect(!b.over)
+    }
+}

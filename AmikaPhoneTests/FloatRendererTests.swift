@@ -68,3 +68,28 @@ final class FloatRendererTests: XCTestCase {
         XCTAssertNotNil(FloatCadence.fps(float.conditions(now.addingTimeInterval(61))))
     }
 }
+
+/// docs/briefs/float.md steps 3 and 4: she waves while a line's bubble is up, never in care, and a frame that would
+/// show the same as the last is not drawn again.
+@MainActor
+final class FloatAttentionRenderTests: XCTestCase {
+    func testSheWavesWithHerBubbleButNeverInCare() throws {
+        let renderer = FloatRenderer(seed: 5, start: Date(timeIntervalSinceReferenceDate: 0))
+        let bubble = FloatBubble(text: "Time for your walk.", waving: true, wave: 0.25)
+        let image = renderer.image(at: Date(timeIntervalSinceReferenceDate: 0), state: .idle,
+                                   conditions: FloatConditions(hour: 14), bubble: bubble)
+        XCTAssertNotNil(image)
+        XCTAssertTrue(renderer.lastWaving)
+        _ = renderer.image(at: Date(timeIntervalSinceReferenceDate: 0.2), state: .idle,
+                           conditions: FloatConditions(care: true, hour: 14), bubble: bubble)
+        XCTAssertFalse(renderer.lastWaving, "in care she only breathes")
+    }
+
+    func testTheSameFrameIsNotDrawnTwice() {
+        let renderer = FloatRenderer(seed: 6, start: Date(timeIntervalSinceReferenceDate: 0))
+        let at = Date(timeIntervalSinceReferenceDate: 3)
+        XCTAssertNotNil(renderer.image(at: at, state: .idle, conditions: FloatConditions(hour: 14)))
+        XCTAssertNil(renderer.image(at: at, state: .idle, conditions: FloatConditions(hour: 14)), "nothing changed")
+        XCTAssertEqual(renderer.frames, 1)
+    }
+}

@@ -8,6 +8,7 @@ import AVFoundation
 import AVKit
 import SwiftUI
 import UIKit
+import UserNotifications
 import AmikaCore
 
 /// The person's switch (Settings, Home's offer). Off until they turn it on.
@@ -42,6 +43,16 @@ final class AmikaFloat: NSObject {
     @ObservationIgnored private var memoryLowUntil = Date.distantPast
     /// What she is doing (Home sets it from the model's pet state).
     @ObservationIgnored var state: PetState = .idle
+    /// Her voice is on (Home sets it from the person's setting).
+    @ObservationIgnored var voiceOn = false
+    /// Step 3: the lines booked to reach them (read from the pending notifications while she floats), and which she
+    /// has said in the window.
+    @ObservationIgnored var lines: [FloatLine] = []
+    @ObservationIgnored private var attention = FloatAttention()
+    @ObservationIgnored private var linesRead = Date.distantPast
+    @ObservationIgnored private let voice = MouthSpeech()
+    /// Step 4: the frame budget (drawing slow: the calm rate).
+    @ObservationIgnored private var budget = FloatBudget()
     /// The window is up (the system said it started).
     private(set) var floating = false
     /// The return button was tapped, or the app came back: the window closes without turning the switch off.
@@ -138,12 +149,40 @@ final class AmikaFloat: NSObject {
         var rate = FloatCadence.fps(now)
         // Inline on Home (only so the system can float her when they leave): the calm rate.
         if !floating, rate != nil { rate = FloatCadence.calm }
-        if clock.due(at: t, fps: rate) != nil,
-           let sample = renderer.sampleBuffer(at: date, state: state, conditions: now) {
-            if layer.sampleBufferRenderer.status == .failed { layer.sampleBufferRenderer.flush() }
-            layer.sampleBufferRenderer.enqueue(sample)
+        rate = budget.fps(rate)
+        if floating, rate != nil { listen(at: date, care: now.care) }
+        let bubble = floating && rate != nil ? attention.bubble(at: date, care: now.care) : nil
+        if clock.due(at: t, fps: rate) != nil {
+            let started = Date()
+            if let sample = renderer.sampleBuffer(at: date, state: state, conditions: now, bubble: bubble) {
+                if layer.sampleBufferRenderer.status == .failed { layer.sampleBufferRenderer.flush() }
+                layer.sampleBufferRenderer.enqueue(sample)
+                budget.record(Date().timeIntervalSince(started))
+            }
         }
         return clock.wait(after: Date().timeIntervalSinceReferenceDate)
+    }
+
+    /// Step 3: a line now due starts her wave and bubble, and is spoken when her voice is on. The crisis screen reads
+    /// it first (R-022); in care nothing is said (R-2200). Her booked lines are read again each minute.
+    private func listen(at date: Date, care: Bool) {
+        if date.timeIntervalSince(linesRead) > 60 {
+            linesRead = date
+            Task { @MainActor in AmikaFloat.shared.lines = await FloatLines.pending() }
+        }
+        guard let line = attention.next(lines, now: date, care: care,
+                                        flagged: { ChatQueue.screen($0, cardEnabled: true) != nil }) else { return }
+        AliveCue.gesture(.greeting)
+        if voiceOn { say(line.text) }
+    }
+
+    /// Her voice for a line in the window: the system voice with her mouth on it (MouthSpeech feeds VoiceMouth, which
+    /// her life layer reads). It plays in the system's own audio session (not the app's playback one, which Picture in
+    /// Picture holds): whether a silenced phone silences it is not measured.
+    private func say(_ text: String) {
+        let utterance = AVSpeechUtterance(string: text)
+        voice.synthesizer.usesApplicationAudioSession = false
+        voice.speak(utterance)
     }
 
     func conditions(_ date: Date) -> FloatConditions {
@@ -176,7 +215,10 @@ final class AmikaFloat: NSObject {
         AliveClipCache.clear()
     }
 
-    fileprivate func started() { floating = true }
+    fileprivate func started() {
+        floating = true
+        linesRead = .distantPast
+    }
 
     fileprivate func stopped() {
         floating = false
@@ -229,6 +271,27 @@ extension AmikaFloat: AVPictureInPictureControllerDelegate {
         // before the stop's own call reaches the main actor (both go there in order).
         Task { @MainActor in AmikaFloat.shared.returningToApp() }
         completionHandler(true)
+    }
+}
+
+/// Her booked lines: the app's pending notifications with their next fire time (each was let through by her
+/// proactive budget when it was booked). Her words are the body, else the title.
+enum FloatLines {
+    static func pending() async -> [FloatLine] {
+        let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
+        return requests.compactMap { request in
+            let next: Date?
+            if let calendar = request.trigger as? UNCalendarNotificationTrigger {
+                next = calendar.nextTriggerDate()
+            } else if let interval = request.trigger as? UNTimeIntervalNotificationTrigger {
+                next = interval.nextTriggerDate()
+            } else {
+                next = nil
+            }
+            guard let next else { return nil }
+            let words = request.content.body.isEmpty ? request.content.title : request.content.body
+            return FloatLine(id: request.identifier + "@\(Int(next.timeIntervalSinceReferenceDate))", text: words, at: next)
+        }
     }
 }
 
