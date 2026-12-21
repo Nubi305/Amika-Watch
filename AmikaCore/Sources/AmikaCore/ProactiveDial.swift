@@ -37,7 +37,16 @@ public enum ProactiveDial: String, Codable, Sendable, Equatable, CaseIterable {
         }
     }
 
-    /// Settings' line under the dial.
+    /// Settings' line on the dial's cooldown (the count is ProactiveBudget.line: the person may move it, 0 to 12).
+    public var waitLine: String {
+        switch self {
+        case .quiet: "She waits 8 hours before raising the same thing again."
+        case .balanced: "She waits 4 hours before raising the same thing again."
+        case .proactive: "She may come back to something after 2 hours."
+        }
+    }
+
+    /// The preset in one line: its count and its cooldown.
     public var detail: String {
         switch self {
         case .quiet: "She speaks first at most 2 times a day, and waits 8 hours before raising the same thing again."
@@ -49,9 +58,38 @@ public enum ProactiveDial: String, Codable, Sendable, Equatable, CaseIterable {
 
 public enum ProactiveDialDefault: ListeningSettingDefault { public static let value = ProactiveDial.standard }
 
+/// The daily budget as a number of its own (review-64, D-27809): the person sets any count from 0 to 12, default 4. A
+/// dial's preset sets it to the preset's count; the dial keeps the cooldown. 0 means she never speaks first (the
+/// fixed check-in after a flag is outside the budget and still comes).
+public enum ProactiveBudget {
+    public static let range = 0...12
+    public static let standard = ProactiveDial.standard.budget
+
+    /// `count` inside the range (a value saved by hand or by an older build can be anything).
+    public static func clamped(_ count: Int) -> Int { min(max(count, range.lowerBound), range.upperBound) }
+
+    /// Settings' line for a count.
+    public static func line(_ count: Int) -> String {
+        switch clamped(count) {
+        case 0: "She never speaks first (a check-in after a hard moment still comes)."
+        case 1: "She speaks first at most once a day."
+        case let n: "She speaks first at most \(n) times a day."
+        }
+    }
+}
+
+public enum ProactiveBudgetDefault: ListeningSettingDefault { public static let value = ProactiveBudget.standard }
+
 extension ProactiveGate {
-    /// The gate as the person's dial sets it (the app's one gate: PhoneProactive).
+    /// The gate as the person's dial sets it: the dial's preset budget and cooldown.
     public init(quiet: QuietHours, calendar: Calendar, dial: ProactiveDial) {
         self.init(quiet: quiet, calendar: calendar, budget: dial.budget, topicCooldown: dial.cooldown)
+    }
+
+    /// The gate as the person's settings set it (the app's one gate: PhoneProactive): their budget, 0 to 12, and the
+    /// dial's cooldown.
+    public init(quiet: QuietHours, calendar: Calendar, settings: AmikaSettings) {
+        self.init(quiet: quiet, calendar: calendar, budget: ProactiveBudget.clamped(settings.proactiveBudget),
+                  topicCooldown: settings.proactiveDial.cooldown)
     }
 }

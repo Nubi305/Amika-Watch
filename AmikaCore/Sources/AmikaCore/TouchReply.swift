@@ -134,6 +134,10 @@ public struct TouchReply: Sendable, Equatable {
         }
     }
 
+    /// Whether this answer may still show when `care` holds. In care only the calm answer is kept: a smile, wave, pat or
+    /// call begun before a flag landed ends at once, so the next frame shows her calm (review-64 MUST 2).
+    public func kept(care: Bool) -> Bool { !care || answer == .calm }
+
     public mutating func letGo(at t: TimeInterval) {
         if kind == .hold, releasedAt == nil { releasedAt = max(t, start) }
     }
@@ -162,8 +166,11 @@ public struct TouchReply: Sendable, Equatable {
         }
     }
 
-    /// The director's frame with the answer laid over it.
-    public func apply(to frame: AliveFrame, at t: TimeInterval) -> AliveFrame {
+    /// The director's frame with the answer laid over it. `calm`: Reduce Motion, Low Power or Always On
+    /// (AliveConditions.calm). Her frame is not `still` while her mouth follows her voice under them, but she still
+    /// makes no wave and comes only half as close (review-64 nit).
+    public func apply(to frame: AliveFrame, at t: TimeInterval, calm: Bool = false) -> AliveFrame {
+        let still = frame.still || calm
         let e = strength(at: t)
         guard e > 0 else { return frame }
         var out = frame
@@ -184,10 +191,10 @@ public struct TouchReply: Sendable, Equatable {
             out.jaw = 0
         }
         if answer == .callOut {
-            out = Self.comeClose(out, from: frame, e)
+            out = Self.comeClose(out, from: frame, e, still: still)
         }
         switch answer {
-        case .wave where !frame.still && frame.body.clip == nil, .callOut where !frame.still && frame.body.clip == nil:
+        case .wave where !still && frame.body.clip == nil, .callOut where !still && frame.body.clip == nil:
             let target = ArmPose.raise.targets.right
             let swing = Self.waveSwing * sin(2 * Double.pi * Self.waveRate * (t - start))
             out.body.handRight = VPoint(mix(frame.body.handRight.x, target.x + swing), mix(frame.body.handRight.y, target.y))
@@ -195,16 +202,16 @@ public struct TouchReply: Sendable, Equatable {
             out.body.sleeveSwingRight += 6 * e * sin(2 * Double.pi * Self.waveRate * (t - start))
             out.body.fidget = nil
         case .comeClose:
-            out = Self.comeClose(out, from: frame, e)
+            out = Self.comeClose(out, from: frame, e, still: still)
         default:
             break
         }
         return out
     }
 
-    private static func comeClose(_ out: AliveFrame, from frame: AliveFrame, _ e: Double) -> AliveFrame {
+    private static func comeClose(_ out: AliveFrame, from frame: AliveFrame, _ e: Double, still: Bool) -> AliveFrame {
         var close = out
-        close.scale = frame.scale * (1 + closeScale * (frame.still ? 0.5 : 1) * e)
+        close.scale = frame.scale * (1 + closeScale * (still ? 0.5 : 1) * e)
         close.body.leanIn = max(frame.body.leanIn, e)
         return close
     }

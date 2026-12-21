@@ -10,7 +10,7 @@ import Testing
 struct SpeaksFirstAskBackTests {
     let cal = newYork()
     /// The Quiet dial (ProactiveDial: a cap of 2 a day): these tests fill a day to its cap.
-    let settings: AmikaSettings = { var s = AmikaSettings(); s.proactiveDial = .quiet; return s }()
+    let settings: AmikaSettings = { var s = AmikaSettings(); s.proactiveDial = .quiet; s.proactiveBudget = 2; return s }()
 
     func ask(_ when: SpeaksFirstAskBack.When, at asked: Date, thing: String = "how the interview went", id: String = "a1",
              threadDays: [String: String] = [:]) -> SpeaksFirstAskBack {

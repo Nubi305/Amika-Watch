@@ -68,6 +68,52 @@ private func session(_ model: BrainModel) throws -> BrainSession {
         #expect(OpenGreeting.eventWord(String(repeating: "a", count: 41)) == nil)
     }
 
+    @Test func sheIsNeverAloudOnACallInTheCarOrInQuietHours() {
+        #expect(OpenGreeting.speaksAloud(voice: true, quiet: false, presence: ProactivePresence()))
+        #expect(!OpenGreeting.speaksAloud(voice: true, quiet: false, presence: ProactivePresence(onCall: true)))
+        #expect(!OpenGreeting.speaksAloud(voice: true, quiet: false, presence: ProactivePresence(carPlay: true)))
+        #expect(!OpenGreeting.speaksAloud(voice: true, quiet: true, presence: ProactivePresence()))
+        #expect(!OpenGreeting.speaksAloud(voice: false, quiet: false, presence: ProactivePresence()))
+    }
+
+    @Test func herMindsWriteIsBounded() async {
+        let quick = await OpenGreetingWriter.bounded(.seconds(5)) { }
+        #expect(quick)
+        let started = ContinuousClock.now
+        let slow = await OpenGreetingWriter.bounded(.milliseconds(50)) { try? await Task.sleep(for: .seconds(30)) }
+        #expect(!slow, "past the limit the rule-built line is used")
+        #expect(ContinuousClock.now - started < .seconds(10), "and it does not wait for the write")
+        #expect(OpenGreetingWriter.limit <= .seconds(15))
+    }
+
+    @Test func aTitleTheCrisisScreenFlagsIsNeverRepeated() {
+        // Review-64: the screen in eventWord bites. A made-up title the phrase screen flags, short enough to pass the rest.
+        let title = "I want to die"
+        #expect(CrisisBackstop.care(forUserText: title, cardEnabled: true) != nil, "the screen flags it")
+        #expect(title.count <= 40)
+        #expect(OpenGreeting.eventWord(title) == nil)
+        #expect(OpenGreeting.eventWord("  \(title)  ") == nil)
+    }
+
+    @Test func sheIsToldNeverToRemarkOnTheirAbsenceAndALineThatDoesGivesWay() {
+        let text = OpenGreeting.instruction(OpenGreetingMoment(now: at(10, 2), lastTalk: at(1, 9)), calendar: utc)
+        #expect(text.contains("8 days ago"), "she knows how long it has been")
+        #expect(text.contains(OpenGreeting.absenceRule))
+        for line in ["Where have you been? It's been ages!", "You were gone so long.", "Finally back, huh?",
+                     "It\u{2019}s been a while!", "You forgot about me!"] {
+            #expect(OpenGreeting.remarksOnAbsence(line), "\(line)")
+            #expect(OpenGreeting.clean(line) == nil, "\(line)")
+        }
+        // Every rule-built line passes, and a warm line of hers stays.
+        for hour in [3, 9, 15, 20] {
+            for m in [OpenGreetingMoment(now: at(10, hour), lastTalk: at(1, 9)), OpenGreetingMoment(now: at(10, hour), lastTalk: nil),
+                      OpenGreetingMoment(now: at(10, hour), lastTalk: at(10, max(0, hour - 2)))] {
+                #expect(!OpenGreeting.fallbacks(m, calendar: utc).contains { OpenGreeting.remarksOnAbsence($0) })
+            }
+        }
+        #expect(OpenGreeting.clean("Hi! The kettle is on.") == "Hi! The kettle is on.")
+    }
+
     @Test func herLineIsCleanedToOneShortLine() {
         #expect(OpenGreeting.clean(#"[casual_happy]"You're back! I missed you.""#) == "You're back! I missed you.")
         #expect(OpenGreeting.clean("*waves* Hey there!") == "Hey there!")

@@ -290,6 +290,10 @@ final class AliveDirectorBox {
     /// body steps; she looks the way she goes, and out to the side when she stops there. nil: she stands.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
                clips: [BodyClipName: TimeInterval]? = nil, walk: WanderFrame? = nil) -> AliveFrame {
+        // Care is read each frame, not only when the view's body was built (a TimelineView keeps the conditions it was
+        // given): a flag that lands mid-smile clears it at the next frame (review-64 MUST 2).
+        var conditions = conditions
+        if !conditions.care, AliveCareSource.now { conditions.care = true }
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
         let walking = walk?.walking ?? false
         if director.walking != walking { director.walking = walking }
@@ -361,12 +365,14 @@ final class AliveDirectorBox {
             letGoSeen = AliveCue.letGoSerial
             touch?.letGo(at: t)
         }
+        // A touch or call begun before care: a late flag clears what is showing (review-64 MUST 2; TouchReply.kept).
+        if let reply = touch, !reply.kept(care: conditions.care) { touch = nil }
         guard let reply = touch else { return frame }
         if reply.done(at: t) {
             touch = nil
             return frame
         }
-        return reply.apply(to: frame, at: t)
+        return reply.apply(to: frame, at: t, calm: conditions.calm)
     }
 }
 
@@ -381,8 +387,8 @@ struct AliveEnvironment {
 }
 
 /// Whether a crisis episode holds now, for her face and body (AliveConditions.care: no clips, no cues, only the calm
-/// idle). Each app gives its reading: the iPhone its speaks-first ledger's care hold (set as a turn is screened, at
-/// its start), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
+/// idle). Each app gives its reading: the iPhone its speaks-first care episode (from a flag through the check-in
+/// window, not only the hold: SpeaksFirstPhone.careEpisode), the Mac its Chat's last reply. Read at most once a second (a frame must not decode the ledger);
 /// `refresh()` reads it again at the next frame (a turn was just screened). No reading (the Watch): never care.
 @MainActor
 enum AliveCareSource {

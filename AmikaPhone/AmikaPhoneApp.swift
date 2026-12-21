@@ -29,13 +29,13 @@ struct AmikaPhoneApp: App {
         ReminderTapStore.answer = { await PhoneReminderCountdown.answerTaps() }
         // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
         model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
-        // Her face and body keep care while the hold is on. DEBUG: `-AmikaUITestCare` stands in for a care episode
+        // Her face and body keep care through the care episode (not only the hold: review-64 MUST 1). DEBUG: `-AmikaUITestCare` stands in for a care episode
         // (HomeTouchUITests: a tap in care gets calm), with no flagged words needed.
         #if DEBUG
         let careTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITestCare")
-        AliveCareSource.reading = { careTest || SpeaksFirstPhone.careHolds }
+        AliveCareSource.reading = { careTest || SpeaksFirstPhone.careEpisode() }
         #else
-        AliveCareSource.reading = { SpeaksFirstPhone.careHolds }
+        AliveCareSource.reading = { SpeaksFirstPhone.careEpisode() }
         #endif
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped

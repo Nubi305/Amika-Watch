@@ -341,6 +341,27 @@ missing setting decodes to Balanced. Whatever the dial says, nothing unprompted 
 check-in window after a flagged turn (R-2200, R-022), and the fixed check-in is never held by it. Tests:
 `ProactiveDialTests` (made-up dates, R-024).
 
+Review-64: the count is its own setting, `proactiveBudget`, any of 0 to 12 (default 4; `ProactiveBudget`). A preset
+sets it to the preset's count and the Stepper under the dial moves it; the dial keeps the cooldown. The gate
+(`ProactiveGate(quiet:calendar:settings:)`) and `SpeaksFirstPlan.dailyCap(settings)` read the clamped count. 0 means
+she never speaks first; the fixed check-in after a flag is outside the budget and still comes.
+
+## Care is the episode, not the hold (review-64)
+
+Everything she starts on her own reads the care EPISODE (`SpeaksFirstLedger.careEpisode`, on the iPhone
+`SpeaksFirstPhone.careEpisode()` = `book.careEpisode(turn: nil, at:)`), not the narrower hold: the greeting on open
+(before and after her mind writes), her drives, her wander, her wave and her call (`PhoneAttention.call` returns at
+once), and every face's care (`AliveCareSource`, so `AliveConditions.care(ledger:at:)`). One clear turn after a flag
+lifts the hold, but she stays calm through the check-in window (at least 2 hours, and until the check-in is
+answered). Her face reads care each frame (`AliveDirectorBox.frame`), so a flag that lands mid-touch clears it at the
+next frame: in care only the calm answer is kept (`TouchReply.kept(care:)`). Under Reduce Motion, Low Power or Always
+On a touch makes no wave even while her mouth follows her voice (`TouchReply.apply(calm:)`). Her greeting is never
+said aloud on a call or with her sound in the car, quiet hours are read again after her mind wrote it, and the write
+is bounded (`OpenGreetingWriter.limit`, 12 s; past it the rule-built line). Her mind is told never to remark on how
+long they were away (`OpenGreeting.absenceRule`), and a line of hers that does gives way (`remarksOnAbsence`). Tests:
+`CareWindowTests` (each shows the old reading would have let her through), `OpenGreetingTests`,
+`ProactiveDialTests`; the art card's accessibility audit at the default and largest sizes in `HomeArtCardUITests`.
+
 ## Her day (steal sweep #4)
 
 `DayPose` (AmikaCore) maps the local hour to what she is doing: waking (5-7), morning (7-11), midday (11-14), afternoon

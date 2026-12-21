@@ -59,6 +59,30 @@ final class HomeArtCardUITests: XCTestCase {
         XCTAssertFalse(element(again, "artCard").exists, "the card came back after Not Now")
     }
 
+    /// Review-64: Apple's accessibility audit with the card on Home, at the default size and at the largest
+    /// accessibility size (AX5): its title, steps and buttons fit, read and are reachable (AuditRules' shared rules).
+    func testTheCardPassesTheAccessibilityAudit() throws {
+        try auditCard([], prefix: "AUDIT-ARTCARD")
+    }
+
+    func testTheCardPassesTheAccessibilityAuditAtTheLargestSize() throws {
+        try auditCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+                      prefix: "AUDIT-ARTCARD-XXXL")
+    }
+
+    private func auditCard(_ extra: [String], prefix: String) throws {
+        let app = launch(extra, fresh: true)
+        let card = element(app, "artCard")
+        XCTAssertTrue(card.waitForExistence(timeout: 60), "no art card on Home without a pack")
+        // At AX5 the card may run below the fold: its Import and Not Now are scrolled to, never cut off.
+        let dismiss = element(app, "artCardDismiss")
+        var swipes = 0
+        while !dismiss.isHittable && swipes < 6 { app.swipeUp(); swipes += 1 }
+        XCTAssertTrue(dismiss.isHittable, "Not Now out of reach at this size")
+        XCTAssertTrue(element(app, "artCardImport").exists, "Import Her Art on the card")
+        try AuditRules.steadyAudit(app, prefix: prefix, screen: "home-art-card", tabBar: AuditRules.tabBarFrame(app), in: self)
+    }
+
     func testNoCardWithAPackOrInCare() throws {
         let pack = launch(["-AmikaUITestFullBodyPack", "-amika.fullBody.enabled", "YES"], fresh: true)
         XCTAssertTrue(element(pack, "amikaFace").waitForExistence(timeout: 60), "no figure on Home")

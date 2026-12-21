@@ -313,10 +313,13 @@ public struct ClipFrameCache<Value> {
 }
 
 extension AliveConditions {
-    /// Whether her face and body keep care now, from the speaks-first ledger the iPhone keeps: from a turn the crisis
-    /// screen flagged until one read in full and clear (SpeaksFirstLedger.careHold). While it holds: no clips, no
-    /// cues, the calm idle only.
-    public static func care(ledger: SpeaksFirstLedger) -> Bool { ledger.careHold }
+    /// Whether her face and body keep care now, from the speaks-first ledger the iPhone keeps: the care EPISODE
+    /// (SpeaksFirstLedger.careEpisode), not the narrower hold. The hold lifts on the first turn read clear; the episode
+    /// runs at least `SpeaksFirstCheckIn.episodeMinimum` after the newest flag and until the fixed check-in is
+    /// answered (review-64 MUST 1: after a flag and one clear turn she must not greet, wander, wave or call inside the
+    /// check-in window). While it holds: no clips, no cues, the calm idle only. The iPhone asks its book the same
+    /// (SpeaksFirstBook.careEpisode(turn: nil, at:)), which reads this ledger.
+    public static func care(ledger: SpeaksFirstLedger, at now: Date) -> Bool { ledger.careEpisode(at: now) }
 }
 
 extension AliveManifest.BodyClip {

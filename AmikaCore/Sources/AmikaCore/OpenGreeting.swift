@@ -100,6 +100,8 @@ public enum OpenGreeting {
         if let e = m.endedEvent { lines.append("Their \(e) ended a little while ago: you may ask how it went.") }
         if let drive { lines.append(drive.note) }
         lines.append("No question about how they feel, no advice, no emoji, no quotation marks.")
+        // Review-64: she knows how long it has been, and never holds it against them (no guilt: R-017's do-not list).
+        lines.append(absenceRule)
         if !avoid.isEmpty {
             lines.append("You opened with these lately; start differently: " + avoid.map { "\"\($0)\"" }.joined(separator: ", "))
         }
@@ -128,6 +130,28 @@ public enum OpenGreeting {
         case .evening: return [named("Good evening"), named("Hi"), named("Hey"), named("Evening")]
         case .night: return [named("Hey, you're up late"), named("Hi, night owl"), named("Hey"), named("Hi there")]
         }
+    }
+
+    /// Whether her greeting is also said aloud (it always shows): her voice on, not in quiet hours (read again after
+    /// her mind wrote it), and never on a call or with her sound going to the car (review-64; ProactiveGate's rule).
+    public static func speaksAloud(voice: Bool, quiet: Bool, presence: ProactivePresence) -> Bool {
+        voice && !quiet && !presence.onCall && !presence.carPlay
+    }
+
+    /// The instruction's rule on time apart: she is told how long it has been, never to remark on it.
+    public static let absenceRule = "Never remark on how long they were away, and never make them feel bad for being gone."
+
+    /// Words that remark on their absence or make them feel bad for it (a closed list, lower-cased, apostrophes
+    /// straightened). Her line with one gives way to a rule-built line, whatever the instruction said.
+    static let absenceRemarks = ["where have you been", "where were you", "been a while", "been ages", "been so long",
+                                 "been forever", "long time no", "you were gone", "you've been gone", "you were away",
+                                 "you disappeared", "you left me", "you forgot about me", "you forgot me",
+                                 "you never", "finally back", "you're finally", "about time", "abandoned"]
+
+    /// Whether `text` remarks on how long they were away (absenceRemarks).
+    public static func remarksOnAbsence(_ text: String) -> Bool {
+        let t = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+        return absenceRemarks.contains { t.contains($0) }
     }
 
     /// Her raw reply made fit to show: tags, quotes and stage directions off, the first sentence or two, one line,
@@ -161,6 +185,7 @@ public enum OpenGreeting {
         let text = out.trimmingCharacters(in: .whitespaces)
         guard text.count >= 2, text.rangeOfCharacter(from: .letters) != nil else { return nil }
         guard CrisisBackstop.care(forUserText: text, cardEnabled: true) == nil else { return nil }
+        guard !remarksOnAbsence(text) else { return nil }   // no guilt about time apart (review-64)
         return text
     }
 }
@@ -169,11 +194,16 @@ public enum OpenGreeting {
 /// Nothing goes to her memory or her history (it is not a turn of theirs). It waits behind a turn of theirs and gives
 /// way to one that starts while it writes (the aside chain, as her speaks-first lines do).
 public enum OpenGreetingWriter {
+    /// The longest her mind may take (review-64): past it the rule-built line is used and the write is cancelled. She
+    /// greets on open; a greeting that comes half a minute later is no greeting.
+    public static let limit: Duration = .seconds(12)
+
     nonisolated(nonsending)
     /// `openers`: what she has opened with lately (OpenerStore): her mind is told to start differently, and a line
-    /// that still repeats one gives way to a rule-built line she has not said lately.
+    /// that still repeats one gives way to a rule-built line she has not said lately. `limit`: the bound on the write.
     public static func write(_ m: OpenGreetingMoment, turn: BrainPhoneTurn, calendar: Calendar,
-                             openers: OpenerStore = OpenerStore(), drive: DriveFact? = nil) async -> OpenGreetingLine {
+                             openers: OpenerStore = OpenerStore(), drive: DriveFact? = nil,
+                             limit: Duration = OpenGreetingWriter.limit) async -> OpenGreetingLine {
         let fallback = OpenGreetingLine(text: openers.pick(OpenGreeting.fallbacks(m, calendar: calendar), now: m.now),
                                         hers: false)
         let box = UncheckedBox(turn)
@@ -181,7 +211,7 @@ public enum OpenGreetingWriter {
         let instruction = OpenGreeting.instruction(m, calendar: calendar, avoid: openers.recent(now: m.now),
                                                    drive: drive)
         let now = m.now
-        await turn.chain.thenAside {
+        let writing = turn.chain.thenAside {
             if Task.isCancelled { return }
             let session = box.value.session
             let persona = session.persona
@@ -202,7 +232,11 @@ public enum OpenGreetingWriter {
                 return
             }
             out.set(raw)
-        }.value
+        }
+        guard await bounded(limit, { await writing.value }) else {
+            writing.cancel()   // her model's stream stops at its next piece
+            return fallback
+        }
         guard let raw = out.value, let text = OpenGreeting.clean(raw), openers.fresh(text, now: m.now) else { return fallback }
         return OpenGreetingLine(text: text, hers: true)
     }
@@ -263,6 +297,50 @@ public struct OpenerStore: Codable, Sendable, Equatable {
     /// Her most recent openers within the cooldown, newest first (at most `shown`).
     public func recent(now: Date) -> [String] {
         Array(said.reversed().filter { abs(now.timeIntervalSince($0.at)) < Self.cooldown }.prefix(Self.shown).map(\.text))
+    }
+}
+
+extension OpenGreetingWriter {
+    /// Runs `work` and waits for it at most `limit`: true when it finished in time. Past the limit this returns at once
+    /// and `work` is left to its caller to cancel (it is not waited for).
+    public static func bounded(_ limit: Duration, _ work: @escaping @Sendable () async -> Void) async -> Bool {
+        let once = FirstAnswer()
+        return await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            once.hold(c)
+            let timer = Task {
+                try? await Task.sleep(for: limit)
+                once.answer(false)
+            }
+            Task {
+                await work()
+                timer.cancel()
+                once.answer(true)
+            }
+        }
+    }
+}
+
+/// Resumes its continuation once, with the first answer given.
+private final class FirstAnswer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiting: CheckedContinuation<Bool, Never>?
+    private var given: Bool?
+
+    func hold(_ c: CheckedContinuation<Bool, Never>) {
+        lock.lock()
+        if let given { lock.unlock(); c.resume(returning: given); return }
+        waiting = c
+        lock.unlock()
+    }
+
+    func answer(_ value: Bool) {
+        lock.lock()
+        guard given == nil else { lock.unlock(); return }
+        given = value
+        let c = waiting
+        waiting = nil
+        lock.unlock()
+        c?.resume(returning: value)
     }
 }
 

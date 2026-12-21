@@ -16,6 +16,8 @@ enum PhoneAttention {
     }
 
     static func call(at date: Date = Date()) {
+        // In the care episode (not only the hold: review-64 MUST 1) she does not come close or wave: no call at all.
+        guard !SpeaksFirstPhone.careEpisode(at: date) else { return }
         AliveCue.touch(.call, at: date)
         AliveCue.gesture(.greeting, at: date)
         AmikaLog.app.info("alive-phone: she calls for attention")

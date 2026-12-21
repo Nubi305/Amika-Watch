@@ -49,18 +49,20 @@ enum PhoneOpenGreeting {
                                         lastGreeting: defaults.object(forKey: lastKey) as? Date,
                                         endedEvent: endedEvent(model: model, now: now))
         let busy = model.phoneTurnActive || model.streaming.isBusy
-        guard OpenGreeting.due(moment, careHold: SpeaksFirstPhone.careHolds, busy: busy, quiet: quiet) else { return }
+        // The care episode, not the hold (review-64 MUST 1): after a flag and one clear turn, no greeting in the window.
+        let care = SpeaksFirstPhone.careEpisode(at: now)
+        guard OpenGreeting.due(moment, careHold: care, busy: busy, quiet: quiet) else { return }
         running = true
         defer { running = false }
         defaults.set(now, forKey: lastKey)  // once per opening, even if her mind is slow
         let wiped = DeleteAll.Unfinished.pending(.standard)
         var store = openers(defaults)
         var line = OpenGreetingLine(text: store.pick(OpenGreeting.fallbacks(moment, calendar: .current), now: now), hers: false)
-        // Why now, as facts (never in care: careHold is checked above and here).
+        // Why now, as facts (never in care: the care episode is checked above and after the write).
         var drives = drives(defaults)
         let hour = Double(Calendar.current.component(.hour, from: now))
         let drive = drives.strongest(DriveInputs(now: now, lastTalk: moment.lastTalk, endedEvent: moment.endedEvent,
-                                                 hour: hour, careHold: SpeaksFirstPhone.careHolds))
+                                                 hour: hour, careHold: care))
         #if canImport(MindLlama)
         if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             PhoneHerMind.shared.prepareIfReady()
@@ -69,8 +71,10 @@ enum PhoneOpenGreeting {
             }
         }
         #endif
-        // Checked again after the write: a flag, a turn of theirs or Delete All since means no greeting.
-        guard !SpeaksFirstPhone.careHolds, !model.phoneTurnActive, !model.streaming.isBusy,
+        // Checked again after the write (bounded: OpenGreetingWriter.limit): a flag, a turn of theirs, Delete All, or
+        // quiet hours begun while she wrote mean no greeting (review-64).
+        let quietNow = !uiTest && model.settings.quietHours.contains(Date(), calendar: .current)
+        guard !quietNow, !SpeaksFirstPhone.careEpisode(), !model.phoneTurnActive, !model.streaming.isBusy,
               DeleteAll.Unfinished.pending(.standard) == wiped, !wiped else { return }
         AliveCue.gesture(.greeting)  // she turns to them and waves (the pack's wave clip, when it has one)
         model.addHerGreeting(line.text, at: Date())
@@ -83,7 +87,10 @@ enum PhoneOpenGreeting {
             defaults.set(data, forKey: openersKey)
         }
         AmikaLog.app.info("greeting on open, by \(line.hers ? "her mind" : "rule", privacy: .public)")
-        let speaks = model.settings.voice && !quiet && !ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+        // Never aloud on a call or with her sound going to the car (review-64; the gate's rule for her other lines):
+        // the line shows, her voice waits.
+        let speaks = !uiTest && OpenGreeting.speaksAloud(voice: model.settings.voice, quiet: quietNow,
+                                                         presence: PhoneProactive.presence)
         if speaks, await LiteVoice.shared.speak(line.text) == nil {
             voice.speak(line.text)  // her own voice is not on this phone yet: the system voice, her mouth moving with it
         }

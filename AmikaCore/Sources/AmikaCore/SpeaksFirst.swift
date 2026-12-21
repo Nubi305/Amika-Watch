@@ -450,7 +450,7 @@ public enum SpeaksFirstPlan {
     /// With no settings to hand: the gate's default (the Quiet dial's 2). The plan reads `dailyCap(settings)`.
     public static var dailyCap: Int { ProactiveGate.dailyBudget }
     /// The cap as the person's dial sets it (ProactiveDial, D-27809): the gate's one budget, which the plan follows.
-    public static func dailyCap(_ settings: AmikaSettings) -> Int { settings.proactiveDial.budget }
+    public static func dailyCap(_ settings: AmikaSettings) -> Int { ProactiveBudget.clamped(settings.proactiveBudget) }
     /// Each line at most this many characters (the judge's bar).
     public static let maxCharacters = 140
     /// Her morning line rings this long after quiet hours end, so it never lands on the hourly's greeting.

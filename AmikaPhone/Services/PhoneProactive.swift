@@ -18,7 +18,7 @@ enum PhoneProactive {
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: ledgerKey) }
     }
 
-    static func gate(_ settings: AmikaSettings) -> ProactiveGate { ProactiveGate(quiet: settings.quietHours, calendar: .current, dial: settings.proactiveDial) }
+    static func gate(_ settings: AmikaSettings) -> ProactiveGate { ProactiveGate(quiet: settings.quietHours, calendar: .current, settings: settings) }
 
     /// On a call, or her sound going to the car: the card stays, her voice waits.
     static var presence: ProactivePresence {
