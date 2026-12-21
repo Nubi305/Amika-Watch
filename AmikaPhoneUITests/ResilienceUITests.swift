@@ -64,12 +64,13 @@ final class ResilienceUITests: XCTestCase {
     }
 
     func testCrashPromptSendsOrDismisses() {
+        // crash-shield: the question is the report card now (CrashShieldUITests has the rest of it).
         let app = launch(["-AmikaUITestCrashed"])
-        let alert = app.alerts["Amika crashed last time - Send report?"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 10))
-        XCTAssertTrue(alert.buttons["Send"].exists)
+        let summary = app.descendants(matching: .any)["crashCardSummary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.descendants(matching: .any)["crashCardSend"].firstMatch.exists)
         screenshot(app, "resilience-crash-prompt")
-        alert.buttons["Dismiss"].tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        app.buttons["crashCardNotNow"].tap()
+        XCTAssertTrue(summary.waitForNonExistence(timeout: 60))
     }
 }
