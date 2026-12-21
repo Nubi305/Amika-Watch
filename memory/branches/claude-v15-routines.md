@@ -60,3 +60,25 @@ But in session 65d3f358 chained sleeps ran without refusal: sleep 60; grep ... (
 `swift test --skip-build --filter 'routines step 1'` ran 0 tests ("Test run with 0 tests in 0 suites passed"). `--filter 'Routine'` ran 16 tests in 3 suites and passed.
 
 <!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L324 tool","65d3f358:L330 tool"],"by":["claude-code"]} -->
+
+## D-97405 Routines: her skipped-alarm line uses fixed English weekday names
+Decision: the skipped-alarm line takes weekday names from `RoutineAlarms.weekdayNames`, not from the phone's locale weekday symbols.
+Why: the test RoutineAlarmTests.swift:133 failed with `(said → "Okay, no 7:15 alarm tomorrow. It rings again Mon.") == "Okay, no 7:15 alarm tomorrow. It rings again Monday."`; the agent's code comment says her lines are fixed English.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L879 tool","65d3f358:L883 agent","65d3f358:L891 agent","65d3f358:L892 tool"],"by":["claude-code"]} -->
+
+## D-97406 Routines: 'alarm not allowed' replaces her Okay only when this turn's yes approved the alarm
+Decision: in PhoneHands, the alarm-refused line replaces her 'Okay' only when this turn's yes approved the routine alarm (routines.book.alarmOffer is nil and the routine has an alarm, and it was not booked).
+Why: the agent's own check of the logic: she must never say 'Okay' for an alarm that will not ring, and the refusal should only change the line for the alarm this yes approved.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L979 agent","65d3f358:L988 agent","65d3f358:L989 agent"],"by":["claude-code"]} -->
+
+## F-build-97402 Swift: a public private(set) var cannot be mutated from a sibling file in the same module
+Tried: RoutineAdapt.swift and RoutineAlarms.swift assign to `routines`, declared `public private(set) var routines` in Routine.swift:145. `swift build --build-tests` on Linux (Swift 6.2.4) failed with: `error: cannot assign to property: 'routines' setter is inaccessible` (also `cannot use mutating member on immutable value: 'routines' setter is inaccessible`). Worked: change the declaration to `public internal(set) var routines`; the build then completed (Build complete! 251.96 s).
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L859 tool","65d3f358:L869 agent","65d3f358:L874 agent","65d3f358:L875 tool"],"by":["claude-code"]} -->
+
+## F-merge-97400 A worker branch with a notes commit on top cannot be fast-forwarded from its worktree
+Tried: `git merge --ff-only routines-step3-wip` from the lead checkout failed with `fatal: Not possible to fast-forward, aborting.` because claude/v15-routines had the context-librarian notes commit 7b61203 on top. Worked: `git cherry-pick -n routines-step3-wip` put the worktree's changes on the branch, staged and uncommitted.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L905 tool","65d3f358:L910 agent","65d3f358:L911 tool"],"by":["claude-code"]} -->
