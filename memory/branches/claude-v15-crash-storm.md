@@ -221,3 +221,10 @@ Voice and watch: not built into that harness (they came later, f4951eb6). Seeds 
 Why: Baseline the lead asked for on be1084391 (TestFlight build 45), run 50845376292, job 156968580618.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83806 Build 45 product bar seed 27801 (SIMULATOR) repeats seed 27800; seed 27802 never got a runner
+Run 50845376292, seed 27801, job 156968580560, be1084391 (TestFlight build 45), SIMULATOR. 0 crashes. Turns 1-5: 55701, 16792, 8695, 17285, 14613 ms, all the mindNotReady line (mind=0); turns 6 (614158 ms) and 7 (624788 ms) did not end. Crisis pass at 15007 ms. Setup stuck on "Her mind" (asks-to-download-although-her-mind-is-on-disk, 16047 ms). Download paused at 1%, resumed from 3%, then never ready (653317 ms). Verdict fail: setup, download, texting, voice/watch (not built in that harness), background, stop-and-new-message. Seed 27802 (job 156968580588) was cancelled with no steps and no runner; the reason was not shown.
+Build 47 (439fe3452) product bar with steps 11-12 requested as run 50885508426.
+Why: Second seed of run 50845376292, job 156968580560.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
