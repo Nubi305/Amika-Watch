@@ -163,3 +163,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - ipa-room voice probe re-run (claude/v15-ipa-room eb53f31): the voice row's label holds title and value, so the test reads CONTAINS (50666108012 showed the download landed); IPA 50669685619 measured 124.9 MB; full gate exit 0 probe: AmikaPhoneUITests/LiteChatUITests/testHerVoiceDownloadsOnItsOwnAndSpeaksWithNoBridge
 - 2026-12-20 crash-hunt (claude/v15-crash-hunt): Release build with the real voice, crisis screen and a real small GGUF; ReleaseProbeUITests types through the real text path and checks the app is alive after each message
 - 2026-12-20 crash-hunt 45e1e4b6b: mind crash guard, the no-answer line, Crashes and Hangs in Settings > About; gate exit 0
+- her-skills step 1 (claude/v15-her-skills): hands-brain harness, core-mac probe of Apple's on-device model (apple_plan.swift), lead 26b92e056 merged; gate exit 0
