@@ -86,7 +86,7 @@ On Linux (Swift 6.2.4), a plain closure literal in @MainActor code did not trap,
 ## F-ci-56401 check_guards rejects .snapshot() outside a @MainActor function
 `check_guards.py` (rule ui_snapshot_on_main_actor) failed with `[ui_snapshot_on_main_actor] AmikaPhoneUITests/ReleaseProbeUITests.swift:33: .snapshot() outside a @MainActor function (main-actor isolated, result not Sendable: Xcode 26 refuses it)`. Fix: call it inside `MainActor.assumeIsolated`, as SettingsNav.swift:69 does.
 
-<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1964 tool","b6165ddf:L1976 tool","b6165ddf:L1982 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1964 tool","b6165ddf:L1976 tool","b6165ddf:L1982 agent"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-56402 Probe reads on the chat list raced the list
 Chat is a lazy list: a query then an index read raced it (probe 50703768283: `No matches found for Element at index 8`), and a bubble scrolled off is not in the accessibility tree. The probe now reads all chat lines from one snapshot on the main actor.
@@ -337,3 +337,8 @@ Decision: ChatView follows each new line to a bottom marker (ScrollViewReader, i
 Why: Release probe 50806131934 relayed her reply to the 'long' message (stage log relay-shown shown=true), but no chatHerLine was on screen for 600 s. A lazy list that starts at the bottom leaves a new line below the screen.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4650 tool","b6165ddf:L4677 tool","b6165ddf:L4720 tool","b6165ddf:L4725 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56410 Release probe 50806131934: thread cap timings and main-thread pauses
+Release probe 50806131934 on 06fb82ece, with her mind limited to 2 threads on the 3-core runner: writing went from about 4 s to about 0.08 s per token; first token 76 s from a cold start and 14 s warm; first reply on screen in 112 s (the run before, nothing came within 600 s). Main-thread pauses while her mind ran fell from 15 to 38 s to at most 3.8 s, measured with the older 2 s check. The no-mind cases also paused up to 10.8 s, so not all of the pause is her mind. The 100 ms heartbeat added in 9f515567f gives the real figure; Compile 50835857965 on 3519da08d carries it. The bar is 1 s.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4808 agent"],"by":["claude-code"]} -->
