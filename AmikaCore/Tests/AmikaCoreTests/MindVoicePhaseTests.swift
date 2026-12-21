@@ -53,4 +53,18 @@ struct MindVoicePhaseTests {
         #expect(voicePaused.prefix(400).contains("MindVoicePhase.afterPause(restartForCellular: restartAfterStop)"))
         #expect(source.contains("MindVoicePhase.stalled(inVoicePart: inVoicePart"))
     }
+
+    /// Lead be1084391's Release probe set `network = .wifi`, but on this branch the network is read from NWPathMonitor's
+    /// path (`network` is computed from `path`): Compile 50876251572 stopped on it. The probe sets the path, and
+    /// nothing assigns the computed property.
+    @Test func theReleaseProbeSetsThePathNotTheComputedNetwork() throws {
+        let source = EasySetupSourceTests.source("AmikaPhone/Services/ModelDownloads.swift")
+        #expect(source.contains("var network: NetworkKind { path.kind }"))
+        let probe = try #require(source.components(separatedBy: "if ReleaseProbe.mind != nil {").dropFirst().first)
+        #expect(probe.prefix(200).contains("path = .wifi"))
+        let assigns = source.split(separator: "\n").filter {
+            $0.trimmingCharacters(in: .whitespaces).hasPrefix("network = ") || $0.contains("self.network = ")
+        }
+        #expect(assigns.isEmpty, "\(assigns)")
+    }
 }

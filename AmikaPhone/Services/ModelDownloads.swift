@@ -445,7 +445,7 @@ final class MindDownload {
 
     private init() {
         if ReleaseProbe.mind != nil {  // the Release probe (simulator only): her mind from the runner's file, no network
-            network = .wifi
+            path = .wifi
             probeMind = ReleaseProbe.placeMind(in: PhoneModels.directory)
             ready = probeMind != nil
             return

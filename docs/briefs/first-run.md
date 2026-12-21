@@ -153,6 +153,8 @@ Lead be10843 merged first.
    The merge brought ways-in's `WatchTurnBrain.macAway`, which kept the rule from before step 6 (a Mac never paired
    was "not away" without her mind) and pinned PhoneModel's old line. It now calls `PhoneOnlyTurn.macAway`, so the
    Watch's turn and the iPhone's share one rule, and `WatchTurnBrainTests` pins the merged line.
+   Compile 50876251572 stopped on one more merge seam: the lead's Release probe set `network = .wifi`, which is
+   computed from `path` here; it sets `path`, pinned by `MindVoicePhaseTests.theReleaseProbeSetsThePathNotTheComputedNetwork`.
 3. A Compile with `testTheThirdPartPassesTheAuditAtEverySizeLightAndDark` alone in the probe (with the line test,
    whose voice fix changed), so it finishes inside the 31 min.
 
