@@ -113,3 +113,38 @@ Gemma 4 12B (gemma-4-12b-it-qat-q4_0.gguf) with llama-server's default repack he
 In this session sleep 200; tail -c 300 <file> (unverified) (L1819), sleep 580; tail -c 200 <file> (unverified) (L1953), sleep 590; tail -c 200 <file> (unverified) (L1958) and sleep 595; tail -c 200 <file> (unverified) (L1979) all returned normal output. A sleep 1700; tail -c 300 <file> (unverified) ran as a background Bash task (L1867). The chained-sleep notes (F-tools-2504 and related) say chained sleeps are blocked; this session did not see that block for these sleeps.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L1819 agent","7eb367e1:L1953 agent","7eb367e1:L1958 agent","7eb367e1:L1979 agent","7eb367e1:L1867 agent"],"by":["claude-code"]} -->
+
+## D-20605 TestFlight upload checks the signed app's memory entitlement and reports, without failing
+Decision: every TestFlight upload runs `.github/scripts/memory_entitlement.py` on the signed archive's entitlements (after the archive, before the upload). It writes to the job summary whether `increased-memory-limit` survived signing. If it did not, the summary lists the account holder's clicks, and the build still uploads.
+Why: CI cannot turn on the Increased Memory Limit capability through the App Store Connect API key (Apple's printed CapabilityType list has no entry for it), and a key the provisioning profile does not allow is dropped at signing.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2203 tool","7eb367e1:L2206 agent","7eb367e1:L2222 agent","7eb367e1:L2232 tool","7eb367e1:L2239 tool","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## D-20606 Memory guard: a new mind loads only when its measured peak is free; otherwise she stays on her current mind
+Decision: before a mind is made from its file, the app reads os_proc_available_memory(). The new mind loads only when the free memory covers its measured peak (`MindMemory.needed(forMindSHA256:)`; the 12B is 7.82 GB). Otherwise it is not loaded, she stays on her current mind, and Settings says why. Her current mind is never held back this way. With no reading (simulator) loading works as before.
+Why: the lead's step 3 for mind-up: "before loading the 12B, read os_proc_available_memory(). If it's short, don't load it, say so, and stay on the current mind."
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2162 tool","7eb367e1:L2265 agent","7eb367e1:L2280 agent","7eb367e1:L2281 tool","7eb367e1:L2286 agent","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## D-20607 One speed check, built on checkup's probes; mind-up does not copy it
+Decision: the one-tap speed check in Settings (first token, tokens per second, peak memory) uses checkup's implementation, `CheckupProbes.mindLoad` and `mindTurn`. Mind-up does not write a second copy. The numbers also go in checkup's report.
+Why: the lead asked for one implementation. Checkup's branch already measures first token, tokens per second and peak memory on a sealed, made-up turn, and it said it would not change its finished branch on a peer's request.
+Rejected: a second speed check on mind-up's branch.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2295 tool","7eb367e1:L2306 tool","7eb367e1:L2313 tool","7eb367e1:L2328 agent","7eb367e1:L2329 tool","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## D-20608 Proposed: keep the 120 s first-token bound for the 12B; gate the 12B on checkup's measured cold first token
+Proposed to the lead, not yet ruled: do not loosen MindBound.onDevice's 120 s first-token limit for the 12B. Instead, use checkup's measured cold first token on the person's iPhone. If it is over 60 s, Settings says the new mind is too slow there and offers the current one. The 30 s limit between tokens suits the 12B (about one token every 0.6 s on Linux CPU).
+Why: on Linux CPU a cold 2,400-token prompt takes about 4.6 min, and with her prompt cached the eval median is 22.4 s. Neither is an iPhone number, so no bound is changed on that basis.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2250 tool","7eb367e1:L2287 tool","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## F-mind-20609 Gemma 4 12B vs gemma3:4b on Linux CPU: memory and speed (not measured on iPhone)
+Linux CPU, llama-server at the phone engine's shape: Gemma 4 12B peak RSS 7.82 GB, prompt 8.8 tok/s, reply 1.73 tok/s. gemma3:4b peak RSS 2.93 GB, 74.3 and 5.84 (same two speeds). A cold 2,400-token prompt on the 12B takes about 4.6 min; with her prompt already cached the eval median is 22.4 s. The numbers are in docs/MIND_UP.md on claude/v15-mind-up. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2328 agent","7eb367e1:L2495 agent"],"by":["claude-code"]} -->
+
+## F-ship-20601 App Store Connect API cannot enable Increased Memory Limit; the App ID needs a portal click
+Tried: read Apple's App Store Connect API CapabilityType list (curl of developer.apple.com's capabilitytype.json and a filter for upper-case names). Result: the printed types run from IN_APP_PURCHASE to APPLE_ID_AUTH (APP_GROUPS, HEALTHKIT absent from that print) with no Increased Memory Limit type. Worked instead: the account holder ticks Increased Memory Limit on the App ID in the developer portal (docs/TESTFLIGHT_DAY.md step 3), and the upload job checks the result after signing.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7eb367e1:L2202 agent","7eb367e1:L2203 tool","7eb367e1:L2206 agent","7eb367e1:L2176 agent","7eb367e1:L2185 tool"],"by":["claude-code"]} -->
