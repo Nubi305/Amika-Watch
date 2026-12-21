@@ -195,3 +195,9 @@ The lead was fast-forwarded to 439fe3452 without a second Compile, because git d
 Why: review-60 MERGE (third pass) and crisis-audit r8 MERGE on d00439f26, Compile 50822879925 green; 439fe3452 adds only memo
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27814 Batch62: crash-hunt 3519da08d + checkup 0ac34fadf onto lead 439fe3452; six branches sent back
+Batch62 (claude/v15-batch62 f9c35491e) = lead 439fe3452 + crash-hunt 3519da08d + checkup 0ac34fadf; REQUEST.md conflicts kept both sides and the bare release-probe line was dropped (review-62's MUST). Gate and Compile 50885353942 started. Sent back with MUSTs: routines (review-66: late flag on the told turn, AlarmKit cap fallback, weekly repeating alarms, parse P 0.54/R 0.64 on fresh cases), her-messages (review-65 + crisis-audit r9: worrying incoming texts auto-answered 17 of 28, loop guard, hold rules, approval bound to the sender, gate exit 1, Compile red), her-skills (crisis-audit r9: reads run on a flagged turn, D-28914; waits list tied to LateFlag), mind-up (review-63: no Compile, guard at load time, two checkup lines), alive-phone (review-64: care hold vs episode, answerTouch on care), watch-alive (review-64: resent quick_idea dropped 26 h, no Compile). crash-hunt's newer fce8156af and review-62's SHOULDs (29 s main-thread gaps, cut while waiting for the engine) go to the next review. everywhere and float re-checks sent to review-57 and review-61.
+Why: review-62 and crisis-audit r9 said MERGE for crash-hunt (Compile 50835857965 green); review-63 said MERGE for checkup (C
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
