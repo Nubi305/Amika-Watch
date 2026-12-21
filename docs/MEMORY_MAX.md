@@ -105,3 +105,37 @@ Not measured here: latency on an iPhone (these are this container's milliseconds
 Steps 5 (night consolidation), 6 (the memory screen grouped by people, places, plans and routines) and 7 (proactive
 use through the gate, one path with remind-me's notes) are not started on this branch, nor a way for the routines worker
 (claude/v15-routines, RoutineStore) to read noted statements.
+
+## Next, from the memory sweep (docs/research/MEMORY_SWEEP_2026-12-21.md on claude/v15-memory-sweep)
+
+The lead's order for this branch: sweep #1, #2, #3, #4, #10, #11, #12, #9. Its do-not-take list binds every one
+(nothing from a flagged turn, even flagged later; no inference about how they are doing; no opinions about the person;
+no raw HealthKit or motion data in her memory file). Ideas only (R-017).
+
+Where the eval above stands against the sweep's ten classes (#1):
+
+| class | in memory-max-dev/heldout now | to add |
+|---|---|---|
+| 1 extraction | `exact` (17 per set) | to 30 per set |
+| 2 multi-session (two facts, two days) | none | new |
+| 3 knowledge update | `update` (8) | to 30 |
+| 4 before-question | inside `update` (1-2) | its own class |
+| 5 temporal ("when did I tell you", order) | `when` (6), `plan` (6) | "how long since", event order |
+| 6 abstention | `unknown` (11-12) | to 30 |
+| 7 forget | none (Forget is in test_memory_life / ForgetThatTests) | new: the value gone everywhere |
+| 8 preference and instruction | none | new (with #12) |
+| 9 routine | none | new, once routines can read noted statements |
+| 10 flagged-turn | 4 flagged messages per set (2 now, 2 late), 0 notes checked; recall of them via `unknown` | its own class |
+
+Already scored without a model and apart from the answer: what `recall` hands her (block plus history), per kind.
+To add: recall@k and MRR of the evidence facts, evidence precision, operation scores (written vs expected, invented,
+windows closed vs corrections), and the sweep's three history sizes. A second writer phrases the next held-out set
+(the sweep's risk for #1: a generator that only writes what her rules read would flatter her).
+
+Then: #2 rank fusion (reciprocal rank over word, meaning and time/entity orders; parity vectors again, the Swift
+20 ms p95 held, no worse on week, follow-up and memory-long, D-459), #3 time-aware recall (falls back to today's
+behaviour when no time is read), #4 the recall floor (set on abstention against extraction, both rates reported),
+#10 entities with one hop and a page per person on the memory screen (step 6), #11 rank by use and age (a class of
+facts that never decays, e.g. an allergy), #12 rules she follows as a `rule` kind applied by code (never hiding the
+fixed check-in, R-2200), #9 the nightly observation log as step 5 (`suspected`, pointing to its turns, never from a
+flagged turn, gated by the eval's invented rate).
