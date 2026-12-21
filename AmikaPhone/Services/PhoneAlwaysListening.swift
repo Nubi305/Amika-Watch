@@ -107,9 +107,9 @@ final class PhoneWakeCapture: @unchecked Sendable {
         // Read once per buffer under the lock; the buffer finishes with what it read, even if start() swaps them meanwhile.
         let (current, sendSnippet, sendRequest) = lock.withLock { (converter, snippetSink, requestSink) }
         guard let converter = current else { return }
-        let ratio = output.sampleRate / buffer.format.sampleRate
-        guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32)
-        else { return }
+        // A 0 Hz buffer (a route change mid-tap) sizes nothing, where the division trapped (crash-audit item 10).
+        guard let capacity = AudioFrames.capacity(frames: Int(buffer.frameLength), from: buffer.format.sampleRate, to: output.sampleRate),
+              let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
         let input = PhoneOneShotInput(buffer)
         var error: NSError?
         let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }

@@ -24,13 +24,12 @@ import UserNotifications
 /// wakes the app for their events.
 actor PhonePlaceMonitor: PlaceMonitoring {
     static let name = "AmikaPlaceReminders"
-    private var monitor: CLMonitor?
+    /// Opened once, by the first caller; any other caller during the open waits for that one (crash-audit item 3: a
+    /// second call while the first awaited `CLMonitor(_:)` opened a second monitor with the same name).
+    private let monitor = AsyncOnce<CLMonitor> { await CLMonitor(PhonePlaceMonitor.name) }
 
     private func get() async -> CLMonitor {
-        if let monitor { return monitor }
-        let made = await CLMonitor(Self.name)
-        monitor = made
-        return made
+        await monitor.value()
     }
 
     func available() async -> Bool {

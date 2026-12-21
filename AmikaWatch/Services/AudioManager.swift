@@ -19,7 +19,12 @@ final class MicPipeline: @unchecked Sendable {
     /// The run capturing now; nil between runs. Buffers outside a run are dropped.
     private var run: Int?
 
-    var onChunk: (@Sendable (Data, Int) -> Void)?
+    /// Under `lock`: the Lab swaps it on main while the tap thread calls it (crash-audit item 19).
+    var onChunk: (@Sendable (Data, Int) -> Void)? {
+        get { lock.withLock { chunkHandler } }
+        set { lock.withLock { chunkHandler = newValue } }
+    }
+    private var chunkHandler: (@Sendable (Data, Int) -> Void)?
     var onSilence: (@Sendable (Int) -> Void)?
     var onLevel: (@Sendable (Double, Int) -> Void)?
     /// The first buffer with a real sample came (the mic is live); once per run.
@@ -235,9 +240,9 @@ final class MicRecorder: @unchecked Sendable {
 
     private func consume(_ buffer: AVAudioPCMBuffer) {
         guard let converter else { return }
-        let ratio = output.sampleRate / buffer.format.sampleRate
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
-        guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
+        // A 0 Hz buffer (a route change mid-tap) sizes nothing, where the division trapped (crash-audit item 10).
+        guard let capacity = AudioFrames.capacity(frames: Int(buffer.frameLength), from: buffer.format.sampleRate, to: output.sampleRate),
+              let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
         let input = OneShotInput(buffer)
         var error: NSError?
         let status = converter.convert(to: converted, error: &error) { _, inputStatus in input.take(inputStatus) }
@@ -614,7 +619,8 @@ final class VoicePlayer: NSObject {
             finishedScheduling = true
             VoiceMouth.shared.finish()
         }
-        if !node.isPlaying { node.play() }
+        // The engine can stop between the check above and here (a route change): play() on it raises (crash-audit 11).
+        if !node.isPlaying, engine.isRunning { node.play() }
         // The end with nothing left playing (a lost last chunk was skipped): finished now, not never (review B2).
         if isLast, scheduled <= 0 {
             VoiceMouth.shared.ended()

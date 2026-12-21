@@ -260,6 +260,7 @@ final class LiteVoice {
 enum LiteVoiceError: Error {
     case badManifest
     case checksum
+    case noMicrophone
 }
 
 /// The iPhone mic at 16 kHz, 4096-sample chunks into Silero VAD, gated by AmikaCore BargeInGate (which reply, until
@@ -360,14 +361,16 @@ final class VadMic: @unchecked Sendable {
         let input = engine.inputNode
         try? input.setVoiceProcessingEnabled(true)
         let source = input.outputFormat(forBus: 0)
+        // No microphone format yet (0 Hz, as during a route change): installTap raises on it (crash-audit item 9).
+        guard AudioFrames.usable(rate: source.sampleRate, channels: source.channelCount) else { throw LiteVoiceError.noMicrophone }
         guard let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(SpeechStartDetector.sampleRate),
                                          channels: 1, interleaved: false),
               let converter = AVAudioConverter(from: source, to: target) else { throw LiteVoiceError.badManifest }
         let size = SpeechStartDetector.chunkSize
         input.installTap(onBus: 0, bufferSize: 4096, format: source) { [weak self] buffer, _ in
             guard let self else { return }
-            let capacity = AVAudioFrameCount(Double(buffer.frameLength) * target.sampleRate / source.sampleRate) + 32
-            guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
+            guard let capacity = AudioFrames.capacity(frames: Int(buffer.frameLength), from: source.sampleRate, to: target.sampleRate),
+                  let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
             var fed = false
             var error: NSError?
             converter.convert(to: out, error: &error) { _, status in
