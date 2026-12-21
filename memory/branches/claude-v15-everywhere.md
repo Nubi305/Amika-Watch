@@ -178,3 +178,25 @@ Compile 50703769885 on claude/v15-everywhere at 7925c49: apple and core-mac gree
 Merging origin/claude/epic-brown-wgr4lg (51d2b28) into claude/v15-everywhere conflicted in AmikaPhone/Models/PhoneModel.swift (late-flag undo: the lead's PhoneHands.shared.undo(turn:) (unverified) returns a tuple), AmikaPhone/Services/ModelDownloads.swift (the lead's voice-then-mind download; `VoiceDownloadPlan`) and docs/compile/REQUEST.md. Resolved keeping the lead's code, then adding review-57 M1 `PhoneSurfaces.refresh()` after the undo and the Live Activity progress after the download. Merge 69ce925; gate exit 0.
 
 <!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2762 tool","79e0347f:L2766 tool","79e0347f:L2771 agent","79e0347f:L2778 agent","79e0347f:L2784 tool","79e0347f:L2819 tool"],"by":["claude-code"]} -->
+
+## D-34613 HerDoingKind ordering uses an explicit rank, not a force-unwrapped lookup
+Decision: HerDoingKind gets an explicit `rank` property (one case per line), and its `<` compares ranks.
+Why: lint_crash flagged the forced `firstIndex` lookup at EverywhereActivity.swift:25, and review-57 said 'not yet' on 69ce925 for that reason.
+Rejected: adding a line to ALLOWED in lint_crash.py, since the lint's own rule is to fix each line it names.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2926 tool","79e0347f:L2936 agent","79e0347f:L2957 agent"],"by":["claude-code"]} -->
+
+## F-ci-34606 lint_crash rejects a force unwrap of outside input; fix with an explicit rank
+`python3 .github/scripts/lint_crash.py` flagged `AmikaCore/Sources/AmikaCore/EverywhereActivity.swift:25: force unwrap of outside input: allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)!` and reported `1 crash-class line(s)`, which failed the gate on claude/v15-everywhere at 69ce925. Fixed by giving each HerDoingKind case an explicit `rank` and a test that the order matches the declared one; the lint then reports `crash classes: none outside the allow-list in 473 files` with no allow-list entry added.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2926 tool","79e0347f:L2936 agent","79e0347f:L2942 tool"],"by":["claude-code"]} -->
+
+## F-merge-34602 Lead 26b92e0 conflicts in DeleteAll.swift and REQUEST.md
+Merging origin/claude/epic-brown-wgr4lg (26b92e0) into claude/v15-everywhere conflicted in AmikaCore/Sources/AmikaCore/DeleteAll.swift (both sides added a new enum case at the end of the store list: the everywhere siriDonations and the lead's crashShield) and docs/compile/REQUEST.md. Resolved keeping both sides in each, with a python regex that replaced every conflict block. Merge commit 42480f2.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2917 tool","79e0347f:L2921 tool","79e0347f:L2924 agent"],"by":["claude-code"]} -->
+
+## F-phone-34600 Notification entry point for alive-phone
+Her one-off notifications go through `PhoneHerMessages.styled(_ content: UNMutableNotificationContent, identifier: String) async -> UNNotificationContent` in AmikaPhone/Services/PhoneHerMessages.swift (main actor). It only changes identifiers that `HerMessage.isHers(identifier:)` accepts (`amika-first-` or the recap prefix). alive-phone should book through the speaks-first path in AmikaPhone/Interaction/HeartRelay.swift, which calls `styled` at line 452 and also applies the crisis hold, 'Keep her words off' and the 2-a-day budget (D-3713). Calling `styled` directly skips those three.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2854 tool","79e0347f:L2858 agent","79e0347f:L2870 agent"],"by":["claude-code"]} -->
