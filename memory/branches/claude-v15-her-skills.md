@@ -140,3 +140,13 @@ Qwen3-4B Q4_K_M planning after the rules (llama.cpp b13004, Linux CPU, not on a 
 Lead's words, relayed to the her-skills worker: "Keep your planner model-agnostic (the model behind one interface), so swapping to the shared model is a config line." Put the bench how-to at the top of evals/real_tasks/HER_SKILLS.md so mind-up can score its candidate.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1404 tool"],"by":["claude-code"]} -->
+
+## F-ci-22000 Apple on-device planner probe prints 'not measured' on core-mac (macOS 15.8.3)
+Compile 50743887673 on claude/v15-her-skills (step 1) ran the Apple model probe on the core-mac job. The runner's ProductVersion is 15.8.3, so the probe printed `APPLE-PLAN not measured: this OS is older than macOS 26`. The Apple planner cannot be measured on core-mac; it needs a macOS 26 runner. Recorded in evals/real_tasks/HER_SKILLS.md.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1786 tool","7874e387:L1790 agent","7874e387:L1791 agent"],"by":["claude-code"]} -->
+
+## F-tests-22000 Her-skills SkillPlanTests 5-second verdict wait fails under full-gate load
+In AmikaCore/Tests/AmikaCoreTests/SkillRegistryTests.swift the crisis-verdict helper waited `within: 5`. In the full gate (about 4,422 tests running at once) the verdict arrived late, so the plan failed closed: 'Expectation failed: await runPlan([compose], verdict: .some(care), hands: flaggedHands) == [.held(nil)]' and askFirstStopsAtHerReadBackAndRunsOnlyOnTheirYes returned held. Gate exit 1 on 'Test run with 4422 tests in 784 suites failed after 420.806 seconds with 3 issues'. Fixed by raising the bound to 600 s per R-97200 in 7d3a29845; the gate then passed with exit 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1799 tool","7874e387:L1809 tool","7874e387:L1814 agent","7874e387:L1836 tool","7874e387:L1847 tool"],"by":["claude-code"]} -->
