@@ -76,6 +76,30 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her own notes: read from fixed phrasings only** (remind-me round 3, 2026-12-20): she takes a note from "ask me /
+  check in with me / bring up ... <when>"; a note with no time words is not kept, and other wordings are missed. Of her
+  own promises (memory-time's, `MemoryRules.promisesIn`) only one to ask, remind or check in that names a time is
+  booked ("I'll ask you how the exam went tomorrow"); "I'll look into that" or "I'll let you know" stays inside the
+  conversation (review-53). A promise counts as asked for (outside the day's 2) only when a sentence of theirs starts
+  with a request aimed at her and names a time in that same sentence ("remind me to call Ode tomorrow", "can you check
+  in with me after the shift tomorrow?"); "don't remind me", "I have to make sure I…", "Remind me what we said…?" and
+  "Ask me anything" do not. A request whose time sits in another sentence ("Exam on Friday. Could you remind me to rest
+  the night before?") is read as hers and counted: the miss errs toward fewer unprompted lines (review-53 fourth
+  check). Her line quotes her sentence without its time words ("Coming back to what I said: I'll ask you how the exam
+  went.").
+  Booked when the app is opened (memory-time's nightly pass will carry it once it lands); a late crisis flag drops the
+  turn's note (PhoneHands.undo, D-67001). Not measured on a device.
+- **Habits: check-ins are booked a day ahead, when the app is opened** (remind-me round 3, 2026-12-20): each pass
+  books today's and tomorrow's check-ins, so a habit's check-in stops after two days without the app opened (memory-time's
+  nightly pass will carry it once it lands). A late crisis flag on the turn that named one drops it (PhoneHands.undo,
+  D-67001). Not measured on a device: the check-ins ringing, Done on the Lock Screen and the Watch's mirror, the Watch's
+  Habits list.
+- **Birthdays and our dates: booked only once the app has been opened within the week before** (remind-me round 3,
+  2026-12-20): a flagged screen drops what that turn told and withdraws its lines (PhoneBirthdays.dropTurn), and a care
+  episode withdraws every date's line booked. crisis-late's late-flag entry (PhoneHands.undo, D-67001) calls dropTurn
+  too. The dates are read at write time and on return to the front; memory-time's nightly
+  pass is not on the lead yet, so a date ahead is booked only once the app has been opened within the week before it.
+  Not measured on a device: the Contacts read, the lines ringing, the memory screen's list.
 - **Voice barge-in is off by default** (voice-turns, review-53, 2026-12-20; the no-worse rule, D-459). Settings,
   Lite Amika, "Stop her when I talk" turns it on; a choice you already saved is kept. Why it is off:
   - In review-53's trial, with her voice cleaned by LocalVQE: 7 of 54 false stops with the 0.4 s resume check, and
@@ -778,6 +802,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
   (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
 
+## Crash intake (crash-watch; docs/TESTFLIGHT_CRASHES.md)
+
+- **No dSYM yet (review-58, S8):** testflight.yml uploads no dSYM artifact, so crash-watch cannot symbolicate from a
+  run: every own frame is as Apple's log names it, and the issue says so. Symbols from runs start once a TestFlight
+  run keeps an artifact whose name holds `dSYM`.
+- **Breadcrumbs:** not read yet; they wait for crash-shield's report format.
+- **The scrub is a second line:** the allow-shapes keep free text out, and the scrub catches identifier shapes left
+  in what passes. A plain all-lower-case word of 10 to 12 letters, or a frame symbol of one plain word, is not
+  blanked (it cannot be told from a code name). An OS version written `NN.NN.NN` reads as a time and is blanked.
+- **Not checked on a real run:** issues opened by `issues=apply` (no run has written one; the schedule writes them
+  once the workflow is on the default branch).
+
 ## Crash shield (docs/briefs/crash-shield.md; branch claude/v15-crash-shield)
 
 Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile. Not measured on a real iPhone or Watch.
@@ -808,6 +844,36 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
   From off, her mind answers again from the next message.
 - **Only work in front counts (D-56405):** a crash inside her mind's work while the app is in the background (a Watch
   turn) is not counted, so a real fault there would repeat on each background turn until it shows in front.
+
+## Watch link (docs/briefs/watch-link.md; branch claude/v15-watch-link)
+
+Built and tested on Linux (AmikaCore, a fake session); the apps are checked by the macOS Compile. Not measured on a real
+iPhone or Watch. Review-60 (Fable) found these; step 8 fixed its four MUST items and the first four SHOULD items
+(a typed turn's give-up, the iPhone's answers in WatchOutbox, a second decision in flight, "Already handled"); step 9
+fixed the re-check's three MUSTs (a new id after the iPhone said "not sent", "couldn't check" when the approvals list
+could not be read, and Quick Ideas deduped after their crisis screen, not at the gate). Left:
+
+- **The link timer can spin:** `LinkSender.nextWake` returns now for an attempt past its deadline while it is still in
+  flight, so the Watch's timer wakes every 50 ms for up to `attemptTimeout` (30 s) until that attempt times out.
+- **Clock changes:** setting the clock forward by 26 h makes `LinkReceiver` forget every id it has seen (a repeat after
+  that is taken again); a link status heard while the clock was ahead stays "fresh" after it is set back
+  (`LinkFreshness.heard` keeps the later time).
+- **Age-out is memory only:** `LinkFreshness` starts empty at each launch, and the Watch's `bridgeConnected` starts
+  true, so right after a launch the Bridge reads as connected until the iPhone's first status comes.
+- **Seen ids, early and wiped:** the iPhone saves a message's id before the message is handled (an app killed between
+  the two drops the message, and its repeat is dropped too); Delete All clears the seen ids, so a copy of an older
+  action still on its way after a Delete All is taken again.
+- **The Watch-app network scan:** `WatchNetworkRule.bannedInWatchApp` does not list NetService, DNSService,
+  getStreamsToHost or a synchronous `Data(contentsOf:)` on a URL.
+- **Quick Idea ids after a relaunch:** the iPhone dedupes Quick Ideas after their crisis screen (step 9,
+  QuickIdeaArrivals), in memory only: after the iPhone app relaunches, a repeat of an idea it already took is screened
+  and acked again. Its outbox keeps one copy per id while it waits; once forwarded, the Bridge would get it again
+  (not measured whether the Bridge drops a repeat id).
+- **A reply retried after "not sure":** Retry keeps the id then (step 9 gives a new id only after the iPhone itself
+  said "not sent"); when the iPhone already has it, it drops the copy and sends no second `reply_result`, so the thread
+  says "not sure" again until the first result comes (if it ever does). Nothing is sent twice.
+- **Not run:** the Watch UI tests for step 7's labels and titles and steps 8-9's wording run in ci.yml, which was not
+  dispatched from this branch (R-011).
 
 ## Not measured
 

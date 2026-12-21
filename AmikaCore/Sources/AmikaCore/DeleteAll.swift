@@ -268,12 +268,26 @@ public enum DeleteAll {
         /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
         /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
         case shareInbox
+        /// iPhone Application Support/Checkups, out of backups: her checkup's last 5 reports (numbers, her model's
+        /// name, the versions; nothing of the person's; AmikaPhone/Services/PhoneCheckup.swift). Deleted by
+        /// CheckupModel.shared.wipe() in Delete All, and by Settings > About > Run her checkup > Delete All.
+        case checkups
         /// iPhone and Watch Application Support/CrashShield, out of backups (Shared/AppCrashShield.swift, AmikaCore
         /// CrashShield): the breadcrumbs (event names and numbers), the run marker, the subsystem guards' levels and the
         /// crash and hang reports. Never the person's words. Delete All removes the breadcrumbs and the reports
         /// (CrashShield.deleteAll in PhoneCrashShield.deleteAll and wipeThisWatch); the guards' levels stay: they are
         /// about this build, not about them.
         case crashShield
+        /// Caches/errands on the Watch and the iPhone: a wrist errand's recording (ways-in step 2), kept only while it
+        /// waits for the iPhone (only after they turned errands on, on the Watch). The iPhone reads it into memory and
+        /// deletes it at once; the Watch deletes its copy when the result comes. Deleted by ErrandStore.shared.wipe() on
+        /// the Watch and PhoneWristErrands.shared.wipe() on the iPhone, in each Delete All. The Watch deletes one unsent
+        /// after a day (ErrandOutbox.maxAge).
+        case errandRecordings
+        /// Spotlight's copy of her reminders on the iPhone (what and when; AmikaPhone/Intents/SiriToolIntents.swift
+        /// ReminderIndex). Emptied by ReminderIndex.wipe() in Delete All, and at each launch before it is made again from
+        /// her ledger (review-53 MUST 5).
+        case spotlight
     }
 
     /// (source file, what it calls) for every storing call in the app sources, and the store that covers it.
@@ -332,14 +346,18 @@ public enum DeleteAll {
         "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:": .checkups,
         "Shared/AppCrashShield.swift FileManager.default.urls(for:": .crashShield,
+        "AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:": .errandRecordings,
+        "AmikaWatch/Interaction/WristErrandWatch.swift FileManager.default.urls(for:": .errandRecordings,
+        "AmikaPhone/Intents/SiriToolIntents.swift indexAppEntities": .spotlight,
     ]
 
     /// The calls `DeleteAllTests` looks for. Anything that writes outside the UserDefaults domain uses one of them.
     public static let storingCallPatterns = [
         "FileManager.default.urls(for:", "containerURL", ".write(to:", "createFile(", "UserDefaults(suiteName",
         "SecItemAdd", "center.add(", ".add(UNNotificationRequest", "NSUbiquitousKeyValueStore", "@SceneStorage",
-        "ModelContainer", "NSPersistentContainer", "sqlite3_open",
+        "ModelContainer", "NSPersistentContainer", "sqlite3_open", "indexAppEntities", "indexSearchableItems",
     ]
 }
 

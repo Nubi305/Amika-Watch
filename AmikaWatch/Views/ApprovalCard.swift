@@ -28,7 +28,8 @@ final class ApprovalsWatchModel {
 
     /// `-AmikaUITestApprovals`: seeded approvals and jobs, no iPhone (UI tests and screenshots).
     let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITestApprovals")
-    private var requests: [String: String] = [:]  // request id -> approval id or "server/job"
+    /// Request id -> approval id or "server/job"; one the link gave up on is kept for a late result (watch-link step 8).
+    private var requests = ActionRequests()
     private var ticker: Timer?
 
     init() {
@@ -45,20 +46,24 @@ final class ApprovalsWatchModel {
             let before = summary.pendingCount
             queue.update(push.approvals)
             jobs = push.jobs
-            if let card, !queue.open.contains(where: { $0.id == card.id }) { hideCard() }
+            if let card {
+                // watch-link step 2: a card whose content changed is shown anew (a hold on the old one is void).
+                switch CardAfterPush.of(shown: card, open: queue.open) {
+                case .same: break
+                case .gone: hideCard()
+                case .changed(let now): showChanged(now)
+                }
+            }
             if summary.pendingCount > before { Haptics.play(.notification, enabled: hapticsEnabled) }
             showNextIfIdle()
         case .actionResult(let result):
-            guard let target = requests.removeValue(forKey: result.id) else { return }
+            // watch-link step 8: a result that comes after the give-up still settles the card (not ignored).
+            guard let target = requests.answered(result.id, now: now)?.target else { return }
             let outcome = ActionResult(ok: result.ok, result: result.result, error: result.error)
             // A decision that did not land leaves the approval pending: settle() opens it again (review B1).
-            if queue.settle(target, outcome) {
-                note = outcome.ok ? (outcome.result.isEmpty ? "Done" : outcome.result)
-                    : (outcome.alreadyHandled ? "Already handled" : "Didn't work - \(outcome.error)")
-            } else {
-                note = "Didn't go through - \(result.error)"
-                Haptics.play(.failure, enabled: hapticsEnabled)
-            }
+            // watch-link step 3: the note says each result apart (it landed / the tool ran), in AmikaCore's words.
+            note = ActionNote.after(outcome)
+            if !queue.settle(target, outcome) { Haptics.play(.failure, enabled: hapticsEnabled) }
             showNextIfIdle()
         default:
             break
@@ -88,6 +93,16 @@ final class ApprovalsWatchModel {
         hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
         _ = hold.handle(.show(at: now))
         ringProgress = 0
+        startTicker()
+    }
+
+    /// watch-link step 2: the approval on screen changed: the new content, from the start of a new hold.
+    private func showChanged(_ approval: Approval) {
+        card = approval
+        hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
+        _ = hold.handle(.show(at: now))
+        ringProgress = 0
+        note = ApprovalSeal.changedNote
         startTicker()
     }
 
@@ -150,14 +165,18 @@ final class ApprovalsWatchModel {
             showNextIfIdle()
             return
         }
-        let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice)
-        requests[ask.id] = card.id
+        // watch-link step 2: sealed to exactly what the card showed.
+        let ask = ApprovalDecisionAsk(id: UUID().uuidString, timestamp: now, approvalId: card.id, decision: choice,
+                                      cardSeal: ApprovalSeal.seal(card))
+        requests.sent(ask.id, target: card.id)
         note = choice == .approve ? "Approving..." : "Denying..."
         // Sent now, never queued: a decision must not arrive late, after the user moved on.
-        WatchConnectivityManager.shared.send(.approvalDecision(ask)) { [weak self] _ in
+        WatchConnectivityManager.shared.send(.approvalDecision(ask)) { [weak self] error in
+            // watch-link: the link gave up. `unknown` (it may have landed) is never said as "not sent".
+            let why = (error as? LinkGaveUpError)?.why ?? .notSent
             Task { @MainActor in
-                guard let self, self.requests.removeValue(forKey: ask.id) != nil else { return }
-                self.note = "iPhone not reachable - decision not sent"
+                guard let self, self.requests.gaveUp(ask.id, now: self.now) != nil else { return }
+                self.note = ActionNote.gaveUp(why)
                 // Not decided after all: open again (badge counts it) and its card can come back (review B1).
                 self.queue.decisionFailed(card.id)
                 self.showNextIfIdle()
@@ -172,7 +191,7 @@ final class ApprovalsWatchModel {
         jobs = JobsSummary()
         hold = ApprovalHold()
         note = nil
-        requests = [:]
+        requests.removeAll()
     }
 
     private func hideCard() {
@@ -199,10 +218,14 @@ final class ApprovalsWatchModel {
             return
         }
         let ask = JobStopAsk(id: UUID().uuidString, timestamp: now, server: job.server, job: job.id)
-        requests[ask.id] = job.key
+        requests.sent(ask.id, target: job.key)
         note = "Stopping..."
-        WatchConnectivityManager.shared.send(.jobStop(ask)) { [weak self] _ in
-            Task { @MainActor in self?.note = "iPhone not reachable - not stopped" }
+        WatchConnectivityManager.shared.send(.jobStop(ask)) { [weak self] error in
+            let why = (error as? LinkGaveUpError)?.why ?? .notSent
+            Task { @MainActor in
+                guard let self, self.requests.gaveUp(ask.id, now: self.now) != nil else { return }
+                self.note = ActionNote.gaveUp(why, stopping: true)
+            }
         }
     }
 
@@ -248,7 +271,8 @@ struct ApprovalOverlay: View {
     }
 }
 
-/// Hold the ring 0.8 s to approve (the ring fills, a haptic on completion); tap x to deny.
+/// Hold the ring 0.8 s to approve (the ring fills, a haptic on completion); tap Deny to deny; Later decides nothing
+/// (watch-link step 7, HIG 6: the card's answers are named, and one of them is neutral).
 struct ApprovalCardView: View {
     @Bindable var model: ApprovalsWatchModel
     let approval: Approval
@@ -281,11 +305,11 @@ struct ApprovalCardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 8) {
-                Button { model.tapDeny() } label: { Image(systemName: "xmark").font(.title3) }
+                Button(ApprovalCardWords.deny) { model.tapDeny() }
+                    .font(.caption.bold())
                     .buttonStyle(.bordered)
-                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("approvalDeny")
-                    .accessibilityLabel("Deny")
                 // needs-you: a detail longer than 160 characters is cut on the wrist, and what was not read is not
                 // approved here: Deny and "Open on iPhone" only (NeedsYouWatch.cardAnswers).
                 if NeedsYouWatch.cardAnswers(detail: approval.detail).contains(.approve) {
@@ -299,6 +323,13 @@ struct ApprovalCardView: View {
                     .accessibilityIdentifier("approvalOpenOnPhone")
                 }
             }
+            // HIG 6: neutral. Nothing is decided: the card leaves and the approval stays waiting (Needs you lists it).
+            Button(ApprovalCardWords.later) { model.leaveCard() }
+                .font(.caption)
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("approvalLater")
+                .accessibilityHint(ApprovalCardWords.laterHint)
         }
         .padding(8)
         .task(id: approval.id) { titleFocused = true }  // each new card, not each redraw

@@ -35,6 +35,7 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneCheckupLaunch.shared.start()  // her checkup's launch times (Settings > About > Run her checkup)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
@@ -78,6 +79,7 @@ struct AmikaPhoneApp: App {
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
+                        ReminderIndex.refresh()  // ways in: Spotlight's copy of her reminders (SiriToolIntents)
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
                     }
             }
@@ -103,6 +105,12 @@ struct AmikaPhoneApp: App {
                     await PhoneMorningTrigger.checkSleep(settings: model.settings)
                     await PhoneRecap.plan(settings: model.settings)
                 }
+                Task { await PhoneBirthdays.pass() }
+                Task { await PhoneHerNotes.pass() }  // round 3: her own notes, through the same gate
+                Task {  // round 3: habits' check-ins for today and tomorrow, and the Watch's list
+                    await PhoneHabits.shared.pass()
+                    PhoneHabits.shared.pushToWatch()
+                }  // round 3: birthdays and our dates within the week, through the gate
                 Task {  // research idea #3: Lock Screen taps answered, firm countdowns now within reach started
                     await PhoneReminderCountdown.answerTaps()
                     PhoneReminderCountdown.catchUp()
