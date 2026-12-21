@@ -74,6 +74,7 @@ struct AmikaPhoneApp: App {
                         guard phase == .active else { return }
                         CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
+                        AmikaFloat.shared.appBecameActive()  // docs/briefs/float.md: back in the app, she is too
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                         Task { await model.takeShared() }  // Share to Amika: what another app's share sheet sent her
                     }

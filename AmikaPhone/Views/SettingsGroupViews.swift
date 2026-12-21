@@ -65,6 +65,7 @@ struct SettingsGroupScreen: View {
                 DeleteAllSection(model: model)
             case .appearance:
                 AppearanceSettingsSection()
+                FloatSettingsSection()  // docs/briefs/float.md: she floats over the screen
             case .about:
                 AboutSettingsSection()
                 DebugSettingsSection(model: model)

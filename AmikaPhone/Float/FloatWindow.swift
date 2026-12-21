@@ -48,6 +48,9 @@ final class AmikaFloat: NSObject {
     /// Picture in Picture is offered on this device.
     var supported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
 
+    /// Her frames are being fed to the layer (the switch is on).
+    var driving: Bool { driver != nil }
+
     /// Frames drawn so far (the UI test's probe).
     var framesDrawn: Int { renderer.frames }
 
