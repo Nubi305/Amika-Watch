@@ -152,3 +152,18 @@ Rejected: not stated.
 Tried: `eachPinFailsWithItsWiringOff` in AmikaCore/Tests/AmikaCoreTests/WatchLinkWiringTests.swift treated each pin as one call site. The line `guard let self, self.requests.gaveUp(ask.id, now: self.now) != nil else { return }` is in both ApprovalCard.swift and the job stop, so the switched-off copy still held it. Error: Expectation failed: !((Self → WatchLinkWiringTests).holds(... (unverified) (3 issues, 'Test run with 253 tests in 35 suites failed'). Worked: a `times` field on the pin (2 for that line) counts the call sites, and the run passed with 272 tests in 45 suites.
 
 <!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2502 tool","9e13c75c:L2506 agent"],"by":["claude-code"]} -->
+
+## D-31214 (1) Retry sends a new reply id only after the iPhone itself answered that it did not send the…
+Decision: (1) Retry sends a new reply id only after the iPhone itself answered that it did not send the reply (reply_result failed). After "not sure" or a link give-up it keeps the same id, so a copy the iPhone already has is still dropped. Why: review-60 MUST 1, a new id after the iPhone itself said "not sent". (2) The iPhone answers "couldn't check" (not decided, not landed) when its approvals list could not be read, and reads "Already handled" or "gone" only after a read that worked (SparksModel.refresh reports whether it read). Why: review-60 MUST 2, a refresh that failed is never read as "gone". (3) The link gate no longer dedupes Quick Ideas or re-acks them; the iPhone dedupes them after the crisis screen with QuickIdeaArrivals (in memory only), so an idea the screen could not read is screened when the Watch resends it. Why: review-60 MUST 3, the gate already had the id, so the resend was acked unread and lost. Rejected: keeping the gate dedupe and re-acking at the gate (the lead's offered option was to record the id at the gate only once handled, or move Quick Ideas out of the gate and let acceptIdea dedupe).
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2762 agent","9e13c75c:L2768 agent","9e13c75c:L2778 agent","9e13c75c:L2796 agent","9e13c75c:L2806 agent","9e13c75c:L2844 agent","9e13c75c:L2888 tool"],"by":["claude-code"]} -->
+
+## F-gate-31202 A worktree gate on the watch-link branch runs about 40 min in the background
+bash gate_wt.sh <sha> <log> (unverified) (run in the background with a 7200000 ms timeout) ran the full gate on f339577a9: Bridge pytest `4407 passed, 24 skipped, 5 warnings in 490.92s`, then AmikaCore `swift test` `Test run with 4641 tests in 801 suites passed after 408.894 seconds with 1 known issue`, then `ALL PASSED` and `EXIT 0`. The worker polled the log with a 19-iteration loop of `sleep 30` inside a 600000 ms timeout; that poll worked.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2849 agent","9e13c75c:L2854 agent","9e13c75c:L2865 tool","9e13c75c:L2880 tool"],"by":["claude-code"]} -->
+
+## F-tests-31201 Watch link wiring pins hold the exact Swift line text; changing a call breaks its pin
+After the seal switch got a new argument (`listRead: listRead`), the pin test failed with Expectation failed: (Self → WatchLinkWiringTests).holds((pin.line → "switch ApprovalSeal.check(seal: ask.cardSeal, current: approvals.first { $0.id == ask.approvalId }) {"), ...) (unverified) and `lines.firstIndex { $0.contains(pin.line) } → nil`. Fix: update the pin text in AmikaCore/Tests/AmikaCoreTests/WatchLinkWiringTests.swift to the new call; then 292 tests in 49 suites passed. Any edit to a pinned call must change its pin in the same commit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L2818 tool","9e13c75c:L2824 agent","9e13c75c:L2825 tool"],"by":["claude-code"]} -->
