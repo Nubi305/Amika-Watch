@@ -277,3 +277,30 @@ A test that streams 40 tokens 0.05 s apart (`aSlowEngineThatKeepsMovingIsNeverCu
 `AmikaCore/Tests/AmikaCoreTests/ShareLearnTests.swift` (test `theAppMarksBeforeTheTurnAndStepsAtTheKeep`, around line 139) asserts the literal text `{ ending.kept = $0.turn.kept; withhold(id) }`. Changing the callback breaks it, so the expected string must be updated with the callback. Step 2 changed it to `{ ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }`.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3937 tool","b6165ddf:L3957 agent","b6165ddf:L3977 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56407 Release probe 50778812266: her mind was slow, not stalled, and her 4 threads froze the app's main thread
+Compile 50778812266 (5fb514f0a, step-1 stage log; iOS 26.2 simulator on a macos-15 runner, 3 cores, Qwen2.5-0.5B q4_0, CPU, threads=4). The job hit its 75-min limit inside no-mind; mind and mind-fullbody ran their first message.
+- Slow, not stalled: tokens never stopped. mind (cold): request→engine load 25.0 s, first token 122.2 s after the request (97 s reading 26 messages); mind-fullbody (warm load 1.1 s): first token 12.7 s. Ten tokens took 35-59 s (3.5-5.9 s/token); 130-140 tokens by 600 s and still going, so the probe's 600 s wait ran out with Stop shown.
+- The app's main thread did not run for 15-38 s at a time from the engine load on: about 619 s blocked in mind's 700 s, 583 s in mind-fullbody's; no-mind: none over 1 s. No main-thread reader of the engine's lock was found (the engine holds it for a whole reply; the governor releases its own), so the cause taken is CPU: 4 llama.cpp threads on 3 cores. Not measured on a real iPhone (6 cores; usually GPU).
+- Fix: MindPolicy.cores caps her threads at cores-1 (app passes activeProcessorCount). MindBound.onDevice set to firstToken 180 s (1.5x 122 s), quiet 30 s (5x 5.9 s).
+- Step 4: DiagnosticsUITests testCrashesAndHangsOpenFromSettingsAbout passed (103 s) and testTryAgainBringsHerMindBack passed (70 s) in the same run's apple job.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56416 Her CPU threads leave one core free; her reply bound is 180 s to first token and 30 s quiet
+Decision: MindPolicy.cores caps her threads at cores-1 (the app passes activeProcessorCount); MindBound.onDevice is firstToken 180 s, quiet 30 s.
+Why: Compile 50778812266 showed her 4 llama.cpp threads on 3 cores froze the app's main thread for 619 s in mind and 583 s in mind-fullbody; first token was 122.2 s in mind (so 180 s is about 1.5x) and token gaps reached 5.9 s (so 30 s is about 5x). Not measured on a real iPhone (6 cores, usually GPU).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4155 tool","b6165ddf:L4160 tool","b6165ddf:L4168 tool","b6165ddf:L4269 agent","b6165ddf:L4279 tool"],"by":["claude-code"]} -->
+
+## D-56417 The release probe's no-mind cases run first: probe tests renamed test1 to test4
+Decision: the probe cases in AmikaPhoneUITests/ReleaseProbeUITests.swift are renamed so XCTest's name order runs the two no-mind cases first.
+Why: Compile 50778812266 hit its 75-minute job limit inside no-mind, so the mind cases' 600 s waits ran out and the job never reached the later cases.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4127 tool","b6165ddf:L4275 agent","b6165ddf:L4310 agent"],"by":["claude-code"]} -->
+
+## F-build-56409 After a MindPolicy change, swift test link fails on a stale object; touching the test file fixes it
+Tried: `swift test --filter "MindGovernorTests|MindBound|MindCut|AmikaPhoneTurnTests.Governor"` in AmikaCore/ after adding the cores field to MindPolicy. Error: `error: link command failed with exit code 1`, with `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32: error: undefined reference to` the MindPolicy initializer.
+Worked: `touch Tests/AmikaPhoneTurnTests/GovernorTests.swift`, then the same command; 41 tests in 6 suites passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4285 tool","b6165ddf:L4291 agent","b6165ddf:L4292 tool"],"by":["claude-code"]} -->
