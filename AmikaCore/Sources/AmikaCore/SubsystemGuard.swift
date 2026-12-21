@@ -86,8 +86,9 @@ public final class SubsystemGuard: @unchecked Sendable {
 
     /// Reads the markers the last run left, steps the newest one's subsystem down, and removes them.
     /// `diedInFront`: the last run ended in front (RunLedger.diedInFront). A marker left by a run the system ended in
-    /// the background (a swipe-away, a reclaim mid-load) steps down only a subsystem with a slower way (her mind's
-    /// CPU, as crash-hunt chose: slower, never wrong); voice, 3D look and art pack are not turned off for it.
+    /// the background (a swipe-away, a reclaim mid-reply, a Watch turn the system cut) steps nothing down, her mind
+    /// included (D-56405, review-59): in the background her mind always runs on the CPU, so one iOS reclaim during a
+    /// Watch turn would otherwise turn it off.
     public init(folder: URL, build: String, diedInFront: Bool = true) {
         let fm = FileManager.default
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -100,7 +101,7 @@ public final class SubsystemGuard: @unchecked Sendable {
         var crashed: Open?
         if let data = try? Data(contentsOf: markerURL), let markers = try? JSONDecoder().decode(Markers.self, from: data) {
             if markers.build == build,
-               let newest = markers.open.last(where: { $0.subsystem.stepsDown && (diedInFront || $0.subsystem.hasReducedLevel) }) {
+               diedInFront, let newest = markers.open.last(where: { $0.subsystem.stepsDown }) {
                 crashed = newest
                 let current = record.levels[newest.subsystem] ?? .full
                 let next = newest.subsystem.stepDown(from: max(current, newest.level))

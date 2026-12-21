@@ -166,14 +166,41 @@ struct CrashShieldTests {
         #expect(!next.safeMode && next.ledger.badStreak == 0)
     }
 
-    @Test func aRunEndedInTheBackgroundStepsNothingButHerMindDown() {
+    /// D-56405 (review-59 MUST): a run the system ended in the background steps nothing down, her mind included.
+    /// This test used to pin the opposite for her mind ("worth taking either way"); D-56405 rejected that: in the
+    /// background her mind always runs on the CPU (MindGovernor), so one iOS reclaim during a Watch turn turned it off.
+    @Test func aRunEndedInTheBackgroundStepsNothingDownHerMindIncluded() {
         let dir = folder()
         let run = launch(dir)
         run.begin(.voice)  // never in front: the system may end a background run at any time
         #expect(launch(dir).guards.level(.voice) == .full)
-        let mind = launch(dir)
-        mind.begin(.mind, at: .full)  // her mind still has a slower way down, worth taking either way
-        #expect(launch(dir).guards.level(.mind) == .reduced)
+        let gpu = launch(dir)
+        gpu.begin(.mind, at: .full)
+        #expect(launch(dir).guards.level(.mind) == .full)
+        let cpu = launch(dir)
+        cpu.begin(.mind, at: .reduced)  // a Watch turn in the background: always on the CPU, then iOS ends the app
+        let after = launch(dir)
+        #expect(after.guards.level(.mind) == .full && after.guards.crashedIn == nil)
+        #expect(MindCrashGuard(subsystems: after.guards).rung == .gpu)
+    }
+
+    /// crash-hunt's lost test (workLeftRunningInTheBackgroundIsNoCrash), against SubsystemGuard: a reply still running
+    /// when they leave the app (send, then lock the phone) and ended there by iOS is no crash; back in front with the
+    /// reply still running, a crash counts again.
+    @Test func workLeftRunningWhenTheyLeaveIsNoCrashButBackInFrontItCounts() {
+        let dir = folder()
+        let run = launch(dir)
+        run.ledger.cameToFront()
+        run.begin(.mind, at: .full)
+        run.ledger.leftFront()  // the app went to the background mid-reply, then iOS ended it
+        #expect(launch(dir).guards.level(.mind) == .full)
+        let back = launch(dir)
+        back.ledger.cameToFront()
+        back.begin(.mind, at: .full)
+        back.ledger.leftFront()
+        back.ledger.cameToFront()  // in front again with the reply still running: a crash now counts
+        let next = launch(dir)
+        #expect(next.guards.crashedIn == .mind && next.guards.level(.mind) == .reduced)
     }
 
     @Test func aFinishedWatchLinkIsNeverBlamed() {
@@ -397,8 +424,11 @@ struct CrashShieldTests {
 
     @Test func herMindGoesGPUThenCPUThenOff() {
         let dir = folder()
-        launch(dir).begin(.mind, at: .full)
+        let first = launch(dir)
+        first.ledger.cameToFront()  // in front: only those count (D-56405)
+        first.begin(.mind, at: .full)
         let second = launch(dir)
+        second.ledger.cameToFront()
         #expect(second.guards.level(.mind) == .reduced)
         #expect(MindCrashGuard(subsystems: second.guards).rung == .cpu)
         second.begin(.mind, at: .reduced)
