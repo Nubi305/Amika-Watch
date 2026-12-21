@@ -99,3 +99,9 @@ Narrows D-188: a local crash library is fine, because its reports stay on the de
 Why: The user, 2026-12-20, with a crash-reporting research file: 'take what we need ... nothing off limits'. MetricKit is not
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## R-27801 Working product first: feature freeze until she works reliably on the iPhone and Watch
+The person's words (2026-12-21): "We need first a working product". Until the product bar holds, only stability and crisis-safety work merges into the lead; no new features, looks, art or Mac work. The bar (the lead's reading): the core journeys pass end to end on the Release build in CI before every TestFlight upload, with 0 crashes: first launch and setup, her mind and voice download, texting her on the iPhone's own mind, talking to her by voice, a Watch message and her reply, the crisis card, background and back mid-reply, and Stop or a new message while she answers. Then the person's own day on the TestFlight build shows 0 crash reports. Paused: buddies (moods and picker), phone-look, desk-life, store-ready, tool-mind's merge; everywhere, ways-in and first-run fix only their open MUSTs.
+Why: The person, 2026-12-21, after build 28 kept crashing when they texted her: "We need first a working product".
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L92918 person"],"by":["agent"]} -->
