@@ -191,6 +191,16 @@ struct MindBoundWiringTests {
         #expect(herMind.contains("let fitting = BrainFittingModel(bounded, prefixCount: persona.prefixMessages)"))
     }
 
+    @Test func herMindsThreadsAreCappedByTheDevicesCores() throws {
+        let mind = try source("AmikaPhone/Services/PhoneMind.swift")
+        #expect(mind.contains("cores: ProcessInfo.processInfo.activeProcessorCount)) {"))
+    }
+
+    @Test func theBoundOnDeviceIsTheMeasuredOne() {
+        // 1.5x the slowest first token measured (122 s), 5x the slowest gap between tokens (5.9 s).
+        #expect(MindBound.onDevice == MindBound(firstToken: 180, quiet: 30))
+    }
+
     @Test func aCutTurnGetsTheHonestLineAndTheNextRung() throws {
         let model = try source("AmikaPhone/Models/PhoneModel.swift")
         // both of her mind's paths read the cut from her session's events

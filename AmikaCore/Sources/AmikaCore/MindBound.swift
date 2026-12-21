@@ -142,6 +142,10 @@ public enum MindCut {
 }
 
 extension MindBound {
-    /// Her mind's bound on this iPhone. PROVISIONAL until the release probe's stage log (stall step 1) gives the numbers.
-    public static let onDevice = MindBound(firstToken: 120, quiet: 30)
+    /// Her mind's bound on this iPhone, from the release probe's stage log (Compile 50778812266, the iOS simulator's
+    /// CPU, the slowest place she has run: F-crash-hunt-56407). Her first token came 122 s after the request with a
+    /// cold load (25 s load, 97 s reading 26 messages) and 13 s warm: 180 s is 1.5x the slowest, so a slow first
+    /// token is never cut. Once tokens came, ten of them took 35-59 s (3.5-5.9 s each); 30 s of quiet is 5x the
+    /// slowest average gap. Neither reply ever stopped moving: those were slow, not stalled.
+    public static let onDevice = MindBound(firstToken: 180, quiet: 30)
 }

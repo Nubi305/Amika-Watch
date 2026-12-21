@@ -130,21 +130,23 @@ final class ReleaseProbeUITests: XCTestCase {
         return ["-AmikaProbeMind", path, sha]
     }
 
-    func testTextWithHerMind() throws {
+    // XCTest runs these in name order: the no-mind cases (about a minute each) first, so the job's 75 minutes
+    // reach them before the mind cases' 600 s waits (Compile 50778812266 ran out inside no-mind).
+    func test3TextWithHerMind() throws {
         guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
         run("mind", mind)
     }
 
-    func testTextWithNoMind() {
+    func test1TextWithNoMind() {
         run("no-mind", [])
     }
 
-    func testTextWithHerMindAndFullBodyPack() throws {
+    func test4TextWithHerMindAndFullBodyPack() throws {
         guard let mind = mindArguments else { throw XCTSkip("no AMIKA_PROBE_MIND from the job") }
         run("mind-fullbody", mind + ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"])
     }
 
-    func testTextWithNoMindAndFullBodyPack() {
+    func test2TextWithNoMindAndFullBodyPack() {
         run("no-mind-fullbody", ["-amika.fullBody.enabled", "YES", "-AmikaUITestFullBodyPack"])
     }
 }

@@ -28,14 +28,19 @@ public struct MindPolicy: Sendable, Equatable {
     public var gpuAvailable: Bool
     /// How long resign-active waits for a GPU reply to stop before it frees the model.
     public var resignWaitSeconds: Double
+    /// The device's cores. Her mind's threads leave one of them to the screen (crash-hunt stall step 1: on a 3-core
+    /// runner her 4 threads kept the app's main thread from running for 15-38 s at a time, about 600 s of a 700 s
+    /// reply; F-crash-hunt-56407). The app passes its own count; `.max` (the default) caps nothing.
+    public var cores: Int
 
     public init(idleUnloadSeconds: Double = 300, threads: Int = 4, hotThreads: Int = 2, gpuAvailable: Bool = true,
-                resignWaitSeconds: Double = 2) {
+                resignWaitSeconds: Double = 2, cores: Int = .max) {
         self.idleUnloadSeconds = idleUnloadSeconds
         self.threads = threads
         self.hotThreads = hotThreads
         self.gpuAvailable = gpuAvailable
         self.resignWaitSeconds = resignWaitSeconds
+        self.cores = cores
     }
 
     /// GPU only when the app is active, the GPU exists, and the phone is not hot.
@@ -44,7 +49,7 @@ public struct MindPolicy: Sendable, Equatable {
     }
 
     public func threads(thermal: MindThermal) -> Int {
-        max(1, thermal >= .serious ? hotThreads : threads)
+        max(1, min(cores - 1, thermal >= .serious ? hotThreads : threads))
     }
 }
 
