@@ -2,6 +2,7 @@
 import SwiftUI
 import WatchConnectivity
 import WatchKit
+import AmikaCore
 
 /// Voice at :00: watchOS relaunches the app for a scheduled smart-alarm session and hands it over here. "If you don't
 /// set the session's delegate in the handle(_:) method, the system ends the session" (Apple, Using extended runtime
@@ -75,5 +76,7 @@ struct AmikaWatchApp: App {
                 try? await Task.sleep(for: .milliseconds(250))
             }
         }
+        // She taps your wrist (watch-alive step 2): her line from the iPhone drawn as her face and words.
+        WKNotificationScene(controller: WristTapController.self, category: SpeaksFirstPlan.categoryIdentifier)
     }
 }

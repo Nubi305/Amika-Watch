@@ -13,6 +13,11 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   in Always On and in Low Power Mode, where only her mouth moves while her voice plays. Low Power is now observed, so
   turning it on or off stops or starts her at once on every device. Tested on Linux (WatchAliveTests); not yet seen
   on a real Watch.
+- Step 2: she taps your wrist. Her first word, booked on the iPhone after the one proactive gate and its daily budget,
+  reaches the Watch when the iPhone is locked or away (iOS hands it over with the haptic its level asks for). The Watch
+  draws it as her face and her line, and a tap on it, or its Talk button, opens the app listening; the turn goes to the
+  iPhone like any Talk. Nothing new is booked or counted. The check-in after a flagged turn shows only its fixed line
+  with her calm face (R-2200), and kept-off words stay off. Tested on Linux (WristTapTests); not measured on a Watch.
 
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)
