@@ -226,3 +226,25 @@ def test_the_guard_still_reads_the_files_it_was_written_for():
     fixed = OLD_SEND_LAB.replace("replyHandler: { [weak self]", "replyHandler: { @Sendable [weak self]").replace(
         "errorHandler: { [weak self]", "errorHandler: { @Sendable [weak self]").replace(") { _ in }", ") { @Sendable _ in }")
     assert lint_isolation.lint_source("W.swift", fixed, {"WatchConnectivityManager"}) == []
+
+
+def test_her_minds_closures_from_main_actor_code_must_be_sendable():
+    # crash-hunt, F-crash-27800: build 28 trapped in BrainMindModel.stream calling makeRequest, a plain literal made in
+    # PhoneHerMind.prepareIfReady (@MainActor); the turn's clock is the same shape. Release probe 50696386674.
+    old = """
+@MainActor
+final class PhoneHerMind {
+    func prepareIfReady() {
+        let model = BrainMindModel(mind.governor, prefixCount: 3) { messages, prefix in
+            MindRequest(messages: messages.map { MindMessage(role: $0.role, content: $0.content) }, prefixCount: prefix)
+        }
+        turn = BrainOnIPhone.turn(persona: persona, store: store, model: model, screen: screen,
+                                  learnsAtKeep: false) {
+            BrainClock.at(Date(), timeZone: .current)
+        }
+    }
+}
+"""
+    assert lines(old) == [5, 9]
+    fixed = old.replace("{ messages, prefix in", "{ @Sendable messages, prefix in").replace("learnsAtKeep: false) {", "learnsAtKeep: false) { @Sendable in")
+    assert problems(fixed) == []

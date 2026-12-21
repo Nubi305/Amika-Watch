@@ -50,3 +50,9 @@ check_all.sh on 45e1e4b6b: exit 0. AmikaCore swift test: 4319 tests in 771 suite
 Changing `NoMacText.shown(reply, original: original, paired: macPaired)` and `NoMacText.shown(message, paired: macPaired)` broke the source-pinning tests in TalkFlowWakeTests (gate 1 on 58f7080b1: 4 issues in 771 suites). Pins must name the new call text, `why: noAnswerWhy` (fixed in 45e1e4b6b).
 
 <!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L827","b6165ddf:L829 agent","b6165ddf:L835 agent","b6165ddf:L836 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56400 Build 28's crash when texting her: makeRequest closure made in @MainActor code, called on her turn's thread (SIGTRAP)
+Release probe (Compile 50696386674, head 6c85d099f, Release, iOS simulator, real stories260K GGUF): both mind cases died on the first text with EXC_BREAKPOINT _dispatch_assert_queue_fail <- swift_task_isCurrentExecutorWithFlags <- closure in PhoneHerMind.prepareIfReady() <- BrainMindModel.stream <- BrainFittingModel.stream. The makeRequest literal was inferred @MainActor and Swift 6 checks the executor on entry; Linux does not trap on this shape even with -enable-actor-data-race-checks (2-module repro), so only macOS/iOS shows it. Fix 1abfb148d: makeRequest @Sendable. Hardened after: BrainOnIPhone.turn's clock @Sendable; lint_isolation.py now lists BrainMindModel and BrainOnIPhone.turn (flags the old code). crash_reports.py looked for 'AmikaPhone' but the iPhone executable is 'Amika' (6c85d099f) — before that, no phone crash report was ever printed by CI. The mind crash guard (9b011f6e6) did not catch it: makeRequest runs before backend.reply, outside the guard.
+Why: Release probe 50696386674 printed the stack; fixed in 1abfb148d
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

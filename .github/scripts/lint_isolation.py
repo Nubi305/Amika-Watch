@@ -34,6 +34,9 @@ CALLS = [
     "evaluatePolicy", "reverseGeocodeLocation", "geocodeAddressString",                          # LocalAuthentication, CoreLocation
     "requestFullAccessToEvents", "requestWriteOnlyAccessToEvents", "fetchReminders",             # EventKit
     "readValue", "writeValue", "executeActionSet",                                               # HomeKit
+    # Ours: AmikaCore keeps these closures and calls them on her turn's thread (crash-hunt, F-crash-27800: build 28
+    # trapped in BrainMindModel.stream calling makeRequest made in PhoneHerMind.prepareIfReady).
+    "BrainMindModel", r"BrainOnIPhone\.turn",
 ]
 # `add(` is too common a name: only when the statement is about notifications.
 NOTIFICATION_ADD = re.compile(r"(UNUserNotificationCenter|\bcenter)\b[^\n;]*\.add\s*\($")
