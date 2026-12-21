@@ -1,0 +1,39 @@
+---
+title: Notes from branch claude/v15-review-64
+type: branch-notes
+branch: claude/v15-review-64
+---
+# Notes from branch `claude/v15-review-64`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-78300 Review-64 trial-merges the alive branches and runs their gates in scratch worktrees, not on the branches
+Decision: the review of claude/v15-alive-phone and claude/v15-watch-alive merges each onto lead be1084391 in its own git worktree under the session scratchpad, and runs the full gate there. Nothing is committed or pushed to the branches.
+Why: the review-64 brief is read-only: "Commit nothing, push nothing, save no notes."
+
+<!-- librarian {"since":"2026-12-21","evidence":["8071e180:L33 tool","8071e180:L48 agent"],"by":["claude-code"]} -->
+
+## F-ci-78300 check_all's app-file parse step runs on nothing when origin/claude/epic-brown-wgr4lg is not fetched
+In a scratch worktree the gate's "app files parse" step diffs against `origin/claude/epic-brown-wgr4lg`. That ref was not fetched, so git printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'`, the step parsed no files, and the gate still printed ALL PASSED. Workaround used: parse the changed app files by hand, e.g. /opt/swift/usr/bin/swiftc -parse <file> (unverified) over git diff --name-only <base> HEAD -- "*.swift" (unverified) (both trees: 19 and 13 files, 0 errors).
+
+<!-- librarian {"since":"2026-12-21","evidence":["8071e180:L252 agent","8071e180:L253 tool","8071e180:L366 tool","8071e180:L375 agent","8071e180:L376 tool"],"by":["claude-code"]} -->
+
+## F-ci-78301 Earlier alive-phone Compile runs were red on the in-care UI tests; 18d80484b is green
+Compile 50782303153 (087e0010a) failed HomeAttentionUITests testInCareHerCallIsCalm and HomeTouchUITests testATapInCareIsCalm. Compile 50766469509 (7873ec17d) also failed HomeArtCardUITests testTheCardShowsWithoutAPackOnceAndNotNowEndsIt, HomeAttentionUITests testSheComesToTheFrontWavesAndSaysIt and HomeWanderUITests testSheWalksOutAndComesBackHome. Compile 50809686770 on 18d80484b is green on apple, core-mac and release-probe (apple 50 min, core-mac 17 min).
+
+<!-- librarian {"since":"2026-12-21","evidence":["8071e180:L195 tool","8071e180:L215 tool","8071e180:L235 tool"],"by":["claude-code"]} -->
+
+## F-merge-78300 Trial-merging the alive branches into lead be1084391 conflicts in two files
+Merging origin/claude/v15-alive-phone or origin/claude/v15-watch-alive into be1084391 conflicts in docs/compile/REQUEST.md (both sides add lines at the same place) and memory/branches/claude-v15-batch52.md. In the scratch merge, `git checkout --ours` on the batch52 file and deleting the conflict marker lines from REQUEST.md (keeping both sides) resolved both; the gate then ran on the merged tree.
+
+<!-- librarian {"since":"2026-12-21","evidence":["8071e180:L50 tool","8071e180:L59 tool","8071e180:L64 agent"],"by":["claude-code"]} -->
+
+## F-tests-78300 Full AmikaCore swift test in the gate takes about 650 s; counts on the two alive merges
+On the Linux gate, AmikaCore's `swift test` took about 657 s with 4629 tests in 804 suites (claude/v15-alive-phone merge) and 656 s with 4628 tests in 799 suites (claude/v15-watch-alive merge), each passed with 1 known issue. live3d springcheck took about 137 s. Both gates ended ALL PASSED, exit 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["8071e180:L409 tool","8071e180:L458 tool"],"by":["claude-code"]} -->
+
+## F-tests-78301 Guard-off checks: a JSON list of text swaps applied to a scratch tree breaks tests when a guard is removed
+Method: a script (mutate.py) reads a JSON list of {id, file, old, new} and replaces `old` with `new` only when `old` occurs exactly once; it prints "NOT applied" otherwise. Run in the alive-phone scratch tree, the first batch of 22 guards (A1 to A25 minus some) reported 19 applied guards each failing at least one test (the run failed with 3725 issues). The three guards retested later (A4, A9, A20) were run with a second batch (B2, B5, B22, B26, B27); that run failed 113 tests in 13 suites with 11038 issues. Which test caught each guard is not recorded for those three.
+
+<!-- librarian {"since":"2026-12-21","evidence":["8071e180:L415 agent","8071e180:L419 tool","8071e180:L424 tool","8071e180:L434 agent","8071e180:L435 agent","8071e180:L439 tool"],"by":["claude-code"]} -->
