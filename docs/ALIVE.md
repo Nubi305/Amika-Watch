@@ -378,7 +378,7 @@ art tools made on your PC, and the apps download it at run time.
   too). `GET /art/manifest` lists every target it can serve whole: its `manifest.json` (amika-alive/1, for that
   target) and every file the manifest names, each with its SHA-256 and size, plus a pack `version` (a SHA-256 over
   all of them). `GET /art/file/{target}/{name}` serves a file only if that manifest lists it. A symlink out of the
-  folder, a missing or empty file, a bad name or more than 256 files (manifest included, the apps' limit) leaves the
+  folder, a missing or empty file, a bad name or more than 512 files (manifest included, the apps' limit; 256 before art pack v9) leaves the
   whole target out. No pack: 404 `no_art_pack` (not counted as an error on /debug). Both need the key. Both are LAN and
   tailnet only whatever `BRIDGE_LAN_ONLY` says: each route checks the caller itself and answers 403 to a public
   address (tested with the guard off). A file's hash is kept by path, modification time, size and inode, so a
