@@ -118,6 +118,8 @@ def judge_download(log: str) -> tuple[bool, str]:
         reasons.append(f"stopped: {stuck[1]}")
     if paused < 0:
         reasons.append("never paused")
+    elif resumed < 0:
+        reasons.append(f"no new percent after Resume (still {paused}%)")
     elif resumed < paused:
         reasons.append(f"started over after Resume ({paused}% at Pause, {resumed}% after)")
     if not off:

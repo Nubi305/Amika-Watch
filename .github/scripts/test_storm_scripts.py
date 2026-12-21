@@ -572,6 +572,10 @@ def test_download_passes_paused_and_resumed_from_its_bytes_and_says_cellular_is_
 def test_download_fails_on_a_restart_no_pause_cellular_on_not_ready_or_no_line():
     restart = DOWNLOAD_OK.replace("resumed-from=5", "resumed-from=0")
     assert "started over after Resume (3% at Pause, 0% after)" in storm_bar.judge_download(restart)[1]
+    still = ("STORM-BAR download stuck reason=no-progress-after-resume status=\"3%\" ms=9\n"
+             "STORM-BAR download end ready=false paused-at=3 resumed-from=-1 cellular-default-off=true alive=true ms=9")
+    ok, why = storm_bar.judge_download(still)
+    assert not ok and "no new percent after Resume (still 3%)" in why and "started over" not in why
     early = ("STORM-BAR download stuck reason=ended-before-pause-could-be-tapped status=\"x\" ms=1\n"
              "STORM-BAR download end ready=true paused-at=-1 resumed-from=-1 cellular-default-off=true alive=true ms=5")
     ok, why = storm_bar.judge_download(early)

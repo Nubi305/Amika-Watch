@@ -90,13 +90,15 @@ final class StormVoiceUITests: XCTestCase {
         herMind = StormRealPathUITests.mindCounts(app).mind > before.mind
         print("STORM-BAR voice reply ms=\(replyMs) \(StormRealPathUITests.newestLine(app))")
 
-        // Her first sound as the app measured it: the newest Lab row (newest first).
+        // Her first sound as the app measured it: the newest Lab turn row (newest first), "8.1 s to her first word,
+        // 9.4 s to her first sound" or "..., no voice". Only turn rows say "to her first word": the page's own
+        // explanation also says "no voice" and must not be read as a row.
         SettingsNav.open(.about, in: app)
         let lab = app.buttons["brainLabLink"].firstMatch
         Reach.element(lab, in: app)
         guard lab.exists else { return end("no-lab-row") }
         lab.tap()
-        let row = any.matching(NSPredicate(format: "label CONTAINS 'to her first sound' OR label CONTAINS 'no voice'")).firstMatch
+        let row = any.matching(NSPredicate(format: "label CONTAINS 'to her first word'")).firstMatch
         if poll(app, until: { row.exists || app.navigationBars["Her two minds"].exists }), row.exists {
             firstSound = StormRealPathUITests.short(row.label, 80)
         } else {

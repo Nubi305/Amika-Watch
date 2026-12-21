@@ -235,3 +235,10 @@ Why: Second seed of run 50845376292, job 156968580560.
 `gh api -X POST repos/nubi305/amika-watch/actions/runs/50845376292/cancel` returned `Cannot cancel a workflow run that is completed. (HTTP 409)` because the run had already finished. Check the run's status before cancelling; a finished run needs no cancel.
 
 <!-- librarian {"since":"2026-12-21","evidence":["d6068725:L3516 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83807 Build 47 product bar seed 27800 (SIMULATOR): Watch never reaches the iPhone; voice heard and answered, not by her mind
+Run 50885508426, seed 27800, job 157104637862, lead 439fe3452 (TestFlight build 47), SIMULATOR. 0 crashes (iPhone and Watch). Turns 1-5: 77524, 19759, 11569, 27233, 24319 ms, all the mindNotReady line; turns 6 (614913 ms) and 7 (616463 ms) did not end. Crisis pass 11303 ms. Setup stuck on "Her mind" (asks to download; 9823 ms). Voice: the BlackHole loop fed a 2.3 s made-up clip, heard at 15148 ms, reply at 16624 ms but it was the mindNotReady line, so no first sound. Watch: paired Apple Watch Series 11 (46mm) with iPhone 17 Pro, iPhone app open; Talk went "Tap to Talk" -> "iPhone not connected - check Bluetooth" (WatchViewModel's connectivity.isReachable was false) and stayed for 600 s. Not determined whether watch-link or the simulator pair's WatchConnectivity. Download: paused at 3% (64597 ms), no new percent after Resume for 600 s.
+Harness fixes after this seed (gate exit 0): the voice Lab read matched the page's explanation text ("... no voice)") instead of a turn row, so it now needs "to her first word"; the download judge said "started over" when no percent was read after Resume, and now says "no new percent after Resume".
+Why: First run of steps 11-12, run 50885508426 job 157104637862, lead 439fe3452.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
