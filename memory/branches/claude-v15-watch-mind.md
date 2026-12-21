@@ -1,0 +1,19 @@
+---
+title: Notes from branch claude/v15-watch-mind
+type: branch-notes
+branch: claude/v15-watch-mind
+---
+# Notes from branch `claude/v15-watch-mind`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-25900 watch-mind design waits for two research reports before any verdict
+Decision: the watch-mind research (branch claude/v15-watch-mind) writes its design and verdict only after two background agents report: a8199a065465fc88d (Apple Foundation Models on watchOS pages) and abb93cf429dcff131 (free models that fit a Watch).
+Why: the steal-sweep row 12 claim that Foundation Models lists watchOS 27.0 was not yet verified; the search snippets disagreed on OS versions, so the agent chose to check Apple's pages first.
+
+<!-- librarian {"since":"2026-12-21","evidence":["715b826a:L52 agent","715b826a:L53 agent","715b826a:L54 agent","715b826a:L66 agent","715b826a:L67 agent","715b826a:L122 agent"],"by":["claude-code"]} -->
+
+## F-watch-25900 Foundation Models on watchOS 27 is unverified; search snippets only
+Steal-sweep row 12 says Apple's Foundation Models lists watchOS 27.0. The two WebSearch passes (Dec 2026) returned snippets saying Foundation Models supports iOS, macOS, visionOS and watchOS, and a page noting `.appleIntelligenceNotEnabled` in OS 26. The search summary said to check the live pages. One result, huggingface/AnyLanguageModel issue #248, has the title 'AnyLanguageModel does not build for watchOS with Xcode 27'. Not opened or measured. A third-party table lists 'web: 27.3 beta' for SystemLanguageModel and could not be verified. A blog's list of supported Watches (Series 9+, Ultra 2+, SE 3) was not confirmed by Apple. A web-fetch agent was sent to read Apple's pages; no result yet.
+
+<!-- librarian {"since":"2026-12-21","evidence":["715b826a:L60 tool","715b826a:L61 tool","715b826a:L66 agent","715b826a:L122 agent"],"by":["claude-code"]} -->
