@@ -381,11 +381,8 @@ struct CrashReportsSettingsSection: View {
 struct CrashReportsScreen: View {
     var body: some View {
         Form {
-            #if canImport(MindLlama)
-            if let note = PhoneMind.crashGuard.note {  // her mind stepped down after a crash on this build
-                Section { Text(note).foregroundStyle(.amikaText).accessibilityIdentifier("mindCrashNote") }
-            }
-            #endif
+            ShieldStepDownSection()  // crash-shield: what stepped down on this build, each with Try again
+            ShieldReportsSection()  // crash-shield: the reports kept here (this iPhone's and the Watch's), each sendable
             DiagnosticsSection(diagnostics: DeviceDiagnostics.shared)
         }
         .scrollEdgeEffectHidden(true, for: .bottom)

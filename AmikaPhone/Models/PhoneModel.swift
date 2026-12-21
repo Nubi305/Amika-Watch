@@ -1380,6 +1380,7 @@ extension PhoneModel {
         Her3DModel.shared.deleteAll()  // her own 3D model, imported from Files (DeleteAll.Store.her3DModel)
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
+        PhoneCrashShield.shared.deleteAll()  // crash-shield: its reports and breadcrumbs (DeleteAll.Store.crashShield)
         PhoneShare.shared.wipe()  // what was shared to her and waits, and the shared notes in memory (DeleteAll.Store.shareInbox)
         await PhonePlaceReminders.shared.wipe()  // place-remind: every watched place stops, home and work go (PrivateFiles.placeReminders, under DeleteAll.Store.privateFiles; and every CLMonitor condition)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
@@ -1917,6 +1918,8 @@ extension PhoneModel {
         // The re-review of c61a7a5: marked at entry, so every path to the hands (Lite's too) knows it is not theirs
         if source == .intent { PhoneHands.shared.notTheirs.insert(id) }
         soulTurnBegan()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
+        AppCrashShield.shared.breadcrumbs.turnBegan()  // crash-shield: the event only, never the words
+        defer { AppCrashShield.shared.breadcrumbs.turnEnded() }
         defer { intentTurns[id] = nil; PhoneHands.shared.notTheirs.remove(id) }  // a turn the hands never read leaves no mark
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
@@ -1940,7 +1943,8 @@ extension PhoneModel {
         let mindOff = false
         #endif
         return NoAnswerWhy.of(mindReady: download.ready, downloading: download.running, done: download.done,
-                              total: download.total, mindOff: mindOff, lite: lite.availability)
+                              total: download.total, mindOff: mindOff, lite: lite.availability,
+                              safeMode: AppCrashShield.shared.safeMode)  // crash-shield: her mind rests in Safe Mode
     }
 
     /// Delete All came after turn `id` began (round 36-1): nothing more of it is shown, booked, spoken, sent or kept.

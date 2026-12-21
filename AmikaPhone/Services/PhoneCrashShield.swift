@@ -1,0 +1,219 @@
+// Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
+// crash-shield on the iPhone (docs/briefs/crash-shield.md): what AmikaCore's CrashShield needs from the system.
+// - At launch (AmikaPhoneApp.init, first): the shield, the art pack's guard hook, memory and thermal observers, the
+//   main-thread watchdog. A launch into the background (a refresh, a Watch wake) never counts as "in front".
+// - Each scene phase: in front, or left the front (the breadcrumbs written at once, the running marker cleared).
+// - The report card at the next launch after a bad ending, and Safe Mode's banner (CrashShieldViews.swift).
+// Nothing is sent from here: a report leaves the iPhone only through the share sheet, by the person's tap (D-188).
+import Foundation
+import Observation
+import SwiftUI
+import UIKit
+import AmikaCore
+
+@MainActor
+@Observable
+final class PhoneCrashShield {
+    static let shared = PhoneCrashShield()
+
+    /// The card "Amika closed unexpectedly. Send a report?" is up, for this report.
+    var offer: ShieldReport?
+    /// Safe Mode, as the banner shows it (AppCrashShield.shared.safeMode; false after "Try everything again").
+    private(set) var safeMode = false
+    /// The step-down lines to say once (a guard stepped a subsystem down after a crash in it).
+    private(set) var announcements: [String] = []
+    /// Bumped when a report arrives from the Watch or is made here: the Crashes and Hangs list reads the shelf again.
+    private(set) var shelfRevision = 0
+
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var started = false
+
+    private var shield: CrashShield { AppCrashShield.shared }
+
+    /// AmikaPhoneApp.init, before anything else starts.
+    func start() {
+        guard !started else { return }
+        started = true
+        let shield = self.shield
+        AliveArtLibrary.shield = ArtPackShield(
+            allows: { AppCrashShield.allows(.artPack) },
+            begin: { AppCrashShield.shared.begin(.artPack) },
+            end: { AppCrashShield.shared.end(.artPack) })
+        safeMode = shield.safeMode
+        offer = shield.offer
+        // Said once, on the banner; not in Safe Mode, whose banner covers it.
+        if !shield.safeMode { announcements = shield.guards.takeAnnouncements() }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { @Sendable _ in
+            AppCrashShield.shared.breadcrumbs.memoryWarning()  // written at once: the system may end the app next
+        })
+        observers.append(center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil) { @Sendable _ in
+            AppCrashShield.shared.breadcrumbs.thermal(ProcessInfo.processInfo.thermalState.rawValue)
+        })
+        observers.append(center.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: nil) { @Sendable _ in
+            AppCrashShield.shared.breadcrumbs.record(.terminate)
+            AppCrashShield.shared.breadcrumbs.flush()
+            AppCrashShield.shared.ledger.leftFront()
+        })
+        shield.breadcrumbs.thermal(ProcessInfo.processInfo.thermalState.rawValue)
+        PhoneHangWatch.shared.start()
+        // Not read here: App.init runs before UIApplicationMain, when UIApplication.shared is not there yet (review).
+        // On the first turn of the main queue it is: a launch for the front is "inactive" then, before its scene is
+        // active, and is marked at once, so a crash while the first screen opens counts (the crash loop the brief is
+        // about). A launch into the background is not marked until a scene comes to the front.
+        DispatchQueue.main.async { @Sendable in
+            MainActor.assumeIsolated {
+                guard UIApplication.shared.applicationState != .background else { return }
+                AppCrashShield.shared.ledger.cameToFront()
+                PhoneHangWatch.shared.setActive(true)
+            }
+        }
+    }
+
+    /// From the app's scenePhase.
+    func sceneChanged(_ phase: ScenePhase) {
+        switch phase {
+        case .active:
+            shield.breadcrumbs.foreground()
+            shield.ledger.cameToFront()
+            PhoneHangWatch.shared.setActive(true)
+        case .background:
+            PhoneHangWatch.shared.setActive(false)  // suspended is not hung (review: a false hang after each return)
+            shield.breadcrumbs.background()  // written now
+            shield.ledger.leftFront()
+        default:
+            return  // inactive: still the frontmost app (Control Centre, a system sheet)
+        }
+    }
+
+    /// The card's report with Apple's latest crash and hang payloads attached (made when the person looks at it).
+    func reportForSending(_ report: ShieldReport) -> ShieldReport {
+        shield.withDiagnostics(report, DeviceDiagnostics.shared.crashAndHangPayloads())
+    }
+
+    /// The card was closed (Done or Not now): it is not offered again; the report stays in Crashes and Hangs.
+    func answered() {
+        shield.answeredOffer()
+        offer = nil
+        shelfRevision += 1
+    }
+
+    func markSent(_ id: String) {
+        shield.shelf.markSent(id)
+        shelfRevision += 1
+    }
+
+    func reports() -> [ShieldReport] { shield.shelf.all() }
+
+    /// The banner's "Try everything again": out of Safe Mode, every guard back; her mind is made again at her next turn.
+    func tryEverythingAgain() {
+        shield.tryEverythingAgain()
+        safeMode = false
+        announcements = []
+        AliveArtLibrary.shared.reload()
+    }
+
+    /// The banner's "Send report": the report of the bad ending that started Safe Mode, as the card shows it.
+    func offerLastReport() {
+        offer = shield.shelf.all().first { $0.kind == .crash }
+    }
+
+    func dismissAnnouncements() { announcements = [] }
+
+    /// A report from the Watch (WatchConnectivity): kept on this iPhone's shelf and offered here.
+    func receivedFromWatch(_ report: ShieldReport) {
+        shield.shelf.save(report)
+        shelfRevision += 1
+        if offer == nil { offer = report }
+    }
+
+    /// Delete All: the reports and the breadcrumbs (the guards' levels stay: they are about this build).
+    func deleteAll() {
+        shield.deleteAll()
+        offer = nil
+        shelfRevision += 1
+    }
+
+    /// Running from TestFlight: its feedback is in the TestFlight app (no API opens it from here).
+    var fromTestFlight: Bool {
+        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+    }
+}
+
+/// crash-shield step 5: the iPhone's main-thread watchdog (the Watch has MainStallWatch). A thread of its own pings
+/// the main queue every 0.5 s; HangWatchdog (AmikaCore) says what to record: a stall over 2 s is a breadcrumb, over
+/// 8 s a hang, kept as a report with the subsystem that was running. Off under the UI tests' debugger-heavy runs only
+/// when asked (`-AmikaNoHangWatch`): a stall there is still a real stall.
+final class PhoneHangWatch: @unchecked Sendable {
+    static let shared = PhoneHangWatch()
+
+    private let lock = NSLock()
+    private var lastAnswer = ProcessInfo.processInfo.systemUptime
+    private var started = false
+    /// Only while the app is in front: a suspended app's main thread does not answer, and that is not a hang.
+    private var active = false
+    /// Bumped on each change of `active`: the watch thread starts its count again.
+    private var epoch = 0
+
+    /// From the scene phase (and the first main-queue turn after launch).
+    func setActive(_ on: Bool) {
+        lock.withLock {
+            active = on
+            epoch += 1
+            lastAnswer = ProcessInfo.processInfo.systemUptime
+        }
+    }
+
+    func start() {
+        let go: Bool = lock.withLock {
+            guard !started, !ProcessInfo.processInfo.arguments.contains("-AmikaNoHangWatch") else { return false }
+            started = true
+            return true
+        }
+        guard go else { return }
+        let thread = Thread { [self] in run() }
+        thread.name = "PhoneHangWatch"
+        thread.qualityOfService = .userInitiated
+        thread.start()
+    }
+
+    private func run() {
+        var dog = HangWatchdog()
+        var seenEpoch = -1
+        var ticks = 0
+        while true {
+            Thread.sleep(forTimeInterval: 0.5)
+            let (on, epoch) = lock.withLock { (active, self.epoch) }
+            if epoch != seenEpoch {  // came to the front or left it: a fresh count
+                seenEpoch = epoch
+                dog = HangWatchdog()
+            }
+            guard on else { continue }
+            DispatchQueue.main.async { @Sendable [self] in
+                lock.withLock { lastAnswer = ProcessInfo.processInfo.systemUptime }
+            }
+            let shield = AppCrashShield.shared
+            ticks += 1
+            if ticks % 10 == 0 {  // every 5 s, off main: how long this run has lived (BadEnding.ranFor)
+                shield.ledger.heartbeat(secondsSinceLaunch: shield.breadcrumbs.now)
+            }
+            let late = ProcessInfo.processInfo.systemUptime - lock.withLock { lastAnswer }
+            guard let event = dog.observe(late: late) else { continue }
+            switch event {
+            case .stall(let seconds):
+                shield.breadcrumbs.record(.stall, subsystem: shield.guards.newestOpen, value: Int((seconds * 1000).rounded()))
+            case .hang(let seconds):
+                shield.recordHang(seconds: seconds, now: Date().timeIntervalSince1970)  // written now, from this thread
+                AmikaLog.app.error("crash-shield: main did not answer for \(seconds, format: .fixed(precision: 1), privacy: .public) s")
+            case .ended(let seconds):
+                shield.breadcrumbs.record(.stall, value: Int((seconds * 1000).rounded()))
+                Task { @MainActor in PhoneCrashShield.shared.hangEnded() }
+            }
+        }
+    }
+}
+
+extension PhoneCrashShield {
+    /// After a hang ended: Crashes and Hangs lists it.
+    func hangEnded() { shelfRevision += 1 }
+}

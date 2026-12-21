@@ -222,11 +222,14 @@ final class LiteVoice {
 
     /// Her lite reply as Watch audio (PCM16 24 kHz mono) plus its lip-sync, or nil: the Watch uses the system voice.
     func speak(_ text: String) async -> (audio: Data, mouth: LipSync)? {
-        guard voiceReady, !text.isEmpty, guardState.begin() else { return nil }
+        // crash-shield: not in Safe Mode, nor after a crash inside her voice on this build (the system voice speaks).
+        guard voiceReady, !text.isEmpty, AppCrashShield.allows(.voice), guardState.begin() else { return nil }
         saveGuard()  // the mark is on disk before Kokoro runs: a crash in it is seen at the next launch
+        AppCrashShield.shared.begin(.voice)  // the shield's marker and breadcrumb, written before Kokoro runs
         defer {
             guardState.end()
             saveGuard()
+            AppCrashShield.shared.end(.voice)
         }
         do {
             let voice = kokoro ?? KokoroVoice(modelsDirectory: modelsDirectory)

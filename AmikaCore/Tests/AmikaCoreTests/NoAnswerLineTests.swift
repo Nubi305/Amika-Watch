@@ -45,3 +45,15 @@ struct NoAnswerLineTests {
         #expect(NoMacText.shown(hers, original: nil, paired: false, why: .mindNotDownloaded(liteOff: false)) == hers)
     }
 }
+
+/// crash-shield: in Safe Mode, a person with no Mac and no Lite reads why her mind is resting and what to do.
+@Suite("No-answer line in Safe Mode")
+struct NoAnswerSafeModeTests {
+    @Test func safeModeSaysWhyAndHowToLeaveIt() {
+        let why = NoAnswerWhy.of(mindReady: true, downloading: false, done: nil, total: 0, mindOff: false,
+                                 lite: .appleIntelligenceNotEnabled, safeMode: true)
+        #expect(why == .safeMode)
+        let line = NoMacText.line(why)
+        #expect(line.contains("Safe Mode") && line.contains("Try everything again") && line.contains("crisis help"))
+    }
+}

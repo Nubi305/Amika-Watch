@@ -16,11 +16,14 @@ public enum NoAnswerWhy: Sendable, Equatable {
     case mindDownloading(percent: Int?)
     case mindOffAfterCrash(liteOff: Bool)
     case mindNotReady
+    /// crash-shield: the app started in Safe Mode after closing unexpectedly; her mind is resting (SafeMode).
+    case safeMode
 
     /// From what the app knows at the turn's end.
     public static func of(mindReady: Bool, downloading: Bool, done: Int?, total: Int, mindOff: Bool,
-                          lite: LiteAvailability) -> NoAnswerWhy {
+                          lite: LiteAvailability, safeMode: Bool = false) -> NoAnswerWhy {
         let liteOff = lite == .appleIntelligenceNotEnabled
+        if safeMode { return .safeMode }
         if mindOff { return .mindOffAfterCrash(liteOff: liteOff) }
         if mindReady { return .mindNotReady }
         if downloading { return .mindDownloading(percent: done.flatMap { total > 0 ? min(99, $0 * 100 / total) : nil }) }
@@ -87,6 +90,8 @@ public enum NoMacText {
             return "My mind is off on this version after a crash. The next update brings it back." + (liteOff ? intelligence : "")
         case .mindNotReady:
             return line
+        case .safeMode:
+            return SafeMode.chatLine
         }
     }
 

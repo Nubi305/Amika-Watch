@@ -77,11 +77,11 @@ final class PhoneMind: @unchecked Sendable {
     }
 
     /// crash-hunt (AmikaCore MindCrashGuard): the app died inside her mind's work on this build: a rung down each
-    /// time (GPU, CPU, off). Read once per launch, at the first use; its files hold a rung, a build and counts.
+    /// time (GPU, CPU, off). crash-shield step 4: her mind's view of the app's one SubsystemGuard (AppCrashShield), so
+    /// one record and one set of markers cover her mind, voice, 3D look and art pack. Read at launch.
     static let crashGuard: MindCrashGuard = {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
-        let made = MindCrashGuard(folder: base.appendingPathComponent("MindGuard", isDirectory: true), build: build)
+        let made = MindCrashGuard(subsystems: AppCrashShield.shared.guards,
+                                  breadcrumbs: AppCrashShield.shared.breadcrumbs)
         if let crashed = made.crashedIn {
             AmikaLog.app.error("her mind: the last run ended inside \(crashed.rawValue, privacy: .public) work; now \(made.rung.rawValue, privacy: .public)")
         }

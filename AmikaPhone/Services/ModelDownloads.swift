@@ -410,8 +410,10 @@ final class MindDownload {
                                               progress: { bytes in Task { @MainActor in MindDownload.shared.noteProgress(bytes) } })
         self.fetcher = fetcher
         let wipesBefore = wipes
+        AppCrashShield.shared.begin(.download)  // crash-shield: a breadcrumb (a download never steps down)
         Task {
             let outcome = await fetcher.run()
+            AppCrashShield.shared.end(.download)
             running = false
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record
             switch outcome {

@@ -147,8 +147,22 @@ struct ResilienceAuditTests {
         for file in ["AmikaPhone/AmikaPhoneApp.swift", "AmikaWatch/AmikaWatchApp.swift"] {
             let text = try Self.source(file)
             #expect(text.contains("sceneChanged("), "\(file) does not tell the crash marker when it leaves the front")
-            #expect(text.contains(".crashPrompt()"), "\(file)")
         }
+        // crash-shield: the question after a bad ending is the shield's (the iPhone's card, the Watch's alert), and
+        // the shield is made first at launch, before anything it guards starts.
+        let phone = try Self.source("AmikaPhone/AmikaPhoneApp.swift")
+        #expect(phone.contains(".crashShieldCard()") && phone.contains("PhoneCrashShield.shared.sceneChanged("))
+        let phoneInit = try #require(phone.range(of: "init() {")).upperBound
+        let phoneFirst = try #require(phone.range(of: "PhoneCrashShield.shared.start()")).lowerBound
+        let phoneWC = try #require(phone.range(of: "PhoneConnectivityManager.shared.activate()")).lowerBound
+        #expect(phoneInit < phoneFirst && phoneFirst < phoneWC)
+        let watch = try Self.source("AmikaWatch/AmikaWatchApp.swift")
+        #expect(watch.contains(".crashPrompt()"))
+        let watchFirst = try #require(watch.range(of: "WatchCrashShield.start()")).lowerBound
+        let watchWC = try #require(watch.range(of: "WatchConnectivityManager.shared.activate()")).lowerBound
+        #expect(watchFirst < watchWC)
+        #expect(try Self.source("AmikaWatch/Services/WatchResilience.swift").contains("AppCrashShield.shared.ledger.cameToFront()")
+            || (try Self.source("AmikaWatch/Services/WatchResilience.swift")).contains("shield.ledger.cameToFront()"))
     }
 
     @Test func aNewerProtocolVersionIsLoggedOnBothSides() throws {
