@@ -78,14 +78,15 @@ def reports(folder: Path, app: str, newest: int, since: float = 0) -> list[Path]
     if not folder.is_dir():
         return []
     found = [p for p in folder.iterdir()
-             if p.name.startswith(app) and p.suffix in (".ips", ".crash") and p.stat().st_mtime > since]
+             if p.name.startswith(app + "-") and p.suffix in (".ips", ".crash") and p.stat().st_mtime > since]
     return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)[:newest]
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dir", default=os.path.expanduser("~/Library/Logs/DiagnosticReports"))
-    parser.add_argument("--app", default="AmikaPhone")
+    # The iPhone app's executable is "Amika" (project.yml PRODUCT_NAME): its reports are "Amika-<time>.ips".
+    parser.add_argument("--app", default="Amika")
     parser.add_argument("--since", type=float, default=0)
     parser.add_argument("--newest", type=int, default=3)
     parser.add_argument("--frames", type=int, default=25)

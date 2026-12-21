@@ -28,14 +28,19 @@ public struct MindPolicy: Sendable, Equatable {
     public var gpuAvailable: Bool
     /// How long resign-active waits for a GPU reply to stop before it frees the model.
     public var resignWaitSeconds: Double
+    /// The device's cores. Her mind's threads leave one of them to the screen (crash-hunt stall step 1: on a 3-core
+    /// runner her 4 threads kept the app's main thread from running for 15-38 s at a time, about 600 s of a 700 s
+    /// reply; F-crash-hunt-56407). The app passes its own count; `.max` (the default) caps nothing.
+    public var cores: Int
 
     public init(idleUnloadSeconds: Double = 300, threads: Int = 4, hotThreads: Int = 2, gpuAvailable: Bool = true,
-                resignWaitSeconds: Double = 2) {
+                resignWaitSeconds: Double = 2, cores: Int = .max) {
         self.idleUnloadSeconds = idleUnloadSeconds
         self.threads = threads
         self.hotThreads = hotThreads
         self.gpuAvailable = gpuAvailable
         self.resignWaitSeconds = resignWaitSeconds
+        self.cores = cores
     }
 
     /// GPU only when the app is active, the GPU exists, and the phone is not hot.
@@ -44,7 +49,7 @@ public struct MindPolicy: Sendable, Equatable {
     }
 
     public func threads(thermal: MindThermal) -> Int {
-        max(1, thermal >= .serious ? hotThreads : threads)
+        max(1, min(cores - 1, thermal >= .serious ? hotThreads : threads))
     }
 }
 
@@ -145,10 +150,12 @@ public final class MindGovernor: @unchecked Sendable {
     /// The same, with a `ticket` (from `ticket()`): `stop(ticket)` cuts this reply only.
     public func reply(_ request: MindRequest, ticket: MindTicket?, onToken: (String) -> Bool) throws -> (MindCounts, MindStop) {
         cond.lock()
+        if busy || resigning { TurnStages.mark("engine-wait", "busy=\(busy) resigning=\(resigning) learn=\(ticket != nil)") }
         while busy || resigning {
             if let ticket, stoppedTickets.contains(ticket) { break }
             cond.wait()
         }
+        TurnStages.mark("engine-free", "learn=\(ticket != nil)")
         if let ticket, stoppedTickets.contains(ticket) {
             stoppedTickets.remove(ticket)
             liveTickets.remove(ticket)
@@ -176,9 +183,11 @@ public final class MindGovernor: @unchecked Sendable {
         while true {
             attempt += 1
             guard let (compute, loadMs) = try enterEngine() else {
+                TurnStages.mark("engine-stopped-in-load")
                 cond.lock(); _lastTurn = nil; cond.unlock()
                 return (MindCounts(), .stopped)  // stopped while it loaded: the engine never ran it
             }
+            TurnStages.mark("engine-in", "compute=\(compute) loadMs=\(loadMs.map { String(Int($0)) } ?? "none") attempt=\(attempt)")
             let result: (MindCounts, MindStop)
             do {
                 result = try engine.reply(request) { piece in
@@ -218,8 +227,12 @@ public final class MindGovernor: @unchecked Sendable {
                 return (compute, loadMs)
             }
             let threads = policy.threads(thermal: thermal)
+            TurnStages.mark("engine-load", "compute=\(compute) threads=\(threads)")
             if let ms = try loadUnlocked(compute, threads: threads, wanted: { self.policy.compute(appActive: self.appActive, thermal: self.thermal) }) {
                 loadMs = (loadMs ?? 0) + ms
+                TurnStages.mark("engine-loaded", "ms=\(Int(ms))")
+            } else {
+                TurnStages.mark("engine-load-cut", "wanted=\(policy.compute(appActive: appActive, thermal: thermal))")
             }
         }
     }

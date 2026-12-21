@@ -159,6 +159,17 @@ struct MindGovernorTests {
         #expect(p.threads(thermal: .nominal) == 4 && p.threads(thermal: .serious) == 2)
     }
 
+    /// Crash-hunt stall step 1: on a 3-core runner her 4 threads kept the app's main thread from running for up to
+    /// 38 s at a time. Her threads leave one core to the screen.
+    @Test func herThreadsLeaveOneCoreToTheScreen() {
+        #expect(MindPolicy(cores: 3).threads(thermal: .nominal) == 2)
+        #expect(MindPolicy(cores: 3).threads(thermal: .serious) == 2)
+        #expect(MindPolicy(cores: 2).threads(thermal: .serious) == 1)
+        #expect(MindPolicy(cores: 6).threads(thermal: .nominal) == 4)  // an iPhone 17 Pro Max: 4 of 6, as before
+        #expect(MindPolicy(cores: 1).threads(thermal: .nominal) == 1)  // never none
+        #expect(MindPolicy(cores: 0).threads(thermal: .nominal) == 1)
+    }
+
     @Test func foregroundReplyLoadsTheGPUOnce() throws {
         let engine = RecordingMindEngine()
         let mind = MindGovernor(engine: engine)

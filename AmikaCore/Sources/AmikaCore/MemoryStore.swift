@@ -344,6 +344,7 @@ public final class MemoryStore: @unchecked Sendable {
     let lock = NSRecursiveLock()
     /// The second heading's ranker (MemoryNearRanking): nil, the memory's own terms (WordNear). Set once, before use.
     nonisolated(unsafe) public var nearRanker: (any MemoryNearRanking)?
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     private var clockFunction: () -> Double
     private var db: MemoryDB?
     private var deleted = false
@@ -353,6 +354,7 @@ public final class MemoryStore: @unchecked Sendable {
     private var saidCache: [String: Set<String>] = [:]
     private var meaningCache: [String: Set<String>] = [:]
     /// Sets the data protection class on her folder and files (`protect`; tests pass one that throws).
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     private let protecting: (_ folder: URL, _ files: [URL]) throws -> Void
     private var protectionObserver: NSObjectProtocol?
     private let notifications: NotificationCenter
@@ -366,9 +368,11 @@ public final class MemoryStore: @unchecked Sendable {
     private var lastProtectionTry = -Double.infinity
     static let protectionRetrySeconds = 60.0
     /// Seconds since the phone started (a test sets its own): the throttle's clock, not the day she goes by.
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     var uptime: () -> Double = { ProcessInfo.processInfo.systemUptime }
 
     /// The eval and tests set the day; her brain uses the real time.
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     public var clock: () -> Double {
         get { lock.lock(); defer { lock.unlock() }; return clockFunction }
         set { lock.lock(); clockFunction = newValue; lock.unlock() }
@@ -1472,6 +1476,22 @@ public final class MemoryStore: @unchecked Sendable {
         return first
     }
 
+    /// Every open promise to book ahead (remind-me's her notes, review-53: one list, this store the one source of
+    /// truth): none after words of crisis, as `duePromise`. When each may be raised is the booking's (no sooner than
+    /// `promiseAfter` after she made it).
+    public func openPromises(at: Double? = nil) throws -> [MemoryPromise] {
+        lock.lock(); defer { lock.unlock() }
+        let now = at ?? clockFunction()
+        guard !(try lowLately(now)) else { return [] }
+        return try promises(at: now).filter { $0.state == "open" }
+    }
+
+    /// The person's words in a recorded turn (remind-me's her notes read a promise's origin from it: did they ask her?).
+    public func userText(turnId: String) throws -> String? {
+        lock.lock(); defer { lock.unlock() }
+        return try read("SELECT user_text FROM turns WHERE turn_id = ? LIMIT 1", [.text(turnId)]).first?[0].text
+    }
+
     /// raised (she brought it up) or done; false for another state.
     @discardableResult
     public func markPromise(turnId: String, n: Int, state: String, at: Double? = nil) throws -> Bool {
@@ -1958,6 +1978,7 @@ public final class MemoryStore: @unchecked Sendable {
     public var files: [URL] { ["", "-wal", "-shm", "-journal"].map { URL(fileURLWithPath: path.path + $0) } }
 
     /// How a file is removed; a test makes it fail (memory.py's test of a wipe that cannot remove the file).
+    // isolation: the default is made here (not main-actor); the apps pass none, tests and tools do (crash-read sweep)
     var removeItem: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
 
     /// The files are removed in memory.py's order; the first that cannot be removed stops it and is thrown.

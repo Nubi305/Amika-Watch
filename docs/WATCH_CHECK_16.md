@@ -1,4 +1,4 @@
-# Watch check 16: does her voice work on a real Watch? (about 15 minutes, plus one at the next hour)
+# Watch check 16: does her voice work on a real Watch? (about 40 minutes, plus one at the next hour and one after an idle hour)
 
 This is docs/LAB.md check 16 for someone who is not a developer. No tools and no computer are needed: just the Watch,
 the iPhone and something to write on. Everything below has only been tested in simulators and on Linux. Until a person
@@ -144,6 +144,64 @@ and say the line after she has finished.
 
 When you are done, set Talk mode back to the mode you wrote down.
 
+### The link to the iPhone (steps 13 to 18, about 25 minutes; watch-link)
+
+These steps take their ideas from another Watch voice app's real-device checklist (watchtalk): check the platform's
+network rule first, time many turns rather than one, change the network in the middle of a turn, and try the first
+turn after the Watch has been left alone. No code or text was copied from it. Talk mode can be either one.
+
+**Where the turn numbers are.** In **Lab**, the line **Talk: time to first sound, every turn** lists your last turns,
+newest first ("Turn 4: 1840 ms", "Turn 5: not answered"), and **Talk: turns answered** counts them. Nothing needs to
+be switched on. They count from when the Watch app was last opened.
+
+**13. The iPhone out of reach (3 minutes).** Apple's rule for Watch apps (TN3135) is only seen on a real Watch, and
+only when the iPhone is really out of reach. On the **iPhone**, open the Settings app and turn **Bluetooth** off, then
+**Wi-Fi** off. Use the Settings app, not Control Center: Control Center only disconnects for a while. Wait 30 seconds.
+- *Write down:* the line at the top of the Watch's Amika screen. Expected: "iPhone not connected". If it says "iPhone
+  far" or "iPhone off", write that exactly: it means the Watch could see its own network after all.
+- Tap **Tap to Talk** and ask "What time is it?". *Write down* what the Watch shows (expected: it says the iPhone is
+  not connected, or that the question will go when the iPhone is back).
+- Turn the iPhone's Wi-Fi and Bluetooth back **on** in Settings. Wait up to a minute.
+- *Pass:* the top line goes away by itself, and the question from the step above gets **at most one** answer (one, or
+  none if it said it would not wait). *Fail:* the line stays, or she answers it twice.
+
+**14. Twenty turns, timed (8 minutes).** With the iPhone near and everything back on, ask 20 short questions, one at
+a time, and let her finish each answer before the next. Any short questions will do ("What time is it?", "What day is
+it?", "Say something nice"). Do not talk over her.
+- Then open **Lab** > **Talk: time to first sound, every turn**. *Write down:* the **p50** and **p95** numbers on that
+  line, and the **Talk: turns answered** line (for example "20 of 20").
+- *What the number is:* from the moment the Watch stops recording you to the moment her voice starts on the Watch. It
+  includes the trip to the iPhone and back, so it is what you actually wait for.
+- *Pass:* 20 of 20 answered. The time has no pass mark here; the spec's mark (under 3 s on average) is judged in
+  LAB.md check 5.
+
+**15. The network changes during a turn (2 minutes).** Use the iPhone's Wi-Fi so both are on the same network. Tap
+**Tap to Talk**, ask "Tell me a short story about a lighthouse", and the moment you stop talking turn the iPhone's
+**Bluetooth** off in Settings (Wi-Fi stays on). Wait 60 seconds, then turn Bluetooth back on.
+- *Pass:* she answers once (whole, or as far as she got, with no line twice), or the Watch says plainly she could not
+  answer; and the next "What time is it?" is answered once. *Fail:* a line shows twice, or the Watch stays "thinking"
+  after 60 seconds. Write down what it showed.
+
+**16. Say it, then cut the link (2 minutes).** Tap **Tap to Talk** and say "Remind me in ten minutes to stretch". The
+moment you stop talking, turn on **Airplane Mode** on the iPhone (Settings). Wait for the Watch's answer, up to 90
+seconds. Then turn Airplane Mode off and look on the iPhone (Reminders or Amika's list) for the reminder.
+- *Write down:* her words on the Watch, and whether the reminder is on the iPhone.
+- *Pass:* her words match what happened: she says it is set only if the reminder is there. If the Watch could not
+  tell, it says "I'm not sure it went through - check iPhone"; if it never left the Watch, it says so. *Fail:* she says
+  it is set and it is not there. (Airplane Mode may leave the iPhone's Bluetooth on; write down if the reminder was set
+  anyway, that is fine.) Delete the test reminder afterwards.
+
+**17. The first turn after an idle hour (1 minute, after an hour).** Leave the Watch alone for at least an hour with
+Amika not in front (wear it or not). Then open Amika and ask "What time is it?".
+- *Pass:* she answers, once. *Write down* the newest line under **Talk: time to first sound, every turn**: the first
+  turn after a long rest is often the slowest.
+
+**18. Ten minutes of talk (10 minutes).** Charge the Watch above 80 % and take it off the charger. Note the battery
+(swipe up for Control Center on the Watch). Talk with Amika for 10 minutes, a short question about every 30 seconds.
+Note the battery again.
+- *Write down:* the battery before and after, and whether the Watch got noticeably warm or showed a temperature alert.
+  This has no pass mark; it is the number to compare later versions with.
+
 A stop is never taken when the crisis screen gives the words any card, or has not answered within 2 seconds: then
 she answers instead. Write that down as what happened; it is not your mistake.
 
@@ -157,7 +215,10 @@ Fill this in and send it as one message (copy it, change only what is in bracket
 > that's all with link cut [pass/fail: seconds]; after Siri
 > [came back / tap to resume] and wake [pass/fail]; quiet minute off [before]→[after]; hour wake [pass/fail];
 > Voice Chat silence [ended after two / ended after one / kept listening]; stop phrases 1-10 [✓ or what happened, one
-> per line number]; iPhone wake in her voice [yes / no wake in her voice].
+> per line number]; iPhone wake in her voice [yes / no wake in her voice]; out of reach line [what it said],
+> answered after [0 / 1 / 2 times]; 20 turns p50 [ms] p95 [ms], answered [n of 20]; network change [pass/fail: what
+> showed]; reminder with link cut [her words / reminder there yes or no]; after an idle hour [pass/fail, ms];
+> ten minutes battery [before]→[after], warm [yes/no].
 
 The watchOS version is in the Watch app on the iPhone: General > About. The Amika version is the **Version** line
 near the bottom of the Watch's Amika Settings.
@@ -175,6 +236,12 @@ near the bottom of the Watch's Amika Settings.
   ten lines are the record: no log on either device holds the words. If the Device day's pocket day is running,
   `pocket.missed.interrupted` in its report counts Watch Talks a stop ended (lines 1-3, 5, 6), but Stop taps count
   there too. The iPhone's wake turns (8-10) are logged nowhere. Lines 4 and 7 must be answered: a stop there is a bug.
+- **Step 13** is the only check of Apple's network rule (TN3135) for Amika. If the Watch shows "iPhone far" or
+  "iPhone off" there, it could read its own network and docs/WATCH_NETWORK.md must be revisited. Step 13's "at most one
+  answer" and step 15's "no line twice" are the real-device side of the link ids, acks and retries tested on a fake
+  link (docs/briefs/watch-link.md step 1).
+- **Step 14** is the number the Lab's `talk_first_sound` and `talk_answered` lines carry to the iPhone's report.
+- **Step 16** is the honest-outcome rule on a real link: "done" only for done (watch-link step 3).
 - What CI and the tests already show is in docs/briefs/watch-real.md. The developer's version of these steps is
   docs/LAB.md check 16.
 
@@ -194,5 +261,9 @@ script does not try them:
   Listening. Step 9 checks one quiet minute only.
 - **Amika in the background.** Whether watchOS lets the wake mic come back by itself after Siri or a call while Amika
   is not in front, and whether a reply that arrives while Amika is in the background is all there when she is opened.
+- **An approval tapped twice, or a card that changed after you saw it.** Tested on a fake link only (watch-link step
+  2): a person would need a real pending approval on the Watch to try it.
+- **A status that ages out.** The "Status from 2h ago - open Amika on iPhone" line needs the iPhone in reach but
+  silent about the Bridge for over 75 minutes; only the tests show it.
 - **A microphone that starts late or fails partway.** The app gives the mic 1.5 seconds to send sound; a real mic that
   is silent longer than that is reported as a fault (docs/KNOWN_ISSUES.md). Step 1 shows only whether it worked once.
