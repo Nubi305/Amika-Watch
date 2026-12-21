@@ -422,3 +422,9 @@ Rejected: not stated.
 main_gap_bar.py (new; crash-hunt S1) checks each release-probe case's main-thread max gap against 1 s. Run on the scratchpad log rp3.log, every case FAILs: no-mind max=3.303, no-mind-fullbody max=8.681, mind idle max=16.251, mind running max=29.219 (22 windows over), mind-fullbody idle max=6.931, mind-fullbody running max=12.939. Output: `MAIN-GAP-BAR run bar=1s FAIL (6 of 6)`. The script's 3 pytest tests pass.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5772 agent","b6165ddf:L5774 agent","b6165ddf:L5776 agent","b6165ddf:L5780 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56416 A main-actor class's init cannot be a property default in an NSObject subclass (Compile 50884777287)
+Compile 50884777287 (fce8156af) failed to build both apple and release-probe on StreamingRelay.swift:38: 'default argument cannot be both main actor-isolated and nonisolated'. PhoneStreamVoice (@MainActor NSObject subclass, override init) had 'private let watch = VoiceWatch { ... }' where VoiceWatch is @MainActor. Reproduced on Linux with swiftc -swift-version 6 -typecheck on a small file; fixed by declaring 'private let watch: VoiceWatch' and setting it in init before super.init(). The probe gave no data in that run.
+Why: The Linux gate compiles only AmikaCore, so this reached the Mac build and cost a release-probe run.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

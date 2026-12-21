@@ -395,8 +395,21 @@ public final class BrainSession {
                                      fired: BrainFired(), held: held, kept: nil)
         do {
             let reader = BrainSegmentStream(splitFirst: early ? "sentence" : "")
+            // Crash-hunt (review-62 SHOULD 6): her prompt's frame never reaches her reply (ScaffoldGate); at a frame
+            // marker her reply ends, and leaving the stream stops her model.
+            let gate = ScaffoldGate()
             for try await delta in model.stream(prompt) {
-                let fresh = reader.feed(delta)
+                let (safe, framed) = gate.feed(delta)
+                let fresh = safe.isEmpty ? [] : reader.feed(safe)
+                if !fresh.isEmpty { take(fresh, more: true) }
+                if framed {
+                    TurnStages.mark("scaffold-cut")
+                    break
+                }
+            }
+            let held = gate.finish()
+            if !held.isEmpty {
+                let fresh = reader.feed(held)
                 if !fresh.isEmpty { take(fresh, more: true) }
             }
             let rest = reader.finish()

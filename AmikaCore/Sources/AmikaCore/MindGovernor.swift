@@ -109,6 +109,10 @@ public final class MindGovernor: @unchecked Sendable {
     private var residentNow: Int64?
     private var resigning = false
     private var cutByResign = false
+    /// Crash-hunt (review-62 SHOULD 2): when the reply now holding the engine was told to stop (nil: it was not).
+    private var stopAskedAt: Date?
+    /// When the reply in the engine began reading its prompt; nil once its first token came (review-62 SHOULD 3).
+    private var readingFrom: Date?
     private var lastUse: Date
     private var _stats = MindGovernorStats()
     private var _lastTurn: MindTurnRecord?
@@ -164,6 +168,8 @@ public final class MindGovernor: @unchecked Sendable {
             cond.lock()
             if let ticket { liveTickets.remove(ticket) }
             current = nil
+            stopAskedAt = nil
+            readingFrom = nil
             busy = false
             stopPending = false
             forgetIfPending()
@@ -181,10 +187,14 @@ public final class MindGovernor: @unchecked Sendable {
                 return (MindCounts(), .stopped)  // stopped while it loaded: the engine never ran it
             }
             TurnStages.mark("engine-in", "compute=\(compute) loadMs=\(loadMs.map { String(Int($0)) } ?? "none") attempt=\(attempt)")
+            cond.lock(); readingFrom = clock(); cond.unlock()
             let result: (MindCounts, MindStop)
             do {
                 result = try engine.reply(request) { piece in
-                    spoke = true
+                    if !spoke {
+                        cond.lock(); readingFrom = nil; cond.unlock()
+                        spoke = true
+                    }
                     return onToken(piece)
                 }
             } catch {
@@ -195,10 +205,12 @@ public final class MindGovernor: @unchecked Sendable {
             afterEngineReply?()
             var record = engine.lastTurn  // the engine is ours until leaveEngine: no other reply has run since
             record?.loadMs = loadMs
-            cond.lock(); _lastTurn = record; cond.unlock()
+            cond.lock(); _lastTurn = record; readingFrom = nil; cond.unlock()
+            TurnStages.mark("prompt-read", Self.promptReadDetail(record, compute: compute, attempt: attempt))
             let cut = leaveEngine()
             if cut && compute == .gpu && !spoke && attempt == 1 {
                 cond.lock(); _stats.retriedOnCPU += 1; cond.unlock()
+                TurnStages.mark("cpu-retry", "reads her prompt again on the CPU")
                 continue
             }
             return result
@@ -297,7 +309,43 @@ public final class MindGovernor: @unchecked Sendable {
         cond.lock()
         defer { cond.unlock() }
         if inEngine != nil { engine.cancel() } else if busy { stopPending = true }
+        if busy, stopAskedAt == nil { stopAskedAt = clock(); markCutWhileReading() }
     }
+
+    /// Crash-hunt review-62 SHOULD 3: seconds the reply in the engine has spent reading its prompt (prefill) with no
+    /// token yet; nil when no reply is reading one. Her first-token bound (MindBound) covers waiting, loading and this
+    /// reading together; this says how much of it is the reading, on the stage log at every cut.
+    public var readingPrompt: TimeInterval? {
+        cond.lock(); defer { cond.unlock() }
+        return readingFrom.map { clock().timeIntervalSince($0) }
+    }
+
+    /// With `cond` held: a cut that lands while her prompt is being read says so, and for how long it read.
+    private func markCutWhileReading() {
+        guard let from = readingFrom else { return }
+        TurnStages.mark("cut-reading-prompt", String(format: "s=%.1f", clock().timeIntervalSince(from)))
+    }
+
+    /// The prompt-read line: how much of her prompt the engine read and how long it took (from its record).
+    static func promptReadDetail(_ record: MindTurnRecord?, compute: MindCompute, attempt: Int) -> String {
+        guard let r = record else { return "compute=\(compute) attempt=\(attempt) record=none" }
+        return "compute=\(compute) attempt=\(attempt) prompt=\(r.promptTokens) cached=\(r.cachedTokens) read=\(r.readTokens) "
+            + String(format: "prefillMs=%.0f firstTokenMs=%.0f", r.prefillMs, r.firstTokenMs)
+    }
+
+    /// Crash-hunt breaker (review-62 SHOULD 2): a reply told to stop still holds the engine `stuckAfter` seconds
+    /// later (llama.cpp in work that does not read its abort flag). Every reply after it would wait behind it, each
+    /// for its whole first-token bound; while this is true her turns go to the next rung (Lite) instead. It clears
+    /// when that reply leaves the engine.
+    public var stuck: Bool {
+        cond.lock(); defer { cond.unlock() }
+        guard busy, let at = stopAskedAt else { return false }
+        return clock().timeIntervalSince(at) >= Self.stuckAfter
+    }
+
+    /// Seconds a stopped reply may take to leave the engine: llama.cpp reads its abort flag between graph nodes, well
+    /// under a second for her model; a load, which it does not interrupt, is waited for as a load (MindBound).
+    public static let stuckAfter: TimeInterval = 10
 
     /// Delete All (review P-2): `files` (the app's prefix state files) are deleted now, and the engine forgets every
     /// token of her last prompt and reply it holds. With no reply in the engine it forgets now; during one, the reply
@@ -342,6 +390,7 @@ public final class MindGovernor: @unchecked Sendable {
         guard liveTickets.contains(ticket) else { return }
         if current == ticket {
             if inEngine != nil { engine.cancel() } else { stopPending = true }
+            if stopAskedAt == nil { stopAskedAt = clock(); markCutWhileReading() }
         } else {
             stoppedTickets.insert(ticket)
             cond.broadcast()

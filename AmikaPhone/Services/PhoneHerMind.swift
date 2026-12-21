@@ -105,6 +105,9 @@ final class PhoneHerMind {
     private init() {}
 
     var ready: Bool { turn != nil }
+    /// Crash-hunt breaker (MindGovernor.stuck): a reply of hers told to stop still holds her engine; her turns go to
+    /// the next rung until it leaves, rather than each waiting behind it for its whole bound.
+    var engineStuck: Bool { mind?.governor.stuck ?? false }
     /// Her open memory, for Keep her memory's export (KeepMemoryViews.swift): one connection, not two.
     var openStore: MemoryStore? { store }
     @ObservationIgnored private var lettingGo = false
@@ -293,6 +296,7 @@ final class PhoneHerMind {
     static let shared = PhoneHerMind()
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
+    var engineStuck: Bool { false }
     var learner: BrainLearner? { nil }
     private var store: MemoryStore?
     private var lettingGo = false

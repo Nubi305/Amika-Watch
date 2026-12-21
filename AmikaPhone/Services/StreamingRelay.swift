@@ -35,16 +35,18 @@ final class PhoneStreamVoice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesiz
     var speed = VoiceSpeed.normal
     /// Crash-hunt (VoiceBound): each sentence's bound. A sentence that never calls back stops her voice for the turn,
     /// so her turn ends (`untilIdle` returns) with her words on screen, never a Stop that stays up.
-    private let watch = VoiceWatch { seconds, fire in
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
-            fire()
-        }
-    }
+    /// Made in init (a property default cannot call a main-actor init here: Compile 50884777287).
+    private let watch: VoiceWatch
     /// The sentence the system voice is reading, for its bound after a pause.
     private var readingText = ""
 
     override init() {
+        watch = VoiceWatch { seconds, fire in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                fire()
+            }
+        }
         super.init()
         speech.delegate = self
     }

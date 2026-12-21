@@ -1226,7 +1226,7 @@ extension PhoneModel {
         liteAvailability = lite.availability
         TurnStages.mark("lite-hands-done", "lite=\(liteAvailability.isAvailable)")
         guard liteAvailability.isAvailable else {
-            if lead != nil { return relay(await onPhone(.lite(MindCut.aloneLine), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite) }
+            if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original) }
             return await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
         }
         liteDraft = ""
@@ -1252,7 +1252,7 @@ extension PhoneModel {
             relay(await onPhone(.lite(LiteText.refused(macPaired: macPaired)), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite)
         } catch {
             liteDraft = ""
-            if lead != nil { return relay(await onPhone(.lite(MindCut.aloneLine), id: id, userText: text, original: original), id: id, sessionId: sessionId, mode: .lite) }
+            if lead != nil { return await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: text, original: original) }
             await liteUnavailable(id: id, sessionId: sessionId, why: why, userText: text, original: original)
         }
     }
@@ -2143,7 +2143,9 @@ extension PhoneModel {
         let importsAtStart = herMind.imports  // Keep her memory: an import during this turn drops it (below)
         // The pocket plan for this moment is obeyed (review 3): low memory, critical heat or a flat battery keep her
         // model unloaded and the turn on Lite or the Mac. Checked once, before the governor is asked anything.
-        let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow())
+        let stuck = herMind.engineStuck  // crash-hunt breaker: her engine still held by a reply told to stop
+        if stuck { TurnStages.mark("mind-breaker") }
+        let herReady = PocketTurn.herMindReady(mindMade: herMind.ready, plan: await PhonePocket.shared.planNow()) && !stuck
         guard !gone(id) else { return true }  // 36-1: nothing of a turn Delete All came during is begun here
         liteAvailability = lite.availability
         // Known before this turn. With her mind ready, a Mac never paired or not heard from is away too (MacPresence):
@@ -2305,10 +2307,11 @@ extension PhoneModel {
             var here = context()
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
-            snapshots = MacAway.withHer(awayLine, herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here),
-                                                                    includeHealth: settings.healthContext,
-                                                                    extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,
-                                                                    turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) })
+            snapshots = MacAway.withHer(awayLine, MindCut.endingWithPartLine(
+                herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+                                  extra: [MacAway.contextNote(need)] + NothingDone.extra(route.path, acted: false) + sharedNotes,
+                                  turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
+                cut: { ending.cut }))
         } else if let awayLine {
             snapshots = MacAway.reply(awayLine)
         } else if route.path == .her, let herTurn = herMind.turn {
@@ -2323,9 +2326,12 @@ extension PhoneModel {
             // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
             // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
             let offered = turnVerdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(mindHeard)) ?? nil)
-            snapshots = herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          closed: offered.map(ForgetSpoken.line(offered:)),
-                                          extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }
+            // crash-hunt (review-62 SHOULD 5): a reply her bound cut partway ends with the part line, said and sent as hers.
+            snapshots = MindCut.endingWithPartLine(
+                herTurn.snapshots(mindHeard, verdict: turnVerdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+                                  closed: offered.map(ForgetSpoken.line(offered:)),
+                                  extra: NothingDone.extra(route.path, acted: false) + sharedNotes, turnId: id) { ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) },
+                cut: { ending.cut })
         } else {
             let (memory, recall) = await brain.memory(for: mindHeard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }
@@ -2449,7 +2455,7 @@ extension PhoneModel {
                     await liteText(id: id, sessionId: sessionId, text: heard, why: liteSwitch.reason ?? .pcAsleep, lead: MindCut.leadLine)
                     return true
                 case .lineAlone, .endWithPartLine:
-                    self.relay(await onPhone(.lite(MindCut.aloneLine), id: id, userText: heard, original: nil), id: id, sessionId: sessionId, mode: .lite)
+                    await relayLite(MindCut.aloneLine, id: id, sessionId: sessionId, userText: heard, original: nil)  // voiced, through onPhone
                     return true
                 }
             }
@@ -2467,9 +2473,9 @@ extension PhoneModel {
         guard !gone(id) else { return true }
         if pcm != nil { chat.append(ChatLine(fromAmika: false, text: heard, at: Date(), mode: label, turnId: id)) }
         if let line = relay.chatLine {
+            // crash-hunt stall step 2: a reply her bound cut partway ends with MindCut.partLine, inside her reply
+            // (MindCut.endingWithPartLine): said, sent to the Watch and kept here with the rest of it.
             chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), mode: label, care: line.care, turnId: id))
-            // crash-hunt stall step 2: her bound cut her reply partway: what she said stands, and she says why it ends
-            if herEnding.cut { chat.append(ChatLine(fromAmika: true, text: MindCut.partLine, at: Date(), mode: label, turnId: id)) }
             var finished = false
             if case .finished(let done) = relay.outcome { finished = !done.fallback }
             doorMark(id, TurnDoor.kind(route.path, finished: finished, keptByHer: herEnding.kept != nil))

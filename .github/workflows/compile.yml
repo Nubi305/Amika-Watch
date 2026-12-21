@@ -299,9 +299,13 @@ jobs:
         run: |
           IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
           [ -n "$IPHONE" ] || exit 0
+          mkdir -p build
           xcrun simctl spawn "$IPHONE" log show --last 90m --style compact \
             --predicate 'subsystem == "amika.phone" AND category == "stage"' 2>/dev/null \
-            | grep "STAGE " | head -4000 | sed 's/^/STAGE-LOG /' || true
+            | grep "STAGE " > build/stage.log || true
+          head -4000 build/stage.log | sed 's/^/STAGE-LOG /' || true
+          # review-62 SHOULD 1: the main thread's 1 s bar, PASS or FAIL per case, her mind running and not
+          python3 .github/scripts/main_gap_bar.py < build/stage.log || true
           exit 0
       - name: Release probe main-thread stacks
         # crash-hunt (lead's (b)): what held her main thread; frames on its stack in at least 30% of each 2 s sample.
