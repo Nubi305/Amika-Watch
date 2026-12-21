@@ -849,7 +849,9 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
 
 Built and tested on Linux (AmikaCore, a fake session); the apps are checked by the macOS Compile. Not measured on a real
 iPhone or Watch. Review-60 (Fable) found these; step 8 fixed its four MUST items and the first four SHOULD items
-(a typed turn's give-up, the iPhone's answers in WatchOutbox, a second decision in flight, "Already handled"). Left:
+(a typed turn's give-up, the iPhone's answers in WatchOutbox, a second decision in flight, "Already handled"); step 9
+fixed the re-check's three MUSTs (a new id after the iPhone said "not sent", "couldn't check" when the approvals list
+could not be read, and Quick Ideas deduped after their crisis screen, not at the gate). Left:
 
 - **The link timer can spin:** `LinkSender.nextWake` returns now for an attempt past its deadline while it is still in
   flight, so the Watch's timer wakes every 50 ms for up to `attemptTimeout` (30 s) until that attempt times out.
@@ -863,13 +865,14 @@ iPhone or Watch. Review-60 (Fable) found these; step 8 fixed its four MUST items
   action still on its way after a Delete All is taken again.
 - **The Watch-app network scan:** `WatchNetworkRule.bannedInWatchApp` does not list NetService, DNSService,
   getStreamsToHost or a synchronous `Data(contentsOf:)` on a URL.
-- **A repeat Quick Idea held during Delete All:** the iPhone's gate acks a repeat at once (step 8), also when the first
-  copy is only held in memory while a wipe runs (`heldIdeas`); if the iPhone app is ended in that moment the idea is
-  gone though the Watch forgot it.
-- **A reply the iPhone took, then retried:** Retry sends the same id; when the iPhone already has it, it drops the copy
-  and sends no second `reply_result`, so the thread says "not sure" again until the first result comes (if it ever
-  does). Nothing is sent twice.
-- **Not run:** the Watch UI tests for step 7's labels and titles and step 8's wording run in ci.yml, which was not
+- **Quick Idea ids after a relaunch:** the iPhone dedupes Quick Ideas after their crisis screen (step 9,
+  QuickIdeaArrivals), in memory only: after the iPhone app relaunches, a repeat of an idea it already took is screened
+  and acked again. Its outbox keeps one copy per id while it waits; once forwarded, the Bridge would get it again
+  (not measured whether the Bridge drops a repeat id).
+- **A reply retried after "not sure":** Retry keeps the id then (step 9 gives a new id only after the iPhone itself
+  said "not sent"); when the iPhone already has it, it drops the copy and sends no second `reply_result`, so the thread
+  says "not sure" again until the first result comes (if it ever does). Nothing is sent twice.
+- **Not run:** the Watch UI tests for step 7's labels and titles and steps 8-9's wording run in ci.yml, which was not
   dispatched from this branch (R-011).
 
 ## Not measured

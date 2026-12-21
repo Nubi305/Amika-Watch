@@ -160,6 +160,8 @@ final class PhoneModel {
     /// device. Nothing of his words is kept.
     private(set) var busyNotice = DeleteAll.Notice()
     @ObservationIgnored private var heldIdeas: [QuickIdea] = []
+    /// watch-link step 9: which Quick Ideas were taken (acked) or are being screened (AmikaCore QuickIdeaArrivals).
+    @ObservationIgnored private var ideaArrivals = QuickIdeaArrivals()
     /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
     @ObservationIgnored private var liteUploadsInFlight = 0
     @ObservationIgnored private var liteWipes = 0
@@ -673,11 +675,18 @@ final class PhoneModel {
             }
             Task { await PhoneHandoffNotifier.deliver(handoff) }
         case .quickIdea(let idea):
+            // watch-link step 9: deduped here, after screening (not at the link gate): a copy of one taken already is
+            // acked again; one being screened or held is left to that run; an unread one is screened again.
+            switch ideaArrivals.arrive(idea.id, now: Date().timeIntervalSince1970) {
+            case .screen: break
+            case .ackAgain: ackIdea(idea.id); return
+            case .ignore: return
+            }
             switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
             case .forward: acceptIdea(idea)
             case .hold: heldIdeas.append(idea)  // said after Delete All was pressed: after the wipe, it goes on
             case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
-                connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+                ackIdea(idea.id)
             }
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
@@ -1358,25 +1367,34 @@ extension PhoneModel {
     /// and the card shows as a late flag's does. No reading in time: not acked, so the Watch keeps it and sends it
     /// again (it is read then); nothing of it is kept here unread.
     private func acceptScreenedIdea(_ idea: QuickIdea) async {
-        guard case .read(let screened) = await boundedScreen(idea.text) else { return }
+        guard case .read(let screened) = await boundedScreen(idea.text) else {
+            ideaArrivals.unread(idea.id)  // watch-link step 9: the Watch's next copy is screened, not dropped
+            return
+        }
         // Delete All may have begun while the screen read it: the same rule as on arrival
         switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
         case .forward: break
         case .hold: heldIdeas.append(idea); return
-        case .drop: connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970)); return
+        case .drop: ackIdea(idea.id); return
         }
         switch QuickIdeaDoor.arrive(idea, care: screened) {
         case .keep(let kept):
             ideaRelay.receive(kept)
-            connectivity.sendOrQueue(.quickIdeaAck(id: kept.id, timestamp: Date().timeIntervalSince1970))
+            ackIdea(kept.id)
             Task { await flushIdeas() }
         case .care(let notice):
             // intentScreen already marked her care and needs-you when its own verdict flagged; the phrase screen's did not
             await ideaHeldForCare(idea.id, notice, marked: screened?.showsCard == true)
-            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            ackIdea(idea.id)
         case .nothing:
-            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+            ackIdea(idea.id)
         }
+    }
+
+    /// The Watch may forget the idea: taken here (a later copy is acked again, not handled again).
+    private func ackIdea(_ id: String) {
+        ideaArrivals.acked(id, now: Date().timeIntervalSince1970)
+        connectivity.sendOrQueue(.quickIdeaAck(id: id, timestamp: Date().timeIntervalSince1970))
     }
 
     /// idea-care: a flagged Quick Idea (this iPhone's screen, or the Bridge's held-for-care 422): a flag for her care

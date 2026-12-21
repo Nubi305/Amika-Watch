@@ -460,10 +460,6 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         }
         // watch-link: a Watch action sent again (a retry whose first reply was lost, RetryQueue's copy) is taken once.
         guard phoneLinkSeen.receive(dictionary: dictionary, now: Date().timeIntervalSince1970) == .deliver else {
-            // watch-link step 8: a repeat Quick Idea is acked again (its first ack may be lost), never handled again.
-            if let ack = LinkRepeat.answer(to: dictionary, now: Date().timeIntervalSince1970) {
-                Task { @MainActor in self.sendOrQueue(ack) }
-            }
             return AmikaLog.link.debug("repeat dropped: \(dictionary["type"] as? String ?? "?", privacy: .public)")
         }
         guard let message = WCMessage(dictionary: dictionary) else { return }

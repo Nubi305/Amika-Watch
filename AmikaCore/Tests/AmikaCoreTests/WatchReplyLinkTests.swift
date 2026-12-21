@@ -79,7 +79,7 @@ struct WatchReplyLinkTests {
             tracker.apply(event, now: 50)
             #expect(tracker.status(threadId: ask.threadId) == .sent, "\(event)")
         }
-        let none = tracker.retry(threadId: ask.threadId, queued: false, now: 60)
+        let none = tracker.retry(threadId: ask.threadId, queued: false, now: 60, newId: "r-new")
         #expect(none == nil)  // nothing to retry
     }
 
@@ -91,8 +91,8 @@ struct WatchReplyLinkTests {
         var emails = 0
         if phone.receive(dictionary: WCMessage.replyRequest(ask).dictionary(), now: 1) == .deliver { emails += 1 }
         tracker.apply(.gaveUp(id: ask.id, .unknown), now: 120)
-        // Retry: the same id and text, pending again.
-        let retried = tracker.retry(threadId: ask.threadId, queued: false, now: 130)
+        // Retry: the same id and text, pending again (no word from the iPhone, so it may have it).
+        let retried = tracker.retry(threadId: ask.threadId, queued: false, now: 130, newId: "r-new")
         let entry = try #require(retried)
         #expect(entry.id == ask.id && entry.text == ask.text)
         #expect(tracker.status(threadId: ask.threadId) == .sending)
@@ -102,56 +102,127 @@ struct WatchReplyLinkTests {
         if phone.receive(dictionary: WCMessage.replyRequest(again).dictionary(), now: 131) == .deliver { emails += 1 }
         #expect(emails == 1)
         // A second Retry while the first is pending does nothing.
-        let second = tracker.retry(threadId: ask.threadId, queued: false, now: 132)
+        let second = tracker.retry(threadId: ask.threadId, queued: false, now: 132, newId: "r-new")
         #expect(second == nil)
+    }
+
+    @Test func aRetryAfterTheIPhoneSaidNotSentGoesWithANewIdAndIsDelivered() throws {
+        var tracker = ReplyTracker()
+        tracker.start(id: ask.id, threadId: ask.threadId, source: .gmail, text: ask.text, queued: false, now: 0)
+        var phone = LinkReceiver()
+        let first = phone.receive(dictionary: WCMessage.replyRequest(ask).dictionary(), now: 1)
+        #expect(first == .deliver)
+        tracker.apply(.acked(id: ask.id), now: 1)
+        tracker.result(id: ask.id, success: false, error: "Bridge offline")  // the iPhone took it and did not send it
+        let retried = tracker.retry(threadId: ask.threadId, queued: false, now: 30, newId: "r-2")
+        let entry = try #require(retried)
+        #expect(entry.id == "r-2" && entry.text == ask.text)
+        let again = ReplyAsk(id: entry.id, timestamp: 30, threadId: entry.threadId, source: entry.source, text: entry.text,
+                             confirmed: true)
+        let second = phone.receive(dictionary: WCMessage.replyRequest(again).dictionary(), now: 31)
+        #expect(second == .deliver)  // review-60 re-check: the same id was dropped for a day and ended "not sure"
+        let sent = tracker.result(id: "r-2", success: true, error: "")
+        #expect(sent == .sent)
+        // A failed Retry of that new id takes another new one.
+        tracker.start(id: "r-3", threadId: "t-9", source: .gmail, text: "x", queued: false, now: 40)
+        tracker.result(id: "r-3", success: false, error: "send_failed")
+        let third = tracker.retry(threadId: "t-9", queued: false, now: 41, newId: "r-4")
+        #expect(third?.id == "r-4")
+        // After a link give-up (no word from the iPhone) the id stays.
+        tracker.start(id: "r-5", threadId: "t-5", source: .gmail, text: "y", queued: false, now: 50)
+        tracker.apply(.gaveUp(id: "r-5", .notSent), now: 140)
+        let kept = tracker.retry(threadId: "t-5", queued: false, now: 141, newId: "r-6")
+        #expect(kept?.id == "r-5")
     }
 
     @Test func aRetryWhileAwayIsQueued() throws {
         var tracker = ReplyTracker()
         tracker.start(id: ask.id, threadId: ask.threadId, source: .gmail, text: ask.text, queued: false, now: 0)
         tracker.apply(.gaveUp(id: ask.id, .notSent), now: 100)
-        let retried = tracker.retry(threadId: ask.threadId, queued: true, now: 101)
+        let retried = tracker.retry(threadId: ask.threadId, queued: true, now: 101, newId: "r-new")
         #expect(retried != nil)
         #expect(tracker.status(threadId: ask.threadId) == .queued)
         #expect(tracker.lastFailed == nil)
     }
 
-    // MARK: MUST 2: a repeat Quick Idea is re-acked at the gate
+    // MARK: a Quick Idea is deduped after its crisis screen (step 8 MUST 2, step 9 MUST 3)
 
-    @Test func aRepeatQuickIdeaIsAckedAgainAndNotHandledAgain() throws {
-        let idea = QuickIdea(id: "idea-1", text: "Call the dentist", createdAt: Date(timeIntervalSince1970: 10))
-        let wire = WCMessage.quickIdea(idea).dictionary()
+    /// The iPhone as PhoneModel runs it: the link gate (which lets Quick Ideas through), then QuickIdeaArrivals, then
+    /// the screen (`read` false: it could not read the idea in time, so no ack: idea-care).
+    struct IdeaPhone {
         var gate = LinkReceiver()
-        var handled = 0
-        var acks: [WCMessage] = []
-        // The iPhone's gate as PhoneServices runs it: deliver (acceptIdea sends the first ack), or re-ack a repeat.
-        func arrive(_ at: TimeInterval) {
-            if gate.receive(dictionary: wire, now: at) == .deliver {
-                handled += 1
-                acks.append(.quickIdeaAck(id: idea.id, timestamp: at))
-            } else if let ack = LinkRepeat.answer(to: wire, now: at) {
-                acks.append(ack)
+        var arrivals = QuickIdeaArrivals()
+        var screened: [String] = []
+        var acks: [String] = []
+        var inScreen: Set<String> = []
+
+        mutating func arrive(_ idea: QuickIdea, at: TimeInterval) {
+            guard gate.receive(dictionary: WCMessage.quickIdea(idea).dictionary(), now: at) == .deliver else { return }
+            switch arrivals.arrive(idea.id, now: at) {
+            case .screen: inScreen.insert(idea.id)
+            case .ackAgain: acks.append(idea.id)
+            case .ignore: break
             }
         }
-        arrive(20)  // its ack is lost on the way
-        arrive(80)  // the Watch sends it again (transferUserInfo)
-        #expect(handled == 1)
-        #expect(acks.count == 2)
-        #expect(acks.last == .quickIdeaAck(id: "idea-1", timestamp: 80))
-        // The Watch's gate takes the second ack: it is a link id it never saw (the first never reached it).
+
+        mutating func screenEnds(_ id: String, read: Bool, at: TimeInterval) {
+            guard inScreen.remove(id) != nil else { return }
+            if read {
+                screened.append(id)
+                arrivals.acked(id, now: at)
+                acks.append(id)
+            } else {
+                arrivals.unread(id)
+            }
+        }
+    }
+
+    @Test func anUnreadIdeaIsScreenedWhenTheWatchSendsItAgain() {
+        let idea = QuickIdea(id: "idea-1", text: "I can't do this anymore", createdAt: Date(timeIntervalSince1970: 10))
+        var phone = IdeaPhone()
+        phone.arrive(idea, at: 20)
+        phone.screenEnds(idea.id, read: false, at: 25)  // the screen could not read it in time: not acked
+        #expect(phone.acks.isEmpty && phone.screened.isEmpty)
+        phone.arrive(idea, at: 80)  // the Watch still has it and sends it again
+        phone.screenEnds(idea.id, read: true, at: 82)
+        #expect(phone.screened == ["idea-1"])  // review-60 re-check: it used to be acked unread at the gate and lost
+        #expect(phone.acks == ["idea-1"])
+    }
+
+    @Test func aTakenIdeaIsAckedAgainAndNotScreenedAgain() {
+        let idea = QuickIdea(id: "idea-2", text: "Call the dentist", createdAt: Date(timeIntervalSince1970: 10))
+        var phone = IdeaPhone()
+        phone.arrive(idea, at: 20)
+        phone.screenEnds(idea.id, read: true, at: 21)  // its ack is lost on the way
+        phone.arrive(idea, at: 80)
+        #expect(phone.screened == ["idea-2"])
+        #expect(phone.acks == ["idea-2", "idea-2"])
+        // The Watch's gate takes the second ack: a link id it never saw (the first never reached it).
         var watch = LinkReceiver()
-        let last = try #require(acks.last)
-        let verdict = watch.receive(dictionary: last.dictionary(), now: 81)
+        let verdict = watch.receive(dictionary: WCMessage.quickIdeaAck(id: "idea-2", timestamp: 80).dictionary(), now: 81)
         #expect(verdict == .deliver)
     }
 
-    @Test func onlyAQuickIdeaIsReAckedAtTheGate() {
-        #expect(LinkRepeat.answer(to: ["type": "quick_idea", "id": "x"], now: 1) == .quickIdeaAck(id: "x", timestamp: 1))
-        #expect(LinkRepeat.answer(to: ["type": "quick_idea", "id": ""], now: 1) == nil)
-        #expect(LinkRepeat.answer(to: ["type": "quick_idea"], now: 1) == nil)
-        for type in ["reply_request", "approval_decision", "send_to_phone", "quick_idea_ack", "job_stop"] {
-            #expect(LinkRepeat.answer(to: ["type": type, "id": "x"], now: 1) == nil, "\(type)")
+    @Test func aCopyThatComesWhileTheFirstIsScreenedIsLeftToIt() {
+        let idea = QuickIdea(id: "idea-3", text: "Buy milk", createdAt: Date(timeIntervalSince1970: 10))
+        var phone = IdeaPhone()
+        phone.arrive(idea, at: 20)
+        phone.arrive(idea, at: 21)  // screening still under way (or held while Delete All runs)
+        #expect(phone.acks.isEmpty)
+        phone.screenEnds(idea.id, read: true, at: 22)
+        #expect(phone.screened == ["idea-3"] && phone.acks == ["idea-3"])
+    }
+
+    @Test func theLinkGateLetsQuickIdeasThroughAndDedupesTheRest() {
+        #expect(!LinkPolicy.dedupedAtGate(type: "quick_idea"))
+        for type in ["reply_request", "approval_decision", "send_to_phone", "quick_idea_ack", "job_stop", "action_result"] {
+            #expect(LinkPolicy.dedupedAtGate(type: type), "\(type)")
         }
+        var gate = LinkReceiver()
+        let wire = WCMessage.quickIdea(QuickIdea(id: "x", text: "a", createdAt: Date(timeIntervalSince1970: 1))).dictionary()
+        let first = gate.receive(dictionary: wire, now: 1)
+        let second = gate.receive(dictionary: wire, now: 2)
+        #expect(first == .deliver && second == .deliver)
     }
 
     // MARK: MUST 3: the words of Send to iPhone
@@ -255,6 +326,18 @@ struct WatchLinkShouldTests {
         let approval = Approval(id: "ap-1", source: .bridge, title: "Send it?", detail: "to Sam", createdAt: "")
         let seal = ApprovalSeal.seal(approval)
         #expect(ApprovalSeal.check(seal: seal, current: nil) == .gone)
+        // watch-link step 9: a list that could not be read never says gone: not decided, may be decided again.
+        #expect(ApprovalSeal.check(seal: seal, current: nil, listRead: false) == .unchecked)
+        #expect(ApprovalSeal.check(seal: seal, current: approval, listRead: false) == .matches)
+        let unchecked = ActionResult(ok: false, error: ApprovalSeal.uncheckedError)
+        #expect(!unchecked.decisionLanded && !unchecked.alreadyHandled)
+        #expect(ActionNote.after(unchecked) == ApprovalSeal.uncheckedNote)
+        #expect(ActionNote.outcome(of: unchecked) == .notSent)
+        var once = ActionOnce()
+        _ = once.begin("approval:ap-1")
+        once.finish("approval:ap-1", landed: unchecked.decisionLanded)
+        let again = once.begin("approval:ap-1")
+        #expect(again == .run)  // not marked landed
         let result = ActionResult(ok: false, error: ApprovalSeal.goneError)
         #expect(result.alreadyHandled && result.decisionLanded)
         #expect(ActionNote.after(result) == "Already handled")

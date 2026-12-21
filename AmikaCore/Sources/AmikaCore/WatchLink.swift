@@ -38,6 +38,10 @@ public enum LinkPolicy {
 
     public static func isAcked(type: String) -> Bool { ackedTypes.contains(type) }
 
+    /// Which acked types the link gate dedupes by id. Not a Quick Idea (watch-link step 9): its resend after an
+    /// unread crisis screen must be screened, so the iPhone dedupes it after screening (QuickIdeaArrivals).
+    public static func dedupedAtGate(type: String) -> Bool { isAcked(type: type) && type != "quick_idea" }
+
     static let ackedTypes: Set<String> = [
         "approval_decision", "job_stop", "thread_action", "reply_request", "send_to_phone", "quick_idea", "look_request",
         "moment_request", "text_request",
@@ -207,7 +211,7 @@ public struct LinkReceiver: Sendable, Equatable {
 
     /// The decision for a whole wire dictionary: messages outside the acked link are always delivered.
     public mutating func receive(dictionary: [String: Any], now: TimeInterval) -> Verdict {
-        guard let type = dictionary["type"] as? String, LinkPolicy.isAcked(type: type),
+        guard let type = dictionary["type"] as? String, LinkPolicy.dedupedAtGate(type: type),
               let id = LinkWire.linkId(of: dictionary) else { return .deliver }
         return receive(id, now: now)
     }
@@ -349,14 +353,53 @@ public struct LinkFreshness: Sendable, Equatable {
     public mutating func removeAll() { heardAt = nil }
 }
 
-/// What a receiver sends back for a repeat it drops (watch-link step 8, review-60 MUST 2). A Quick Idea comes by
-/// transferUserInfo, which has no reply to ack with: its ack is a `quick_idea_ack` message. The first copy's ack may be
-/// lost, and the Watch sends the idea again until it hears one, so a repeat is acked again here, at the gate, without
-/// being handled again (nil for everything else: its link reply already acks it).
-public enum LinkRepeat {
-    public static func answer(to dictionary: [String: Any], now: TimeInterval) -> WCMessage? {
-        guard dictionary["type"] as? String == "quick_idea", let id = dictionary["id"] as? String, !id.isEmpty else { return nil }
-        return .quickIdeaAck(id: id, timestamp: now)
+/// The iPhone's dedupe of Quick Ideas (watch-link step 9, review-60 re-check MUST 3). A Quick Idea is not deduped at
+/// the link gate (`LinkPolicy.dedupedAtGate`): an idea the crisis screen could not read in time is left unacked on
+/// purpose (idea-care), so the Watch sends it again, and that copy must be screened, not dropped. Here an id counts as
+/// taken only once it was acked (screened and kept, screened and flagged, or dropped by Delete All); a repeat of one is
+/// acked again (its first ack may be lost) and not handled again. An idea being screened, or held while Delete All
+/// runs, is in flight: a copy that comes meanwhile is ignored (the first one acks it, or not). Ids only, in memory.
+public struct QuickIdeaArrivals: Sendable, Equatable {
+    public static let keepFor: TimeInterval = LinkReceiver.keepFor
+    public static let capacity = LinkReceiver.capacity
+
+    public enum Arrival: Sendable, Equatable {
+        /// New (or screened before without a reading): screen it now.
+        case screen
+        /// Acked before: ack it again, do not handle it again.
+        case ackAgain
+        /// Being screened (or held) now: nothing.
+        case ignore
+    }
+
+    public private(set) var acked: [String: TimeInterval] = [:]
+    public private(set) var inFlight: Set<String> = []
+
+    public init() {}
+
+    public mutating func arrive(_ id: String, now: TimeInterval) -> Arrival {
+        prune(now: now)
+        if acked[id] != nil { return .ackAgain }
+        if inFlight.contains(id) { return .ignore }
+        inFlight.insert(id)
+        return .screen
+    }
+
+    /// Its ack went to the Watch: taken.
+    public mutating func acked(_ id: String, now: TimeInterval) {
+        inFlight.remove(id)
+        prune(now: now)
+        acked[id] = now
+    }
+
+    /// The screen could not read it in time: not taken, so the Watch's next copy is screened.
+    public mutating func unread(_ id: String) {
+        inFlight.remove(id)
+    }
+
+    private mutating func prune(now: TimeInterval) {
+        acked = acked.filter { now - $0.value <= Self.keepFor }
+        while acked.count >= Self.capacity, let oldest = acked.min(by: { $0.value < $1.value })?.key { acked[oldest] = nil }
     }
 }
 

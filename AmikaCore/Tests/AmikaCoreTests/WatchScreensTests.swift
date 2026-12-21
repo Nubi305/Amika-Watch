@@ -177,11 +177,13 @@ struct WatchScreensTests {
         #expect(tracker.status(threadId: "t1")?.text == "Not sent - Bridge offline")
         #expect(tracker.status(threadId: "t1")?.offersRetry == true)
         #expect(tracker.lastFailed?.text == "On my way" && tracker.lastFailed?.source == .gmail)
-        // watch-link step 8: the retry is the same reply (same id), pending again.
-        let retried = tracker.retry(threadId: "t1", queued: false, now: 5)
-        #expect(retried?.id == "r1" && retried?.text == "On my way")
+        // watch-link step 9: the iPhone said it did not send it, so the retry is the same text under a new id.
+        let retried = tracker.retry(threadId: "t1", queued: false, now: 5, newId: "r2")
+        #expect(retried?.id == "r2" && retried?.text == "On my way")
         #expect(tracker.lastFailed == nil)
-        let step9 = tracker.result(id: "r1", success: true, error: "")
+        let stale = tracker.result(id: "r1", success: false, error: "late")
+        #expect(stale == nil)  // the old id is not this thread's reply any more
+        let step9 = tracker.result(id: "r2", success: true, error: "")
         #expect(step9 == .sent)
         #expect(tracker.status(threadId: "t1")?.offersRetry == false)
         let step10 = tracker.result(id: "other", success: true, error: "")

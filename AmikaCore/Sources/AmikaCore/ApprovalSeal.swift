@@ -74,12 +74,17 @@ public enum ApprovalSeal {
         case gone
         /// An older Watch app sent no seal: decided as before (the iPhone cannot tell).
         case unsealed
+        /// watch-link step 9 (review-60 re-check MUST 2): the approval is not in the list and the list could not be
+        /// read just now (the Bridge unreachable): not decided, not "already handled"; the user may decide again.
+        case unchecked
     }
 
     /// The iPhone's check, against the approval as it is now (nil when it no longer has it).
-    public static func check(seal: String?, current: Approval?) -> Check {
+    /// `listRead`: the iPhone's list was read just now (false when its refresh failed): only then is a missing
+    /// approval gone.
+    public static func check(seal: String?, current: Approval?, listRead: Bool = true) -> Check {
         guard let seal, !seal.isEmpty else { return .unsealed }
-        guard let current else { return .gone }
+        guard let current else { return listRead ? .gone : .unchecked }
         return Self.seal(current) == seal ? .matches : .changed
     }
 }
@@ -90,6 +95,9 @@ extension ApprovalSeal {
     /// The error the iPhone answers a decision on a gone approval with: the Watch reads it as already handled
     /// (ActionResult.alreadyHandled) and drops the card.
     public static let goneError = "unknown_approval"
+    /// The error for `.unchecked`: not landed (ActionResult.decisionLanded is false), so the card opens again.
+    public static let uncheckedError = "couldnt_check"
+    public static let uncheckedNote = "Couldn't check it on iPhone - not decided, try again"
 }
 
 public enum CardAfterPush: Sendable, Equatable {

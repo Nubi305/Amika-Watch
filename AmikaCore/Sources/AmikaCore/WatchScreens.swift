@@ -280,6 +280,9 @@ public struct ReplyTracker: Sendable, Equatable {
         public var status: Status
         /// When the iPhone acked it (the link's reply): it has the reply, only its result is awaited.
         public var ackedAt: TimeInterval?
+        /// watch-link step 9: the iPhone itself answered that it did not send it (reply_result failed). It has that
+        /// id, so a retry needs a new one (its dedupe would drop the same id for a day).
+        public var refusedByPhone = false
     }
 
     public private(set) var entries: [String: Entry] = [:]  // by thread id
@@ -292,9 +295,15 @@ public struct ReplyTracker: Sendable, Equatable {
                                   status: queued ? .queued : .sending)
     }
 
-    /// The thread's reply to send again: the same id and text (nil when it is still pending or was sent).
-    public mutating func retry(threadId: String, queued: Bool, now: TimeInterval) -> Entry? {
+    /// The thread's reply to send again, with its text (nil when it is still pending or was sent). After "not sure" or
+    /// a link give-up it keeps its id, so a copy the iPhone already has is dropped; after the iPhone said it did not
+    /// send it, it takes `newId` (watch-link step 9, review-60 re-check MUST 1), so the iPhone sends it this time.
+    public mutating func retry(threadId: String, queued: Bool, now: TimeInterval, newId: String) -> Entry? {
         guard var entry = entries[threadId], entry.status.offersRetry else { return nil }
+        if entry.refusedByPhone, !newId.isEmpty {
+            entry.id = newId
+            entry.refusedByPhone = false
+        }
         entry.status = queued ? .queued : .sending
         entry.startedAt = now
         entry.ackedAt = nil
@@ -308,6 +317,7 @@ public struct ReplyTracker: Sendable, Equatable {
         guard let threadId = threadId(of: id) else { return nil }
         let status: Status = success ? .sent : .failed(error)
         entries[threadId]?.status = status
+        entries[threadId]?.refusedByPhone = !success
         return status
     }
 

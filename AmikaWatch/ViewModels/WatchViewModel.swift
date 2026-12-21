@@ -1406,9 +1406,10 @@ extension WatchViewModel {
 
     func replyStatus(threadId: String) -> ReplyTracker.Status? { replies.status(threadId: threadId) }
 
-    /// watch-link step 8 (review-60 MUST 1): the same id again, so the iPhone drops a copy it already has.
+    /// watch-link step 8/9: the same id again after "not sure" or a give-up (the iPhone drops a copy it already has);
+    /// a new one after the iPhone said it did not send it (it would drop the old id).
     func retryReply(threadId: String) {
-        guard let entry = replies.retry(threadId: threadId, queued: false, now: now) else { return }
+        guard let entry = replies.retry(threadId: threadId, queued: false, now: now, newId: UUID().uuidString) else { return }
         let ask = ReplyAsk(id: entry.id, timestamp: now, threadId: entry.threadId, source: entry.source,
                            text: entry.text, confirmed: true)  // the user already said Yes to this text
         let sent = sendOrQueueToPhone(.replyRequest(ask), onAcked: replyAcked(entry.id))

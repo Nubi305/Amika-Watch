@@ -52,8 +52,11 @@ final class SparksModel {
 
     // MARK: - Bridge
 
-    func refresh() async {
-        guard !uiTestMode else { return }
+    /// Returns whether the approvals list was read (watch-link step 9: a failed read never says an approval is gone).
+    @discardableResult
+    func refresh() async -> Bool {
+        guard !uiTestMode else { return true }
+        var read = false
         do {
             let client = try client()
             // Written only on a change (swiftui-pro round 2): this runs every 30 s from Home, and an @Observable write
@@ -61,6 +64,7 @@ final class SparksModel {
             let a = try await client.approvals()
             if approvals != a.approvals { approvals = a.approvals }
             if openamika != a.openamika { openamika = a.openamika }
+            read = true
             let j = try await client.jobs()
             if jobs != j.jobs { jobs = j.jobs }
             if helpers != j.helpers { helpers = j.helpers }
@@ -74,6 +78,7 @@ final class SparksModel {
         // for the list itself (approvals_request) whenever its home appears; a decision still pushes at once (send).
         let shown = WatchApprovalsShown(approvals: approvals, jobs: jobsSummary)
         if shown != lastPushed { pushToWatch() }
+        return read
     }
 
     /// What the last push to the Watch held.
@@ -142,8 +147,9 @@ final class SparksModel {
             Task {
                 // watch-link step 2: the approval covers only the card the Watch showed. Read it again now; anything
                 // changed (or gone) voids the decision, and the Watch shows the new card.
-                if ask.cardSeal != nil, !uiTestMode { await refresh() }
-                switch ApprovalSeal.check(seal: ask.cardSeal, current: approvals.first { $0.id == ask.approvalId }) {
+                var listRead = true
+                if ask.cardSeal != nil, !uiTestMode { listRead = await refresh() }
+                switch ApprovalSeal.check(seal: ask.cardSeal, current: approvals.first { $0.id == ask.approvalId }, listRead: listRead) {
                 case .changed:
                     answer(key, landed: false, ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: false,
                                                                 error: ApprovalSeal.cardChanged))
@@ -151,6 +157,10 @@ final class SparksModel {
                 case .gone:  // watch-link step 8: decided elsewhere or expired: "Already handled" on the Watch
                     answer(key, landed: true, ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: false,
                                                                error: ApprovalSeal.goneError))
+                    return
+                case .unchecked:  // watch-link step 9: the list could not be read: not decided, may be decided again
+                    answer(key, landed: false, ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: false,
+                                                                error: ApprovalSeal.uncheckedError))
                     return
                 case .matches, .unsealed:
                     break
