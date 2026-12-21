@@ -150,6 +150,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             2>&1 | tee build/archive.log | grep -E "error:|\*\* ARCHIVE" || true
           grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log
+      - name: Both apps' dSYMs are in the archive (crash-hunt; check_dsyms.py)
+        run: python3 .github/scripts/check_dsyms.py build/Amika.xcarchive | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The upload rules, offline (check_ipa.py, appstore_check.py)
         run: |
           set -euo pipefail
@@ -295,6 +297,8 @@ jobs:
             fi
             exit 1
           fi
+          # crash-hunt: the iPhone's own dSYM (arm64) and the Watch's, or no crash of this build can be read.
+          python3 .github/scripts/check_dsyms.py build/Amika.xcarchive | tee -a "$GITHUB_STEP_SUMMARY"
           # Before anything is uploaded: the app as an .ipa would hold it, checked as ipa.yml checks it (every model
           # file's size and SHA-256, each part's size, at most 200 MB).
           mkdir -p build/check/Payload
@@ -318,6 +322,15 @@ jobs:
       - name: Remove the API key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+      - name: Keep the dSYMs (crash-hunt), to symbolicate this build's crash reports for 30 days
+        # After the key is gone, and only the archive's dSYMs folder (the key is never under build/).
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsyms-${{ github.run_number }}
+          path: build/Amika.xcarchive/dSYMs
+          if-no-files-found: warn
+          retention-days: 30
 
   # Mode "testers": makes the uploaded builds installable by the account holder from the TestFlight app, through the
   # API (docs/TESTFLIGHT_DAY.md steps 9 and 10; D-64800). Linux, a minute; builds and uploads nothing. The log is public,

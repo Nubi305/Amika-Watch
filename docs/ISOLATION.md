@@ -111,4 +111,14 @@ depends on whether the SDK parameter is `@Sendable`, which could not be read her
   or the line carries `// isolation: <reason>`, and on any `@preconcurrency` conformance. On the code before this
   change it reports exactly the 21 literals in the first table. It is a text scan: its limits are in its docstring.
   A new framework callback API goes into its `CALLS` / `HANDLERS` lists.
+- The same lint, from the side that keeps the closure (crash-hunt, F-crash-27800: build 28 trapped when they texted
+  her, in `BrainMindModel.stream` calling `makeRequest`, a plain literal made in `PhoneHerMind.prepareIfReady`): a
+  function-typed stored property of an `@unchecked Sendable` type, or a `nonisolated(unsafe)` variable holding a
+  closure, must be `@Sendable` or `@MainActor`, or carry `// isolation: <reason>`. The compiler checks neither. On the
+  build-28 code it reports `makeRequest`; on the merged lead (26b92e056) it reported 12 more, each fixed or reviewed.
+  Our own closure-taking APIs called on her turn's thread (`BrainMindModel`, `BrainOnIPhone.turn`,
+  `PhoneMindFiles.register`, `onPrefixSaved`) are in `CALLS` / `HANDLERS` too, and a notification `.add(` chained onto
+  the next line is checked (crash-audit item 1, WatchViewModel).
+- Not covered: a closure handed to a third-party package. VRMKit 0.12.0's `setUpdateHandler` was read by hand: it is
+  typed `@MainActor` and called under `MainActor.assumeIsolated` (Live3DStage carries the reviewed comment).
 - `testkit/IsolationHarness` keeps the claim about the shape honest across toolchains.
