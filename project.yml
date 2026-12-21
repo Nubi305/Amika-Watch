@@ -131,6 +131,9 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Amika
+        # crash-hunt: both apps are Amika.app, so both dSYMs were Amika.app.dSYM and the archive kept only the Watch's;
+        # no iPhone crash from TestFlight could be read. Its own name keeps both (check_dsyms.py).
+        DWARF_DSYM_FILE_NAME: AmikaWatch.app.dSYM
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.watchkitapp
         INFOPLIST_FILE: AmikaWatch/Info.plist
         # The Watch app's icon: AmikaWatch/Assets.xcassets, one 1024 px source.

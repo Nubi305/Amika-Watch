@@ -199,7 +199,9 @@ struct ShieldReportScreen: View {
 }
 
 /// Settings > About > Crashes and Hangs: each subsystem a crash stepped down on this build, in plain words, with Try
-/// again (it comes back now; a crash in it again steps it down again). Hidden while everything runs as usual.
+/// again (a crash in it again steps it down again). It comes back now, except her mind from the CPU rung: PhoneMind
+/// reads where she may run once, at launch, so the graphics chip comes back at the next launch (review-59; the line
+/// under it says so). Hidden while everything runs as usual.
 struct ShieldStepDownSection: View {
     @State private var steps = ShieldStepDownSection.current()
 
@@ -222,6 +224,11 @@ struct ShieldStepDownSection: View {
                             steps = ShieldStepDownSection.current()
                         }
                         .accessibilityIdentifier("tryAgain-\(step.subsystem.rawValue)")
+                        if step.subsystem == .mind && step.level == .reduced {
+                            Text("Her mind uses the graphics chip again from the next time you open Amika.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                                .accessibilityIdentifier("tryAgainMindNextLaunch")
+                        }
                     }
                 }
             }

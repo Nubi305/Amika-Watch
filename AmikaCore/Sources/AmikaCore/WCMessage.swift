@@ -62,10 +62,14 @@ public enum WCMessage: Sendable, Equatable {
     case reminderSet(ReminderPush)
     /// everywhere step 4: iPhone -> Watch, her surface snapshot and the Always-On switch (EverywhereWatch.swift).
     case surfacePush(SurfacePush)
+    /// ways-in: an errand recorded on the Watch, answered by the iPhone (WristErrand.swift).
+    case errandResult(ErrandResultPush)
     /// watch-real: a reply's numbered parts, asked for again or confirmed (ReplyParts.swift).
     case replyLink(ReplyLinkMessage)
     /// needs-you (NeedsYouLink.swift): additive; an older build reads these as `.unknown` and ignores them.
     case needsYou(NeedsYouMessage)
+    /// Round 3, habits (HabitsLink.swift): additive; an older build reads these as `.unknown` and ignores them.
+    case habits(HabitsMessage)
     case unknown(type: String)
 
     public var type: String {
@@ -106,8 +110,10 @@ public enum WCMessage: Sendable, Equatable {
         case .calendarPush: "calendar_push"
         case .reminderSet: ReminderPush.type
         case .surfacePush: SurfacePush.type
+        case .errandResult: ErrandResultPush.type
         case .replyLink(let m): m.type
         case .needsYou(let m): m.type
+        case .habits(let m): m.type
         case .unknown(let type): type
         }
     }
@@ -537,9 +543,13 @@ extension WCMessage {
             d += m.fields
         case .surfacePush(let m):
             d += m.fields
+        case .errandResult(let m):
+            d += m.fields
         case .replyLink(let m):
             d += m.fields
         case .needsYou(let m):
+            d += m.fields
+        case .habits(let m):
             d += m.fields
         case .unknown:
             break
@@ -706,12 +716,18 @@ extension WCMessage {
         case SurfacePush.type:
             guard let push = SurfacePush(d) else { return nil }
             self = .surfacePush(push)
+        case ErrandResultPush.type:
+            guard let push = ErrandResultPush(d) else { return nil }
+            self = .errandResult(push)
         case _ where ReplyLinkMessage.types.contains(type):
             guard let m = ReplyLinkMessage(type: type, dictionary: d) else { return nil }
             self = .replyLink(m)
         case _ where NeedsYouMessage.types.contains(type):
             guard let m = NeedsYouMessage(type: type, dictionary: d) else { return nil }
             self = .needsYou(m)
+        case _ where HabitsMessage.types.contains(type):
+            guard let m = HabitsMessage(type: type, dictionary: d) else { return nil }
+            self = .habits(m)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

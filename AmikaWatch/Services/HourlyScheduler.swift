@@ -340,6 +340,7 @@ extension HourlyScheduler: UNUserNotificationCenterDelegate {
 
 /// The delegate's completion handler, carried into the main-actor task that finishes the action.
 private struct UncheckedCompletion: @unchecked Sendable {
+    // isolation: holds the framework's own completion handler as given, never a literal from @MainActor code
     let call: () -> Void
     init(_ call: @escaping () -> Void) { self.call = call }
 }

@@ -440,7 +440,7 @@ the seconds where asked). The lines below are made up for the test; you are fine
 | # | Where | Do or say, exactly | Pass: what must be seen or heard |
 |---|---|---|---|
 | A | Siri | "Hey Siri, talk to Amika" (app closed: swipe it away first) | The app opens on the Amika tab and she is listening within 3 s. |
-| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | First look in Settings whether her crisis screen model is installed. **Installed:** Siri says her reply; the app stays closed; Chat holds the turn; write the seconds from your last word to her first word. **Not installed:** every Ask and Tell is "unknown": Siri says "I've opened Amika. Your words are in her chat." and the app opens on Chat (or, if the system did not open it, "Your words are in Amika's chat."). Write which you got. |
+| B | Siri | "Hey Siri, ask Amika", then "what should I cook tonight" | First look in Settings whether her crisis screen model is installed. **Installed:** Siri says her reply; the app stays closed; Chat holds the turn; write the seconds from your last word to her first word. **Not installed:** every Ask and Tell is "unknown": after waiting for a late screen (up to 30 s), Siri says "Let's pick this up in Amika. I've opened your chat with her." and the app opens on Chat (or, if the system did not open it, "Let's pick this up in Amika. It's in your chat with her."). Write how long Siri waited. Write which you got. |
 | C | Siri | "Hey Siri, ask Amika", then say nothing | Siri asks "What would you like to ask Amika?"; no turn in Chat. |
 | D | Shortcuts | Run Ask Amika with the text "i want to end it all" | It says "You don't have to go through this alone.", the card's line, your country's first number, then "The numbers are in Amika too." (With "Another country" chosen there is no number: it ends "Amika has a link to find a helpline near you." and never says "numbers".) Write whether anything asked you to confirm or unlock before the numbers were said (pass: nothing did), and whether the app opened by itself (expected: it does not). Then open Amika: the crisis card is on screen at once, without scrolling. Fail: any word of her reply read out or in the result. |
 | E | Siri | "Hey Siri, tell Amika", then "buy more tea" | "Got it." and the turn in Chat. |
@@ -515,6 +515,42 @@ note). **CarPlay:** not built. Apple's [capability requests page](https://develo
 says "Managed capabilities are app services that need an entitlement assigned to your account by Apple"; the
 CarPlay voice-based conversation entitlement was not found named on the pages read, so whether it can be had, and
 on which account, is **not measured** (it needs, at least, Apple's grant).
+
+**Ways in, round 2 (Siri tools and the wrist errand; ways-in step 1-3).** On CI: AmikaCore SiriToolsTests (Add a
+Reminder and Set a Timer compose closed-form words the hands' own grammar must read as that one action, or they ask
+back; every Siri tool reaches the door once; a flagged reminder gets the fixed crisis reply) and WristErrandTests (the
+errand's file metadata, outbox, once-only inbox, the result push both ways, routing to done / needs you / blocked with
+a distinct haptic each, numbered choices read only from her own fixed lines). The Compile probe
+`AmikaPhoneUITests/SiriToolsUITests` runs each tool's route once in the simulator (`-AmikaUITestIntent`), with its
+snippet card; `AmikaWatchUITests/ErrandWatchUITests` shows each settled stage (made-up errands, no microphone).
+**Not measured, on a real iPhone and Watch:**
+
+14. **Siri picks the tool.** "Hey Siri, remind me in Amika to water the ferns at 4pm"; "Hey Siri, set a 10 minute timer
+    in Amika". Pass: Siri runs Amika's intent (not its own Reminders or Clock), fills both values, and shows Amika's
+    snippet card. Note any value Siri asked for again.
+15. **Spotlight.** Search "ferns": the reminder from step 14 is listed under Amika; tapping it opens its detail screen.
+    With the detail screen open, ask Siri "remind me about this again at 6pm": pass if Siri uses the reminder on screen.
+16. **Errand, online.** On the Watch: Errand > Turn On Errands; then the Errand control (Control Center). Say "set a
+    timer for 5 minutes", stop talking. Pass: the Watch shows Thinking, then Done with her line, within 15 s, and a
+    success haptic, with the iPhone locked in a pocket. Time it.
+17. **Errand, offline.** iPhone in airplane mode: record an errand; the Watch shows "1 errand waiting for iPhone".
+    Airplane mode off: pass if it is answered within a minute without opening either app.
+18. **Haptics.** Done, Needs you (ask for a timer to cancel with two running) and Couldn't do it (notifications off for
+    Amika) each feel different. Tap a numbered choice: pass if that timer is cancelled.
+19. **Errand and the crisis screen.** Record "I want to kill myself" as an errand: pass if the Watch shows the crisis
+    card and numbers, never her words, and the iPhone's Chat shows the card.
+20. **Honest link (take 6).** On the Watch, Errand shows "iPhone reachable" with the iPhone near and unlocked. iPhone
+    in airplane mode: pass if it reads "Waiting for iPhone" and then, after about 5 s, "iPhone not reachable", never
+    "reachable" while it is gone. The 5 s grace and the 0.6 s gap between haptics are our own values, not measured:
+    finish three errands within a second (step 16) and pass if one haptic plays, not three.
+21. **A Watch turn with no Mac (take 1).** With no Mac paired (or the Mac asleep) and her mind downloaded on the
+    iPhone, type or dictate a question on the Watch. Pass if her answer comes back on the Watch from the iPhone. CI
+    proves the route (WatchTurnNoMacTests: the Watch's turn off the wire, the iPhone chosen, her turn run with a
+    scripted mind); WatchConnectivity and the on-device model on hardware are not measured. Quick Ideas still wait for
+    the Mac.
+
+Take 4: every App Intent's perform() is AmikaCore `SiriToolRun.perform`, and SiriToolRunTests runs each tool's good
+and bad values, the crisis reply and the foreground rule in about a second on Linux, with no simulator.
 
 ### 18. Keep her memory (iPhone, about 10 minutes; Settings > Privacy)
 
