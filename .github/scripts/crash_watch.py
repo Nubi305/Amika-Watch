@@ -239,9 +239,22 @@ def _day(when: str) -> str:
     return m.group(1) if m else "?"
 
 
+_OS_NAMES = {"IPHONE": "iOS", "IPAD": "iPadOS", "APPLE_WATCH": "watchOS", "APPLE_TV": "tvOS", "MAC": "macOS",
+             "VISION": "visionOS"}
+
+
+def _device(r: Report) -> str:
+    """The model family and OS version only (IPHONE iOS 27.2.1): generic, needed to reproduce, nothing finer."""
+    family = r.family if re.fullmatch(r"[A-Z_]{2,20}", r.family or "") else ""
+    version = r.os if re.fullmatch(r"\d{1,3}(\.\d{1,3}){0,2}", r.os or "") else ""
+    if not family:
+        return ""
+    return f"{family} {_OS_NAMES.get(family, 'OS')} {version}".strip() if version else family
+
+
 def issue_body(g: Group, state: dict) -> str:
-    """Only the signature, its kind, the crashed thread's top frames, builds and versions, the count and the first and
-    last day: nothing else from the crash log or the device."""
+    """Only the signature, its kind, the crashed thread's top frames, builds and versions, the count, the first and
+    last day, and the device model families with their OS versions: nothing else from the crash log or the device."""
     newest = g.reports[0]
     builds, versions = state["builds"], state.get("versions", {})
     total = sum(builds.values())
@@ -252,11 +265,12 @@ def issue_body(g: Group, state: dict) -> str:
     if g.tag == "memory kill":
         lines += ["A memory kill (Jetsam) report has no stack: iOS ended the app for memory.", ""]
     lines += ["Opened and kept up to date by crash-watch (`.github/workflows/crash-watch.yml`) from crashes testers "
-              "shared through TestFlight (docs/TESTFLIGHT_CRASHES.md). Only the signature, frames, builds, counts "
-              "and days are kept here.", "",
+              "shared through TestFlight (docs/TESTFLIGHT_CRASHES.md). Only the signature, frames, builds, counts, "
+              "days and device families with OS versions are kept here.", "",
               "| Build | Version | Crashes |", "|---|---|---|"]
     lines += [f"| {b} | {versions.get(b) or '?'} | {builds[b]} |" for b in sorted(builds, key=_bnum)]
-    lines += ["", f"**Total:** {total}. **First seen:** {state.get('first', '?')}. **Last seen:** {state.get('last', '?')}."]
+    lines += ["", f"**Total:** {total}. **First seen:** {state.get('first', '?')}. **Last seen:** {state.get('last', '?')}.",
+              f"**Devices:** {', '.join(sorted(state.get('devices', []))) or '?'}."]
     if newest.crash:
         c = newest.crash
         lines += ["", f"### Crashed thread (newest crash, build {newest.build})", "", "```",
@@ -277,6 +291,7 @@ def _state_of(issue: dict) -> dict:
     except ValueError:
         state = {}
     state.setdefault("seen", []); state.setdefault("builds", {}); state.setdefault("versions", {})
+    state.setdefault("devices", [])
     return state
 
 
@@ -290,7 +305,7 @@ def plan_issues(groups: list[Group], issues: list[dict], shipped: list[dict], no
     actions = []
     for g in groups:
         issue = by_key.get(g.key)
-        state = _state_of(issue) if issue else {"seen": [], "builds": {}, "versions": {}}
+        state = _state_of(issue) if issue else {"seen": [], "builds": {}, "versions": {}, "devices": []}
         new = [r for r in g.reports if _crash_id(r) not in state["seen"]]
         if issue and not new:
             continue
@@ -301,6 +316,9 @@ def plan_issues(groups: list[Group], issues: list[dict], shipped: list[dict], no
             state["builds"][r.build] = state["builds"].get(r.build, 0) + 1
             if r.crash and re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.\-]{0,19}", r.crash.version or ""):
                 state.setdefault("versions", {})[r.build] = r.crash.version
+            device = _device(r)
+            if device and device not in state.setdefault("devices", []):
+                state["devices"].append(device)
             day = _day(r.created)
             if day != "?":
                 state["first"] = min(state.get("first", day), day)
@@ -436,7 +454,7 @@ def run(bundle_id: str, asc_get, gh, dsyms_for, tool, now: datetime, newest: int
         page += 1
     actions = plan_issues(reports_groups, issues, shipped, now)
     lines += apply_issues(actions, gh) if mode == "apply" else describe(actions)
-    return 0, [asc_crashes.scrub(l) for l in lines]
+    return 0, [issue_scrub(l) for l in lines]  # the job log is public too: the same scrub as an issue
 
 
 # ---- a folder of reports ---------------------------------------------------------------------------------------
@@ -479,7 +497,7 @@ def run_dir(folder: Path, dsym_dir: Path | None, tool, frames: int = 25) -> tupl
         per_build = ", ".join(f"{b}:{sum(1 for r in g.reports if r.build == b)}"
                               for b in sorted({r.build for r in g.reports}, key=_bnum))
         lines.append(f"{P}SIG {g.key} [{g.tag}] count={len(g.reports)} builds={per_build} {g.title}")
-    return 0, [asc_crashes.scrub(l) for l in lines]
+    return 0, [issue_scrub(l) for l in lines]  # the job log is public too: the same scrub as an issue
 
 
 # ---- GitHub -------------------------------------------------------------------------------------------------------

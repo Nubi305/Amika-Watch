@@ -153,7 +153,7 @@ def test_matching_uuid_symbolicates_the_own_frames():
     assert "TFCRASH-ISSUE opened #100 (1 crash(es)): [Swift isolation trap] EXC_BREAKPOINT (SIGTRAP) | PhoneHerMind_prepareIfReady" in text
     [issue] = gh.issues
     assert "| 23 | 1.0 | 1 |" in issue["body"] and "**First seen:** 2026-12-19. **Last seen:** 2026-12-19." in issue["body"]
-    assert "IPHONE" not in issue["body"] and "27.2.1" not in issue["body"] and "comment" not in issue["body"]
+    assert "**Devices:** IPHONE iOS 27.2.1." in issue["body"] and "comment" not in issue["body"]
     assert "10:00" not in issue["body"]  # the day only, never the time
     assert ("POST", "/issues", gh.writes[-1][2]) == gh.writes[-1] and gh.writes[-1][2]["labels"] == ["crash"]
     assert_private(everything_written(lines, gh))

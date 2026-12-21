@@ -273,7 +273,9 @@ def test_no_device_value_reaches_the_issue_or_its_dry_run():
     issue, lines, dry = leak_check_issue()
     written = issue["title"] + "\n" + issue["body"]
     printed = "\n".join(l for l in dry if l.startswith("TFCRASH-ISSUE"))
-    for where in (written, printed):
+    log = "\n".join(dry)  # the job's whole log: public too
+    assert "TFCRASH-1 build=23 when=2026-12-19 device=IPHONE os=27.2.1" in log
+    for where in (written, printed, log):
         for name, value in FAKE.items():
             assert value not in where, name
         assert "Bundle/Application" not in where and "com.example" not in where
@@ -281,4 +283,5 @@ def test_no_device_value_reaches_the_issue_or_its_dry_run():
     assert issue["title"].startswith("[Swift isolation trap] EXC_BREAKPOINT")
     assert "| 23 | 1.0 | 1 |" in issue["body"] and "**First seen:** 2026-12-19. **Last seen:** 2026-12-19." in issue["body"]
     assert "PhoneHerMind.prepareIfReady()" in issue["body"]
+    assert "**Devices:** IPHONE iOS 27.2.1." in issue["body"]
     assert "TFCRASH-ISSUE-TITLE [Swift isolation trap]" in printed and "TFCRASH-ISSUE-BODY | **Total:** 1." in printed

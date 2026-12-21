@@ -64,12 +64,14 @@ For each crash shared from TestFlight it:
    `C++/ObjC exception`, or `other`. `TFCRASH-SIG` lines give each signature's kind and count per build.
 4. **Keeps one GitHub issue per signature**, label `crash`. A new signature opens an issue titled `[kind] signature`.
    The issue holds **only** the signature, its kind, the crashed thread's top frames, each build with its version and
-   count, the total, and the first and last **day** (never a time of day). A known signature gets a comment with the
+   count, the total, the first and last **day** (never a time of day), and the device model families with their
+   OS version (`IPHONE iOS 27.2.1`), needed to reproduce, nothing finer. A known signature gets a comment with the
    new count and builds (a closed one is reopened: "It came back"). An open issue closes itself once a newer build has
    been on TestFlight (processed) for 3 days with no crash of that signature from it or any later build.
 
 **Nothing from the device** reaches an issue: no incident id, vendor or device id, team id, cohort id, UDID, serial,
-crash reporter key, IP, tester name or e-mail address, device name, OS version, and not the tester's words. Beyond
+crash reporter key, IP, tester name or e-mail address, device name, and not the tester's words. The job's log is
+public too and gets the same scrub (each crash's day, never its time). Beyond
 the reader's scrub, an issue also blanks anything shaped like a team id or serial, any hex id of 12 characters or
 more, and any time of day. Each issue keeps its counts in a hidden marker: build numbers, versions, days and a hash
 per crash counted (so a crash is never counted twice and no time is kept). `test_crash_formats.py` feeds an `.ips`
