@@ -165,3 +165,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-20 crash-hunt 45e1e4b6b: mind crash guard, the no-answer line, Crashes and Hangs in Settings > About; gate exit 0
 - her-skills step 1 (claude/v15-her-skills): hands-brain harness, core-mac probe of Apple's on-device model (apple_plan.swift), lead 26b92e056 merged; gate exit 0
 - her-skills step 2 part 1 (claude/v15-her-skills): Settings > Skills (SkillsScreen), SkillRegistry, SkillPlan; gate exit 0
+- 2026-12-21 her-skills step 2 (part 2): What I did log, Settings > What I did, PhoneHands files every act (49c4fedad)
