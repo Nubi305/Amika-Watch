@@ -105,3 +105,38 @@ modelcontextprotocol/swift-sdk (MIT to Apache-2.0) may be a pinned SwiftPM depen
 Why: Lead's cross-session message to her-skills, 2026-12-21 05:42 UTC (R-017 leaves dependencies to the lead)
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-22008 Lock, unlock and calendar cancel are ask-first in the skill registry
+Decision: the registry's lock and unlock skills (home) always ask first and are never done from the Watch; the calendar cancel skill is ask-first. Why: the held-out set's three wrong actions were on "can't do" asks, and those two skills plus calendar cancel cover them.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1472 agent","7874e387:L1768 agent"],"by":["claude-code"]} -->
+
+## D-22009 Plan runner runs the phrase crisis screen itself before any step
+Decision: SkillPlan's runner reads the user's words with the phrase screen (and the turn before) itself before any step, and also honours the caller's flag. Why: so the crisis check cannot be skipped by a caller (the worker's stated reason, L1604).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1604 agent","7874e387:L1605 agent","7874e387:L1768 agent"],"by":["claude-code"]} -->
+
+## D-22010 Model's plan is taken over the rules' only when it adds to them
+Decision: PlanChoice.take uses the model's plan only when it does two or more things and covers every step the rules did; otherwise the rules' plan is used. Why: the bench's `more()` rule that was scored, kept so the model only adds to the rules (L1768).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1581 agent","7874e387:L1768 agent"],"by":["claude-code"]} -->
+
+## F-build-22001 Swift test helper closure must be @Sendable to avoid a data-race error
+Tried: in AmikaCore/Tests/AmikaCoreTests/SkillRegistryTests.swift a `let wired: (@Sendable (String, String) async -> CareNotice?)? = verdict.map { answer in { _, _ in answer } }` failed `swift build --build-tests` with `error: converting non-Sendable function value to '@Sendable (String, String) async -> CareNotice?' may introduce data races`. Worked: declare `var wired` and assign `wired = { @Sendable _, _ in answer }` inside `if let answer = verdict`. The build then passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1645 tool","7874e387:L1650 agent"],"by":["claude-code"]} -->
+
+## F-build-22002 Editing a test file during swift build --build-tests stops the build
+Tried: a Python edit to AmikaCore/Tests/AmikaCoreTests/SkillRegistryTests.swift while `swift build --build-tests` was running in the background. The build stopped with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/SkillRegistryTests.swift' was modified during the build`. Worked: rerun `swift test` after the edits finished; the filtered run then passed (17 tests in 4 suites).
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1704 tool","7874e387:L1714 agent"],"by":["claude-code"]} -->
+
+## F-hands-22003 Qwen3-4B hands-brain numbers on Linux CPU (step 1)
+Qwen3-4B Q4_K_M planning after the rules (llama.cpp b13004, Linux CPU, not on a phone): bench held-out right tool on 159 of 202 requests against the rules alone at 125 of 202; no ordinary talk taken as an order on 0 of 68; multi-step held-out 16 of 40 tasks fully right against 5 of 40 for the rules, with 1 of 15 talk lines taken as an order. Granite 1B and Gemma-3-4B lost on the dev sets. Apple's on-device model, and speed and memory on a phone, are not measured.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1472 agent","7874e387:L1456 agent"],"by":["claude-code"]} -->
+
+## R-22000 Keep the hands planner model-agnostic behind one interface
+Lead's words, relayed to the her-skills worker: "Keep your planner model-agnostic (the model behind one interface), so swapping to the shared model is a config line." Put the bench how-to at the top of evals/real_tasks/HER_SKILLS.md so mind-up can score its candidate.
+
+<!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1404 tool"],"by":["claude-code"]} -->
