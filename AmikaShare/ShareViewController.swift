@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 
 final class ShareViewController: UIViewController {
     /// The longest side of the photo she gets: enough for her Look, well under ShareInbox.maxPhotoBytes.
-    static let photoSide: CGFloat = 2048
+    nonisolated static let photoSide: CGFloat = 2048
 
     private let label = UILabel()
 
@@ -56,7 +56,7 @@ final class ShareViewController: UIViewController {
         var item: SharedItem?
         var photo: Data?
         if let p = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }),
-           let data = await load(p, .image), let jpeg = jpeg(data) {
+           let jpeg = await photoJPEG(p) {
             item = ShareInbox.item(text: nil, link: nil, photo: true, now: Date())
             photo = jpeg
         } else if let p = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }),
@@ -79,9 +79,13 @@ final class ShareViewController: UIViewController {
     /// makes the 2048 px thumbnail straight from the file's bytes (with its orientation applied), so the full image is
     /// never decoded: a full UIImage decode of a 48 MP photo is 100-195 MB (the lead's figure), too much for a share extension. Its
     /// memory on a device: not measured.
-    static func jpeg(_ data: Data) -> Data? {
+    nonisolated static func jpeg(_ data: Data) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
         else { return nil }
+        return jpeg(source: source)
+    }
+
+    nonisolated static func jpeg(source: CGImageSource) -> Data? {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                         kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceShouldCacheImmediately: true,
@@ -93,6 +97,21 @@ final class ShareViewController: UIViewController {
         // no metadata is copied: the thumbnail carries none (no location, no camera), only its pixels
         CGImageDestinationAddImage(destination, thumbnail, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
         return CGImageDestinationFinalize(destination) ? out as Data : nil
+    }
+
+    /// The photo from the file iOS hands over, read by ImageIO from disk (crash-audit item 14: the whole original was
+    /// loaded into the extension's memory first). iOS removes that file when the handler returns, so the JPEG is made
+    /// inside it. The bytes, as before, when iOS hands no file.
+    private static func photoJPEG(_ provider: NSItemProvider) async -> Data? {
+        let fromFile: Data? = await withCheckedContinuation { (done: CheckedContinuation<Data?, Never>) in
+            _ = provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { @Sendable url, _ in
+                let source = url.flatMap { CGImageSourceCreateWithURL($0 as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) }
+                done.resume(returning: source.flatMap { jpeg(source: $0) })
+            }
+        }
+        if let fromFile { return fromFile }
+        guard let data = await load(provider, .image) else { return nil }
+        return jpeg(data)
     }
 
     private static func load(_ provider: NSItemProvider, _ type: UTType) async -> Data? {

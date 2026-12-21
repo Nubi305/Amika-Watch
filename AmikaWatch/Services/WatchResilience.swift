@@ -122,16 +122,25 @@ final class WatchResilience {
         guard !launched else { return }
         launched = true
         marker.launched()
-        #if targetEnvironment(simulator)
-        marker.answered()  // Xcode and the UI tests end the app in front every time: never a crash to report
-        #endif
+        // crash-shield: the question is the shield's now (AppCrashShield: a report with breadcrumbs, sent to the
+        // iPhone by the person's tap); the old marker only keeps its keys in step for an older build that reads them.
+        marker.answered()
         saveMarker()
-        crashOffer = marker.offer && !uiTest
-        if marker.offer { AmikaLog.app.notice("the last run ended in front without leaving: offering a crash report") }
+        crashOffer = AppCrashShield.shared.offer != nil
     }
 
     /// From the app's scenePhase: in front, or left the front the normal way.
     func sceneChanged(_ phase: ScenePhase) {
+        let shield = AppCrashShield.shared  // crash-shield: breadcrumbs written, the running marker follows the front
+        switch phase {
+        case .active:
+            shield.breadcrumbs.foreground()
+            shield.cameToFront()
+        case .background:
+            shield.breadcrumbs.background()
+            shield.ledger.leftFront()
+        default: break
+        }
         guard !uiTest else { return }
         switch phase {
         case .active: marker.cameToFront()
@@ -141,21 +150,16 @@ final class WatchResilience {
         saveMarker()
     }
 
-    /// [Send]: versions only, through the iPhone to the Bridge's /feedback (queued until the iPhone app runs).
+    /// [Send to iPhone] (crash-shield step 7): the report (no personal content) to this person's iPhone, where it is
+    /// listed in Settings > About > Crashes and Hangs and leaves only by their tap on Send report.
     func sendCrashReport() {
-        let info = Bundle.main.infoDictionary
-        let device = WKInterfaceDevice.current()
-        let report = CrashReport(app: "watch", version: info?["CFBundleShortVersionString"] as? String ?? "",
-                                 build: info?["CFBundleVersion"] as? String ?? "",
-                                 os: "\(device.systemName) \(device.systemVersion)", at: Date().timeIntervalSince1970)
-        WatchConnectivityManager.shared.transferResilience(.crashReport(report))
+        if let report = AppCrashShield.shared.offer { WatchConnectivityManager.shared.transferShieldReport(report) }
         dismissCrash()
     }
 
-    /// [Dismiss].
+    /// [Not now]: the report stays on the Watch until Delete All (and is not asked about again).
     func dismissCrash() {
-        marker.answered()
-        saveMarker()
+        AppCrashShield.shared.answeredOffer()
         crashOffer = false
     }
 
@@ -177,18 +181,19 @@ final class WatchResilience {
             model?.setLinkBanner(text, replacing: nil)
             lastLinkBanner = text
         }
-        if arguments.contains("-AmikaUITestCrashed") { crashOffer = true }
     }
 }
 
-/// "Amika crashed last time - Send report?" [Send] [Dismiss] (spec 21.1).
+/// crash-shield: "Amika closed unexpectedly. Send a report?" [Send to iPhone] [Not now] (step 7).
 private struct WatchCrashPrompt: ViewModifier {
     @Bindable var resilience = WatchResilience.shared
 
     func body(content: Content) -> some View {
-        content.alert(CrashMarker.prompt, isPresented: $resilience.crashOffer) {
-            Button(CrashMarker.sendButton) { resilience.sendCrashReport() }
-            Button(CrashMarker.dismissButton, role: .cancel) { resilience.dismissCrash() }
+        content.alert(ShieldReportText.cardTitle, isPresented: $resilience.crashOffer) {
+            Button(ShieldReportText.watchSendButton) { resilience.sendCrashReport() }
+            Button(ShieldReportText.notNowButton, role: .cancel) { resilience.dismissCrash() }
+        } message: {
+            Text(ShieldReportText.watchNote)
         }
     }
 }

@@ -766,9 +766,9 @@ public final class MindLlamaEngine: MindEngine, @unchecked Sendable {
             return chain
         }
         if s.repeatPenalty != 1 {
-            llama_sampler_chain_add(chain, llama_sampler_init_penalties(nVocab, Int32(s.repeatLastN), Float(s.repeatPenalty), 0, 0))
+            llama_sampler_chain_add(chain, llama_sampler_init_penalties(nVocab, Int32(clamping: s.repeatLastN), Float(s.repeatPenalty), 0, 0))
         }
-        if s.topK > 0 { llama_sampler_chain_add(chain, llama_sampler_init_top_k(Int32(s.topK))) }
+        if s.topK > 0 { llama_sampler_chain_add(chain, llama_sampler_init_top_k(Int32(clamping: s.topK))) }
         if s.topP < 1 { llama_sampler_chain_add(chain, llama_sampler_init_top_p(Float(s.topP), 1)) }
         if s.minP > 0 { llama_sampler_chain_add(chain, llama_sampler_init_min_p(Float(s.minP), 1)) }
         llama_sampler_chain_add(chain, llama_sampler_init_temp(Float(s.temperature)))

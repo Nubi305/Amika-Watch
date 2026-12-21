@@ -111,8 +111,8 @@ enum AnalyzerSpeech {
         input.frameLength = AVAudioFrameCount(frames)
         if source == format { return input }
         guard let converter = AVAudioConverter(from: source, to: format) else { return nil }
-        let capacity = AVAudioFrameCount(Double(frames) * format.sampleRate / Double(sampleRate)) + 1024
-        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+        guard let capacity = AudioFrames.capacity(frames: frames, from: Double(sampleRate), to: format.sampleRate, pad: 1024),
+              let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
         let once = OneShotInput(input)
         var error: NSError?
         let status = converter.convert(to: output, error: &error) { _, outStatus in once.take(outStatus) }

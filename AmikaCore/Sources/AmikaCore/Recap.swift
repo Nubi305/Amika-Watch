@@ -222,10 +222,10 @@ public enum Recap {
             let source = String(n.source.prefix(30))
             switch n.metric {
             case .steps:
-                let count = f.string(from: NSNumber(value: Int(n.value.rounded()))) ?? "\(Int(n.value.rounded()))"
+                let count = f.string(from: NSNumber(value: WholeNumber.of(n.value))) ?? "\(WholeNumber.of(n.value))"
                 bits.append(kind == .evening ? "\(count) steps today (\(source))" : "\(count) steps a day on average (\(source))")
             case .sleepMinutes:
-                let m = Int(n.value.rounded())
+                let m = WholeNumber.of(n.value)
                 let t = m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min"
                 bits.append(kind == .evening ? "\(t) asleep last night (\(source))" : "\(t) asleep a night on average (\(source))")
             }
@@ -237,8 +237,8 @@ public enum Recap {
 
     static func weather(_ w: MorningWeather, fahrenheit: Bool) -> String {
         if let notable = MorningDay.weather(w, fahrenheit: fahrenheit) { return "Tomorrow: " + notable }
-        let lo = Int((fahrenheit ? w.minC * 9 / 5 + 32 : w.minC).rounded())
-        let hi = Int((fahrenheit ? w.maxC * 9 / 5 + 32 : w.maxC).rounded())
+        let lo = WholeNumber.of(fahrenheit ? w.minC * 9 / 5 + 32 : w.minC)
+        let hi = WholeNumber.of(fahrenheit ? w.maxC * 9 / 5 + 32 : w.maxC)
         return "Tomorrow: \(lo) to \(hi) degrees."
     }
 }

@@ -330,12 +330,14 @@ final class MindDownload {
     }
 
     private var consent: MindDownloadConsent?  // observed: the gate (and the card) follow it
+    /// crash-hunt's Release probe (simulator only, ReleaseProbe): a real small GGUF, ready as a finished download.
+    @ObservationIgnored private var probeMind: PhoneModelEntry?
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var fetcher: ModelFetcher?
     /// Bumped by wipe(): a run begun before Delete All ends without setting `ready` or `failure` (review S1).
     @ObservationIgnored private var wipes = 0
 
-    var mind: PhoneModelEntry? { Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind }
+    var mind: PhoneModelEntry? { probeMind ?? (Self.seed != nil ? Self.seededMind : PhoneModels.manifest?.mind) }
 
     #if DEBUG
     /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
@@ -363,6 +365,12 @@ final class MindDownload {
     var file: URL? { ready ? mind?.files.first.map { PhoneModels.directory.appendingPathComponent($0.local) } : nil }
 
     private init() {
+        if ReleaseProbe.mind != nil {  // the Release probe (simulator only): her mind from the runner's file, no network
+            network = .wifi
+            probeMind = ReleaseProbe.placeMind(in: PhoneModels.directory)
+            ready = probeMind != nil
+            return
+        }
         if let seed = Self.seed {  // UI tests: a fixed state, nothing started, no network watched
             network = .wifi
             if seed == "progress" {
@@ -419,6 +427,7 @@ final class MindDownload {
                                               progress: { bytes in Task { @MainActor in MindDownload.shared.noteProgress(bytes) } })
         self.fetcher = fetcher
         let wipesBefore = wipes
+        AppCrashShield.shared.begin(.download)  // crash-shield: a breadcrumb (a download never steps down)
         Task {
             // Her voice first (about 95 MB, quickly here); then her mind. A paused voice stops the run (Resume goes
             // on from the files already checked); a failed one says so on its own line and her mind goes on, the
@@ -438,6 +447,7 @@ final class MindDownload {
                 }
             }
             let outcome = await fetcher.run()
+            AppCrashShield.shared.end(.download)
             running = false
             PhoneHerActivity.download(nil)  // done, paused or failed: her download activity ends (everywhere step 3)
             guard wipes == wipesBefore else { return }  // Delete All came meanwhile: no consent on record

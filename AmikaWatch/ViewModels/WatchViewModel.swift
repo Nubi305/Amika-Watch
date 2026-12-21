@@ -837,6 +837,7 @@ final class WatchViewModel {
         // shown, saved, spoken or announced after Delete All.
         talkId = ""
         receiver = ReplyReceiver()
+        AppCrashShield.shared.deleteAll()  // crash-shield: its reports and breadcrumbs (DeleteAll.Store.crashShield)
         UserDefaults.standard.removeObject(forKey: "amika.replyOpenTurn")  // watch-real: no open turn is asked for again
         replyTextFinal = false
         replyText = ""

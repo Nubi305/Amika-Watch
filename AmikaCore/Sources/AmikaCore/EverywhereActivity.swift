@@ -21,9 +21,19 @@ public enum HerDoingKind: String, Codable, Sendable, CaseIterable, Comparable {
     /// Things wait for their answer (approvals, needs-you): counts only.
     case needsYou
 
-    public static func < (a: Self, b: Self) -> Bool {
-        allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)!
+    /// Its place in the order above, written out (no lookup that could fail; lint_crash).
+    public var rank: Int {
+        switch self {
+        case .thinking: 0
+        case .timer: 1
+        case .placeArmed: 2
+        case .mindDownload: 3
+        case .working: 4
+        case .needsYou: 5
+        }
     }
+
+    public static func < (a: Self, b: Self) -> Bool { a.rank < b.rank }
 }
 
 public struct HerDoing: Sendable, Equatable {

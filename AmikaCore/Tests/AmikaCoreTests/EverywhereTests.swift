@@ -243,6 +243,12 @@ struct HerActivityTests {
                                      flaggedTurns: [], now: now) == .nothing)
     }
 
+    @Test func theOrderIsTheDeclaredOneWithNoLookup() {
+        #expect(HerDoingKind.allCases.map(\.rank) == Array(0..<HerDoingKind.allCases.count))
+        #expect(HerDoingKind.allCases.sorted() == HerDoingKind.allCases)
+        #expect(HerDoingKind.thinking < .needsYou && !(HerDoingKind.timer < .timer))
+    }
+
     @Test func itsLinesCarryNoWordsOfTheirs() {
         #expect(HerActivityContent(HerDoing(kind: .mindDownload, progress: 0.426)).line == "Her mind: 42%")
         #expect(HerActivityContent(HerDoing(kind: .mindDownload, progress: 1.7)).progress == 1)
