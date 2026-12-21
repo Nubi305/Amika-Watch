@@ -155,3 +155,26 @@ Compile 50638041322 (job 156251628771) passed testHomeIdleIsAliveAtALowerFrameRa
 node .context-librarian/cli.mjs checkpoint "<summary>" --next "<step>" (unverified) printed the usage text instead of saving: `checkpoint [--next STEP]... [--session ID] [--file FILE] [--json] <summary...|->`. The form that saved: node .context-librarian/cli.mjs checkpoint --next "<step>" -- "<summary>" (unverified) (reply: "Checkpoint saved").
 
 <!-- librarian {"since":"2026-12-20","evidence":["79e0347f:L2362 agent","79e0347f:L2363 tool","79e0347f:L2369 tool","79e0347f:L2372 agent","79e0347f:L2374 tool"],"by":["claude-code"]} -->
+
+## D-34611 Everywhere 7925c49 keeps review-57 SHOULD 1 and SHOULD 6 despite the lead's 'No SHOULDs'
+Decision: keep SHOULD 1 (while care is here, the dimmed Always On screen keeps Home so the helplines stay in sight) and SHOULD 6 (a Watch reminder that arrives while the app is open has its sound back) in 7925c49. Lead to decide; the worker offered to remove them.
+Why: each undoes a regression that the worker's own step 4 introduced, not a new feature.
+Rejected: removing them now (offered to the lead, not done).
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2800 agent","79e0347f:L2703 agent"],"by":["claude-code"]} -->
+
+## D-34612 Everywhere feature freeze: fix only review-57 MUSTs M1-M3
+Decision: during the freeze, the everywhere branch fixes only review-57's MUSTs M1-M3 (a late crisis flag reaches every surface: the Live Activity ends; the Watch greeting and widgets drop the turn), with one late-flag path (D-67002). No SHOULDs, nothing new. Merge the lead first (51d2b28).
+Why: the lead relayed that the person said 'We need first a working product'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2748 tool","79e0347f:L2800 agent"],"by":["claude-code"]} -->
+
+## F-ci-34605 Compile 50703769885 on everywhere 7925c49: three iPhone UI tests passed
+Compile 50703769885 on claude/v15-everywhere at 7925c49: apple and core-mac green. Ran EverywhereAliveUITests testHomeIdleIsAliveAtALowerFrameRate (61.6 s), EverywhereUITests testEverySurfaceInLightDarkAndTheLargestText (158.6 s) and testTheirWordsShowOnlyWithPreviewsOn (8.0 s), all passed. The Watch UI test file was built but not run, because the compile probe runs iPhone UI tests only.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2698 tool"],"by":["claude-code"]} -->
+
+## F-merge-34601 Lead 51d2b28 merged into claude/v15-everywhere: three conflicts, resolved to the lead's code
+Merging origin/claude/epic-brown-wgr4lg (51d2b28) into claude/v15-everywhere conflicted in AmikaPhone/Models/PhoneModel.swift (late-flag undo: the lead's PhoneHands.shared.undo(turn:) (unverified) returns a tuple), AmikaPhone/Services/ModelDownloads.swift (the lead's voice-then-mind download; `VoiceDownloadPlan`) and docs/compile/REQUEST.md. Resolved keeping the lead's code, then adding review-57 M1 `PhoneSurfaces.refresh()` after the undo and the Live Activity progress after the download. Merge 69ce925; gate exit 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2762 tool","79e0347f:L2766 tool","79e0347f:L2771 agent","79e0347f:L2778 agent","79e0347f:L2784 tool","79e0347f:L2819 tool"],"by":["claude-code"]} -->
