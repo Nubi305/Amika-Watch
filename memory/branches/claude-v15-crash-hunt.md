@@ -155,7 +155,7 @@ Rejected: `@escaping @Sendable () -> Double` on MemoryStore's clock.
 ## F-build-56403 springcheck fails with `cannot find 'WholeNumber' in scope` after a merge that adds a file
 After merging the lead's WholeNumber.swift, the first full gate failed only at 'live3d springcheck' with errors such as `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:168, ClipVideo.swift:74, ClockDrift.swift:51). springcheck builds the whole AmikaCore package, so the cause is a stale build cache. Rerunning `swift test` in tools/live3d/springcheck (with the Swift PATH) passed: 19 tests in 6 suites, rc=0. Rerunning the full gate also exited 0.
 
-<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2674 tool","b6165ddf:L2683 agent","b6165ddf:L2687 agent","b6165ddf:L2694 agent","b6165ddf:L2695 tool","b6165ddf:L2700 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2674 tool","b6165ddf:L2683 agent","b6165ddf:L2687 agent","b6165ddf:L2694 agent","b6165ddf:L2695 tool","b6165ddf:L2700 agent"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-56404 Wait loop on a Compile slot ran past the foreground limit and was moved to background
 A foreground `for` loop of up to 38 x 15 s inside a Bash call with timeout 600000 did not finish: 'Command did not complete within its 600s timeout and was moved to the background (ID: bi7w3dp4a).' The loop had dispatched a Compile while two other Compiles were running. The Compile was cancelled (50739782828) and redone with a background dispatch script that never dispatches on timeout.
@@ -214,3 +214,126 @@ A push without `[skip ci]` started CI, Swift coverage and Compile on claude/v15-
 In Compile 50718324397's release-probe job, 201 CRASH-LOG lines came from the `log show` step (compile.yml, after the probe). They were [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type ... (unverified) messages from the UI test's accessibility queries. They are not crashes. Check the crash lines by their process and message type, not by count.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3125 agent","b6165ddf:L3126 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56406 Crash hunt stall steps: where they stand (07770e411)
+Stall step 1 pushed as 07770e411 (gate exit 0, AmikaCore 4413 tests, springcheck 19): TurnStages marks on the phone turn, the no-mind/Lite path and her mind (engine wait/load/first token/every 10th/done), a main-thread beat (lag over 0.25 s) and "STAGE launch case=<case>" from ReleaseProbe (simulator only); compile.yml prints them as STAGE-LOG lines. REQUEST.md has a "release-probe" line above the last line (the step-4 UI tests testCrashesAndHangsOpenFromSettingsAbout and testTryAgainBringsHerMindBack), so one Compile runs both. No Compile has run on it yet: the queue held 4-6 Compiles for hours; the dispatcher only dispatches with at most one running.
+Earlier probe 50718324397 (PROBE lines): mind-fullbody right-after-launch unanswered after 613 s with Stop shown; no-mind-fullbody emoji-only unanswered after 600 s with no Stop and nothing queued (no-mind answered it in 1 s). F-mind-32: on the simulator prefill is about 4x and decode about 25x slower than the macOS proxy, so slow-not-stalled is still possible for the mind case.
+Step 2 is written but NOT committed (local tree; copy in the session scratchpad step2/): AmikaCore MindBound.swift (MindBound, MindStalled, BoundedBrainModel, MindCut) with MindBoundTests (hang and mid-reply stall cut, slow-but-moving not cut, her real session ends and names the cut, source wiring); PhoneHerMind wraps her model as BrainFittingModel(BoundedBrainModel(model, MindBound.onDevice)); PhoneModel: a cut with nothing sent goes to the Mac, else liteText with MindCut.leadLine, else MindCut.aloneLine; a cut partway adds MindCut.partLine to Chat. MindBound.onDevice is a placeholder (120 s first token, 30 s quiet) until the stage log's numbers set it.
+check_all.sh's springcheck now drops its cached description.json first: a new AmikaCore file had failed it with "cannot find ... in scope" twice.
+A mark between an await and its gone(id) guard fails TurnDoorTests.everyAwaitOfATurnIsFollowedByTheWipeCheck: marks go after the guard.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56414 A release-probe line goes just above the last line of docs/compile/REQUEST.md, so one Compile runs…
+Decision: a `release-probe` line goes just above the last line of docs/compile/REQUEST.md, so one Compile runs the Release probe and the step-4 UI tests (the last line).
+Why: the agent's stated reason at L3779 was so one Compile runs both.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3779 agent","b6165ddf:L3783 tool"],"by":["claude-code"]} -->
+
+## F-build-56406 tools/live3d/springcheck caches AmikaCore's source list in .build//debug/description.json
+tools/live3d/springcheck caches AmikaCore's source list in `.build/*/debug/description.json`. A new AmikaCore file is missing from that list, so the springcheck step fails with `cannot find 'TurnStages' in scope` even though the file exists. What worked: `rm -f .build/*/debug/description.json` before `swift test` in that folder. check_all.sh now does this (commit 07770e411).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3599 agent","b6165ddf:L3600 tool","b6165ddf:L3612 agent","b6165ddf:L3619 agent","b6165ddf:L3639 agent"],"by":["claude-code"]} -->
+
+## F-build-56407 Copying AmikaCore with its .build to another folder and running swift test there failed with…
+Copying AmikaCore with its .build to another folder and running `swift test` there failed with <unknown>:0: error: PCH was compiled with module cache path '/home/user/Amika-Watch/AmikaCore/.build/x86_64-unknown-linux-gnu/debug/ModuleCache/1OFOJNMDWE7YG', but the path is currently ... (unverified) and `missing required module 'SwiftShims'`. What worked: `rm -rf .build/x86_64-unknown-linux-gnu/debug/ModuleCache` in the copy, then the tests ran and passed. rsync is not installed here; `cp -a` works.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3482 tool","b6165ddf:L3493 tool","b6165ddf:L3496 agent","b6165ddf:L3500 tool"],"by":["claude-code"]} -->
+
+## F-ci-56406 The dispatcher (polls every 15 s, waits until at most one Compile is inprogress or queued, never…
+The dispatcher (polls every 15 s, waits until at most one Compile is in_progress or queued, never dispatches on timeout) printed `NOT DISPATCHED: still 6 running` after its first run; six Compiles were running on the repo during the wait. At L3880 the queue held 2 running and 4 queued, so a dispatch is hours away.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3801 tool","b6165ddf:L3511 agent","b6165ddf:L3880 tool"],"by":["claude-code"]} -->
+
+## F-tools-56402 The notes tool reports that F-mind-32 (MindBench on the iOS simulator) is also F-mind-80401 in…
+The notes tool reports that F-mind-32 (MindBench on the iOS simulator) is also F-mind-80401 in memory/branches/claude-v15-phone-mind.md: 'This id was given to more than one note'. Check which note an F-mind-32 citation means before using it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3435 tool"],"by":["claude-code"]} -->
+
+## D-56415 Her mind's reply is cut by a time bound (crash-hunt stall step 2)
+Decision: her mind's reply is cut when no first token comes within the limit, or when tokens stop for too long; a slow reply that keeps producing tokens is never cut. If the Mac is there, it takes the turn; otherwise she says 'My mind on this iPhone got stuck on that, so I stopped it. Here's a quicker answer:' and Lite answers; if Lite is unavailable, she says the honest line alone. If she was cut partway, what she said stays and Chat shows why it ended. Every such line goes through the crisis-card step.
+Why: The lead's R-27801 step 2 (commit 896524092 subject names it). The limits are placeholders: 120 s to first token and 30 s between tokens, to be set from the release probe's stage log.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4043 agent","b6165ddf:L4066 agent"],"by":["claude-code"]} -->
+
+## F-build-56408 lint_crash flags any `sleep(` call in Swift as a blocking wait
+`.github/scripts/lint_crash.py` has a rule 'blocking wait' that matches `DispatchQueue.main.sync`, `.wait()` with no timeout, `Thread.sleep`, and `sleep(` or `usleep(` (not preceded by a word character or dot). An injected async pause named `sleep` in `AmikaCore/Sources/AmikaCore/MindBound.swift:70` failed the gate with '1 crash-class line(s): fix each, or add it to ALLOWED'. Fix that worked: rename the parameter to `pause` (`await pause(tick)`); lint then printed 'crash classes: none outside the allow-list in 458 files'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3944 tool","b6165ddf:L3949 tool","b6165ddf:L3959 tool"],"by":["claude-code"]} -->
+
+## F-ci-56407 Compile dispatch can run on a head that moved after the dispatch
+Compile 50778812266 was expected to test 07770e411 on claude/v15-crash-hunt. The dispatcher reported `DISPATCHED 50778812266 5fb514f0a queued`, so the run is on 5fb514f0a, a librarian notes commit on top of 07770e411. Check the head sha in the dispatch output against the commit to be tested. The notes commit contained no code, so the run still tests the step-1 code.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4015 tool","b6165ddf:L4021 tool","b6165ddf:L4026 agent"],"by":["claude-code"]} -->
+
+## F-tests-56401 Timing tests with real sleeps starve under the full suite
+A test that streams 40 tokens 0.05 s apart (`aSlowEngineThatKeepsMovingIsNeverCut`, MindBoundTests.swift:83-86) failed under the full gate: tokens came back [] and the error was MindStalled(kind: noFirstToken, tokens: 0). The cause was CPU starvation on a busy runner, which let the fake engine go more than 1 s without a token. Fix that passed: the tests run on a fake clock that moves in step with the engine (18 tests passed in 2.530 s). Do not use wall-clock gaps in these tests.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3977 agent","b6165ddf:L3978 tool","b6165ddf:L3987 tool"],"by":["claude-code"]} -->
+
+## F-tests-56402 ShareLearnTests checks exact source text of the her-turn callback
+`AmikaCore/Tests/AmikaCoreTests/ShareLearnTests.swift` (test `theAppMarksBeforeTheTurnAndStepsAtTheKeep`, around line 139) asserts the literal text `{ ending.kept = $0.turn.kept; withhold(id) }`. Changing the callback breaks it, so the expected string must be updated with the callback. Step 2 changed it to `{ ending.kept = $0.turn.kept; ending.cut = MindCut.wasCut($0.turn.events); withhold(id) }`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3937 tool","b6165ddf:L3957 agent","b6165ddf:L3977 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56407 Release probe 50778812266: her mind was slow, not stalled, and her 4 threads froze the app's main thread
+Compile 50778812266 (5fb514f0a, step-1 stage log; iOS 26.2 simulator on a macos-15 runner, 3 cores, Qwen2.5-0.5B q4_0, CPU, threads=4). The job hit its 75-min limit inside no-mind; mind and mind-fullbody ran their first message.
+- Slow, not stalled: tokens never stopped. mind (cold): request→engine load 25.0 s, first token 122.2 s after the request (97 s reading 26 messages); mind-fullbody (warm load 1.1 s): first token 12.7 s. Ten tokens took 35-59 s (3.5-5.9 s/token); 130-140 tokens by 600 s and still going, so the probe's 600 s wait ran out with Stop shown.
+- The app's main thread did not run for 15-38 s at a time from the engine load on: about 619 s blocked in mind's 700 s, 583 s in mind-fullbody's; no-mind: none over 1 s. No main-thread reader of the engine's lock was found (the engine holds it for a whole reply; the governor releases its own), so the cause taken is CPU: 4 llama.cpp threads on 3 cores. Not measured on a real iPhone (6 cores; usually GPU).
+- Fix: MindPolicy.cores caps her threads at cores-1 (app passes activeProcessorCount). MindBound.onDevice set to firstToken 180 s (1.5x 122 s), quiet 30 s (5x 5.9 s).
+- Step 4: DiagnosticsUITests testCrashesAndHangsOpenFromSettingsAbout passed (103 s) and testTryAgainBringsHerMindBack passed (70 s) in the same run's apple job.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56416 Her CPU threads leave one core free; her reply bound is 180 s to first token and 30 s quiet
+Decision: MindPolicy.cores caps her threads at cores-1 (the app passes activeProcessorCount); MindBound.onDevice is firstToken 180 s, quiet 30 s.
+Why: Compile 50778812266 showed her 4 llama.cpp threads on 3 cores froze the app's main thread for 619 s in mind and 583 s in mind-fullbody; first token was 122.2 s in mind (so 180 s is about 1.5x) and token gaps reached 5.9 s (so 30 s is about 5x). Not measured on a real iPhone (6 cores, usually GPU).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4155 tool","b6165ddf:L4160 tool","b6165ddf:L4168 tool","b6165ddf:L4269 agent","b6165ddf:L4279 tool"],"by":["claude-code"]} -->
+
+## D-56417 The release probe's no-mind cases run first: probe tests renamed test1 to test4
+Decision: the probe cases in AmikaPhoneUITests/ReleaseProbeUITests.swift are renamed so XCTest's name order runs the two no-mind cases first.
+Why: Compile 50778812266 hit its 75-minute job limit inside no-mind, so the mind cases' 600 s waits ran out and the job never reached the later cases.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4127 tool","b6165ddf:L4275 agent","b6165ddf:L4310 agent"],"by":["claude-code"]} -->
+
+## F-build-56409 After a MindPolicy change, swift test link fails on a stale object; touching the test file fixes it
+Tried: `swift test --filter "MindGovernorTests|MindBound|MindCut|AmikaPhoneTurnTests.Governor"` in AmikaCore/ after adding the cores field to MindPolicy. Error: `error: link command failed with exit code 1`, with `AmikaCore/Tests/AmikaPhoneTurnTests/GovernorTests.swift:32: error: undefined reference to` the MindPolicy initializer.
+Worked: `touch Tests/AmikaPhoneTurnTests/GovernorTests.swift`, then the same command; 41 tests in 6 suites passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4285 tool","b6165ddf:L4291 agent","b6165ddf:L4292 tool"],"by":["claude-code"]} -->
+
+## D-56418 Still-thinking line after 12 s with no words; clears at her first words, not her first token
+Decision: Chat and her face show "Amika is still thinking..." after 12 s with none of her words on screen. Stop stays; nothing is cut or added. It clears when her first words show on screen, not at her first token.
+Why: release probe 50778812266 had her first token about 122 to 125 s after the request but first words on screen at 227 s. Clearing at the first token would have returned to plain thinking with nothing visible for about 100 s.
+Rejected: clearing at the first token, the lead's wording in the cross-session message.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4394 tool","b6165ddf:L4567 agent","b6165ddf:L4497 agent","b6165ddf:L4523 agent"],"by":["claude-code"]} -->
+
+## D-56419 Her mind's thread cap and time bounds (06fb82ece)
+Decision: her mind on the phone uses at most one thread fewer than the device has cores (the 17 Pro Max gets 4 of its 6). Her first-token limit is 180 s; the silence limit between tokens is 30 s.
+Why: on probe 50778812266 her 4 mind threads on a 3-core runner froze the app's main thread for 15 to 38 s at a time. The first token came at 122 s cold, so the old 120 s limit would have cut a slow but working reply. The slowest measured gap was 5.9 s, so 30 s is about 5 times that.
+Rejected: the old 120 s first-token limit.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4372 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56408 Probe 50778812266 timings for her mind on the simulator
+Her mind on the simulator (probe 50778812266): model load 25 s; first token 122 s after the request cold (97 s of that reading 26 messages), 13 s to first token when the model is loaded; 3.5 to 5.9 s per token after that, never stopped. The app's main thread stopped for 15 to 38 s at a time (about 619 of 700 s in the mind case, 583 s in the mind-fullbody case). With no mind installed there were no pauses over 1 s. The probe runner has 3 cores; the iPhone 17 Pro Max has 6 and normally runs her mind on the GPU, not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4372 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56409 Release probe 50806131934: the thread cap made her 50x faster; her second reply was relayed but not on screen
+Compile 50806131934 (06fb82ece: threads cores-1 = 2 on the 3-core runner; no-mind cases first). Release probe hit its 75-min limit inside mind's "long".
+- Speed with 2 threads: decode about 0.08 s/token (12 tok/s; was about 4 s/token with 4 threads). mind cold: load 30.2 s, first token 76 s after the request; warm: 14 s. First reply 220 tokens (stop=length) done 98 s after the request; probe: answered=true after 112 s (was not answered in 600 s).
+- Main thread (2 s off-main beat, logs lag over 0.25 s): during mind's turns the worst lag was 3.8 s (engine load) and up to 3.4 s while decoding; no-mind cases also lagged up to 10.8 s (not her mind). The lead's bar (under 1 s) is not met on this measure; the 100 ms heartbeat (9f515567f) measures it next.
+- Step 3: in no-mind and no-mind-fullbody, the second message ("long") turn ran in 3.4 s with relay-shown shown=true, yet no line of hers was on screen for 600 s and no Stop. mind's "long": turn done in 28 s, likewise never seen. Chat only had defaultScrollAnchor(.bottom) on a LazyVStack; fix: ChatView follows each new line (ScrollViewReader to a bottom marker); ChatFollowsUITests checks it.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56420 Chat follows each new line to the bottom, not only at launch
+Decision: ChatView follows each new line to a bottom marker (ScrollViewReader, id `chatBottom`; instant under Reduce Motion), on top of defaultScrollAnchor(.bottom). It also follows when her streamed draft starts.
+Why: Release probe 50806131934 relayed her reply to the 'long' message (stage log relay-shown shown=true), but no chatHerLine was on screen for 600 s. A lazy list that starts at the bottom leaves a new line below the screen.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4650 tool","b6165ddf:L4677 tool","b6165ddf:L4720 tool","b6165ddf:L4725 agent"],"by":["claude-code"]} -->

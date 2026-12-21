@@ -10,6 +10,7 @@ struct AmikaPhoneApp: App {
         #if DEBUG
         UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
         #endif
+        ReleaseProbe.startStageLog()  // crash-hunt stall step 1: her turn's stages in the probe's log (simulator only)
         // crash-shield: first, before anything it guards starts: did the last run end badly, Safe Mode, the guards.
         PhoneCrashShield.shared.start()
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
@@ -34,6 +35,7 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneCheckupLaunch.shared.start()  // her checkup's launch times (Settings > About > Run her checkup)
         PhonePlaceReminders.shared.start()  // place-remind: listens for the places she watches (iOS relaunches for them)
         PhoneSurfaces.start(model)  // everywhere step 2: her Lock Screen and StandBy widgets follow the app
         PhoneHerActivity.start()  // everywhere step 3: her one Live Activity while she does something for them

@@ -196,6 +196,7 @@ struct TalkView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { visibleHeight = $0 }
         .onAppear { model.talkScreenAppeared() }  // watch-real: the session and the mic engine warm off the main thread
+        .navigationTitle(WatchScreenTitle.talk)  // HIG 8 (watch-link step 7)
     }
 
     /// Three lines of the streamed text's font, or more on a larger Watch.
@@ -277,6 +278,7 @@ struct DigestListView: View {
             }
         }
         .onAppear { model.refreshDigest() }
+        .navigationTitle(WatchScreenTitle.digest)  // HIG 8
     }
 }
 
@@ -333,12 +335,15 @@ struct ThreadDetailView: View {
                 ThreadActions(model: model, item: item)  // reply status + Retry, Mark Done, Open on iPhone
             }
         }
-        // Spec 18.3: a write action needs a Yes.
+        // Spec 18.3: a write action is confirmed first; HIG 7 (watch-link step 7): with verbs, not Yes / No.
         .confirmationDialog("Send reply to \(item.senderName.split(separator: " ").first.map(String.init) ?? item.senderName)?",
                             isPresented: $confirming) {
-            Button("Yes") { model.reply(to: item, text: draft) }
-            Button("No", role: .cancel) {}
+            Button(WatchSendConfirm.send) { model.reply(to: item, text: draft) }
+                .accessibilityIdentifier("replyConfirmSend")
+            Button(WatchSendConfirm.cancel, role: .cancel) {}
+                .accessibilityIdentifier("replyConfirmCancel")
         }
+        .navigationTitle(WatchScreenTitle.message)  // HIG 8
     }
 }
 
@@ -369,6 +374,7 @@ struct LookView: View {
             }
             .padding(.horizontal, AmikaSpacing.watchPadding)
         }
+        .navigationTitle(WatchScreenTitle.look)  // HIG 8
     }
 }
 
@@ -401,6 +407,7 @@ struct WatchSettingsView: View {
                     .accessibilityIdentifier("labLink")
             }
         }
+        .navigationTitle(WatchScreenTitle.settings)  // HIG 8
     }
 }
 

@@ -672,9 +672,22 @@ final class WatchViewModel {
 
     func reply(to item: DigestItem, text: String) {
         let ask = ReplyAsk(id: UUID().uuidString, timestamp: now, threadId: item.id, source: item.source, text: text, confirmed: true)
-        let sent = sendOrQueueToPhone(.replyRequest(ask))
-        replies.start(id: ask.id, threadId: item.id, source: item.source, text: text, queued: !sent, now: now)
-        if !sent { banner = "Queued - will send when iPhone connects" }
+        replies.start(id: ask.id, threadId: item.id, source: item.source, text: text, queued: false, now: now)
+        let sent = sendOrQueueToPhone(.replyRequest(ask), onAcked: replyAcked(ask.id))
+        if !sent {
+            replies.apply(.requeued(id: ask.id), now: now)
+            banner = "Queued - will send when iPhone connects"
+        }
+    }
+
+    /// watch-link step 8: the link's word on a reply (WatchResilience): the thread screen follows it.
+    func replyLink(_ event: ReplyLinkEvent) {
+        replies.apply(event, now: now)
+    }
+
+    /// The iPhone acked the reply: it has it (its reply_result says whether it went out).
+    private func replyAcked(_ id: String) -> @MainActor @Sendable () -> Void {
+        { [weak self] in self?.replyLink(.acked(id: id)) }
     }
 
     var digestFreshness: String? {
@@ -760,6 +773,7 @@ final class WatchViewModel {
             publishPet()
             Task { await HourlyScheduler.shared.replan() }  // hourly: the next lines say the new digest
         case .bridgeStatus(let status):
+            WatchResilience.shared.statusHeard()  // watch-link: the status is current again
             bridgeConnected = status.bridgeConnected
             openAmikaConnected = status.openAmikaConnected
             if !status.bridgeConnected {
@@ -1107,9 +1121,14 @@ extension WatchViewModel {
     /// #35: the answer goes to the iPhone's Chat, clipboard and a notification. Queued if the iPhone is away.
     func sendToPhone(_ text: String) {
         guard !text.isEmpty else { return }
-        let sent = connectivity.sendOrQueue(.sendToPhone(PhoneHandoff(text: text, timestamp: now)))
-        Haptics.play(.success, enabled: settings.haptics)
-        banner = sent ? "Sent to iPhone" : "Queued - will send when iPhone connects"
+        // watch-link step 8 (review-60 MUST 3): "Sent" and its haptic only once the iPhone acked it.
+        let sent = connectivity.sendOrQueue(.sendToPhone(PhoneHandoff(text: text, timestamp: now)), onAcked: { [weak self] in
+            guard let self else { return }
+            Haptics.play(.success, enabled: self.settings.haptics)
+            self.banner = PhoneHandoffWords.sent
+        })
+        Haptics.play(.click, enabled: settings.haptics)
+        banner = sent ? PhoneHandoffWords.sending : PhoneHandoffWords.queued
     }
 
     /// Spec 23.5: "Must queue Look after Talk, not interrupt Talk." Returns true when the Look was queued.
@@ -1133,14 +1152,17 @@ extension WatchViewModel {
             // talk-flow: a listen that heard nothing. Voice Chat listens again, quietly; the second empty listen in a
             // row (TalkModeController.emptyListensToEnd) ends it, and the Watch says so in one line. The turn already
             // ended (finishTalk let go of Talk's hold; the owner deactivates only with no other holder in).
+            lab.talkWithdrawn(talkId)  // watch-link step 5: nothing was asked, so no turn is logged
             let wasTalking = talkModes.conversationActive
             let bannerBefore = banner
             talkInput(.heardNothing)
             if wasTalking, !talkModes.conversationActive, banner == bannerBefore { banner = Self.voiceChatEndedOnSilence }
         case .failed where !Self.isFailed(before):
+            lab.talkUnanswered(talkId)  // watch-link step 5
             talkInput(.turnFailed)
             if !WatchConnectivityManager.shared.isReachable { WatchResilience.shared.talkFailed() }  // resilience
         case .idle where TalkMachine.replyEnded(by: e, from: before):
+            lab.talkAnsweredSilently(talkId)  // watch-link step 5: closes the turn only if no sound did
             talkInput(.replyFinished)
         default:
             break
@@ -1353,13 +1375,19 @@ extension WatchViewModel {
         WatchPresence.shared.typedSent(text, settings: settings)  // presence: "Mm." / "Hmm." while she thinks
         // ways-in take 1: in parts, as a Talk asks, so the iPhone's own brain answers it with no Mac (WatchTurnBrain).
         let request = WatchTurnBrain.textRequest(id: talkId, sessionId: sessionId, text: text, timestamp: now, context: WatchContext())
+        let turn = talkId
         connectivity.send(.textRequest(request)) { [weak self] _ in
-            Task { @MainActor in
-                self?.event(.tapTalk(reachable: false, micAllowed: true))
-                self?.banner = "iPhone not reachable - Open iPhone app"
-            }
+            Task { @MainActor in self?.typedGaveUp(turn) }
         }
         return true
+    }
+
+    /// watch-link step 8: the link gave up on a typed line. Only that turn, still waiting, with no care on screen.
+    private func typedGaveUp(_ turn: String) {
+        guard TypedTalk.giveUpApplies(to: turn, talkId: talkId, state: talk.state, careShown: lastCare != nil || lateCare != nil)
+        else { return }
+        event(.tapTalk(reachable: false, micAllowed: true))
+        banner = "iPhone not reachable - Open iPhone app"
     }
 
     // MARK: Retry on the banner (spec 19.4, 16.10)
@@ -1389,12 +1417,14 @@ extension WatchViewModel {
 
     func replyStatus(threadId: String) -> ReplyTracker.Status? { replies.status(threadId: threadId) }
 
+    /// watch-link step 8/9: the same id again after "not sure" or a give-up (the iPhone drops a copy it already has);
+    /// a new one after the iPhone said it did not send it (it would drop the old id).
     func retryReply(threadId: String) {
-        guard let entry = replies.entries[threadId], entry.status.offersRetry else { return }
-        let ask = ReplyAsk(id: UUID().uuidString, timestamp: now, threadId: entry.threadId, source: entry.source,
+        guard let entry = replies.retry(threadId: threadId, queued: false, now: now, newId: UUID().uuidString) else { return }
+        let ask = ReplyAsk(id: entry.id, timestamp: now, threadId: entry.threadId, source: entry.source,
                            text: entry.text, confirmed: true)  // the user already said Yes to this text
-        let sent = sendOrQueueToPhone(.replyRequest(ask))
-        replies.start(id: ask.id, threadId: entry.threadId, source: entry.source, text: entry.text, queued: !sent, now: now)
+        let sent = sendOrQueueToPhone(.replyRequest(ask), onAcked: replyAcked(entry.id))
+        if !sent { replies.apply(.requeued(id: entry.id), now: now) }
         banner = sent ? nil : "Queued - will send when iPhone connects"
     }
 
@@ -1416,12 +1446,12 @@ extension WatchViewModel {
     }
 
     /// To the iPhone now, or queued for when it connects (false). UI tests have no iPhone: a stand-in answers.
-    private func sendOrQueueToPhone(_ message: WCMessage) -> Bool {
+    private func sendOrQueueToPhone(_ message: WCMessage, onAcked: (@MainActor @Sendable () -> Void)? = nil) -> Bool {
         if screensUITest {
             uiTestAnswer(message)
             return true
         }
-        return connectivity.sendOrQueue(message)
+        return connectivity.sendOrQueue(message, onAcked: onAcked)
     }
 
     // MARK: Digest: the skeleton's 10 s (spec 16.10)

@@ -136,6 +136,11 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// Lite Amika's Kokoro voice on the iPhone: one answer's synthesis, which is also her time to first audio (the
     /// whole answer is made before any of it is sent).
     case kokoroSynthesisMs = "kokoro_synthesis_ms"
+    /// watch-link step 5 (WatchTurnLog): every Watch Talk turn, Lab on or off. Time from the end of the user's
+    /// recording to her first sound, per answered turn; a turn with no answer counts as lost.
+    case talkFirstSound = "talk_first_sound"
+    /// watch-link step 5: how many Watch Talk turns were answered, of those asked. Any turn without an answer is a fail.
+    case talkAnswered = "talk_answered"
 
     public var title: String {
         switch self {
@@ -174,6 +179,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
         case .wakeFalseAnalyzer: "Wake word: false wakes, SpeechAnalyzer"
         case .wakeFalseSFSpeech: "Wake word: false wakes, SFSpeechRecognizer"
         case .kokoroSynthesisMs: "Lite voice: Kokoro time to first audio"
+        case .talkFirstSound: "Talk: time to first sound, every turn"
+        case .talkAnswered: "Talk: turns answered"
         }
     }
 
@@ -188,7 +195,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
 
     public var unit: LabUnit {
         switch self {
-        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech: .count
+        case .speaker, .haptics, .wakeWordTest, .wakeFalse, .mcpRead, .wakeFalseAnalyzer, .wakeFalseSFSpeech, .talkAnswered: .count
         case .micLevel: .dbfs
         case .snippetsPerHourUngated, .snippetsPerHourGated: .perHour
         case .batteryWatch, .batteryPhone, .batteryCompanion: .pctPerHour
@@ -231,6 +238,8 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
             "Turn on Always Listening on the Watch and leave it in a normal room (fan, music, TV) for an hour or more. Both rates come from the same listening: every snippet the energy VAD cut, and those the speech gate let through. Tap Save."
         case .kokoroSynthesisMs:
             "Download the Kokoro voice (Settings > Lite Amika), turn the Mac off, and talk to her from the Watch 5 times. Each lite answer's Kokoro synthesis on the iPhone is timed."
+        case .talkFirstSound, .talkAnswered:
+            "Nothing to start: every Talk turn on the Watch is logged, the time from the end of your recording to her first sound and whether she answered. Numbers only."
         case .speechGateChunkMs, .speechGateCpuMs:
             "Timed on the Watch while Always Listening runs: each 32 ms chunk the speech gate checks, wall clock and the app's CPU time. Tap Save."
         }
@@ -256,7 +265,7 @@ public enum LabCheck: String, Codable, Sendable, CaseIterable {
     /// fetch with no answer). With every try lost the check fails rather than reading "not measured".
     public var failsWhenAllLost: Bool {
         switch self {
-        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .crisisGuard, .voiceAtHour: true
+        case .wcRoundTrip, .lookEndToEnd, .digestFetch, .crisisGuard, .voiceAtHour, .talkFirstSound: true
         default: false
         }
     }

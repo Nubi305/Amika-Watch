@@ -272,6 +272,10 @@ public enum DeleteAll {
         /// booked; her name, handle and face, no words; AmikaPhone/Services/PhoneHerMessages.swift). Deleted by
         /// PhoneHerMessages.wipe() (INInteraction.deleteAll) in Delete All.
         case siriDonations
+        /// iPhone Application Support/Checkups, out of backups: her checkup's last 5 reports (numbers, her model's
+        /// name, the versions; nothing of the person's; AmikaPhone/Services/PhoneCheckup.swift). Deleted by
+        /// CheckupModel.shared.wipe() in Delete All, and by Settings > About > Run her checkup > Delete All.
+        case checkups
         /// iPhone and Watch Application Support/CrashShield, out of backups (Shared/AppCrashShield.swift, AmikaCore
         /// CrashShield): the breadcrumbs (event names and numbers), the run marker, the subsystem guards' levels and the
         /// crash and hang reports. Never the person's words. Delete All removes the breadcrumbs and the reports
@@ -347,6 +351,7 @@ public enum DeleteAll {
         "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:": .checkups,
         "Shared/AppCrashShield.swift FileManager.default.urls(for:": .crashShield,
         "AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:": .errandRecordings,
         "AmikaWatch/Interaction/WristErrandWatch.swift FileManager.default.urls(for:": .errandRecordings,
