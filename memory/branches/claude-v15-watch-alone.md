@@ -26,3 +26,18 @@ tail -3 <file1> <file2> (unverified) with several files failed with `tail: optio
 Research in `docs/research/WATCH_MIND.md` on `claude/v15-watch-mind` (not run on a Watch; every number from a source): Apple's on-device model is not on watchOS at all. Apple's Private Cloud Compute model from the Watch is a cloud model (the person's words leave the Watch), needs an entitlement Apple grants on request, and is build-later only on the person's decision. A tiny open GGUF model on the Watch would run but is not worth building now. Watch RAM sizes and small-model speeds are unverified (press reports, hobbyist reports).
 
 <!-- librarian {"since":"2026-12-21","evidence":["64a08754:L32 agent","64a08754:L34 tool"],"by":["claude-code"]} -->
+
+## D-63601 Watch gets the full crisis screen by transferFile from the iPhone, not inside the Watch app
+Decision: the iPhone sends the crisis screen file to the Watch with WatchConnectivity transferFile; the Watch keeps it only when every byte matches the pinned SHA-256 (`CrisisScreenModel.sha256`). Why: the file is 77,266,688 bytes against a 75 MB Watch app cap, so it cannot ship in the Watch app. Rejected: bundling it in the Watch app (over the cap).
+
+<!-- librarian {"since":"2026-12-21","evidence":["64a08754:L341 agent","64a08754:L420 tool","64a08754:L431 tool"],"by":["claude-code"]} -->
+
+## F-build-63601 AmikaCore test compile: a closure passed to .run(screen) must use progress: (Swift 6.2.4 on Linux)
+Tried: `.run(screen) { seen.append($0.reads) }` in AmikaCore/Tests/AmikaCoreTests/WatchScreenTests.swift. `swift build --build-tests` failed with `error: contextual closure type '() -> Bool' expects 0 arguments, but 1 was used in closure body` and `cannot infer contextual base in reference to member 'done'` (lines 176-177). Worked: `.run(screen, progress: { seen.append($0.reads) })`. The AmikaCore --build-tests build took 323.58 s on this box.
+
+<!-- librarian {"since":"2026-12-21","evidence":["64a08754:L380 tool","64a08754:L390 agent"],"by":["claude-code"]} -->
+
+## F-tools-63601 Bash output over about 30 KB is saved to a file, not shown inline
+A Bash call with a long `cat` or `sed` returned Output too large (30.5KB). Full output saved to: /root/.claude/projects/.../tool-results/...txt (unverified) and only a preview. Read the saved file with narrower `sed -n` ranges or `grep -n`, and keep each Bash call to a few files.
+
+<!-- librarian {"since":"2026-12-21","evidence":["64a08754:L256 tool"],"by":["claude-code"]} -->
