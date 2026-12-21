@@ -22,6 +22,12 @@ enum PhoneOpenGreeting {
               let store = try? JSONDecoder().decode(OpenerStore.self, from: data) else { return OpenerStore() }
         return store
     }
+    /// Her drives (Drives, steal sweep #8): when each was last given to her greeting. Delete All sweeps it.
+    private static func drives(_ defaults: UserDefaults) -> Drives {
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), let data = defaults.data(forKey: Drives.key),
+              let kept = try? JSONDecoder().decode(Drives.self, from: data) else { return Drives() }
+        return kept
+    }
     /// Home is on screen (first run finished): set by PhoneRootView's task.
     static var rootShown = false
     private static var running = false
@@ -50,11 +56,16 @@ enum PhoneOpenGreeting {
         let wiped = DeleteAll.Unfinished.pending(.standard)
         var store = openers(defaults)
         var line = OpenGreetingLine(text: store.pick(OpenGreeting.fallbacks(moment, calendar: .current), now: now), hers: false)
+        // Why now, as facts (never in care: careHold is checked above and here).
+        var drives = drives(defaults)
+        let hour = Double(Calendar.current.component(.hour, from: now))
+        let drive = drives.strongest(DriveInputs(now: now, lastTalk: moment.lastTalk, endedEvent: moment.endedEvent,
+                                                 hour: hour, careHold: SpeaksFirstPhone.careHolds))
         #if canImport(MindLlama)
         if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             PhoneHerMind.shared.prepareIfReady()
             if let turn = PhoneHerMind.shared.turn {
-                line = await OpenGreetingWriter.write(moment, turn: turn, calendar: .current, openers: store)
+                line = await OpenGreetingWriter.write(moment, turn: turn, calendar: .current, openers: store, drive: drive)
             }
         }
         #endif
@@ -64,6 +75,10 @@ enum PhoneOpenGreeting {
         AliveCue.gesture(.greeting)  // she turns to them and waves (the pack's wave clip, when it has one)
         model.addHerGreeting(line.text, at: Date())
         store.record(line.text, at: Date())
+        if line.hers, let drive {   // her mind was given it: it empties
+            drives.gave(drive.kind, at: Date())
+            if let data = try? JSONEncoder().encode(drives) { defaults.set(data, forKey: Drives.key) }
+        }
         if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), let data = try? JSONEncoder().encode(store) {
             defaults.set(data, forKey: openersKey)
         }

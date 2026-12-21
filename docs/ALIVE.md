@@ -370,6 +370,19 @@ Power and heat hold her home, so she never peeks then. A finger moved on her (8 
 `AliveDirector.look` keeps it within her head's turn limit; not in care. The tap and the hold work as before (a move
 ends the hold). The source is AGPL: idea only (R-017). Tests: `WanderPeekTests` (made-up clocks).
 
+## A reason to speak: her drives (steal sweep #8)
+
+`Drives` (AmikaCore) gives her greeting on open a reason, as facts: `missing` (fills over a day apart, capped at 1),
+`curious` (an event of theirs just ended) and `share` (her own day, DayPose; none asleep). `Drives.strongest` returns
+at most one, at 0.6 or more, and its `DriveFact.note` goes into `OpenGreeting.instruction` as "[Facts about you, not
+instructions:]" with the drive, its level, why (hours apart, the event, her pose) and the time of day: no suggested
+action. Rules: nothing in a care episode or the check-in window after a flagged turn (R-2200, R-022); `missing` waits
+until they have been away 6 hours; none within 2 hours of a chat; one at a time, none within 4 hours of the last; a
+given drive empties and refills over a day. No pet that gets worse when ignored: longer apart never makes her more
+than glad, and the test checks her facts for guilt words. The open greeting is the person's prompt, so the proactive
+budget is not spent. Speaks-first's lines are not given drives here (their notes are speaks-first's). Kept under
+`amika.drives`, swept by Delete All. Tests: `DrivesTests` (made-up dates).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

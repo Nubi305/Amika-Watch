@@ -65,7 +65,7 @@ public enum OpenGreeting {
 
     /// How long since they last talked, in her words.
     static func away(_ m: OpenGreetingMoment, calendar: Calendar) -> String {
-        guard let t = m.lastTalk, m.now >= t else { return "You have not talked with her before today, or not for a while." }
+        guard let t = m.lastTalk, m.now >= t else { return "You have not talked with them before today, or not for a while." }
         let hours = m.now.timeIntervalSince(t) / 3600
         if !calendar.isDate(t, inSameDayAs: m.now) { return hours >= 48 ? "You last talked \(Int(hours / 24)) days ago." : "You last talked yesterday." }
         if hours < 1 { return "You last talked under an hour ago." }
@@ -85,7 +85,9 @@ public enum OpenGreeting {
 
     /// The instruction her mind answers (the user turn after her persona and the moment).
     /// `avoid`: her recent openers (OpenerStore.recent): she is told not to start the same way.
-    public static func instruction(_ m: OpenGreetingMoment, calendar: Calendar, avoid: [String] = []) -> String {
+    /// `drive`: the facts of her strongest drive (Drives, steal sweep #8), given as facts, never as an action.
+    public static func instruction(_ m: OpenGreetingMoment, calendar: Calendar, avoid: [String] = [],
+                                   drive: DriveFact? = nil) -> String {
         var lines = ["[They just opened the app to see you. This is not something they said.]",
                      "Greet them in one short, warm sentence (at most 12 words), as yourself, in plain words.",
                      away(m, calendar: calendar)]
@@ -96,6 +98,7 @@ public enum OpenGreeting {
         case .night: lines.append("It is late at night.")
         }
         if let e = m.endedEvent { lines.append("Their \(e) ended a little while ago: you may ask how it went.") }
+        if let drive { lines.append(drive.note) }
         lines.append("No question about how they feel, no advice, no emoji, no quotation marks.")
         if !avoid.isEmpty {
             lines.append("You opened with these lately; start differently: " + avoid.map { "\"\($0)\"" }.joined(separator: ", "))
@@ -170,12 +173,13 @@ public enum OpenGreetingWriter {
     /// `openers`: what she has opened with lately (OpenerStore): her mind is told to start differently, and a line
     /// that still repeats one gives way to a rule-built line she has not said lately.
     public static func write(_ m: OpenGreetingMoment, turn: BrainPhoneTurn, calendar: Calendar,
-                             openers: OpenerStore = OpenerStore()) async -> OpenGreetingLine {
+                             openers: OpenerStore = OpenerStore(), drive: DriveFact? = nil) async -> OpenGreetingLine {
         let fallback = OpenGreetingLine(text: openers.pick(OpenGreeting.fallbacks(m, calendar: calendar), now: m.now),
                                         hers: false)
         let box = UncheckedBox(turn)
         let out = GreetingBox()
-        let instruction = OpenGreeting.instruction(m, calendar: calendar, avoid: openers.recent(now: m.now))
+        let instruction = OpenGreeting.instruction(m, calendar: calendar, avoid: openers.recent(now: m.now),
+                                                   drive: drive)
         let now = m.now
         await turn.chain.thenAside {
             if Task.isCancelled { return }
