@@ -165,3 +165,9 @@ On the lead (crash-shield, build 38), a run ended by the system while a CPU repl
 Why: review-59 (Fable), 2026-12-21: SubsystemGuard.swift:103 blames her mind when diedInFront || hasReducedLevel; measured wi
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27812 Build 39 (batch59) ships with review-59's MUST open: the lead already has that behaviour
+batch59 (remind-me + crash-hunt 617b6509b + the late-flag pin fix; gate full59b exit 0) goes to Compile 50747227418 and then the lead even though review-59 said NOT YET. Its one MUST (a background ending steps her mind down) is crash-shield's rule already on the lead. crash-hunt fixes it first, and it goes in batch60 with idea-care's crisis fix. Rejected: holding batch59 until the fix lands.
+Why: review-59's MUST (D-56405 lost) describes crash-shield's SubsystemGuard rule, which is already on the lead and in build
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
