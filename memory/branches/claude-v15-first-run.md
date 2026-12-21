@@ -219,3 +219,8 @@ Decision: WorkingUITests calls clearEdges before each audit so no row sits under
 The apple probe stops xcodebuild at 31 min with `probe: stopping xcodebuild at 31 min (SIGINT)`. On the macOS runner, `FirstDayChatUITests testAFlaggedTurnShowsTheNumbersFirstAtTheLargestSize` took 652.9 to 687.1 s and failed, `WorkingUITests testTheLowerRowsPassTheAuditAtEverySizeLightAndDark` took 562.3 s, and `FirstDayUITests test09HerMindsDownloadStartsAndSaysHowFarItIs` took 647.8 s and failed. A test cut off by the SIGINT is not judged. First-run step 8 left test09 out of the probe for this reason.
 
 <!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4241 tool","fe57f5e4:L4252 tool","fe57f5e4:L4575 tool","fe57f5e4:L4598 agent","fe57f5e4:L4713 tool"],"by":["claude-code"]} -->
+
+## F-tests-12203 Working audit halves: Apple's audit scrolls the page itself, so drags before it cannot keep lines off the bars
+Compile 50703078900 (5a8290e): the lower Working half failed contrast only at the default size (amber, light and dark; the largest size had 0 failures). AUDIT-EVIDENCE lines show every label moved about 190 pt between the evidence screenshot and the audit: the audit scrolls the page, undoing clearEdges' placement. Every audit was 'still moving'. The flagged texts measured 17:1 at rest. This matches F-tests-1504 (placement cannot clear text under the navigation bar). The top half did not finish before the probe's 31-minute stop.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
