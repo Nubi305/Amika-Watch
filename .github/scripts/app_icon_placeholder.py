@@ -36,10 +36,17 @@ def png(size: int = SIZE, colour: tuple[int, int, int] = COLOUR) -> bytes:
             + chunk(b"IDAT", zlib.compress(row * size, 9)) + chunk(b"IEND", b""))
 
 
+# store-ready step 4 (HIG 11): the iPhone's set also holds a dark and a tinted look, made from the light icon by
+# app_icon_looks.py. watchOS has no such looks: the Watch keeps its one icon.
+LOOKS = {"ios": [("dark", "AppIcon-1024-dark.png"), ("tinted", "AppIcon-1024-tinted.png")]}
+
+
 def contents(platform: str) -> str:
-    return json.dumps({"images": [{"filename": FILE, "idiom": "universal", "platform": platform,
-                                   "size": f"{SIZE}x{SIZE}"}], "info": {"author": "xcode", "version": 1}},
-                      indent=2) + "\n"
+    size = f"{SIZE}x{SIZE}"
+    images = [{"filename": FILE, "idiom": "universal", "platform": platform, "size": size}]
+    images += [{"appearances": [{"appearance": "luminosity", "value": look}], "filename": name, "idiom": "universal",
+                "platform": platform, "size": size} for look, name in LOOKS.get(platform, [])]
+    return json.dumps({"images": images, "info": {"author": "xcode", "version": 1}}, indent=2) + "\n"
 
 
 def files() -> dict[str, bytes]:
@@ -50,6 +57,8 @@ def files() -> dict[str, bytes]:
                                            + "\n").encode()
         out[f"{catalog}/AppIcon.appiconset/Contents.json"] = contents(platform).encode()
         out[f"{catalog}/AppIcon.appiconset/{FILE}"] = png()
+        for _, name in LOOKS.get(platform, []):
+            out[f"{catalog}/AppIcon.appiconset/{name}"] = png()  # a stand-in until app_icon_looks.py makes it
     return out
 
 

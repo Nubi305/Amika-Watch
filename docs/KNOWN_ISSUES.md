@@ -917,6 +917,24 @@ number words (`AmikaCore/Sources/AmikaCore/BrainCare.swift`, `numbers`, `longest
 (`AmikaCore/Tests/AmikaCoreTests/RecallLongRunTests.swift`, `amika-brain/tests/test_recall_long_runs.py`), not on a
 real iPhone: not measured there.
 
+## Open store questions (the person's decisions before an App Store build)
+
+TestFlight builds for the person's own testing skip App Review; an App Store build, or a TestFlight build for external
+testers, does not. These are open, not fixed (store-ready, docs/briefs/store-ready.md):
+
+- **Companion Mode keeps the Watch app awake with a workout session (hig-audit item 9).** To speak at :00 by herself
+  (D-015), Companion Mode starts a Mind & Body `HKWorkoutSession` and runs while it lasts
+  (`AmikaWatch/Services/CompanionMode.swift`, `start()`; the `workout-processing` background mode in
+  `AmikaWatch/Info.plist`). Nothing is saved to Health, but the Watch shows a workout in progress and the Activity
+  rings move. App Review expects a background mode to be used for what it is for, and a session that is not a workout
+  is a likely rejection. Nothing here changes it: whether a store build keeps Companion Mode (and says why in the
+  review notes), leaves it out (her hour then comes from D-015's other routes: the smart-alarm chain, the iPhone or
+  AirPods, or tap-to-hear), or drops the background mode is the person's decision. Not submitted, so not known.
+- **Crash and hang reports in an App Store build.** Debug Info is a developer tool, compiled out of an App Store build
+  (store-ready step 2), and it is where the reports MetricKit keeps can be read, shared or deleted. In a store build
+  they can then only be deleted with Delete All, until crash-shield's one-tap report (on `claude/v15-crash-shield`)
+  gives them a place the person uses.
+
 ## Limits of a free Apple ID
 
 - **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid

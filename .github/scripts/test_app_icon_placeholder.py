@@ -26,10 +26,17 @@ def test_the_placeholder_is_one_opaque_colour_at_1024():
 
 def test_each_app_gets_a_single_1024_source_for_its_platform():
     files = placeholder.files()
-    for target, platform in (("AmikaPhone", "ios"), ("AmikaWatch", "watchos")):
-        images = json.loads(files[f"{target}/Assets.xcassets/AppIcon.appiconset/Contents.json"])["images"]
-        assert images == [{"filename": "AppIcon-1024.png", "idiom": "universal", "platform": platform,
-                           "size": "1024x1024"}]
+    images = json.loads(files["AmikaWatch/Assets.xcassets/AppIcon.appiconset/Contents.json"])["images"]
+    assert images == [{"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "watchos", "size": "1024x1024"}]
+
+
+def test_the_iphone_set_has_a_dark_and_a_tinted_look():
+    """store-ready step 4 (HIG 11): light, then dark and tinted by their luminosity appearance (Xcode 16's format)."""
+    images = json.loads(placeholder.files()["AmikaPhone/Assets.xcassets/AppIcon.appiconset/Contents.json"])["images"]
+    assert images[0] == {"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}
+    looks = {i["appearances"][0]["value"]: i["filename"] for i in images[1:]}
+    assert looks == {"dark": "AppIcon-1024-dark.png", "tinted": "AppIcon-1024-tinted.png"}
+    assert all(i["appearances"] == [{"appearance": "luminosity", "value": v}] for i, v in zip(images[1:], looks))
 
 
 def test_the_repo_has_a_valid_icon_in_each_set():

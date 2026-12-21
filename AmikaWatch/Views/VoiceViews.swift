@@ -16,7 +16,9 @@ struct VoiceAtHourWatchView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("companionStatus")
                 if companion.isRunning {
-                    Button("Stop Companion Mode", role: .destructive) { companion.stopTapped() }
+                    // A plain button (store-ready step 4, HIG 12): it ends the session and Start begins it again;
+                    // nothing is deleted, so it is not destructive.
+                    Button("Stop Companion Mode") { companion.stopTapped() }
                         .accessibilityIdentifier("companionStopButton")
                 } else if companion.canStart {
                     Button("Start Companion Mode") { Task { await companion.start() } }
