@@ -364,3 +364,35 @@ Rejected: not stated.
 `python3 -m pytest -q .github/scripts/` stops at collection: `ImportError while importing test module '/home/user/Amika-Watch/.github/scripts/test_watch_reply.py'` with `E   ModuleNotFoundError: No module named 'httpx'`. This was already the case before the crash-hunt change. Run `python3 -m pytest -q .github/scripts/ --ignore=.github/scripts/test_watch_reply.py` instead (714 passed, 2 skipped in 216 s) until httpx is installed.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4967 tool","b6165ddf:L4972 agent","b6165ddf:L5012 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56412 Release probe 50860889840: her emoji turn hung after her mind finished; not her reply's repairs
+Compile 50860889840 on d0f6f0847: in the mind case, the emoji-only message got no line for 600 s (Stop shown, her words never put in Chat). Stage log: mind-done at 29 s (220 tokens), her words shown at 19 s, then no streamed, producer-done or settled; the main thread was free (gaps under 1.5 s). The other 15 messages were answered. A Linux fuzz of BrainSession.turn (428 turns, emoji messages from him, probe-like rambling replies chunked 1-6 characters) never took more than 1 s, so her reply's repairs are not the hang. The unbounded waits left: StreamingRelay.run's `await voice.untilIdle()`, which waits for AVAudioPlayer or AVSpeechSynthesizer to call back for each sentence (a sentence whose voice took over 6 s falls to the system voice). Bound added per sentence (VoiceBound, VoiceWatch) with marks voice-system, voice-stuck, relay-read, voice-idle, reply-read, repaired, kept, talk-done, snapshots-done, voiced, cared; the next probe says which stage it was.
+The sampler made no files: a failed `sample` ended its loop under bash -e and its errors went to /dev/null; it now logs them and tries sudo.
+ChatFollowsUITests failed in that run at app.launch() ("Failed to get background assertion ... Timed out"), before any check; it passed on 3519da08d.
+Why: A dead end the person can hit (Stop up, no reply); the cause is narrowed for the next probe
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56422 Crash-hunt: a sentence of her voice gets a bound (VoiceBound) so a silent sentence cannot hold her turn
+Decision: each sentence of her voice has a bound (VoiceBound). A sentence that never calls back after it should have ended is counted as stuck once, and the turn's wait for her voice to go quiet (untilIdle in StreamingRelay) is released. Only AVAudioPlayer and AVSpeechSynthesizer callbacks end a sentence today.
+Why: Compile 50860889840 (d0f6f0847): her emoji-only turn got mind-done at 18:49:04 and then no end for 600 s with the main thread free. Root cause not confirmed; the bound is not yet measured on a device or simulator.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5107 tool","b6165ddf:L5124 agent","b6165ddf:L5141 agent","b6165ddf:L5337 agent","b6165ddf:L5361 agent","b6165ddf:L5373 agent"],"by":["claude-code"]} -->
+
+## D-56423 Crash-hunt probe: stage marks after her model and a sampler that keeps running past a failed sample
+Decision: the release probe gets stage marks after her model (voiced, cared, voice-idle) and its sampler loop never ends on one failed `sample`; its errors go to build/samples.log, with a `sudo -n` fallback.
+Why: Compile 50860889840 printed 0 MAIN-STACK lines; one failed `sample` ended the loop under bash -e and its errors went to /dev/null. STAGE-LOG showed mind-done and then nothing, so the next probe needs marks to place a hang without stacks.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5096 agent","b6165ddf:L5097 tool","b6165ddf:L5107 tool","b6165ddf:L5234 agent","b6165ddf:L5246 agent","b6165ddf:L5256 agent","b6165ddf:L5262 agent","b6165ddf:L5268 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56413 Release probe 50860889840 (d0f6f0847): main-thread gaps with her mind up to 14.24 s; ChatFollowsUITests failed at launch
+Compile 50860889840 on d0f6f0847, completed failure. release-probe: test1TextWithNoMind passed (125.5 s), test2TextWithNoMindAndFullBodyPack passed (102.0 s), test4TextWithHerMindAndFullBodyPack passed (230.1 s); test3TextWithHerMind failed after 843.8 s. Heartbeat gaps: with mind running max 14.24 s (median 1.27 s, 15 windows over 1 s); no mind max 4.65 s. The new sampler printed no MAIN-STACK lines. apple: ChatFollowsUITests.testHerReplyToALongMessageComesOnScreen failed after 21.3 s at app.launch with "Failed to get background assertion for target app ... Timed out while acquiring background assertion"; it passed on 3519da08d.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5092 tool","b6165ddf:L5096 agent","b6165ddf:L5097 tool","b6165ddf:L5221 agent","b6165ddf:L5229 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56414 Linux fuzz of her turn with emoji messages did not reproduce the probe's hang
+A scratch Swift test ran her turn on emoji-only messages with a fake model (BrainSession, ReplayModel): 428 FUZZ lines in 10.05 s, no SLOW turn, test passed. The test file was then removed. The probe's emoji hang (F-crash-hunt-56412) is therefore not reproduced on Linux.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L5306 agent","b6165ddf:L5308 tool","b6165ddf:L5315 agent"],"by":["claude-code"]} -->
