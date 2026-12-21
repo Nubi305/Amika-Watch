@@ -69,3 +69,15 @@ SendMessage to the finished Fable reviewer's agent id (ad309a46de59faea0) return
 A UI test that taps a DisclosureGroup ('Review the report') never showed the report text: CI run 50728165119 failed with 'XCTAssertTrue failed - the report must be shown before it is sent' at AmikaPhoneUITests/CrashShieldUITests.swift:31. Fix that worked: a plain Button that opens the text (ead186b). The test passed in run 50739026996.
 
 <!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1545 tool","f944ee1c:L1666 agent","f944ee1c:L1733 tool"],"by":["claude-code"]} -->
+
+## D-33604 crash-shield: KSCrash and the lead's other crash additions not started; D-188 kept
+Decision: crash-shield does not add KSCrash, crash-pattern tags, 'Send to my Mac' or the Watch Analytics line yet. It asks the user first, because the brief cites D-188 (no third-party SDK) and the lead's KSCrash decision note could not be found.
+Why: the lead's message said 'A decision note is saved in the notes (search "KSCrash")', and `search KSCrash` returned 'Not in the notes'. The lead's later message said to keep it lean.
+Rejected: adding KSCrash now, which would contradict D-188 without a recorded decision.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1835 tool","f944ee1c:L1951 agent","f944ee1c:L2096 agent","f944ee1c:L2102 agent"],"by":["claude-code"]} -->
+
+## F-build-33600 springcheck keeps its own stale AmikaCore build
+tools/live3d/springcheck builds AmikaCore in its own `.build`. After a merge added AmikaCore/Sources/AmikaCore/WholeNumber.swift, the live3d springcheck step failed with `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:111). Removing the `AmikaCore.build` folders under tools/live3d/springcheck/.build and rerunning passed (rc=0, 19 tests in 6 suites). check_all.sh cleans only AmikaCore/.build, so this folder does not clean itself.
+
+<!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L1915 tool","f944ee1c:L1920 agent","f944ee1c:L1936 agent","f944ee1c:L1937 tool"],"by":["claude-code"]} -->
