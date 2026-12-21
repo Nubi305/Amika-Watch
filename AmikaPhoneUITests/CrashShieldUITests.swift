@@ -53,12 +53,19 @@ final class CrashShieldUITests: XCTestCase {
         // KSCrash's cause is read just after launch, off the main thread: polled for, not slept for (R-97200).
         let cause = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "(swift_runtime)"), object: text)
         let found = XCTWaiter().wait(for: [cause], timeout: 120) == .completed
-        print("NATIVE-CRASH-REPORT\n" + text.label)
+        // Each line prefixed TEST: the probe's log keeps only such lines (ci.yml's grep), so the report is on record.
+        for line in text.label.split(separator: "\n") { print("TEST NATIVE-CRASH-REPORT " + line) }
         XCTAssertTrue(found, "the report must say the cause KSCrash recorded")
         XCTAssertTrue(text.label.contains("Cause: a failed safety check in the code"), "the cause in plain words")
         XCTAssertTrue(text.label.contains("Stack (crashed thread, innermost first):"), "the crashed thread's stack")
         shot(app, "crash-shield-native-cause")
-        app.buttons["crashCardNotNow"].tap()
+        // Fold the report again: a Form is lazy, and with the stack open the Not now row is off-screen and not in the
+        // hierarchy at all (CI run 50866924079).
+        app.buttons["crashCardReview"].firstMatch.tap()
+        XCTAssertTrue(text.waitForNonExistence(timeout: 60), "See the report folds it again")
+        let notNow = app.buttons["crashCardNotNow"]
+        XCTAssertTrue(notNow.waitForExistence(timeout: 60), "Not now is on the card")
+        notNow.tap()
         XCTAssertTrue(summary.waitForNonExistence(timeout: 60), "Not now closes the card")
     }
 

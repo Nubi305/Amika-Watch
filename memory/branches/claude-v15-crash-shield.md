@@ -97,3 +97,9 @@ Checked 2026-12-21 for the crash-shield one-tap report. Tags on https://github.c
 Merging origin/claude/epic-brown-wgr4lg into claude/v15-crash-shield conflicted in docs/compile/REQUEST.md: both sides append status lines at the same place. Resolved by keeping both sides' lines with no conflict markers left; merge committed as 40c840b9f.
 
 <!-- librarian {"since":"2026-12-21","evidence":["f944ee1c:L2203 tool","f944ee1c:L2208 tool","f944ee1c:L2217 agent","f944ee1c:L2218 tool"],"by":["claude-code"]} -->
+
+## F-crash-shield-33604 KSCrash 2.6.1: never deleteAllReports; no Mach or signal monitor on watchOS
+KSCrash 2.6.1 kscrs_deleteAllReports (KSCrashReportStoreC.m:776-787) empties Reports, Sidecars and RunSidecars, the current run's included; the next launch then reads FirstLaunch and no memory, thermal or CPU kill is ever seen. For a self-managed store: read with report(for:), delete with deleteReport(with:) per id, then cleanupOrphanedRunSidecars() (keeps the current run). On watchOS KSCrash 2.6.1 compiles out the Mach and signal monitors (KSSystemCapabilities.h: KSCRASH_HAS_MACH/SIGNAL 0), so Swift traps, bad access and abort leave no report on the Watch; exceptions and kills still do. enableSwapCxaThrow defaults to true (experimental, process-wide); set false. Its System sidecar holds an identifierForVendor hash and the time zone. Used in Shared/NativeCrashCatcher.swift.
+Why: Fable review of the native catcher, checked in KSCrash's source
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

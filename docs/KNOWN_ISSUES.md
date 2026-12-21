@@ -842,9 +842,11 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
 - **Her mind's GPU comes back at the next launch, not the next message:** Try again from the CPU rung clears the
   record at once, but PhoneMind chose GPU or CPU when it was made (once per launch); the line under Try again says so.
   From off, her mind answers again from the next message.
-- **KSCrash, the native catcher (D-27808, local-only):** not compiled by a macOS run when this was written; its forced
-  crash is to be shown on the iPhone simulator by CrashShieldUITests.testAForcedCrashShowsItsCauseAtTheNextLaunch (the
-  Compile run named in the commit after this one says whether it passed). Not run on a real iPhone or Watch.
+- **KSCrash, the native catcher (D-27808, local-only):** compiled into both apps by Compile run 50866924079 (Debug
+  BUILD SUCCEEDED, release-probe and core-mac passed). In that run the forced crash on the iPhone simulator (an index
+  past the end, EXC_BREAKPOINT) came back at the next launch with the card's report saying "(swift_runtime)", the
+  plain cause and the stack; the test then failed only at its last tap (the card's Not now was off-screen in the lazy
+  Form), fixed in the test, and the next Compile says whether it passes whole. Not run on a real iPhone or Watch.
   - **Memory, thermal and CPU kills: not measured.** They rest on KSCrash's run records at the next launch; none has
     been observed yet. An unexplained end adds nothing to the shield's own report.
   - **The Watch gets less:** KSCrash 2.6.1 has no Mach or signal monitor on watchOS, so a Swift trap (the isolation
