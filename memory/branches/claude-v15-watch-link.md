@@ -58,3 +58,9 @@ Running check_all.sh in a git worktree with AmikaCore/.build copied from the mai
 Why: watch-link step 2's first gate failed only because of a copied .build
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-31200 Compile 50722381963: core-mac stalled in MotionSpecTests.talkingBlinksFaster
+core-mac's 'AmikaCore swift test (watched)' printed SWIFT-TEST-STALLED (no output for 150 s, 461 s into the run) on claude/v15-watch-link @ 9c7c1de. The sample's one test thread was busy in MotionSpecTests.talkingBlinksFaster(seed:) (MotionDirectorTests.swift:118) -> simulate -> MotionDirector.frame -> SpeechLayer.mouth / MotionMouth.blend: a long simulation still running, not a deadlock. The branch changes no Motion code; core-mac passed on its 411dce5 (run 50708735217). Like F-ci-2500, a slow-runner stall.
+Why: watch-link step 5/6 Compile failed on a test the branch does not touch
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
