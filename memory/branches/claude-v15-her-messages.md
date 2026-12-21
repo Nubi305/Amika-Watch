@@ -33,3 +33,25 @@ Tried: a test helper taking `draft: HerMessages.Drafter` (a closure stored by th
 The brief docs/briefs/her-messages.md and its handoff cite D-67001/D-67002, R-27801 and F-crash-27800. The lead's numbers are D-27801 and D-27802, and AmikaCore/Sources/AmikaCore/LateFlag.swift says so. `node .context-librarian/cli.mjs show D-27801 D-27802 R-27801 F-crash-27800` returned `no entry` for each on claude/v15-her-messages. Flagged to context-librarian as id 2202.
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L43 tool","a9cf9f7b:L49 tool","a9cf9f7b:L521 tool"],"by":["claude-code"]} -->
+
+## D-46502 Her-messages drafter lives in the Lite files (LiteAmika.draftText)
+Decision: the on-device reply drafter for Reply for Me is in the Lite code (AmikaPhone/Services/LiteAmika.swift), not in the phone's mind.
+Why: the project's guard allows Apple's on-device model only in the Lite code (check_guards bans LanguageModelSession outside the Lite files, F-guards-46500).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L787 agent"],"by":["claude-code"]} -->
+
+## F-build-46501 Stale tools/live3d/springcheck/.build after a merge that adds a source file
+After the lead's 26b92e056 merge added AmikaCore/Sources/AmikaCore/WholeNumber.swift, the springcheck build in tools/live3d/springcheck failed in check_all with `error: cannot find 'WholeNumber' in scope` (ClipVideo.swift:74, ClockDrift.swift:51). Fix: `rm -rf .build` in tools/live3d/springcheck, then `swift test` with PATH=/opt/swift/usr/bin:$PATH passes (19 tests in 6 suites). The rebuilt gate then exited 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L869 tool","a9cf9f7b:L881 agent","a9cf9f7b:L882 tool","a9cf9f7b:L911 tool"],"by":["claude-code"]} -->
+
+## F-ci-46500 lint_crash.py result depends on how it is run
+Before the 26b92e056 merge, a scratchpad copy of .github/scripts/lint_crash.py run with `.` printed `840 crash-class line(s)`, including tools/parity-fuzz/swift/MemoryDiffTests.swift:61. After the merge, the repo's own .github/scripts/lint_crash.py run with no argument printed `crash classes: none outside the allow-list in 460 files`. The cause of the difference was not checked; run the repo's copy.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L802 agent","a9cf9f7b:L803 tool","a9cf9f7b:L809 agent","a9cf9f7b:L810 tool"],"by":["claude-code"]} -->
+
+## F-tests-46500 Delete All store check needs every new storing call listed
+everyStoringCallInTheAppsIsAListedStore (AmikaCore/Tests/AmikaCoreTests/DeleteAllTests.swift:37) fails when new app code stores something not on the list in AmikaCore/Sources/AmikaCore/DeleteAll.swift. A line that matches two patterns (`center.add(` and `.add(UNNotificationRequest`) needs both entries. Fixed by adding the `.add(UNNotificationRequest` entry for PhoneHerMessages.swift; DeleteAllTests and HerMessagesTests then passed (54 tests in 5 suites).
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L643 tool","a9cf9f7b:L652 agent","a9cf9f7b:L654 tool"],"by":["claude-code"]} -->
