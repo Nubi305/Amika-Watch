@@ -195,3 +195,5 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - checkup Compile fix (claude/v15-checkup 82e5164): 50728750193 ran the checkup end to end; the test now scrolls to Share; warm launch fixed; quick gate exit 0 probe: AmikaPhoneUITests/CheckupUITests
 - checkup review fixes (claude/v15-checkup 0715c80b): crash-shield merged; Fable B1/B2 fixed; Delete All confirm has its own id; gate steps pass probe: AmikaPhoneUITests/CheckupUITests
 - checkup Compile fix (claude/v15-checkup 18cbd1e0): Delete All Reports asks with an alert (iOS 26 popover hid the dialog's button); Fable re-review MERGE probe: AmikaPhoneUITests/CheckupUITests
+release-probe
+- checkup review-63 items 1-6 (claude/v15-checkup 10c02f57, lead f9c35491e merged): foreground-only cold launch, side effects said or removed, Delete All test, out-of-range numbers, the checkup on the probe's GGUF (release-probe test2b); full gate exit 0 probe: AmikaPhoneUITests/CheckupUITests
