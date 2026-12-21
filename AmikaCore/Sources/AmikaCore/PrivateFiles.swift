@@ -73,7 +73,13 @@ public enum PrivateFiles {
     /// place-remind: the places she watches for place reminders, home and work, and their words (PlaceBook). Never
     /// where they have been.
     public static let placeReminders = "place-reminders.json"
-    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders]
+    /// Round 3: birthdays and our dates (DatesBook): people's names, their dates and their words about them.
+    public static let dates = "dates.json"
+    /// Round 3: their habits (HabitsBook): the names they gave and the days done.
+    public static let habits = "habits.json"
+    /// Round 3: her own notes to raise later (NotesBook), apart from their reminders.
+    public static let herNotes = "her-notes.json"
+    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou, home, placeReminders, dates, habits, herNotes]
 }
 
 /// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.
@@ -150,6 +156,7 @@ public struct WatchReplyFence: Sendable, Equatable {
         switch message {
         case .talkReply(let chunk): chunk.id
         case .lookReply(let answer): answer.id
+        case .errandResult(let push): push.id  // ways-in: an errand's result, fenced as her replies are
         default: nil
         }
     }
