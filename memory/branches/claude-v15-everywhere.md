@@ -200,3 +200,19 @@ Merging origin/claude/epic-brown-wgr4lg (26b92e0) into claude/v15-everywhere con
 Her one-off notifications go through `PhoneHerMessages.styled(_ content: UNMutableNotificationContent, identifier: String) async -> UNNotificationContent` in AmikaPhone/Services/PhoneHerMessages.swift (main actor). It only changes identifiers that `HerMessage.isHers(identifier:)` accepts (`amika-first-` or the recap prefix). alive-phone should book through the speaks-first path in AmikaPhone/Interaction/HeartRelay.swift, which calls `styled` at line 452 and also applies the crisis hold, 'Keep her words off' and the 2-a-day budget (D-3713). Calling `styled` directly skips those three.
 
 <!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L2854 tool","79e0347f:L2858 agent","79e0347f:L2870 agent"],"by":["claude-code"]} -->
+
+## D-34614 Lead be10843 merge keeps both sides in every conflict
+Decision: where the lead's be10843 and this branch both changed a list or a switch, keep both sides: the DeleteAll storing patterns, WCMessage cases errandResult and surfacePush, and both Compile request lines.
+Why: the lead's instruction: "Resolve three conflicts by hand. ... keep both errandResult and surfacePush ... docs/compile/REQUEST.md: keep both." (cross-session message, L3082).
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3082 agent","79e0347f:L3112 agent"],"by":["claude-code"]} -->
+
+## F-ci-34607 A Compile dispatched by gh api is not listed at once; poll for its run id
+`gh api -X POST repos/Nubi305/Amika-Watch/actions/workflows/441901642/dispatches -f ref=claude/v15-everywhere` followed by a 20 s sleep and a runs query returned no run (null fields). A query about 30 s later listed run 50852641935 as in_progress on caf9ead. This refines F-ci-2704, which says the run id is readable straight after dispatch: poll for it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3173 agent","79e0347f:L3174 tool","79e0347f:L3183 tool"],"by":["claude-code"]} -->
+
+## F-merge-34603 Lead be10843 merge conflicts in DeleteAll, WCMessage and REQUEST.md, plus a duplicate Info.plist key
+Merging lead be1084391 (batch61) into claude/v15-everywhere conflicted in AmikaCore/Sources/AmikaCore/DeleteAll.swift (`.donate(` on this branch vs the lead's `indexAppEntities` and `indexSearchableItems` in the storing-patterns line), AmikaCore/Sources/AmikaCore/WCMessage.swift (`surfacePush` vs `errandResult` in the enum, the decode and the dictionary switch) and docs/compile/REQUEST.md. AmikaPhone/Info.plist then had two `NSUserActivityTypes` keys (`INSendMessageIntent` and `app.amika.reminder`) with no conflict marker. Resolved by hand, keeping both sides, and merged into one key. `python3 .github/scripts/lint_plists.py` clean; merge commit caf9ead.
+
+<!-- librarian {"since":"2026-12-21","evidence":["79e0347f:L3092 tool","79e0347f:L3097 tool","79e0347f:L3107 tool","79e0347f:L3114 tool","79e0347f:L3127 agent"],"by":["claude-code"]} -->
