@@ -177,3 +177,9 @@ check_all's live3d springcheck step failed to compile AmikaCore (a path dependen
 Why: full59 on batch59 (cannot find HabitsMessage), float 00813fac0 and checkup 0715c80b5 (cannot find WholeNumber); a lead b
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27803 Her Release reply was slow, not stalled: 4 llama.cpp threads starved the main thread on 3 cores
+On the CI simulator (CPU only, 3 cores): first token 122 s cold / 13 s warm, 3.5-5.9 s per token, never stopped; the app's main thread did not run for 15-38 s at a time (about 600 of 700 s). Fix on crash-hunt: MindPolicy.cores caps her threads at activeProcessorCount-1; MindBound.onDevice = 180 s first token, 30 s quiet (measured). Lead asked for a 'still thinking' state after 12 s and a main-thread max-gap log (bar under 1 s). Replaces the open question in F-crash-27801.
+Why: crash-hunt's release probe 50778812266 stage log (F-crash-hunt-56407), commit 06fb82ece
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
