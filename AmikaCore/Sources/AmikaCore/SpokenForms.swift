@@ -82,7 +82,6 @@ public enum SpokenForms {
         (fractions.map(\.0) + openers.map(\.0) + [time, thenAsk]).allSatisfy { $0.regex != nil }
     }
 
-    /// Their words, in the forms the hands' rules read. Idempotent.
     /// Each run of whitespace as one character: a newline when the run holds one, else a space. The order patterns'
     /// `\s+` around their joiners take time growing with the square of a run's length (crash-proof, the Fable
     /// review's S1: 20,000 spaces took 43 s); one character a run reads in a straight line.
@@ -102,6 +101,7 @@ public enum SpokenForms {
         return out
     }
 
+    /// Their words, in the forms the hands' rules read. Idempotent.
     public static func canon(_ text: String) -> String {
         guard !text.isEmpty else { return text }
         var out = ""

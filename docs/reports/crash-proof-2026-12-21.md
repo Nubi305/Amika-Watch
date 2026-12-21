@@ -74,6 +74,12 @@ is caught at `a33feda` and gone now. Result: "none outside the allow-list in 444
 - S6 (left): `engine.isRunning` narrows the `play()` race; closing it needs an Objective-C exception catch.
 - S7 (left): only the file read moved off main; `Live3DSpringCenter.apply` still parses on main.
 
+The re-review of d5e6a49 said MERGE. It ran a differential over 4,553 order sentences and found that `oneSpace`
+changes no reading of single-spaced input, and that tab, NBSP and double-space variants now read as their plain
+sentence. Its S8 (a doc comment out of place) is fixed. Its S9 is not this branch's: an order with leading
+whitespace ("  Amika, how much did I sleep?") reads as no order, before and after. That is a follow-up for the owner
+of `Hands.intent`'s callers.
+
 ## Not measured
 
 Memory and time on a device for items 6, 8, 12, 14 and 15; any of the app-side fixes compiling until the macOS Compile
