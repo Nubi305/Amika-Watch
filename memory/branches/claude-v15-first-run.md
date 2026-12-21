@@ -218,7 +218,7 @@ Decision: WorkingUITests calls clearEdges before each audit so no row sits under
 ## F-ci-12205 Compile's apple probe stops xcodebuild at 31 min; the long UI tests fail or get cut off there
 The apple probe stops xcodebuild at 31 min with `probe: stopping xcodebuild at 31 min (SIGINT)`. On the macOS runner, `FirstDayChatUITests testAFlaggedTurnShowsTheNumbersFirstAtTheLargestSize` took 652.9 to 687.1 s and failed, `WorkingUITests testTheLowerRowsPassTheAuditAtEverySizeLightAndDark` took 562.3 s, and `FirstDayUITests test09HerMindsDownloadStartsAndSaysHowFarItIs` took 647.8 s and failed. A test cut off by the SIGINT is not judged. First-run step 8 left test09 out of the probe for this reason.
 
-<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4241 tool","fe57f5e4:L4252 tool","fe57f5e4:L4575 tool","fe57f5e4:L4598 agent","fe57f5e4:L4713 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","evidence":["fe57f5e4:L4241 tool","fe57f5e4:L4252 tool","fe57f5e4:L4575 tool","fe57f5e4:L4598 agent","fe57f5e4:L4713 tool"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-12203 Working audit halves: Apple's audit scrolls the page itself, so drags before it cannot keep lines off the bars
 Compile 50703078900 (5a8290e): the lower Working half failed contrast only at the default size (amber, light and dark; the largest size had 0 failures). AUDIT-EVIDENCE lines show every label moved about 190 pt between the evidence screenshot and the audit: the audit scrolls the page, undoing clearEdges' placement. Every audit was 'still moving'. The flagged texts measured 17:1 at rest. This matches F-tests-1504 (placement cannot clear text under the navigation bar). The top half did not finish before the probe's 31-minute stop.
@@ -287,3 +287,20 @@ At 08:16 UTC, Compile workflow 441901642 had 5 to 6 runs not completed from othe
 Apple's accessibility audit on the Working screen scrolls a page taller than the space between the bars, and the text it scrolls under the navigation bar fails contrast. At the default size each Working half was 760 to 900 pt tall (Compile 50703078900). The space between the bars is about 590 pt. Four parts (each one screen) pass the layout with the audit unchanged.
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5802 tool","fe57f5e4:L5840 agent","fe57f5e4:L5935 agent"],"by":["claude-code"]} -->
+
+## D-12224 First-run probe runs Working part 3 alone (508a371)
+Decision: the first-run probe line names only WorkingUITests/testTheThirdPartPassesTheAuditAtEverySizeLightAndDark (commit 508a371, gate exit 0) so the next Compile measures part 3 in full.
+Why: Compile 50778817644 stopped at 31 min during part 3 (`probe: stopping xcodebuild at 31 min (SIGINT)`), leaving 5 of 8 looks unmeasured.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6049 tool","fe57f5e4:L6058 agent","fe57f5e4:L6092 agent"],"by":["claude-code"]} -->
+
+## F-ci-12207 Compile 50778817644 on claude/v15-first-run: Working part 3 cut off by the 31-min probe stop
+Compile 50778817644 on claude/v15-first-run at 005c260: core-mac success; apple failed at the Probe step. Passed: WorkingUITests parts 1, 2 and 4 (0 failures at every look, default size), FirstRunUITests/testTheCellularOfferSaysTheSizeFirstAndStartsOnlyWhenTapped, OnboardingUITests/testTheDisclaimerOpensThePrivacyPolicy. Part 3 (testTheThirdPartPassesTheAuditAtEverySizeLightAndDark) was stopped at 31 min (`probe: stopping xcodebuild at 31 min (SIGINT)`) after 3 of 8 looks, 0 failures; the other 5 looks not measured.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6049 tool","fe57f5e4:L6058 agent"],"by":["claude-code"]} -->
+
+## F-ci-12208 Compile queue depth read from workflow 441901642
+The Compile workflow 441901642 lists runs at `repos/nubi305/amika-watch/actions/workflows/441901642/runs?per_page=30`; counting runs whose status is not completed gives the queue depth. Dispatch only when that count is at most 1 (lead's rule, one Compile at a time). The count read 6 at 09:17 UTC and 1 at 10:18 UTC on 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L5959 tool","fe57f5e4:L6006 tool"],"by":["claude-code"]} -->
