@@ -163,3 +163,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-20 crash-hunt 45e1e4b6b: mind crash guard, the no-answer line, Crashes and Hangs in Settings > About; gate exit 0
 release-probe
 - 2026-12-21 crash-shield 1219ba3 (claude/v15-crash-shield): breadcrumbs, bad-ending check, Safe Mode, SubsystemGuard, hang watchdog, report card, Watch reports; gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests AmikaPhoneUITests/ResilienceUITests
+- 2026-12-21 crash-shield ead186b (claude/v15-crash-shield): the card's Review is a plain button; airplane wait 60 s with a log line; gate exit 0 probe: AmikaPhoneUITests/CrashShieldUITests AmikaPhoneUITests/ResilienceUITests
