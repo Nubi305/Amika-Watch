@@ -134,3 +134,8 @@ Why: The parts (HomeWander, TouchReply) already hold their own rules; a runtime 
 In a reused gate worktree, tools/live3d/springcheck's incremental build does not pick up new AmikaCore source files (gate 3: WholeNumber; gate 7: DriveFact, DayPose). rm -rf tools/live3d/springcheck/.build and rerun: 19/19 passed both times. Not a code failure.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ui-tests-41700 A DEBUG probe Text that reads a static inside body goes stale while the view's inputs stay equal; pass the value in
+HomeWanderProbe read AliveTouchProbe (a static) in body; in care her walk input never changed, so SwiftUI skipped the body and the probe read none 0 for 600 s (Compiles 50766469509, 50782303153). Passing the line in as an input each TimelineView tick fixed it (50809686770: 9/9). Also: in care her face's TimelineView is paused, so no frame answers a touch; the calm answer is recorded where the touch arrives.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
