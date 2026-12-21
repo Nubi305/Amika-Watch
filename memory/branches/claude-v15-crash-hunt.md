@@ -155,7 +155,7 @@ Rejected: `@escaping @Sendable () -> Double` on MemoryStore's clock.
 ## F-build-56403 springcheck fails with `cannot find 'WholeNumber' in scope` after a merge that adds a file
 After merging the lead's WholeNumber.swift, the first full gate failed only at 'live3d springcheck' with errors such as `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:168, ClipVideo.swift:74, ClockDrift.swift:51). springcheck builds the whole AmikaCore package, so the cause is a stale build cache. Rerunning `swift test` in tools/live3d/springcheck (with the Swift PATH) passed: 19 tests in 6 suites, rc=0. Rerunning the full gate also exited 0.
 
-<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2674 tool","b6165ddf:L2683 agent","b6165ddf:L2687 agent","b6165ddf:L2694 agent","b6165ddf:L2695 tool","b6165ddf:L2700 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2674 tool","b6165ddf:L2683 agent","b6165ddf:L2687 agent","b6165ddf:L2694 agent","b6165ddf:L2695 tool","b6165ddf:L2700 agent"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-build-56404 Wait loop on a Compile slot ran past the foreground limit and was moved to background
 A foreground `for` loop of up to 38 x 15 s inside a Bash call with timeout 600000 did not finish: 'Command did not complete within its 600s timeout and was moved to the background (ID: bi7w3dp4a).' The loop had dispatched a Compile while two other Compiles were running. The Compile was cancelled (50739782828) and redone with a background dispatch script that never dispatches on timeout.
@@ -214,3 +214,39 @@ A push without `[skip ci]` started CI, Swift coverage and Compile on claude/v15-
 In Compile 50718324397's release-probe job, 201 CRASH-LOG lines came from the `log show` step (compile.yml, after the probe). They were [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type ... (unverified) messages from the UI test's accessibility queries. They are not crashes. Check the crash lines by their process and message type, not by count.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3125 agent","b6165ddf:L3126 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56406 Crash hunt stall steps: where they stand (07770e411)
+Stall step 1 pushed as 07770e411 (gate exit 0, AmikaCore 4413 tests, springcheck 19): TurnStages marks on the phone turn, the no-mind/Lite path and her mind (engine wait/load/first token/every 10th/done), a main-thread beat (lag over 0.25 s) and "STAGE launch case=<case>" from ReleaseProbe (simulator only); compile.yml prints them as STAGE-LOG lines. REQUEST.md has a "release-probe" line above the last line (the step-4 UI tests testCrashesAndHangsOpenFromSettingsAbout and testTryAgainBringsHerMindBack), so one Compile runs both. No Compile has run on it yet: the queue held 4-6 Compiles for hours; the dispatcher only dispatches with at most one running.
+Earlier probe 50718324397 (PROBE lines): mind-fullbody right-after-launch unanswered after 613 s with Stop shown; no-mind-fullbody emoji-only unanswered after 600 s with no Stop and nothing queued (no-mind answered it in 1 s). F-mind-32: on the simulator prefill is about 4x and decode about 25x slower than the macOS proxy, so slow-not-stalled is still possible for the mind case.
+Step 2 is written but NOT committed (local tree; copy in the session scratchpad step2/): AmikaCore MindBound.swift (MindBound, MindStalled, BoundedBrainModel, MindCut) with MindBoundTests (hang and mid-reply stall cut, slow-but-moving not cut, her real session ends and names the cut, source wiring); PhoneHerMind wraps her model as BrainFittingModel(BoundedBrainModel(model, MindBound.onDevice)); PhoneModel: a cut with nothing sent goes to the Mac, else liteText with MindCut.leadLine, else MindCut.aloneLine; a cut partway adds MindCut.partLine to Chat. MindBound.onDevice is a placeholder (120 s first token, 30 s quiet) until the stage log's numbers set it.
+check_all.sh's springcheck now drops its cached description.json first: a new AmikaCore file had failed it with "cannot find ... in scope" twice.
+A mark between an await and its gone(id) guard fails TurnDoorTests.everyAwaitOfATurnIsFollowedByTheWipeCheck: marks go after the guard.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56414 A release-probe line goes just above the last line of docs/compile/REQUEST.md, so one Compile runs…
+Decision: a `release-probe` line goes just above the last line of docs/compile/REQUEST.md, so one Compile runs the Release probe and the step-4 UI tests (the last line).
+Why: the agent's stated reason at L3779 was so one Compile runs both.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3779 agent","b6165ddf:L3783 tool"],"by":["claude-code"]} -->
+
+## F-build-56406 tools/live3d/springcheck caches AmikaCore's source list in .build//debug/description.json
+tools/live3d/springcheck caches AmikaCore's source list in `.build/*/debug/description.json`. A new AmikaCore file is missing from that list, so the springcheck step fails with `cannot find 'TurnStages' in scope` even though the file exists. What worked: `rm -f .build/*/debug/description.json` before `swift test` in that folder. check_all.sh now does this (commit 07770e411).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3599 agent","b6165ddf:L3600 tool","b6165ddf:L3612 agent","b6165ddf:L3619 agent","b6165ddf:L3639 agent"],"by":["claude-code"]} -->
+
+## F-build-56407 Copying AmikaCore with its .build to another folder and running swift test there failed with…
+Copying AmikaCore with its .build to another folder and running `swift test` there failed with <unknown>:0: error: PCH was compiled with module cache path '/home/user/Amika-Watch/AmikaCore/.build/x86_64-unknown-linux-gnu/debug/ModuleCache/1OFOJNMDWE7YG', but the path is currently ... (unverified) and `missing required module 'SwiftShims'`. What worked: `rm -rf .build/x86_64-unknown-linux-gnu/debug/ModuleCache` in the copy, then the tests ran and passed. rsync is not installed here; `cp -a` works.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3482 tool","b6165ddf:L3493 tool","b6165ddf:L3496 agent","b6165ddf:L3500 tool"],"by":["claude-code"]} -->
+
+## F-ci-56406 The dispatcher (polls every 15 s, waits until at most one Compile is inprogress or queued, never…
+The dispatcher (polls every 15 s, waits until at most one Compile is in_progress or queued, never dispatches on timeout) printed `NOT DISPATCHED: still 6 running` after its first run; six Compiles were running on the repo during the wait. At L3880 the queue held 2 running and 4 queued, so a dispatch is hours away.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3801 tool","b6165ddf:L3511 agent","b6165ddf:L3880 tool"],"by":["claude-code"]} -->
+
+## F-tools-56402 The notes tool reports that F-mind-32 (MindBench on the iOS simulator) is also F-mind-80401 in…
+The notes tool reports that F-mind-32 (MindBench on the iOS simulator) is also F-mind-80401 in memory/branches/claude-v15-phone-mind.md: 'This id was given to more than one note'. Check which note an F-mind-32 citation means before using it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3435 tool"],"by":["claude-code"]} -->
