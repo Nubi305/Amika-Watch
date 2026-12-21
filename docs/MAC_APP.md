@@ -39,7 +39,10 @@ the world each frame and draws what it answers (`AmikaMac/MacDeskLife.swift`).
 
 - **idle**: she breathes and blinks where she stands. **wander**: now and then a calm walk along the bottom of her
   display's visible frame (above the Dock), facing the way she goes, with a light bob and lean; the pack's `walk`
-  clip loops while she walks if it has one, else she glides. **perch**: some walks end at a bottom corner.
+  clip loops while she walks if it has one, else she glides. The walk clip is drawn facing right and mirrored for a
+  walk to the left (`DeskFrame.mirrored`); her front-facing idle figure is never mirrored. A walk clip with
+  `own_head` (pack v9) gets no live head or mouth over it, so she stops where she is the moment she listens, thinks
+  or talks, and sets off on no walk while she does (`DeskWorld.speaking`). **perch**: some walks end at a bottom corner.
   **look**: her eyes and head follow a nearby, moving cursor within the head's limits. **step aside**: the cursor
   rests on her for 4 s, or another window is dragged over her, and she moves a body's width away. **peek**: something
   new arrived, and she leans in with a bubble. **sleep**: 15 minutes with no input, or quiet hours ("Sleep at night"):

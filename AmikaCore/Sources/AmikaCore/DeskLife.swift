@@ -140,6 +140,9 @@ public struct DeskWorld: Sendable, Equatable {
     public var secondsSinceInput: TimeInterval = 0
     /// A mouse button is held: a drag may be on.
     public var mouseDown = false
+    /// She is listening, thinking or talking. Her walk carries its own head (art pack v9, `own_head`), with no mouth
+    /// to move: she stops where she is before she says anything, and sets off on no walk while it lasts.
+    public var speaking = false
     /// How long the cursor has rested on her.
     public var cursorOnHerFor: TimeInterval = 0
     /// Another app's window is being dragged over her.
@@ -177,7 +180,7 @@ public struct DeskFrame: Sendable, Equatable {
     /// Where her window goes. Always inside the visible frame.
     public var rect: DeskRect
     public var visible: Bool
-    /// She faces the way she goes (the app mirrors her when `.left`).
+    /// She faces the way she goes, or went.
     public var facing: DeskFacing
     /// Lean, degrees (positive toward where she faces).
     public var lean: Double
@@ -192,6 +195,10 @@ public struct DeskFrame: Sendable, Equatable {
     public var bubble: DeskBubble?
     /// Frames a second to draw at.
     public var fps: Int
+
+    /// The app draws her mirrored: only her walk clip, drawn facing right (a three-quarter view), on a walk to the
+    /// left. Her idle figure faces front and is never mirrored (its details would swap sides).
+    public var mirrored: Bool { facing == .left && clip == .walk }
 }
 
 /// The care hold for desk life: from a flagged turn until both the care episode's hour is over and a later turn of
@@ -394,11 +401,11 @@ public struct DeskLife: Sendable {
             return frame(world, here, fps: Fps.hidden, visible: false)
         }
 
-        let busy = world.secondsSinceKey < Self.typingQuiet || world.mouseDown
+        let busy = world.secondsSinceKey < Self.typingQuiet || world.mouseDown || world.speaking
         let quiet = world.focus || world.quietUntilTomorrow
         let asleep = world.secondsSinceInput >= Self.sleepAfter || (settings.sleepAtNight && world.night)
 
-        // Typing or dragging: she stops where she is, at once.
+        // Typing, dragging, or she is about to speak: she stops where she is, at once.
         if busy, motion != nil { motion = nil; rect = here }
 
         if asleep {
@@ -553,9 +560,8 @@ public struct DeskLife: Sendable {
         guard let cursor = world.cursor else { return .ahead }
         let clampUnit = { (v: Double) in min(max(v, -1), 1) }
         let headX = here.x + here.width / 2, headY = here.y + here.height * 0.85
-        // Mirrored when she faces left, so "toward the cursor" stays right in her own frame.
-        let side = facing == .right ? 1.0 : -1.0
-        let ux = clampUnit((cursor.x - headX) / (here.height * 1.5)) * side
+        // Screen terms: a look is never drawn mirrored (DeskFrame.mirrored), so a cursor to her left is a negative yaw.
+        let ux = clampUnit((cursor.x - headX) / (here.height * 1.5))
         let uy = clampUnit((cursor.y - headY) / (here.height * 1.5))
         return DeskGaze(yaw: ux * Self.maxYaw, pitch: uy * Self.maxPitch, eyeX: ux, eyeY: uy)
     }

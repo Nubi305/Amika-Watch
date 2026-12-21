@@ -295,13 +295,14 @@ struct MacDeskView: View {
         .accessibilityIdentifier("amikaDeskContent")
     }
 
-    /// Her whole figure as tall as the room allows at the pack's (or the drawn body's) aspect, mirrored to face the way
-    /// she goes, leaning, bobbing, dimmed asleep.
+    /// Her whole figure as tall as the room allows at the pack's (or the drawn body's) aspect, leaning the way she goes,
+    /// mirrored only for her walk clip to the left, bobbing, dimmed asleep.
     @ViewBuilder
     private func figure(_ f: DeskFrame?, room: CGSize) -> some View {
         let aspect = CGFloat(AliveBodyView.aspect(framing: .full))
         let height = max(1, min(room.height, room.width / max(aspect, 0.01)))
         let facingLeft = f?.facing == .left
+        let mirrored = f?.mirrored ?? false  // her walk clip only: it is drawn facing right
         let lean = (f?.lean ?? 0) * (facingLeft ? -1 : 1)
         let dim = f?.dim ?? 0
         let looking = f.map { $0.state == .look || $0.state == .peek } ?? false
@@ -310,7 +311,7 @@ struct MacDeskView: View {
         // while she talks her mouth keeps its own rate.
         let cap: Int? = model.phase == .idle ? (life.covered ? 0 : f?.fps) : nil
         AliveBodyView(state: state(f), framing: .full, height: height, walking: f?.clip == .walk, look: look, maxFps: cap)
-            .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+            .scaleEffect(x: mirrored ? -1 : 1, y: 1)
             .rotationEffect(.degrees(lean), anchor: .bottom)
             .offset(y: -(f?.bob ?? 0))
             .brightness(-dim * 0.5)

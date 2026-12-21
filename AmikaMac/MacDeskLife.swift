@@ -213,6 +213,7 @@ final class MacDeskLife {
         w.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         w.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         w.hasWalkClip = AliveArtLibrary.shared.art?.manifest.clipLengths[.walk] != nil
+        w.speaking = model.phase != .idle  // she stops walking before she says anything (DeskWorld.speaking)
         if model.isUITest {
             // UI tests: a fixed, still world (R-024): nobody typing, the cursor elsewhere, awake.
             w.secondsSinceInput = 1

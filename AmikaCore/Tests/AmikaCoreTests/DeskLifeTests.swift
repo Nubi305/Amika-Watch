@@ -98,8 +98,8 @@ private func run(_ life: inout DeskLife, from: TimeInterval, to: TimeInterval, s
         #expect(left.state == .look && left.fps == DeskLife.Fps.looking)
         #expect(abs(left.gaze.yaw) <= DeskLife.maxYaw && abs(left.gaze.pitch) <= DeskLife.maxPitch)
         #expect(left.gaze.pitch > 0)
-        // Facing left (her start), a cursor to her left is "ahead" in her own frame: positive yaw.
-        #expect(left.facing == .left && left.gaze.yaw > 0)
+        // A look is never drawn mirrored, so it is in screen terms: a cursor to her left is a negative yaw.
+        #expect(!left.mirrored && left.gaze.yaw < 0 && left.gaze.eyeX < 0)
         // Far away, or not moving: she breathes and looks ahead.
         let far = life.tick(world(2) { $0.cursor = DeskPoint(x: 0, y: 870); $0.secondsSinceInput = 0.5 })
         #expect(far.state == .idle && far.gaze == .ahead)
@@ -324,6 +324,38 @@ private func run(_ life: inout DeskLife, from: TimeInterval, to: TimeInterval, s
         #expect(after.bubble == nil && after.state != .peek)
         // Nothing waits to come back once the frames go on.
         #expect(run(&life, from: 4, to: 200).allSatisfy { $0.bubble == nil })
+    }
+
+    /// Her walk clip (art pack v9) is drawn facing right: mirrored on a walk to the left, never otherwise, and never
+    /// her front-facing idle figure.
+    @Test func onlyHerWalkClipToTheLeftIsMirrored() {
+        var life = DeskLife(seed: 7)
+        let frames = run(&life, from: 0, to: 3600) { $0.hasWalkClip = true }
+        let walking = frames.filter { $0.clip == .walk }
+        #expect(walking.contains { $0.facing == .left } && walking.contains { $0.facing == .right })
+        #expect(walking.allSatisfy { $0.mirrored == ($0.facing == .left) })
+        #expect(frames.filter { $0.clip != .walk }.allSatisfy { !$0.mirrored })
+        #expect(frames.contains { $0.clip != .walk && $0.facing == .left })  // still, facing left: not mirrored
+        // A pack with no walk clip moves her front-facing figure: never mirrored.
+        var glide = DeskLife(seed: 7)
+        #expect(run(&glide, from: 0, to: 3600).allSatisfy { !$0.mirrored && $0.clip == .idle })
+    }
+
+    /// Her walk has no mouth to move: the moment she listens, thinks or talks she stops where she is, and no walk
+    /// starts while she does.
+    @Test func sheStopsWalkingBeforeSheSpeaks() throws {
+        var life = DeskLife(seed: 7)
+        var t = 0.0
+        var walking = life.tick(world(t) { $0.hasWalkClip = true })
+        while walking.clip != .walk, t < 3600 {
+            t += 1
+            walking = life.tick(world(t) { $0.hasWalkClip = true })
+        }
+        try #require(walking.clip == .walk && walking.state == .wander)
+        let stopped = life.tick(world(t + 0.1) { $0.hasWalkClip = true; $0.speaking = true })
+        #expect(stopped.clip == .idle && stopped.state != .wander && !stopped.mirrored)
+        let held = run(&life, from: t + 1, to: t + 1800) { $0.hasWalkClip = true; $0.speaking = true }
+        #expect(held.allSatisfy { $0.clip == .idle && $0.state != .wander })
     }
 
     @Test func theCareHoldLastsTheEpisodeAndUntilAClearTurn() {
