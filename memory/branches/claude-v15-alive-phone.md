@@ -139,3 +139,50 @@ In a reused gate worktree, tools/live3d/springcheck's incremental build does not
 HomeWanderProbe read AliveTouchProbe (a static) in body; in care her walk input never changed, so SwiftUI skipped the body and the probe read none 0 for 600 s (Compiles 50766469509, 50782303153). Passing the line in as an input each TimelineView tick fixed it (50809686770: 9/9). Also: in care her face's TimelineView is paused, so no frame answers a touch; the calm answer is recorded where the touch arrives.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-41712 Steal #20: she peeks from the edge one walk in four; her eyes follow a finger; neither happens in care
+Decision: one walk in four (`HomeWander.peekOneIn`, on its own random stream so plain walks are unchanged) is a peek to `HomeWander.peekReach` (1.35 of the band's half width): she looks back in at them, then comes home. Her eyes follow a finger on her face (`FingerLook`, AliveCue.follow (unverified)). Neither happens in care.
+Why: not stated (steal sweep #20, idea only, R-017).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2309 agent","81242ab8:L2315 agent","81242ab8:L2373 agent"],"by":["claude-code"]} -->
+
+## D-41713 Steal #17: touch is answered by area (head, face, hand, body) and warmed by familiarity
+Decision: a tap's spot becomes a `TouchArea` (head, face, hand, body). A pat on her head closes her eyes happily (`.pat`) once she knows them, and before that makes her shy (`.shy`: a glance aside, a blush, a little smile). Her face is shy; a tap on her hand waves. Calm in care wherever she is touched. Familiarity is a day count (touched(dayKey:) (unverified)) and is kept for months.
+Why: not stated (steal sweep #17, idea only, R-017).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2487 agent","81242ab8:L2521 agent","81242ab8:L2538 agent","81242ab8:L2548 agent","81242ab8:L2558 agent"],"by":["claude-code"]} -->
+
+## D-41714 Steal #18: one fixed list of named states every art pack fills; a missing state is never an error
+Decision: `PackState` (AmikaCore) is the fixed list: blink, the five talking mouths, smile, frown, happy eyes, surprised eyes, body, walk, wave and thinking pose. `PackState.missing(in:)` checks a kept pack against it. The import card names the list (`artCardStates`); Settings says what a kept pack lacks. A missing state is never an error: she draws it herself. Only `blink` and `talk`'s `a` are required by AliveManifest.validate.
+Why: not stated (steal sweep #18, idea only, R-017).
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2209 agent","81242ab8:L2246 agent","81242ab8:L2271 agent"],"by":["claude-code"]} -->
+
+## F-ci-41703 Compile's probe step has a 35-minute limit for all its UI test classes; one 600 s wait per class can run it out
+compile.yml's probe step has timeout-minutes 35 for the iPhone UI test classes the request's last line names. In Compile 50754029314, AliveJourneyUITests waited the full 600 s in its background steps twice; the probe ran out of time, xcodebuild crashed, and the other five classes never ran. Fix that worked: the journey stops at its first failed step and does the long press last (the journey passed in Compile 50766469509). When a probe run is cut short, read the first failed class before anything else.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2830 tool","81242ab8:L2846 agent","81242ab8:L2858 agent","81242ab8:L2863 agent","81242ab8:L2872 agent"],"by":["claude-code"]} -->
+
+## F-tools-41700 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2504.
+
+A chained sleep usually runs: sleep 598; gh api ... (unverified) (timeout 600000) and sleep 60; tail ... (unverified) ran normally in this session (L2380, L2794, L2799). A foreground call past 120 s is moved to the background (F-tools-26804). Earlier sessions recorded refusals: `sleep 400; tail -5 <task output file>` and sleep 240 followed by tail -2 (unverified) were blocked ('Blocked: sleep 240 followed by: tail -2'). Whether the block depends on the sleep length or on the command after it is not settled. Background until-loops (run_in_background: true) and Read of the output file always work.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2116 agent","81242ab8:L2380 agent","81242ab8:L2794 agent","81242ab8:L2799 agent"],"by":["claude-code"]} -->
+
+## F-tools-41701 git filter-branch over origin..HEAD also rewrote a lead commit that was already merged; exclude it with ^<sha>
+Rewording 'gate pending' subjects with git filter-branch --msg-filter (unverified) over `origin/claude/v15-alive-phone..HEAD` also rewrote the lead's merged commit 26b92e056 (its signature dropped; `git merge-base --is-ancestor 26b92e05623eccc1074b11d18d86f1353e5d7e95 HEAD` then failed). The fix that worked: git reset --hard (unverified) to the lead's sha 6ac09b0a0, then filter-branch with the lead's sha excluded (`-- origin/claude/v15-alive-phone..HEAD ^26b92e05623eccc1074b11d18d86f1353e5d7e95`); the lead commit kept its sha. Check with merge-base --is-ancestor before any push. Note that the reset dropped the local notes commit 98a3f7dc6 and it had to be cherry-picked back.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L2701 agent","81242ab8:L2711 agent","81242ab8:L2717 agent","81242ab8:L2728 agent","81242ab8:L2729 tool","81242ab8:L2734 agent"],"by":["claude-code"]} -->
+
+## F-tools-41702 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2503.
+
+**Retired 2026-12-21:** Duplicate of F-tools-2504 (E179), same text and same unsettled self-checks; E179 now holds the corrected body.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["claude-code"]} -->
+
+## F-ui-tests-41701 A made-up art pack one UI test installs stays on the simulator; launch with -AmikaUITestNoPack
+A pack installed by one UI test (-AmikaUITestFullBodyPack) stays on the simulator, so HomeArtCardUITests' no-pack case saw the card hidden (Compile 50766469509: 'the card test found a made-up pack'). The DEBUG launch argument `-AmikaUITestNoPack` removes it on a fresh launch (ArtPackSync.installUITestFullBodyPack); the card tests pass it on fresh launches that do not install the full-body pack. Passed in Compile 50809686770.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L3011 agent","81242ab8:L3025 agent","81242ab8:L3037 agent","81242ab8:L3175 tool","81242ab8:L3272 tool"],"by":["claude-code"]} -->
