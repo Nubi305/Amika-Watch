@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-JOBS = ("sanitizers", "core-sanitizers", "real-path", "monkey", "watch-monkey", "lifecycle", "soak")
+JOBS = ("sanitizers", "core-sanitizers", "real-path", "product-bar", "monkey", "watch-monkey", "lifecycle", "soak")
 REF = re.compile(r"^[A-Za-z0-9._/-]{1,200}$")
 
 

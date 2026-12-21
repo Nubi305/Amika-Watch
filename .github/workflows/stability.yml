@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, monkey, watch-monkey, lifecycle, soak"
+        description: "Jobs (comma list) or all: sanitizers, core-sanitizers, real-path, product-bar, monkey, watch-monkey, lifecycle, soak"
         default: all
       app_ref:
         description: "App commit or branch to test (empty: this run's commit)"
@@ -67,7 +67,7 @@ jobs:
   # run it; none builds again.
   release-build:
     needs: plan
-    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,')
+    if: contains(needs.plan.outputs.jobs, ',real-path,') || contains(needs.plan.outputs.jobs, ',monkey,') || contains(needs.plan.outputs.jobs, ',lifecycle,') || contains(needs.plan.outputs.jobs, ',soak,') || contains(needs.plan.outputs.jobs, ',product-bar,')
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -174,6 +174,68 @@ jobs:
             '(process == "Amika" AND messageType IN {16, 17} AND NOT (eventMessage CONTAINS "Automation type mismatch")) OR (eventMessage CONTAINS "Amika" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "exited"))' \
             2>/dev/null | tail -60 | cut -c1-300 | sed 's/^/STORM-LOG /' || true
           echo "STORM-REALPATH-RESULT ${{ steps.run.outcome }}"
+
+  # The product bar (the lead's nine journeys, D-27810): the Release app, her small real mind, no test switches, three
+  # seeds one after another (max-parallel 1: macOS runners are shared). Texting, background and Stop come from the
+  # real path's turns; crisis from StormBarUITests; journeys not built yet say so and fail the bar
+  # (.github/scripts/storm_bar.py prints BAR-<journey> pass|fail <reason>, tagged SIMULATOR).
+  product-bar:
+    needs: [plan, release-build]
+    if: contains(needs.plan.outputs.jobs, ',product-bar,')
+    runs-on: macos-15
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        offset: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The app commit, with this run's harness
+        run: |
+          cp .github/scripts/storm_overlay.sh "$RUNNER_TEMP/"
+          "$RUNNER_TEMP/storm_overlay.sh" "${{ needs.plan.outputs.app_ref }}" "$GITHUB_SHA"
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+          echo "BAR_SEED=$(( ${{ needs.plan.outputs.seed }} + ${{ matrix.offset }} ))" >> "$GITHUB_ENV"
+      - name: Toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with:
+          name: storm-release-products
+          path: ${{ runner.temp }}
+      - name: Her mind (stories260K.gguf, pinned) and the simulator
+        run: |
+          mkdir -p build/dd/Build "$RUNNER_TEMP/mind"
+          tar -C build/dd/Build -xzf "$RUNNER_TEMP/products.tgz"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/mind/small.gguf" "$PROBE_MIND_URL"
+          [ "$(shasum -a 256 "$RUNNER_TEMP/mind/small.gguf" | cut -d' ' -f1)" = "$PROBE_MIND_SHA" ] || { echo "STORM-SIM SHA-256 mismatch"; exit 1; }
+          .github/scripts/storm_sim.sh build/dd/Build/Products "$RUNNER_TEMP/mind/small.gguf"
+      - name: Texting, background, Stop (StormRealPathUITests, 50 turns)
+        timeout-minutes: 55
+        continue-on-error: true
+        run: .github/scripts/storm_turns.sh product-bar 50 "$BAR_SEED"
+      - name: Crisis (StormBarUITests)
+        timeout-minutes: 15
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          XCTESTRUN=$(ls build/dd/Build/Products/*.xctestrun | head -1)
+          TEST_RUNNER_STORM_RUN=1 xcodebuild test-without-building -xctestrun "$XCTESTRUN" -destination "id=$SIM" \
+            -resultBundlePath build/bar.xcresult -only-testing:AmikaPhoneUITests/StormBarUITests \
+            2>&1 | tee build/bar.log | grep --line-buffered -E "STORM-|error:|Test Case|\*\* TEST" | awk 'NR<=500 { print; fflush() }'
+      - name: Crash reports (symbolicated)
+        if: always()
+        run: python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --dsym "$APP_DSYM" --prefix STORM-CRASH- --newest 3 --frames 30 || true
+      - name: The bar (BAR- lines)
+        if: always()
+        run: |
+          crashes=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" --bundle "$BUNDLE" --count) || { echo "BAR the crash reports could not be read"; exit 1; }
+          python3 .github/scripts/storm_bar.py --realpath build/product-bar.log --bar build/bar.log --crashes "$crashes" --turns 50 --seed "$BAR_SEED"
 
   # Item 3, the iPhone monkey: 20 minutes of seeded random taps, typing, swipes, rotation, text sizes, background and
   # back on the Release app (StormMonkeyUITests), with a memory warning sent from outside every 90 s.

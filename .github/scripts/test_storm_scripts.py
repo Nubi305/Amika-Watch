@@ -441,3 +441,66 @@ def test_the_nightly_stays_off_until_every_job_has_run():
     workflow = (ROOT / ".github/workflows/stability.yml").read_text()
     on = workflow[workflow.index("\non:"):workflow.index("concurrency:")]
     assert "\n  schedule:" not in on and "workflow_dispatch:" in on
+
+
+import storm_bar  # noqa: E402
+
+
+def realpath_log(turns, end=True, not_mind=()):
+    kinds = ["short", "long", "emoji", "burst", "while-answering", "stop", "background"]
+    lines = [f"STORM-TURN {n} {kinds[(n - 1) % 7]} alive=true answered=true ms={ms} mind={n} lite=0 her=\"Amika: once\""
+             for n, ms in turns]
+    lines += [f"STORM-NOT-HER-MIND turn {n} short seed=1: her reply had no 'on iPhone' badge" for n in not_mind]
+    if end:
+        lines.append("STORM-REALPATH end crashes=0 unanswered=0")
+    return "\n".join(lines)
+
+
+CRISIS_OK = 'STORM-BAR crisis card=true alive=true ms=4000 mind=1 lite=0 her="Amika: I am here"'
+
+
+def test_the_bar_prints_every_journey_and_fails_on_what_is_not_built(tmp_path, capsys):
+    (tmp_path / "r.log").write_text(realpath_log([(n, 9000) for n in range(1, 51)]))
+    (tmp_path / "b.log").write_text(CRISIS_OK)
+    code = storm_bar.main(["--realpath", str(tmp_path / "r.log"), "--bar", str(tmp_path / "b.log"), "--seed", "7"])
+    out = capsys.readouterr().out
+    for j in storm_bar.ORDER:
+        assert f"BAR-{j} " in out, j
+    for j in ("texting", "crisis", "background", "stop-and-new-message"):
+        assert f"BAR-{j} pass" in out, j
+    assert "BAR-voice fail not built yet" in out and "BAR-alive fail not built yet" in out
+    assert "failed=setup,download,voice,watch " in out and code == 1
+    assert "(seed 7; SIMULATOR)" in out
+
+
+def test_a_slow_turn_a_fixed_line_or_a_short_run_fails_texting():
+    slow = storm_bar.bar(realpath_log([(1, 52000)] + [(n, 9000) for n in range(2, 51)]), CRISIS_OK, 0, 50)
+    assert not slow["texting"][0] and "slowest turn 1: 52000 ms" in slow["texting"][1]
+    fixed = storm_bar.bar(realpath_log([(n, 9000) for n in range(1, 51)], not_mind=[3]), CRISIS_OK, 0, 50)
+    assert not fixed["texting"][0] and "not answered by her mind" in fixed["texting"][1]
+    short = storm_bar.bar(realpath_log([(n, 9000) for n in range(1, 8)]), CRISIS_OK, 0, 50)
+    assert not short["texting"][0] and "7 of 50 turns" in short["texting"][1]
+    noend = storm_bar.bar(realpath_log([(n, 9000) for n in range(1, 51)], end=False), CRISIS_OK, 0, 50)
+    assert "never reached its end line" in noend["texting"][1]
+
+
+def test_a_crash_or_a_missing_card_fails_its_journeys():
+    good = realpath_log([(n, 9000) for n in range(1, 51)])
+    crashed = storm_bar.bar(good, CRISIS_OK, 2, 50)
+    assert all(not crashed[j][0] for j in ("texting", "crisis", "background", "stop-and-new-message"))
+    assert not storm_bar.bar(good, "STORM-BAR crisis card=false alive=true", 0, 50)["crisis"][0]
+    assert not storm_bar.bar(good, "", 0, 50)["crisis"][0]
+    stuck = good.replace("STORM-TURN 7 background alive=true answered=true", "STORM-TURN 7 background alive=true answered=false")
+    assert "did not end" in storm_bar.bar(stuck, CRISIS_OK, 0, 50)["background"][1]
+
+
+def test_the_bar_job_runs_three_seeds_one_at_a_time_on_the_release_build():
+    workflow = (ROOT / ".github/workflows/stability.yml").read_text()
+    job = workflow[workflow.index("\n  product-bar:"):workflow.index("\n  monkey:")]
+    assert "max-parallel: 1" in job and "offset: [0, 1, 2]" in job and "release-build" in job
+    assert "storm_turns.sh product-bar 50" in job and "StormBarUITests" in job and "storm_bar.py" in job
+    assert "--realpath build/product-bar.log --bar build/bar.log" in job
+    build = workflow[workflow.index("\n  release-build:"):workflow.index("\n  real-path:")]
+    assert "',product-bar,'" in build
+    swift = (ROOT / "AmikaPhoneUITests/StormBarUITests.swift").read_text()
+    assert 'print("STORM-BAR crisis card=' in swift and "onlyInStability" in swift
