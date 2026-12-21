@@ -111,6 +111,69 @@ private func session(_ model: BrainModel) throws -> BrainSession {
         let line = await OpenGreetingWriter.write(OpenGreetingMoment(now: at(10, 19)), turn: turn, calendar: utc)
         #expect(line == OpenGreetingLine(text: "Good evening!", hers: false))
     }
+
+    // Steal sweep #10: she never opens the same way twice too soon (OpenerStore).
+
+    @Test func aLineOrItsOpeningSaidLatelyIsStaleUntilTheCooldownPasses() {
+        var store = OpenerStore()
+        store.record("You're back, Sam!", at: at(10, 9))
+        #expect(!store.fresh("you're back sam", now: at(10, 15)), "the same words")
+        #expect(!store.fresh("You're back, Sam! How was lunch?", now: at(10, 15)), "the same first three words")
+        #expect(store.fresh("There you are!", now: at(10, 15)))
+        #expect(store.fresh("You're back, Sam!", now: at(13, 10)), "after three days")
+        #expect(!store.fresh("  !! ", now: at(10, 15)), "nothing to say is never fresh")
+    }
+
+    @Test func pickTakesTheFirstFreshElseTheOneSaidLongestAgo() {
+        var store = OpenerStore()
+        let lines = ["Good morning!", "Morning!", "Hello!"]
+        #expect(store.pick(lines, now: at(10, 8)) == "Good morning!")
+        store.record("Good morning!", at: at(10, 8))
+        #expect(store.pick(lines, now: at(11, 8)) == "Morning!")
+        store.record("Morning!", at: at(11, 8))
+        store.record("Hello!", at: at(12, 8))
+        #expect(store.pick(lines, now: at(12, 9)) == "Good morning!", "all said lately: the oldest")
+    }
+
+    @Test func theStoreKeepsItsLastFortyAndShowsFiveRecent() {
+        var store = OpenerStore()
+        for i in 0..<50 { store.record("Line \(i)", at: at(10, 0, i)) }
+        #expect(store.said.count == OpenerStore.keep)
+        #expect(store.said.first?.text == "Line 10")
+        #expect(store.recent(now: at(10, 1)) == ["Line 49", "Line 48", "Line 47", "Line 46", "Line 45"])
+        #expect(!DeleteAll.keptKeys.contains(OpenerStore.key), "Delete All sweeps her openers")
+        #expect(!DeleteAll.keptKeys.contains(ArtCard.doneKey))
+        let data = try? JSONEncoder().encode(store)
+        #expect(data.flatMap { try? JSONDecoder().decode(OpenerStore.self, from: $0) } == store)
+    }
+
+    @Test func everyMomentHasSeveralRuleBuiltLinesAndThePlainestFirst() {
+        let moments = [OpenGreetingMoment(now: at(10, 15), lastTalk: at(10, 12), name: "Sam"),
+                       OpenGreetingMoment(now: at(10, 8)), OpenGreetingMoment(now: at(10, 14)),
+                       OpenGreetingMoment(now: at(10, 19)), OpenGreetingMoment(now: at(10, 23, 30)),
+                       OpenGreetingMoment(now: at(10, 15), endedEvent: "team meeting")]
+        for m in moments {
+            let all = OpenGreeting.fallbacks(m, calendar: utc)
+            #expect(all.count >= 3)
+            #expect(all.first == OpenGreeting.fallback(m, calendar: utc))
+            #expect(Set(all.map(OpenerStore.opening)).count == all.count, "each starts differently: \(all)")
+            for line in all { #expect(OpenGreeting.clean(line) == line, "fit to show: \(line)") }
+        }
+    }
+
+    @Test func herMindIsToldHerRecentOpenersAndARepeatGivesAFreshRuleBuiltLine() async throws {
+        var store = OpenerStore()
+        store.record("Good morning!", at: at(9, 8))
+        store.record("You're back! How did the dentist go?", at: at(10, 12))
+        let model = ReplayModel()
+        model.deltas = ["You're back! How did the dentist go?"]
+        let turn = BrainPhoneTurn(session: try session(model), screen: BrainPhraseScreen())
+        let m = OpenGreetingMoment(now: at(10, 15), lastTalk: at(10, 11), endedEvent: "dentist")
+        let line = await OpenGreetingWriter.write(m, turn: turn, calendar: utc, openers: store)
+        #expect(line == OpenGreetingLine(text: "How was the dentist?", hers: false))
+        let told = model.given.last?.content ?? ""
+        #expect(told.contains("start differently") && told.contains("\"Good morning!\""), "\(told)")
+    }
 }
 
 private final class FailingModel: BrainModel {

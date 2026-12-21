@@ -13,6 +13,15 @@ import AmikaCore
 @MainActor
 enum PhoneOpenGreeting {
     private static let lastKey = "amika.openGreeting.lastAt"
+    /// Her recent openers (OpenerStore, steal sweep #10). Delete All sweeps it with the other keys.
+    private static let openersKey = OpenerStore.key
+
+    /// UI tests start from none, so a greeting does not depend on an earlier test's (OpenGreetingUITests).
+    private static func openers(_ defaults: UserDefaults) -> OpenerStore {
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), let data = defaults.data(forKey: openersKey),
+              let store = try? JSONDecoder().decode(OpenerStore.self, from: data) else { return OpenerStore() }
+        return store
+    }
     /// Home is on screen (first run finished): set by PhoneRootView's task.
     static var rootShown = false
     private static var running = false
@@ -39,12 +48,13 @@ enum PhoneOpenGreeting {
         defer { running = false }
         defaults.set(now, forKey: lastKey)  // once per opening, even if her mind is slow
         let wiped = DeleteAll.Unfinished.pending(.standard)
-        var line = OpenGreetingLine(text: OpenGreeting.fallback(moment, calendar: .current), hers: false)
+        var store = openers(defaults)
+        var line = OpenGreetingLine(text: store.pick(OpenGreeting.fallbacks(moment, calendar: .current), now: now), hers: false)
         #if canImport(MindLlama)
         if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
             PhoneHerMind.shared.prepareIfReady()
             if let turn = PhoneHerMind.shared.turn {
-                line = await OpenGreetingWriter.write(moment, turn: turn, calendar: .current)
+                line = await OpenGreetingWriter.write(moment, turn: turn, calendar: .current, openers: store)
             }
         }
         #endif
@@ -53,6 +63,10 @@ enum PhoneOpenGreeting {
               DeleteAll.Unfinished.pending(.standard) == wiped, !wiped else { return }
         AliveCue.gesture(.greeting)  // she turns to them and waves (the pack's wave clip, when it has one)
         model.addHerGreeting(line.text, at: Date())
+        store.record(line.text, at: Date())
+        if !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), let data = try? JSONEncoder().encode(store) {
+            defaults.set(data, forKey: openersKey)
+        }
         AmikaLog.app.info("greeting on open, by \(line.hers ? "her mind" : "rule", privacy: .public)")
         let speaks = model.settings.voice && !quiet && !ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
         if speaks, await LiteVoice.shared.speak(line.text) == nil {

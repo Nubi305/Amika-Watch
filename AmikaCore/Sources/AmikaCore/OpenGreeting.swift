@@ -84,7 +84,8 @@ public enum OpenGreeting {
     }
 
     /// The instruction her mind answers (the user turn after her persona and the moment).
-    public static func instruction(_ m: OpenGreetingMoment, calendar: Calendar) -> String {
+    /// `avoid`: her recent openers (OpenerStore.recent): she is told not to start the same way.
+    public static func instruction(_ m: OpenGreetingMoment, calendar: Calendar, avoid: [String] = []) -> String {
         var lines = ["[They just opened the app to see you. This is not something they said.]",
                      "Greet them in one short, warm sentence (at most 12 words), as yourself, in plain words.",
                      away(m, calendar: calendar)]
@@ -96,24 +97,34 @@ public enum OpenGreeting {
         }
         if let e = m.endedEvent { lines.append("Their \(e) ended a little while ago: you may ask how it went.") }
         lines.append("No question about how they feel, no advice, no emoji, no quotation marks.")
+        if !avoid.isEmpty {
+            lines.append("You opened with these lately; start differently: " + avoid.map { "\"\($0)\"" }.joined(separator: ", "))
+        }
         return lines.joined(separator: "\n")
     }
 
     /// The rule-built greeting: when her mind is not on the phone, or her line failed the checks.
     public static func fallback(_ m: OpenGreetingMoment, calendar: Calendar) -> String {
+        fallbacks(m, calendar: calendar)[0]
+    }
+
+    /// Every rule-built greeting for the moment, the plainest first (OpenerStore picks one she has not said lately).
+    /// Never empty. No guilt, no "you were gone", no question about how they feel.
+    public static func fallbacks(_ m: OpenGreetingMoment, calendar: Calendar) -> [String] {
         let name = m.name.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 }
-        if let e = m.endedEvent { return "You're back! How did the \(e) go?" }
+        func named(_ hello: String, _ end: String = "!") -> String { name.map { "\(hello), \($0)\(end)" } ?? "\(hello)\(end)" }
+        if let e = m.endedEvent {
+            return ["You're back! How did the \(e) go?", "How was the \(e)?", "The \(e) is done! How did it go?"]
+        }
         if let t = m.lastTalk, m.now.timeIntervalSince(t) < 6 * 3600, calendar.isDate(t, inSameDayAs: m.now) {
-            return name.map { "You're back, \($0)!" } ?? "You're back!"
+            return [named("You're back"), named("There you are"), named("Hi again"), named("Welcome back")]
         }
-        let hello: String
         switch part(m.now, calendar: calendar) {
-        case .morning: hello = "Good morning"
-        case .afternoon: hello = "Hi"
-        case .evening: hello = "Good evening"
-        case .night: hello = "Hey, you're up late"
+        case .morning: return [named("Good morning"), named("Morning"), named("Hello"), "Good morning, sunshine!"]
+        case .afternoon: return [named("Hi"), named("Hey"), named("Hello"), named("Good afternoon")]
+        case .evening: return [named("Good evening"), named("Hi"), named("Hey"), named("Evening")]
+        case .night: return [named("Hey, you're up late"), named("Hi, night owl"), named("Hey"), named("Hi there")]
         }
-        return name.map { "\(hello), \($0)!" } ?? "\(hello)!"
     }
 
     /// Her raw reply made fit to show: tags, quotes and stage directions off, the first sentence or two, one line,
@@ -156,11 +167,15 @@ public enum OpenGreeting {
 /// way to one that starts while it writes (the aside chain, as her speaks-first lines do).
 public enum OpenGreetingWriter {
     nonisolated(nonsending)
-    public static func write(_ m: OpenGreetingMoment, turn: BrainPhoneTurn, calendar: Calendar) async -> OpenGreetingLine {
-        let fallback = OpenGreetingLine(text: OpenGreeting.fallback(m, calendar: calendar), hers: false)
+    /// `openers`: what she has opened with lately (OpenerStore): her mind is told to start differently, and a line
+    /// that still repeats one gives way to a rule-built line she has not said lately.
+    public static func write(_ m: OpenGreetingMoment, turn: BrainPhoneTurn, calendar: Calendar,
+                             openers: OpenerStore = OpenerStore()) async -> OpenGreetingLine {
+        let fallback = OpenGreetingLine(text: openers.pick(OpenGreeting.fallbacks(m, calendar: calendar), now: m.now),
+                                        hers: false)
         let box = UncheckedBox(turn)
         let out = GreetingBox()
-        let instruction = OpenGreeting.instruction(m, calendar: calendar)
+        let instruction = OpenGreeting.instruction(m, calendar: calendar, avoid: openers.recent(now: m.now))
         let now = m.now
         await turn.chain.thenAside {
             if Task.isCancelled { return }
@@ -184,8 +199,66 @@ public enum OpenGreetingWriter {
             }
             out.set(raw)
         }.value
-        guard let raw = out.value, let text = OpenGreeting.clean(raw) else { return fallback }
+        guard let raw = out.value, let text = OpenGreeting.clean(raw), openers.fresh(text, now: m.now) else { return fallback }
         return OpenGreetingLine(text: text, hers: true)
+    }
+}
+
+/// She never opens the same way twice too soon (steal sweep #10, idea only, R-017): what she has opened with on her
+/// own (greetings, calls for attention), searched before each new opener. A line is stale when the same words, or the
+/// same first three words, were said within `cooldown`. Kept on the device (UserDefaults; Delete All sweeps it),
+/// at most `keep` entries, newest last. Made-up text and times in its tests (R-024).
+public struct OpenerStore: Codable, Sendable, Equatable {
+    /// UserDefaults key on the phone (not in DeleteAll.keptKeys: Delete All sweeps it).
+    public static let key = "amika.openers"
+    public static let cooldown: TimeInterval = 3 * 24 * 3600
+    public static let keep = 40
+    /// How many recent openers her mind is told to avoid.
+    public static let shown = 5
+
+    public struct Said: Codable, Sendable, Equatable {
+        public var text: String
+        public var at: Date
+    }
+
+    public private(set) var said: [Said] = []
+
+    public init() {}
+
+    /// Lower case, letters and digits only, single spaces: "You're back, Sam!" and "you're back sam" are the same.
+    public static func key(_ text: String) -> String {
+        let kept = text.lowercased().unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == " " ? Character($0) : " " }
+        return String(kept).split(separator: " ").joined(separator: " ")
+    }
+
+    static func opening(_ text: String) -> String {
+        key(text).split(separator: " ").prefix(3).joined(separator: " ")
+    }
+
+    /// Not said, nor begun the same way, within `cooldown` of `now`.
+    public func fresh(_ text: String, now: Date) -> Bool {
+        let k = Self.key(text), o = Self.opening(text)
+        guard !k.isEmpty else { return false }
+        return !said.contains { abs(now.timeIntervalSince($0.at)) < Self.cooldown && (Self.key($0.text) == k || Self.opening($0.text) == o) }
+    }
+
+    /// The first fresh candidate; when none is, the one she said longest ago (never said counts as longest ago).
+    public func pick(_ candidates: [String], now: Date) -> String {
+        if let f = candidates.first(where: { fresh($0, now: now) }) { return f }
+        func last(_ c: String) -> Date {
+            said.last { Self.key($0.text) == Self.key(c) || Self.opening($0.text) == Self.opening(c) }?.at ?? .distantPast
+        }
+        return candidates.min { last($0) < last($1) } ?? candidates.first ?? ""
+    }
+
+    public mutating func record(_ text: String, at date: Date) {
+        said.append(Said(text: text, at: date))
+        if said.count > Self.keep { said.removeFirst(said.count - Self.keep) }
+    }
+
+    /// Her most recent openers within the cooldown, newest first (at most `shown`).
+    public func recent(now: Date) -> [String] {
+        Array(said.reversed().filter { abs(now.timeIntervalSince($0.at)) < Self.cooldown }.prefix(Self.shown).map(\.text))
     }
 }
 

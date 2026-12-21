@@ -278,6 +278,10 @@ most 110 characters. With no mind, or a line that fails the checks, a rule-built
   phrase screen would flag is never shown. Checked again after she writes: a flag, a turn or Delete All meanwhile
   means no greeting.
 - UI tests greet only with `-AmikaGreet` (OpenGreetingUITests).
+- She never opens the same way twice too soon (`OpenerStore`, steal sweep #10): what she opened with is kept on the
+  phone (`amika.openers`, the last 40; Delete All sweeps it). Her mind is told her last five openers and to start
+  differently; a line that still repeats one (the same words, or the same first three words, within three days) gives
+  way to a rule-built line she has not said lately (each moment has several, `OpenGreeting.fallbacks`).
 
 ## She calls for attention (docs/briefs/alive-phone.md, step 3, in the app)
 
