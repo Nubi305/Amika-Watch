@@ -63,7 +63,9 @@ The user, 2026-12-20: "Remember, I need to also interactive like in my Mac that 
 ## D-27803 D-66001 Unprompted lines: one budget, 2 a day; recaps exempt; .wait(until:) booked
 Lead's ruling for remind-me (2026-12-19): everything she raises on her own (follow-ups, leave-time nudges, her notes, dates, habits' extras) shares one budget of 2 unprompted lines a day through the proactive gate; morning and evening recaps the person turned on are exempt; a wait that needs a later time is booked with .wait(until:) instead of polling. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200).
 
-<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-21:** The person asked for her to be active and proactive (2026-12-21); the 2-a-day budget was the lead's own ruling, not thei; replaced by D-27809
+
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-21","evidence":[],"by":["agent"]} -->
 
 ## D-27804 D-66002 tool-mind: the request model missed its bar (held-out 68.8% vs 72%); ships off by default as an experimental set
 Lead's ruling (2026-12-19): the free on-device tool-calling model scored 68.8% on held-out against a 72% bar, so it is not the default; it ships behind an experimental setting, off by default, and the rule-based understanding stays. One last idea was allowed (shortlist top 3, then the model picks), with held-out scored once.
@@ -105,3 +107,14 @@ The person's words (2026-12-21): "We need first a working product". Until the pr
 Why: The person, 2026-12-21, after build 28 kept crashing when they texted her: "We need first a working product".
 
 <!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L92918 person"],"by":["agent"]} -->
+
+## R-27802 She texts on her own: replies to the people the person chose, sends messages herself, proactive
+The person (2026-12-21): "I need her a lot better and smarter I need her able to text automatically and send a message herself. I need her to reply to incoming messages from people I selected. She should be able to see the messages and have an understanding what to send next. I shouldn't have to be involved in every step. I'm telling her what to do. She needs to be active, proactive". Lead's reading: built now alongside the stability work, shipped in the first build that passes the product bar (R-27801).
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93152 person"],"by":["agent"]} -->
+
+## D-27809 Unprompted lines: the daily budget becomes the person's setting, default 4
+Everything she raises on her own still shares one budget through the proactive gate, but the budget is a setting the person controls (default 4 a day, 0 to 12). Recaps the person turned on stay exempt. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200). Auto-replies to people the person chose are not unprompted lines to the person and do not count.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
