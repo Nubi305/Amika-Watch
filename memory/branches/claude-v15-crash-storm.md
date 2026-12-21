@@ -143,3 +143,8 @@ Run 50784172590: plan finished at 10:54 UTC, the Release build waited about 30 m
 Run 50784172590 (product-bar on batch57 51d2b2879, SIMULATOR). Seed 27800 (job 156757352109) and seed 27801 (job 156757352135): 0 crashes; crisis pass (card after 10.4 s and 12.3 s); texting, background and stop-and-new-message fail. Turns 1-5 are answered with the fixed line 'I can't answer just now' (mind=0). Turn 6 (stop) and turn 7 (background) do not end within 600 s: status none, stop none, field empty, send=false, keyboard=true, his-lines=0, her-lines=8. Setup, download, voice, watch and alive: not built yet. Seed 27802 (job 156757352027) was still queued for a Mac at 14:14 UTC.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-storm-83801 Product bar baseline on build 40 (17e71732a), run 50819969869 seed 27800: 0 crashes, crisis pass, mindNotReady line, tur
+Run 50819969869, job 156878188909 (SIMULATOR, Release, seeded stories260K stand-in padded to the manifest size). 0 crash reports. Texting: 7 of 50 turns; turns 1-5 answered in ms=39933, 20725, 8586, 15753, 16181, all with TalkFlow's mindNotReady line 'I couldn't answer that just now. Try me again; if it keeps happening, restart the app...' (mind=0). Turn 6 (stop) ms=612624 and turn 7 (background) ms=619504 did not end: status none, stop none, field empty, send=false, keyboard=true, his-lines=6, her-lines=7. Crisis pass, card after ms=10683. Seeds 27801 and 27802 were queued or running at 16:00 UTC. mindNotReady may come from the stand-in model, not the app; step 10's download journey fetches her real mind and can tell.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
