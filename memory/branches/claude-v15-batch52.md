@@ -118,3 +118,9 @@ Why: The person's own words, 2026-12-21.
 Everything she raises on her own still shares one budget through the proactive gate, but the budget is a setting the person controls (default 4 a day, 0 to 12). Recaps the person turned on stay exempt. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200). Auto-replies to people the person chose are not unprompted lines to the person and do not count.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## R-27803 A proactive companion and assistant, very smart, with skills, MCP servers and command-line tools
+The person (2026-12-21): "Remember, she has to be a proactive companion, a proactive assistant. She needs to be very smart. Maybe she needs to have available skills, MCPs to cli capabilities".
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93202 person"],"by":["agent"]} -->
