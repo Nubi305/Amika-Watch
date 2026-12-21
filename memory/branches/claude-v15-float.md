@@ -12,3 +12,13 @@ Her window over the iPhone's screen is AVPictureInPictureController with an AVSa
 Why: docs/briefs/float.md steps 1-2; PiP is the only way iOS lets an app draw over other apps
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-float-92700 iOS draws over other apps only through Picture in Picture
+The brief (docs/briefs/float.md) says no app may draw over the Home Screen or other apps except through Picture in Picture. Her float uses AVPictureInPictureController with an AVSampleBufferDisplayLayer content source (iOS 15+). Not measured on a device: whether iOS starts the window on its own when the app is left.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L42 tool"],"by":["claude-code"]} -->
+
+## F-gate-92700 live3d springcheck's own .build goes stale across a merge that adds AmikaCore files
+After merging lead 26b92e056 (it adds AmikaCore/Sources/AmikaCore/WholeNumber.swift), check_all's live3d springcheck step failed with 'cannot find WholeNumber in scope' in Recap.swift and MorningDay.swift, while AmikaCore's own swift test passed (4415 tests). swift_build_fresh.py freshens only AmikaCore's build folder. Removing tools/live3d/springcheck/.build and running swift test there again passed (19 tests). Fix to try when it recurs: rm -rf tools/live3d/springcheck/.build before the step after a merge.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

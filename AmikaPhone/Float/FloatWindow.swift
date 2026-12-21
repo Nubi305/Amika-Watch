@@ -35,7 +35,9 @@ final class AmikaFloat: NSObject {
     @ObservationIgnored private var controller: AVPictureInPictureController?
     @ObservationIgnored private let renderer = FloatRenderer()
     @ObservationIgnored private var clock = FloatClock(start: Date().timeIntervalSinceReferenceDate)
-    @ObservationIgnored private var driver: Task<Void, Never>?
+    /// The next wake of her frame loop: a one-shot timer on the main run loop, set again after each frame (no thread
+    /// or task sleeps; lint_crash).
+    @ObservationIgnored private var driver: Timer?
     @ObservationIgnored private var memoryWatch: NSObjectProtocol?
     @ObservationIgnored private var memoryLowUntil = Date.distantPast
     /// What she is doing (Home sets it from the model's pet state).
@@ -80,7 +82,7 @@ final class AmikaFloat: NSObject {
             drive()
         } else {
             stop()
-            driver?.cancel()
+            driver?.invalidate()
             driver = nil
             renderer.release()
             layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
@@ -111,12 +113,22 @@ final class AmikaFloat: NSObject {
 
     private func drive() {
         guard driver == nil else { return }
-        driver = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                guard let wait = self?.tick(Date()) else { return }
-                try? await Task.sleep(for: .seconds(wait))
-            }
+        schedule(after: 0)
+    }
+
+    private func schedule(after wait: TimeInterval) {
+        let timer = Timer(timeInterval: wait, repeats: false) { @Sendable _ in
+            Task { @MainActor in AmikaFloat.shared.wake() }
         }
+        timer.tolerance = min(0.01, wait / 4)
+        RunLoop.main.add(timer, forMode: .common)
+        driver = timer
+    }
+
+    /// The timer fired: a frame if one is due, then the next wake, while the switch is on.
+    private func wake() {
+        guard driver != nil, FloatSwitch.on else { return }
+        schedule(after: tick(Date()))
     }
 
     /// One wake of the driver: a frame if one is due. Returns how long to sleep.
