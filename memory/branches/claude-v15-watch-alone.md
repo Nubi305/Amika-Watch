@@ -46,3 +46,20 @@ A Bash call with a long `cat` or `sed` returned Output too large (30.5KB). Full 
 A Watch Talk is audio streamed to the iPhone, which does the speech-to-text; the Watch app holds no recogniser. So with the iPhone away the on-Watch crisis screen can read a Quick Idea and a turn typed or dictated into Type instead (TextRequest), not a spoken Talk (docs/briefs/watch-alone.md step 2).
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-63602 Watch with no iPhone offers 'Type instead' for a turn; a spoken Talk is not screened on the Watch alone
+Decision: with the iPhone away, the Watch offers 'Type instead' (typed or dictated words, TextRequest) and screens only those words and Quick Ideas; a spoken Talk is not screened on the Watch alone.
+Why: the Watch has no speech-to-text; a spoken Talk is streamed to the iPhone, which does the transcription, so the Watch has no words to read (F-watch-63601).
+Rejected: screening a spoken Talk on the Watch alone (no words to screen).
+
+<!-- librarian {"since":"2026-12-21","evidence":["64a08754:L593 agent","64a08754:L631 agent","64a08754:L646 agent"],"by":["claude-code"]} -->
+
+## F-build-63602 Release WatchScreen test with the real crisis file takes 10+ minutes to compile
+cd AmikaCore && swift test -c release --filter 'WatchScreen' (unverified) with CRISIS_SCREEN_FILE set to the 77 MB fp16 crisis file ran in the background, with swift-frontend at about 99% CPU for over 10 minutes and still compiling at the last check. Poll the log with a background until-loop rather than a blocking sleep; the file is in scratchpad/models/crisis/.
+
+<!-- librarian {"since":"2026-12-21","evidence":["64a08754:L541 agent","64a08754:L558 agent","64a08754:L588 tool","64a08754:L623 tool"],"by":["claude-code"]} -->
+
+## F-tests-63600 WCMessage(dictionary:) returns .unknown(type:) for an unknown type, not nil
+Tried: WatchScreenTests `theWireComesBackAsSent()` asserted `WCMessage(dictionary: wire.dictionary()) == nil && ArtPackWire(dictionary: wire.dictionary()) == nil`. It failed 5 issues at WatchScreenTests.swift:127:13: `Expectation failed: (WCMessage(dictionary: wire.dictionary()) == nil → false)`. Fixed: expect WCMessage(dictionary:) (unverified) to equal .unknown(type:) (unverified) and keep ArtPackWire(dictionary:) == nil (unverified). Result: the suite's failure cleared in the next run (not yet confirmed in the final real-file run).
+
+<!-- librarian {"since":"2026-12-21","evidence":["64a08754:L534 tool","64a08754:L540 agent"],"by":["claude-code"]} -->
