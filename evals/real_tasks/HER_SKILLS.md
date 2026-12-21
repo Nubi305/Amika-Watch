@@ -141,7 +141,7 @@ pressure).
 
 GitHub's macOS VMs report `deviceNotEligible` for Foundation Models (F-phone-03). The probe
 `tools/skills_bench/apple_plan.swift` (same system prompt and cases as the planner, greedy, 120 s bound) runs in
-core-mac (`continue-on-error`); it prints `APPLE-PLAN not measured: <reason>` there. **Ask for checkup (through the
+core-mac (`continue-on-error`); it prints `APPLE-PLAN not measured: <reason>` there. Compile 50743887673 (step 1, success): core-mac is macOS 15.8.3, so the probe printed "APPLE-PLAN not measured: this OS is older than macOS 26". **Ask for checkup (through the
 lead):** a skills-bench line in checkup that runs `apple_plan` on a device with Apple Intelligence, writes
 `plan_apple_cases_multistep.json`, and is scored with `plan_score.py --set multistep`.
 

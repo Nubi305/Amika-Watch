@@ -23,7 +23,7 @@ private func runPlan(_ steps: [SkillStep], policy: AgentPolicy = AgentPolicy(), 
         wired = { @Sendable _, _ in answer }
     }
     return await SkillPlan.run(steps, policy: policy, origin: origin, flagged: flagged, approved: approved, turnId: "t-1",
-                               words: words, verdict: wired, within: 5,
+                               words: words, verdict: wired, within: 600,  // R-97200: the closure answers at once; the bound is for a starved run
                                run: { step in
                                    await hands.did(step)
                                    return SkillResult(ok: !fails.contains(step.skill))
