@@ -88,3 +88,9 @@ Gate run failed at lint_plists with `ModuleNotFoundError: No module named 'yaml'
 run_plan.py with Qwen3-4B-Q4_K_M.gguf peaked at 13502 MB RSS (llama-server at 78.7% of RAM). A pytest run alongside it left 3 GB available, and the bench slowed to about 20 s per case. Run one heavy model job at a time on this box.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1130 tool","7874e387:L1134 tool","7874e387:L1166 tool"],"by":["claude-code"]} -->
+
+## D-22006 Her hands brain: Qwen3-4B Q4_K_M planner after the rules (multi_model), chosen on dev, held-out scored once
+Chosen: Qwen3-4B Q4_K_M (Apache-2.0, free, R-001), no-think, planner v1 (up to 4 grammar-gated calls) + request check v3 (>=0.5), the rules first and the model's plan only when it has 2+ skills, more than the rules and all of theirs (multi_model), with guards (deed gate buy/post, known home thing, known calendar event, no model follow-ups). Bench held-out 159/202 (79%) vs rules 125/202 and Granite 1B shortlist 135/202; talk 0/68 (D-459 holds); multi-step held-out 16/40 vs rules 5/40, talk 1/15 (dev 39/60: held-out drops). Rejected: Granite 1B shortlist (one call a turn, 14/60 multi-step dev); gemma-3-4b (11/20 talk lines taken on multi-step dev); request v4 (1/102 talk on dev). Not measured: Apple Foundation Models (deviceNotEligible on GitHub Macs; core-mac probe tools/skills_bench/apple_plan.swift), phone speed and memory (about 3.0 GiB loaded on llama.cpp). Step 2 must make home lock/unlock and calendar cancel ask-first: those are held-out's 3 wrong acts.
+Why: her-skills step 1 (docs/briefs/her-skills.md): numbers in evals/real_tasks/HER_SKILLS.md
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

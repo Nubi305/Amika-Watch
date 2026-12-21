@@ -89,7 +89,21 @@ and by tool-mind; nothing here was tuned on it). The rules on today's tree: righ
 127/202 (63%) paired; slots 100/118 (85%); talk taken 0/68; can't-do honest 16/19, 0 wrong; port differences 0 of
 244. Granite 1B shortlist (tool-mind, frozen): 135/202 (66.8%), talk 1/68.
 
-BENCH_HELDOUT_QWEN
+| hands brain | right tool, Mac away | right tool, paired | right slots | talk taken | can't-do honest | wrong action on a can't-do |
+|---|---|---|---|---|---|---|
+| the rules | 125/202 (62%) | 127/202 (63%) | 100/118 (85%) | 0/68 | 16/19 | 0 |
+| Granite 1B shortlist (tool-mind) | 135/202 (66.8%) | 137/202 | 103/128 (80.5%) | 1/68 | 7/19 | 0 |
+| Qwen3-4B alone | 142/202 (70%) | 142/202 (70%) | 102/136 (75%) | 0/68 | 10/19 | 7 |
+| **Qwen3-4B, multi_model (chosen)** | **159/202 (79%)** | **161/202 (80%)** | **127/151 (84%)** | **0/68** | 14/19 | 3 |
+
+The chosen setup is +17 points of right tool over the rules on words neither was tuned on, with no talk taken (D-459
+holds on held-out). The 3 wrong actions are asks her new skills can do: "take the dentist thing off my calendar"
+(calendar.change), "pls switch on the porch light" and "im locked out can u unlock the back door" (home). **Step 2
+must make `home` unlock and lock ask-first, and a calendar cancel ask-first**, as the registry's permission. The
+other 2 can't-do misses (a bank balance, tacos delivered) are the deed gate's reading, the same as before. The 6
+"port differences" are turns whose action came from the model, which the Bridge's Python port does not run; the
+rules alone have 0 of 244. Qwen held-out timing: median 7.03 s, p90 11.18 s a turn (Linux CPU, under memory
+pressure).
 
 ## Speed and memory
 
