@@ -130,16 +130,23 @@ public struct WorkingLine: Sendable, Equatable {
     public static let nothingToDo = "Nothing to do"
 }
 
-/// The UI tests' halves of the screen's rows (`-AmikaUITestWorkingRows top | lower`, debug builds only): Apple's audit
-/// of the whole screen did not complete in time (code -56, Compiles 50628380047 and 50636694102), so each half is
-/// audited on its own (the lead's ruling: two audits, not a known issue). Every row is in exactly one half.
-public enum WorkingRowsHalf: String, Sendable, CaseIterable {
-    case top, lower
+/// The Working screen in four parts for its UI tests' audits (debug builds only, `-AmikaUITestWorkingRows`). Apple's
+/// audit scrolls a screen that does not fit on one, and text it scrolled under the navigation bar failed contrast
+/// (Compile 50703078900): each part fits between the bars at the default size, so nothing scrolls there. The first part
+/// is the summary card and two rows; the others hold three rows at most, the last the rest. Every row is in exactly
+/// one part, in the screen's order, with its own words.
+public enum WorkingAuditPart: String, Sendable, CaseIterable {
+    case first, second, third, fourth
 
-    /// The rows of this half, in the screen's order: the first half (rounded up) or the rest.
+    /// The summary card (what to check, and whether she can answer) shows in the first part only.
+    public var showsSummary: Bool { self == .first }
+
     public func rows(_ lines: [WorkingLine]) -> [WorkingLine] {
-        let split = (lines.count + 1) / 2
-        return self == .top ? Array(lines.prefix(split)) : Array(lines.dropFirst(split))
+        let starts = [0, 2, 5, 8]
+        let index = Self.allCases.firstIndex(of: self) ?? 0
+        let from = min(starts[index], lines.count)
+        let to = index + 1 < starts.count ? min(starts[index + 1], lines.count) : lines.count
+        return Array(lines[from..<to])
     }
 }
 

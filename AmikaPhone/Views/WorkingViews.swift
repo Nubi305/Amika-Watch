@@ -43,16 +43,24 @@ enum WorkingRead {
                              build: info?["CFBundleVersion"] as? String ?? "-", onDeviceSpeech: onDeviceSpeech())
     }
 
-    /// Every row; in a UI test with `-AmikaUITestWorkingRows top | lower`, that half only (WorkingRowsHalf).
+    /// Every row; in a UI test with `-AmikaUITestWorkingRows first | second | third | fourth`, that part only
+    /// (WorkingAuditPart).
     static func shownRows(_ lines: [WorkingLine]) -> [WorkingLine] {
+        auditPart?.rows(lines) ?? lines
+    }
+
+    /// The summary card, except in a UI test's later parts (WorkingAuditPart.showsSummary).
+    static var showsSummary: Bool { auditPart?.showsSummary ?? true }
+
+    /// The UI test's part, in debug builds only; nil: the whole screen.
+    private static var auditPart: WorkingAuditPart? {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        if let at = arguments.firstIndex(of: "-AmikaUITestWorkingRows"), arguments.indices.contains(at + 1),
-           let half = WorkingRowsHalf(rawValue: arguments[at + 1]) {
-            return half.rows(lines)
+        if let at = arguments.firstIndex(of: "-AmikaUITestWorkingRows"), arguments.indices.contains(at + 1) {
+            return WorkingAuditPart(rawValue: arguments[at + 1])
         }
         #endif
-        return lines
+        return nil
     }
 
     /// Lite listens on this iPhone only (LiteAmika.transcribeWithSFSpeech): its language's recognizer must run here.
@@ -109,7 +117,7 @@ struct WorkingScreen: View {
             VStack(alignment: .leading, spacing: AmikaSpacing.l) {
                 if let inputs {
                     let lines = WorkingCheck.lines(inputs)
-                    AmikaCard {
+                    if WorkingRead.showsSummary { AmikaCard {
                         Text(WorkingCheck.summary(lines))
                             .amikaFont(AmikaType.phoneHeadline)
                             .foregroundStyle(palette.colors.text)
@@ -121,7 +129,7 @@ struct WorkingScreen: View {
                             .foregroundStyle(palette.colors.text)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("workingAnswer")
-                    }
+                    } }
                     AmikaCard {
                         ForEach(WorkingRead.shownRows(lines), id: \.item) { line in
                             WorkingLineView(line: line) { action in

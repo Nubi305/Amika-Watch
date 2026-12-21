@@ -329,16 +329,28 @@ extension WorkingInputs {
 
 }
 
-@Suite("Is she working? The UI tests' two halves of the rows")
-struct WorkingRowsHalfTests {
-    /// The UI tests' two halves (the lead's ruling after Apple's audit timed out on the whole screen): every row is in
-    /// exactly one half, in the screen's order.
-    @Test func theTwoHalvesHoldEveryRowOnce() throws {
-        let inputs = try #require(WorkingInputs.uiTest("amber"))
-        let lines = WorkingCheck.lines(inputs)
-        let top = WorkingRowsHalf.top.rows(lines), lower = WorkingRowsHalf.lower.rows(lines)
-        #expect((top + lower).map(\.item) == lines.map(\.item))
-        #expect(!top.isEmpty && !lower.isEmpty)
-        #expect(top.count - lower.count <= 1)
+@Suite("Is she working? The UI tests' four parts, each one screen at the default size")
+struct WorkingAuditPartTests {
+    /// Apple's audit scrolls a screen that does not fit, and scrolled text under the navigation bar failed contrast
+    /// (Compile 50703078900, F-tests-12203). Halves were 760 to 900 pt at the default size in amber; the parts are cut so
+    /// each fits the about 590 pt between the bars: the summary card and two rows, then three rows at most. Every row is
+    /// in exactly one part, in the screen's order, and the summary card in the first part only.
+    @Test func theFourPartsHoldEveryRowOnceAndTheSummaryOnce() throws {
+        for state in ["amber", "green"] {
+            let inputs = try #require(WorkingInputs.uiTest(state))
+            let lines = WorkingCheck.lines(inputs)
+            let parts = WorkingAuditPart.allCases
+            #expect(parts.flatMap { $0.rows(lines) }.map(\.item) == lines.map(\.item), "\(state)")
+            #expect(parts.allSatisfy { !$0.rows(lines).isEmpty }, "\(state)")
+            #expect(parts.filter(\.showsSummary) == [.first])
+            #expect(WorkingAuditPart.first.rows(lines).count <= 2)
+            #expect(parts.allSatisfy { $0.rows(lines).count <= 3 })
+        }
+    }
+
+    @Test func theLaunchArgumentNamesThePart() {
+        #expect(WorkingAuditPart(rawValue: "first") == .first)
+        #expect(WorkingAuditPart.allCases.map(\.rawValue) == ["first", "second", "third", "fourth"])
+        #expect(WorkingAuditPart(rawValue: "top") == nil)
     }
 }

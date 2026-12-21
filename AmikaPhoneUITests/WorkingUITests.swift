@@ -60,39 +60,56 @@ final class WorkingUITests: XCTestCase {
     }
 
     /// Apple's audit on the screen: every line amber (the longest), and all green, in all four looks (review-56). The
-    /// whole screen's audit did not complete in time (code -56, Compiles 50628380047 and 50636694102), so the rows are
-    /// audited in two halves, each its own test (the lead's ruling): the screen shows only that half's rows
-    /// (`-AmikaUITestWorkingRows`, AmikaCore WorkingRowsHalf), audited at the top and, where the half's last row is not
-    /// on screen there, again with it in view. Each audit waits for the content to hold still first.
-    func testTheTopRowsPassTheAuditAtEverySizeLightAndDark() throws {
-        try auditHalf(.top)
+    /// whole screen's audit did not complete in time (code -56), and in halves Apple's audit scrolled the screen and
+    /// failed contrast on text it left under the navigation bar (Compile 50703078900, F-tests-12203). So the rows are
+    /// audited in four parts, each its own test, each one screen at the default size (`-AmikaUITestWorkingRows`,
+    /// AmikaCore WorkingAuditPart): the summary card and two rows, then three rows at most. At the default size the
+    /// part's last row must be on screen untouched (nothing to scroll); at the largest size it is audited at the top
+    /// and again with its last row in view. Each audit waits for the content to hold still first.
+    func testTheFirstPartPassesTheAuditAtEverySizeLightAndDark() throws {
+        try auditPart(.first)
     }
 
-    func testTheLowerRowsPassTheAuditAtEverySizeLightAndDark() throws {
-        try auditHalf(.lower)
+    func testTheSecondPartPassesTheAuditAtEverySizeLightAndDark() throws {
+        try auditPart(.second)
     }
 
-    private func auditHalf(_ half: WorkingRowsHalf) throws {
+    func testTheThirdPartPassesTheAuditAtEverySizeLightAndDark() throws {
+        try auditPart(.third)
+    }
+
+    func testTheFourthPartPassesTheAuditAtEverySizeLightAndDark() throws {
+        try auditPart(.fourth)
+    }
+
+    private func auditPart(_ part: WorkingAuditPart) throws {
         for state in ["amber", "green"] {
-            let rows = half.rows(WorkingCheck.lines(try XCTUnwrap(WorkingInputs.uiTest(state))))
+            let rows = part.rows(WorkingCheck.lines(try XCTUnwrap(WorkingInputs.uiTest(state))))
+            guard let firstRow = rows.first, let lastRow = rows.last else { XCTFail("\(part): no rows"); continue }
             for look in Self.looks {
-                let app = launch(["-AmikaUITestWorking", state, "-AmikaUITestWorkingRows", half.rawValue],
+                let app = launch(["-AmikaUITestWorking", state, "-AmikaUITestWorkingRows", part.rawValue],
                                  size: look.size, scheme: look.scheme)
                 openFromSettings(app)
-                XCTAssertTrue(element(app, "workingSummary").waitForExistence(timeout: Self.limit))
-                let name = "\(state)-\(half.rawValue)-\(Self.lookName(look))"
+                let name = "\(state)-\(part.rawValue)-\(Self.lookName(look))"
+                let opened = element(app, part.showsSummary ? "workingSummary" : "\(firstRow.item.identifier).tone")
+                XCTAssertTrue(opened.waitForExistence(timeout: Self.limit), "\(name): the part's first line")
+                XCTAssertEqual(element(app, "workingSummary").exists, part.showsSummary, "\(name): the summary card")
+                AuditRules.waitStill(app)
+                let last = element(app, "\(lastRow.item.identifier).state")
+                if look.size == nil {
+                    // The layout this pins: at the default size the part is one screen, so the audit has nothing to scroll.
+                    XCTAssertTrue(Reach.inBand(last, app), "\(name): the part fits on one screen at the default size")
+                }
                 shot(app, name)
                 try audit(app, name, tabBar: AuditRules.tabBarFrame(app))
-                guard let lastRow = rows.last else { XCTFail("\(name): no rows"); continue }
-                let last = element(app, "\(lastRow.item.identifier).state")
                 if !Reach.inBand(last, app) {
-                    // Short held drags down the list, each waiting for stillness: at the largest size a half is several
+                    // Short held drags down the list, each waiting for stillness: at the largest size a part is several
                     // screens, and Reach.element's search missed it there (Compile 50668553187).
                     for _ in 0..<40 where !Reach.inBand(last, app) {
                         Reach.drag(app, up: true)
                         AuditRules.waitStill(app)
                     }
-                    XCTAssertTrue(Reach.inBand(last, app), "\(name): the half's last line")
+                    XCTAssertTrue(Reach.inBand(last, app), "\(name): the part's last line")
                     shot(app, "\(name)-lower")
                     try audit(app, "\(name)-lower", tabBar: AuditRules.tabBarFrame(app))
                 }
@@ -232,46 +249,10 @@ final class WorkingUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Moves the content so no line is cut by the top bar or sits in the last `edge` points above the tab bar, where
-    /// iOS 26's scroll edge effect fades it (Compile 50668553187, once the halves let the audit finish: workingAnswer
-    /// at y 155...219 under a top bar ending at 186, and a row's state at y 770...790 over a tab bar at 791). A line is
-    /// moved wholly past the edge, up first, and down when the list is at its end; at most four short held drags.
-    private func clearEdges(_ app: XCUIApplication, _ screen: String) {
-        let edge: CGFloat = 24
-        // A held drag loses about 10 points to the touch slop before the list moves, so a drag of a few points moved
-        // nothing and the direction flipped back and forth (Compile 50691296362: drag -9, 112, -9, 112, the line never
-        // cleared). Every drag is at least `least` long and carries the slop on top of what it needs.
-        let slop: CGFloat = 12
-        let least: CGFloat = 32
-        var up = true
-        for _ in 0..<8 {
-            let band = Reach.band(app)
-            let frames = app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.compactMap { Reach.frame(of: $0) }
-            let cutAtTop = frames.filter { $0.minY < band.top - 1 && $0.maxY > band.top + 1 }.max { $0.maxY < $1.maxY }
-            let fadedAtBottom = frames.filter { $0.maxY > band.bottom - edge && $0.minY < band.bottom - 1 }.min { $0.minY < $1.minY }
-            guard let line = cutAtTop ?? fadedAtBottom else { return }
-            let atTop = cutAtTop != nil
-            // Up: the line goes wholly under the top bar, or wholly above the faded band. Down: wholly below the top
-            // bar, or wholly under the tab bar (the audit's own rule for a line there, D-25).
-            let need: CGFloat = up
-                ? (atTop ? line.maxY - band.top + 6 : line.maxY - (band.bottom - edge) + 6)
-                : (atTop ? band.top - line.minY + 6 : band.bottom - line.minY + 6)
-            let dy = (up ? -1 : 1) * max(need + slop, least)
-            print("AUDIT-WORKING-EDGE [\(screen)] line at y \(Int(line.minY))...\(Int(line.maxY)), band \(Int(band.top))...\(Int(band.bottom)): drag \(Int(dy))")
-            let before = AuditRules.frames(app)
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy > 0 ? 0.35 : 0.7))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: dy)),
-                        withVelocity: .slow, thenHoldForDuration: 0.5)
-            AuditRules.waitStill(app)
-            if !AuditRules.movement(from: before, to: AuditRules.frames(app)).moved { up.toggle() }  // at the list's end
-        }
-    }
-
     /// Waits until the content holds still (two reads of every label's frame half a second apart agree), then audits.
     /// Bounded at 600 s (R-97200); the audit's own steadiness is printed with each run (AUDIT-STEADY).
     private func audit(_ app: XCUIApplication, _ screen: String, tabBar: CGRect) throws {
         AuditRules.settle(app)
-        if !tabBar.isEmpty { clearEdges(app, screen) }
         var before = AuditRules.frames(app)
         let still = poll {
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))

@@ -82,7 +82,14 @@ her real look is one tap away.
   and the Watch step's install ways (`-AmikaUITestWatchNoApp`, made-up) in every look.
 - Apple's audit of the whole Working screen did not complete in time (code -56, three Compiles). The lead's ruling:
   two audits, not a known issue. The rows are audited in two halves, each its own test (`-AmikaUITestWorkingRows top
-  | lower`, debug builds only; AmikaCore `WorkingRowsHalf`), every row in exactly one half.
+  | lower`, debug builds only), every row in exactly one half.
+- Halves still failed contrast at the default size: Apple's audit scrolls a screen that does not fit, and left text
+  under the navigation bar (Compile 50703078900, F-tests-12203). The lead: fix it, no set-aside. The rows are audited
+  in four parts, each one screen at the default size (about 590 pt between the bars; amber's summary card about 220
+  pt, its rows 91 to 185 pt): the summary card and rows 1-2, then rows 3-5, 6-8, 9-10 (AmikaCore `WorkingAuditPart`,
+  `-AmikaUITestWorkingRows first | second | third | fourth`, debug builds only). The summary card shows in the first
+  part only. Each row keeps its words. The UI test pins it: at the default size the part's last row is on screen with
+  nothing scrolled. The edge drags before each audit are gone.
 
 ### Step 8 (the lead, from the Fable first-day QA on a fresh install: no Mac, no mind file, no Apple Intelligence)
 
