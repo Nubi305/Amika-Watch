@@ -187,6 +187,13 @@ final class PhoneHangWatch: @unchecked Sendable {
     private var active = false
     /// Bumped on each change of `active`: the watch thread starts its count again.
     private var epoch = 0
+    /// Her checkup's window (Settings > About > Run her checkup reads this watch, not a second one): while it is open
+    /// the pings come every 0.1 s and each answer is timed; a wait over `CheckupBars.hangMs` counts once per stall.
+    private var windowOpen = false
+    private var slowAnswers = 0
+    /// Uptime of the oldest ping main has not answered yet, and of the answer that ended the last counted stall.
+    private var unanswered: Double?
+    private var lastSlowEnd: Double = 0
 
     /// From the scene phase (and the first main-queue turn after launch).
     func setActive(_ on: Bool) {
@@ -194,6 +201,41 @@ final class PhoneHangWatch: @unchecked Sendable {
             active = on
             epoch += 1
             lastAnswer = ProcessInfo.processInfo.systemUptime
+        }
+    }
+
+    /// Opens the checkup's window.
+    func openCheckupWindow() {
+        lock.withLock {
+            windowOpen = true
+            slowAnswers = 0
+            unanswered = nil
+            lastSlowEnd = ProcessInfo.processInfo.systemUptime
+        }
+    }
+
+    /// Closes it: the stalls over the bar while it was open, a ping still unanswered past the bar included. Nil when
+    /// the watch is off (`-AmikaNoHangWatch`): the checkup then says not measured, not 0.
+    func closeCheckupWindow() -> Int? {
+        let now = ProcessInfo.processInfo.systemUptime
+        return lock.withLock {
+            windowOpen = false
+            guard started else { return nil }
+            if let asked = unanswered, asked >= lastSlowEnd, (now - asked) * 1000 > CheckupBars.hangMs { slowAnswers += 1 }
+            unanswered = nil
+            return slowAnswers
+        }
+    }
+
+    /// Main answered the ping sent at `asked` (uptime).
+    private func answered(_ asked: Double) {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.withLock {
+            lastAnswer = now
+            unanswered = nil
+            guard windowOpen, asked >= lastSlowEnd, (now - asked) * 1000 > CheckupBars.hangMs else { return }
+            slowAnswers += 1
+            lastSlowEnd = now
         }
     }
 
@@ -213,21 +255,22 @@ final class PhoneHangWatch: @unchecked Sendable {
     private func run() {
         var dog = HangWatchdog()
         var seenEpoch = -1
-        var ticks = 0
+        var lastHeartbeat = ProcessInfo.processInfo.systemUptime
         while true {
-            Thread.sleep(forTimeInterval: 0.5)
+            let interval: TimeInterval = lock.withLock { windowOpen } ? 0.1 : 0.5  // 0.1 s while her checkup times answers
+            Thread.sleep(forTimeInterval: interval)
             let (on, epoch) = lock.withLock { (active, self.epoch) }
             if epoch != seenEpoch {  // came to the front or left it: a fresh count
                 seenEpoch = epoch
                 dog = HangWatchdog()
             }
             guard on else { continue }
-            DispatchQueue.main.async { @Sendable [self] in
-                lock.withLock { lastAnswer = ProcessInfo.processInfo.systemUptime }
-            }
+            let asked = ProcessInfo.processInfo.systemUptime
+            lock.withLock { if unanswered == nil { unanswered = asked } }
+            DispatchQueue.main.async { @Sendable [self] in answered(asked) }
             let shield = AppCrashShield.shared
-            ticks += 1
-            if ticks % 10 == 0 {  // every 5 s, off main: how long this run has lived (BadEnding.ranFor)
+            if asked - lastHeartbeat >= 5 {  // every 5 s, off main: how long this run has lived (BadEnding.ranFor)
+                lastHeartbeat = asked
                 shield.ledger.heartbeat(secondsSinceLaunch: shield.breadcrumbs.now)
             }
             let late = ProcessInfo.processInfo.systemUptime - lock.withLock { lastAnswer }

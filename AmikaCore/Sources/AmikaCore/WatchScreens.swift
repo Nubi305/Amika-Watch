@@ -147,6 +147,15 @@ public enum TypedTalk {
         return text.isEmpty ? nil : String(text.prefix(maxLength))
     }
 
+    /// watch-link step 8 (review-60 SHOULD): the link gave up on a typed line (up to its 45 s window later). It says
+    /// "iPhone not reachable" only for that same turn while it still waits for her answer, and never over a care
+    /// reply on screen; a newer turn, her answer or a failure already shown stays as it is.
+    public static func giveUpApplies(to id: String, talkId: String, state: TalkState, careShown: Bool) -> Bool {
+        guard !id.isEmpty, id == talkId, !careShown else { return false }
+        if case .thinking = state { return true }
+        return false
+    }
+
     /// Whether a typed line may be sent now: never on top of a turn in progress.
     public static func canSend(during talk: TalkState) -> Bool {
         switch talk {
@@ -209,17 +218,30 @@ public enum BannerRetry: Sendable, Equatable {
 
 /// Follows one reply per thread from "Send" to the iPhone's `reply_result`, so the thread screen can show
 /// Sending / Sent / Not sent + Retry and keep the text for the retry.
+///
+/// watch-link step 8 (review-60 MUST 1): the status follows the link, not a clock of its own. While the acked link
+/// (LinkSender, up to its retry window) or the offline queue (RetryQueue) still holds the reply it is pending
+/// (`sending` / `queued`), never "Not sent". A give-up that may have arrived reads "not sure" (`unsure`), never
+/// "Not sent". Retry sends the same id again (`retry`), so the iPhone's dedupe (LinkReceiver) drops a second copy.
 public struct ReplyTracker: Sendable, Equatable {
-    /// The Bridge sends through Gmail or Outlook; past this the Watch stops waiting and offers Retry.
-    public static let timeout: TimeInterval = 20
+    /// After the iPhone acked the reply (it has it), the wait for its `reply_result` (the Bridge sends through Gmail
+    /// or Outlook). Past this the Watch says it is not sure; it never says "Not sent" for a reply the iPhone took.
+    public static let resultTimeout: TimeInterval = 60
+    /// A backstop for a reply the link never reported on (the app relaunched under it): longer than the link's
+    /// longest hold (its retry window plus one attempt's timeout), and it ends as "not sure", never "Not sent".
+    /// (WatchReplyLinkTests holds it above `LinkPolicy.retryWindow` of a reply plus `LinkPolicy.attemptTimeout`.)
+    public static let linkBackstop: TimeInterval = 150
     public static let noAnswer = "iPhone didn't answer"
+    public static let unsureText = "Not sure it reached iPhone - check there before retrying"
 
     public enum Status: Sendable, Equatable {
         case sending
-        /// The iPhone is away: it goes when it connects.
+        /// The iPhone is away (or the link gave up and the queue keeps it): it goes when it connects.
         case queued
         case sent
         case failed(String)
+        /// May have reached the iPhone: never "Not sent" (watch-link step 3's `unknown`).
+        case unsure
 
         public var text: String {
             switch self {
@@ -227,12 +249,25 @@ public struct ReplyTracker: Sendable, Equatable {
             case .queued: "Queued - will send when iPhone connects"
             case .sent: "Sent"
             case .failed(let error): error.isEmpty ? "Not sent" : "Not sent - \(error)"
+            case .unsure: ReplyTracker.unsureText
             }
         }
 
+        /// Retry sends the same id, so it is safe after "not sure" too: a copy the iPhone already has is dropped.
         public var offersRetry: Bool {
-            if case .failed = self { return true }
-            return false
+            switch self {
+            case .failed, .unsure: true
+            case .sending, .queued, .sent: false
+            }
+        }
+
+        public var outcome: ActionOutcome {
+            switch self {
+            case .sending, .queued: .pending
+            case .sent: .done
+            case .failed: .notSent
+            case .unsure: .unknown
+            }
         }
     }
 
@@ -243,6 +278,11 @@ public struct ReplyTracker: Sendable, Equatable {
         public var text: String
         public var startedAt: TimeInterval
         public var status: Status
+        /// When the iPhone acked it (the link's reply): it has the reply, only its result is awaited.
+        public var ackedAt: TimeInterval?
+        /// watch-link step 9: the iPhone itself answered that it did not send it (reply_result failed). It has that
+        /// id, so a retry needs a new one (its dedupe would drop the same id for a day).
+        public var refusedByPhone = false
     }
 
     public private(set) var entries: [String: Entry] = [:]  // by thread id
@@ -255,29 +295,87 @@ public struct ReplyTracker: Sendable, Equatable {
                                   status: queued ? .queued : .sending)
     }
 
+    /// The thread's reply to send again, with its text (nil when it is still pending or was sent). After "not sure" or
+    /// a link give-up it keeps its id, so a copy the iPhone already has is dropped; after the iPhone said it did not
+    /// send it, it takes `newId` (watch-link step 9, review-60 re-check MUST 1), so the iPhone sends it this time.
+    public mutating func retry(threadId: String, queued: Bool, now: TimeInterval, newId: String) -> Entry? {
+        guard var entry = entries[threadId], entry.status.offersRetry else { return nil }
+        if entry.refusedByPhone, !newId.isEmpty {
+            entry.id = newId
+            entry.refusedByPhone = false
+        }
+        entry.status = queued ? .queued : .sending
+        entry.startedAt = now
+        entry.ackedAt = nil
+        entries[threadId] = entry
+        return entry
+    }
+
     /// The iPhone's `reply_result`. Returns the thread's new status, or nil when the id is not a reply sent from here.
     @discardableResult
     public mutating func result(id: String, success: Bool, error: String) -> Status? {
-        guard let threadId = entries.first(where: { $0.value.id == id })?.key else { return nil }
+        guard let threadId = threadId(of: id) else { return nil }
         let status: Status = success ? .sent : .failed(error)
         entries[threadId]?.status = status
+        entries[threadId]?.refusedByPhone = !success
         return status
     }
 
-    /// A reply still "Sending..." after the timeout failed. Returns true when a status changed.
+    /// The link's ack: the iPhone has the reply. Still "Sending..." until its result.
+    public mutating func linkAcked(id: String, now: TimeInterval) {
+        guard let threadId = threadId(of: id), entries[threadId]?.status.outcome == .pending else { return }
+        entries[threadId]?.status = .sending
+        entries[threadId]?.ackedAt = now
+    }
+
+    /// The link gave up and the offline queue keeps it for when the iPhone is back: pending, not "Not sent".
+    public mutating func requeued(id: String) {
+        guard let threadId = threadId(of: id), entries[threadId]?.status.outcome == .pending,
+              entries[threadId]?.ackedAt == nil else { return }
+        entries[threadId]?.status = .queued
+    }
+
+    /// The queued copy went out again (the iPhone came back).
+    public mutating func resent(id: String, now: TimeInterval) {
+        guard let threadId = threadId(of: id), entries[threadId]?.status == .queued else { return }
+        entries[threadId]?.status = .sending
+        entries[threadId]?.startedAt = now
+    }
+
+    /// The link and the queue are done with it, unacked: `unknown` reads "not sure", anything else "Not sent".
+    public mutating func gaveUp(id: String, _ outcome: ActionOutcome) {
+        guard let threadId = threadId(of: id), entries[threadId]?.status.outcome == .pending else { return }
+        entries[threadId]?.status = outcome == .unknown ? .unsure : .failed(Self.noAnswer)
+    }
+
+    /// A reply the iPhone took with no result in `resultTimeout`, or one the link never reported on in
+    /// `linkBackstop`, is "not sure". Returns true when a status changed.
     @discardableResult
     public mutating func tick(now: TimeInterval) -> Bool {
         var changed = false
-        for (threadId, entry) in entries where entry.status == .sending && now - entry.startedAt >= Self.timeout {
-            entries[threadId]?.status = .failed(Self.noAnswer)
-            changed = true
+        for (threadId, entry) in entries where entry.status == .sending {
+            let late = entry.ackedAt.map { now - $0 >= Self.resultTimeout } ?? (now - entry.startedAt >= Self.linkBackstop)
+            if late {
+                entries[threadId]?.status = .unsure
+                changed = true
+            }
         }
         return changed
     }
 
+    /// What the link reports about a reply, in one call (the app's link callbacks go through here).
+    public mutating func apply(_ event: ReplyLinkEvent, now: TimeInterval) {
+        switch event {
+        case .acked(let id): linkAcked(id: id, now: now)
+        case .requeued(let id): requeued(id: id)
+        case .resent(let id): resent(id: id, now: now)
+        case .gaveUp(let id, let outcome): gaveUp(id: id, outcome)
+        }
+    }
+
     public func status(threadId: String) -> Status? { entries[threadId]?.status }
 
-    /// The most recent failed reply (what the banner's Retry sends again).
+    /// The most recent reply that offers Retry (what the banner's Retry sends again).
     public var lastFailed: Entry? {
         entries.values.filter { $0.status.offersRetry }.max { $0.startedAt < $1.startedAt }
     }
@@ -285,6 +383,29 @@ public struct ReplyTracker: Sendable, Equatable {
     public mutating func clear() {
         entries = [:]
     }
+
+    private func threadId(of id: String) -> String? {
+        entries.first(where: { $0.value.id == id })?.key
+    }
+}
+
+/// What the Watch's link says about a reply it carries (watch-link step 8).
+public enum ReplyLinkEvent: Sendable, Equatable {
+    /// The iPhone acked it: it has the reply.
+    case acked(id: String)
+    /// The link gave up; the offline queue keeps it for when the iPhone is back.
+    case requeued(id: String)
+    /// The queued copy went out again.
+    case resent(id: String)
+    /// The link and the queue are done with it, unacked.
+    case gaveUp(id: String, ActionOutcome)
+}
+
+/// "Send to iPhone" (#35): "Sent" only once the iPhone acked it (watch-link step 8, review-60 MUST 3).
+public enum PhoneHandoffWords {
+    public static let sending = "Sending to iPhone..."
+    public static let sent = "Sent to iPhone"
+    public static let queued = "Queued - will send when iPhone connects"
 }
 
 // MARK: - thread actions: Mark Done, Open on iPhone (spec 4.1 ThreadDetailView)

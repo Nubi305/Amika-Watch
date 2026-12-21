@@ -268,6 +268,10 @@ public enum DeleteAll {
         /// app (AmikaShare/ShareViewController.swift writes it; AmikaPhone/Services/PhoneShare.swift takes and deletes
         /// each item at once). Deleted by PhoneShare.wipe() in Delete All, with the recent shared notes kept in memory.
         case shareInbox
+        /// iPhone Application Support/Checkups, out of backups: her checkup's last 5 reports (numbers, her model's
+        /// name, the versions; nothing of the person's; AmikaPhone/Services/PhoneCheckup.swift). Deleted by
+        /// CheckupModel.shared.wipe() in Delete All, and by Settings > About > Run her checkup > Delete All.
+        case checkups
         /// iPhone and Watch Application Support/CrashShield, out of backups (Shared/AppCrashShield.swift, AmikaCore
         /// CrashShield): the breadcrumbs (event names and numbers), the run marker, the subsystem guards' levels and the
         /// crash and hang reports, and KSCrash's folder CrashShield/Native (Shared/NativeCrashCatcher.swift: its
@@ -343,6 +347,7 @@ public enum DeleteAll {
         "AmikaPhone/Live3D/Live3DClip.swift .write(to:": .her3DModel,
         "AmikaShare/ShareViewController.swift containerURL": .shareInbox,
         "AmikaPhone/Services/PhoneShare.swift containerURL": .shareInbox,
+        "AmikaPhone/Services/PhoneCheckup.swift FileManager.default.urls(for:": .checkups,
         "Shared/AppCrashShield.swift FileManager.default.urls(for:": .crashShield,
         "AmikaPhone/Services/PhoneWristErrands.swift FileManager.default.urls(for:": .errandRecordings,
         "AmikaWatch/Interaction/WristErrandWatch.swift FileManager.default.urls(for:": .errandRecordings,

@@ -56,6 +56,6 @@ final class NeedsYouWatchUITests: XCTestCase {
         screenshot(app, "needs-you-card")
         app.buttons["approvalDeny"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["approvalHold"].firstMatch.waitForNonExistence(timeout: 10),
-                      "x did not close the card")
+                      "Deny did not close the card")
     }
 }

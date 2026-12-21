@@ -298,8 +298,11 @@ public enum ChatPhase: Sendable, Equatable {
 public struct ChatStatus: Sendable, Equatable {
     public static let toolLineMax = 60
 
-    public var phase: ChatPhase
+    /// Leaving `.thinking` ends `stillThinking`.
+    public var phase: ChatPhase { didSet { if phase != .thinking { stillThinking = false } } }
     public var queued: Int
+    /// No words of hers have shown for StillThinking.after seconds (crash-hunt): "still thinking", never a cut.
+    public var stillThinking = false
 
     public init(phase: ChatPhase = .idle, queued: Int = 0) {
         self.phase = phase
@@ -313,7 +316,7 @@ public struct ChatStatus: Sendable, Equatable {
     public var phaseLabel: String {
         switch phase {
         case .idle: return ""
-        case .thinking: return "Amika is thinking..."
+        case .thinking: return stillThinking ? "Amika is still thinking..." : "Amika is thinking..."
         case .speaking: return "Amika is speaking"
         case .tool(let line):
             let clean = line.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -334,7 +337,7 @@ public struct ChatStatus: Sendable, Equatable {
     public var symbol: String {
         switch phase {
         case .idle: "tray.full"
-        case .thinking: "ellipsis.bubble"
+        case .thinking: stillThinking ? "hourglass" : "ellipsis.bubble"
         case .tool: "wrench.and.screwdriver"
         case .speaking: "waveform"
         }

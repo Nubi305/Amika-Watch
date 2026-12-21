@@ -86,6 +86,14 @@ speaking. The Lab times from the **end** of your recording, so the number measur
 
 Turn Talk timing off when done. When it is on, the iPhone sends its 4 timestamps after each turn (no content).
 
+**Every turn, with no switch (watch-link step 5).** Two more lines need nothing turned on: `talk_first_sound` (from the
+end of your recording to her first sound, every answered turn) and `talk_answered` (turns answered of turns asked; any
+turn with no answer makes it a fail). On the Watch, Lab > either line lists the last 50 turns, newest first: "Turn 4:
+1840 ms", "Turn 5: not answered", "Turn 6: answered, no sound" (a text-only quiet-hours reply). Numbers only: no words,
+no ids, no audio. A turn closes once: at her first sound, when her reply ends with no sound, when the turn fails, or
+after 2 minutes with nothing. A listen that heard nothing is not a turn. The list lasts until the Watch app is closed;
+the two lines go to the iPhone's report as usual. Not measured on a real Watch yet.
+
 ### 6. Look end to end (Watch + iPhone, 5 tries)
 
 iPhone app open and unlocked. Watch Lab > **Look end to end** > **Look**, five times, waiting for each answer.
