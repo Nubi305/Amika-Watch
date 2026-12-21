@@ -6,6 +6,14 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 
 ## Unreleased (v1.5)
 
+### She's alive on the Apple Watch (docs/briefs/watch-alive.md)
+- Step 1: her Watch face breathes, blinks, glances and moves her mouth with her voice at a rate the Watch can afford
+  (15 frames a second idle, 30 while she speaks; every blink still lands on a frame), and is sleepy late at night
+  (heavier lids, a slower breath, a slight droop). She is a still frame with the wrist down (the app not in front),
+  in Always On and in Low Power Mode, where only her mouth moves while her voice plays. Low Power is now observed, so
+  turning it on or off stops or starts her at once on every device. Tested on Linux (WatchAliveTests); not yet seen
+  on a real Watch.
+
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)
   leaves the app: it downloads with her mind (one ask with both sizes, one progress line, the voice first), or on its
