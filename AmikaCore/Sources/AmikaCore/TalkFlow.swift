@@ -9,6 +9,28 @@ import Foundation
 // stopped turn (`StopEnding`), the message it already handles for Stop (her voice stops, no bubble, Talk ready), naming
 // the act (`stop_phrase`); `StopEnding.talkInput` tells Voice Chat to listen again ("stop") or end ("that's all").
 
+/// crash-hunt: why nothing on this iPhone answered a person with no Mac (NoMacText.line). `liteOff`: Apple
+/// Intelligence is off on an iPhone that has it, so turning it on gives them Lite Amika.
+public enum NoAnswerWhy: Sendable, Equatable {
+    case mindNotDownloaded(liteOff: Bool)
+    case mindDownloading(percent: Int?)
+    case mindOffAfterCrash(liteOff: Bool)
+    case mindNotReady
+    /// crash-shield: the app started in Safe Mode after closing unexpectedly; her mind is resting (SafeMode).
+    case safeMode
+
+    /// From what the app knows at the turn's end.
+    public static func of(mindReady: Bool, downloading: Bool, done: Int?, total: Int, mindOff: Bool,
+                          lite: LiteAvailability, safeMode: Bool = false) -> NoAnswerWhy {
+        let liteOff = lite == .appleIntelligenceNotEnabled
+        if safeMode { return .safeMode }
+        if mindOff { return .mindOffAfterCrash(liteOff: liteOff) }
+        if mindReady { return .mindNotReady }
+        if downloading { return .mindDownloading(percent: done.flatMap { total > 0 ? min(99, $0 * 100 / total) : nil }) }
+        return .mindNotDownloaded(liteOff: liteOff)
+    }
+}
+
 public enum NoMacText {
     /// Said in place of a Mac or Bridge line to a person who never paired a Mac: in her voice, no Mac, no Bridge.
     public static let line = "I can't answer just now. Try me again in a moment."
@@ -37,6 +59,40 @@ public enum NoMacText {
         var reply = reply
         reply.text = shown(reply.text, paired: paired)
         return reply
+    }
+
+    /// crash-hunt: `shown` with the line that says what is missing and what to do (NoAnswerWhy), not "try again".
+    public static func shown(_ text: String, paired: Bool, why: NoAnswerWhy?) -> String {
+        guard !paired, mentionsMac(text) else { return text }
+        fired.add()
+        return line(why)
+    }
+
+    /// crash-hunt: `shown(_:original:paired:)` with the line for `why`.
+    public static func shown(_ reply: TalkResponse, original: TalkResponse?, paired: Bool, why: NoAnswerWhy?) -> TalkResponse {
+        guard appMade(reply, original: original) else { return reply }
+        var reply = reply
+        reply.text = shown(reply.text, paired: paired, why: why)
+        return reply
+    }
+
+    /// The line for a person with no Mac when nothing on this iPhone could answer: what is missing and what to do,
+    /// in one plain line; `line` when nothing better is known (her mind is there but not ready this moment).
+    public static func line(_ why: NoAnswerWhy?) -> String {
+        guard let why else { return line }
+        let intelligence = " Or turn on Apple Intelligence in iPhone Settings for Lite Amika."
+        switch why {
+        case .mindNotDownloaded(let liteOff):
+            return "I can't answer yet: my mind isn't on this iPhone. Download it in Settings > Her Mind." + (liteOff ? intelligence : "")
+        case .mindDownloading(let percent):
+            return "My mind is still downloading" + (percent.map { " (\($0)%)" } ?? "") + ". I'll answer as soon as it's here."
+        case .mindOffAfterCrash(let liteOff):
+            return "My mind is off on this version after a crash. Turn it back on with Try again in Settings > About > Crashes and Hangs, or wait for the next update." + (liteOff ? intelligence : "")
+        case .mindNotReady:
+            return "I couldn't answer that just now. Try me again; if it keeps happening, restart the app, and you can share what happened from Settings > About > Crashes and Hangs."
+        case .safeMode:
+            return SafeMode.chatLine
+        }
     }
 
     /// How many lines were swapped since launch (or since `resetFires`).

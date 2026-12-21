@@ -69,6 +69,19 @@ struct DeleteAllTests {
         #expect(DeleteAll.knownStoringCalls.values.contains(.artPack))
     }
 
+    @Test func deleteAllRemovesTheCrashReportsOnBothDevices() throws {
+        // crash-shield: the reports and breadcrumbs (DeleteAll.Store.crashShield) go with both Delete Alls.
+        func body(_ file: String, of function: String) throws -> Substring {
+            let source = try String(contentsOf: Self.repo.appendingPathComponent(file), encoding: .utf8)
+            let start = try #require(source.range(of: "func \(function)("))
+            let rest = source[start.upperBound...]
+            return rest[..<(rest.range(of: "\n    }\n")?.lowerBound ?? rest.endIndex)]
+        }
+        #expect(try body("AmikaPhone/Models/PhoneModel.swift", of: "wipeThisPhone").contains("PhoneCrashShield.shared.deleteAll()"))
+        #expect(try body("AmikaWatch/ViewModels/WatchViewModel.swift", of: "wipeThisWatch").contains("AppCrashShield.shared.deleteAll()"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.crashShield))
+    }
+
     @Test func deleteAllRemovesHerImported3DModel() throws {
         // live-3d round 3: her own VRM (DeleteAll.Store.her3DModel) goes with Delete All and with Remove.
         let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)

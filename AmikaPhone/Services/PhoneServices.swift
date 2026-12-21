@@ -66,7 +66,9 @@ final class PhoneConnectivityManager: NSObject {
             return
         }
         WCSession.default.delegate = self
-        WCSession.default.activate()
+        AppCrashShield.shared.breadcrumbs.record(.started, subsystem: .watchSession)  // crash-shield: a breadcrumb pair
+        WCSession.default.activate()  // returns at once; the answer comes later (never left open: review)
+        AppCrashShield.shared.breadcrumbs.record(.finished, subsystem: .watchSession)
     }
 
     /// Round 49-3: Delete All's fixed line for a Watch turn refused during a wipe, also to one begun before it (its
@@ -403,6 +405,18 @@ extension PhoneConnectivityManager: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
 
+    /// ways-in: an errand recorded on the Watch (WristErrandWatch.swift). The file is gone once this returns: moved to
+    /// Caches now, then run through the one door (PhoneWristErrands), holding a little background time meanwhile.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let capture = ErrandCapture(metadata: file.metadata ?? [:]),
+              let kept = PhoneWristErrands.keep(file.fileURL, capture) else { return }
+        let handover = PocketHandover(reason: "amika.errand.handover")
+        Task { @MainActor in
+            handover.end()  // PhoneWristErrands holds its own background task from here
+            await PhoneWristErrands.shared.run(capture, file: kept)
+        }
+    }
+
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
             Task { @MainActor in self.onLab?(lab) }
@@ -417,6 +431,10 @@ extension PhoneConnectivityManager: WCSessionDelegate {
         }
         if let report = WatchStateReport(dictionary: dictionary) {  // hourly: charging = off the wrist (docs/HOURLY.md)
             Task { @MainActor in HourlyClipRenderer.shared.watchReported(report) }
+            return
+        }
+        if let report = ShieldReport(wire: dictionary) {  // crash-shield step 7: a report the person sent from the Watch
+            Task { @MainActor in PhoneCrashShield.shared.receivedFromWatch(report) }
             return
         }
         if let wire = ResilienceWire(dictionary: dictionary) {  // resilience: the Watch's crash report

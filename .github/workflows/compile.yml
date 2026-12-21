@@ -128,7 +128,7 @@ jobs:
               IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
               [ -n "$IPHONE" ] || exit 0
               xcrun simctl spawn "$IPHONE" log show --last 40m --style compact --predicate \
-                '(process == "AmikaPhone" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "AmikaPhone" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
+                '(process == "Amika" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "amikawatch" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
                 2>/dev/null | tail -150 | sed 's/^/CRASH-LOG /' || true ;;
           esac
           exit 0
@@ -178,6 +178,131 @@ jobs:
               echo "SCREENSHOT-END"
             done
           fi
+
+  # crash-hunt (docs/briefs/crash-hunt.md): the iPhone app built in the Release configuration, as TestFlight's is, with
+  # the real model files (her voice, the crisis screen: built and SHA-256 checked as testflight.yml does) and a real
+  # small chat GGUF (Qwen2.5-0.5B-Instruct q4_0, pinned) placed where her downloaded mind goes. ReleaseProbeUITests then types messages
+  # through the real text path (`-AmikaProbeRealTurn`, simulator only: ReleaseProbe.swift) and checks the app is still
+  # running after each; the app's crash reports from the run are printed. Runs only when docs/compile/REQUEST.md has a
+  # line "release-probe". It gates nothing. ENABLE_TESTABILITY=YES lets the unit-test target build in Release; the app
+  # keeps Release's optimisation and its runtime checks.
+  release-probe:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Asked?
+        id: ask
+        run: |
+          if grep -qx "release-probe" docs/compile/REQUEST.md; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; echo "no release probe asked"; fi
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Toolchain (as ci.yml's apple job)
+        if: steps.ask.outputs.run == 'yes'
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          .github/scripts/install_xcodegen.sh
+          .github/scripts/metal_toolchain.sh
+      - name: Her voice files (cache)
+        if: steps.ask.outputs.run == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: |
+            PhoneModels/voice
+            !PhoneModels/voice/crisis
+          key: phone-models-${{ hashFiles('PhoneModels/phone_models.json') }}
+      - name: Crisis screen (cache)
+        if: steps.ask.outputs.run == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: PhoneModels/voice/crisis
+          key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
+      - name: Model files into the app (built or downloaded; SHA-256 checked, as testflight.yml)
+        if: steps.ask.outputs.run == 'yes'
+        run: |
+          .github/scripts/build_crisis_screen.sh PhoneModels/voice
+          .github/scripts/build_meaning_factors.sh PhoneModels/voice
+          python3 .github/scripts/phone_models.py check
+          python3 .github/scripts/phone_models.py fetch PhoneModels/voice
+          ls PhoneModels/voice PhoneModels/voice/crisis | head -40
+      # A small real chat model, so her mind writes real replies and the path past her request (prefix state saved,
+      # tokens, her learner, her voice) runs too: in probe 50703768283 stories260K (a story model) never made a reply
+      # she could use. Qwen2.5-0.5B-Instruct, Apache-2.0 (R-001), q4_0, pinned by revision and SHA-256.
+      - name: The probe's mind (cache)
+        if: steps.ask.outputs.run == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/probe
+          key: probe-mind-qwen2.5-0.5b-instruct-q4_0-7671c0c304e6ce5a
+      - name: The probe's mind (Qwen2.5-0.5B-Instruct q4_0, pinned)
+        if: steps.ask.outputs.run == 'yes'
+        run: |
+          mkdir -p "$RUNNER_TEMP/probe"
+          SHA=7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed
+          FILE="$RUNNER_TEMP/probe/qwen2.5-0.5b-instruct-q4_0.gguf"
+          [ -f "$FILE" ] || curl -fsSL --retry 5 -o "$FILE" \
+            https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_0.gguf
+          [ "$(shasum -a 256 "$FILE" | cut -d' ' -f1)" = "$SHA" ] || { echo "SHA-256 mismatch"; rm -f "$FILE"; exit 1; }
+          echo "PROBE_MIND=$FILE" >> "$GITHUB_ENV"
+          echo "PROBE_MIND_SHA=$SHA" >> "$GITHUB_ENV"
+      - name: llama.xcframework (cache)
+        if: steps.ask.outputs.run == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: AmikaCore/MindLlama/Vendor/llama.xcframework
+          key: llama-xcframework-full-${{ hashFiles('tools/mind/fetch_llama_xcframework.sh') }}
+      - name: llama.xcframework
+        if: steps.ask.outputs.run == 'yes'
+        run: tools/mind/fetch_llama_xcframework.sh
+      - name: AmikaPhone in Release with its UI tests (build-for-testing, iOS Simulator)
+        id: build
+        if: steps.ask.outputs.run == 'yes'
+        run: |
+          set -o pipefail
+          xcodegen
+          mkdir -p build
+          xcodebuild build-for-testing -scheme AmikaPhone -configuration Release -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/dd ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/release.log \
+            | grep -E "error:|BUILD|TEST BUILD" | awk 'NR<=80 { print; fflush() }'
+      - name: Release probe (ReleaseProbeUITests)
+        id: probe
+        if: steps.ask.outputs.run == 'yes' && steps.build.outcome == 'success'
+        timeout-minutes: 45
+        run: |
+          set -o pipefail
+          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
+          xcrun simctl boot "$IPHONE" 2>/dev/null || true
+          xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1 || true
+          ( sleep 2520 && echo "probe: stopping xcodebuild at 42 min (SIGINT)" && pkill -INT -x xcodebuild ) > build/probe-stop.log 2>&1 &
+          STOP=$!
+          trap 'pkill -P $STOP 2>/dev/null || true; kill $STOP 2>/dev/null || true; cat build/probe-stop.log 2>/dev/null || true' EXIT
+          TEST_RUNNER_AMIKA_PROBE=1 TEST_RUNNER_AMIKA_PROBE_MIND="$PROBE_MIND" TEST_RUNNER_AMIKA_PROBE_MIND_SHA="$PROBE_MIND_SHA" \
+          xcodebuild test-without-building -scheme AmikaPhone -configuration Release -destination "id=$IPHONE" \
+            -derivedDataPath build/dd -resultBundlePath build/probe.xcresult -only-testing:AmikaPhoneUITests/ReleaseProbeUITests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|PROBE |Fatal|fatal|crash" | awk 'NR<=1500 { print; fflush() }'
+      - name: Release probe crash reports and the app's faults
+        if: always() && steps.ask.outputs.run == 'yes'
+        run: |
+          python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" || true
+          IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
+          [ -n "$IPHONE" ] || exit 0
+          xcrun simctl spawn "$IPHONE" log show --last 50m --style compact --predicate \
+            '(process == "Amika" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "amikawatch" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
+            2>/dev/null | tail -200 | sed 's/^/CRASH-LOG /' || true
+          exit 0
+      - name: Release probe screenshots
+        if: always() && steps.probe.outcome != 'skipped'
+        run: |
+          [ -d build/probe.xcresult ] || { echo "no probe result bundle"; exit 0; }
+          xcrun xcresulttool export attachments --path build/probe.xcresult --output-path build/screens-probe || true
+          for f in $(find build/screens-probe -name "probe-*.png" 2>/dev/null | sort | head -20); do
+            sips -Z 420 -s format jpeg -s formatOptions 60 "$f" --out /tmp/shot.jpg >/dev/null 2>&1 || continue
+            echo "SCREENSHOT-BEGIN release-probe/$(basename "$f")"
+            base64 -i /tmp/shot.jpg | fold -w 1000
+            echo "SCREENSHOT-END"
+          done
 
   # AmikaCore's own tests on macOS (the code behind `#if canImport(...)` is compiled only here), watched: when the
   # run prints nothing for 150 s it samples the test process and ends, so a stall names its stacks.

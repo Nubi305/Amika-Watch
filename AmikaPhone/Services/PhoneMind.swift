@@ -43,9 +43,9 @@ enum PhoneMindFiles {
     }
 
     /// Each PhoneMind's forget, held weakly (nil once that mind is gone).
-    private nonisolated(unsafe) static var minds: [() -> (() -> Void)?] = []
+    private nonisolated(unsafe) static var minds: [@Sendable () -> (@Sendable () -> Void)?] = []
     private static let lock = NSLock()
-    static func register(_ forget: @escaping () -> (() -> Void)?) {
+    static func register(_ forget: @escaping @Sendable () -> (@Sendable () -> Void)?) {
         lock.lock(); minds.append(forget); lock.unlock()
     }
 }
@@ -54,6 +54,7 @@ enum PhoneMindFiles {
 import AmikaCore
 import MindLlama
 import UIKit
+import os
 
 final class PhoneMind: @unchecked Sendable {
     /// Where her GGUF is and what it must hash to (phone-ship's download manager provides both).
@@ -71,9 +72,21 @@ final class PhoneMind: @unchecked Sendable {
         #if targetEnvironment(simulator)
         false
         #else
-        true
+        crashGuard.rung == .gpu  // crash-hunt: after a crash inside her GPU work on this build, the CPU
         #endif
     }
+
+    /// crash-hunt (AmikaCore MindCrashGuard): the app died inside her mind's work on this build: a rung down each
+    /// time (GPU, CPU, off). crash-shield step 4: her mind's view of the app's one SubsystemGuard (AppCrashShield), so
+    /// one record and one set of markers cover her mind, voice, 3D look and art pack. Read at launch.
+    static let crashGuard: MindCrashGuard = {
+        let made = MindCrashGuard(subsystems: AppCrashShield.shared.guards,
+                                  breadcrumbs: AppCrashShield.shared.breadcrumbs)
+        if let crashed = made.crashedIn {
+            AmikaLog.app.error("her mind: the last run ended inside \(crashed.rawValue, privacy: .public) work; now \(made.rung.rawValue, privacy: .public)")
+        }
+        return made
+    }()
 
     @MainActor
     init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable)) {
@@ -84,14 +97,16 @@ final class PhoneMind: @unchecked Sendable {
         config.sideSequence = side > 0
         config.sideContextTokens = side
         engine = MindLlamaEngine(config: config)
-        MindLlamaEngine.onPrefixSaved = { url in
+        MindLlamaEngine.onPrefixSaved = { @Sendable url in
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
         }
-        governor = MindGovernor(engine: engine, policy: policy,
+        governor = MindGovernor(engine: GuardedMindEngine(engine, crashGuard: Self.crashGuard), policy: policy,
                                 appActive: UIApplication.shared.applicationState == .active)
-        PhoneMindFiles.register { [weak governor] in
-            governor.map { g in { g.forget(files: PhoneMindFiles.removeFolder) } }
+        // crash-read sweep, site 4, hardening: both Delete All callers are @MainActor today (PhoneModel), but the list
+        // is a static any thread can reach; @Sendable, so a later off-main caller is never main-actor checked.
+        PhoneMindFiles.register { @Sendable [weak governor] in
+            governor.map { g in { @Sendable in g.forget(files: PhoneMindFiles.removeFolder) } }
         }
         governor.setThermal(Self.thermal(ProcessInfo.processInfo.thermalState))
         let center = NotificationCenter.default

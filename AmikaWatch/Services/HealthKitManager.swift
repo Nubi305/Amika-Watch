@@ -237,5 +237,6 @@ final class HealthReader: @unchecked Sendable {
 /// HealthKit's observer completion, carried to the main actor and called once the work is done. HealthKit allows it
 /// from any thread; it is not marked Sendable, hence unchecked.
 struct ObserverDone: @unchecked Sendable {
+    // isolation: holds the framework's own completion handler as given, never a literal from @MainActor code
     let call: () -> Void
 }

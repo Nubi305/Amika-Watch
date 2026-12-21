@@ -144,6 +144,9 @@ final class Live3DRuntime {
             status = .failed("no model in the app bundle (\(Live3DModel.placeholderName).vrm)")
             return nil
         }
+        // crash-shield step 4: a crash while her model loads and is set up sets her 3D look aside for this build.
+        AppCrashShield.shared.begin(.look3D)
+        defer { AppCrashShield.shared.end(.look3D) }
         let vrm: VRMEntity
         do {
             vrm = try await VRMEntityLoader(withURL: url).loadEntity()
@@ -160,7 +163,9 @@ final class Live3DRuntime {
         side = vrm.frontDirection.z >= 0 ? 1 : -1
         driver = Live3DPoseDriver(instance, facing: side)
         // Her hair swings with her chest and her clothes with her hips, so a weight shift does not whip them.
-        if let glb = try? Data(contentsOf: url) { _ = try? Live3DSpringCenter.apply(glb: glb, to: instance) }
+        // The file (tens of MB) is read off main (crash-audit item 15); the springs are set here, on the entities' actor.
+        let glb = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: url) }.value
+        if let glb { _ = try? Live3DSpringCenter.apply(glb: glb, to: instance) }
         // MToon has its own light: from in front of her, a little above and to her right.
         let s = Float(side)
         vrm.setMToonLighting(direction: simd_normalize(SIMD3<Float>(0.25 * s, -0.45, -s)), color: SIMD3<Float>(1, 1, 1),
@@ -171,6 +176,8 @@ final class Live3DRuntime {
         let camera = Self.camera(framing: vrm.visualBounds(relativeTo: nil), facing: s)
         apply(director.frame(at: 0, input: input))
         // Every frame, after animations and before VRMKit's constraints, gaze and spring bones read the pose.
+        // isolation: VRMKit 0.12.0 types this handler @MainActor and calls it from its RealityKit System under
+        // MainActor.assumeIsolated (VRMEntity.setUpdateHandler; crash-read sweep, site 5, read on its source).
         vrm.setUpdateHandler({ [weak self] dt in self?.tick(dt) }, at: .afterAnimation)
         status = .ready
         return [vrm, light, camera]

@@ -1,0 +1,216 @@
+---
+title: Notes from branch claude/v15-crash-hunt
+type: branch-notes
+branch: claude/v15-crash-hunt
+---
+# Notes from branch `claude/v15-crash-hunt`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-56400 Crash-hunt: the Release probe switches run only on the iOS Simulator
+Decision: the probe switches in AmikaPhone/Services/ReleaseProbe.swift (-AmikaProbeRealTurn, the real small GGUF) are active only on the iOS Simulator. A device build (every TestFlight and App Store build) compiles none of them, and the probe mind is nil there.
+Why: build 28 on the person's iPhone crashed each time they texted her, and her mind's Metal path runs in no CI job (the simulator and CI Macs are CPU only).
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L322 agent","b6165ddf:L373 agent","b6165ddf:L153 agent"],"by":["claude-code"]} -->
+
+## D-56401 Crash-hunt: a crash inside her mind's work steps her down for the build
+Decision: MindCrashGuard (AmikaCore) records each mind step before it runs. A launch after a crash inside her GPU work moves her mind to the CPU for that build. A crash inside CPU work turns her mind off until the next build. A note shows on Crashes and Hangs.
+Why: the person's iPhone crashed each time they texted her (TestFlight build 28), and no CI job runs her GPU path. MindCrashGuardTests pass 5/5 on Linux.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L567 agent","b6165ddf:L581 agent","b6165ddf:L602 tool","b6165ddf:L609 agent","b6165ddf:L637 agent"],"by":["claude-code"]} -->
+
+## D-56402 Crash-hunt: with no Mac and nothing able to answer, Chat says what to do
+Decision: when nothing on the iPhone can answer and no Mac is paired, NoMacText.shown takes a NoAnswerWhy and Chat says what is missing and what to do: download her mind, its progress, off after a crash, or Apple Intelligence.
+Why: the old line 'Try me again in a moment' never helps when trying again cannot help. Rejected: keeping the old line.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L726 agent","b6165ddf:L758 agent","b6165ddf:L766 agent","b6165ddf:L785 agent"],"by":["claude-code"]} -->
+
+## D-56403 Crash-hunt: Crashes and Hangs is one tap from Settings > About in every build
+Decision: CrashReportsSettingsSection shows Crashes and Hangs in Settings > About in every build, with Share. Debug Info stays where it was.
+Why: the reports were reachable only under Debug Info, as the agent read the code (L473 to L483), so a TestFlight build had no path to them.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L473 tool","b6165ddf:L477 agent","b6165ddf:L483 agent","b6165ddf:L503 agent","b6165ddf:L513 agent"],"by":["claude-code"]} -->
+
+## F-build-56400 Release probe Compile failed: PhoneModelEntry not in scope in ReleaseProbe.swift
+Compile 50669616589 (apple job) failed with `AmikaPhone/Services/ReleaseProbe.swift:35:49: error: cannot find type 'PhoneModelEntry' in scope`. The file lacked `import AmikaCore`; fixed by adding it in f23063e72.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L698 tool","b6165ddf:L704 agent"],"by":["claude-code"]} -->
+
+## F-build-56401 Swift data-race checks abort a MainActor-formed closure called off the main thread on Linux
+Tried: a test program that forms a closure in a @MainActor function and calls it on a background Thread. With `swiftc -swift-version 6 -O` it printed `survived plain`, exit=0. With `swiftc -swift-version 6 -Xfrontend -enable-actor-data-race-checks` it aborted: `Program crashed: Illegal instruction`, exit=132. Only the data-race-check build traps; the default build does not.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L154 tool","b6165ddf:L158 agent","b6165ddf:L162 tool"],"by":["claude-code"]} -->
+
+## F-ci-56400 Full gate on Linux: 4319 Swift tests in 771 suites, exit 0 on 45e1e4b6b
+check_all.sh on 45e1e4b6b: exit 0. AmikaCore swift test: 4319 tests in 771 suites passed in 379.752 s with 1 known issue. The earlier run on 58f7080b1 had failed on the three pins only.
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L871 tool","b6165ddf:L881 agent"],"by":["claude-code"]} -->
+
+## F-tests-56400 Source-pinning tests check exact call text, so changing a call site breaks them
+Changing `NoMacText.shown(reply, original: original, paired: macPaired)` and `NoMacText.shown(message, paired: macPaired)` broke the source-pinning tests in TalkFlowWakeTests (gate 1 on 58f7080b1: 4 issues in 771 suites). Pins must name the new call text, `why: noAnswerWhy` (fixed in 45e1e4b6b).
+
+<!-- librarian {"since":"2026-12-20","evidence":["b6165ddf:L827","b6165ddf:L829 agent","b6165ddf:L835 agent","b6165ddf:L836 tool"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56400 Build 28's crash when texting her: makeRequest closure made in @MainActor code, called on her turn's thread (SIGTRAP)
+Release probe (Compile 50696386674, head 6c85d099f, Release, iOS simulator, real stories260K GGUF): both mind cases died on the first text with EXC_BREAKPOINT _dispatch_assert_queue_fail <- swift_task_isCurrentExecutorWithFlags <- closure in PhoneHerMind.prepareIfReady() <- BrainMindModel.stream <- BrainFittingModel.stream. The makeRequest literal was inferred @MainActor and Swift 6 checks the executor on entry; Linux does not trap on this shape even with -enable-actor-data-race-checks (2-module repro), so only macOS/iOS shows it. Fix 1abfb148d: makeRequest @Sendable. Hardened after: BrainOnIPhone.turn's clock @Sendable; lint_isolation.py now lists BrainMindModel and BrainOnIPhone.turn (flags the old code). crash_reports.py looked for 'AmikaPhone' but the iPhone executable is 'Amika' (6c85d099f) — before that, no phone crash report was ever printed by CI. The mind crash guard (9b011f6e6) did not catch it: makeRequest runs before backend.reply, outside the guard.
+Why: Release probe 50696386674 printed the stack; fixed in 1abfb148d
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56404 Her makeRequest, turn clock and onPrefixSaved are @Sendable
+Decision: `BrainMindModel.makeRequest`, the `clock` parameter of `BrainOnIPhone.turn`, and `MindLlamaEngine.onPrefixSaved` are `@Sendable`, and the closure literals made in PhoneHerMind and PhoneMind are `@Sendable` too. lint_isolation.py flags a non-Sendable literal for these from @MainActor code.
+Why: build 28 trapped when the person texted her; the stack showed a main-actor-isolated closure called on her turn's thread (docs/ISOLATION.md rule). Linux cannot reproduce the trap, so the fix follows the rule.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1391 agent","b6165ddf:L1568 agent","b6165ddf:L1877 tool","b6165ddf:L1626 agent"],"by":["claude-code"]} -->
+
+## D-56405 Crash guard counts only crashes in front, with a way back
+Decision: a crash counts for the mind guard only while the app is in front; work left running in the background counts nothing. The Crashes and Hangs screen has a `Try Her Mind Again` button, and the ready-but-failed line names it.
+Why: Fable review (CHANGES): a reply still running when the person leaves the app may be suspended and reclaimed by iOS, and that is not a crash of hers. Without a way back, the step-down stayed forever on the build.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1817 subagent","b6165ddf:L1838 agent","b6165ddf:L1858 agent","b6165ddf:L1890 agent","b6165ddf:L1919 agent"],"by":["claude-code"]} -->
+
+## D-56406 Release probe runs only when its job sets AMIKA_PROBE and REQUEST.md asks
+Decision: ReleaseProbeUITests skips unless `AMIKA_PROBE=1`, set by compile.yml's release-probe step. The `release-probe` line was removed from the last line of docs/compile/REQUEST.md, so main does not run the 75-minute job.
+Why: the reviewer found that ci.yml's non-dynamic shard runs every AmikaPhoneUITests class, so the probe would gate main; the probe job takes about 75 minutes.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1897 agent","b6165ddf:L1900 tool","b6165ddf:L2136 agent","b6165ddf:L2172 subagent"],"by":["claude-code"]} -->
+
+## F-build-56402 Linux Swift cannot show the build-28 trap
+On Linux (Swift 6.2.4), a plain closure literal in @MainActor code did not trap, even with `-Xswiftc -enable-actor-data-race-checks`. `swiftc -swift-version 6 -emit-sil` marks the literal as MainActor-isolated but emits no entry check. The trap shows only in the Apple runner's Release probe, so Linux tests can only check the annotations.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1357 agent","b6165ddf:L1361 tool","b6165ddf:L1365 agent","b6165ddf:L1817 subagent"],"by":["claude-code"]} -->
+
+## F-ci-56401 check_guards rejects .snapshot() outside a @MainActor function
+`check_guards.py` (rule ui_snapshot_on_main_actor) failed with `[ui_snapshot_on_main_actor] AmikaPhoneUITests/ReleaseProbeUITests.swift:33: .snapshot() outside a @MainActor function (main-actor isolated, result not Sendable: Xcode 26 refuses it)`. Fix: call it inside `MainActor.assumeIsolated`, as SettingsNav.swift:69 does.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1964 tool","b6165ddf:L1976 tool","b6165ddf:L1982 agent"],"by":["claude-code"]} -->
+
+## F-ci-56402 Probe reads on the chat list raced the list
+Chat is a lazy list: a query then an index read raced it (probe 50703768283: `No matches found for Element at index 8`), and a bubble scrolled off is not in the accessibility tree. The probe now reads all chat lines from one snapshot on the main actor.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1720 agent","b6165ddf:L1728 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56401 crash_reports.py looked for the wrong app name: the iPhone executable is Amika
+`crash_reports.py` defaulted to `AmikaPhone`, but the iPhone app's PRODUCT_NAME is `Amika` (project.yml), so its crash reports are `Amika-<time>.ips`. Before the fix, CI printed `CRASH-NONE no AmikaPhone report` for probe 50685594947, where the app died twice. Fixed: default --app Amika (unverified); test test_the_phone_apps_own_executable_name.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1086 tool","b6165ddf:L1130 tool","b6165ddf:L1148 agent","b6165ddf:L1154 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56402 Release probe results on the mind cases, by commit
+50685594947 on 23e500c: the app died on the first text in both mind cases. 50696386674 on 6c85d099f: died the same way (EXC_BREAKPOINT). 50703768283 on 1abfb148d: no crash report, but in the `mind` case every reply was the fixed line "I can't answer just now" (stories260K model). 50718324397 on a7ae8e7ce: CRASH-NONE; mind-fullbody with Qwen2.5-0.5B q4_0 gave no answer in 613 s. Cause not established.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L1086 tool","b6165ddf:L1713 agent","b6165ddf:L1817 subagent","b6165ddf:L2108 tool","b6165ddf:L2172 subagent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56403 Crash hunt: Release probe open items after the build-28 fix
+Fable re-review of claude/v15-crash-hunt at 1142ffdee: VERDICT MERGE.
+Open, not established (Compile 50718324397 on a7ae8e7ce, apple and core-mac green, release-probe failure with CRASH-NONE):
+- Her mind has never been seen to finish a reply in a Release build. Case mind: XCTest "Failed to get background assertion" before any text. Case mind-fullbody: first message had no line from her after 613 s, with Stop shown (also ran 601 s per message in 50703768283). Slow CPU reply or stalled turn: not established. The on-device reply path has no time bound.
+- no-mind-fullbody, emoji-only: the turn ended with no line from her (Stop not shown, nothing queued); no-mind answered the same message in 1 s. Seen once.
+- Both appear only with the full-body pack on; that is the next thing to chase.
+- testCrashesAndHangsOpenFromSettingsAbout is compiled, never run on a simulator; Try Her Mind Again has no UI test.
+- After MindCrashGuard.reset() from the CPU rung, the GPU comes back at the next launch, not the next message (PhoneHerMind keeps its PhoneMind and MindPolicy). The footer "From your next message" is exact only from off.
+- To run the probe: make the last line of docs/compile/REQUEST.md exactly `release-probe` (ReleaseProbeUITests skips unless AMIKA_PROBE=1).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-hunt-56404 Crash-shield's SubsystemGuard steps her mind down on background deaths and turns it off after one CPU crash
+On the lead at 26b92e056, crash-shield replaced crash-hunt's MindCrashGuard internals with SubsystemGuard (merged into claude/v15-crash-hunt at 3f0b60c76, taking the lead's side).
+Read in SubsystemGuard.init (AmikaCore/Sources/AmikaCore/SubsystemGuard.swift:103): a marker left by a run that ended in the background still steps down a subsystem that has a reduced level, which is her mind. stepDown(from: .reduced) is .off, and a CPU reply begins at .reduced. So:
+- two swipe-aways or iOS reclaims during her reply turn her mind off on that build;
+- one crash during a CPU reply (on device, when the policy chose CPU for thermal or memory) turns it off with no CPU step.
+crash-hunt's version, which Fable review #1 asked for, counted only work in front and switched off only after two CPU crashes or one on each. Not changed on crash-hunt (crash-shield's lane); for the lead to decide. Settings > About > Crashes and Hangs has Try again for the mind, so it is not a dead end.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56407 Merge 3f0b60c76 keeps crash-shield's SubsystemGuard instead of crash-hunt's MindCrashGuard
+Decision: when merging the lead 26b92e056 into claude/v15-crash-hunt, take the lead's (crash-shield's) MindCrashGuard, its tests and SettingsGroupViews; drop crash-hunt's overlapping guard tests; keep the 'mind off' line and its test pointing at Settings > About > Crashes and Hangs > Try again.
+Why: crash-shield's ShieldStepDownSection replaced the guard internals: 'crash-shield replaced my crash guard with its shared one, so I'm keeping theirs and dropping my overlapping parts.'
+Rejected: crash-hunt's own MindCrashGuard (it counted only crashes in front and gave a way back, as the Fable review asked). It stays a concern for the lead, saved as F-crash-hunt-56404 (background deaths count against her mind; one CPU crash turns her mind off).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2313 agent","b6165ddf:L2320 agent","b6165ddf:L2339 agent","b6165ddf:L2362 agent","b6165ddf:L2791 tool"],"by":["claude-code"]} -->
+
+## D-56408 Isolation lint also checks closures stored in @unchecked Sendable types and nonisolated(unsafe) vars
+Decision: extend .github/scripts/lint_isolation.py so it flags a function-typed stored property of an @unchecked Sendable type, or a nonisolated(unsafe) static var, unless marked @Sendable or @MainActor, or carrying a reviewed `// isolation:` comment. Add PhoneMindFiles.register to the call list. The lint runs in the gate (already wired in check_all.sh as lint_isolation).
+Why: build 28 trapped when they texted her because BrainMindModel stored a plain closure (`makeRequest`) made in @MainActor code and called it on her reply thread. The new lint on the old tree flags makeRequest, the 12 sites on the merged tree, and the old Watch notification add.
+Rejected: not stated beyond the lead's order (catch the F-crash-27800 shape and wire the lint into the gate).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2486 agent","b6165ddf:L2497 agent","b6165ddf:L2500 tool","b6165ddf:L2504 agent","b6165ddf:L2544 tool","b6165ddf:L2640 agent"],"by":["claude-code"]} -->
+
+## D-56409 iPhone dSYM kept apart from the Watch's; missing Watch dSYM only warns
+Decision: name the Watch target's dSYM `AmikaWatch.app.dSYM` in project.yml; add .github/scripts/check_dsyms.py (fails when the archive has no arm64 iPhone dSYM); upload dSYMs as artifact dsyms-<run number> (unverified) for 30 days, after the API key is removed. A missing Watch dSYM only warns.
+Why: both apps are Amika.app, so the archive kept only the Watch's dSYM and iPhone crashes from TestFlight could not be read. 'The Watch dSYM's new name can only be checked on a Mac archive. So that I don't block the next TestFlight upload, a missing Watch dSYM will only warn.'
+Rejected: failing the upload on a missing Watch dSYM (unverifiable here).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2563 agent","b6165ddf:L2574 agent","b6165ddf:L2590 agent","b6165ddf:L2600 agent","b6165ddf:L2612 agent","b6165ddf:L2620 agent","b6165ddf:L2621 agent"],"by":["claude-code"]} -->
+
+## D-56410 MemoryStore and HerMemoryFiles closures stay non-@Sendable; reviewed comments instead
+Decision: keep MemoryStore's clock, protecting, uptime and removeItem closures non-@Sendable; annotate them with `// isolation:` reviewed comments (617b6509b). HerMemoryFiles.open's clock is unchanged.
+Why: marking them @Sendable broke the build: 'passing non-Sendable parameter 'clock' to function expecting a '@Sendable' closure', and errors in MemoryStoreTests and TakeBackRecordTests. The agent reverted with git checkout.
+Rejected: `@escaping @Sendable () -> Double` on MemoryStore's clock.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2424 tool","b6165ddf:L2437 tool","b6165ddf:L2444 agent","b6165ddf:L2500 tool"],"by":["claude-code"]} -->
+
+## F-build-56403 springcheck fails with `cannot find 'WholeNumber' in scope` after a merge that adds a file
+After merging the lead's WholeNumber.swift, the first full gate failed only at 'live3d springcheck' with errors such as `error: cannot find 'WholeNumber' in scope` (HandsHealth.swift:168, ClipVideo.swift:74, ClockDrift.swift:51). springcheck builds the whole AmikaCore package, so the cause is a stale build cache. Rerunning `swift test` in tools/live3d/springcheck (with the Swift PATH) passed: 19 tests in 6 suites, rc=0. Rerunning the full gate also exited 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2674 tool","b6165ddf:L2683 agent","b6165ddf:L2687 agent","b6165ddf:L2694 agent","b6165ddf:L2695 tool","b6165ddf:L2700 agent"],"by":["claude-code"]} -->
+
+## F-build-56404 Wait loop on a Compile slot ran past the foreground limit and was moved to background
+A foreground `for` loop of up to 38 x 15 s inside a Bash call with timeout 600000 did not finish: 'Command did not complete within its 600s timeout and was moved to the background (ID: bi7w3dp4a).' The loop had dispatched a Compile while two other Compiles were running. The Compile was cancelled (50739782828) and redone with a background dispatch script that never dispatches on timeout.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2749 agent","b6165ddf:L2750 tool","b6165ddf:L2761 tool","b6165ddf:L2768 agent","b6165ddf:L2773 agent","b6165ddf:L2774 agent"],"by":["claude-code"]} -->
+
+## F-ci-56403 lint_isolation: a notification `.add(` on the next line of a chain was missed
+The NOTIFICATION_ADD regex only matched `.add(` on the same line as UNUserNotificationCenter. test_a_notification_add_on_the_next_line_is_checked failed with `assert [] == [5]`. Fixed by making the chain continuation `(?:\n[ \t]*(?=\.)[^\n;]*)*` in .github/scripts/lint_isolation.py line 45. All 20 lint tests pass after the fix.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2505 agent","b6165ddf:L2510 tool","b6165ddf:L2516 tool","b6165ddf:L2522 agent","b6165ddf:L2535 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56405 VRMKit setUpdateHandler is per-frame and was read as main-actor typed
+VRMKit 0.12.0 (tag, cloned to scratchpad): `setUpdateHandler(_ handler: ((TimeInterval) -> Void)?, at stage: VRMUpdateStage)` at Sources/VRMKitRuntime/VRMInstance.swift:197 stores the handler; VRMInstance calls updateHandlers[.afterAnimation] and [.beforeSkinning] per frame (lines 174-176). The agent read the handler as typed @MainActor and not called off the main thread, so AmikaPhone/Live3D/Live3DStage.swift got a reviewed comment, not @Sendable.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2458 agent","b6165ddf:L2460 tool","b6165ddf:L2465 tool"],"by":["claude-code"]} -->
+
+## F-tools-56400 context-librarian save refuses identifiers that are not in the session transcript
+`node .context-librarian/cli.mjs save` returned 'Not saved: `diedInFront || hasReducedLevel` isn't in this session's transcript or the project's files, so it may be mistyped.' Running the same command again with the identifiers verified saves the note with them marked (unverified). Quote only identifiers you have read in the session.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2782 agent","b6165ddf:L2786 tool","b6165ddf:L2789 agent"],"by":["claude-code"]} -->
+
+## F-tools-56401 Known failure: swift not on PATH in the AmikaCore build
+Tried: `swift build --build-tests` in AmikaCore/ without the PATH export. Error: `/bin/bash: line 1: swift: command not found`. Worked: `export PATH=/opt/swift/usr/bin:$PATH` first (see F-build-65).
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2349 agent","b6165ddf:L2350 tool","b6165ddf:L2357 agent"],"by":["claude-code"]} -->
+
+## D-56411 Her mind counts only crashes in front again (review-59 MUST)
+Decision: SubsystemGuard steps her mind down only for a marker left by a run that ended in front. A run the system ended in the background does not step her mind down; the mind's CPU rung is not taken for it.
+Why: the reviewer's MUST, reproduced in the worker's test. On the old SubsystemGuard, one background CPU ending turned her mind off (`rung → .off`), and CrashShieldTests failed with 5 issues. This restores D-56405's in-front rule. Commit f9e6b64a2.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2929 agent","b6165ddf:L2930 tool","b6165ddf:L2934 agent","b6165ddf:L2935 agent","b6165ddf:L2936 tool"],"by":["claude-code"]} -->
+
+## D-56412 One CPU crash keeps her on the CPU: her mind steps one rung from where it stands
+Decision: her mind steps one rung from where it currently stands (D-56401). A first CPU crash keeps her on the CPU rung rather than turning her mind off.
+Why: the lead's ruling on review-59 SHOULD items (D-56401). Shipped in 69ba8f83a with tests in CrashShieldTests; gate exit 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2940 agent","b6165ddf:L2977 agent","b6165ddf:L3084 agent","b6165ddf:L3085 tool"],"by":["claude-code"]} -->
+
+## D-56413 Newest open work is blamed by design; noted in KNOWN_ISSUES
+Decision: when she is speaking while her mind still writes and a GPU crash ends the app, her voice steps down, not her mind; this is left as designed and noted in docs/KNOWN_ISSUES.md.
+Why: the lead's ruling (cross-session message): 'Newest-work blame: if she's speaking while her mind writes, a GPU crash turns her voice off first. Leave this as designed, and note it in KNOWN_ISSUES.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L2864 tool","b6165ddf:L3014 agent"],"by":["claude-code"]} -->
+
+## F-build-56405 compile_probe.py: prints -only-testing lines for a request file's last line
+`python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` prints one `-only-testing:` argument per named test when the request's last non-empty line ends in `probe:` with names; it printed the two DiagnosticsUITests names and exited 0. Prints nothing when the last line asks for no probe.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3029 agent","b6165ddf:L3031 tool"],"by":["claude-code"]} -->
+
+## F-ci-56404 Cancelling a run: gh api POST to the run's cancel endpoint works
+A push without `[skip ci]` started CI, Swift coverage and Compile on claude/v15-crash-hunt (runs 50751998771, 50751998774, 50751998784). Cancelling worked with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel (unverified); the runs read back as `cancelled`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3090 agent","b6165ddf:L3091 agent","b6165ddf:L3101 agent","b6165ddf:L3104 tool"],"by":["claude-code"]} -->
+
+## F-ci-56405 Release-probe CRASH-LOG lines are XCUI automation noise, not app faults
+In Compile 50718324397's release-probe job, 201 CRASH-LOG lines came from the `log show` step (compile.yml, after the probe). They were [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type ... (unverified) messages from the UI test's accessibility queries. They are not crashes. Check the crash lines by their process and message type, not by count.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L3125 agent","b6165ddf:L3126 tool"],"by":["claude-code"]} -->

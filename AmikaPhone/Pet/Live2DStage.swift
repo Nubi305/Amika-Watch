@@ -64,7 +64,7 @@ struct HomeAvatar: View {
                     .accessibilityIdentifier("amikaLive2D")
                     .accessibilityHidden(status != .ready)
             }
-        } else if look3D {
+        } else if look3D, AppCrashShield.allows(.look3D) {  // crash-shield: her drawn look in Safe Mode or after a crash in it
             // Her whole body in her square, as the drawn full body is: Home's layout is unchanged.
             Live3DStage(state: state, size: size)
                 // Her own model imported or removed (Live3DImport.swift), or a test's clip recording finished: a fresh

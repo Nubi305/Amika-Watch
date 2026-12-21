@@ -268,7 +268,7 @@ final class ArtPackSync {
         changed()
     }
 
-    #if DEBUG
+    #if DEBUG || targetEnvironment(simulator)  // the Release probe (crash-hunt) too; never a device build
     private static var uiTestPackDone = false
 
     /// DEBUG, `-AmikaUITestFullBodyPack` only (HomeFullBodyUITests): a made-up phone-full pack, a grey stand-in figure

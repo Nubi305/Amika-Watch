@@ -18,6 +18,10 @@ final class WatchConnectivityManager: NSObject {
     private(set) var isActivated = false
     /// Activation ended with an error or in another state (spec 22.5 "WCSession not activated").
     private(set) var activationFailed = false
+    /// ways-in take 6: the session as it is now, for the link's grace (AmikaCore LinkGrace).
+    var reading: WatchLinkReading {
+        WatchLinkReading(activated: isActivated, activationFailed: activationFailed, reachable: isReachable)
+    }
     /// Digest / reply / look requests made while the iPhone was away (spec 17.6: max 5, oldest dropped), kept in
     /// UserDefaults so they survive the app being killed (AmikaCore RetryQueue: never audio, a Look for 2 minutes).
     private var queue = RetryQueue(plist: UserDefaults.standard.array(forKey: RetryQueue.storageKey) as? [[String: Any]] ?? [])
@@ -118,6 +122,18 @@ final class WatchConnectivityManager: NSObject {
         }
     }
 
+    /// crash-shield step 7: reports the person tapped "Send to iPhone" for, waiting for the session to activate.
+    private var shieldReportsWaiting: [[String: Any]] = []
+
+    /// crash-shield step 7: a report the person chose to send, to the iPhone (queued by WatchConnectivity until the
+    /// iPhone app runs; kept here until the session is activated). It leaves the iPhone only by their tap there.
+    func transferShieldReport(_ report: ShieldReport) {
+        let wire = report.wire()
+        guard !wire.isEmpty else { return }
+        guard WCSession.default.activationState == .activated else { return shieldReportsWaiting.append(wire) }
+        WCSession.default.transferUserInfo(wire)
+    }
+
     /// The Watch's crash report (spec 21.1): queued, delivered when the iPhone app next runs.
     func transferResilience(_ wire: ResilienceWire) {
         guard WCSession.default.activationState == .activated else { return }
@@ -182,6 +198,10 @@ final class WatchConnectivityManager: NSObject {
     fileprivate func activationCompleted(activated: Bool, reachable: Bool, error: String?) {
         isActivated = activated
         activationFailed = !activated || error != nil
+        if activated, !shieldReportsWaiting.isEmpty {  // crash-shield: the reports tapped before activation
+            for wire in shieldReportsWaiting { WCSession.default.transferUserInfo(wire) }
+            shieldReportsWaiting = []
+        }
         if activated { ArtPackReceiver.hello() }  // which art suits this screen, and what is kept (docs/ALIVE.md)
         // Easy setup: the last stage the iPhone left in the context, also when it came while this app was not running.
         if activated, case .status(let stage, _)? = SetupWire.status(inContext: WCSession.default.receivedApplicationContext) {
