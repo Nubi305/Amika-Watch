@@ -34,6 +34,15 @@
       }
     },
     "dragon": {
+      "happy": {
+        "bytes": {
+          "complication": 1066,
+          "phone": 10864,
+          "watch": 3242,
+          "widgets": 3818
+        },
+        "source_sha256": "036d349d989d4d6a6931b94f6fbbb13dc063fb46c96642db1473b6d2a8662faf"
+      },
       "neutral": {
         "bytes": {
           "complication": 1136,
@@ -42,6 +51,15 @@
           "widgets": 4278
         },
         "source_sha256": "17e7c8009f318d5329d12c31706fab4065c2cfc9d8daf15b88f17b94c4a01e0d"
+      },
+      "sleepy": {
+        "bytes": {
+          "complication": 978,
+          "phone": 10322,
+          "watch": 2894,
+          "widgets": 3292
+        },
+        "source_sha256": "51623dcc6fdd76444b1d309bfd614c51a0e8c31b15bdd2e17cf175515c055b6a"
       }
     },
     "fox": {
