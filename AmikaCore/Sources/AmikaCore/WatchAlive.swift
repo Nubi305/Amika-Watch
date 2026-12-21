@@ -27,6 +27,16 @@ public enum WatchAlive {
         return max(base, idleInterval)
     }
 
+    /// A player with a fixed rate of its own (the private PNG set at 20 fps, so its 120 ms blink lands on a frame; her
+    /// full body at 60) pauses where the alive face does: wrist down, Always On, Reduce Motion (the PNG set has no
+    /// breath-only mode), and Low Power unless her voice is playing.
+    public static func fixedRateInterval(_ interval: TimeInterval, speaking: Bool, conditions: AliveConditions,
+                                         wristDown: Bool) -> TimeInterval? {
+        if wristDown || conditions.luminanceReduced || conditions.reduceMotion { return nil }
+        if conditions.lowPower && !speaking { return nil }
+        return interval
+    }
+
     /// The conditions her Watch face is drawn under: the system's (Reduce Motion, Always On, Low Power) and the local
     /// hour, so late at night her lids are heavier, her breath slower and her head droops (AliveDirector, DayEnergy).
     /// The hour is passed in (R-024): the app gives the device's, tests a made-up one.

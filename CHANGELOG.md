@@ -18,6 +18,10 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   draws it as her face and her line, and a tap on it, or its Talk button, opens the app listening; the turn goes to the
   iPhone like any Talk. Nothing new is booked or counted. The check-in after a flagged turn shows only its fixed line
   with her calm face (R-2200), and kept-off words stay off. Tested on Linux (WristTapTests); not measured on a Watch.
+- Review-64 fixes: on the Watch her face keeps care (still and soft) while a crisis card is up, and the check-in card
+  is drawn in care too. The private PNG set (20 fps) and her full body (60 fps) now pause with the wrist down, in
+  Always On, and in Low Power while she is quiet, as the drawn face does. A Watch UI test shows the long look with
+  her line and face, and that the check-in shows only its fixed line (WristTapUITests; it runs in the lead's CI run).
 
 ### Room in the .ipa: her voice downloads with her mind (docs/briefs/ipa-room.md)
 - The .ipa was 205.2 MB, over the 200 MB bar (crisis-fix TestFlight run 50655562666). Her Kokoro voice (94.8 MB)

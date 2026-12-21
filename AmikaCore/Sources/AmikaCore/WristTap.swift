@@ -33,6 +33,9 @@ public enum WristTap {
         /// Her face: waiting for you (a raised hand, a small bob), or her calm idle for the check-in.
         public var state: PetState
         public var line: String
+        /// The check-in after a flagged turn: her face in care (still and soft, AliveConditions.care), whatever the
+        /// app's own care reading is when the notification shows.
+        public var care: Bool = false
     }
 
     /// The card for a notification's body and its `kind` (SpeaksFirstKind's raw value, in userInfo["kind"]).
@@ -41,7 +44,7 @@ public enum WristTap {
         if kind == SpeaksFirstKind.checkIn.rawValue {
             // R-2200: the fixed words only, whatever arrived; the placeholder when their words are kept off.
             let line = words == LockScreenWords.hiddenBody ? words : SpeaksFirstCheckIn.text
-            return Card(state: .idle, line: line)
+            return Card(state: .idle, line: line, care: true)
         }
         return Card(state: .waitingForYou, line: words.isEmpty ? LockScreenWords.hiddenBody : words)
     }

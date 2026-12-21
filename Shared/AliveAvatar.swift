@@ -275,6 +275,38 @@ struct AliveEnvironment {
     }
 }
 
+extension AliveEnvironment {
+    /// Her full body's rate (AliveDirector.bodyFrameInterval), and on the Watch nothing with the wrist down.
+    @MainActor
+    static func bodyFrameInterval(state: PetState, speaking: Bool, conditions: AliveConditions,
+                                  scenePhase: ScenePhase) -> TimeInterval? {
+        #if os(watchOS)
+        if scenePhase != .active { return nil }
+        #endif
+        return AliveDirector.bodyFrameInterval(state: state, speaking: speaking, conditions: conditions)
+    }
+
+    /// A player with its own fixed rate (the private PNG set): WatchAlive.fixedRateInterval, the wrist read on the
+    /// Watch only (elsewhere a scene that is not active is still seen, in Split View or Stage Manager).
+    @MainActor
+    static func fixedRateInterval(_ interval: TimeInterval, conditions: AliveConditions,
+                                  scenePhase: ScenePhase) -> TimeInterval? {
+        #if os(watchOS)
+        let wristDown = scenePhase != .active
+        #else
+        let wristDown = false
+        #endif
+        return WatchAlive.fixedRateInterval(interval, speaking: VoiceMouth.shared.on, conditions: conditions,
+                                            wristDown: wristDown)
+    }
+}
+
+extension EnvironmentValues {
+    /// A view that must show her in care, still and soft, whatever the app's care reading (the Watch's check-in card,
+    /// WristTapView): AliveConditions.care for every face under it.
+    @Entry var aliveCare = false
+}
+
 /// Low Power Mode, observed: a face redraws when it turns on or off, where a plain read of ProcessInfo in a view's
 /// body would keep her moving (or still) until something else changed.
 @MainActor
@@ -330,9 +362,11 @@ struct AliveFace: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aliveCare) private var shownInCare
 
     var body: some View {
-        let conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
+        var conditions = AliveEnvironment.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
+        if shownInCare { conditions.care = true }
         let interval = AliveDebug.interval(AliveEnvironment.frameInterval(
             state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase))
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
@@ -380,13 +414,16 @@ struct AliveSpritePlayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.aliveCare) private var shownInCare
 
     var body: some View {
         let fullBody = art.manifest.isFullBody
-        let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
+        var conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced, fullBody: fullBody)
+        if shownInCare { conditions.care = true }
         // Her whole body sways and breathes at 60 frames a second, pausing as the face does (bodyFrameInterval).
         let interval = fullBody
-            ? AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions)
+            ? AliveEnvironment.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
+                                                 scenePhase: scenePhase)
             : AliveEnvironment.frameInterval(state: state, speaking: VoiceMouth.shared.on, conditions: conditions,
                                              scenePhase: scenePhase)
         TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in

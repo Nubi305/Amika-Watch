@@ -16,6 +16,7 @@ struct WristTapView: View {
         ScrollView {
             VStack(spacing: 8) {
                 AmikaAvatar(state: card.state, size: 72)
+                    .environment(\.aliveCare, card.care)  // the check-in: her face still and soft (review-64)
                 Text(card.line)
                     .font(.body)
                     .multilineTextAlignment(.center)
@@ -24,6 +25,16 @@ struct WristTapView: View {
             }
             .frame(maxWidth: .infinity)
         }
+    }
+}
+
+extension WristTapView {
+    /// UI tests (`-AmikaUITestWristTap`, with `-AmikaUITestWristTapKind <kind>`): the card for a made-up body. For the
+    /// check-in the body is NOT the fixed line, so the test sees that only the fixed line is ever shown (R-2200).
+    static func uiTestCard() -> WristTap.Card {
+        let args = ProcessInfo.processInfo.arguments
+        let kind = args.firstIndex(of: "-AmikaUITestWristTapKind").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+        return WristTap.card(body: "How did the interview go?", kind: kind)
     }
 }
 

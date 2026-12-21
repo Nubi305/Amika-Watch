@@ -32,6 +32,10 @@ struct WristTapTests {
         let card = WristTap.card(body: "  How did the interview go?\n", kind: SpeaksFirstKind.followUp.rawValue)
         #expect(card == WristTap.Card(state: .waitingForYou, line: "How did the interview go?"))
         #expect(WristTap.card(body: "Good morning.", kind: nil).state == .waitingForYou)
+        // Only the check-in is drawn in care.
+        for kind in SpeaksFirstKind.allCases where kind != .checkIn {
+            #expect(!WristTap.card(body: "A line", kind: kind.rawValue).care)
+        }
     }
 
     /// Keep her words off the locked screen: the Watch shows the placeholder the iPhone sent, nothing else.
@@ -45,7 +49,7 @@ struct WristTapTests {
     @Test func checkInIsTheFixedLineCalm() {
         let kind = SpeaksFirstKind.checkIn.rawValue
         let fixed = WristTap.card(body: SpeaksFirstCheckIn.text, kind: kind)
-        #expect(fixed == WristTap.Card(state: .idle, line: SpeaksFirstCheckIn.text))
+        #expect(fixed == WristTap.Card(state: .idle, line: SpeaksFirstCheckIn.text, care: true))
         #expect(WristTap.card(body: "Anything her model might have written", kind: kind).line == SpeaksFirstCheckIn.text)
         #expect(WristTap.card(body: LockScreenWords.hiddenBody, kind: kind).line == LockScreenWords.hiddenBody)
     }

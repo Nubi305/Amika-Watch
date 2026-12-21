@@ -49,6 +49,7 @@ struct AliveBodyView: View {
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Her figure's width over its height as drawn: the pack's full-body canvas, else `framing`'s.
     @MainActor
@@ -74,8 +75,8 @@ struct AliveBodyView: View {
 
     private var drawn: some View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
-        let interval = AliveDebug.interval(AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on,
-                                                                           conditions: conditions))
+        let interval = AliveDebug.interval(AliveEnvironment.bodyFrameInterval(
+            state: state, speaking: VoiceMouth.shared.on, conditions: conditions, scenePhase: scenePhase))
         return TimelineView(.animation(minimumInterval: interval ?? 1, paused: interval == nil)) { context in
             let started = BodyFrameProbe.start()
             let alive = box.frame(at: context.date, state: state, conditions: conditions,

@@ -124,3 +124,23 @@ struct WatchAliveTests {
         #expect(WatchAlive.frameInterval(state: .sleeping, speaking: false, conditions: Self.awake, wristDown: false) == nil)
     }
 }
+
+/// Review-64 SHOULD: the fixed-rate players (the PNG set, her full body) pause as the alive face does.
+@Suite("WatchAlive fixed-rate players")
+struct WatchAliveFixedRateTests {
+    @Test func pausesWithTheWristDownInAlwaysOnAndInLowPower() {
+        let awake = AliveConditions(hour: 14)
+        #expect(WatchAlive.fixedRateInterval(0.05, speaking: false, conditions: awake, wristDown: false) == 0.05)
+        for speaking in [false, true] {
+            #expect(WatchAlive.fixedRateInterval(0.05, speaking: speaking, conditions: awake, wristDown: true) == nil)
+            #expect(WatchAlive.fixedRateInterval(0.05, speaking: speaking, conditions: AliveConditions(luminanceReduced: true),
+                                                 wristDown: false) == nil)
+            #expect(WatchAlive.fixedRateInterval(0.05, speaking: speaking, conditions: AliveConditions(reduceMotion: true),
+                                                 wristDown: false) == nil)
+        }
+        // Low Power: still while she is quiet; her voice keeps her moving.
+        #expect(WatchAlive.fixedRateInterval(0.05, speaking: false, conditions: AliveConditions(lowPower: true), wristDown: false) == nil)
+        #expect(WatchAlive.fixedRateInterval(1.0 / 60, speaking: true, conditions: AliveConditions(lowPower: true),
+                                             wristDown: false) == 1.0 / 60)
+    }
+}

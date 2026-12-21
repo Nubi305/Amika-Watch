@@ -34,6 +34,8 @@ struct AmikaWatchApp: App {
         let model = WatchViewModel()
         SystemVoice.warmUp()  // the system voice is looked up off main before she first speaks (SystemVoice)
         model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
+        // Her face keeps care (still and soft) while a crisis card is up on the Watch (review-64 SHOULD).
+        AliveCareSource.reading = { [weak model] in model?.showsCare ?? false }
         MainStallWatch.shared.start { model.stallContext() }  // UI tests only (-AmikaStallWatch): WATCH-STALL lines
         _model = State(initialValue: model)
     }
@@ -46,6 +48,8 @@ struct AmikaWatchApp: App {
                 NavigationStack { HourlyScheduleView(slots: HourlyScheduleView.uiTestSlots()) }.amikaWatchStyle()
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestBreathing") {
                 NavigationStack { BreathingView() }.amikaWatchStyle()  // heart: the shortened session (docs/MOMENTS.md)
+            } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestWristTap") {
+                WristTapView(card: WristTapView.uiTestCard()).amikaWatchStyle()  // watch-alive step 2's long look
             } else if ProcessInfo.processInfo.arguments.contains("-AmikaUITestMorning") {
                 NavigationStack { MorningView() }.amikaWatchStyle()
             } else {
