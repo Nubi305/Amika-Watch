@@ -17,3 +17,17 @@ Why: the steal-sweep row 12 claim that Foundation Models lists watchOS 27.0 was 
 Steal-sweep row 12 says Apple's Foundation Models lists watchOS 27.0. The two WebSearch passes (Dec 2026) returned snippets saying Foundation Models supports iOS, macOS, visionOS and watchOS, and a page noting `.appleIntelligenceNotEnabled` in OS 26. The search summary said to check the live pages. One result, huggingface/AnyLanguageModel issue #248, has the title 'AnyLanguageModel does not build for watchOS with Xcode 27'. Not opened or measured. A third-party table lists 'web: 27.3 beta' for SystemLanguageModel and could not be verified. A blog's list of supported Watches (Series 9+, Ultra 2+, SE 3) was not confirmed by Apple. A web-fetch agent was sent to read Apple's pages; no result yet.
 
 <!-- librarian {"since":"2026-12-21","evidence":["715b826a:L60 tool","715b826a:L61 tool","715b826a:L66 agent","715b826a:L122 agent"],"by":["claude-code"]} -->
+
+## F-watch-25901 watchOS 27 has no on-device Apple model: Foundation Models on the Watch is Private Cloud Compute only
+Read on Apple's pages 2026-12-21 (watch-mind research, `docs/research/WATCH_MIND.md`):
+- `SystemLanguageModel` lists iOS, iPadOS, Mac Catalyst, macOS, visionOS 26.0+, no watchOS. WWDC26 session 8014: "you're not going to have models running on the device"; the Watch "uses PCC over the network", not the iPhone's model.
+- `PrivateCloudComputeLanguageModel` is watchOS 27.0+: 32K context, needs a network, the managed entitlement `com.apple.developer.private-cloud-compute` (a prompt without it is a fatal error), free to developers in the Small Business Program under 2M downloads, a per-person daily quota with no published number, paid expansion announced. It is a cloud model: the person's words leave the Watch.
+- Apple's sources disagree on whether the paired iPhone must have Apple Intelligence on (the Detecting page says yes; 8014 says no iPhone connection is needed). Not resolved.
+- watchOS apps: 75 MB uncompressed cap, no On-Demand Resources, no Background Assets. The crisis screen file (77,266,688 bytes) cannot ship in the Watch app; it would have to come from the iPhone by `transferFile`.
+- llama.cpp's official build, MLX Swift, ExecuTorch, LiteRT and Apple's `coreai-models` do not target watchOS. Core ML and the Core AI framework do.
+- MCP Swift SDK: `.watchOS("11.0")`; its Foundation Models integration needs watchOS 27 at run time (so only in front of the cloud model there).
+Not measured: anything on a real Watch (memory limit, the crisis screen's memory and speed). Hobbyist reports of 135M-350M GGUF models at about 15 tokens/s on a Watch were not opened (unverified).
+Design verdict: no generative Watch brain now; first step is measuring whether the full crisis screen runs on a Watch.
+Why: steal-sweep row 12 read "Foundation Models lists watchOS 27.0" as an on-device model on the Watch; it is not.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
