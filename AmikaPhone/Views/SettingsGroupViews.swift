@@ -224,9 +224,19 @@ struct PrivacySettingsSection: View {
     @Bindable var model: PhoneModel
 
     var body: some View {
-        Section("Privacy") {
+        Section {
             Toggle("Health Context", isOn: $model.settings.healthContext)
             FaceIDLockToggle()
+            // store-ready step 3 (HIG 4): the privacy policy, PRIVACY.md on the public repository, in Safari.
+            Link(destination: PrivacyPolicy.url) {
+                Label(PrivacyPolicy.title, systemImage: "hand.raised")
+                    .foregroundStyle(.amikaText)
+            }
+            .accessibilityIdentifier("privacyPolicyLink")
+        } header: {
+            Text("Privacy")
+        } footer: {
+            Text(PrivacyPolicy.footer).foregroundStyle(.amikaText)
         }
     }
 }
