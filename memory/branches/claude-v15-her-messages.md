@@ -44,7 +44,7 @@ Rejected: not stated.
 ## F-build-46501 Stale tools/live3d/springcheck/.build after a merge that adds a source file
 After the lead's 26b92e056 merge added AmikaCore/Sources/AmikaCore/WholeNumber.swift, the springcheck build in tools/live3d/springcheck failed in check_all with `error: cannot find 'WholeNumber' in scope` (ClipVideo.swift:74, ClockDrift.swift:51). Fix: `rm -rf .build` in tools/live3d/springcheck, then `swift test` with PATH=/opt/swift/usr/bin:$PATH passes (19 tests in 6 suites). The rebuilt gate then exited 0.
 
-<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L869 tool","a9cf9f7b:L881 agent","a9cf9f7b:L882 tool","a9cf9f7b:L911 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L869 tool","a9cf9f7b:L881 agent","a9cf9f7b:L882 tool","a9cf9f7b:L911 tool"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-46500 lint_crash.py result depends on how it is run
 Before the 26b92e056 merge, a scratchpad copy of .github/scripts/lint_crash.py run with `.` printed `840 crash-class line(s)`, including tools/parity-fuzz/swift/MemoryDiffTests.swift:61. After the merge, the repo's own .github/scripts/lint_crash.py run with no argument printed `crash classes: none outside the allow-list in 460 files`. The cause of the difference was not checked; run the repo's copy.
@@ -121,3 +121,30 @@ The She sent log (HerMessages.State.sentLog) keeps only her own sent words, the 
 Why: D-009 keeps contacts' messages on the phone; the brief asks for the log in the recap and on the Watch
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-46508 her-messages step 6: her lines a day are the person's setting, default 4
+Decision: her unprompted lines a day are the person's setting `proactiveBudget` (0...8, default 4). The proactive gate and the speaks-first plan read it. Her replies to the people they chose, and the texts they tell her to send, do not count against it.
+Why: not stated beyond the brief's step 6 (D-27809).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2502 agent","a9cf9f7b:L2739 agent"],"by":["claude-code"]} -->
+
+## F-build-46503 Springcheck gate step can fail on a stale build after a new AmikaCore file; a plain swift build fixes it
+After her-messages step 4 added new AmikaCore files, the gate's live3d springcheck step failed: `error: cannot find 'HerSentMessage' in scope` (emit-module, HerMessages.swift:354). Running `swift build` in tools/live3d/springcheck (PATH=/opt/swift/usr/bin:$PATH) succeeded, and the rerun gate passed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2331 tool","a9cf9f7b:L2349 tool","a9cf9f7b:L2354 agent"],"by":["claude-code"]} -->
+
+## F-ci-46501 The iPhone Compile probe runs iPhone UI tests only; a Watch UI test name on its line fails it
+The compile probe (`compile_probe.py`) runs only iPhone UI tests. Putting the Watch test `HerSentWatchUITests` on its request line failed the apple job's Probe step with exit code 65. Keep Watch test names out of the probe line; Watch tests run in the apple-watch job.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2688 agent","a9cf9f7b:L2696 agent"],"by":["claude-code"]} -->
+
+## F-ci-46502 core-mac swift test can stall: no output for 150 s, 364 s into the run
+On Compile 50801530202 (commit 8afad38f6) the core-mac job's watcher reported `SWIFT-TEST-STALLED no output for 150 s, 364 s into the run`; the last log lines were from a DeedCare file. The same class of stall is in T-248 (phone-meaning, Compile 49059212581). Not yet diagnosed.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2698 tool"],"by":["claude-code"]} -->
+
+## F-tests-46504 Reach.element takes 12 short drags; the her-messages Shortcuts steps sit below She Sends for Me
+In AmikaPhoneUITests, `Reach.element` gives up after 12 short drags. The her-messages step 1/3 test `orMeTakesAPersonAndNamesThemInTheShortcutsSteps` failed with `XCTAssertTrue failed - the Shortcuts steps name the person they chose` at HerMessagesUITests.swift:30 after the She Sends for Me section was added above them. Fix: pass `drags: 40` for that element (commit 8afad38f6).
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2414 tool","a9cf9f7b:L2433 agent","a9cf9f7b:L2434 agent"],"by":["claude-code"]} -->
