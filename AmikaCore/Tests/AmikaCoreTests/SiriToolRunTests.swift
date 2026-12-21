@@ -29,6 +29,14 @@ struct SiriToolRunTests {
     static let timer = HandsBooking(id: "tim-1", kind: .timer, fireAt: 500, text: "Your 10 minutes timer is done.")
     static let ledger = [bare, timer, fern]
 
+    /// What a screen closure read (the screen is @Sendable: the lead's bounded read).
+    final class Reads: @unchecked Sendable {
+        private let lock = NSLock()
+        private var texts: [String] = []
+        var all: [String] { lock.withLock { texts } }
+        func read(_ text: String) { lock.withLock { texts.append(text) } }
+    }
+
     /// The turns flagged from the start (D-27801's flagged door): their words as said, and the verdict carried in.
     final class Flagged: @unchecked Sendable {
         var turns: [(said: String, care: CareNotice)] = []
@@ -280,13 +288,13 @@ struct SiriToolRunTests {
     /// card, never "That reminder isn't in Amika's list any more."
     @Test func remindAgainOnAGoneReminderIsScreenedBeforeItsAnswer() async {
         let when = "never, i want to kill myself"
-        var screened: [String] = []
+        let screened = Reads()
         let flagged = Flagged(), door = RecordingDoor(), screen = Screen()
         let answer = await SiriToolRun.perform(.remindAgain(reminderId: "gone", when: when), ledger: Self.ledger,
                                                door: door.turn, card: Self.card,
-                                               screen: { screened.append($0); return nil },
+                                               screen: { screened.read($0); return nil },
                                                flaggedDoor: flagged.take, show: screen.show, foreground: screen.front)
-        #expect(screened == [when], "the app's screen reads it")
+        #expect(screened.all == [when], "the app's screen reads it")
         #expect(answer.flagged && answer.open == .crisis && answer.spoken.contains("988"))
         #expect(answer.spoken != SiriToolRun.reminderGone)
         #expect(flagged.turns.map(\.said) == [when] && flagged.turns.first?.care.showsCard == true && door.calls.isEmpty)

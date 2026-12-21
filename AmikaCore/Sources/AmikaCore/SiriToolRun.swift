@@ -93,7 +93,8 @@ public enum SiriToolRun {
     nonisolated(nonsending)
     public static func perform(_ tool: SiriTool, ledger: [HandsBooking] = [],
                                door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?,
-                               screen: ((String) async -> CareNotice?)? = nil,
+                               screen: (@Sendable (String) async -> CareNotice?)? = nil,
+                               within: TimeInterval = LateFlag.verdictBound,
                                flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil, show: (AmikaLink, CareNotice?) -> Void, foreground: () async throws -> Void) async -> IntentAnswer {
         let answer: IntentAnswer
         switch request(tool, ledger: ledger) {
@@ -102,14 +103,14 @@ public enum SiriToolRun {
             // door's pre-check (screen and phrases) before the reminder-gone line, as any question back is.
             if case .remindAgain(_, let when) = tool,
                let crisis = await IntentDoor.precheck(.reminder, .askBack(early.spoken), words: nil, list: nil, when: when,
-                                                      card: card, screen: screen, flaggedDoor: flaggedDoor) {
+                                                      card: card, screen: screen, within: within, flaggedDoor: flaggedDoor) {
                 answer = crisis
             } else {
                 answer = early
             }
         case .door(let words, let list, let when):
             answer = await IntentDoor.run(tool.kind, words: words, list: list, when: when, door: door, card: card, screen: screen,
-                                         flaggedDoor: flaggedDoor)
+                                         within: within, flaggedDoor: flaggedDoor)
         }
         let opened = await open(answer, show: show, foreground: foreground)
         return IntentDoor.afterOpening(answer, opened: opened)

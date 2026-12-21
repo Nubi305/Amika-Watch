@@ -11,7 +11,7 @@
    "role": "voice",
    "licence": "Apache-2.0",
    "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
-   "delivery": "bundled",
+   "delivery": "downloaded",
    "bridge_group": "kokoro_ane",
    "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
    "files": [
@@ -239,7 +239,7 @@
    "role": "voice",
    "licence": "Apache-2.0",
    "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
-   "delivery": "bundled",
+   "delivery": "downloaded",
    "bridge_group": "kokoro_g2p",
    "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
    "files": [
@@ -317,7 +317,7 @@
    "role": "voice",
    "licence": "Apache-2.0",
    "licence_url": "https://huggingface.co/FluidInference/kokoro-82m-coreml/blob/2a6fab11d9a58509115c37b56a82a1b3357893b9/README.md",
-   "delivery": "bundled",
+   "delivery": "downloaded",
    "bridge_group": "kokoro_lexicon",
    "version": "FluidInference/kokoro-82m-coreml@2a6fab11d9a58509115c37b56a82a1b3357893b9",
    "files": [

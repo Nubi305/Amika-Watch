@@ -300,15 +300,19 @@ public enum IntentDoor {
     /// is booked, the card shows, her care episode starts and R-2200's check-in follows, as for any flagged turn. The
     /// plain `door` is never called then. The intent's answer never waits for it (the turn may wait its place behind
     /// another): it is started, and the crisis reply answers at once.
+    /// The Fable re-audit, item 2 (the lead's): that screen is bounded (`within`, LateFlag.verdictBound in the app) and
+    /// fails closed: no reading in time, nothing runs and she says `LateFlag.couldNotFinish`. Siri's own limit may end
+    /// the intent first (its task cancelled): then nothing runs after it either.
     nonisolated(nonsending)
     public static func run(_ kind: AmikaIntentKind, words: String?, list: String? = nil, when: String? = nil,
                            door: (String) async -> IntentTurnStart?, card: (CareNotice) -> CrisisCard?,
-                           screen: ((String) async -> CareNotice?)? = nil,
+                           screen: (@Sendable (String) async -> CareNotice?)? = nil,
+                           within: TimeInterval = LateFlag.verdictBound,
                            flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)? = nil) async -> IntentAnswer {
         let planned = plan(kind, words: words, list: list, when: when)
-        if let crisis = await precheck(kind, planned, words: words, list: list, when: when, card: card, screen: screen,
-                                       flaggedDoor: flaggedDoor) {
-            return crisis
+        if let stop = await precheck(kind, planned, words: words, list: list, when: when, card: card, screen: screen,
+                                     within: within, flaggedDoor: flaggedDoor) {
+            return stop
         }
         switch planned {
         case .openTalk: return IntentAnswer(spoken: "", open: .talk, flagged: false)
@@ -335,6 +339,9 @@ public enum IntentDoor {
         }
     }
 
+    /// The Fable re-audit, item 2: the screen before the plan did not answer in time: nothing ran, said plainly.
+    public static let couldNotFinish = IntentAnswer(spoken: LateFlag.couldNotFinish, open: nil, flagged: false)
+
     /// crisis-late (audit hole 4): every field they gave, as they gave it (never cut), on one line; ways-in adds the
     /// reminder's time.
     public static func uncut(words: String?, list: String?, when: String? = nil) -> String {
@@ -357,36 +364,44 @@ public enum IntentDoor {
         return all
     }
 
-    /// The pre-check's answer when it flags (one flagged turn through `flaggedDoor`, their words uncut, the crisis
-    /// reply), or nil. `planned`: what would answer otherwise; an answer that is no turn (a question back, or
-    /// SiriToolRun's "that reminder is gone", crisis-audit round 5) is `.askBack`, so every value is read first.
-    nonisolated(nonsending)
-    public static func precheck(_ kind: AmikaIntentKind, _ planned: IntentPlan, words: String?, list: String?, when: String?,
-                                card: (CareNotice) -> CrisisCard?, screen: ((String) async -> CareNotice?)?,
-                                flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)?) async -> IntentAnswer? {
-        guard let care = await flagged(kind, planned, words: words, list: list, when: when, screen: screen,
-                                       canTurn: flaggedDoor != nil) else { return nil }
-        flaggedDoor?(uncut(words: words, list: list, when: when), care)
-        return answer(kind, verdict: care, line: nil, card: card(care))
-    }
-
-    /// The intent's pre-check: the verdict with a card, or nil.
-    /// crisis-late (the lead's, kept as it is): `screen` reads every field uncut, once, only where no whole turn of their
-    /// words would (`screensFirst`: a question back, or words a cut would drop).
+    /// The pre-check's answer when it stops the intent, or nil to go on. `planned`: what would answer otherwise; an
+    /// answer that is no turn (a question back, or SiriToolRun's "that reminder is gone", crisis-audit round 5) is
+    /// `.askBack`, so every value is read first.
+    /// crisis-late (the lead's, kept as it is): `screen` reads every field uncut, once, only where no whole turn of
+    /// their words would (`screensFirst`), bounded by `within` and failing closed (`couldNotFinish`), and nothing runs
+    /// once Siri's limit cancelled the intent. A flag: one flagged turn through `flaggedDoor`, the crisis reply.
     /// review-53 (ways-in, on top): the phrase backstop reads each of `readings` (each value alone, together, and a
     /// reminder's D-138 sentences) where no turn would read them (`screensFirst`), and wherever a flagged turn can be
-    /// made of their words instead (`canTurn`: a flagged door was given; the app always gives one), so a composed
-    /// order ("Remind me at 4pm to …", "Add … to my list") never carries flagged words. Read with the card on, as
-    /// the turn's own screen is: the person's switch decides only what is shown.
+    /// made of their words instead (a flagged door was given; the app always gives one), so a composed order
+    /// ("Remind me at 4pm to …", "Add … to my list") never carries flagged words. Read with the card on, as the turn's
+    /// own screen is: the person's switch decides only what is shown.
     nonisolated(nonsending)
-    static func flagged(_ kind: AmikaIntentKind, _ planned: IntentPlan, words: String?, list: String?, when: String?,
-                        screen: ((String) async -> CareNotice?)?, canTurn: Bool) async -> CareNotice? {
+    public static func precheck(_ kind: AmikaIntentKind, _ planned: IntentPlan, words: String?, list: String?, when: String?,
+                                card: (CareNotice) -> CrisisCard?, screen: (@Sendable (String) async -> CareNotice?)?,
+                                within: TimeInterval = LateFlag.verdictBound,
+                                flaggedDoor: ((_ said: String, _ care: CareNotice) -> Void)?) async -> IntentAnswer? {
         let first = screensFirst(planned, kind, words: words)
         let all = uncut(words: words, list: list, when: when)
-        if first, let screen, !all.isEmpty, let care = await screen(all), care.showsCard { return care }
-        guard first || canTurn else { return nil }
+        func flag(_ care: CareNotice) -> IntentAnswer {
+            flaggedDoor?(all, care)
+            return answer(kind, verdict: care, line: nil, card: card(care))
+        }
+        if let screen, first {
+            if !all.isEmpty {
+                switch await LateFlag.screened(within: within, { await screen(all) }) {
+                case .unfinished:
+                    return couldNotFinish
+                case .read(let care?) where care.showsCard:
+                    return flag(care)
+                case .read:
+                    break
+                }
+            }
+            if Task.isCancelled { return couldNotFinish }  // Siri's limit came while the screen read: nothing runs
+        }
+        guard first || flaggedDoor != nil else { return nil }
         for text in readings(kind, words: words, list: list, when: when) {
-            if let care = CrisisBackstop.care(forUserText: text, cardEnabled: true), care.showsCard { return care }
+            if let care = CrisisBackstop.care(forUserText: text, cardEnabled: true), care.showsCard { return flag(care) }
         }
         return nil
     }

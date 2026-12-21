@@ -121,16 +121,16 @@ struct SiriToolsTests {
     /// The app's own screen (`screen`) flags words the phrase list does not know: the crisis reply, before any value check.
     @Test func theAppsScreenIsReadBeforeAnyValueCheck() async {
         let model = CareNotice(categories: [.selfHarm], sources: ["model"])
-        var read: [String] = []
+        let read = SiriToolRunTests.Reads()
         let door = RecordingDoor(screenRan: false)
         let answer = await IntentDoor.run(.reminder, words: "made-up words the phrases miss", when: "whenever", door: door.turn,
-                                          card: Self.card, screen: { read.append($0); return model })
-        #expect(read == ["made-up words the phrases miss whenever"])
+                                          card: Self.card, screen: { read.read($0); return model })
+        #expect(read.all == ["made-up words the phrases miss whenever"])
         #expect(answer.flagged && door.calls.isEmpty)
-        var clearRead = 0
+        let clearRead = SiriToolRunTests.Reads()
         let clear = await IntentDoor.run(.reminder, words: "stretch", when: "whenever", door: RecordingDoor().turn, card: Self.card,
-                                         screen: { _ in clearRead += 1; return nil })
-        #expect(clearRead == 1 && clear.spoken == IntentDoor.notAReminder)
+                                         screen: { clearRead.read($0); return nil })
+        #expect(clearRead.all.count == 1 && clear.spoken == IntentDoor.notAReminder)
     }
 
     // MARK: Set timer
