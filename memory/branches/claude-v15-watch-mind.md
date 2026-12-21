@@ -31,3 +31,8 @@ Design verdict: no generative Watch brain now; first step is measuring whether t
 Why: steal-sweep row 12 read "Foundation Models lists watchOS 27.0" as an on-device model on the Watch; it is not.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-tools-25900 Research sandbox: which hosts answer for Apple and Watch sources
+Read in the watch-mind research (2026-12-21): developer.apple.com documentation JSON, Apple help pages, WWDC transcripts and raw.githubusercontent.com are readable. Apple Developer Forums threads return HTTP 429 or a bot check. apple.com, support.apple.com, macrumors.com, note.com, betterstack.com, smartwatchlife.jp and apple.github.io are blocked, so anything taken from them is unverified (known only from search summaries). Related: F-tools-2000 (Apple support pages cannot be fetched).
+
+<!-- librarian {"since":"2026-12-21","evidence":["715b826a:L137 subagent","715b826a:L168 subagent"],"by":["claude-code"]} -->
