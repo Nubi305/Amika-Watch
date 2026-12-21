@@ -165,3 +165,4 @@ push, so no deciding run starts. Write one line below with the branch and why.
 - 2026-12-20 crash-hunt 45e1e4b6b: mind crash guard, the no-answer line, Crashes and Hangs in Settings > About; gate exit 0
 - her-messages step 1 (claude/v15-her-messages ec9d3fc): Reply for Me intent, PhoneHerMessages, Settings > Reply for Me, LiteAmika.draftText probe: AmikaPhoneUITests/HerMessagesUITests
 - her-messages step 1b (claude/v15-her-messages 7d971fcfe): worrying messages held (time-sensitive), echo guard; gate exit 0
+- her-messages step 2 (claude/v15-her-messages 987751ba4): her thread per person, standing orders by voice or typed; gate exit 0 probe: AmikaPhoneUITests/HerMessagesUITests
