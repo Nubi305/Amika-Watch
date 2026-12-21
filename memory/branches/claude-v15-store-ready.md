@@ -43,3 +43,25 @@ Counter-evidence: in session 2bab3473, sleep 240; grep -E ... gate1.log | tail -
 Finding: check_all.sh was run in a detached worktree at /home/user/gate-wt (git worktree add -q --detach <sha>) so the main tree's background gate could keep running. Before the gate runs, `ln -s /home/user/Amika-Watch/amika-watch-bridge/.venv /home/user/gate-wt/amika-watch-bridge/.venv` was needed. Check that the worktree HEAD equals the repo HEAD (`git -C /home/user/gate-wt rev-parse HEAD`) before trusting the gate result. Gate runs of 30 to 40 min in the worktree passed (gate1 and gate2 exit 0).
 
 <!-- librarian {"since":"2026-12-21","evidence":["2bab3473:L470 agent","2bab3473:L1017 agent"],"by":["claude-code"]} -->
+
+## F-ship-89600 store-ready steps 1 to 4 green on claude/v15-store-ready at 25b0094
+store-ready (`docs/briefs/store-ready.md`) steps 1 to 4 are pushed to `claude/v15-store-ready`, head `25b0094`. Each step's gate exited 0. Compiles green: 50712314993 (step 1), 50714087351 (step 2, 9 probed UI tests plus the App Store build step), 50719348582 (step 3, PrivacyPolicyUITests), 50728238819 (step 4). Fable review (R-013) is still to run before the lead merges.
+
+<!-- librarian {"since":"2026-12-21","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-89602 Worker messages to the lead refused with elevated_session_untrusted_device
+From the store-ready worker session, messages to the lead were refused with `elevated_session_untrusted_device` (F-tools-2701). Results were therefore written into commit subjects and the final report instead.
+
+<!-- librarian {"since":"2026-12-21","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-21 known_failure"],"by":["agent"]} -->
+
+## D-89604 Store-ready: push one step at a time, each with its own Compile request
+Decision: push each store-ready step only after its gate exits 0, as its own head with a compile-request line in docs/compile/REQUEST.md, so each step gets its own Compile.
+Why: "A Compile builds the branch head, so step 1 would never get its own build." (agent's reasoning before pushing steps 1 to 4 together)
+Rejected: pushing steps 1 to 4 as one batch.
+
+<!-- librarian {"since":"2026-12-21","evidence":["2bab3473:L1137 agent"],"by":["claude-code"]} -->
+
+## F-tools-89603 Lead messages from a worker session refused again with elevated_session_untrusted_device
+Tried: mcp__claude-code-remote__send_message to the lead's session with the store-ready step 1 report. Error: non-retryable (elevated_session_untrusted_device). Nothing was sent. The same refusal recurred for later messages. The report went into the final reply instead.
+
+<!-- librarian {"since":"2026-12-21","evidence":["2bab3473:L1258 agent","2bab3473:L1259 tool","2bab3473:L1520 agent"],"by":["claude-code"]} -->
