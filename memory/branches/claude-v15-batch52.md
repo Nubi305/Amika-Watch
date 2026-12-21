@@ -153,3 +153,9 @@ Release probe on the iOS simulator (CPU only): case mind-fullbody (Qwen2.5-0.5B 
 Why: crash-hunt's F-crash-hunt-56403 on Compile 50718324397 (a7ae8e7ce): mind-fullbody gave no line after 613 s with Stop sho
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crisis-27800 Watch Quick Idea skips the crisis screen on the lead (build 38)
+QuickIdeaIntent (AmikaWatch/Interaction/AppIntents.swift:22-29) and QuickIdeaView.save save free text via IdeaStore.save with no crisis check on the Watch or the iPhone (PhoneModel.acceptIdea); only the Bridge screens it (ideas.py 422), and with no Mac nothing does. A Bridge 422 shows only 'refused was dropped'. Fix assigned to idea-care (one AmikaCore decision before IdeaStore.save and before ideaRelay.receive; card on a held-for-care 422).
+Why: Fable crisis audit, 2026-12-21, read on lead 26b92e056; not run
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
