@@ -25,6 +25,8 @@ public enum BodyClipName: String, Sendable, CaseIterable, Codable {
     case hips
     /// Hands clasped in front, shy.
     case clasped
+    /// A walk cycle, looped while she walks across Home (HomeWander). No cue plays it.
+    case walk
 }
 
 /// What just happened that a gesture can answer.
@@ -105,6 +107,11 @@ extension AliveManifest {
         /// made from the track as the manifest decodes), starts and ends on her rest pose, and crossfades with the
         /// idle body over 2-4 frames (default 3). ClipVideo checks the file itself.
         public var video: String? = nil
+        /// The frames carry her whole figure, head and face included (`"own_head": true`; absent: false). No live head,
+        /// face or mouth is drawn over the clip: they fade out with the idle body as it fades in. Her walk in art pack
+        /// v9: a three-quarter view facing right, her head in profile, which a front-facing live head would spoil.
+        /// `neck_track` is still one point per frame (the decoder's rule); nothing places a head on it.
+        public var ownHead: Bool = false
 
         public struct Frame: Codable, Sendable, Equatable {
             public var file: String
@@ -132,6 +139,7 @@ extension AliveManifest {
         enum CodingKeys: String, CodingKey {
             case name, frames, canvas, feather, video
             case neckTrack = "neck_track"
+            case ownHead = "own_head"
             case fadeIn = "fade_in"
             case fadeOut = "fade_out"
         }
@@ -317,6 +325,7 @@ extension AliveManifest.BodyClip {
         fadeOut = try c.decodeIfPresent(Int.self, forKey: .fadeOut)
         feather = try c.decodeIfPresent(Double.self, forKey: .feather)
         video = try c.decodeIfPresent(String.self, forKey: .video)
+        ownHead = try c.decodeIfPresent(Bool.self, forKey: .ownHead) ?? false
         if let given = try c.decodeIfPresent([Frame].self, forKey: .frames) {
             frames = given
         } else if let video {
@@ -334,6 +343,7 @@ extension AliveManifest.BodyClip {
         try c.encodeIfPresent(fadeIn, forKey: .fadeIn)
         try c.encodeIfPresent(fadeOut, forKey: .fadeOut)
         try c.encodeIfPresent(feather, forKey: .feather)
+        if ownHead { try c.encode(true, forKey: .ownHead) }
         if let video { try c.encode(video, forKey: .video) } else { try c.encode(frames, forKey: .frames) }
     }
 }

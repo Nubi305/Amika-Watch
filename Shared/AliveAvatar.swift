@@ -206,9 +206,17 @@ final class AliveDirectorBox {
 
     /// `turnLimit`: how far the art lets her head turn (AliveManifest.headTurnLimit); nil keeps the director's own.
     /// `clips`: the whole-figure clips the art draws (AliveManifest.clipLengths); nil or empty: none.
+    /// `walk`: Home's wander (HomeWander) this instant: the pack's walk clip loops while she walks, else the drawn
+    /// body steps; she looks the way she goes, and out to the side when she stops there. nil: she stands.
     func frame(at date: Date, state: PetState, conditions: AliveConditions, turnLimit: Double? = nil,
-               clips: [BodyClipName: TimeInterval]? = nil) -> AliveFrame {
+               clips: [BodyClipName: TimeInterval]? = nil, walk: WanderFrame? = nil) -> AliveFrame {
         if let turnLimit, director.headTurnLimit != turnLimit { director.headTurnLimit = turnLimit }
+        let walking = walk?.walking ?? false
+        if director.walking != walking { director.walking = walking }
+        if let walk, walk.phase != .idle, !conditions.care {
+            director.look(x: walk.facing == .right ? 0.7 : -0.7, y: walk.phase == .pause ? -0.15 : 0.05,
+                          at: date.timeIntervalSinceReferenceDate)
+        }
         if director.clipLengths != (clips ?? [:]) { director.clipLengths = clips ?? [:] }
         if gestureSeen != AliveCue.gestureSerial {
             gestureSeen = AliveCue.gestureSerial
@@ -239,6 +247,10 @@ final class AliveDirectorBox {
         if AliveDebug.blinkTest { frame = AliveDebug.blinkOnly(frame, at: date) }
         if AliveDebug.headTest { frame = AliveDebug.headOnly(frame, at: date) }
         #endif
+        // No walk clip in the pack: the drawn body (or the pack's idle body) steps as she goes.
+        if let walk, walk.walking, frame.body.clip == nil, !frame.still, !conditions.care {
+            frame.body = frame.body.stepping(phase: walk.stepPhase)
+        }
         onFrame?(date.timeIntervalSinceReferenceDate)
         return frame
     }

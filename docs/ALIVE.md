@@ -246,6 +246,22 @@ and opacity against the numbers Swift wrote (within 1e-6). To refresh the fixtur
 `AMIKA_BODY_RIG_FRAMES=/abs/path.json swift test --filter BodyRigFrames` and copy the file over it. Paths are checked
 (D-009): the pack and the frames out stay in art/private/, art/out/ or outside the repository.
 
+## She wanders Home (docs/briefs/alive-phone.md, step 1)
+
+Home on the iPhone is her space. Between walks she idles where she stands (the life layer above: breath, blinks,
+glances, weight shifts, stretches, sleepy late). Within 3-6 s of Home appearing, and then every 25-55 s (three times
+as long from 23:00 to 06:00), she walks out to one side of her band, stops and looks out there for 1.5-3 s, and walks
+back home (`HomeWander`, AmikaCore, seeded and tested on Linux). The pack's `walk` clip loops while she walks, drawn
+mirrored for a walk to the left only; without one the drawn body steps in place (`BodyPose.stepping`) as she goes.
+
+- Her band: with her whole figure below her words, the space beside her (she walks almost to the screen's edge);
+  with the bust, the same, behind the words over her lower part; with her words beside her, or at the accessibility
+  text sizes, no band: she stays. She never walks over the person's text.
+- Reduce Motion, Low Power, a hot phone (thermal state serious or critical) and a care episode keep her home with no
+  walk (R-2200: in care only calm breathing). While she listens, thinks or talks she stops where she is.
+- UI tests keep her at rest unless they pass `-AmikaWander` (HomeWanderUITests); `-AmikaUITestReduceMotion`,
+  `-AmikaUITestLowPower` and `-AmikaUITestHot` stand in for the system's switches there (DEBUG only).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
@@ -378,7 +394,7 @@ art tools made on your PC, and the apps download it at run time.
   too). `GET /art/manifest` lists every target it can serve whole: its `manifest.json` (amika-alive/1, for that
   target) and every file the manifest names, each with its SHA-256 and size, plus a pack `version` (a SHA-256 over
   all of them). `GET /art/file/{target}/{name}` serves a file only if that manifest lists it. A symlink out of the
-  folder, a missing or empty file, a bad name or more than 256 files (manifest included, the apps' limit) leaves the
+  folder, a missing or empty file, a bad name or more than 512 files (manifest included, the apps' limit; 256 before art pack v9) leaves the
   whole target out. No pack: 404 `no_art_pack` (not counted as an error on /debug). Both need the key. Both are LAN and
   tailnet only whatever `BRIDGE_LAN_ONLY` says: each route checks the caller itself and answers 403 to a public
   address (tested with the guard off). A file's hash is kept by path, modification time, size and inode, so a

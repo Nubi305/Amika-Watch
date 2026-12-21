@@ -285,6 +285,9 @@ public struct BodyLife: Sendable, Equatable {
     private var thinkingSince: TimeInterval?
     /// The clips the pack draws and how long each plays (AliveManifest.clipLengths); empty: none.
     public var clipLengths: [BodyClipName: TimeInterval] = [:]
+    /// She is walking (Home's wander on the iPhone, HomeWander): the pack's `walk` clip loops while she does. Without
+    /// one the drawn body steps (BodyFigure) or her idle body glides.
+    public var walking = false
     private var started: TimeInterval?
     private var last: TimeInterval?
     private var attention: (x: Double, y: Double, at: TimeInterval)?
@@ -344,6 +347,12 @@ public struct BodyLife: Sendable, Equatable {
     public mutating func attend(x: Double, y: Double, at t: TimeInterval) {
         attention = (min(1, max(-1, x)), min(1, max(-1, y)), t)
         cue(.touched, at: t)
+    }
+
+    /// The cursor at (x, y), each -1...1 across her frame (desk life's look): her eyes and head go there for a moment,
+    /// like a touch, but no gesture answers it.
+    public mutating func look(x: Double, y: Double, at t: TimeInterval) {
+        attention = (min(1, max(-1, x)), min(1, max(-1, y)), t)
     }
 
     /// Something a gesture can answer (BodyCue): she plays a clip for it soon, if the pack has one, none is playing
@@ -472,6 +481,20 @@ public struct BodyLife: Sendable, Equatable {
         }
         lastState = state
         if clipNow(at: t) == nil { clip = nil }
+        // Walking: the walk clip loops, whole lengths at a time, and no cue cuts in while she walks.
+        if walking, !care, let length = clipLengths[.walk], length > 0 {
+            if clip != .walk {
+                clip = .walk
+                clipAt = t
+                fidget = nil
+                current = nil
+            }
+            if t - clipAt >= length { clipAt += ((t - clipAt) / length).rounded(.down) * length }
+            clipLength = length
+            nextWeightAt = max(nextWeightAt, t + 0.5)
+        } else if clip == .walk {
+            clip = nil
+        }
         if let c = cued, care || t - c.at > Self.cueWait || t < c.at { cued = nil }
         if let c = cued, clip == nil, t >= nextClipAllowed {
             let choices = c.cue.clips.filter { clipLengths[$0] != nil }

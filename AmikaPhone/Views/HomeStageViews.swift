@@ -93,7 +93,8 @@ struct HomeStage: View {
                                                         aspect: aspect)
                 if plan.beside {
                     HStack(alignment: .center, spacing: AmikaSpacing.s) {
-                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight))
+                        // Her words beside her: she keeps to her own column (no wander lane).
+                        figure(width: CGFloat(plan.figureWidth), height: CGFloat(plan.figureHeight), lane: 0)
                         words(maxHeight: geo.size.height)
                             .frame(width: CGFloat(plan.besideWidth))
                     }
@@ -106,7 +107,10 @@ struct HomeStage: View {
                         GeometryReader { rest in
                             let fit = PhoneHomeLayout.fullBodyFit(width: Double(rest.size.width),
                                                                   height: Double(rest.size.height), aspect: aspect)
-                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h))
+                            // She wanders her band below her words, across the screen and back
+                            // (HomeWander): never over the person's text.
+                            figure(width: CGFloat(fit.w), height: CGFloat(fit.h),
+                                   lane: max(0, rest.size.width / 2 - CGFloat(fit.w) * 0.3))
                                 .frame(width: rest.size.width, height: rest.size.height)
                         }
                     }
@@ -124,9 +128,10 @@ struct HomeStage: View {
     }
 
     /// Her figure, `width` x `height`, in her light; the Look window over its top corner when open.
-    private func figure(width: CGFloat, height: CGFloat) -> some View {
+    private func figure(width: CGFloat, height: CGFloat, lane: CGFloat) -> some View {
         HomeFace(model: model, size: height, windowWidth: width, bodyWidth: width)
             .frame(width: width, height: height)
+            .homeWander(lane: lane, state: model.petState)
             .background { HomeGlow(size: height) }
             .overlay(alignment: .topTrailing) {
                 if look.isOpen {
@@ -161,6 +166,9 @@ struct HomeStage: View {
 
             HomeFace(model: model, size: face, windowWidth: width)
                 .frame(width: width, height: face)
+                // Her bust glides along her band too (HomeWander), behind the words over her lower part. Only
+                // where the words lie over her: at the accessibility sizes the words stack below and she stays.
+                .homeWander(lane: stage.overlays ? max(0, width / 2 - min(face, width) * 0.3) : 0, state: model.petState)
                 .background { HomeGlow(size: face) }
                 .overlay(alignment: .topTrailing) {
                     if stage.overlays, look.isOpen {

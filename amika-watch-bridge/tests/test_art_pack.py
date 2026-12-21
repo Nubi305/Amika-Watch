@@ -197,14 +197,14 @@ def test_logs_counts_only(make_client, pack, auth, log_dir):
 
 
 def test_limits_match_what_the_apps_accept(make_client, pack, auth):
-    """Review v15-artpack: the apps (AmikaCore ArtPackIndex) take at most 256 files per target, manifest included,
+    """Review v15-artpack: the apps (AmikaCore ArtPackIndex) take at most 512 files per target, manifest included,
     and no empty file. A target the apps would refuse whole is left out here instead of breaking every sync."""
     empty = write_target(pack / "layers" / "watch-44", "watch-44")
     (empty / "mouth_a.png").write_bytes(b"")
     many = write_target(pack / "layers" / "watch-46", "watch-46")
     m = json.loads((many / "manifest.json").read_text())
     frames = [{"file": f"seq_sway_{i:03d}.png", "x": 0, "y": 0, "width": 4, "height": 4} for i in range(art_pack.MAX_FILES)]
-    m["sequences"]["sway"]["frames"] = frames  # 256 frames + base + eyes + mouth + manifest: too many
+    m["sequences"]["sway"]["frames"] = frames  # MAX_FILES frames + base + eyes + mouth + manifest: too many
     (many / "manifest.json").write_text(json.dumps(m))
     for f in frames:
         (many / f["file"]).write_bytes(png(4, 4))
@@ -212,6 +212,11 @@ def test_limits_match_what_the_apps_accept(make_client, pack, auth):
     assert "watch-44" not in targets and "watch-46" not in targets
     for t in targets.values():
         assert len(t["files"]) <= art_pack.MAX_FILES and all(f["bytes"] > 0 for f in t["files"])
+
+
+def test_the_per_target_limit_is_the_apps_512():
+    """Art pack v9's phone-full target is 314 files (250 and a 64-frame walk): the apps take up to 512 since then."""
+    assert art_pack.MAX_FILES == 512 and art_pack._HASHES_MAX >= len(art_pack.TARGETS) * art_pack.MAX_FILES
 
 
 def test_names_match_exactly():

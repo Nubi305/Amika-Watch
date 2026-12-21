@@ -1,0 +1,89 @@
+// She wanders Home (docs/briefs/alive-phone.md, step 1; D-27810). Home is her space: every so often she walks to one
+// side of her band, stops and looks around, and walks back. Where she is and whether she steps is HomeWander's
+// (AmikaCore, tested on Linux); this file reads the conditions, moves her and hands the walk to her body
+// (EnvironmentValues.homeWalk: the pack's walk clip loops, mirrored to the left, or the drawn body steps).
+import SwiftUI
+import AmikaCore
+
+/// Whether she wanders. UI tests hold her at home unless they pass `-AmikaWander`: the layout tests measure her at
+/// rest. DEBUG seams for the tests: `-AmikaUITestReduceMotion` and `-AmikaUITestLowPower` stand in for the system
+/// switches (a launch argument cannot turn those on in a simulator), `-AmikaUITestHot` for a hot phone.
+@MainActor
+enum HomeWanderSwitch {
+    static let enabled: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-AmikaWander") { return true }
+        return !args.contains("-AmikaUITest")
+    }()
+
+    static func conditions(reduceMotion: Bool, state: PetState) -> WanderConditions {
+        var c = WanderConditions(reduceMotion: reduceMotion,
+                                 lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                                 hot: [.serious, .critical].contains(ProcessInfo.processInfo.thermalState),
+                                 care: AliveCareSource.now,
+                                 busy: [.listening, .thinking, .talking].contains(state) || VoiceMouth.shared.speaking,
+                                 hour: AliveHour.now())
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-AmikaUITestReduceMotion") { c.reduceMotion = true }
+        if args.contains("-AmikaUITestLowPower") { c.lowPower = true }
+        if args.contains("-AmikaUITestHot") { c.hot = true }
+        #endif
+        return c
+    }
+}
+
+/// Holds her wander across frames (a class, so a frame's step does not invalidate the view).
+@MainActor
+final class HomeWanderBox {
+    var wander = HomeWander(seed: UInt64.random(in: 0...UInt64.max), start: Date().timeIntervalSinceReferenceDate)
+}
+
+/// Moves her figure along her band: `lane` points either side of home. A lane under 8 points (her figure fills the
+/// width, or her words sit beside her) keeps her home.
+struct HomeWanderModifier: ViewModifier {
+    let lane: CGFloat
+    let state: PetState
+    @State private var box = HomeWanderBox()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if HomeWanderSwitch.enabled, lane >= 8 {
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                let conditions = HomeWanderSwitch.conditions(reduceMotion: reduceMotion, state: state)
+                let walk = box.wander.frame(at: context.date.timeIntervalSinceReferenceDate, conditions: conditions)
+                // UI tests read where she is in her walk (HomeWanderUITests), from the band's corner: outside her
+                // figure, so a picture of her never holds it. VoiceOver hears her state as before.
+                ZStack(alignment: .topLeading) {
+                    content
+                        .environment(\.homeWalk, walk)
+                        .offset(x: CGFloat(walk.x) * lane)
+                    HomeWanderProbe(walk: walk)
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// DEBUG, UI tests only: her wander phase as an element's value. Nothing in Release.
+private struct HomeWanderProbe: View {
+    let walk: WanderFrame
+
+    var body: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-AmikaWander") {
+            Text("\(walk.phase.rawValue) \(String(format: "%.2f", walk.x))")
+                .font(.caption2)
+                .accessibilityIdentifier("homeWanderProbe")
+        }
+        #endif
+    }
+}
+
+extension View {
+    func homeWander(lane: CGFloat, state: PetState) -> some View {
+        modifier(HomeWanderModifier(lane: lane, state: state))
+    }
+}
