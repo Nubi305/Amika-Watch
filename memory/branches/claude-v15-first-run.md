@@ -327,3 +327,13 @@ Why: the gate failed on `WatchTurnBrainTests.theAppsUseIt`: the lead's `WatchTur
 `WatchTurnBrainTests.theAppsUseIt` reads AmikaPhone/Models/PhoneModel.swift and checks text, so after the merge of be1084391 it failed the gate (Test run with 4638 tests in 809 suites failed with 2 issues). Changing the `macAway` line in PhoneModel needs this test updated as well as MacNeedTalkTests (see F-tests-12202). Fix: update `WatchTurnBrain.macAway` and its pins to the PhoneOnlyTurn rule; the three checked strings are the four PhoneModel lines var macAway = ... (unverified), let presence = MacPresence.of(...) (unverified) and the two answerOnIPhone(...) (unverified) calls.
 
 <!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6577 agent","fe57f5e4:L6579 tool","fe57f5e4:L6583 agent"],"by":["claude-code"]} -->
+
+## F-build-12203 Release probe's `network = .wifi` breaks the iPhone build on the merged first-run branch
+On claude/v15-first-run, after merging the lead's be1084391, `AmikaPhone/Services/ModelDownloads.swift:448` set `network = .wifi` in the Release probe. `network` is a computed property (`var network: NetworkKind { path.kind }`), so Compile 50876251572 failed in the apple job at build-for-testing with `cannot assign to property: 'network' is a get-only property`. Fix in b6d0373: set `path = .wifi`, pinned by the test `theReleaseProbeSetsThePathNotTheComputedNetwork` in AmikaCore/Tests/AmikaCoreTests/MindVoicePhaseTests.swift (it fails on the old line and passes on the fix). Linux cannot compile AmikaPhone, so a merge seam like this shows only on the Mac build.
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6773 tool","fe57f5e4:L6777 agent","fe57f5e4:L6785 agent","fe57f5e4:L6797 tool","fe57f5e4:L6811 agent"],"by":["claude-code"]} -->
+
+## F-ci-12209 macOS Compile queue stalled on 2026-12-21: queued runs never started
+At 20:50 UTC on 2026-12-21, four Compile runs sat queued and none was running: 50895849753 (claude/v15-watch-alive), 50895742335 (claude/v15-her-skills), 50893530407 (claude/v15-mind-up), 50890600229 (claude/v15-first-run). The first-run run stayed queued from 20:21 UTC past 21:20 UTC. Read the queue with `gh api repos/nubi305/amika-watch/actions/workflows/441901642/runs?per_page=30` and filter for status not completed. Not fixed by the worker; the lead's runner clearance decides (see F-ci-12206).
+
+<!-- librarian {"since":"2026-12-21","evidence":["fe57f5e4:L6889 tool","fe57f5e4:L6894 agent","fe57f5e4:L6879 agent","fe57f5e4:L6887 agent"],"by":["claude-code"]} -->
