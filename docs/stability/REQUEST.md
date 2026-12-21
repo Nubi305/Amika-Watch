@@ -15,3 +15,5 @@ run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 424
 run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
 - 2026-12-21 the lead's ask: real-path on batch57 51d2b2879 (TestFlight build 35, crash-hunt's fix), same seed as the repro run 50689331689
 run: real-path app: 51d2b2879b55b474f52b3c0836879365b1e7ffa5 seed: 27800
+- 2026-12-21 the product bar's first run, on batch57 51d2b2879 (TestFlight build 35); seeds 27800, 27801, 27802
+run: product-bar app: 51d2b2879b55b474f52b3c0836879365b1e7ffa5 seed: 27800
