@@ -35,3 +35,24 @@ Rejected: not stated.
 The lead draws the buddy pictures (ArtSource/buddies). If a buddy picture looks anatomically wrong (arms, legs, wings, ears, eyes), tell the lead which one and do not fix the art yourself. The lead's words: "If any buddy picture in the app looks wrong anatomically (count arms, legs, wings, ears, eyes), tell me which, and don't fix the art yourself."
 
 <!-- librarian {"since":"2026-12-20","evidence":["11f66eef:L889 tool"],"by":["claude-code"]} -->
+
+## D-57903 Idle beats show the happy picture only mid-beat
+Decision: in BuddyBeats.swift the happy picture is set only when 0.1 < p < 0.9 (`if p > 0.1 && p < 0.9 { pose.picture = .happy }`), so every beat starts and ends at rest.
+Why: the test everyBeatStartsAndEndsAtRestAndStaysSmall failed at BuddyBeatsTests.swift:33:17 with `Expectation failed: (pose.picture → .happy) == nil`; after the change the filter passed 155 tests in 60 suites.
+
+<!-- librarian {"since":"2026-12-21","evidence":["11f66eef:L1265 tool","11f66eef:L1269 agent","11f66eef:L1270 tool"],"by":["claude-code"]} -->
+
+## F-art-57900 Buddy art build: size budget and the dragon's second arm
+`python3 art/buddies.py` converts ArtSource/buddies PNGs to webp, and `python3 art/buddies.py --check` verifies them. Output: "buddies' art: 0.23 MB now; 2.11 MB projected with every mood drawn (budget 6 MB)". The dragon neutral picture was regenerated after merge 90baabc (commit 85fc0b3).
+
+<!-- librarian {"since":"2026-12-21","evidence":["11f66eef:L1340 agent","11f66eef:L1341 tool","11f66eef:L1360 agent"],"by":["claude-code"]} -->
+
+## F-build-57900 Buddies.swift memberwise call: argument order must match the declaration
+Tried: `swift test --filter "Buddy|Buddies|Settings"` on Linux failed with `Buddies.swift:283:27: error: argument 'offsetX' must precede argument 'dimmed'`. Worked: reorder the arguments so offsetX comes before dimmed (commit 7f95068).
+
+<!-- librarian {"since":"2026-12-21","evidence":["11f66eef:L1244 tool","11f66eef:L1248 agent"],"by":["claude-code"]} -->
+
+## F-build-57901 A Swift test that names a function without () fails to compile
+BuddyBeatsTests.swift:166:21 failed with `function value was used as a property; add () to call it`, and 167:35 with `function produces expected type '[String : Any]'; did you mean to call it with '()'?`. The cause was `s.wcDictionary` with no parentheses. Fixed by writing `s.wcDictionary()`.
+
+<!-- librarian {"since":"2026-12-21","evidence":["11f66eef:L1250 tool","11f66eef:L1256 agent"],"by":["claude-code"]} -->
