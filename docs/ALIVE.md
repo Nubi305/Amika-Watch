@@ -294,6 +294,15 @@ no clip is needed.
 - While she talks her mouth stays her voice's. A clip she is playing keeps its own hands.
 - HomeTouchUITests (with `-AmikaUITestCare` standing in for a care episode) and TouchReplyTests.
 
+## No art pack: the card (docs/briefs/alive-phone.md, step 5)
+
+With no pack kept, Home shows a gentle card under the date, once: "Bring her to life: import her art", a line on what
+the pack gives her, three numbered steps (save the zip in Files; tap Import Her Art here or in Settings; pick it) and
+two buttons, Import Her Art (the same import as Settings, "Art from a file" below) and Not Now. Not Now, or any pack
+kept (imported or from the Mac), ends it for good (`amika.artCard.done`): removing the pack later does not bring it
+back. It never shows in a care episode. She wanders, greets and answers touch with the drawn body either way.
+ArtCardTests (AmikaCore) and HomeArtCardUITests (`-AmikaArtCard` lets it show under UI tests).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

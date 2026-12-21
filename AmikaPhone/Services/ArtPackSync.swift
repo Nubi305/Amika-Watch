@@ -86,6 +86,12 @@ final class ArtPackSync {
         keptTargets = Self.kept()
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
+        Self.artCardDone(keptTargets)
+    }
+
+    /// A kept pack ends Home's "import her art" card for good (ArtCard: it shows once).
+    private static func artCardDone(_ kept: [String]) {
+        if !kept.isEmpty { UserDefaults.standard.set(true, forKey: ArtCard.doneKey) }
     }
 
     private static func fromFile() -> Bool { ArtPackFiles.store?.installed()?.source == ArtPackImport.source }
@@ -323,6 +329,7 @@ final class ArtPackSync {
 
     private func changed() {
         keptTargets = Self.kept()
+        Self.artCardDone(keptTargets)
         keptFromFile = Self.fromFile()
         onDisk = ArtPackFiles.store?.hasFiles ?? false
         AliveArtLibrary.shared.reload()

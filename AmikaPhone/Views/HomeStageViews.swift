@@ -215,6 +215,8 @@ struct HomeStage: View {
                 // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
                 // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
                 LinkBanners(macPaired: model.macPaired)
+                // No art pack: "Bring her to life: import her art", once (alive-phone step 5). Nothing otherwise.
+                HomeArtCard()
             }
             .padding(.horizontal, AmikaSpacing.phonePadding)
             .padding(.bottom, AmikaSpacing.s)
