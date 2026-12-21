@@ -195,7 +195,7 @@ final class WatchViewModel {
 
     /// The crisis card beside her last reply, in the user's country (Settings on the iPhone), or nil.
     var crisisCard: CrisisCard? {
-        CrisisCard.forReply(lastCare ?? lateCare, settings: settings)
+        CrisisCard.forReply(lastCare ?? lateCare ?? IdeaStore.shared.care, settings: settings)  // idea-care: a flagged idea's too
     }
 
     var visibleItems: [DigestItem] { filter.apply(digest?.items ?? []) }
@@ -261,6 +261,7 @@ final class WatchViewModel {
         if Date().timeIntervalSince(lastTurnAt) > 300 {  // spec 18.2: 5 min idle = new session
             sessionId = UUID().uuidString
             lateCare = nil  // crisis-late: a late card stays through its session only
+            IdeaStore.shared.clearCare()  // idea-care: so does a flagged idea's
         }
         talkId = UUID().uuidString
         chunkIndex = 0
@@ -669,6 +670,12 @@ final class WatchViewModel {
 
     private func handle(_ message: WCMessage) {
         switch message {
+        case .talkReply(let r) where r.lateFlag && IdeaStore.shared.sentRecently(r.id):
+            // idea-care: the iPhone's full screen flagged a Quick Idea the phrase screen let through: it was not kept
+            // there; its card shows here (Home, the Quick Idea screen), with a haptic, nothing spoken. Not a reply's
+            // part: QuickIdeaDoor.lateCare takes only the iPhone's one fixed idea line (its own session)
+            if let care = QuickIdeaDoor.lateCare(r) { IdeaStore.shared.flagged(care); crisisCardKey = UUID().uuidString }
+            Haptics.play(.notification, enabled: settings.haptics)
         case .talkReply(let r) where r.lateFlag:
             applyLate(receiver.receive(r, at: now))  // crisis-late: this turn's or a recent one's, after its reply
         case .talkReply(let r) where TalkReplyMatch.matches(r.id, talkId: talkId):

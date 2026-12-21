@@ -1052,6 +1052,10 @@ final class PhoneModel {
 
     func flushIdeas() async {
         guard !ideaRelay.outbox.isEmpty, let bridge = try? client() else { return }
+        // idea-care: the Bridge's own screen held one for care: the card, never only "refused was dropped"
+        ideaRelay.onHeldForCare = { [weak self] idea in
+            Task { await self?.ideaHeldForCare(idea.id, IdeaDelivery.heldCare) }
+        }
         await ideaRelay.flush(using: bridge)
     }
     // MARK: - Amika Lab (docs/LAB.md)
@@ -1337,11 +1341,52 @@ extension PhoneModel {
         return outcome
     }
 
-    /// v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge.
+    /// v1.5 #17: saved here first (then the Watch may forget it), then sent to the Bridge. idea-care: only once the
+    /// full crisis screen has read it (acceptScreenedIdea).
     private func acceptIdea(_ idea: QuickIdea) {
-        ideaRelay.receive(idea)
-        connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
-        Task { await flushIdeas() }
+        Task { [weak self] in await self?.acceptScreenedIdea(idea) }
+    }
+
+    /// idea-care (docs/briefs/idea-care.md): the full screen reads the idea (intentScreen: a flag marks her care and
+    /// needs-you) before the relay keeps it. Flagged: not kept or forwarded, still acked so the Watch forgets its copy,
+    /// and the card shows as a late flag's does. No reading in time: not acked, so the Watch keeps it and sends it
+    /// again (it is read then); nothing of it is kept here unread.
+    private func acceptScreenedIdea(_ idea: QuickIdea) async {
+        guard case .read(let screened) = await boundedScreen(idea.text) else { return }
+        // Delete All may have begun while the screen read it: the same rule as on arrival
+        switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
+        case .forward: break
+        case .hold: heldIdeas.append(idea); return
+        case .drop: connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970)); return
+        }
+        switch QuickIdeaDoor.arrive(idea, care: screened) {
+        case .keep(let kept):
+            ideaRelay.receive(kept)
+            connectivity.sendOrQueue(.quickIdeaAck(id: kept.id, timestamp: Date().timeIntervalSince1970))
+            Task { await flushIdeas() }
+        case .care(let notice):
+            // intentScreen already marked her care and needs-you when its own verdict flagged; the phrase screen's did not
+            await ideaHeldForCare(idea.id, notice, marked: screened?.showsCard == true)
+            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+        case .nothing:
+            connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
+        }
+    }
+
+    /// idea-care: a flagged Quick Idea (this iPhone's screen, or the Bridge's held-for-care 422): a flag for her care
+    /// and needs-you, the card put up in the app with the late card's notification (nothing when the card is off in
+    /// Settings), and the Watch's late care line (fixed words, never the idea's), sent before the ack so the Watch
+    /// still knows the idea.
+    func ideaHeldForCare(_ id: String, _ care: CareNotice, marked: Bool = false) async {
+        if !marked {
+            SpeaksFirstPhone.turnRead(.flagged)
+            PhoneNeedsYou.shared.flagged("idea-" + id)
+        }
+        connectivity.send(.talkReply(QuickIdeaDoor.watchCare(id: id, care: care, timestamp: Date().timeIntervalSince1970)))
+        if let card = CrisisCard.forReply(care, settings: settings) {
+            AppNavigator.shared.showCrisis(ShownCrisisCard(card: card))
+            await AmikaNotifications.shared.postLateCard()
+        }
     }
 
     /// `-AmikaUITestDeleteBusy`: what the Bridge would answer with OpenAmika busy, and then forced.

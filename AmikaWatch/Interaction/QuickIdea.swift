@@ -32,14 +32,42 @@ final class IdeaStore {
 
     var waitingLine: String? { outbox.waitingLine(for: "iPhone") }
 
-    /// Saves dictated text as an idea and starts sending it. Returns false when there was nothing to save.
-    @discardableResult
-    func save(_ text: String) -> Bool {
-        guard let idea = QuickIdea.make(text, at: Date()) else { return false }
+    /// idea-care: the care of an idea the crisis screen flagged, here (QuickIdeaDoor) or on the iPhone (its late care
+    /// line). In memory only, never saved: the Quick Idea screen and Home show its card (WatchViewModel.crisisCard),
+    /// until a new session or Delete All.
+    private(set) var care: CareNotice?
+    /// Ids of ideas sent in this run, so the iPhone's late care for one is taken (bounded).
+    @ObservationIgnored private var recentIds: [String] = []
+
+    /// Saves an idea the crisis screen cleared (QuickIdeaDoor.arrive gave `.keep`) and starts sending it. Raw text is
+    /// never saved here: every caller goes through the door first.
+    func save(_ idea: QuickIdea) {
         droppedOldest = outbox.add(idea) != nil
         persist()
+        recentIds = Array((recentIds + [idea.id]).suffix(16))
         send([idea])
-        return true
+    }
+
+    /// A flagged idea: nothing is kept or sent; its card shows.
+    func flagged(_ notice: CareNotice) {
+        care = TurnVerdicts.stronger(care, notice)
+    }
+
+    /// The idea was sent from this Watch lately (still waiting, or sent in this run).
+    func sentRecently(_ id: String) -> Bool {
+        recentIds.contains(id) || outbox.pending.contains { $0.id == id }
+    }
+
+    /// A new session: the card of an earlier flagged idea goes (as a late card does).
+    func clearCare() { care = nil }
+
+    /// The settings the iPhone last sent (WatchViewModel's cache), for the intent's reply when the app's model is not
+    /// up: the card's switch and country.
+    static func cachedSettings(_ defaults: UserDefaults = .standard) -> AmikaSettings {
+        if let s = defaults.dictionary(forKey: "amika.settings"), case .settings(let sync)? = WCMessage(dictionary: s) {
+            return sync.settings
+        }
+        return AmikaSettings()
     }
 
     func acknowledge(_ id: String) {
@@ -51,6 +79,8 @@ final class IdeaStore {
     func wipe() {
         outbox = IdeaOutbox()
         droppedOldest = false
+        care = nil
+        recentIds = []
         defaults.removeObject(forKey: Self.key)
     }
 
@@ -76,6 +106,8 @@ final class IdeaStore {
 struct QuickIdeaView: View {
     @State private var draft = ""
     @State private var saved = false
+    /// A new key for each flagged idea, so VoiceOver announces its card once.
+    @State private var careKey: String?
     private var store: IdeaStore { IdeaStore.shared }
 
     var body: some View {
@@ -97,16 +129,32 @@ struct QuickIdeaView: View {
                 if store.droppedOldest {
                     Text("Too many ideas waiting: the oldest was removed").font(.footnote).foregroundStyle(.orange)
                 }
+                if let card = CrisisCard.forReply(store.care, settings: IdeaStore.cachedSettings()) {
+                    CrisisCardView(card: card, announceKey: careKey)  // idea-care: a flagged idea, never "Saved"
+                }
             }
             .padding(8)
         }
         .navigationTitle("Quick Idea")
     }
 
+    /// idea-care: the crisis screen reads the draft first (QuickIdeaDoor). Flagged: nothing is saved or sent, the
+    /// draft is cleared and the card shows.
     private func save() {
-        guard store.save(draft) else { return }
-        draft = ""
-        saved = true
-        Haptics.play(.success)
+        switch QuickIdeaDoor.arrive(draft, at: Date()) {
+        case .keep(let idea):
+            store.save(idea)
+            draft = ""
+            saved = true
+            Haptics.play(.success)
+        case .care(let notice):
+            store.flagged(notice)
+            draft = ""
+            saved = false
+            careKey = UUID().uuidString
+            Haptics.play(.notification)
+        case .nothing:
+            return
+        }
     }
 }
