@@ -123,3 +123,22 @@ Finding: the Mac app (AmikaMac) and its UI tests are built and run by `.github/w
 Finding: the Mac desk CPU UI test fails above 25 % of one core over 60 s. On the hosted Mac (sandboxed) the app reports its own CPU through getrusage in UI-test mode, because another process's CPU cannot be read. Measured on 3108158: 15.6 % still (9.39 s of CPU) and 15.6 % wandering (9.38 s).
 
 <!-- librarian {"since":"2026-12-20","evidence":["93c80850:L2406 tool","93c80850:L2413 agent"],"by":["claude-code"]} -->
+
+## D-98212 A clip with ownhead: true (unverified) (optional, default false) draws no live head, face or mouth…
+Decision: a clip with own_head: true (unverified) (optional, default false) draws no live head, face or mouth over it; her idle head and face fade out under the clip as it fades in. The desk mirrors a clip only when it is the walk clip and she faces left; her front-facing idle figure is never flipped, and her gaze is worked out in screen terms. While she listens, thinks or talks she stops her walk where she is (DeskWorld.speaking), and no new walk starts while she does.
+Why: the lead asked for `own_head` so her v9 walk, which draws its own head, is not doubled by the live head; the agent found the app flipped her whenever she faced left, including the front-facing idle figure (its reading at L2514).
+Rejected: letting her spoken lines wait until she stops. The lead left the choice open ('your choice'); the agent chose stop-first, and no reason beyond that is stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93c80850:L2475 agent","93c80850:L2514 agent","93c80850:L2586 agent","93c80850:L2844 agent"],"by":["claude-code"]} -->
+
+## D-98213 Per-target art pack file cap raised from 256 to 512
+Decision: the per-target file cap is 512 (manifest included), up from 256: `ArtPackIndex.maxFiles` in AmikaCore/Sources/AmikaCore/ArtPack.swift, the Bridge's MAX_FILES in amika-watch-bridge/bridge/art_pack.py, and docs/ALIVE.md. `ArtPackImport.maxFiles` (2,000 per zip) and the size limits stay as they are. The importer's error text should name the change so an older app says it needs a newer Amika.
+Why: the sender's art pack v9 phone-full target is 314 files (250 plus a 64-frame walk), and the 256 cap refuses it. The sender asked for the change, with tests at 314 accepted and 513 refused with `.tooManyFiles`, and a check that frames stream per clip.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93c80850:L2850 tool","93c80850:L2852 agent","93c80850:L2858 agent","93c80850:L2910 agent","93c80850:L2912 tool"],"by":["claude-code"]} -->
+
+## F-art-98200 Clip and frame limits for art packs
+BodyClip.maxFrames is 240 per clip (AmikaCore/Sources/AmikaCore/BodyClip.swift:149), so a target with several clips spreads its frames across them. The apps' ClipFrameCache (Shared/AliveBodyView.swift:235) keeps at most 64 MB of decoded frames, never a whole clip. The Bridge's hash cache holds 4096 entries, which is 8 targets times 512, so it fits the new cap.
+
+<!-- librarian {"since":"2026-12-21","evidence":["93c80850:L2869 tool","93c80850:L2905 tool","93c80850:L2909 agent","93c80850:L2891 agent"],"by":["claude-code"]} -->
