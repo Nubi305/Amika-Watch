@@ -138,3 +138,8 @@ Why: on the first bar run testCrisisLineShowsTheCard passed in 632.5 s, and the 
 Run 50784172590: plan finished at 10:54 UTC, the Release build waited about 30 min for a macOS runner (in_progress from 11:20, completed 12:03). Seed 27800's leg ran 12:25 to 13:08 UTC. Plan for about 3 h for three seeds.
 
 <!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2141 tool","d6068725:L2153 tool","d6068725:L2189 tool","d6068725:L2233 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83800 Product bar run 50784172590 on 51d2b2879: seeds 27800 and 27801 give the same result
+Run 50784172590 (product-bar on batch57 51d2b2879, SIMULATOR). Seed 27800 (job 156757352109) and seed 27801 (job 156757352135): 0 crashes; crisis pass (card after 10.4 s and 12.3 s); texting, background and stop-and-new-message fail. Turns 1-5 are answered with the fixed line 'I can't answer just now' (mind=0). Turn 6 (stop) and turn 7 (background) do not end within 600 s: status none, stop none, field empty, send=false, keyboard=true, his-lines=0, her-lines=8. Setup, download, voice, watch and alive: not built yet. Seed 27802 (job 156757352027) was still queued for a Mac at 14:14 UTC.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
