@@ -77,4 +77,30 @@ final class HerMessagesUITests: XCTestCase {
         let step = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Next Message to Send (Amika)")).firstMatch
         XCTAssertTrue(step.waitForExistence(timeout: 600), "the Amika Send shortcut's steps are shown")
     }
+
+    /// Step 5: the background limits in this simulator (HerMessagesBackgroundProbe): the time iOS gives a background task,
+    /// the memory left, whether Apple's model is there and how long its draft took, and when the task expired. The values
+    /// are printed for the run's summary; only that they were recorded is asserted. Not measured: an iPhone's.
+    func testTheBackgroundLimitsAreMeasuredInTheSimulator() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestBackgroundProbe"]
+        app.launch()
+        SettingsNav.root(in: app)
+        let row = app.buttons["settingsHerMessages"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 600), "Settings has Reply for Me")
+        row.tap()
+        let probe = app.staticTexts["herMessages.bgProbe"].firstMatch
+        XCTAssertTrue(probe.waitForExistence(timeout: 600), "the probe is on the screen")
+
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 600) || app.state == .runningBackgroundSuspended,
+                      "the app went to the background")
+        // Until the background task expires and iOS suspends the app (a poll, bounded); then back in front either way.
+        let suspended = app.wait(for: .runningBackgroundSuspended, timeout: 300)
+        app.activate()
+        XCTAssertTrue(probe.waitForExistence(timeout: 600))
+        let recorded = expectation(for: NSPredicate(format: "label CONTAINS %@", "remaining="), evaluatedWith: probe)
+        wait(for: [recorded], timeout: 600)
+        print("her-messages background, not measured: an iPhone's own limits. Simulator (suspended=\(suspended)): \(probe.label)")
+    }
 }

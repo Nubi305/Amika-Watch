@@ -37,6 +37,12 @@ struct HerMessagesScreen: View {
                         .font(.footnote)
                         .accessibilityIdentifier("herMessages.status")
                 }
+                // step 5: the background limits measured in the simulator (HerMessagesBackgroundProbe), tests only
+                if HerMessagesBackgroundProbe.on {
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Text(HerMessagesBackgroundProbe.recorded ?? "").font(.caption2).accessibilityIdentifier("herMessages.bgProbe")
+                    }
+                }
             } footer: {
                 Text("She answers only the people below, and only messages that arrive after setup. She reads each message for signs someone may need help first: then she sends nothing and tells you at once.")
             }

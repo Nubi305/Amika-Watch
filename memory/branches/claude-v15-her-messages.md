@@ -148,3 +148,9 @@ On Compile 50801530202 (commit 8afad38f6) the core-mac job's watcher reported `S
 In AmikaPhoneUITests, `Reach.element` gives up after 12 short drags. The her-messages step 1/3 test `orMeTakesAPersonAndNamesThemInTheShortcutsSteps` failed with `XCTAssertTrue failed - the Shortcuts steps name the person they chose` at HerMessagesUITests.swift:30 after the She Sends for Me section was added above them. Fix: pass `drags: 40` for that element (commit 8afad38f6).
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L2414 tool","a9cf9f7b:L2433 agent","a9cf9f7b:L2434 agent"],"by":["claude-code"]} -->
+
+## D-46509 her-messages step 5: her mind drafts first, loaded-only in the background; calendar as busy times only
+HerMessages.drafting(mind:onDevice:) chains her mind (HerMessagesMindDraft on her MindGovernor, its own ticket, 18 s of decide's 30 s bound, one user message with no prefix, temperature 0.7, 120 tokens) then Apple's on-device model (LiteAmika.draftText); nil from both and decide holds with .unsure. Her mind is used in the background only when her model is already loaded (never loaded there), and in front a load counts against its time. A reply cut by her stop or at its length is never used: only one she ended. Her mind's draft goes through the same crisis screen and commitment hold as Apple's. Calendar: HerMessages.busy gives today's and tomorrow's busy times only (never titles or places), only when Settings > Calendar is on and EventKit access is granted. HerMessagesBackgroundProbe (-AmikaUITestBackgroundProbe) records backgroundTimeRemaining, os_proc_available_memory, footprint, Apple's model availability and its draft time, and when the background task expired, in the Compile's simulator; a device's limits are not measured.
+Why: Brief step 5: never a canned or wrong reply; a GGUF load in the background could get the app killed; a title or place in
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

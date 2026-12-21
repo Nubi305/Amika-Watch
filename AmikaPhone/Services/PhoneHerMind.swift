@@ -277,7 +277,14 @@ final class PhoneHerMind {
         MemoryLearnedCards.shared.clear()
         PhoneMemoryFiles.deleteAll()
     }
+
+    /// her-messages step 5: her mind as a drafter of texts to the people they chose; nil when her mind is not made.
+    /// `inFront`: the app is in front now (in the background she drafts only when her model is already loaded).
+    func textDrafter(inFront: Bool) -> HerMessagesMindDraft? {
+        mind.map { HerMessagesMindDraft($0.governor, inFront: { inFront }) }
+    }
 }
+
 #else
 /// Without llama.cpp linked there is no mind of hers here: Lite answers on the iPhone, as before.
 @MainActor
@@ -300,6 +307,7 @@ final class PhoneHerMind {
 
     func takeBack() { lettingGo = false }
     func prepareIfReady() {}
+    func textDrafter(inFront: Bool) -> HerMessagesMindDraft? { nil }
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}

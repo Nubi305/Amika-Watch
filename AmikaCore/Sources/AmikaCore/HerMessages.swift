@@ -244,6 +244,7 @@ public enum HerMessages {
     /// with it (before a draft is even asked for), and her draft is screened before it can be returned.
     public static func decide(incoming raw: String, sender: String, now: Date, calendar: Calendar, settings: Settings,
                               ledger: Ledger, thread: Conversation = Conversation(), personName: String? = nil,
+                              busy: [String]? = nil,
                               screen: @escaping Screen, draft: @escaping Drafter,
                               within seconds: TimeInterval = LateFlag.verdictBound) async -> Decision {
         var ledger = ledger
@@ -306,7 +307,7 @@ public enum HerMessages {
 
         let orders = thread.orders(at: now).map(\.text)
         let asking = prompt(contactName: contact.name, incoming: text, orders: orders,
-                            recent: thread.recent(before: now), personName: personName)
+                            recent: thread.recent(before: now), personName: personName, busy: busy)
         guard let reply = await Deadline.value(within: seconds, { await draft(contact, asking) }).flatMap(clean) else {
             return done(.hold(held(contact, text, nil, asked + [.unsure], now)))
         }
@@ -619,12 +620,18 @@ public enum HerMessages {
         """
     }
 
-    /// The prompt for one message: the person's standing orders for this contact, the recent thread (their words
-    /// and hers, oldest first), then their message.
+    /// The prompt for one message: the person's standing orders for this contact, when they are busy (step 5: their
+    /// calendar, only when they allowed it; nil: not allowed), the recent thread (their words and hers, oldest first),
+    /// then their message.
     public static func prompt(contactName: String, incoming: String, orders: [String] = [], recent: [Line] = [],
-                              personName: String? = nil) -> String {
+                              personName: String? = nil, busy: [String]? = nil) -> String {
         let who = personName.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 } ?? "the person"
         var parts: [String] = []
+        if let busy {
+            parts.append(busy.isEmpty ? "Nothing is on \(who)'s calendar today or tomorrow. That is no promise they are free."
+                : "When \(who) is busy (their calendar; never say what the plans are or where):\n"
+                    + busy.map { "- " + $0 }.joined(separator: "\n"))
+        }
         if !orders.isEmpty {
             parts.append("What \(who) told you about \(contactName):\n" + orders.map { "- " + $0 }.joined(separator: "\n"))
         }

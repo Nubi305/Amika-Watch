@@ -427,7 +427,7 @@ final class PhoneModel {
         await syncBridgeSettings()
     }
 
-    private static func loadSettings() -> AmikaSettings {
+    static func loadSettings() -> AmikaSettings {
         var settings = AmikaSettings()
         if let data = UserDefaults.standard.data(forKey: "amika.settings"),
            let saved = try? JSONDecoder().decode(AmikaSettings.self, from: data) { settings = saved }

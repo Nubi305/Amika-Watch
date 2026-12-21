@@ -124,8 +124,9 @@ final class PhoneHerMessages {
         let thread = state.settings.contact(for: sender).flatMap { state.threads[$0.id] } ?? HerMessages.Conversation()
         let decision = await HerMessages.decide(
             incoming: message, sender: sender, now: now, calendar: .current, settings: state.settings, ledger: state.ledger,
-            thread: thread, personName: name, screen: Self.screen,
-            draft: { @Sendable _, prompt in await Self.draft(prompt: prompt, personName: name) })
+            thread: thread, personName: name, busy: Self.busy(now: now), screen: Self.screen,
+            draft: Self.drafter(personName: name, mind: PhoneHerMind.shared.textDrafter(
+                inFront: UIApplication.shared.applicationState == .active)))
         // Delete All while she read it: nothing of it is kept or sent.
         guard !PhoneIntentDoor.deleting else { return "" }
         // The person paused, turned it off or forgot them while she drafted: nothing is sent.
@@ -169,6 +170,28 @@ final class PhoneHerMessages {
     nonisolated static let screen: HerMessages.Screen = { text in
         let flagged = await Task.detached(priority: .userInitiated) { PhoneCrisisScreen.shared.flags(text) }.value
         return flagged ? CareNotice(categories: [.selfHarm], sources: ["user"]) : nil
+    }
+
+    /// Step 5: when the person is busy today and tomorrow, as times only (HerMessages.busy), only when they turned
+    /// Calendar on in Settings and allowed it; nil otherwise. Read from EventKit on this iPhone; it never leaves it.
+    private static func busy(now: Date) -> [String]? {
+        guard PhoneIntentDoor.model?.settings.calendarContext ?? PhoneModel.loadSettings().calendarContext else { return nil }
+        let source = EventKitCalendarSource()
+        guard source.access == .granted,
+              let end = Calendar.current.date(byAdding: .day, value: 2, to: Calendar.current.startOfDay(for: now)) else { return nil }
+        return HerMessages.busy(source.events(from: now.addingTimeInterval(-86_400), to: end), now: now, calendar: .current)
+    }
+
+    /// Step 5: her mind first (when it is made; in the background only when her model is already loaded), then Apple's
+    /// on-device model; nil from both, and she holds and asks (HerMessages.drafting). Never a canned reply.
+    nonisolated static func drafter(personName: String?, mind: HerMessagesMindDraft?) -> HerMessages.Drafter {
+        let mindDrafter: HerMessages.Drafter? = mind.map { mind in
+            { @Sendable _, prompt in
+                await mind.draft(instructions: HerMessages.instructions(personName: personName), prompt: prompt)
+            }
+        }
+        return HerMessages.drafting(mind: mindDrafter,
+                                    onDevice: { @Sendable _, prompt in await Self.draft(prompt: prompt, personName: personName) })
     }
 
     /// Her draft from the on-device model (LiteAmika.draftText), or nil (not available, refused, failed): she then
@@ -262,6 +285,7 @@ final class PhoneHerMessages {
     func start() {
         guard activeObserver == nil else { return }
         shareChanges()  // the control shows her pause from the first launch of this build
+        HerMessagesBackgroundProbe.start()  // step 5: only with its launch argument (HerMessagesUITests)
         activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil,
                                                                 queue: .main) { @Sendable _ in
             Task { @MainActor in await PhoneHerMessages.shared.appActive() }

@@ -1,0 +1,127 @@
+import Foundation
+
+// her-messages step 5 (docs/briefs/her-messages.md): "Her mind first; in the background, if her mind cannot load within
+// iOS's background memory and time limits, Apple's on-device model (free, R-001); if neither, she holds and asks the
+// person. Never a canned or wrong reply."
+//
+// - Her mind drafts on her governor with a ticket of its own: when its time is up, that reply alone is stopped, so her
+//   Talk is never cut, and a Talk running first is waited for, inside the same time. A reply stopped part way or cut at
+//   its length is never used (a cut text could say something she did not mean): only one she ended herself.
+// - In the background her mind drafts only when her model is already loaded: loading gigabytes there could get the
+//   app stopped by iOS (not measured on a device). In front, a load counts against the same time.
+// - Her mind's prompt is one message with no prefix of hers: nothing of her persona's memory and nothing of the
+//   contact's message is learned or kept by her mind's learner (it never sees this reply).
+// - Then Apple's on-device model; with neither, `decide` holds the message and asks the person (.unsure).
+
+extension HerMessages {
+    /// Her mind's share of the draft's time (the rest is Apple's model's, inside `LateFlag.verdictBound`).
+    public static let mindWithin: TimeInterval = 18
+    /// Her mind's draft at most this many tokens (a text, not a letter: `maxReply` characters).
+    public static let mindTokens = 120
+
+    /// The draft: her mind first, then Apple's on-device model; nil from both (she holds and asks).
+    /// `mind` is bounded by `mindWithin` here as well as by its own stop.
+    public static func drafting(mind: Drafter?, onDevice: Drafter?, mindWithin: TimeInterval = mindWithin) -> Drafter {
+        { contact, prompt in
+            if let mind, let text = await Deadline.value(within: mindWithin + 1, { await mind(contact, prompt) }), usable(text) {
+                return text
+            }
+            if let onDevice, let text = await onDevice(contact, prompt), usable(text) { return text }
+            return nil
+        }
+    }
+
+    static func usable(_ text: String) -> Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// Her mind's request for one draft: the rules and the prompt as one message, no prefix, her sampling, short.
+    public static func mindRequest(instructions: String, prompt: String, seed: UInt32) -> MindRequest {
+        var sampling = MindSampling.her(seed: seed)
+        sampling.temperature = 0.7
+        sampling.maxTokens = mindTokens
+        return MindRequest(messages: [MindMessage(role: "user", content: instructions + "\n\n" + prompt)],
+                           prefixCount: 0, sampling: sampling)
+    }
+}
+
+/// Her mind as a drafter of texts (step 5), on her governor.
+public final class HerMessagesMindDraft: @unchecked Sendable {
+    public let governor: MindGovernor
+    /// Whether the app is in front now (a load is allowed only then).
+    private let inFront: @Sendable () -> Bool
+
+    public init(_ governor: MindGovernor, inFront: @escaping @Sendable () -> Bool) {
+        self.governor = governor
+        self.inFront = inFront
+    }
+
+    /// Her draft, or nil: her model not loaded in the background, the time up, a stop, a failure or nothing said.
+    public func draft(instructions: String, prompt: String, within seconds: TimeInterval = HerMessages.mindWithin,
+                      seed: UInt32 = 7) async -> String? {
+        guard inFront() || governor.loadedCompute != nil else { return nil }
+        let governor = governor
+        let ticket = governor.ticket()
+        let request = HerMessages.mindRequest(instructions: instructions, prompt: prompt, seed: seed)
+        // The bound is a GCD timer (as Deadline's): it stops this reply only, wherever it is (waiting, loading, running).
+        let timer = DispatchWorkItem { governor.stop(ticket) }
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, seconds), execute: timer)
+        let text: String? = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let collected = TextBox()
+                let limit = HerMessages.maxReply * 2
+                let stop = try? governor.reply(request, ticket: ticket) { piece in collected.add(piece, limit: limit) }
+                switch stop?.1 {
+                case .end?: continuation.resume(returning: collected.text)
+                // cut at its length, stopped part way or failed: a cut text is never used
+                case .length?, .stopped?, nil: continuation.resume(returning: nil)
+                }
+            }
+        }
+        timer.cancel()
+        return text.flatMap { HerMessages.usable($0) ? $0 : nil }
+    }
+}
+
+/// The reply's pieces, gathered on the governor's thread.
+private final class TextBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _text = ""
+    var text: String { lock.lock(); defer { lock.unlock() }; return _text }
+    /// False once past `limit` characters (the reply is stopped there and ends `.stopped`: not used).
+    func add(_ piece: String, limit: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        _text += piece
+        return _text.count <= limit
+    }
+}
+
+extension HerMessages {
+    /// At most this many busy times go in her draft's prompt.
+    public static let busyLimit = 6
+
+    /// Step 5: when the person is busy, from now to the end of tomorrow, as times only ("today 6:00 PM to 8:00 PM",
+    /// "all day tomorrow"): never an event's title or place, which a reply could pass on to the contact. Only for a
+    /// person who turned Calendar on and allowed it (the caller asks). Their own data; it never leaves the phone.
+    public static func busy(_ events: [CalendarEvent], now: Date, calendar: Calendar) -> [String] {
+        let today = calendar.startOfDay(for: now)
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
+              let after = calendar.date(byAdding: .day, value: 2, to: today) else { return [] }
+        let clock = DateFormatter()
+        clock.locale = Locale(identifier: "en_US_POSIX")
+        clock.calendar = calendar
+        clock.timeZone = calendar.timeZone
+        clock.dateFormat = "h:mm a"
+        func day(_ date: Date) -> String { date < tomorrow ? "today" : "tomorrow" }
+        return events
+            .filter { event in (event.end ?? event.start) > now && event.start < after }
+            .sorted { $0.start < $1.start }
+            .prefix(busyLimit)
+            .map { event in
+                let shown = max(event.start, now)  // one that began earlier is busy "now"
+                if event.isAllDay { return "all day " + day(max(event.start, today)) }
+                guard let end = event.end, end > event.start else { return "\(day(shown)) at \(clock.string(from: event.start))" }
+                let from = event.start < now ? "now" : "\(day(shown)) \(clock.string(from: event.start))"
+                let endDay = calendar.isDate(end, inSameDayAs: shown) ? "" : end < after ? " tomorrow" : " after tomorrow"
+                return "\(from) to \(clock.string(from: end))\(endDay)"
+            }
+    }
+}
