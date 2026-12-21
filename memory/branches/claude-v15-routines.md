@@ -29,7 +29,9 @@ Why: "Same text every day would trip the gate's repeat check, so the routine nud
 Decision: after a routine is confirmed she offers one alarm; on their yes she books one-shot alarms, one per day the routine runs, today and tomorrow, through her hands (PhoneHands, AlarmKit). She never books one they did not approve.
 Why: not stated in the transcript.
 
-<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L544 agent","65d3f358:L586 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-21:** review-66 MUST 3: one-shot alarms for today and tomorrow are rebooked only at app foreground, so a failed booking on a l
+
+<!-- librarian {"since":"2026-12-21","updated":"2026-12-21","evidence":["65d3f358:L544 agent","65d3f358:L586 agent"],"by":["claude-code"]} -->
 
 ## D-97404 Step 3 code moved to a worktree while the gate ran
 Decision: routines step 3 was written in a separate git worktree (`/tmp/claude-0/s/205448499159/scratchpad/wt`, branch routines-step3-wip), not in the branch's sources.
@@ -104,3 +106,20 @@ From the memory and routine sweep (docs/research/MEMORY_SWEEP_2026-12-21.md on o
 CrisisLateWaitTests reads PhoneHands.swift as text and counts `case .unfinished:` and `if lateFlagged.contains(turnId) {`. Adding the routine hook (one bounded wait and one late-flag check) failed the gate with "Expectation failed: (hands.components(separatedBy: "case .unfinished:").count → 7) == 6" and the second count (6 == 5). Fix: raise the expected counts to 7 and 6 in the same commit; the full gate then passed (4616 Swift tests, 1 known issue).
 
 <!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1156 tool","65d3f358:L1159 tool","65d3f358:L1178 agent","65d3f358:L1207 tool"],"by":["claude-code"]} -->
+
+## D-97409 Routine alarms are weekly alarm specs, one per routine weekday at its time
+Decision: an approved routine alarm is one weekly alarm on one weekday at its time, planned by RoutineAlarms in AmikaCore, instead of one-shot alarms for today and tomorrow. Each pass keeps the set in step.
+Why: review-66 MUST 3 found the one-shot alarms are rebooked only at app foreground, and a failed booking on a later pass is silent.
+Rejected: the one-shot alarms for today and tomorrow (D-97403).
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1385 tool","65d3f358:L1605 agent","65d3f358:L1659 agent","65d3f358:L1665 tool"],"by":["claude-code"]} -->
+
+## F-build-97403 A gate step can fail on a stale incremental build after a merge adds a new file
+The live3d springcheck step of check_all.sh failed after the lead merge with `error: cannot find type 'ActionOutcome' in scope` (and `cannot find 'ActionNote' in scope`), because the incremental build did not pick up the new file ActionOutcome.swift. The same test run alone (`swift test` in tools/live3d/springcheck) passed 19 of 19 in 72.263 s. The gate's other checks passed, including 4707 AmikaCore tests.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1299 tool","65d3f358:L1310 tool","65d3f358:L1295 tool"],"by":["claude-code"]} -->
+
+## F-routines-97401 The second told-routine held-out set was relabelled before its first scoring, and fresh hard cases scored lower
+The second held-out set's wake step was relabelled from `wake` to `get up` (the label convention of the first set) after commit 2dbd9de and before its first scoring. Its score (30 of 30) is therefore not a fully blind number. Review-66 used 20 fresh hard cases that are not in the repo; they scored precision 0.54 and recall 0.64 on the parser, while the fixture scored 36 of 36 both ways.
+
+<!-- librarian {"since":"2026-12-21","evidence":["65d3f358:L1385 tool","65d3f358:L1495 agent","65d3f358:L1508 agent","65d3f358:L1513 tool"],"by":["claude-code"]} -->
