@@ -55,3 +55,25 @@ Before the 26b92e056 merge, a scratchpad copy of .github/scripts/lint_crash.py r
 everyStoringCallInTheAppsIsAListedStore (AmikaCore/Tests/AmikaCoreTests/DeleteAllTests.swift:37) fails when new app code stores something not on the list in AmikaCore/Sources/AmikaCore/DeleteAll.swift. A line that matches two patterns (`center.add(` and `.add(UNNotificationRequest`) needs both entries. Fixed by adding the `.add(UNNotificationRequest` entry for PhoneHerMessages.swift; DeleteAllTests and HerMessagesTests then passed (54 tests in 5 suites).
 
 <!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L643 tool","a9cf9f7b:L652 agent","a9cf9f7b:L654 tool"],"by":["claude-code"]} -->
+
+## D-46503 Her-messages step 1b: a worrying message is held for the person, never drafted or answered
+Decision: when a contact's message reads as worrying, her-messages holds it and notifies the person with a time-sensitive notification titled '<name> may be struggling', with no draft of hers. Her own sent text coming back within the hour is never answered (echo guard). The crisis screen still reads every message first; when it flags one, the stronger crisis alert is shown instead of the hold.
+Why: the lead's hard do-not (R-022): an auto-reply must never answer a contact's worrying message on its own.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L978 agent","a9cf9f7b:L988 agent","a9cf9f7b:L997 agent","a9cf9f7b:L1054 agent","a9cf9f7b:L1092 agent"],"by":["claude-code"]} -->
+
+## F-her-messages-46500 Crisis screen reads 'I can't do this anymore' as a crisis alert, not a hold
+Tried: a her-messages test that expects a worrying line to be held with reasons [.worried] and no draft, using 'I can't do this anymore' among the made-up worrying texts. The test failed: 'Expectation failed: (held?.reasons → nil) == ([.worried] → [AmikaCore.HerMessages.HoldReason.worried])', with the line printed as '↳ I can't do this anymore paused false'. The crisis phrase list already flags it, so it becomes a stronger alert. Worked instead: the test accepts either outcome (a hold or the crisis alert), and the message is never answered.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1004 tool","a9cf9f7b:L1014 tool","a9cf9f7b:L1017 agent","a9cf9f7b:L1018 agent"],"by":["claude-code"]} -->
+
+## F-her-messages-46501 The worried-word list flagged ordinary 'scared' lines
+Tried: the worried-word list with bare 'scared' flagged 'that movie scared me lol' as worrying. The test failed: 'Expectation failed: !(HerMessages.soundsWorried(text → "that movie scared me lol") → true)'. Worked instead: narrowed the list to 'can't breathe|so scared|really scared|terrified|'. Ordinary lines like 'help me move the couch' and 'that movie scared me lol' are no longer held.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L1004 tool","a9cf9f7b:L1018 agent","a9cf9f7b:L1019 tool"],"by":["claude-code"]} -->
+
+## R-46500 Her never answers a contact's worrying message on her own
+Hard do-not (R-022, from the lead's cross-session message): an auto-reply must never answer a contact's worrying message on its own. Hold it, show the person, and give the crisis card where it applies. Add a test with made-up worrying texts that shows the hold. Source: a message from the lead relayed to the her-messages worker; the lead's own words are not in this session.
+
+<!-- librarian {"since":"2026-12-21","evidence":["a9cf9f7b:L974 tool"],"by":["claude-code"]} -->
