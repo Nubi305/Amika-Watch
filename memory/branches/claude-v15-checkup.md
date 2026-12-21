@@ -153,3 +153,43 @@ Compile 50754007715 on claude/v15-checkup at 9787001: the checkup report read 17
 On iOS 26 a confirmationDialog opens as a popover from the button that triggers it, and the popover hides its Cancel button (CI run 47009983251, noted in DigestWiringViews.swift). Use an alert for any confirmation that must show a way out. Checkup's dialog did the same to its Delete All Reports button (Compile 50754007715).
 
 <!-- librarian {"since":"2026-12-21","evidence":["47456756:L1735 tool","47456756:L1722 tool"],"by":["claude-code"]} -->
+
+## D-52711 Mind-only speed run not built on a peer's message alone
+Decision: the mind-only speed check (mind-up's Settings request) is not built on the checkup branch until the lead confirms step 2 directly. If the lead does not, mind-up builds it on their branch against the merged checkup. Why: the request reached the agent only through mind-up, quoting the lead; the checkup branch was finished and verified (gate exit 0, Compile 50762634937 green, Fable MERGE), so the agent did not change it or push on that message. Rejected: building it at once on the peer's message.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1901 agent","47456756:L1906 agent"],"by":["claude-code"]} -->
+
+## D-52712 Battery monitoring stays on after a checkup
+Decision: the checkup does not switch battery monitoring off when it ends. Why: other parts of the app (PhoneModel, LabView, PhonePocket, PhoneAlwaysListening) also turn it on and never off, so turning it off after the checkup could break them.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2218 tool","47456756:L2222 agent"],"by":["claude-code"]} -->
+
+## D-52713 Cold launch counts only for a foreground start
+Decision: the checkup's cold launch is measured only when the process started in the foreground; a start iOS made (prewarm or background relaunch) is reported as no cold launch. Why: the lead's review-63 item 1; the test 'a process iOS started (prewarm, background) has no cold launch, said so' covers it.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2120 agent","47456756:L2171 tool"],"by":["claude-code"]} -->
+
+## D-52714 Out-of-range report numbers are left out, not printed
+Decision: a number no device gives (for example a planted epoch) is reported as NOT MEASURED with the note 'out of range' and is not printed. Why: the lead's review-63 item 6: 'a planted epoch printed as launch cold: 1797870240000 ms'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1942 tool","47456756:L2072 agent"],"by":["claude-code"]} -->
+
+## D-52715 The checkup does not request a speech model install
+Decision: the checkup's speech probe calls the transcriber with install: false, so it never asks iOS to install a speech asset; a missing model reads NOT MEASURED. Why: not stated in the transcript beyond the review-63 follow-up.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2125 agent"],"by":["claude-code"]} -->
+
+## F-build-52704 Checkup and DeleteAll Swift tests on Linux
+In AmikaCore/, `/opt/swift/usr/bin/swift test --filter "Checkup|DeleteAll"` runs 95 tests in 32 suites and passes (about 3.4 s after the build). Use the full /opt/swift path because swift is not on PATH.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2158 tool","47456756:L2164 tool"],"by":["claude-code"]} -->
+
+## F-ci-52704 Checkup report is read from the Compile's apple job log
+Read a checkup report from a Compile run: gh api repos/nubi305/amika-watch/actions/runs/<run>/jobs (unverified) for the apple job id, then gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified), and grep `MEASURE CHECKUP`. Run 50762634937 (on 42e77735, iOS 26.2 simulator): launch cold 7991 ms vs bar <= 2000 ms FAIL; her mind, voice, speech and crisis-file lines NOT MEASURED [not installed]; peak memory 100 MB PASS; summary 17 pass, 1 fail, 0 timed out, 0 error, 11 not measured.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L1840 agent","47456756:L1841 tool"],"by":["claude-code"]} -->
+
+## F-tests-52702 A Delete All text-match test passed while its call was commented out
+DeleteAllTests deleteAllRemovesHerCheckupReports checks that wipeThisPhone in AmikaPhone/Models/PhoneModel.swift contains `CheckupModel.shared.wipe()`. With that line commented out (PhoneModel.swift:1391) the test still passed. Fix: the test ignores comment lines; with the call commented it then fails, as checked.
+
+<!-- librarian {"since":"2026-12-21","evidence":["47456756:L2179 agent","47456756:L2182 tool"],"by":["claude-code"]} -->
