@@ -5,6 +5,9 @@ import XCTest
 /// Appearance, her window's frames start (the inline layer the system floats from when they leave), and turning the
 /// switch off stops them. Whether the simulator then floats the window over the Home Screen is the system's (not
 /// asserted; a screenshot is kept). The hour is fixed (R-024); waits poll, bounded at 600 s (R-97200).
+/// The switch and the offer start cleared by `-AmikaUITestFloatReset`, never by `-amika.float.enabled NO` launch
+/// arguments: a value given as a launch argument outranks what the app writes, so a tap could never turn it on
+/// (Compile 50744074219: "float off frames 0" after Let her out).
 final class FloatUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -13,7 +16,7 @@ final class FloatUITests: XCTestCase {
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaPetState", "idle", "-AmikaHour", "14", "-AmikaFloatProbe",
-                               "-AmikaUITestFloatOffer", "-amika.float.enabled", "NO", "-amika.float.offered", "NO"] + extra
+                               "-AmikaUITestFloatOffer", "-AmikaUITestFloatReset"] + extra
         app.launch()
         return app
     }

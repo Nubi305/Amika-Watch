@@ -69,6 +69,11 @@ final class AmikaFloat: NSObject {
 
     override private init() {
         super.init()
+        // UI tests start with the switch off and the offer unanswered (FloatUITests).
+        if ProcessInfo.processInfo.arguments.contains("-AmikaUITestFloatReset") {
+            UserDefaults.standard.removeObject(forKey: FloatSwitch.key)
+            UserDefaults.standard.removeObject(forKey: FloatSwitch.offeredKey)
+        }
         layer.videoGravity = .resizeAspect
     }
 
