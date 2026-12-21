@@ -38,6 +38,10 @@ public enum LinkPolicy {
 
     public static func isAcked(type: String) -> Bool { ackedTypes.contains(type) }
 
+    /// Which acked types the link gate dedupes by id. Not a Quick Idea (watch-link step 9): its resend after an
+    /// unread crisis screen must be screened, so the iPhone dedupes it after screening (QuickIdeaArrivals).
+    public static func dedupedAtGate(type: String) -> Bool { isAcked(type: type) && type != "quick_idea" }
+
     static let ackedTypes: Set<String> = [
         "approval_decision", "job_stop", "thread_action", "reply_request", "send_to_phone", "quick_idea", "look_request",
         "moment_request", "text_request",
@@ -207,7 +211,7 @@ public struct LinkReceiver: Sendable, Equatable {
 
     /// The decision for a whole wire dictionary: messages outside the acked link are always delivered.
     public mutating func receive(dictionary: [String: Any], now: TimeInterval) -> Verdict {
-        guard let type = dictionary["type"] as? String, LinkPolicy.isAcked(type: type),
+        guard let type = dictionary["type"] as? String, LinkPolicy.dedupedAtGate(type: type),
               let id = LinkWire.linkId(of: dictionary) else { return .deliver }
         return receive(id, now: now)
     }
@@ -275,6 +279,9 @@ public struct ActionOnce: Sendable, Equatable {
 
     public private(set) var inFlight: Set<String> = []
     public private(set) var landed: Set<String> = []
+    /// watch-link step 8 (review-60 SHOULD): requests that came while the first was on its way, by key. Each is
+    /// answered with the first one's result, so a second tap is never left waiting.
+    public private(set) var waiting: [String: [String]] = [:]
 
     public init() {}
 
@@ -294,14 +301,24 @@ public struct ActionOnce: Sendable, Equatable {
         return .run
     }
 
-    public mutating func finish(_ key: String, landed didLand: Bool) {
+    /// A request that got `.inFlight`: it is answered when the first one finishes.
+    public mutating func wait(_ key: String, requestId: String) {
+        guard inFlight.contains(key), !(waiting[key] ?? []).contains(requestId) else { return }
+        waiting[key, default: []].append(requestId)
+    }
+
+    /// The first request finished. Returns the request ids that waited on it, to be answered with its result.
+    @discardableResult
+    public mutating func finish(_ key: String, landed didLand: Bool) -> [String] {
         inFlight.remove(key)
         if didLand { landed.insert(key) }
+        return waiting.removeValue(forKey: key) ?? []
     }
 
     public mutating func removeAll() {
         inFlight = []
         landed = []
+        waiting = [:]
     }
 }
 
@@ -334,4 +351,101 @@ public struct LinkFreshness: Sendable, Equatable {
     }
 
     public mutating func removeAll() { heardAt = nil }
+}
+
+/// The iPhone's dedupe of Quick Ideas (watch-link step 9, review-60 re-check MUST 3). A Quick Idea is not deduped at
+/// the link gate (`LinkPolicy.dedupedAtGate`): an idea the crisis screen could not read in time is left unacked on
+/// purpose (idea-care), so the Watch sends it again, and that copy must be screened, not dropped. Here an id counts as
+/// taken only once it was acked (screened and kept, screened and flagged, or dropped by Delete All); a repeat of one is
+/// acked again (its first ack may be lost) and not handled again. An idea being screened, or held while Delete All
+/// runs, is in flight: a copy that comes meanwhile is ignored (the first one acks it, or not). Ids only, in memory.
+public struct QuickIdeaArrivals: Sendable, Equatable {
+    public static let keepFor: TimeInterval = LinkReceiver.keepFor
+    public static let capacity = LinkReceiver.capacity
+
+    public enum Arrival: Sendable, Equatable {
+        /// New (or screened before without a reading): screen it now.
+        case screen
+        /// Acked before: ack it again, do not handle it again.
+        case ackAgain
+        /// Being screened (or held) now: nothing.
+        case ignore
+    }
+
+    public private(set) var acked: [String: TimeInterval] = [:]
+    public private(set) var inFlight: Set<String> = []
+
+    public init() {}
+
+    public mutating func arrive(_ id: String, now: TimeInterval) -> Arrival {
+        prune(now: now)
+        if acked[id] != nil { return .ackAgain }
+        if inFlight.contains(id) { return .ignore }
+        inFlight.insert(id)
+        return .screen
+    }
+
+    /// Its ack went to the Watch: taken.
+    public mutating func acked(_ id: String, now: TimeInterval) {
+        inFlight.remove(id)
+        prune(now: now)
+        acked[id] = now
+    }
+
+    /// The screen could not read it in time: not taken, so the Watch's next copy is screened.
+    public mutating func unread(_ id: String) {
+        inFlight.remove(id)
+    }
+
+    private mutating func prune(now: TimeInterval) {
+        acked = acked.filter { now - $0.value <= Self.keepFor }
+        while acked.count >= Self.capacity, let oldest = acked.min(by: { $0.value < $1.value })?.key { acked[oldest] = nil }
+    }
+}
+
+/// The Watch's decisions on their way (watch-link step 8, review-60 SHOULD): request id -> target. One the link gave
+/// up on is kept a while, so a result that comes late still settles the card instead of being ignored.
+public struct ActionRequests: Sendable, Equatable {
+    public static let keepLateFor: TimeInterval = 10 * 60
+    public static let maxLate = 50
+
+    public struct Late: Sendable, Equatable {
+        public var target: String
+        public var at: TimeInterval
+    }
+
+    public private(set) var open: [String: String] = [:]
+    public private(set) var gaveUp: [String: Late] = [:]
+
+    public init() {}
+
+    public mutating func sent(_ id: String, target: String) { open[id] = target }
+
+    /// The link gave up: the target, once (nil when its result already came). Kept for a late result.
+    public mutating func gaveUp(_ id: String, now: TimeInterval) -> String? {
+        guard let target = open.removeValue(forKey: id) else { return nil }
+        prune(now: now)
+        gaveUp[id] = Late(target: target, at: now)
+        return target
+    }
+
+    /// The iPhone's result: its target, and whether it came after the Watch gave up on it. Nil when not from here.
+    public mutating func answered(_ id: String, now: TimeInterval) -> (target: String, late: Bool)? {
+        if let target = open.removeValue(forKey: id) { return (target, false) }
+        prune(now: now)
+        if let late = gaveUp.removeValue(forKey: id) { return (late.target, true) }
+        return nil
+    }
+
+    public mutating func removeAll() {
+        open = [:]
+        gaveUp = [:]
+    }
+
+    private mutating func prune(now: TimeInterval) {
+        gaveUp = gaveUp.filter { now - $0.value.at <= Self.keepLateFor }
+        while gaveUp.count >= Self.maxLate, let oldest = gaveUp.min(by: { $0.value.at < $1.value.at })?.key {
+            gaveUp[oldest] = nil
+        }
+    }
 }

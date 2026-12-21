@@ -173,7 +173,10 @@ struct CrisisLateReauditTests {
     @Test func theRefusedCancelReachesHerLines() throws {
         let hands = try Self.source("AmikaPhone/Services/PhoneHands.swift")
         #expect(hands.contains("let refusedBookings = undo.bookings.isEmpty ? [] : await cancel(undo.bookings)"))
-        #expect(hands.contains("return (!undo.isEmpty, kinds)"))
+        // batch59: remind-me's dates, habits and notes count as taken back too; `undid` starts with !undo.isEmpty
+        // (pinned in CrisisLateWaitTests), so the refused kinds still go back with the same flag
+        #expect(hands.contains("let undid = !undo.isEmpty || datesGone || habitsGone || notesGone"))
+        #expect(hands.contains("return (undid, kinds)"))
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         #expect(model.contains("let (undone, refused) = await PhoneHands.shared.undo(turn: id)"))
         #expect(model.contains("let line = LateFlag.line(undone: undone, refused: refused)"))

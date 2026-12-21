@@ -34,6 +34,9 @@ enum AppCrashShield {
             } else if arguments.contains("-AmikaUITestShieldCrashed") || arguments.contains("-AmikaUITestCrashed") {
                 RunLedger.seedDiedInFront(folder: folder, build: build, streak: 0)
             }
+            if arguments.contains("-AmikaUITestMindSteppedDown") {  // crash-hunt: Try again on her mind's line
+                SubsystemGuard.seedStepDown(folder: folder, build: build, subsystem: .mind, level: .reduced)
+            }
         } else {
             let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? FileManager.default.temporaryDirectory

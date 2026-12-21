@@ -63,7 +63,9 @@ The user, 2026-12-20: "Remember, I need to also interactive like in my Mac that 
 ## D-27803 D-66001 Unprompted lines: one budget, 2 a day; recaps exempt; .wait(until:) booked
 Lead's ruling for remind-me (2026-12-19): everything she raises on her own (follow-ups, leave-time nudges, her notes, dates, habits' extras) shares one budget of 2 unprompted lines a day through the proactive gate; morning and evening recaps the person turned on are exempt; a wait that needs a later time is booked with .wait(until:) instead of polling. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200).
 
-<!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-21:** The person asked for her to be active and proactive (2026-12-21); the 2-a-day budget was the lead's own ruling, not thei; replaced by D-27809
+
+<!-- librarian {"since":"2026-12-20","updated":"2026-12-21","evidence":[],"by":["agent"]} -->
 
 ## D-27804 D-66002 tool-mind: the request model missed its bar (held-out 68.8% vs 72%); ships off by default as an experimental set
 Lead's ruling (2026-12-19): the free on-device tool-calling model scored 68.8% on held-out against a 72% bar, so it is not the default; it ships behind an experimental setting, off by default, and the rule-based understanding stays. One last idea was allowed (shortlist top 3, then the model picks), with held-out scored once.
@@ -99,3 +101,61 @@ Narrows D-188: a local crash library is fine, because its reports stay on the de
 Why: The user, 2026-12-20, with a crash-reporting research file: 'take what we need ... nothing off limits'. MetricKit is not
 
 <!-- librarian {"since":"2026-12-20","evidence":[],"by":["agent"]} -->
+
+## R-27801 Working product first: feature freeze until she works reliably on the iPhone and Watch
+The person's words (2026-12-21): "We need first a working product". Until the product bar holds, only stability and crisis-safety work merges into the lead; no new features, looks, art or Mac work. The bar (the lead's reading): the core journeys pass end to end on the Release build in CI before every TestFlight upload, with 0 crashes: first launch and setup, her mind and voice download, texting her on the iPhone's own mind, talking to her by voice, a Watch message and her reply, the crisis card, background and back mid-reply, and Stop or a new message while she answers. Then the person's own day on the TestFlight build shows 0 crash reports. Paused: buddies (moods and picker), phone-look, desk-life, store-ready, tool-mind's merge; everywhere, ways-in and first-run fix only their open MUSTs.
+Why: The person, 2026-12-21, after build 28 kept crashing when they texted her: "We need first a working product".
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L92918 person"],"by":["agent"]} -->
+
+## R-27802 She texts on her own: replies to the people the person chose, sends messages herself, proactive
+The person (2026-12-21): "I need her a lot better and smarter I need her able to text automatically and send a message herself. I need her to reply to incoming messages from people I selected. She should be able to see the messages and have an understanding what to send next. I shouldn't have to be involved in every step. I'm telling her what to do. She needs to be active, proactive". Lead's reading: built now alongside the stability work, shipped in the first build that passes the product bar (R-27801).
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93152 person"],"by":["agent"]} -->
+
+## D-27809 Unprompted lines: the daily budget becomes the person's setting, default 4
+Everything she raises on her own still shares one budget through the proactive gate, but the budget is a setting the person controls (default 4 a day, 0 to 12). Recaps the person turned on stay exempt. Nothing unprompted during a care episode or the check-in window after a flagged turn (R-2200). Auto-replies to people the person chose are not unprompted lines to the person and do not count.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## R-27803 A proactive companion and assistant, very smart, with skills, MCP servers and command-line tools
+The person (2026-12-21): "Remember, she has to be a proactive companion, a proactive assistant. She needs to be very smart. Maybe she needs to have available skills, MCPs to cli capabilities".
+Why: The person's own words, 2026-12-21.
+
+<!-- librarian {"since":"2026-12-21","evidence":["ca86516d:L93202 person"],"by":["agent"]} -->
+
+## D-27810 Being visibly alive is part of the working product: she lives, wanders and calls for attention in the app
+The person's words (2026-12-21): "She is not moving or being active or being like a real companion. Why is that? She's supposed to be alive. She's supposed to be active. She's supposed to be trying to talk to me or get my attention. She is not walking around inside the application or outside the application." So R-27801's product bar gains a ninth journey: on opening the app she greets them and moves (frames change, she walks, she looks at them), with or without her private art pack. alive-phone builds her life on the iPhone; everywhere's presence outside the app (Dynamic Island, Live Activity, Lock Screen, StandBy, notifications with her face, the Watch face) is what iOS allows outside the app: no app may draw over the Home Screen or other apps.
+Why: The person (2026-12-21): she is not moving, not active, not trying to talk to them or get their attention, not walking a
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-testflight-27800 TestFlight upload 50727461538 failed: the account reached its development-certificate limit; rerun with revoke_ci_dev_ce
+Upload run 50727461538 (lead 26b92e056) failed at 'Archive, sign in the cloud': "Your account has reached the maximum number of certificates" for every target, then no development profiles. Each cloud-signed archive makes an Apple Development certificate ('Created via API') whose private key leaves with the runner. The workflow's revoke_ci_dev_certs=yes input (asc_certs.py --revoke-ci) revokes only those CI-made development certificates; the person's own Xcode certificates and all distribution certificates are never touched. Rerun as 50728441085 (build 38).
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-workers-27800 Workers' send_message to the lead's session is refused (elevated_session_untrusted_device)
+From the worker sessions started by the lead, send_message to the lead's session is refused with elevated_session_untrusted_device. Reports arrive only as each worker's final message: read them with list_events (kinds ["result"]) on that session, and tell workers to put the report in their final message.
+Why: review-58, steal-sweep, crisis-audit and watch-link each reported the refusal in their final message on 2026-12-21; no r
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-27811 MCP swift-sdk may be a pinned dependency; AnyLanguageModel only if it removes code and gates every tool call
+modelcontextprotocol/swift-sdk may be a pinned exact-version SwiftPM dependency for her-skills. huggingface/AnyLanguageModel only if her-skills shows it removes code it would otherwise write and its tool-call delegate runs the crisis gate on every call; otherwise its delegate-gate idea only. Either: licence in docs/THIRD_PARTY.md, .ipa under 200 MB, no network call the person didn't turn on. Rejected: copying code from either (R-017).
+Why: steal-sweep rows 5-6 are dependencies, not ideas, and R-017 leaves dependencies to the lead; both licences (MIT/Apache-2
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crash-27801 Her on-device mind has never been seen to finish a reply in a Release build
+Release probe on the iOS simulator (CPU only): case mind-fullbody (Qwen2.5-0.5B q4_0) gave no reply after 613 s, Stop shown; case mind failed before any text (XCTest background assertion). The on-device reply path has no time bound. Slow vs stalled not established. Sent to crash-hunt as the top product item (journey 1): instrument stages, find the cause, add a first-token and stall bound with an honest line and the next rung.
+Why: crash-hunt's F-crash-hunt-56403 on Compile 50718324397 (a7ae8e7ce): mind-fullbody gave no line after 613 s with Stop sho
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-crisis-27800 Watch Quick Idea skips the crisis screen on the lead (build 38)
+QuickIdeaIntent (AmikaWatch/Interaction/AppIntents.swift:22-29) and QuickIdeaView.save save free text via IdeaStore.save with no crisis check on the Watch or the iPhone (PhoneModel.acceptIdea); only the Bridge screens it (ideas.py 422), and with no Mac nothing does. A Bridge 422 shows only 'refused was dropped'. Fix assigned to idea-care (one AmikaCore decision before IdeaStore.save and before ideaRelay.receive; card on a held-for-care 422).
+Why: Fable crisis audit, 2026-12-21, read on lead 26b92e056; not run
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->

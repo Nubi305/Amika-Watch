@@ -24,6 +24,8 @@ final class WatchResilience {
     private(set) var ownPath: WatchOwnPath = .unknown
     /// "Amika crashed last time - Send report?" is waiting for an answer.
     var crashOffer = false
+    /// ways-in take 6: where the iPhone is, from the session's real state, "not reachable" only past the grace.
+    private(set) var linkStatus: IPhoneLink = .waiting
 
     @ObservationIgnored private weak var model: WatchViewModel?
     @ObservationIgnored private var lastLinkBanner: String?
@@ -35,6 +37,8 @@ final class WatchResilience {
     @ObservationIgnored private var marker = CrashMarker(running: UserDefaults.standard.bool(forKey: CrashMarker.runningKey),
                                                          offer: UserDefaults.standard.bool(forKey: CrashMarker.offerKey))
     @ObservationIgnored private var launched = false
+    @ObservationIgnored private var grace = LinkGrace()
+    @ObservationIgnored private var recheck: Task<Void, Never>?
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
 
     /// From WatchViewModel.init: the link callbacks, the network monitor, Low Power changes.
@@ -56,7 +60,14 @@ final class WatchResilience {
             }
         }
         connectivity.onRetrySent = { [weak self] message in
-            if case .lookRequest(let ask) = message { self?.model?.lookRetried(id: ask.id) }
+            switch message {
+            case .lookRequest(let ask): self?.model?.lookRetried(id: ask.id)
+            case .replyRequest(let ask): self?.model?.replyLink(.resent(id: ask.id))  // watch-link step 8
+            default: break
+            }
+        }
+        connectivity.onRequeued = { [weak self] message in  // watch-link step 8: still pending, not "Not sent"
+            if case .replyRequest(let ask) = message { self?.model?.replyLink(.requeued(id: ask.id)) }
         }
         connectivity.onGaveUp = { [weak self] message, expired in self?.gaveUp(message, expired: expired) }
         guard !uiTest else {
@@ -93,9 +104,12 @@ final class WatchResilience {
         }
         guard let model else { return }
         let reachable = WatchConnectivityManager.shared.isReachable
+        linkStatus = grace.observe(WatchConnectivityManager.shared.reading, now: Date().timeIntervalSince1970)
+        recheckAfterGrace()
         var inputs = WatchLinkInputs()
         inputs.activationFailed = WatchConnectivityManager.shared.activationFailed
-        inputs.iPhoneReachable = reachable
+        // Within the grace nothing is said to be wrong: the banner waits until the link has stayed down.
+        inputs.iPhoneReachable = reachable || linkStatus == .waiting
         inputs.ownPath = ownPath
         inputs.bridgeConnected = model.bridgeConnected
         inputs.openAmikaConnected = model.openAmikaConnected
@@ -116,6 +130,18 @@ final class WatchResilience {
         wasReachable = reachable
     }
 
+    /// While waiting, looks again when the grace ends (a reading then turns it to not reachable, with its banner).
+    private func recheckAfterGrace() {
+        recheck?.cancel()
+        guard linkStatus == .waiting, let at = grace.recheckAt else { return }
+        let wait = max(0, at - Date().timeIntervalSince1970) + 0.05
+        recheck = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            self?.linkChanged()
+        }
+    }
+
     /// A Talk turn failed because the iPhone could not be reached.
     func talkFailed() {
         talkNote.talkFailed(at: Date().timeIntervalSince1970)
@@ -129,7 +155,10 @@ final class WatchResilience {
         case .replyRequest, .sendToPhone:
             // The user is waiting on these: say it. (A digest or approvals refresh that failed just stays as it was.)
             // watch-link step 3: one that may have reached the iPhone is "not sure", never "not sent".
-            let text = WatchLinkText.gaveUp(WatchConnectivityManager.shared.outcomeOfGiveUp(message))
+            let outcome = WatchConnectivityManager.shared.outcomeOfGiveUp(message)
+            // watch-link step 8: the thread screen says the same as the banner ("not sure" keeps its Retry, same id).
+            if case .replyRequest(let ask) = message { model.replyLink(.gaveUp(id: ask.id, outcome)) }
+            let text = WatchLinkText.gaveUp(outcome)
             model.setLinkBanner(text, replacing: nil)
             lastLinkBanner = text
             Haptics.play(.failure, enabled: model.settings.haptics)
@@ -202,6 +231,7 @@ final class WatchResilience {
             let text = WatchLinkText.banner(inputs)
             model?.setLinkBanner(text, replacing: nil)
             lastLinkBanner = text
+            linkStatus = .notReachable  // the seeded far iPhone, as a reading past the grace would say
         }
     }
 }

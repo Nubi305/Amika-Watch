@@ -18,6 +18,10 @@ final class WatchConnectivityManager: NSObject {
     private(set) var isActivated = false
     /// Activation ended with an error or in another state (spec 22.5 "WCSession not activated").
     private(set) var activationFailed = false
+    /// ways-in take 6: the session as it is now, for the link's grace (AmikaCore LinkGrace).
+    var reading: WatchLinkReading {
+        WatchLinkReading(activated: isActivated, activationFailed: activationFailed, reachable: isReachable)
+    }
     /// Digest / reply / look requests made while the iPhone was away (spec 17.6: max 5, oldest dropped), kept in
     /// UserDefaults so they survive the app being killed (AmikaCore RetryQueue: never audio, a Look for 2 minutes).
     private var queue = RetryQueue(plist: UserDefaults.standard.array(forKey: RetryQueue.storageKey) as? [[String: Any]] ?? [])
@@ -28,6 +32,9 @@ final class WatchConnectivityManager: NSObject {
     var onRetrySent: (@MainActor (WCMessage) -> Void)?
     /// A request failed on its one retry (spec 22.5), or got too old while waiting.
     var onGaveUp: (@MainActor (WCMessage, _ expired: Bool) -> Void)?
+    /// watch-link step 8: the link gave up on a request and the offline queue keeps it for when the iPhone is back
+    /// (still pending: not "Not sent").
+    var onRequeued: (@MainActor (WCMessage) -> Void)?
     /// watch-link step 1 (AmikaCore WatchLink): the user's actions are acked by the iPhone and sent again with backoff
     /// until they are, or until their window ends; the iPhone drops a repeat by its link id.
     private var link = LinkSender()
@@ -36,6 +43,9 @@ final class WatchConnectivityManager: NSObject {
     private var linkWake: Task<Void, Never>?
     /// Link ids of queued requests an earlier attempt may have delivered (a reply that never came).
     private var mayHaveArrived: Set<String> = []
+    /// watch-link step 8 (review-60 MUST 3): what each caller is told when the iPhone acks its message, by link id. Kept
+    /// while the message waits in the offline queue too; dropped when it is given up.
+    private var linkAckHandlers: [String: @MainActor @Sendable () -> Void] = [:]
 
     /// The honest outcome of a request given up on (watch-link step 3): `unknown` when an attempt may have arrived.
     func outcomeOfGiveUp(_ message: WCMessage) -> ActionOutcome {
@@ -72,10 +82,12 @@ final class WatchConnectivityManager: NSObject {
     }
 
     /// Sends now if the iPhone is reachable, else queues it. Returns false when queued. A send that fails is queued
-    /// for its one retry when the iPhone is back (spec 22.5).
+    /// for its one retry when the iPhone is back (spec 22.5). `onAcked` runs once, when the iPhone acks it (watch-link
+    /// step 8): only then may the Watch say "sent" (an acked type only; LinkPolicy).
     @discardableResult
-    func sendOrQueue(_ message: WCMessage) -> Bool {
+    func sendOrQueue(_ message: WCMessage, onAcked: (@MainActor @Sendable () -> Void)? = nil) -> Bool {
         let now = Date().timeIntervalSince1970
+        if let onAcked, LinkPolicy.isAcked(message), let id = LinkWire.linkId(of: message) { linkAckHandlers[id] = onAcked }
         if isReachable {
             send(message) { [weak self] error in
                 // watch-link: one that may have arrived is sent again later all the same (the iPhone drops a repeat by
@@ -99,6 +111,7 @@ final class WatchConnectivityManager: NSObject {
         saveQueue()
         link.removeAll()
         linkGiveUps = [:]
+        linkAckHandlers = [:]
         mayHaveArrived = []
         linkWake?.cancel()
         watchLinkSeen.removeAll()
@@ -155,6 +168,7 @@ final class WatchConnectivityManager: NSObject {
         link.acked(id)
         mayHaveArrived.remove(id)  // it arrived: done
         linkGiveUps[id] = nil
+        linkAckHandlers.removeValue(forKey: id)?()  // watch-link step 8: the caller may say "sent" now
         scheduleLinkWake()
     }
 
@@ -192,7 +206,10 @@ final class WatchConnectivityManager: NSObject {
         let due = queue.takeDue(now: Date().timeIntervalSince1970)
         saveQueue()
         AmikaLog.link.info("iPhone is back: \(due.send.count, privacy: .public) queued sent, \(due.expired.count, privacy: .public) too old")
-        for item in due.expired { onGaveUp?(item.message, true) }
+        for item in due.expired {
+            if let id = LinkWire.linkId(of: item.message) { linkAckHandlers[id] = nil }
+            onGaveUp?(item.message, true)
+        }
         for item in due.send {
             onRetrySent?(item.message)
             send(item.message) { [weak self] error in
@@ -208,7 +225,12 @@ final class WatchConnectivityManager: NSObject {
     private func sendFailed(_ item: QueuedRequest) {
         let kept = queue.sendFailed(item, now: Date().timeIntervalSince1970)
         saveQueue()
-        if !kept { onGaveUp?(item.message, false) }
+        if kept {
+            onRequeued?(item.message)
+            return
+        }
+        if let id = LinkWire.linkId(of: item.message) { linkAckHandlers[id] = nil }
+        onGaveUp?(item.message, false)
     }
 
     private func saveQueue() {

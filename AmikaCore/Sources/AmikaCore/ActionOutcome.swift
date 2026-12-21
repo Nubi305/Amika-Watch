@@ -134,6 +134,7 @@ public enum ActionNote {
     /// The iPhone's answer (action_result).
     public static func after(_ r: ActionResult) -> String {
         if r.error == ApprovalSeal.cardChanged { return ApprovalSeal.changedNote }
+        if r.error == ApprovalSeal.uncheckedError { return ApprovalSeal.uncheckedNote }
         let two = TwoPartOutcome.of(r)
         switch (two.agreed, two.saved) {
         case (.done, .done): return r.result.isEmpty ? "Done" : r.result

@@ -219,6 +219,17 @@ final class PhoneConnectivityManager: NSObject {
     /// Replies that must arrive even if the Watch is away.
     func sendOrQueue(_ message: WCMessage) {
         guard replies.allows(message) else { return }  // the queued copy is fenced too
+        // watch-link step 8: an answer (action_result, reply_result...) waits in the outbox until the Watch acks it;
+        // the queued copy still goes for a Watch app that is not running (the Watch drops the repeat by its link id).
+        if WatchOutbox.isAnswer(message) {
+            outboxKeep(message)
+            if WCSession.default.isReachable {
+                outboxFlush()
+            } else {
+                WCSession.default.transferUserInfo(message.dictionary())
+            }
+            return
+        }
         if WCSession.default.isReachable { send(message) } else { WCSession.default.transferUserInfo(message.dictionary()) }
     }
 
@@ -410,6 +421,18 @@ extension PhoneConnectivityManager: WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
+
+    /// ways-in: an errand recorded on the Watch (WristErrandWatch.swift). The file is gone once this returns: moved to
+    /// Caches now, then run through the one door (PhoneWristErrands), holding a little background time meanwhile.
+    nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let capture = ErrandCapture(metadata: file.metadata ?? [:]),
+              let kept = PhoneWristErrands.keep(file.fileURL, capture) else { return }
+        let handover = PocketHandover(reason: "amika.errand.handover")
+        Task { @MainActor in
+            handover.end()  // PhoneWristErrands holds its own background task from here
+            await PhoneWristErrands.shared.run(capture, file: kept)
+        }
+    }
 
     nonisolated private func deliver(_ dictionary: [String: Any]) {
         if let lab = LabWire(dictionary: dictionary) {
