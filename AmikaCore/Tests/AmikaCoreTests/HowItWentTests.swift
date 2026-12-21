@@ -8,7 +8,8 @@ import Testing
 @Suite("remind-me: she asks how it went")
 struct HowItWentTests {
     let cal = newYork()
-    let settings = AmikaSettings()
+    /// The Quiet dial (ProactiveDial: a cap of 2 a day): these tests fill a day to its cap.
+    let settings: AmikaSettings = { var s = AmikaSettings(); s.proactiveDial = .quiet; return s }()
 
     func reminder(_ id: String, _ text: String, rang: Date) -> HandsBooking {
         HandsBooking(id: id, kind: .reminder, fireAt: rang.timeIntervalSince1970, text: text)

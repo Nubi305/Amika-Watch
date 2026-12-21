@@ -126,6 +126,9 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// Opt-in: Companion Mode starts by itself the first time the Watch app opens after quiet hours.
     @ListeningSetting<VoiceRouteOff> public var companionAutoStart = false
 
+    /// How forward she is (ProactiveDial, D-27809): sets the proactive gate's one daily budget and its cooldown.
+    @ListeningSetting<ProactiveDialDefault> public var proactiveDial = ProactiveDial.standard
+
     public init() {}
 
     /// Keys as in spec 22.2 "Settings Sync", plus the rest of 4.1's toggles in the same style.

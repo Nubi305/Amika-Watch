@@ -67,6 +67,16 @@ struct MomentsSettingsSection: View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
+            // steal #9: one dial for how often she speaks first (D-27809's budget; Balanced is 4 a day)
+            Picker("How forward she is", selection: $model.settings.proactiveDial) {
+                ForEach(ProactiveDial.allCases, id: \.self) { dial in
+                    Text(dial.title).tag(dial)
+                }
+            }
+            .accessibilityIdentifier("proactiveDialPicker")
+            Text(model.settings.proactiveDial.detail)
+                .font(.footnote)
+                .foregroundStyle(.amikaText)
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
                 .accessibilityIdentifier("keepWordsOffLockScreenToggle")
             Toggle(HerReminder.switchTitle, isOn: showsReminderWords)

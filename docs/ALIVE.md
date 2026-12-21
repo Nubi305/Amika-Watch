@@ -332,6 +332,15 @@ ArtCardTests (AmikaCore) and HomeArtCardUITests (`-AmikaArtCard` lets it show un
   the card and Not Now; one `STORM-ALIVE <step> ok|FAIL <s>` line each. It reads only what Release shows, so
   stability.yml can run it on the Release build (`-only-testing:AmikaPhoneUITests/AliveJourneyUITests`).
 
+## One dial: how forward she is (steal sweep #9)
+
+Settings, Moments: **How forward she is**, Quiet, Balanced (the default) or Proactive (`ProactiveDial`, AmikaCore). The
+dial is D-27809's daily budget, not a second one: it sets `ProactiveGate`'s budget (2, 4 or 8 unprompted lines a local
+day) and its per-topic cooldown (8, 4 or 2 hours), and `SpeaksFirstPlan.dailyCap(settings)` reads the same number. A
+missing setting decodes to Balanced. Whatever the dial says, nothing unprompted happens in a care episode or the
+check-in window after a flagged turn (R-2200, R-022), and the fixed check-in is never held by it. Tests:
+`ProactiveDialTests` (made-up dates, R-024).
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
