@@ -94,6 +94,11 @@ final class AmikaFloat: NSObject {
     /// answer goes if it never can.
     @ObservationIgnored private var startAskedAt: TimeInterval?
     @ObservationIgnored private var tell: (@MainActor @Sendable (String) -> Void)?
+    /// What floating did on this phone, for her checkup (FloatRecord): kept per build, written on its events.
+    @ObservationIgnored private(set) var record = FloatRecord(build: "")
+    /// While she floats on battery: when (uptime) and at what level the stretch began.
+    @ObservationIgnored private var batteryStart: (at: TimeInterval, level: Double)?
+    static let recordKey = "amika.float.record"
     /// The layer holds an image (a paused window is cleared, not left showing its last bubble).
     @ObservationIgnored private(set) var showsImage = false
 
@@ -114,6 +119,38 @@ final class AmikaFloat: NSObject {
             UserDefaults.standard.removeObject(forKey: FloatSwitch.offeredKey)
         }
         layer.videoGravity = .resizeAspect
+        record = Self.loadRecord()
+    }
+
+    // MARK: her checkup's record
+
+    static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "" }
+
+    /// The kept record when it is this build's, else a new one.
+    static func loadRecord() -> FloatRecord {
+        let kept = UserDefaults.standard.data(forKey: recordKey).flatMap { try? JSONDecoder().decode(FloatRecord.self, from: $0) }
+        guard let kept, kept.build == build else { return FloatRecord(build: build) }
+        return kept
+    }
+
+    private func saveRecord() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(record), forKey: Self.recordKey)
+    }
+
+    /// The battery's level while unplugged, else nil (charging says nothing about her).
+    private func batteryOnBattery() -> Double? {
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true
+        guard device.batteryState == .unplugged, device.batteryLevel >= 0 else { return nil }
+        return Double(device.batteryLevel)
+    }
+
+    /// The stretch on battery so far goes into the record (at the window's end, or when it was plugged in).
+    private func closeBatteryStretch() {
+        guard let start = batteryStart else { return }
+        batteryStart = nil
+        guard let level = batteryOnBattery() else { return }
+        record.floatedOnBattery(seconds: ProcessInfo.processInfo.systemUptime - start.at, from: start.level, to: level)
     }
 
     /// Called once Home's layer host is in the view tree.
@@ -209,6 +246,11 @@ final class AmikaFloat: NSObject {
 
     /// The scene's phase (every phase, not only active): in the background the loop runs only while she floats.
     func sceneChanged(background: Bool) {
+        // Left the app with the switch on: did the window come with them? (her checkup's float line)
+        if background, appActive, FloatSwitch.on, supported {
+            record.left(floating: floating, at: ProcessInfo.processInfo.systemUptime)
+            saveRecord()
+        }
         appActive = !background
         updateLoop()
     }
@@ -291,7 +333,12 @@ final class AmikaFloat: NSObject {
                 if layer.sampleBufferRenderer.status == .failed { layer.sampleBufferRenderer.flush() }
                 layer.sampleBufferRenderer.enqueue(sample)
                 showsImage = true
-                budget.record(ProcessInfo.processInfo.systemUptime - started)
+                let took = ProcessInfo.processInfo.systemUptime - started
+                budget.record(took)
+                if floating {
+                    record.drew(ms: took * 1000)
+                    if record.frames % 600 == 0 { saveRecord() }
+                }
             }
         }
         return clock.wait(after: ProcessInfo.processInfo.systemUptime)
@@ -358,6 +405,13 @@ final class AmikaFloat: NSObject {
     }
 
     func started() {
+        record.windowOpened(at: ProcessInfo.processInfo.systemUptime)
+        if let level = batteryOnBattery() {
+            batteryStart = (at: ProcessInfo.processInfo.systemUptime, level: level)
+        } else {
+            batteryStart = nil
+        }
+        saveRecord()
         floating = true
         linesRead = .distantPast
         startAskedAt = nil
@@ -366,6 +420,8 @@ final class AmikaFloat: NSObject {
     }
 
     func stopped() {
+        closeBatteryStretch()
+        saveRecord()
         floating = false
         hush()
         // Closed by them (not the return button, not the app coming back): floating is off until they let her out.

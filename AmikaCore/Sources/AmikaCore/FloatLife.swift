@@ -428,3 +428,64 @@ public enum FloatStartWait {
         return possible ? .start : .wait
     }
 }
+
+/// What floating did on this phone, for her checkup (the device-only questions in KNOWN_ISSUES): how often the window
+/// opened when the person left the app with the switch on, how long her frames took to draw while she floated, and
+/// how fast the battery fell while she floated on battery. Counts and times only, nothing of the person's. Kept per
+/// app build: a new build starts it again.
+public struct FloatRecord: Codable, Sendable, Equatable {
+    /// Seconds after leaving the app within which the window must have opened to count.
+    public static let openWithin: TimeInterval = 5
+    /// Floating on battery for less than this says nothing about the battery.
+    public static let batteryMinimum: TimeInterval = 10 * 60
+
+    public var build: String
+    /// Times they left the app with the switch on, and of those, times the window was up (opened within 5 s).
+    public private(set) var leaves = 0
+    public private(set) var opened = 0
+    /// Frames drawn while floating, and their total draw time in ms.
+    public private(set) var frames = 0
+    public private(set) var drawMs = 0.0
+    /// Seconds floated on battery, and the share of the battery used meanwhile (0...1).
+    public private(set) var batterySeconds = 0.0
+    public private(set) var batteryUsed = 0.0
+    private var leftAt: TimeInterval?
+
+    public init(build: String) { self.build = build }
+
+    /// They left the app with the switch on. `floating`: the window is already up.
+    public mutating func left(floating: Bool, at t: TimeInterval) {
+        leaves += 1
+        if floating {
+            opened += 1
+            leftAt = nil
+        } else {
+            leftAt = t
+        }
+    }
+
+    /// The window opened (`t` uptime): counts for the last leave when it came within `openWithin`.
+    public mutating func windowOpened(at t: TimeInterval) {
+        if let leftAt, t >= leftAt, t - leftAt <= Self.openWithin { opened += 1 }
+        leftAt = nil
+    }
+
+    public mutating func drew(ms: Double) {
+        guard ms.isFinite, ms >= 0 else { return }
+        frames += 1
+        drawMs += ms
+    }
+
+    /// A stretch floated on battery, with the battery level (0...1) at its start and end.
+    public mutating func floatedOnBattery(seconds: TimeInterval, from start: Double, to end: Double) {
+        guard seconds > 0, (0...1).contains(start), (0...1).contains(end) else { return }
+        batterySeconds += seconds
+        batteryUsed += max(0, start - end)
+    }
+
+    public var openedShare: Double? { leaves > 0 ? Double(opened) / Double(leaves) : nil }
+    public var averageDrawMs: Double? { frames > 0 ? drawMs / Double(frames) : nil }
+    public var batteryPerHour: Double? {
+        batterySeconds >= Self.batteryMinimum ? batteryUsed / batterySeconds * 3600 : nil
+    }
+}

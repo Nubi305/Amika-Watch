@@ -101,6 +101,11 @@ public enum CheckupBars {
     /// Main-thread hangs longer than `hangMs` during the run.
     public static let hangMs = 250.0
     public static let hangsAllowed = 0
+    /// Floating (docs/briefs/float.md): the window up on leaving the app, nine times in ten; a frame drawn within
+    /// FloatBudget's limit on average; at most 10% of the battery an hour while she floats (a target: not measured yet).
+    public static let floatOpened = 0.9
+    public static let floatDrawMs = FloatBudget.limit * 1000
+    public static let floatBatteryPerHour = 0.10
 }
 
 /// How long each step may take before it is reported as timed out (never a hang of the checkup itself), seconds.

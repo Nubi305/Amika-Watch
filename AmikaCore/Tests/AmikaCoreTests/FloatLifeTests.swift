@@ -300,3 +300,60 @@ struct FloatStep6Tests {
         #expect(FloatStartWait.outcome(possible: true, askedAt: 100, now: 1) == .giveUp)
     }
 }
+
+// Her checkup's float lines: what floating did on the person's phone, read where they can see it (Settings > About >
+// Run her checkup). Every time and level here is made up (R-024).
+@Suite("Float in her checkup")
+struct FloatCheckupTests {
+    @Test func theWindowCountsAsOpenedOnlyWithinFiveSecondsOfLeaving() {
+        var r = FloatRecord(build: "51")
+        r.left(floating: false, at: 100)
+        r.windowOpened(at: 102)               // automatic start from inline: counts
+        r.left(floating: false, at: 200)
+        r.windowOpened(at: 200 + FloatRecord.openWithin + 1)  // too late to be the leave's
+        r.left(floating: true, at: 300)       // already up ("come with me"): counts
+        r.left(floating: false, at: 400)      // never opened
+        r.windowOpened(at: 500)               // opened from the app later: no leave pending
+        #expect(r.leaves == 4)
+        #expect(r.opened == 2)
+        #expect(r.openedShare == 0.5)
+    }
+
+    @Test func drawTimeAndBatteryAreAveragedAndShortStretchesSayNothing() {
+        var r = FloatRecord(build: "51")
+        #expect(r.averageDrawMs == nil)
+        r.drew(ms: 10); r.drew(ms: 30); r.drew(ms: .nan)
+        #expect(r.averageDrawMs == 20)
+        r.floatedOnBattery(seconds: 300, from: 0.80, to: 0.79)
+        #expect(r.batteryPerHour == nil, "under 10 minutes says nothing")
+        r.floatedOnBattery(seconds: 900, from: 0.79, to: 0.77)
+        // 3% of the battery over 20 minutes: 9% an hour.
+        #expect(abs((r.batteryPerHour ?? -1) - 0.09) < 1e-9)
+        r.floatedOnBattery(seconds: 60, from: 0.5, to: 0.9)  // charged meanwhile: no use counted
+        #expect(r.batteryUsed <= 0.0300001)
+    }
+
+    @Test func theCheckupSaysWhatFloatingDidOrWhyNot() {
+        let text = { (results: [CheckupResult]) in results.map(\.line).joined(separator: "\n") }
+        let none = text(CheckupRunner.floatResults(nil))
+        #expect(none.contains("float: window opened on leaving the app: - (bar >= 0.90 of 1) NOT MEASURED [not in this build]"))
+        let off = text(CheckupRunner.floatResults(CheckupFloat(supported: false, record: FloatRecord(build: "51"))))
+        #expect(off.contains("[no Picture in Picture on this phone]"))
+        let fresh = text(CheckupRunner.floatResults(CheckupFloat(supported: true, record: FloatRecord(build: "51"))))
+        #expect(fresh.contains("float: window opened on leaving the app: - (bar >= 0.90 of 1) NOT MEASURED [switch off or never left the app]"))
+        #expect(fresh.contains("float: frame draw time, average: - (bar <= 33 ms) NOT MEASURED [she has not floated yet]"))
+        #expect(fresh.contains("[under 10 minutes floated on battery]"))
+
+        var r = FloatRecord(build: "51")
+        for i in 0..<10 { r.left(floating: false, at: Double(i) * 100); if i > 0 { r.windowOpened(at: Double(i) * 100 + 1) } }
+        for _ in 0..<15 { r.drew(ms: 12) }
+        r.floatedOnBattery(seconds: 3600, from: 0.9, to: 0.84)
+        let lines = CheckupRunner.floatResults(CheckupFloat(supported: true, record: r))
+        #expect(text(lines).contains("float: window opened on leaving the app: 0.90 of 1 (bar >= 0.90 of 1) PASS"))
+        #expect(text(lines).contains("float: frame draw time, average: 12 ms (bar <= 33 ms) PASS"))
+        #expect(text(lines).contains("float: battery per hour while floating: 6.0% (bar <= 10.0%) PASS [the whole phone, not her alone]"))
+        r.floatedOnBattery(seconds: 3600, from: 0.84, to: 0.60)
+        let hot = CheckupRunner.floatResults(CheckupFloat(supported: true, record: r))
+        #expect(hot.contains { $0.check == .floatBattery && $0.verdict == .fail })
+    }
+}

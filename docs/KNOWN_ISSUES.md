@@ -824,8 +824,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   a mostly hidden layer as on screen is not measured. Her frames run only while that layer is on screen with the app
   in front, or while she floats; in the background (not floating), on another tab, or with the switch off, nothing
   is drawn.
-- **Battery:** what floating costs is not measured. Only a device can show it (Settings > Battery, or the Lab after a
-  day with her floating). What is set: 15 frames a second while she moves, 5 while she only breathes (asleep, in
+- **Battery:** what floating costs is not measured yet. Only a device can show it. Her checkup (Settings > About >
+  Run her checkup) now has three float lines the person can read on the phone, kept since this build was installed:
+  how often the window opened when they left the app with the switch on (bar: 9 times in 10), her frames' average
+  draw time while she floated (bar: 33 ms), and the battery used per hour while she floated on battery (bar: 10%, a
+  target, not a measurement; the whole phone's use, not hers alone, and only after 10 minutes on battery). What is set: 15 frames a second while she moves, 5 while she only breathes (asleep, in
   care, Low Power Mode, a warm phone), none when the phone is very hot or memory is low. Each frame is 300 x 400
   pixels. While the switch is on and Home is open, a small copy of her window plays behind Home at 5 frames a second,
   so the system can float her when the person leaves the app. The time to draw one frame is not measured yet: no CI

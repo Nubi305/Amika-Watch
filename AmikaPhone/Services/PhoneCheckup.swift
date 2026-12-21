@@ -206,6 +206,14 @@ struct PhoneCheckupProbes: CheckupProbes {
     func startHangWatch() async { PhoneHangWatch.shared.openCheckupWindow() }
     func stopHangWatch() async -> Int? { PhoneHangWatch.shared.closeCheckupWindow() }
 
+    /// What floating did on this phone since this build was installed (docs/briefs/float.md: the device-only
+    /// questions): read from her window's own record, counts and times only.
+    func float() async -> CheckupFloat? {
+        await MainActor.run {
+            CheckupFloat(supported: AmikaFloat.shared.supported, record: AmikaFloat.shared.record)
+        }
+    }
+
     /// crash-shield's crash ledger (its reports shelf: a run that ended in front without leaving, out-of-memory and
     /// thermal kills included, and hangs over 8 s), since the last checkup; MetricKit's payloads ride on those reports.
     func diagnostics(since: Date?) async -> CheckupDiagnostics {

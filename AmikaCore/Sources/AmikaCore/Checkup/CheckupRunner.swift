@@ -54,6 +54,13 @@ public struct CheckupDiagnostics: Sendable, Equatable {
 
 public enum CheckupWatch: Sendable, Equatable { case none, unreachable, reachable }
 
+/// Floating on this phone: whether Picture in Picture is offered, and what floating did (FloatRecord).
+public struct CheckupFloat: Sendable, Equatable {
+    public var supported: Bool
+    public var record: FloatRecord
+    public init(supported: Bool, record: FloatRecord) { (self.supported, self.record) = (supported, record) }
+}
+
 /// What the checkup asks of the device. Each call is bounded by the runner; a throw is counted as an error caught
 /// (its text is never read).
 public protocol CheckupProbes: Sendable {
@@ -79,6 +86,12 @@ public protocol CheckupProbes: Sendable {
     /// Stops it; how many it counted.
     func stopHangWatch() async -> Int?
     func diagnostics(since: Date?) async -> CheckupDiagnostics
+    /// What floating did on this phone; nil where the app has no floating (the default).
+    func float() async -> CheckupFloat?
+}
+
+extension CheckupProbes {
+    public func float() async -> CheckupFloat? { nil }
 }
 
 /// A wait with a bound: the value, or timed out. The step goes on alone when it outlives its bound (it is
@@ -174,7 +187,7 @@ public final class CheckupRunner: Sendable {
 
     /// The steps, in order: what the progress line counts.
     public static let steps = ["launch", "files", "her mind", "her voice", "speech to text", "crisis screen", "Watch",
-                               "MetricKit", "device readings"]
+                               "MetricKit", "float", "device readings"]
 
     /// Runs every check (about 5 minutes on an iPhone with her mind installed), sealed. Cancelling the task ends it
     /// at the next step with what it has, marked cancelled.
@@ -379,6 +392,16 @@ public final class CheckupRunner: Sendable {
             }
         }
 
+        // Floating: what it did on this phone since this build was installed (the device-only questions).
+        if !cancelled() {
+            step("float")
+            if case .value(let float) = await CheckupWait.bounded(limits.quick, { await probes.float() }) {
+                results.append(contentsOf: Self.floatResults(float))
+            } else {
+                results.append(.timedOut(.floatOpened, unit: .ratio, bar: .atLeast(CheckupBars.floatOpened)))
+            }
+        }
+
         // What the device read over the run.
         step("device readings")
         sampling.cancel()
@@ -400,6 +423,32 @@ public final class CheckupRunner: Sendable {
         results.append(CheckupResult(.errors, value: Double(errors), unit: .count, bar: .atMost(0)))
         progress(CheckupProgress(done: total, total: total, step: "done"))
         return CheckupReport(environment: environment, results: results, cancelled: Task.isCancelled)
+    }
+}
+
+extension CheckupRunner {
+    /// The float lines: each a number against its bar, or not measured with why.
+    static func floatResults(_ float: CheckupFloat?) -> [CheckupResult] {
+        let opened = CheckupBar.atLeast(CheckupBars.floatOpened)
+        let draw = CheckupBar.atMost(CheckupBars.floatDrawMs)
+        let battery = CheckupBar.atMost(CheckupBars.floatBatteryPerHour)
+        guard let float else {
+            return [CheckupResult(.floatOpened, value: nil, unit: .ratio, bar: opened, note: .notInThisBuild),
+                    CheckupResult(.floatDraw, value: nil, unit: .ms, bar: draw, note: .notInThisBuild),
+                    CheckupResult(.floatBattery, value: nil, unit: .percent, bar: battery, note: .notInThisBuild)]
+        }
+        guard float.supported else {
+            return [CheckupResult(.floatOpened, value: nil, unit: .ratio, bar: opened, note: .floatUnsupported),
+                    CheckupResult(.floatDraw, value: nil, unit: .ms, bar: draw, note: .floatUnsupported),
+                    CheckupResult(.floatBattery, value: nil, unit: .percent, bar: battery, note: .floatUnsupported)]
+        }
+        let r = float.record
+        return [CheckupResult(.floatOpened, value: r.openedShare, unit: .ratio, bar: opened,
+                              note: r.openedShare == nil ? .floatNotLeft : nil),
+                CheckupResult(.floatDraw, value: r.averageDrawMs, unit: .ms, bar: draw,
+                              note: r.averageDrawMs == nil ? .floatNoFrames : nil),
+                CheckupResult(.floatBattery, value: r.batteryPerHour, unit: .percent, bar: battery,
+                              note: r.batteryPerHour == nil ? .floatTooShort : .wholePhone)]
     }
 }
 

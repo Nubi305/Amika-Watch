@@ -69,6 +69,23 @@ final class FloatSwitchTests: XCTestCase {
         XCTAssertLessThanOrEqual(told.lines.count, 1, "said once")
     }
 
+    /// Her checkup's float line reads what happened on the phone: leaving the app with the switch on is counted, and
+    /// the window opening right after counts as opened; the record is kept for this build.
+    func testLeavingTheAppIsRecordedForHerCheckup() {
+        let float = AmikaFloat.shared
+        guard float.supported else { return }  // the simulator offers Picture in Picture; a phone without it has no line
+        FloatSwitch.set(true)
+        float.sceneChanged(background: false)
+        let before = float.record
+        float.sceneChanged(background: true)
+        float.started()
+        XCTAssertEqual(float.record.leaves, before.leaves + 1)
+        XCTAssertEqual(float.record.opened, before.opened + 1)
+        XCTAssertEqual(AmikaFloat.loadRecord(), float.record, "kept, for this build")
+        float.sceneChanged(background: false)
+        float.stopped()
+    }
+
     func testComeWithMeIsNeverAnOrdinarySentence() {
         XCTAssertTrue(FloatAsk.matches("Amika, come with me"))
         XCTAssertFalse(FloatAsk.matches("I want to disappear, come with me"))
