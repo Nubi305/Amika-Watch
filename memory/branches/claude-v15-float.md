@@ -42,4 +42,22 @@ Lead, as relayed in a cross-session message: "A render thread that sleeps needs 
 ## F-float-92701 UI tests: a UserDefaults value given as a launch argument outranks what the app writes
 Compile 50744074219: FloatUITests launched with -amika.float.enabled NO; tapping Let her out called UserDefaults.set(true) but the probe still read off (the argument domain outranks the app's domain), and @AppStorage on the offer never saw Not now. Use a reset flag the app acts on (-AmikaUITestFloatReset removes the keys) when a test needs the app to change the value; launch-argument defaults only for values the test never expects to change.
 
-<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":[],"missed":["2026-12-21 known_failure"],"by":["agent"]} -->
+
+## D-92702 Float window: due lines, voice, frame budget (steps 3-4)
+Decision: the float window (AmikaPhone/Float, branch claude/v15-float) waves and shows one booked line in a bubble when it falls due: each line once, not more than 5 minutes old, the crisis screen reads each line first, and nothing shows during care or the check-in window. With her voice on she speaks the line and her mouth moves. Frame budget: she drops to 5 frames a second when frames average over half their slot; a frame identical to the last is not redrawn; a memory warning pauses her for 60 s and frees her buffers and clip cache. The Live Activity is not wired (its API is on the everywhere branch, not the lead).
+Why: the float brief's steps 3 and 4 (docs/briefs/float.md, as the lead sent them).
+Rejected: a Metal view feeding Picture in Picture; the lead said 'Don't use that: App Review risk, keep the sample-buffer path.'
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L872 agent","383d3e74:L912 agent","383d3e74:L978 agent","383d3e74:L1080"],"by":["claude-code"]} -->
+
+## D-92703 FloatUITests set the switch with -AmikaUITestFloatReset
+Decision: FloatUITests clear the float switch and offer state with the launch argument `-AmikaUITestFloatReset`, which makes the app remove its keys at start. They no longer pass `-amika.float.enabled NO` and -amika.float.offered NO (unverified) as launch arguments.
+Why: Compile 50744074219's probe failed all three FloatUITests: "XCTAssertTrue failed - come with me turns the switch on: float off frames 0". A launch-argument value outranks what the app writes later (see F-float-92701).
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1024 tool","383d3e74:L1032 tool","383d3e74:L1038 agent","383d3e74:L1063 agent"],"by":["claude-code"]} -->
+
+## F-ci-92700 Failed FloatUITests waits run to their 600 s bound
+A failing FloatUITests wait polls to its 600 s bound before it fails: testComeWithMeLetsHerOut 658.731 s, testTheOfferLetsHerOutAndTheSwitchTakesHerBackIn 637.582 s, testNotNowLeavesTheSwitchOffAndTheOfferGone 41.674 s. The apple job ran about 20 minutes before the probe reported.
+
+<!-- librarian {"since":"2026-12-21","evidence":["383d3e74:L1005 agent","383d3e74:L1024 tool"],"by":["claude-code"]} -->
