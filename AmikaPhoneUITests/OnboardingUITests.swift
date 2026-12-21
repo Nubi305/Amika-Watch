@@ -244,6 +244,29 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertFalse(again.staticTexts["onboardingTitle"].exists)
     }
 
+    /// hig-audit finding 4 (App Review 5.1.1): the privacy policy is one tap from the first-run disclaimer. It opens
+    /// the bundled PRIVACY.md (its first section heading on screen), passes the audit, and Done goes back to the
+    /// disclaimer with the terms and "I understand" as they were.
+    func testTheDisclaimerOpensThePrivacyPolicy() throws {
+        let app = launch(["-AmikaResetOnboarding", "-AmikaUITestBridgeOK"])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        passLook(app)
+        waitForTitle(app, "Before we start")
+        XCTAssertTrue(labelled(app, "Amika is an AI. She is not a human").exists, "the AI disclosure stays (TECH-11)")
+        tap(app, "onboardingPrivacy")
+        let headline = app.staticTexts["privacyHeadline"].firstMatch
+        XCTAssertTrue(headline.waitForExistence(timeout: 600), "the privacy policy's screen")
+        let section = app.staticTexts.matching(NSPredicate(format: "label == %@", "What leaves your iPhone")).firstMatch
+        XCTAssertTrue(section.waitForExistence(timeout: 600), "PRIVACY.md's first section, from the bundle")
+        XCTAssertFalse(labelled(app, "not in this build").exists, "the bundled file was found")
+        shot(app, "privacy-policy")
+        try audit(app, "privacy-policy")
+        tap(app, "privacyDone")
+        waitForTitle(app, "Before we start")
+        XCTAssertTrue(app.buttons["onboardingAgree"].waitForExistence(timeout: 600), "back on the disclaimer")
+    }
+
     /// docs/briefs/wrist.md part 2: the last step asks to put Amika on the watch face, says why (her hourly and her face
     /// on the wrist) and how, and passes the audit. `-AmikaUITestWatchFace` stands in for a paired Watch with the app.
     func testTheWatchFaceStepAsksWithWhyAndPassesTheAudit() throws {

@@ -112,6 +112,15 @@ claude/v15-first-day-qa, unchanged) for its first reply, crisis line and mind do
 `CrisisBackstopTests`, `FirstDayChatSourceTests`. Not measured on a device: the keyboard and scroll on a real iPhone,
 VoiceOver reading the card after the scroll.
 
+### HIG finding 4 (the lead, from hig-audit's second pass on 7cbec91)
+
+The privacy policy is reachable in the app (App Review 5.1.1): PRIVACY.md is bundled (project.yml; check_ipa.py fails
+an archive without it) and the first-run disclaimer has "Read the privacy policy", which opens it in a sheet, read as
+plain paragraphs (`PrivacyText`: source comments dropped, each table row as labelled lines), with Done back to the
+terms. The AI disclosure and medical note stay as they are (TECH-11). The Settings > Privacy & Data row is not this
+branch's: the lead holds it. Tests: `PrivacyTextTests` (Linux), `test_an_iphone_app_without_the_privacy_policy_fails`,
+`OnboardingUITests.testTheDisclaimerOpensThePrivacyPolicy`.
+
 ## Rules that bind this work
 
 - D-009: no private art, likeness or the person's pack in the repo, tests or fixtures. Tests use made-up packs (the

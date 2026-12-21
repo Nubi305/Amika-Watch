@@ -22,6 +22,10 @@ public enum OnboardingText {
         // "Your devices" takes in a Mac once one is added; first run is read by people with none (the no-Mac walk).
         "Your data stays on your devices. Delete it any time in Settings > Delete All My Amika Data.",
     ]
+    /// Under the terms: opens PRIVACY.md, bundled (App Review 5.1.1: the policy is easy to reach in the app).
+    public static let privacyLink = "Read the privacy policy"
+    /// Closes the policy's sheet, back on the disclaimer.
+    public static let privacyClose = "Done"
     public static let agree = "I understand"
     public static let allow = "Allow"
     public static let skip = "Skip"

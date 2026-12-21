@@ -407,6 +407,7 @@ private struct HerLookSetupStep: View {
 
 private struct DisclaimerStep: View {
     let onboarding: PhoneOnboarding
+    @State private var readingPolicy = false
 
     var body: some View {
         StepTitle(text: OnboardingText.disclaimerTitle)
@@ -417,6 +418,20 @@ private struct DisclaimerStep: View {
         ForEach(OnboardingText.terms, id: \.self) { line in
             StepText(line)
         }
+        // The privacy policy, bundled, one tap from the terms (App Review 5.1.1; hig-audit finding 4).
+        SecondaryButton(OnboardingText.privacyLink, systemImage: "hand.raised") { readingPolicy = true }
+            .accessibilityIdentifier("onboardingPrivacy")
+            .sheet(isPresented: $readingPolicy) {
+                NavigationStack {
+                    PrivacyPolicyScreen()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(OnboardingText.privacyClose) { readingPolicy = false }
+                                    .accessibilityIdentifier("privacyDone")
+                            }
+                        }
+                }
+            }
         AmikaButton(OnboardingText.agree) { onboarding.send(.next) }
             .accessibilityIdentifier("onboardingAgree")
     }
