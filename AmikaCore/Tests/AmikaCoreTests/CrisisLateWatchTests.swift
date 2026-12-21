@@ -120,7 +120,9 @@ struct CrisisLateWatchTests {
         #expect(body.contains("transcript[i] = late.line"))
         #expect(body.contains("lateCare = TurnVerdicts.stronger(lateCare, care)"))
         // idea-care: a flagged Quick Idea's care after the turn's own (QuickIdeaCareTests)
-        #expect(watch.contains("CrisisCard.forReply(lastCare ?? lateCare ?? IdeaStore.shared.care, settings: settings)"))
+        // review-57 round 5: Home's card and careHere read the same homeCare (EverywhereFlagTests)
+        #expect(watch.contains("var homeCare: CareNotice? { lastCare ?? lateCare ?? IdeaStore.shared.care }"))
+        #expect(watch.contains("CrisisCard.forReply(homeCare, settings: settings)"))
         #expect(watch.components(separatedBy: "transcriptTurns[talkId] = transcript.count - 1").count == 4)
     }
 
