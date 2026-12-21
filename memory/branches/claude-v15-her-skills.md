@@ -99,3 +99,9 @@ Why: her-skills step 1 (docs/briefs/her-skills.md): numbers in evals/real_tasks/
 `git fetch -q origin claude/v15-batch52` did not bring the lead's sha 26b92e056; `git merge --no-edit 26b92e056` failed with `fatal: Not a valid object name 26b92e056`. `git branch -r --contains 26b92e056` showed it on origin/claude/v15-batch58 and origin/claude/v15-crash-proof. After `git fetch -q origin` (all branches), `git merge --no-edit 26b92e056` merged cleanly.
 
 <!-- librarian {"since":"2026-12-21","evidence":["7874e387:L1226 agent","7874e387:L1229 tool","7874e387:L1234 agent","7874e387:L1235 tool","7874e387:L1245 tool"],"by":["claude-code"]} -->
+
+## D-22007 Lead's ruling for her-skills steps 2-5: swift-sdk allowed pinned; AnyLanguageModel only if it removes code and passes th
+modelcontextprotocol/swift-sdk (MIT to Apache-2.0) may be a pinned SwiftPM dependency for step 3's MCP client. huggingface AnyLanguageModel (Apache-2.0) only if it removes code otherwise written and passes the crisis gate on every tool call; else take only the delegate-gate idea. Either way: exact pinned version, licence in docs/THIRD_PARTY.md, .ipa under 200 MB (check_ipa), no network call the person did not turn on. Steal-sweep ideas to fit after step 1, smallest first, each gated (R-28900), crisis first on every tool call (R-022): SKILL.md folder format with gated imports (#15), interactive App Intents snippets for approval (#23), python-apple-fm-sdk to score Apple's model (#13), Mac apps as MCP server with read/change/send ladder (#16), skill wording trained on the bench later (#14). Source list: docs/research/STEAL_2026-12-21.md on claude/v15-steal-sweep. The lead says the final message is the report (send_message from this session is refused).
+Why: Lead's cross-session message to her-skills, 2026-12-21 05:42 UTC (R-017 leaves dependencies to the lead)
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
