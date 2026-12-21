@@ -845,6 +845,36 @@ Built and tested on Linux (AmikaCore); the apps are checked by the macOS Compile
 - **Only work in front counts (D-56405):** a crash inside her mind's work while the app is in the background (a Watch
   turn) is not counted, so a real fault there would repeat on each background turn until it shows in front.
 
+## Watch link (docs/briefs/watch-link.md; branch claude/v15-watch-link)
+
+Built and tested on Linux (AmikaCore, a fake session); the apps are checked by the macOS Compile. Not measured on a real
+iPhone or Watch. Review-60 (Fable) found these; step 8 fixed its four MUST items and the first four SHOULD items
+(a typed turn's give-up, the iPhone's answers in WatchOutbox, a second decision in flight, "Already handled"); step 9
+fixed the re-check's three MUSTs (a new id after the iPhone said "not sent", "couldn't check" when the approvals list
+could not be read, and Quick Ideas deduped after their crisis screen, not at the gate). Left:
+
+- **The link timer can spin:** `LinkSender.nextWake` returns now for an attempt past its deadline while it is still in
+  flight, so the Watch's timer wakes every 50 ms for up to `attemptTimeout` (30 s) until that attempt times out.
+- **Clock changes:** setting the clock forward by 26 h makes `LinkReceiver` forget every id it has seen (a repeat after
+  that is taken again); a link status heard while the clock was ahead stays "fresh" after it is set back
+  (`LinkFreshness.heard` keeps the later time).
+- **Age-out is memory only:** `LinkFreshness` starts empty at each launch, and the Watch's `bridgeConnected` starts
+  true, so right after a launch the Bridge reads as connected until the iPhone's first status comes.
+- **Seen ids, early and wiped:** the iPhone saves a message's id before the message is handled (an app killed between
+  the two drops the message, and its repeat is dropped too); Delete All clears the seen ids, so a copy of an older
+  action still on its way after a Delete All is taken again.
+- **The Watch-app network scan:** `WatchNetworkRule.bannedInWatchApp` does not list NetService, DNSService,
+  getStreamsToHost or a synchronous `Data(contentsOf:)` on a URL.
+- **Quick Idea ids after a relaunch:** the iPhone dedupes Quick Ideas after their crisis screen (step 9,
+  QuickIdeaArrivals), in memory only: after the iPhone app relaunches, a repeat of an idea it already took is screened
+  and acked again. Its outbox keeps one copy per id while it waits; once forwarded, the Bridge would get it again
+  (not measured whether the Bridge drops a repeat id).
+- **A reply retried after "not sure":** Retry keeps the id then (step 9 gives a new id only after the iPhone itself
+  said "not sent"); when the iPhone already has it, it drops the copy and sends no second `reply_result`, so the thread
+  says "not sure" again until the first result comes (if it ever does). Nothing is sent twice.
+- **Not run:** the Watch UI tests for step 7's labels and titles and steps 8-9's wording run in ci.yml, which was not
+  dispatched from this branch (R-011).
+
 ## Not measured
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner

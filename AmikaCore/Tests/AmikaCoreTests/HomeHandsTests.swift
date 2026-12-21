@@ -677,7 +677,8 @@ struct HomeReview54Tests {
         await home.hang("write k1")
         let r = await turn("turn off the kitchen light", home, settle: .immediate(expired: [.write]))
         #expect(r?.outcome == .failed && r?.reports.first?.status == .writeUnconfirmed && r?.reports.first?.timedOut == true)
-        #expect(r?.line == "I couldn't turn off the Kitchen Light: Home didn't answer in time. It reads on.")
+        // watch-link step 3: no answer in time is `unknown`, said as that (never "I couldn't", never "done").
+        #expect(r?.line == "I'm not sure it went through: Home didn't answer in time when I asked it to turn off the Kitchen Light. It reads on.")
         // and when it did make the change, she says what it reads, never "done"
         let did = FakeHome()
         await did.hang("write k1")
