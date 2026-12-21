@@ -323,3 +323,17 @@ Rejected: the old 120 s first-token limit.
 Her mind on the simulator (probe 50778812266): model load 25 s; first token 122 s after the request cold (97 s of that reading 26 messages), 13 s to first token when the model is loaded; 3.5 to 5.9 s per token after that, never stopped. The app's main thread stopped for 15 to 38 s at a time (about 619 of 700 s in the mind case, 583 s in the mind-fullbody case). With no mind installed there were no pauses over 1 s. The probe runner has 3 cores; the iPhone 17 Pro Max has 6 and normally runs her mind on the GPU, not measured on a real iPhone.
 
 <!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4372 agent"],"by":["claude-code"]} -->
+
+## F-crash-hunt-56409 Release probe 50806131934: the thread cap made her 50x faster; her second reply was relayed but not on screen
+Compile 50806131934 (06fb82ece: threads cores-1 = 2 on the 3-core runner; no-mind cases first). Release probe hit its 75-min limit inside mind's "long".
+- Speed with 2 threads: decode about 0.08 s/token (12 tok/s; was about 4 s/token with 4 threads). mind cold: load 30.2 s, first token 76 s after the request; warm: 14 s. First reply 220 tokens (stop=length) done 98 s after the request; probe: answered=true after 112 s (was not answered in 600 s).
+- Main thread (2 s off-main beat, logs lag over 0.25 s): during mind's turns the worst lag was 3.8 s (engine load) and up to 3.4 s while decoding; no-mind cases also lagged up to 10.8 s (not her mind). The lead's bar (under 1 s) is not met on this measure; the 100 ms heartbeat (9f515567f) measures it next.
+- Step 3: in no-mind and no-mind-fullbody, the second message ("long") turn ran in 3.4 s with relay-shown shown=true, yet no line of hers was on screen for 600 s and no Stop. mind's "long": turn done in 28 s, likewise never seen. Chat only had defaultScrollAnchor(.bottom) on a LazyVStack; fix: ChatView follows each new line (ScrollViewReader to a bottom marker); ChatFollowsUITests checks it.
+
+<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-56420 Chat follows each new line to the bottom, not only at launch
+Decision: ChatView follows each new line to a bottom marker (ScrollViewReader, id `chatBottom`; instant under Reduce Motion), on top of defaultScrollAnchor(.bottom). It also follows when her streamed draft starts.
+Why: Release probe 50806131934 relayed her reply to the 'long' message (stage log relay-shown shown=true), but no chatHerLine was on screen for 600 s. A lazy list that starts at the bottom leaves a new line below the screen.
+
+<!-- librarian {"since":"2026-12-21","evidence":["b6165ddf:L4650 tool","b6165ddf:L4677 tool","b6165ddf:L4720 tool","b6165ddf:L4725 agent"],"by":["claude-code"]} -->
