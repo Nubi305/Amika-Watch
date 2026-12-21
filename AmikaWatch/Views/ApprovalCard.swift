@@ -266,7 +266,8 @@ struct ApprovalOverlay: View {
     }
 }
 
-/// Hold the ring 0.8 s to approve (the ring fills, a haptic on completion); tap x to deny.
+/// Hold the ring 0.8 s to approve (the ring fills, a haptic on completion); tap Deny to deny; Later decides nothing
+/// (watch-link step 7, HIG 6: the card's answers are named, and one of them is neutral).
 struct ApprovalCardView: View {
     @Bindable var model: ApprovalsWatchModel
     let approval: Approval
@@ -299,11 +300,11 @@ struct ApprovalCardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 8) {
-                Button { model.tapDeny() } label: { Image(systemName: "xmark").font(.title3) }
+                Button(ApprovalCardWords.deny) { model.tapDeny() }
+                    .font(.caption.bold())
                     .buttonStyle(.bordered)
-                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("approvalDeny")
-                    .accessibilityLabel("Deny")
                 // needs-you: a detail longer than 160 characters is cut on the wrist, and what was not read is not
                 // approved here: Deny and "Open on iPhone" only (NeedsYouWatch.cardAnswers).
                 if NeedsYouWatch.cardAnswers(detail: approval.detail).contains(.approve) {
@@ -317,6 +318,13 @@ struct ApprovalCardView: View {
                     .accessibilityIdentifier("approvalOpenOnPhone")
                 }
             }
+            // HIG 6: neutral. Nothing is decided: the card leaves and the approval stays waiting (Needs you lists it).
+            Button(ApprovalCardWords.later) { model.leaveCard() }
+                .font(.caption)
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("approvalLater")
+                .accessibilityHint(ApprovalCardWords.laterHint)
         }
         .padding(8)
         .task(id: approval.id) { titleFocused = true }  // each new card, not each redraw
