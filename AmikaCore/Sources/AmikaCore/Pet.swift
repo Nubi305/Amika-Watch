@@ -196,21 +196,38 @@ public struct PetPhoneTurn: Sendable, Equatable {
     /// Bumped by every new turn and every cancel: an older reply timer no longer matches.
     public private(set) var token = 0
     private var mood: AvatarState = .talking
+    /// Her thinking look came from stillThinking(), so stillThinkingEnded() may take it away.
+    private var stillShown = false
 
     public init() {}
+
+    /// No words of hers after StillThinking.after seconds (crash-hunt): her thinking look, when nothing else shows.
+    public mutating func stillThinking() {
+        guard phase == .none else { return }
+        phase = .thinking
+        stillShown = true
+    }
+
+    /// Her first words showed or the turn ended: the look stillThinking() put on comes off; any other stays.
+    public mutating func stillThinkingEnded() {
+        if stillShown, phase == .thinking { phase = .none }
+        stillShown = false
+    }
 
     /// Watch audio arrived. While she is still speaking, that is a new turn (barge-in).
     public mutating func audioArrived() {
         guard phase != .listening else { return }
         if phase != .none { token += 1 }
         phase = .listening
+        stillShown = false
     }
 
-    public mutating func waitingOnBridge() { phase = .thinking }
+    public mutating func waitingOnBridge() { phase = .thinking; stillShown = false }
 
     /// Her reply went out. Returns the token to pass to `finish` when the reply should be over.
     public mutating func replied(mood: AvatarState) -> Int {
         phase = .talking
+        stillShown = false
         self.mood = mood
         token += 1
         return token
@@ -219,6 +236,7 @@ public struct PetPhoneTurn: Sendable, Equatable {
     /// The Watch stopped the turn or the audio never fully arrived: back to idle, no mood.
     public mutating func cancelled() {
         phase = .none
+        stillShown = false
         token += 1
     }
 

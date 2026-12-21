@@ -71,9 +71,15 @@ struct PhoneProtectedFolders: ProtectedFolders {
 final class HerTurnEnding: @unchecked Sendable {
     private let lock = NSLock()
     private var _kept: BrainKeptTurn?
+    private var _cut = false
     var kept: BrainKeptTurn? {
         get { lock.lock(); defer { lock.unlock() }; return _kept }
         set { lock.lock(); _kept = newValue; lock.unlock() }
+    }
+    /// crash-hunt stall step 2: her mind's bound cut this reply (MindCut.wasCut on her session's events).
+    var cut: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return _cut }
+        set { lock.lock(); _cut = newValue; lock.unlock() }
     }
 }
 
@@ -177,11 +183,13 @@ final class PhoneHerMind {
         let inFront = UIApplication.shared.applicationState == .active
         Task { if inFront { await learner.resume() } else { await learner.pause() } }
         // A prompt over her context is asked again with less history (review fable-app item 13), not dropped.
-        let fitting = BrainFittingModel(model, prefixCount: persona.prefixMessages)
+        // crash-hunt stall step 2: a reply with no first token, or no new one, within her bound is cut (MindBound).
+        let bounded = BoundedBrainModel(model, bound: MindBound.onDevice)
+        let fitting = BrainFittingModel(bounded, prefixCount: persona.prefixMessages)
         // Round 10: his words are learned from by her learner once the turn's verdict is final (a flagged turn
         // teaches her nothing, also when the flag came after her keep).
         turn = BrainOnIPhone.turn(persona: persona, store: store, model: fitting, screen: PhoneCrisisScreen.shared,
-                                  learnsAtKeep: false) {
+                                  learnsAtKeep: false) { @Sendable in
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")

@@ -24,6 +24,8 @@ struct AmikaHomeView: View {
     @ScaledMetric(relativeTo: .footnote) private var hintRoom: CGFloat = 20
     @Environment(\.dynamicTypeSize) private var typeSize
     private let uiTest = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+    /// ways-in: the Errand screen is open (Home's row, or the Errand control).
+    @State private var errandOpen = ProcessInfo.processInfo.arguments.contains("-AmikaUITestErrand")
 
     var body: some View {
         let face = WatchHomeLayout.fittedAvatarSize(visibleHeight: timeHeight > 0 ? screenHeight : 0,
@@ -88,20 +90,31 @@ struct AmikaHomeView: View {
                     .buttonStyle(AmikaPrimaryButtonStyle())
                     .accessibilityLabel("Talk, double-tap to talk to Amika")
                     HomeButtonGrid(model: model)  // two rows of two: 44 pt on every Watch (WatchScreens.swift)
+                    ErrandHomeRow(open: $errandOpen)  // ways-in: one tap does an errand (WristErrandWatch.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
                     NeedsYouWatchRow()  // needs-you: "Needs you: N", absent at 0 (NeedsYouWatchView.swift)
+                    HabitsWatchRow()  // round 3: their habits, one tap Done, streak and week (HabitsWatchView.swift)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                     MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
                 }
                 .padding(.horizontal, AmikaSpacing.watchPadding)
             }
             .modifier(HomeRoutes(model: model))  // swipe left = Digest, swipe up = Settings, "Open Digest" (spec 19.2)
+            .navigationDestination(isPresented: $errandOpen) { ErrandView(model: model) }
             .overlay { ApprovalOverlay() }  // v1.5: the approval card is the primary Watch UI (ApprovalCard.swift)
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
         .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkInput(.tap) } }
         // Ways in: a Talk asked by the control's intent in the extension, or by an amika://talk link (App Group mailbox).
-        .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { IntentInbox.shared.takeFromMailbox() } }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            guard phase == .active else { return }
+            IntentInbox.shared.takeFromMailbox()
+            // ways-in: the Errand control asked (its intent may have run in the extension): open it and listen.
+            if let defaults = PetStore.shared, ErrandRequestMailbox(defaults: defaults).take() {
+                errandOpen = true
+                if ErrandStore.shared.enabled, !ErrandStore.shared.isRecording { ErrandStore.shared.tap() }
+            }
+        }
     }
 
     /// Home's time (28 pt, AmikaType.watchHomeTime) and date: smaller than the 48 pt clock so her chin fits.
@@ -183,6 +196,7 @@ struct TalkView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { visibleHeight = $0 }
         .onAppear { model.talkScreenAppeared() }  // watch-real: the session and the mic engine warm off the main thread
+        .navigationTitle(WatchScreenTitle.talk)  // HIG 8 (watch-link step 7)
     }
 
     /// Three lines of the streamed text's font, or more on a larger Watch.
@@ -264,6 +278,7 @@ struct DigestListView: View {
             }
         }
         .onAppear { model.refreshDigest() }
+        .navigationTitle(WatchScreenTitle.digest)  // HIG 8
     }
 }
 
@@ -320,12 +335,15 @@ struct ThreadDetailView: View {
                 ThreadActions(model: model, item: item)  // reply status + Retry, Mark Done, Open on iPhone
             }
         }
-        // Spec 18.3: a write action needs a Yes.
+        // Spec 18.3: a write action is confirmed first; HIG 7 (watch-link step 7): with verbs, not Yes / No.
         .confirmationDialog("Send reply to \(item.senderName.split(separator: " ").first.map(String.init) ?? item.senderName)?",
                             isPresented: $confirming) {
-            Button("Yes") { model.reply(to: item, text: draft) }
-            Button("No", role: .cancel) {}
+            Button(WatchSendConfirm.send) { model.reply(to: item, text: draft) }
+                .accessibilityIdentifier("replyConfirmSend")
+            Button(WatchSendConfirm.cancel, role: .cancel) {}
+                .accessibilityIdentifier("replyConfirmCancel")
         }
+        .navigationTitle(WatchScreenTitle.message)  // HIG 8
     }
 }
 
@@ -356,6 +374,7 @@ struct LookView: View {
             }
             .padding(.horizontal, AmikaSpacing.watchPadding)
         }
+        .navigationTitle(WatchScreenTitle.look)  // HIG 8
     }
 }
 
@@ -388,6 +407,7 @@ struct WatchSettingsView: View {
                     .accessibilityIdentifier("labLink")
             }
         }
+        .navigationTitle(WatchScreenTitle.settings)  // HIG 8
     }
 }
 

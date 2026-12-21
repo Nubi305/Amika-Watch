@@ -24,6 +24,13 @@ extension PhoneModel {
         publishPet()
     }
 
+    /// Crash-hunt: no words of hers after StillThinking.after seconds puts on her thinking look; her first words or
+    /// the turn's end take it off (only that look: one a voice turn put on stays).
+    func petStillThinking(_ on: Bool) {
+        if on { petPhone.stillThinking() } else { petPhone.stillThinkingEnded() }
+        publishPet()
+    }
+
     func petWaitingOnBridge() {
         petPhone.waitingOnBridge()
         publishPet()

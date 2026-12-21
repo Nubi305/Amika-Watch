@@ -43,9 +43,9 @@ enum PhoneMindFiles {
     }
 
     /// Each PhoneMind's forget, held weakly (nil once that mind is gone).
-    private nonisolated(unsafe) static var minds: [() -> (() -> Void)?] = []
+    private nonisolated(unsafe) static var minds: [@Sendable () -> (@Sendable () -> Void)?] = []
     private static let lock = NSLock()
-    static func register(_ forget: @escaping () -> (() -> Void)?) {
+    static func register(_ forget: @escaping @Sendable () -> (@Sendable () -> Void)?) {
         lock.lock(); minds.append(forget); lock.unlock()
     }
 }
@@ -89,7 +89,8 @@ final class PhoneMind: @unchecked Sendable {
     }()
 
     @MainActor
-    init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable)) {
+    init(model: Model, policy: MindPolicy = MindPolicy(gpuAvailable: PhoneMind.gpuAvailable,
+                                                         cores: ProcessInfo.processInfo.activeProcessorCount)) {
         var config = MindLlamaConfig(modelPath: model.path, modelSHA256: model.sha256, stateFolder: PhoneMindFiles.stateFolder())
         // The Lab switch (off by default): the learn call in a context of its own, so her next turn reads only what is
         // new. Read here, once: a change takes effect at the next launch.
@@ -97,14 +98,16 @@ final class PhoneMind: @unchecked Sendable {
         config.sideSequence = side > 0
         config.sideContextTokens = side
         engine = MindLlamaEngine(config: config)
-        MindLlamaEngine.onPrefixSaved = { url in
+        MindLlamaEngine.onPrefixSaved = { @Sendable url in
             try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                    ofItemAtPath: url.path)
         }
         governor = MindGovernor(engine: GuardedMindEngine(engine, crashGuard: Self.crashGuard), policy: policy,
                                 appActive: UIApplication.shared.applicationState == .active)
-        PhoneMindFiles.register { [weak governor] in
-            governor.map { g in { g.forget(files: PhoneMindFiles.removeFolder) } }
+        // crash-read sweep, site 4, hardening: both Delete All callers are @MainActor today (PhoneModel), but the list
+        // is a static any thread can reach; @Sendable, so a later off-main caller is never main-actor checked.
+        PhoneMindFiles.register { @Sendable [weak governor] in
+            governor.map { g in { @Sendable in g.forget(files: PhoneMindFiles.removeFolder) } }
         }
         governor.setThermal(Self.thermal(ProcessInfo.processInfo.thermalState))
         let center = NotificationCenter.default

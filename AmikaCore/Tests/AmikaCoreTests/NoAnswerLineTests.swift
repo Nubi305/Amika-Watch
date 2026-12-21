@@ -33,11 +33,20 @@ struct NoAnswerLineTests {
         let why = NoAnswerWhy.of(mindReady: true, downloading: false, done: nil, total: 0, mindOff: true, lite: .available)
         #expect(why == .mindOffAfterCrash(liteOff: false))
         #expect(NoMacText.line(why).contains("after a crash"))
+        #expect(NoMacText.line(why).contains("Try again in Settings > About > Crashes and Hangs"))  // the way back on this build (review, Fable)
         #expect(!NoMacText.mentionsMac(NoMacText.line(why)))
     }
 
-    @Test func aReadyMindOrAPairedMacKeepsTheOldWords() {
-        #expect(NoMacText.line(.mindNotReady) == NoMacText.line)
+    /// Review (Fable): her mind is there but this reply failed (probe 50703768283 answered every message with "Try me
+    /// again in a moment"): she says what to do when it keeps happening, not "try again" forever.
+    @Test func aReadyMindThatFailedSaysWhatToDoIfItKeepsHappening() {
+        let line = NoMacText.line(.mindNotReady)
+        #expect(line != NoMacText.line)
+        #expect(line.contains("Crashes and Hangs") && line.contains("restart"))
+        #expect(!NoMacText.mentionsMac(line))
+    }
+
+    @Test func noReasonOrAPairedMacKeepsTheOldWords() {
         #expect(NoMacText.line(nil) == NoMacText.line)
         #expect(NoMacText.shown(macLine, paired: true, why: .mindNotDownloaded(liteOff: false)) == macLine)
         // a model's words are never swapped
