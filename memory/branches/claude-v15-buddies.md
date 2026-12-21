@@ -61,4 +61,16 @@ BuddyBeatsTests.swift:166:21 failed with `function value was used as a property;
 After new files were added to AmikaCore/Sources (BuddyBeats.swift, BuddyClips.swift), check_all's 'live3d springcheck' step failed: 'cannot find type BuddyBeatNow in scope' in Buddies.swift, while AmikaCore's own swift test passed (4351 tests). tools/live3d/springcheck depends on AmikaCore by path and keeps its own incremental .build, which did not see the new files. Fix that worked: rm -rf tools/live3d/springcheck/.build/x86_64-unknown-linux-gnu/debug/AmikaCore.build, .../Modules/AmikaCore*, .../description.json, then swift test there: 19 tests in 6 suites passed. swift_build_fresh.py cleans only AmikaCore/.build.
 Why: Gate run 3 on claude/v15-buddies 85fc0b3 failed only at live3d springcheck
 
-<!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-21","evidence":[],"missed":["2026-12-21 known_failure"],"by":["agent"]} -->
+
+## D-57904 Feature freeze until she works reliably
+Decision: No new features until she works reliably. The buddies branch finishes its current commit, merges claude/v15-buddies-art, runs the gate, pushes, reports the sha and the picker state, then stops and starts nothing new. claude/v15-buddies is not merged into the lead during the freeze.
+Why: The person said "We need first a working product" (relayed by the lead, R-27801).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-21","evidence":["11f66eef:L1540 tool","11f66eef:L1546 agent"],"by":["claude-code"]} -->
+
+## F-art-57901 Buddies art size with the dragon's happy and sleepy
+After `python3 art/buddies.py` converted the dragon's happy and sleepy, it printed `buddies' art: 0.27 MB now; 2.11 MB projected with every mood drawn (budget 6 MB)`. The new pictures were checked by eye: two arms, two wings, two legs.
+
+<!-- librarian {"since":"2026-12-21","evidence":["11f66eef:L1558 tool","11f66eef:L1561 agent","11f66eef:L1563 tool"],"by":["claude-code"]} -->
