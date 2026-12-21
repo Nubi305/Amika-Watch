@@ -198,3 +198,15 @@ AmikaSettings.proactiveBudget (ListeningSetting, default 4, clamped by Proactive
 Why: Review-64 SHOULD for D-27809: the dial only allowed 2/4/8.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## F-ci-41704 compile.yml release-probe job waits for a macOS runner even when REQUEST.md has no release-probe line
+compile.yml's `release-probe` job runs only if docs/compile/REQUEST.md has a line `release-probe` (`grep -qx`). In Compile 50905312289 (on bf301a927, no such line) the job still queued for a macOS runner from 21:38:47Z and was cancelled at 22:53:21Z by its 75-minute limit. `gh api -X POST repos/nubi305/amika-watch/actions/runs/50905312289/rerun-failed-jobs` re-ran only that job: the line check skipped it and it finished success, so the run went green.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L4145 tool","81242ab8:L4151 tool","81242ab8:L4167 agent","81242ab8:L4176 tool","81242ab8:L4186 tool","81242ab8:L4205 tool"],"by":["claude-code"]} -->
+
+## F-tools-41703 Bash tool moves commands past 120 s to background
+Replaces F-tools-26804.
+
+A Bash call with no timeout parameter is moved to the background after 120 s ("Command did not complete within its 120s timeout and was moved to the background (ID: ...)"). A call that sets timeout 600000 can run up to 600 s before it is moved. Either way, read the output file with Read or wait for the notice; do not start a second copy while it runs.
+
+<!-- librarian {"since":"2026-12-21","evidence":["81242ab8:L3527 tool","81242ab8:L3690 tool","81242ab8:L3790 tool","81242ab8:L3785 agent"],"by":["claude-code"]} -->
