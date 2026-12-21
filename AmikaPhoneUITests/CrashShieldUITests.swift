@@ -26,7 +26,7 @@ final class CrashShieldUITests: XCTestCase {
         let summary = app.descendants(matching: .any)["crashCardSummary"].firstMatch
         XCTAssertTrue(summary.waitForExistence(timeout: 60), "no crash card after a run that died in front")
         XCTAssertTrue(app.buttons["crashCardSend"].exists || app.descendants(matching: .any)["crashCardSend"].exists)
-        app.descendants(matching: .any)["crashCardReview"].firstMatch.tap()
+        app.buttons["crashCardReview"].firstMatch.tap()
         let text = app.descendants(matching: .any)["crashCardReportText"].firstMatch
         XCTAssertTrue(text.waitForExistence(timeout: 60), "the report must be shown before it is sent")
         XCTAssertTrue(text.label.contains("No messages, names, places"), "the report says what it holds")

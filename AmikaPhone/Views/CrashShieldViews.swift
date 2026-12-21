@@ -32,14 +32,21 @@ struct CrashReportCard: View {
                     Text(ShieldReportText.cardNote).foregroundStyle(.amikaText)
                 }
                 Section {
-                    DisclosureGroup(ShieldReportText.reviewButton, isExpanded: $showsText) {
+                    // A plain button and a row of its own (CI run 50728165119: a tap on a DisclosureGroup row in a
+                    // Form never opened it under XCUITest).
+                    Button {
+                        withAnimation { showsText.toggle() }
+                    } label: {
+                        Label(ShieldReportText.reviewButton, systemImage: showsText ? "chevron.down" : "chevron.right")
+                    }
+                    .accessibilityIdentifier("crashCardReview")
+                    if showsText {
                         Text((attached ?? report).text)
                             .font(.caption.monospaced())
                             .foregroundStyle(.amikaText)
                             .textSelection(.enabled)
                             .accessibilityIdentifier("crashCardReportText")
                     }
-                    .accessibilityIdentifier("crashCardReview")
                     ShareLink(item: (attached ?? report).text, subject: Text("Amika crash report"), preview: SharePreview("Amika crash report")) {
                         Label(ShieldReportText.sendButton, systemImage: "square.and.arrow.up")
                     }
