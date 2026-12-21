@@ -11,3 +11,5 @@ run: real-path,lifecycle,watch-monkey app: 7cbec91045e167faac7a79bcde7b65375a354
 run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
 - 2026-12-21 again on the fix 1abfb148 with step 4's harness: run 50712293298 had no crash but four turns that never ended; this one prints what Chat showed on each
 run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
+- 2026-12-21 third run on the fix 1abfb148 (step 5's harness): which mind answered each turn, and why turn 6 got no reply
+run: real-path,lifecycle app: 1abfb148d8a5f9863e213ca198a56b4f7c39cad3 seed: 4242
