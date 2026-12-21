@@ -39,7 +39,7 @@ Rejected: not stated.
 Tried: `#expect(!queue.settle(approval.id, result))` and hold.handle(...) (unverified) inside #expect in ApprovalSealTests. Error: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`.
 What worked: bind the call to a let first (`let landed = queue.settle(approval.id, result)`; `#expect(!landed)`). After that, 88 tests in 14 suites passed.
 
-<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L571 tool","9e13c75c:L576 agent","9e13c75c:L577 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-20","evidence":["9e13c75c:L571 tool","9e13c75c:L576 agent","9e13c75c:L577 tool"],"missed":["2026-12-21 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-31200 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-2504.
@@ -64,3 +64,27 @@ core-mac's 'AmikaCore swift test (watched)' printed SWIFT-TEST-STALLED (no outpu
 Why: watch-link step 5/6 Compile failed on a test the branch does not touch
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-31204 watch-link step 4: the Watch reads an unsatisfied network path as unknown, not as no network
+Decision: WatchOwnPath.of returns unknown for an unsatisfied path when the Watch's NWPathMonitor cannot read a path (WatchNetworkRule.pathReadable(simulator:)). The Watch app adds no networking of its own, and a test fails if low-level networking code appears in the Watch app.
+Why: Apple's TN3135 keeps the Watch's NWPathMonitor at unsatisfied whatever the radios do, so an unsatisfied path says nothing about the iPhone being away.
+Rejected: treating every unsatisfied reading as no network (the code's comment says it would wrongly show the iPhone as off).
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L856 agent","9e13c75c:L862 agent","9e13c75c:L914 agent"],"by":["claude-code"]} -->
+
+## D-31205 watch-link step 5: every Watch Talk turn is logged to Amika Lab with no switch needed
+Decision: WatchTurnLog records every Watch Talk turn, Lab on or off: time from the end of the recording to her first sound, and whether she answered (numbers only, no words or ids). Two Lab lines, talk_first_sound and talk_answered, were added in the same order to LabCheck, the Bridge's CHECKS and both LabUITests lists. The Watch Lab lists the last 50 turns.
+Why: the watch-link brief's step 5 asks for per-turn timing (time to first sound and whether she answered) in Amika Lab.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1012 agent","9e13c75c:L1128 agent","9e13c75c:L1140 agent"],"by":["claude-code"]} -->
+
+## D-31206 Compile dispatch counts only runs in progress, not queued ones
+Decision: a Compile is dispatched when at most one run is in progress; queued runs do not count (R-2800).
+Why: 'the queue keeps refilling, so requiring an empty queue could hold my dispatch forever' (L1524); other branches' Compiles were queued behind one in progress.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1503 agent","9e13c75c:L1524 agent","9e13c75c:L1531 agent"],"by":["claude-code"]} -->
+
+## F-gate-31201 A background gate chain with a 7200000 ms timeout was stopped at its 2-hour limit mid-gate
+Four full gates chained in one background Bash (gate_chain.sh) ran past its 2-hour limit during step 5's AmikaCore swift test and were stopped. No leftover gate process was found afterwards. Run one full gate per background call (each takes about 40 min on 4 CPUs) and read its log with grep for '^EXIT'.
+
+<!-- librarian {"since":"2026-12-21","evidence":["9e13c75c:L1203 agent","9e13c75c:L1407 agent","9e13c75c:L1408 agent"],"by":["claude-code"]} -->
