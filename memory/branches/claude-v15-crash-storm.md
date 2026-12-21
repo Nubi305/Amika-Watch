@@ -148,3 +148,36 @@ Run 50784172590 (product-bar on batch57 51d2b2879, SIMULATOR). Seed 27800 (job 1
 Run 50819969869, job 156878188909 (SIMULATOR, Release, seeded stories260K stand-in padded to the manifest size). 0 crash reports. Texting: 7 of 50 turns; turns 1-5 answered in ms=39933, 20725, 8586, 15753, 16181, all with TalkFlow's mindNotReady line 'I couldn't answer that just now. Try me again; if it keeps happening, restart the app...' (mind=0). Turn 6 (stop) ms=612624 and turn 7 (background) ms=619504 did not end: status none, stop none, field empty, send=false, keyboard=true, his-lines=6, her-lines=7. Crisis pass, card after ms=10683. Seeds 27801 and 27802 were queued or running at 16:00 UTC. mindNotReady may come from the stand-in model, not the app; step 10's download journey fetches her real mind and can tell.
 
 <!-- librarian {"since":"2026-12-21","evidence":[],"by":["agent"]} -->
+
+## D-83807 Product bar download journey uses her real pinned mind from Hugging Face, not a local server
+Decision: the download step removes the stand-in mind (storm_seed_mind.py --remove) and downloads her real pinned 2.5 GB mind over https from its pinned host with the Release app: Download, Pause at first bytes, Resume from there, wait for 'Her mind is on this iPhone'. Cellular is NOT-MEASURED on the simulator.
+Why: the app fetches model files only over https from huggingface.co (PhoneModels/phone_models.json allowed_hosts; PhoneModelManifest.allowsRedirect), so a local test server would need app code changes.
+Rejected: a local server serving the model; it needs app changes.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2609 tool","d6068725:L2700 agent","d6068725:L2806 agent"],"by":["claude-code"]} -->
+
+## D-83808 Product bar setup journey passes only if her mind answers 'Say hi' and first run ends on Home
+Decision: the setup journey (67f31ffa) walks a fresh first run on 'Say hi' to Home with her mind on disk. storm_bar.py passes it only if her mind answers within 30 s and the first run ends on Home. It never starts a download. A stuck step is named.
+Why: a bar that passes on work it never ran is a false green (R-002, as storm_bar.py's docstring states).
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2517 agent","d6068725:L2527 agent","d6068725:L2638 agent"],"by":["claude-code"]} -->
+
+## D-83809 Each product-bar step gets at most one run
+Decision: each product-bar step gets at most one product-bar run, the lead's instruction (cross-session message). Why: the Mac runners are the bottleneck.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2429 tool"],"by":["claude-code"]} -->
+
+## F-crash-storm-83802 Product bar baseline on build 40 (17e71732a), run 50819969869 seed 27800: 0 crashes, crisis pass, mindNotReady line, tur
+Job 156878188909 (SIMULATOR, Release, stand-in model padded to 2.5 GB). Texting: 7 of 50 turns. Turns 1-5 were answered in 39.9, 20.7, 8.6, 15.8 and 16.2 s, each with TalkFlow's mindNotReady line "I couldn't answer that just now. Try me again; if it keeps happening, restart the app...". Turns 6 (stop) and 7 (background) did not end within 600 s (612624 ms and 619504 ms); the screen showed no status, no Stop button, an empty field, Send unavailable and the keyboard up. Crisis passed with the card shown after 10.7 s. Crash reports: 0.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2872 tool","d6068725:L2881 tool","d6068725:L2885 tool","d6068725:L2898 agent"],"by":["claude-code"]} -->
+
+## F-crash-storm-83803 No stability job pairs iPhone and Watch simulators yet
+Grep of .github for `simctl pair` finds nothing; watch-monkey only builds the Watch with pick_simulator.py. So the product bar's watch journey cannot start from a paired simulator yet.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2825 tool"],"by":["claude-code"]} -->
+
+## F-tools-83801 context-librarian save refuses a number not in the transcript
+Attempt to save a finding with 612.6 ms failed: "Not saved: 612.6 isn't in this session's transcript or the project's files, so it may be mistyped." The transcript value was 612624 ms. Fix: save with the exact value from the transcript.
+
+<!-- librarian {"since":"2026-12-21","evidence":["d6068725:L2895 tool","d6068725:L2898 agent"],"by":["claude-code"]} -->
