@@ -678,6 +678,8 @@ final class PhoneModel {
             }
         case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
             PhoneNeedsYou.shared.handle(m)
+        case .habits(let m):  // round 3: their habits on the Watch, and its Done (PhoneHabits.handle)
+            PhoneHabits.shared.handle(m)
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
@@ -1395,6 +1397,9 @@ extension PhoneModel {
         PhoneHome.shared.wipe()  // smart-home: their list of what she may change, every cached name, the home held in memory
         PhoneProactive.wipe()  // the proactive gate's ledger (no words: fingerprints, kinds and times)
         PhoneConnectivityManager.shared.outboxWipe()  // research idea #3: nothing waits for the Watch
+        Task { await PhoneHabits.shared.wipe() }  // round 3: the habits' check-ins (the list goes with the private files)
+        Task { await PhoneBirthdays.wipe() }  // round 3: the dates' lines booked (the list goes with the private files)
+        Task { await PhoneHerNotes.wipe() }  // round 3: her own notes' bookings (the notes go with the private files)
         Task { await PhoneRecap.wipe() }  // research idea #7: her recaps booked (they hold her words of their day)
         PhoneLeaveTime.wipe()  // remind-me: the leave-time nudges kept (their notifications go below)
         PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
@@ -1647,7 +1652,9 @@ extension PhoneModel {
             bookReminder(done.reminder)  // wrist part 4
         }
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
-        if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id)) }
+        if let line = relay.chatLine {
+            chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id))
+        }
         // speaks-first: a turn the Bridge's screen (or the phrase backstop on their words) flagged holds her first words
         // too, whatever the card switch says; a Bridge "clear" lifts nothing.
         let words = relay.userText ?? (relay.transcript.isEmpty ? nil : relay.transcript)

@@ -64,6 +64,8 @@ public enum WCMessage: Sendable, Equatable {
     case replyLink(ReplyLinkMessage)
     /// needs-you (NeedsYouLink.swift): additive; an older build reads these as `.unknown` and ignores them.
     case needsYou(NeedsYouMessage)
+    /// Round 3, habits (HabitsLink.swift): additive; an older build reads these as `.unknown` and ignores them.
+    case habits(HabitsMessage)
     case unknown(type: String)
 
     public var type: String {
@@ -105,6 +107,7 @@ public enum WCMessage: Sendable, Equatable {
         case .reminderSet: ReminderPush.type
         case .replyLink(let m): m.type
         case .needsYou(let m): m.type
+        case .habits(let m): m.type
         case .unknown(let type): type
         }
     }
@@ -536,6 +539,8 @@ extension WCMessage {
             d += m.fields
         case .needsYou(let m):
             d += m.fields
+        case .habits(let m):
+            d += m.fields
         case .unknown:
             break
         }
@@ -704,6 +709,9 @@ extension WCMessage {
         case _ where NeedsYouMessage.types.contains(type):
             guard let m = NeedsYouMessage(type: type, dictionary: d) else { return nil }
             self = .needsYou(m)
+        case _ where HabitsMessage.types.contains(type):
+            guard let m = HabitsMessage(type: type, dictionary: d) else { return nil }
+            self = .habits(m)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

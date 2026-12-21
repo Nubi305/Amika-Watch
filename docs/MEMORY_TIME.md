@@ -55,9 +55,9 @@ take a promise with its turn, and Undo brings it back.
 - `due_promise` gives the oldest open promise from half a day after she made it. It gives none after words of
   crisis.
 - The Swift side never lists her reply to a flagged turn (R-2200).
-- Nothing raises a promise by itself yet. The proactive gate has landed (ProactiveGate, SpeaksFirst, under
-  D-66001's budget of two a day), but no slot of SpeaksFirst asks `due_promise` or marks one raised; that
-  wiring is still to do. The memory screen lists them and makes no claim that she brings them up.
+- remind-me's her notes raise them (review-53): each pass asks `openPromises` (none after words of crisis), books each
+  at the time its words name, never sooner than half a day after, through the proactive gate (counted in D-66001's
+  two a day), and marks it raised here once its line rang. The memory screen keeps this one list.
 
 ## The nightly pass
 

@@ -8,7 +8,7 @@ public enum HomeBisect {
     /// Home's sections, top to bottom: the Demo Mode banner, the greeting header, the chat lines over her, Talk /
     /// Look / Chat history, the composer, the status chips, approvals, jobs (Sparks), the helpers' status, Our Story.
     public static let sections = ["banner", "header", "lines", "actions", "composer", "chips", "approvals", "sparks",
-                                  "helpers", "journal"]
+                                  "helpers", "journal", "habits"]
 
     /// The hidden section named after the argument, or nil (not a UI test, no argument, or an unknown name).
     public static func hidden(arguments: [String]) -> String? {

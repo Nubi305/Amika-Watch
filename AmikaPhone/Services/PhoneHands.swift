@@ -73,6 +73,9 @@ final class PhoneHands {
                 self?.remindContext.forget()
                 self?.placeWait.forget()  // place-remind: an address or a yes she waits for
                 PhoneLeaveTime.careBegan()  // review 52, MUST 2: the leave nudges (extras) go; their reminders still ring
+                PhoneBirthdays.careBegan()  // round 3: the dates she marks go too (a later pass books them again)
+                PhoneHabits.shared.careBegan()  // round 3: and the habits' check-ins (Done still works)
+                PhoneHerNotes.careBegan()  // round 3: and her own notes booked (a later pass books them again)
                 await self?.rewritePending()  // remind-me: care comes first, her pending reminders turn plain
             }
         }
@@ -199,6 +202,18 @@ final class PhoneHands {
         // held booking's answer, another hands ask) ends it too; the home's own turn ends it itself.
         var homeRead = false
         defer { if !homeRead { PhoneHome.shared.forgetPending() } }
+        // round 3: a habit they name ("new habit: drink water at 9am"), her fixed line; never an App Intent's turn or a
+        // flagged one (crisis care answers that)
+        if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
+           let said = PhoneHabits.shared.line(for: text, turnId: turnId) {
+            return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
+        }
+        // round 3: they ask her to bring something up later ("ask me tomorrow how the interview went"), her fixed
+        // line; the same doors as the habit above ("remind me" stays theirs: a reminder, not her note)
+        if !notTheirsTurn, HandsVet.care(bridge: nil, screened: screened) == nil,
+           let said = PhoneHerNotes.line(for: text, turnId: turnId) {
+            return finish((nil, nil), HandsReply(text: said), intent: nil, turnId: turnId)
+        }
         // remind-me: the reminder they just opened from its notification reads their turn first
         if !notTheirsTurn, let said = await contextLine(text, macAway: macAway, bridge: bridge, screened: screened, turnId: turnId) {
             return said
@@ -638,10 +653,16 @@ final class PhoneHands {
         undoneBookings.formUnion(left)
         if !left.isEmpty { save() }
         for id in undo.placeReminders { await PhonePlaceReminders.shared.remove(id) }
-        if !undo.isEmpty { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
+        // remind-me round 3 (D-67001, crisis-late's entry): a habit, a note to raise or a date that turn told goes, with
+        // its lines booked (each also drops on the turn's flagged screen, so a second call finds nothing)
+        let datesGone = PhoneBirthdays.dropTurn(turn)
+        let habitsGone = PhoneHabits.shared.dropTurn(turn)
+        let notesGone = PhoneHerNotes.dropTurn(turn)
+        let undid = !undo.isEmpty || datesGone || habitsGone || notesGone
+        if undid { AmikaLog.app.info("hands: a late crisis flag took back what its turn booked") }
         let kinds = refusedBookings.map(\.kind)
-        histories.replace(turn, with: LateFlag.line(undone: !undo.isEmpty, refused: kinds))  // item 5: never her earlier "Okay. …"
-        return (!undo.isEmpty, kinds)
+        histories.replace(turn, with: LateFlag.line(undone: undid, refused: kinds))  // item 5: never her earlier "Okay. …"
+        return (undid, kinds)
     }
 
     /// crisis-late: false when `reply` holds a deed that cannot be taken back and the turn's own verdict, awaited with

@@ -76,6 +76,30 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Her own notes: read from fixed phrasings only** (remind-me round 3, 2026-12-20): she takes a note from "ask me /
+  check in with me / bring up ... <when>"; a note with no time words is not kept, and other wordings are missed. Of her
+  own promises (memory-time's, `MemoryRules.promisesIn`) only one to ask, remind or check in that names a time is
+  booked ("I'll ask you how the exam went tomorrow"); "I'll look into that" or "I'll let you know" stays inside the
+  conversation (review-53). A promise counts as asked for (outside the day's 2) only when a sentence of theirs starts
+  with a request aimed at her and names a time in that same sentence ("remind me to call Ode tomorrow", "can you check
+  in with me after the shift tomorrow?"); "don't remind me", "I have to make sure I…", "Remind me what we said…?" and
+  "Ask me anything" do not. A request whose time sits in another sentence ("Exam on Friday. Could you remind me to rest
+  the night before?") is read as hers and counted: the miss errs toward fewer unprompted lines (review-53 fourth
+  check). Her line quotes her sentence without its time words ("Coming back to what I said: I'll ask you how the exam
+  went.").
+  Booked when the app is opened (memory-time's nightly pass will carry it once it lands); a late crisis flag drops the
+  turn's note (PhoneHands.undo, D-67001). Not measured on a device.
+- **Habits: check-ins are booked a day ahead, when the app is opened** (remind-me round 3, 2026-12-20): each pass
+  books today's and tomorrow's check-ins, so a habit's check-in stops after two days without the app opened (memory-time's
+  nightly pass will carry it once it lands). A late crisis flag on the turn that named one drops it (PhoneHands.undo,
+  D-67001). Not measured on a device: the check-ins ringing, Done on the Lock Screen and the Watch's mirror, the Watch's
+  Habits list.
+- **Birthdays and our dates: booked only once the app has been opened within the week before** (remind-me round 3,
+  2026-12-20): a flagged screen drops what that turn told and withdraws its lines (PhoneBirthdays.dropTurn), and a care
+  episode withdraws every date's line booked. crisis-late's late-flag entry (PhoneHands.undo, D-67001) calls dropTurn
+  too. The dates are read at write time and on return to the front; memory-time's nightly
+  pass is not on the lead yet, so a date ahead is booked only once the app has been opened within the week before it.
+  Not measured on a device: the Contacts read, the lines ringing, the memory screen's list.
 - **Voice barge-in is off by default** (voice-turns, review-53, 2026-12-20; the no-worse rule, D-459). Settings,
   Lite Amika, "Stop her when I talk" turns it on; a choice you already saved is kept. Why it is off:
   - In review-53's trial, with her voice cleaned by LocalVQE: 7 of 54 false stops with the 0.4 s resume check, and
