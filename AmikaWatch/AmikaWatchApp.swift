@@ -31,6 +31,7 @@ struct AmikaWatchApp: App {
         let model = WatchViewModel()
         // A second look (docs/briefs/buddies.md): a UI test may ask for a buddy (the iPhone's choice comes with its settings).
         if let asked = HerLookStore.testArgument() { HerLookStore.shared.choose(asked) }
+        if let asked = HerLookStore.testIdleArgument() { HerLookStore.shared.chooseIdle(asked) }
         SystemVoice.warmUp()  // the system voice is looked up off main before she first speaks (SystemVoice)
         model.wireMoments()  // heart: HealthKit observers at launch, not from a view (docs/MOMENTS.md)
         MainStallWatch.shared.start { model.stallContext() }  // UI tests only (-AmikaStallWatch): WATCH-STALL lines

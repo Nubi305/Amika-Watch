@@ -87,7 +87,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     @ListeningSetting<ListeningDefaultDevice> public var listeningDevice = ListeningDevice.watch
     /// v1.5 #6/#26: how the Watch Talk control behaves. Hold-to-Talk is the default. Old saved settings decode as it.
     /// Watch-sync keys the Bridge does not store (GET/POST /settings): device-only preferences. v1.5: talk_mode.
-    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country", "presence_enabled", "look_buddy"])
+    public static let watchOnlyKeys: Set<String> = Set(["talk_mode", "crisis_country", "presence_enabled", "look_buddy", "buddy_idle"])
         .union(voiceRouteKeys).union(wristKeys)
     @DefaultTalkMode public var talkMode: TalkMode = .holdToTalk
     /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
@@ -128,6 +128,9 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// Her look (docs/briefs/buddies.md): "" is her own; a buddy's id (BuddyCatalog) shows that buddy instead.
     /// A device preference, synced to the Watch, not stored by the Bridge. Old saved settings decode as her own.
     @ListeningSetting<LookIsHerOwn> public var lookBuddy = ""
+    /// How much a buddy moves on its own (BuddyIdle): "" is each device's default (Full; the Watch, Gentle).
+    /// Synced to the Watch, not stored by the Bridge.
+    @ListeningSetting<LookIsHerOwn> public var buddyIdle = ""
 
     public init() {}
 
@@ -136,6 +139,9 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         get { HerLook(stored: lookBuddy) }
         set { lookBuddy = newValue.stored }
     }
+
+    /// A buddy's idle animation on this device (`watch`: the Watch's default is Gentle).
+    public func idle(watch: Bool) -> BuddyIdle { BuddyIdle(stored: buddyIdle, watch: watch) }
 
     /// Keys as in spec 22.2 "Settings Sync", plus the rest of 4.1's toggles in the same style.
     public func wcDictionary() -> [String: Any] {
@@ -156,6 +162,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
             "home_context_enabled": homeContext, "presence_enabled": presence,
             "hourly_nothing_new": nothingNewHour.rawValue, "companion_auto_start": companionAutoStart,
             "look_buddy": lookBuddy,
+            "buddy_idle": buddyIdle,
         ].merging(momentsDictionary()) { current, _ in current }
     }
 
@@ -199,6 +206,7 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
         s.nothingNewHour = r.string("hourly_nothing_new").flatMap(NothingNewHour.init(rawValue:)) ?? s.nothingNewHour
         s.companionAutoStart = r.bool("companion_auto_start") ?? s.companionAutoStart
         s.lookBuddy = r.string("look_buddy").map { HerLook(stored: $0).stored } ?? s.lookBuddy
+        s.buddyIdle = r.string("buddy_idle").map { BuddyIdle(rawValue: $0)?.stored ?? "" } ?? s.buddyIdle
         self = s
     }
 }

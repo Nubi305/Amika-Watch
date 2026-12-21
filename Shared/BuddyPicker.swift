@@ -10,6 +10,8 @@ import AmikaCore
 struct HerLookPicker: View {
     /// Called after the choice is stored (the iPhone sends it to the Watch).
     var onChoose: @MainActor @Sendable (HerLook) -> Void = { _ in }
+    /// Called after an idle animation is chosen (the iPhone stores it in its settings and sends it to the Watch).
+    var onChooseIdle: @MainActor @Sendable (BuddyIdle) -> Void = { _ in }
     var tile: CGFloat = 92
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -43,7 +45,24 @@ struct HerLookPicker: View {
                     }
                 }
                 .accessibilityIdentifier("buddyGrid")
+                idlePicker
             }
+        }
+    }
+
+    /// Idle animation: Full, Gentle or Still (how often the buddy plays an idle beat, and its frame rate).
+    private var idlePicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(BuddyIdle.settingTitle).font(.subheadline.weight(.semibold))
+            Picker(BuddyIdle.settingTitle, selection: Binding(get: { store.idle }, set: { idle in
+                store.chooseIdle(idle)
+                onChooseIdle(idle)
+            })) {
+                ForEach(BuddyIdle.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("buddyIdlePicker")
+            Text(BuddyIdle.footer).font(.footnote).foregroundStyle(.secondary)
         }
     }
 

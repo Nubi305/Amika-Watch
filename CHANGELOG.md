@@ -14,6 +14,14 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
 - Buddies breathe (squash-and-stretch), bob, blink and open their mouth with her voice; their mood follows her state
   (listening, thinking, excited then happy on good news, sleepy at night and asleep). Beside the crisis card or in
   care a buddy is caring or neutral and still. Reduce Motion and Low Power: a still. Watch Always On: neutral, dimmed.
+- Idle beats: now and then a buddy looks left or right, hops, wiggles, stretches, tilts its head, nods, snuggles,
+  blinks slowly or twice, bounces when happy, and yawns at night. 14 beats, picked by weight, never the same twice
+  running, each with its own cooldown; the night makes them sleepier. None in care, while she speaks, or as a still.
+- Settings > Her look > Idle animation: Full (the iPhone's and the Mac's default), Gentle (fewer beats at 12 frames
+  a second; the Watch's default) or Still (only the mouth moves, with her voice). Synced to the Watch. The app's CPU
+  for each is measured on the iPhone and Watch simulators by the UI tests (simulator figures, not a device's).
+- A mood can take a motion clip later (Buddies/<buddy>.json, Amika's clip shape: frames, holds, fades; own_head),
+  played once as the mood begins; none ship yet (the stills come first).
 - The art is WebP from ArtSource/buddies (art/buddies.py): 0.24 MB now, about 2.1 MB once every mood is drawn,
   held under 6 MB by check_ipa.py. Moods not drawn yet show the neutral picture.
 - Not measured: the look on a real iPhone or Watch, the .ipa's buddy total (no IPA run yet), the Mac desk.

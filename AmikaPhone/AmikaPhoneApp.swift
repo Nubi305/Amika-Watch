@@ -32,6 +32,8 @@ struct AmikaPhoneApp: App {
         // care: her hold above, or the crisis card on screen (over the app, or with her latest reply).
         if let asked = HerLookStore.testArgument() { model.settings.lookBuddy = asked.stored }
         HerLookStore.shared.choose(model.settings.look)
+        if let asked = HerLookStore.testIdleArgument() { model.settings.buddyIdle = asked.stored }
+        HerLookStore.shared.chooseIdle(model.settings.idle(watch: false))
         BuddyCare.cardShown = { @MainActor @Sendable [weak model] in
             AppNavigator.shared.crisisCard != nil || model?.chat.last(where: { $0.fromAmika })?.care?.showsCard == true
         }
