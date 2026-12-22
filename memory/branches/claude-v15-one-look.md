@@ -268,3 +268,15 @@ Rejected: swap by rename (the lead offered it as the other option; not stated wh
 The lead asked that each of the three new checks in the art-pack move (the re-check of the group pack before the old one is deleted, the leftovers cleanup, and the delete-during-write guard) have its own test. After the change, 56 tests in 8 suites passed (`swift test --filter "ArtPack"`). The worker then began removing each guard in turn to confirm that a test fails without it (run ba0tpw1pe, not yet read). App-side code was only checked with `swiftc -frontend -parse`; a Mac build is needed.
 
 <!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3418 tool","b5c1150d:L3424 agent","b5c1150d:L3425 agent","b5c1150d:L3426 tool"],"by":["claude-code"]} -->
+
+## D-49219 Watch pictures for one-look come from the art-proof workflow, run once on the final code
+Decision: take the Watch pictures with the existing `art-proof` workflow (it runs the real Watch app with the made-up pack and without one), started once on the final code after the Compile ends.
+Why: Compile only runs iPhone tests, so it cannot produce a Watch picture.
+Rejected: reading Watch pictures from the Compile job.
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3463 agent"],"by":["claude-code"]} -->
+
+## F-ci-49210 Compile 51024203473 on claude/v15-one-look at 2129962: apple red on six tests after its first build
+Run 51024203473 on claude/v15-one-look at 2129962 finished completed/failure. The apple job built the app and all tests for the first time (BUILD SUCCEEDED), then failed in its Probe step. Failing: OneLookSurfacesTests testAfterAPackIsReplacedNoProcessDrawsTheOldOne (XCTAssertLessThan: 0.0234375 not less than 0.001 for liveActivity 24.0; widget 44.0 and widget 110.0 still draw the pack before the new one); OneLookUITests testSafeModesHomeShowsOneStillOfHerPackAndSaysWhy (662 s, error at OneLookUITests.swift:44); OneLookUITests testHomeHasNoStraySquareAndHerLightHasNoHardSides (33.9 s); AliveBodyUITests testTheAuditFailsOnUnreadableWordsAndATooSmallButtonOnHer (43.0 s); HomeTouchUITests testALongPressBringsHerCloseAndHome (18.9 s); one more was cut from the log. core-mac: 'Test run with 4889 tests in 834 suites passed after 421.334 seconds with 1 known issue'. release-probe: success. Not measured: the Watch picture (needs art-proof).
+
+<!-- librarian {"since":"2026-12-22","evidence":["b5c1150d:L3477 tool","b5c1150d:L3490 tool","b5c1150d:L3495 tool"],"by":["claude-code"]} -->
