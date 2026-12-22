@@ -319,3 +319,9 @@ Four sessions, each on its own machine: motion-clips (Opus), voice-motion (Opus)
 Why: The person, 2026-12-22, with a research file on companion repos: 'Get a team to go over these repos maybe we could actua
 
 <!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
+
+## D-27824 Batch65 on the lead 7704343e7: checkup, mind-up, alive-phone, watch-alive; what the next release waits for
+Not on TestFlight. The next build needs: one-look with its App Group fix (review-68: under D-606 the extensions show only a glow while the checkup says pass), care-after M1-M5 (the crisis card at Send), bar-fix, crash-hunt, then release-qa SHIP. Asked the person to tick App Groups on the .widgets, .watchkitapp.faces and .share identifiers. Core-mac stalled in 2 of 12 runs that night (50966845757, 50956552280): with ci-green. The Macs serve about 3 jobs at a time, not in order: her-skills, float and watch-alone gave up their waiting Compiles.
+Why: Gate exit 0 (4870 Swift, 1 known issue; Bridge 4412), Compile 50960637048 green on the exact sha, 2026-12-22 05:03 UTC.
+
+<!-- librarian {"since":"2026-12-22","evidence":[],"by":["agent"]} -->
