@@ -154,18 +154,23 @@ struct TalkStage: View {
         case .retry?:
             AmikaButton(TalkFailureAction.retry.title, systemImage: AmikaSymbol.retry, kind: .secondary) { model.tapTalk() }
                 .accessibilityIdentifier("talkRetryButton")
+            if model.talk.state.offersTypingToo { typeInstead }  // watch-alone: typed words are read and kept with no iPhone
         case .typeInstead?:
-            NavigationLink { TypedTalkView(model: model) } label: {
-                Label(TalkFailureAction.typeInstead.title, systemImage: "keyboard")
-                    .amikaFont(AmikaType.watchDigestName)
-                    .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap - 12)
-            }
-            .buttonStyle(.glass)
-            .accessibilityIdentifier("typeInsteadButton")
+            typeInstead
         case nil:
             AmikaAvatar(state: model.petState, size: faceSize)
                 .onChange(of: model.petState) { model.publishPet() }
         }
+    }
+
+    private var typeInstead: some View {
+        NavigationLink { TypedTalkView(model: model) } label: {
+            Label(TalkFailureAction.typeInstead.title, systemImage: "keyboard")
+                .amikaFont(AmikaType.watchDigestName)
+                .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap - 12)
+        }
+        .buttonStyle(.glass)
+        .accessibilityIdentifier("typeInsteadButton")
     }
 }
 
@@ -224,11 +229,15 @@ struct TypedTalkView: View {
                 TextField(TypedTalk.prompt, text: $draft)
                     .accessibilityIdentifier("typedField")
                 AmikaButton(TypedTalk.sendTitle, systemImage: AmikaSymbol.send) {
-                    model.sendTyped(draft)
+                    model.typed(draft)
                     dismiss()
                 }
                 .disabled(TypedTalk.cleaned(draft) == nil)
                 .accessibilityIdentifier("typedSendButton")
+                if let waiting = WatchLoneStore.shared.outbox.waitingLine {
+                    Text(waiting).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .accessibilityIdentifier("typedWaitingLine")
+                }
             }
             .padding(.horizontal, AmikaSpacing.watchPadding)
         }

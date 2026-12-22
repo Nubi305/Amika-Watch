@@ -396,6 +396,8 @@ struct WatchSettingsView: View {
             WatchSettingsMoreRows(model: model)  // Health Context, sources, voice speed (WatchScreens.swift)
             WatchVolumeRow(model: model)
             LabeledContent("iPhone", value: model.iPhoneReachable ? "Connected" : "Not connected")
+            Text(WatchLone.settingsLine(fileHere: WatchCrisisScreen.shared.isHere)).font(.footnote).foregroundStyle(.secondary)
+                .accessibilityIdentifier("aloneScreenLine")  // watch-alone
             Text("Change settings in the Amika app on your iPhone.").font(.footnote).foregroundStyle(.secondary)
             NavigationLink("Always Listening") { AlwaysListeningWatchView(engine: model.alwaysListening) }
                 .accessibilityIdentifier("alwaysListeningRow")

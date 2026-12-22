@@ -70,6 +70,17 @@ final class WatchCrisisScreen: @unchecked Sendable {
         hello()
     }
 
+    /// Where the file is, or will be (WatchLoneStore's screen reads it with no iPhone in reach).
+    var file: URL { store.fileURL }
+
+    /// A turn's read found that it is no longer the pinned file: gone, and asked for again.
+    func fileIsBad() {
+        work.async { [self] in
+            store.deleteAll()
+            hello()
+        }
+    }
+
     // MARK: the measurement
 
     /// The last run's report (running: how far it is); nil before the first.
@@ -103,12 +114,7 @@ final class WatchCrisisScreen: @unchecked Sendable {
         }
         if done.state == .done, let before, let after = await Self.battery() { done.batteryUsed = max(0, before - after) }
         keep(done, id)
-        if done.state == .badFile, isCurrent(id) {
-            work.async { [self] in  // it no longer reads as the pinned file: gone, and asked for again
-                store.deleteAll()
-                hello()
-            }
-        }
+        if done.state == .badFile, isCurrent(id) { fileIsBad() }
     }
 
     private func isCurrent(_ id: String) -> Bool { lock.withLock { runId == id } }

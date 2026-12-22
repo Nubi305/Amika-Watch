@@ -81,6 +81,12 @@ final class WatchConnectivityManager: NSObject {
         session.sendMessage(wire, replyHandler: nil, errorHandler: AmikaLog.sendFailed(type, then: onError))
     }
 
+    /// watch-alone: a typed turn kept while the iPhone was away. Not queued here: the Watch keeps it until `onAcked`.
+    func sendKept(_ message: WCMessage, onAcked: @escaping @MainActor @Sendable () -> Void, onGiveUp: @escaping @Sendable (Error) -> Void) {
+        if let id = LinkWire.linkId(of: message) { linkAckHandlers[id] = onAcked }
+        send(message, onError: onGiveUp)
+    }
+
     /// Sends now if the iPhone is reachable, else queues it. Returns false when queued. A send that fails is queued
     /// for its one retry when the iPhone is back (spec 22.5). `onAcked` runs once, when the iPhone acks it (watch-link
     /// step 8): only then may the Watch say "sent" (an acked type only; LinkPolicy).

@@ -110,7 +110,8 @@ public struct WatchScreenStore: Sendable {
     }
 
     public var pin: String { sha256 }
-    private var fileURL: URL { folder.appendingPathComponent(fileName) }
+    /// Where the kept file is, or will be.
+    public var fileURL: URL { folder.appendingPathComponent(fileName) }
 
     /// The kept file, or nil when there is none of the pinned size.
     public var installed: URL? { Self.size(fileURL) == byteCount ? fileURL : nil }

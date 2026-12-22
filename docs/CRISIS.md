@@ -575,6 +575,25 @@ be, so the Watch app ships without it (`AmikaCore WatchScreen.swift`, `AmikaWatc
 - **Delete All** removes the file, one still being checked, and the measurement; the iPhone then sends it again. It is
   public model weights: nothing of the person's is in it.
 
+**With no iPhone in reach** (watch-alone step 2, `AmikaCore WatchLone.swift`, `AmikaWatch/Services/WatchLoneStore.swift`):
+
+- **What the Watch can read:** a turn typed or dictated into the Type screen, and a Quick Idea (screen and Siri). **Not a
+  spoken Talk:** its sound becomes words only on the iPhone. A Talk that fails with no iPhone offers **Type instead**
+  beside Retry.
+- **Who reads:** the full screen above when its file is here and there is room, else the phrases alone. Watch Settings
+  says which. A phrase flag shows the card at once; the full screen has 10 seconds, its load included, then the phrases'
+  verdict stands, and its flag still shows the card when it comes.
+- **Flagged:** the fixed crisis reply and the card with the helplines, on the Watch. It stays until a new session. A
+  flagged idea is not kept.
+- **Every typed turn is kept** (at most 20, on disk, Delete All removes them), flagged or not, before it is read. When the
+  iPhone is back and Amika is open on the Watch, they go one at a time under their own ids; the iPhone reads each with its
+  full pipeline and answers it. One goes from the Watch only when the iPhone says that it has it. One that may have
+  arrived over 24 hours ago is not sent again (it could run twice), and the Watch says so. With 20 waiting, a new one is
+  refused, and the Watch says that it is not saved.
+- **A typed turn sent just as the iPhone went away** is taken the same way once the link gives up on it, 45 seconds later.
+  Until then a crisis line in it waits.
+- **The turn before** is kept in memory only, as on the iPhone; the model is let go when the app leaves the front.
+
 **Not measured:** everything on a real Watch. Watch Lab > **Crisis screen** (docs/LAB.md 20) and the iPhone's checkup
 measure it there; the bars are at least 50 MB spare after 200 reads and p95 under 2 s for a 40-word turn. A simulator or
 a debug build reports the made-up lines only. Those lines are held to the iPhone's decisions, not to the right
